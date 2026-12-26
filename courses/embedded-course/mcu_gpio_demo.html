@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<title>MCU GPIO 引脚与电路互动演示（离线版）</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../assets/vendor/tw-offline.css" />
+  <style>
+    @keyframes flowForward {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes flowBackward {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 24; }
+    }
+    .wire-flow-right {
+      stroke-dasharray: 6 6;
+      animation: flowForward 0.65s linear infinite;
+    }
+    .wire-flow-left {
+      stroke-dasharray: 6 6;
+      animation: flowBackward 0.65s linear infinite;
+    }
+    .led-bulb {
+      transition: fill 0.2s ease, stroke 0.2s ease;
+    }
+    .led-glow {
+      transition: opacity 0.25s ease;
+    }
+    .reg-bit {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+    .reg-bit:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Single compact control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="inline-flex rounded-md border border-[var(--card-border)] p-0.5 bg-[var(--card)]" role="tablist" aria-label="交互模式">
+        <button id="modeOutput" type="button" class="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+          输出模式 · 点灯
+        </button>
+        <button id="modeInput" type="button" class="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          输入模式 · 按键
+        </button>
+      </div>
+      <div id="statusBadge" class="font-mono tabular-nums text-xs px-2 py-0.5 rounded border border-[var(--card-border)] text-[var(--muted-foreground)]">
+        PA5 · 0V (低电平)
+      </div>
+    </div>
+
+    <!-- Interactive 3-stage pipeline -->
+    <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-2 min-w-0">
+      <!-- Stage 1: Register & C Code -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-[var(--foreground)]" id="regTitle">寄存器 (ODR)</span>
+          <span class="text-xs text-[var(--muted-foreground)]" id="regRole">可写</span>
+        </div>
+        <div class="flex items-center justify-center gap-2 py-1">
+          <button id="bitBtn" type="button" class="reg-bit w-12 h-10 rounded-md border-2 font-mono text-base font-bold tabular-nums cursor-pointer flex items-center justify-center border-[var(--card-border)] bg-transparent text-[var(--foreground)]" title="点击切换 0 和 1">
+            0
+          </button>
+          <div class="text-xs leading-snug text-[var(--muted-foreground)]">
+            <div id="bitLabel" class="font-medium text-[var(--foreground)]">开关: 关</div>
+            <div class="tabular-nums" id="bitSub">第 5 位 = 0</div>
+          </div>
+        </div>
+        <div id="codeBox" class="rounded px-2 py-1 border border-[var(--card-border)] font-mono text-xs tabular-nums text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">
+          ODR[5] = <span id="codeVal">0</span>;
+        </div>
+      </div>
+
+      <!-- Connector 1 (desktop horizontal / mobile vertical) -->
+      <div class="hidden sm:flex flex-col items-center justify-center w-10 shrink-0">
+        <span id="dirLabel1" class="text-xs font-mono text-[var(--muted-foreground)] mb-1">→</span>
+        <svg width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
+          <line id="wire1" x1="2" y1="7" x2="38" y2="7" stroke="var(--border)" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <span id="voltLabel1" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)] mt-1">0V</span>
+      </div>
+
+      <!-- Stage 2: MCU Chip & GPIO Pin -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-[var(--foreground)]">MCU 芯片</span>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]" id="pinName">PA5</span>
+        </div>
+        <div class="flex items-center justify-center py-0.5">
+          <svg viewBox="0 0 120 62" class="w-full max-w-[140px] h-auto" aria-label="单片机引脚示意图">
+            <!-- Left pins -->
+            <rect x="4" y="14" width="12" height="6" rx="1.5" fill="var(--border)" />
+            <rect x="4" y="28" width="12" height="6" rx="1.5" fill="var(--border)" />
+            <rect x="4" y="42" width="12" height="6" rx="1.5" fill="var(--border)" />
+            <!-- Chip body -->
+            <rect x="16" y="6" width="82" height="50" rx="6" fill="var(--background)" stroke="var(--card-border)" stroke-width="2" />
+            <circle cx="26" cy="16" r="2.5" fill="var(--muted-foreground)" />
+            <text x="57" y="29" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600" font-family="ui-monospace, monospace">CPU</text>
+            <text x="57" y="45" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="ui-monospace, monospace" id="svgPinMode">OUT</text>
+            <!-- Right pins (top & bottom passive, middle active GPIO) -->
+            <rect x="98" y="14" width="12" height="6" rx="1.5" fill="var(--border)" />
+            <rect id="activePinRect" x="98" y="27" width="18" height="8" rx="2" fill="var(--border)" />
+            <rect x="98" y="42" width="12" height="6" rx="1.5" fill="var(--border)" />
+          </svg>
+        </div>
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-1">
+          <span>GPIO 引脚</span>
+          <span id="pinVoltText" class="font-mono tabular-nums">0.0V · LOW</span>
+        </div>
+      </div>
+
+      <!-- Connector 2 -->
+      <div class="hidden sm:flex flex-col items-center justify-center w-10 shrink-0">
+        <span id="dirLabel2" class="text-xs font-mono text-[var(--muted-foreground)] mb-1">→</span>
+        <svg width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
+          <line id="wire2" x1="2" y1="7" x2="38" y2="7" stroke="var(--border)" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <span id="sigLabel2" class="text-xs text-[var(--muted-foreground)] mt-1">无电流</span>
+      </div>
+
+      <!-- Stage 3: External Hardware (LED or Button) -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-[var(--foreground)]" id="hwTitle">外部器件 (LED)</span>
+          <span class="text-xs text-[var(--muted-foreground)]" id="hwRole">执行器</span>
+        </div>
+
+        <!-- Output hardware: LED -->
+        <div id="ledPanel" class="flex items-center justify-center py-0.5">
+          <svg viewBox="0 0 110 62" class="w-full max-w-[130px] h-auto" aria-label="LED灯泡状态">
+            <defs>
+              <radialGradient id="amberGlow" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#facc15" stop-opacity="0.85" />
+                <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <!-- Glow halo -->
+            <circle id="ledGlow" class="led-glow" cx="55" cy="27" r="26" fill="url(#amberGlow)" opacity="0" />
+            <!-- Resistor symbol on left wire -->
+            <line x1="6" y1="36" x2="18" y2="36" stroke="var(--border)" stroke-width="2" />
+            <rect x="18" y="31" width="18" height="10" rx="2" fill="var(--background)" stroke="var(--muted-foreground)" stroke-width="1.5" />
+            <line x1="36" y1="36" x2="43" y2="36" stroke="var(--border)" stroke-width="2" />
+            <!-- LED body -->
+            <path id="ledBulb" class="led-bulb" d="M43 39 L43 26 A12 12 0 1 1 67 26 L67 39 Z" fill="var(--background)" stroke="var(--muted-foreground)" stroke-width="2" />
+            <rect x="40" y="39" width="30" height="5" rx="1.5" fill="var(--border)" />
+            <!-- Right ground wire -->
+            <line x1="67" y1="36" x2="80" y2="36" stroke="var(--border)" stroke-width="2" />
+            <text x="95" y="40" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="ui-monospace, monospace">GND</text>
+            <text x="27" y="54" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">电阻</text>
+            <text x="55" y="59" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600" id="ledSvgLabel">灭</text>
+          </svg>
+        </div>
+
+        <!-- Input hardware: Button -->
+        <div id="btnPanel" class="hidden flex-col items-center justify-center gap-1.5 py-1">
+          <button id="physBtn" type="button" class="reg-bit px-3 py-2 rounded-lg border-2 text-xs font-semibold cursor-pointer w-full border-[var(--card-border)] bg-[var(--background)] text-[var(--foreground)]">
+            点我模拟按下开关
+          </button>
+          <span id="physBtnHint" class="text-xs text-[var(--muted-foreground)]">当前松开 · 接 GND (0V)</span>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-1">
+          <span id="hwFooterLeft">物理结果</span>
+          <span id="hwFooterRight" class="font-medium text-[var(--foreground)]">LED 熄灭</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- One-line live takeaway -->
+    <div id="caption" class="text-xs leading-relaxed text-[var(--muted-foreground)] pt-2 border-t border-[var(--card-border)]">
+      点击左侧的 <span class="font-mono font-semibold text-[var(--foreground)]">0</span> 改成 <span class="font-mono font-semibold text-[var(--foreground)]">1</span>，芯片就把 PA5 引脚拉到 3.3V，电流经过限流电阻点亮 LED。
+    </div>
+  </div>
+
+  <script>
+    let mode = 'output'; // 'output' | 'input'
+    let val = 0;         // 0 | 1
+
+    const modeOutput = document.getElementById('modeOutput');
+    const modeInput = document.getElementById('modeInput');
+    const statusBadge = document.getElementById('statusBadge');
+    const regTitle = document.getElementById('regTitle');
+    const regRole = document.getElementById('regRole');
+    const bitBtn = document.getElementById('bitBtn');
+    const bitLabel = document.getElementById('bitLabel');
+    const bitSub = document.getElementById('bitSub');
+    const codeBox = document.getElementById('codeBox');
+    const pinName = document.getElementById('pinName');
+    const svgPinMode = document.getElementById('svgPinMode');
+    const activePinRect = document.getElementById('activePinRect');
+    const pinVoltText = document.getElementById('pinVoltText');
+    const dirLabel1 = document.getElementById('dirLabel1');
+    const dirLabel2 = document.getElementById('dirLabel2');
+    const wire1 = document.getElementById('wire1');
+    const wire2 = document.getElementById('wire2');
+    const voltLabel1 = document.getElementById('voltLabel1');
+    const sigLabel2 = document.getElementById('sigLabel2');
+    const hwTitle = document.getElementById('hwTitle');
+    const hwRole = document.getElementById('hwRole');
+    const ledPanel = document.getElementById('ledPanel');
+    const btnPanel = document.getElementById('btnPanel');
+    const ledGlow = document.getElementById('ledGlow');
+    const ledBulb = document.getElementById('ledBulb');
+    const ledSvgLabel = document.getElementById('ledSvgLabel');
+    const physBtn = document.getElementById('physBtn');
+    const physBtnHint = document.getElementById('physBtnHint');
+    const hwFooterLeft = document.getElementById('hwFooterLeft');
+    const hwFooterRight = document.getElementById('hwFooterRight');
+    const caption = document.getElementById('caption');
+
+    function render() {
+      const high = val === 1;
+      const activeColor = mode === 'output' ? '#f59e0b' : 'var(--success)';
+      const passiveColor = 'var(--border)';
+
+      // Mode tab styling
+      if (mode === 'output') {
+        modeOutput.className = 'px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+        modeInput.className = 'px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      } else {
+        modeInput.className = 'px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+        modeOutput.className = 'px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      }
+
+      // Bit button
+      bitBtn.textContent = String(val);
+      if (high) {
+        bitBtn.style.borderColor = activeColor;
+        bitBtn.style.color = activeColor;
+        bitBtn.style.backgroundColor = mode === 'output' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(34, 197, 94, 0.12)';
+      } else {
+        bitBtn.style.borderColor = 'var(--card-border)';
+        bitBtn.style.color = 'var(--foreground)';
+        bitBtn.style.backgroundColor = 'transparent';
+      }
+
+      // Pin & wires
+      activePinRect.setAttribute('fill', high ? activeColor : passiveColor);
+      wire1.setAttribute('stroke', high ? activeColor : passiveColor);
+      wire2.setAttribute('stroke', high ? activeColor : passiveColor);
+      wire1.classList.remove('wire-flow-right', 'wire-flow-left');
+      wire2.classList.remove('wire-flow-right', 'wire-flow-left');
+      if (high) {
+        const cls = mode === 'output' ? 'wire-flow-right' : 'wire-flow-left';
+        wire1.classList.add(cls);
+        wire2.classList.add(cls);
+      }
+
+      voltLabel1.textContent = high ? '3.3V' : '0V';
+      voltLabel1.style.color = high ? activeColor : 'var(--muted-foreground)';
+      pinVoltText.textContent = high ? '3.3V · HIGH' : '0.0V · LOW';
+      pinVoltText.style.color = high ? activeColor : 'var(--muted-foreground)';
+
+      if (mode === 'output') {
+        statusBadge.textContent = high ? 'PA5 · 3.3V (高电平)' : 'PA5 · 0V (低电平)';
+        statusBadge.style.color = high ? activeColor : 'var(--muted-foreground)';
+        statusBadge.style.borderColor = high ? activeColor : 'var(--card-border)';
+
+        regTitle.textContent = '寄存器 (ODR)';
+        regRole.textContent = '程序写入';
+        bitBtn.disabled = false;
+        bitBtn.classList.remove('opacity-75', 'cursor-default');
+        bitBtn.classList.add('cursor-pointer');
+        bitLabel.textContent = high ? '状态: 开' : '状态: 关';
+        bitSub.textContent = `第 5 位 = ${val}`;
+        codeBox.innerHTML = `ODR[5] = <span style="color:${high ? activeColor : 'inherit'};font-weight:600">${val}</span>;`;
+
+        pinName.textContent = 'PA5';
+        svgPinMode.textContent = 'OUT';
+        dirLabel1.textContent = '→';
+        dirLabel2.textContent = '→';
+        sigLabel2.textContent = high ? '有电流' : '无电流';
+
+        hwTitle.textContent = '外部器件 (LED)';
+        hwRole.textContent = '执行器';
+        ledPanel.classList.remove('hidden');
+        ledPanel.classList.add('flex');
+        btnPanel.classList.add('hidden');
+        btnPanel.classList.remove('flex');
+
+        ledGlow.setAttribute('opacity', high ? '1' : '0');
+        ledBulb.setAttribute('fill', high ? '#fde047' : 'var(--background)');
+        ledBulb.setAttribute('stroke', high ? '#d97706' : 'var(--muted-foreground)');
+        ledSvgLabel.textContent = high ? '亮!' : '灭';
+        ledSvgLabel.setAttribute('fill', high ? '#d97706' : 'var(--muted-foreground)');
+
+        hwFooterLeft.textContent = '物理结果';
+        hwFooterRight.textContent = high ? 'LED 已点亮' : 'LED 熄灭';
+        hwFooterRight.style.color = high ? activeColor : 'var(--foreground)';
+
+        caption.innerHTML = high
+          ? '程序往 <span class="font-mono font-semibold text-[var(--foreground)]">ODR</span> 写入 <span class="font-mono font-semibold text-[var(--foreground)]">1</span>，芯片把引脚电压拉高到 <span class="font-mono font-semibold text-[var(--foreground)]">3.3V</span>，电流流过限流电阻和 LED，灯就亮了——这就是“软件控制硬件”。'
+          : '点击左侧的 <span class="font-mono font-semibold text-[var(--foreground)]">0</span> 改成 <span class="font-mono font-semibold text-[var(--foreground)]">1</span>，观察内存里的 1 个数字如何变成真实世界的 3.3V 电压和灯光。';
+      } else {
+        statusBadge.textContent = high ? 'PA0 · 3.3V (高电平)' : 'PA0 · 0V (低电平)';
+        statusBadge.style.color = high ? activeColor : 'var(--muted-foreground)';
+        statusBadge.style.borderColor = high ? activeColor : 'var(--card-border)';
+
+        regTitle.textContent = '寄存器 (IDR)';
+        regRole.textContent = '程序读取';
+        bitBtn.disabled = true;
+        bitBtn.classList.add('opacity-75', 'cursor-default');
+        bitBtn.classList.remove('cursor-pointer');
+        bitLabel.textContent = high ? '读到: 按下' : '读到: 松开';
+        bitSub.textContent = `第 0 位 = ${val}`;
+        codeBox.innerHTML = `if (IDR[0] == <span style="color:${high ? activeColor : 'inherit'};font-weight:600">${val}</span>)`;
+
+        pinName.textContent = 'PA0';
+        svgPinMode.textContent = 'IN';
+        dirLabel1.textContent = '←';
+        dirLabel2.textContent = '←';
+        sigLabel2.textContent = high ? '高电平' : '低电平';
+
+        hwTitle.textContent = '外部器件 (按键)';
+        hwRole.textContent = '传感器/输入';
+        ledPanel.classList.add('hidden');
+        ledPanel.classList.remove('flex');
+        btnPanel.classList.remove('hidden');
+        btnPanel.classList.add('flex');
+
+        if (high) {
+          physBtn.textContent = '已按下 · 点我松开';
+          physBtn.style.borderColor = 'var(--success)';
+          physBtn.style.backgroundColor = 'rgba(34, 197, 94, 0.14)';
+          physBtn.style.color = 'var(--success)';
+          physBtnHint.textContent = '接通 3.3V 电源 (高电平)';
+        } else {
+          physBtn.textContent = '点我模拟按下开关';
+          physBtn.style.borderColor = 'var(--card-border)';
+          physBtn.style.backgroundColor = 'var(--background)';
+          physBtn.style.color = 'var(--foreground)';
+          physBtnHint.textContent = '当前松开 · 接 GND (0V)';
+        }
+
+        hwFooterLeft.textContent = '外部动作';
+        hwFooterRight.textContent = high ? '正在通电' : '电路断开';
+        hwFooterRight.style.color = high ? activeColor : 'var(--foreground)';
+
+        caption.innerHTML = high
+          ? '按键把 <span class="font-mono font-semibold text-[var(--foreground)]">3.3V</span> 电压送进 PA0 引脚，芯片自动把 <span class="font-mono font-semibold text-[var(--foreground)]">IDR</span> 改成了 <span class="font-mono font-semibold text-[var(--foreground)]">1</span>，你的程序就能“感知”到有人按键了。'
+          : '在输入模式下，寄存器变成“只读仪表”。点右侧的“模拟按下开关”，看看物理按键如何变成程序里的数字 <span class="font-mono font-semibold text-[var(--foreground)]">1</span>。';
+      }
+    }
+
+    modeOutput.addEventListener('click', () => {
+      mode = 'output';
+      val = 0;
+      render();
+    });
+    modeInput.addEventListener('click', () => {
+      mode = 'input';
+      val = 0;
+      render();
+    });
+    bitBtn.addEventListener('click', () => {
+      if (mode !== 'output') return;
+      val = val === 0 ? 1 : 0;
+      render();
+    });
+    physBtn.addEventListener('click', () => {
+      if (mode !== 'input') return;
+      val = val === 0 ? 1 : 0;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

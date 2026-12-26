@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>科学学习法、费曼输出与个人知识管理教程（20 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">学习法与个人知识管理（20 课）</div>
+  <span class="progress-pill" id="progPill">0 / 22</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：破除假努力与理解大脑记忆（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 “看懂了”是大脑最爱骗你的错觉（流利性错觉）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 划重点 + 反复重读是最低效的两种学习法</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 主动回忆（Active Recall）：让大脑“费点劲”才长肌肉</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 间隔重复（Spaced Repetition）与遗忘曲线</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 破除“完美主义拖延”：先跑通 60 分垃圾版，再迭代</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：费曼输出法与最小项目闭环（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 费曼学习法 4 步实操（零基础最强理解武器）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 用“输出倒逼输入”：每学 3 课必产 1 个小作品</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 错题与踩坑日志：未来最值钱的面试资产</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 刻意练习：留在“拉伸区”而不是舒适区</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 防多线崩溃：同时只主攻“1 主线 + 1 副线”</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：个人知识管理（PKM）与 Obsidian 实操（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 PARA 四分法：按“以后怎么用”整理文件夹</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 原子笔记：一条只解决 1 个问题</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 双链与地图笔记（MOC）：把孤岛连成网</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 信息节食：砍掉碎片焦虑，啃一手体系</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 纯文本长期主义与“3-2-1”笔记备份</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：专注力、习惯与用 AI 当导师（第 16–20 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 番茄专注与深度工作：给注意力建防空洞</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 微习惯启动法：防“今天太累明天再学”</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 用 AI 当 24 小时私教（而不是代写枪手）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 每周 15 分钟复盘模板（闭环成长发动机）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 接纳平台期与精力管理：睡好比熬夜硬学高效 3 倍</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">附录 A 零基础每周学习节奏模板与常用术语表</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">附录 B 常见学习卡点排错清单 &amp; 假/真学习对照</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">专治“收藏 50 门课却一门没学会”：主动回忆与间隔重复 → 费曼输出法 → 双链笔记与 Obsidian → 专注力与习惯触发 → 用 AI 当考官与每周复盘</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需前置背景，适合所有自学者 · 认知科学 · Obsidian/MD</span></div></div>
+    
+    <h1 id="top" class="book-title">科学学习法、费曼输出与个人知识管理教程（20 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>：<a href="https://obsidian.md/" target="_blank" rel="noopener noreferrer">Obsidian 官网</a> · <a href="https://apps.ankiweb.net/" target="_blank" rel="noopener noreferrer">Anki 间隔重复官网</a> · <a href="https://excalidraw.com/" target="_blank" rel="noopener noreferrer">Excalidraw 白板</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网下载工具，本地知识库优先纯 Markdown（<code>.md</code>）离线保存并定期备份。</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：<strong>完全零基础，不需要任何软件或学科背景！</strong> 只要你曾经“收藏了几百个视频却没记住几条”“看懂了教程关掉屏幕一写就懵”，这 20 课就是治 <strong>假努力、收藏吃灰、完美主义拖延、多线崩溃</strong> 的系统解药。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：破除假努力与理解大脑记忆（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 “看懂了”是大脑最爱骗你的错觉（流利性错觉）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> “看懂了”是大脑最爱骗你的错觉（流利性错觉）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比</strong>：看别人骑车觉得“不就是踩踏板保持平衡吗，我全懂了！”，真让你扶车上路还是会摔。认知心理学把这种错觉叫 <strong>流利性错觉</strong>：盯着教材、视频或 AI 答案觉得顺畅，是因为答案就摆在眼前，大脑只做了“识别”，没做“提取”。</p>
+<p><strong>真学会 vs 假学会判定标准</strong>：</p>
+<ul><li><strong>假学会</strong>：关掉视频心里发虚、换个数字或场景就卡住、只能说“大概就那样”；</li><li><strong>真学会</strong>：合上书能说出 <strong>3 个核心点 + 1 个容易犯的错 + 亲手做 1 个最小示例</strong>。</li></ul>
+<p><strong>今日实操</strong>：挑一门你最近看过的课程，关掉网页，拿一张白纸限时 3 分钟默写你记得的内容——写不出来的部分，就是你其实还没学会的地方。</p>
+<details class="qa-box">
+<summary>自测：为什么“看 3 遍教程视频”往往比“自己动手敲 1 遍报错再查”记忆差得多？</summary><div class='qa-body'>
+<p>看视频属于被动输入，大脑几乎不需要费力检索；自己敲代码报错、翻查、修复的过程触发了主动提取与纠错，神经连接加固效率远高于被动重看。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 划重点 + 反复重读是最低效的两种学习法"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 划重点 + 反复重读是最低效的两种学习法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多同学把教材涂成“彩虹调色盘”，笔记工工整整抄了 50 页，考试或面试还是一片空白。认知科学研究反复对比过常见学习策略：</p>
+<ul><li><strong>低效（高耗时低回报）</strong>：荧光笔涂满书、反复逐字通读、原封不动抄书搬运；</li><li><strong>高效（省时高留存）</strong>：<strong>主动回忆（合书自测） + 间隔重复 + 穿插练习 + 费曼输出</strong>。</li></ul>
+<p><strong>立刻止损规则</strong>：从今天起，每读完 1 小节，<strong>荧光笔最多只划 1 句核心结论</strong>，然后立刻把省下来的时间拿去做 1 道自测题或写 5 行自己的例子。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 主动回忆（Active Recall）：让大脑“费点劲”才长肌肉"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 主动回忆（Active Recall）：让大脑“费点劲”才长肌肉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大脑像肌肉：<strong>不给阻力就不会生长。</strong> 主动回忆的操作极简：</p>
+<ol><li>学完 15–20 分钟立刻把窗口切走或合上书；</li><li>对着空白文档写 3 个问题答案：“刚才解决了什么痛点？关键步骤是什么？哪一步最容易错？”；</li><li>卡住想不起来时，<strong>先硬憋 20 秒</strong>再翻书核对，重点用红字/加粗标出漏掉的那一点。</li></ol>
+<p><strong>进阶工具</strong>：英语字母、编程语法、Linux 命令、财务公式等“小颗粒记忆点”，可以直接用开源免费的 <a href="https://apps.ankiweb.net/" target="_blank" rel="noopener noreferrer">Anki</a> 制作正反面抽认卡（正面写“场景/问题”，背面写“最小答案 + 1 个例子”）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 间隔重复（Spaced Repetition）与遗忘曲线"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 间隔重复（Spaced Repetition）与遗忘曲线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>反面教材</strong>：周日一次性死磕 6 小时背单词/学 Python，接下来 10 天碰都不碰 → 忘掉 80%。 <strong>高效排期（同样总时长，效果翻倍）</strong>：</p>
+<ul><li><strong>第 1 天</strong>：学懂 + 立刻自测 1 次（40 min）；</li><li><strong>第 2 天</strong>：不看笔记回忆 3 分钟，补漏（3 min）；</li><li><strong>第 4 天</strong>：换个新例子实操（10 min）；</li><li><strong>第 7 天</strong>：把这周内容串进一个小作品（30 min）；</li><li><strong>第 30 天</strong>：月度复盘，把高频踩坑沉淀成速查卡（10 min）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 破除“完美主义拖延”：先跑通 60 分垃圾版，再迭代"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 破除“完美主义拖延”：先跑通 60 分垃圾版，再迭代</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新手最隐蔽的拖延叫 <strong>“准备性忙碌”</strong>：</p>
+<ul><li>还没写 1 行代码，先花 3 天对比 10 款键盘和 VS Code 主题配色；</li><li>还没记 10 条笔记，先花 1 周折腾 Obsidian 炫酷插件和关系图谱。</li></ul>
+<p><strong>行动铁律</strong>：<strong>60 分跑起来的真实作品，永远吊打脑海里的 100 分完美计划！</strong> 把目标改成“今天 20 分钟内先写出丑丑但能跑的第一版”，好看和重构留到明天。</p>
+<details class="qa-box">
+<summary>自测：如果你今天已经花了 2 小时挑选笔记软件皮肤，却还没写一条学习记录，你掉进了什么坑？</summary><div class='qa-body'>
+<p>“准备性忙碌 / 完美主义拖延”。它制造了“我一直在努力”的虚假快感，却零产出。解法：关掉美化设置，立刻用纯文本写下 3 行今天的真实收获。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：费曼输出法与最小项目闭环（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 费曼学习法 4 步实操（零基础最强理解武器）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 费曼学习法 4 步实操（零基础最强理解武器）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>选 1 个具体概念</strong>（如 <code>环境变量 PATH</code>、<code>资产负债表</code>、<code>欧姆定律</code>）；</li><li><strong>用大白话写给 12 岁孩子看</strong>：禁止堆砌黑话，<strong>必须附 1 个生活类比</strong>；</li><li><strong>盯住卡壳的地方</strong>：解释到一半发现自己只能背定义、说不出“为什么”时，<strong>恭喜你！这就是你真正的盲区！</strong> 立刻只回查这一个盲区；</li><li><strong>砍掉废话精简到 3 句话 + 1 个例子</strong>。</li></ol>
+<p><strong>正反示例（概念：<code>PATH</code>）</strong>：</p>
+<ul><li>❌ <strong>搬运百科</strong>：“PATH 是操作系统用于指定可执行文件搜索目录集合的环境变量。”（背完还是不会排错！）</li><li>✅ <strong>费曼版</strong>：“PATH 就像手机通讯录。软件装好了等于朋友搬来这座城市了，但没存他电话，你喊他名字系统找不到。报错‘不是命令’时，先查软件装哪了、再查通讯录里有没有它的目录。”</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 用“输出倒逼输入”：每学 3 课必产 1 个小作品"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 用“输出倒逼输入”：每学 3 课必产 1 个小作品</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把“被动看完 100 课”改成“<strong>每 3 课强制交付 1 个微作品</strong>”：</p>
+<ul><li>学编程 → 哪怕只有 10 行脚本，亲手改参数、故意弄错 1 次看报错长啥样；</li><li>学英语 → 手机录音 60 秒自言自语并回听挑错；</li><li>学运动/体态 → 对镜按清单真做 1 组并记录体感；</li><li>学设计/PPT → 拿 1 页丑旧幻灯片按“对齐/留白/结论标题”亲手重排；</li><li>学财务 → 用自己的真实生活费数字跑一遍预算模拟器。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 错题与踩坑日志：未来最值钱的面试资产"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 错题与踩坑日志：未来最值钱的面试资产</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>只记“正确步骤”的人，遇到报错永远慌；专门维护一份 <code>troubleshooting-log.md</code> 的人，排错速度会呈指数飙升！固定用这 4 列就够：</p>
+<div class="table-wrap"><table><thead><tr><th>日期/主题</th><th>报错或失败现象</th><th>真正根因</th><th>下次防再犯/速修</th></tr></thead><tbody><tr><td>Python</td><td><code>UnicodeDecodeError</code></td><td>Win 默认 GBK 读了 UTF-8 文件</td><td><code>open(..., encoding=&quot;utf-8&quot;)</code></td></tr><tr><td>汇报 PPT</td><td>换电脑排版全乱</td><td>目标机缺自定义字体</td><td>提前导出 PDF 备份</td></tr></tbody></table></div>
+<p><strong>求职彩蛋</strong>：面试时顺嘴讲出 3 个你亲手排过并记录下来的真实坑，比背 50 道八股题更有说服力！</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 刻意练习：留在“拉伸区”而不是舒适区"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 刻意练习：留在“拉伸区”而不是舒适区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学习有三个圈：<strong>舒适区</strong>（已经滚瓜烂熟，干着爽但不长进）、<strong>恐慌区</strong>（难到完全看不懂，只会挫败放弃）、<strong>拉伸区（有点吃力，但查 5 分钟资料能够得着）</strong>。</p>
+<p><strong>操作法</strong>：每天写完熟悉案例后，刻意给自己加 1 个小约束——例如“不看参考资料重敲一遍”“把变量改名重写”“给朋友讲 2 分钟”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 防多线崩溃：同时只主攻“1 主线 + 1 副线”"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 防多线崩溃：同时只主攻“1 主线 + 1 副线”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>这个学习中心有几十门课，<strong>绝不是让你同时开 12 个标签页齐头并进！</strong> 上班族/学生最稳的黄金配置：</p>
+<ul><li><strong>1 条职业/目标主线</strong>（每天 45–90 分钟，如 Python、前端、或芯片基础）；</li><li><strong>1 个调剂副线</strong>（每天 15–25 分钟，如英语、运动、声乐、财务）；</li><li>其余所有课程放进“待读愿望单”锁起来——<strong>不通关当前阶段，不随便开新坑！</strong></li></ul>
+<details class="qa-box">
+<summary>自测：如果你同时学 Java、Vue、无人机、钢琴和剪辑 5 条线，两周后最可能发生什么？</summary><div class='qa-body'>
+<p>每天每门只摸 10 分钟，全部停在“安装/第 1 课”的浅层切换损耗里，零正反馈然后全部放弃。必须收敛到 1 主线 + 1 副线。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：个人知识管理（PKM）与 Obsidian 实操（第 11–15 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 PARA 四分法：按“以后怎么用”整理文件夹"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> PARA 四分法：按“以后怎么用”整理文件夹</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大多数人按“学科大百科”分类（如 <code>编程/计算机/笔记/资料/重要/最终版</code>），半年后自己都找不到。改用 <strong>PARA 四分法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">MyVault/
+├── 1-Projects/   正在推进且有截止日（如 2026-12_个人记账网页）
+├── 2-Areas/      需要长期维护的领域（健康、个人财务、编程地基）
+├── 3-Resources/  参考速查与素材（Git速查表、好模板、官方文档摘录）
+└── 4-Archives/   已完成或暂时冻结的旧项目（眼不见心不烦！）</code></pre></div>
+<p><strong>判定口诀</strong>：这周用得上 → <code>1-Projects</code>；长期要管 → <code>2-Areas</code>；备查资料 → <code>3-Resources</code>；做完了 → <code>4-Archives</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 原子笔记：一条只解决 1 个问题"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 原子笔记：一条只解决 1 个问题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>❌ <strong>垃圾笔记标题</strong>：<code>2026年12月学习笔记.md</code>（写 3000 字杂烩，永远不会再点开！） ✅ <strong>原子笔记标题</strong>：<code>Python函数默认参数不要用空列表.md</code>（直接写结论！）</p>
+<p>正文固定 4 行模板（60 秒就能写完）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">markdown</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-markdown">## 一句话结论
+可变对象（list/dict）作默认参数会在多次调用间共享状态。
+
+## 反例 vs 正例
+- 错：`def add(x, buf=[]):`
+- 对：`def add(x, buf=None): buf = [] if buf is None else buf`
+
+## 来源 / 相关链接
+- [[Python踩坑日志]]</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 双链与地图笔记（MOC）：把孤岛连成网"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 双链与地图笔记（MOC）：把孤岛连成网</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当你攒了 30–50 条原子笔记，别沉迷去欣赏花哨的关系图谱星云——建一页 <strong>地图笔记（MOC，Map of Content）</strong>，比如 <code>SQL核心速查目录.md</code>，只用 <code>[[双向链接]]</code> 按学习顺序把你真正写过的 10 条笔记串成导航页，<strong>保证 10 秒能翻出任何旧答案！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 信息节食：砍掉碎片焦虑，啃一手体系"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 信息节食：砍掉碎片焦虑，啃一手体系</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每天刷 30 条“30 秒学会 XX 神技 / 不学就淘汰了”，大脑只会分泌焦虑多巴胺，<strong>零体系沉淀</strong>。</p>
+<ul><li><strong>黄金比例</strong>：<strong>80% 时间啃 1 套靠谱体系教程 + 查官方文档</strong>；最多留 20% 泛读拓宽视野。</li><li>看到好文章别光点收藏，先问：“我这 30 天内真用得上吗？用不上就关掉！”</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 纯文本长期主义与“3-2-1”笔记备份"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 纯文本长期主义与“3-2-1”笔记备份</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <strong>Markdown（<code>.md</code>）本地纯文本</strong> 写核心知识（推荐 <a href="https://obsidian.md/" target="_blank" rel="noopener noreferrer">Obsidian</a>，免费、离线、无厂商锁死）。哪怕十年后所有网红软件都倒闭了，纯文本文件依然能在任何系统上秒开！并记得把笔记目录用 <strong>Git 或离线硬盘定期备份</strong>（涉及密码/密钥绝不写入普通明文笔记！）。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：专注力、习惯与用 AI 当导师（第 16–20 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 番茄专注与深度工作：给注意力建防空洞"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 番茄专注与深度工作：给注意力建防空洞</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>注意力不是靠意志力硬扛，而是靠环境设计：</p>
+<ol><li><strong>手机物理隔离</strong>：调静音扣放去伸手够不着的位置；</li><li><strong>单任务块</strong>：定 <code>25 min 专注 + 5 min 休息</code>（或熟练后 <code>45 min + 10 min</code>）；</li><li><strong>休息红线</strong>：<strong>休息的 5 分钟千万别刷短视频！</strong> 刷短视频会彻底打碎工作记忆并让人超时，改去喝水、远眺窗外、伸懒腰。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 微习惯启动法：防“今天太累明天再学”"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 微习惯启动法：防“今天太累明天再学”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不想启动时，大脑在抗拒的是“我要学 2 小时真累”。把门槛降到 <strong>荒谬地小</strong>：</p>
+<ul><li>“今晚就算累成狗，也只打开电脑敲 5 分钟代码 / 只读半课 / 只做 10 次收下巴。”</li></ul>
+<p>往往一旦坐下动起来，大脑进入状态后自然就学了 30 分钟；就算 5 分钟真停了，你也保住了<strong>连续性</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 用 AI 当 24 小时私教（而不是代写枪手）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 用 AI 当 24 小时私教（而不是代写枪手）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>直接复制这 4 条高质量提示词，让 AI 放大你的真本事：</p>
+<ul><li><strong>考我</strong>：“我刚学完【概念】，请出 3 道逐步加难的场景选择题考我，<strong>一次只出 1 道，等我作答后再点评纠偏</strong>。”</li><li><strong>挑刺</strong>：“下面是我用自己话写给 12 岁孩子看的理解，请毫不留情指出哪里不准确或容易误导：……”</li><li><strong>拆任务</strong>：“我想用【技术】做【最小作品】，请帮我拆成 5 个每个 20 分钟就能验证的最小里程碑，不要一次给我全部代码。”</li><li><strong>模拟面试</strong>：“假设你是该岗位面试官，围绕我的作品连续追问 3 层为什么。”</li></ul>
+<details class="qa-box">
+<summary>自测：为什么直接对 AI 说“帮我写完这个作业”会让你越来越慌？</summary><div class='qa-body'>
+<p>你跳过了思考、卡壳、排查的主动加工环节，产生更强的“流利性错觉”。正确用法是先自己写 60% 思路或草稿，再让 AI 挑刺、出题、给提示。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 每周 15 分钟复盘模板（闭环成长发动机）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 每周 15 分钟复盘模板（闭环成长发动机）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每周日晚固定写这 4 行，不写废话：</p>
+<ol><li><strong>本周真正交付的成果</strong>：（如：跑通 3 个 Python 小脚本 / 记账表格重整完毕）；</li><li><strong>卡壳最久的地方 &amp; 解决方案</strong>：（顺手移入踩坑日志）；</li><li><strong>本周最大的无效时间黑洞</strong>：（如：刷短视频、过度调工具皮肤）；</li><li><strong>下周只定 1–3 个可验收的具体目标</strong>（带数字和截止日）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 接纳平台期与精力管理：睡好比熬夜硬学高效 3 倍"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 接纳平台期与精力管理：睡好比熬夜硬学高效 3 倍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学习是 <strong>“清醒输入刺激 + 睡眠神经巩固”</strong> 双阶段过程。熬夜到凌晨 2 点硬背书，不仅第二天理解力腰斩，海马体还来不及把短期记忆转进长期记忆。<strong>保证 7–8 小时睡眠 + 每周适当有氧/拉伸</strong>，才是零基础逆袭最稳的外挂。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录 A 零基础每周学习节奏模板与常用术语表"><div class="lesson-head"><h3 class="lesson-title">附录 A 零基础每周学习节奏模板与常用术语表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>时段</th><th>建议安排</th><th>产出检查</th></tr></thead><tbody><tr><td>工作日（45–60 min）</td><td>20 min 新课 → 25–30 min 动手实操 → 5 min 合书默写/记坑</td><td>至少 1 个运行结果或 3 行原子笔记</td></tr><tr><td>周末（2–3 h）</td><td>把本周零散点拼成 1 个小作品 + 15 min 每周复盘</td><td>1 个可展示微作品 + 下周 3 个目标</td></tr></tbody></table></div>
+<ul><li><strong>术语速懂</strong>：<strong>主动回忆</strong>（合书提取）、<strong>间隔重复</strong>（拉长时间复习）、<strong>流利性错觉</strong>（以为看懂其实不会）、<strong>PARA</strong>（项目/领域/资源/归档四分法）、<strong>原子笔记</strong>（一条一结论）、<strong>MOC</strong>（主题目录导航页）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="附录 B 常见学习卡点排错清单 &amp; 假/真学习对照"><div class="lesson-head"><h3 class="lesson-title">附录 B 常见学习卡点排错清单 &amp; 假/真学习对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>老觉得学了就忘</strong> → 检查是否少了第 3 课主动回忆和第 4 课间隔复习。</li><li><strong>收藏几百个资料越看越焦虑</strong> → 立刻新建 <code>4-Archives</code>，把 95% 暂时不用的归档，只留 1 主线 + 1 副线。</li><li><strong>一做项目就大脑空白</strong> → 任务太大！强行拆到“20 分钟内能跑通的小步骤”。</li><li><strong>笔记写得很长却从不回看</strong> → 改用第 12 课原子笔记，标题直接写结论。</li><li><strong>天天熬夜却记不住</strong> → 先补足睡眠，把重难点移到精力最好的早晨或晚饭后首段。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-223" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>最大伪勤奋是“收藏 500 篇文章 + 把书画满荧光笔”。学完 1 个知识点，关掉教程用自己话写出「3 句人话 + 1 个自己敲通的最小例子」才算真会。</li><li>笔记只记<strong>自己的理解、踩过的坑和复现命令</strong>，别把整篇官方文档 Ctrl+C/V 搬进笔记软件吃灰。</li><li>遇到卡住 25 分钟想不通的 Bug/概念，立刻写清“我以为会怎样 / 实际怎样 / 我试了哪 3 步”，写到一半往往自己就找出答案了（小黄鸭调试法）。</li></ol>
+<h3 id="sec-6-228" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：收藏夹塞满 500 篇干货和精装笔记，考试/干活时脑子一片空白。救火顺序：① 停建新分类文件夹，把收件箱清零；② 挑 1 个本周真用上的主题，关掉原资料用白纸写出 3 句人话解释；③ 写不出来的空洞处就是下一步唯一要补的知识点。</blockquote>
+<h3 id="sec-6-231" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Obsidian（纯本地 Markdown 双链笔记，数据永远归自己不绑架平台）</li><li>Anki（专门攻克必须烂熟的概念/快捷键/单词）</li><li>Excalidraw（随手画架构/流程图，比写 1000 字清楚十倍）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：输入时随手记灵感 → 48 小时内用自己的话改写成一张原子卡片 → 用每周产出（代码/文档/复盘）反向淘汰僵尸笔记。</blockquote>
+<h3 id="sec-6-238" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：关掉所有屏幕和教程，用 3 分钟向不懂行的朋友口述你上周学过的一个概念——如果卡壳超过两次或必须念术语，立刻回炉补那个最小断点。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "life_pkm_v1_done";
+  const LS_THEME = "life_pkm_v1_theme";
+  const LS_FONT = "life_pkm_v1_font";
+  const LS_LAST = "life_pkm_v1_last";
+  const TOTAL = 22;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "life_pkm_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "life_pkm_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

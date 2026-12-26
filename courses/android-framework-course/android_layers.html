@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android 系统分层互动图</title>
+  <link rel="stylesheet" href="../../assets/vendor/tw-offline.css" />
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- 顶部单行切换栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="inline-flex items-center rounded-md border border-[var(--border)] p-0.5 text-xs">
+        <button id="modeLayers" type="button" class="px-2.5 py-1 rounded font-medium transition-colors cursor-pointer">
+          架构分层
+        </button>
+        <button id="modeTrace" type="button" class="px-2.5 py-1 rounded font-medium transition-colors cursor-pointer">
+          点开微信走一遍
+        </button>
+      </div>
+      <span id="hintText" class="text-xs text-[var(--muted-foreground)]">点击任意一层查看通俗解释</span>
+    </div>
+
+    <!-- 五层堆叠图 -->
+    <div id="layerStack" class="space-y-1.5" role="list"></div>
+
+    <!-- 底部解释 / 步骤控制区 -->
+    <div class="pt-2.5 border-t border-[var(--card-border)] space-y-2">
+      <div class="flex items-start justify-between gap-2 min-w-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span id="detailTitle" class="text-sm font-semibold text-[var(--foreground)]"></span>
+            <span id="detailBadge" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+          </div>
+          <p id="detailBody" class="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]"></p>
+        </div>
+        <div id="traceControls" class="hidden shrink-0 items-center gap-1.5 pt-0.5">
+          <button id="prevBtn" type="button" class="px-2 py-1 text-xs rounded border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] disabled:opacity-40 cursor-pointer">上一步</button>
+          <button id="nextBtn" type="button" class="px-2.5 py-1 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-40 cursor-pointer">下一步</button>
+        </div>
+      </div>
+      <div id="traceProgress" class="hidden items-center gap-1.5 text-xs text-[var(--muted-foreground)]"></div>
+    </div>
+  </div>
+
+  <script>
+    const layers = [
+      {
+        id: 'app',
+        name: 'App 应用层',
+        short: '微信 / 桌面 / 设置',
+        analogy: '餐厅里的「顾客与服务员」',
+        badge: '你每天直接看到的界面',
+        colorVar: '--chart-1',
+        desc: '平时安装的微信、抖音、桌面（Launcher）都在这层。每个 App 住在一个独立的「房间（进程）」里，想做事得向楼下的大管家申请。'
+      },
+      {
+        id: 'framework',
+        name: 'Java Framework 层',
+        short: 'AMS / WMS / PMS / View',
+        analogy: '餐厅里的「前厅经理与总控台」',
+        badge: '核心主角',
+        colorVar: '--chart-2',
+        desc: '狭义的 Android Framework 就是这一层。它给 App 提供现成的积木（按钮、弹窗、相机调用），并让 AMS、WMS、PMS 等系统服务住在 system_server 进程里统一调度全局。'
+      },
+      {
+        id: 'native',
+        name: 'Native 库与 ART 运行时',
+        short: 'ART / SurfaceFlinger / SQLite',
+        analogy: '餐厅里的「专业后厨与传菜机」',
+        badge: '高性能 C/C++ 支撑',
+        colorVar: '--chart-3',
+        desc: '追求速度的活儿由 C/C++ 来干：ART 负责运行 App 代码，SurfaceFlinger 负责把多个窗口合成一帧画面，SQLite 管本地数据库。广义 Framework 也常包含这一层的服务。'
+      },
+      {
+        id: 'hal',
+        name: 'HAL 硬件抽象层',
+        short: 'Camera / Audio / Display 接口',
+        analogy: '餐厅里的「统一食材标准」',
+        badge: '屏蔽硬件差异',
+        colorVar: '--chart-4',
+        desc: '不同手机芯片（高通、联发科）驱动写法不一样。HAL 把硬件封装成统一接口，让上层 Framework 不用关心底下具体是谁家的硬件。'
+      },
+      {
+        id: 'kernel',
+        name: 'Linux Kernel 内核层',
+        short: 'Binder 驱动 / 内存 / CPU 调度',
+        analogy: '餐厅里的「水电燃气与大楼地基」',
+        badge: '底层基础',
+        colorVar: '--chart-5',
+        desc: '管理 CPU、内存、电池和各种硬件驱动。Android 特意在这里加了 Binder 驱动——它是全系统最重要的「跨进程传话管道」，上层各管家之间靠它通信。'
+      }
+    ];
+
+    const traceSteps = [
+      {
+        layers: ['app'],
+        title: '1. 桌面 Launcher 收到点击',
+        badge: 'App 层',
+        body: '你点了一下微信图标。桌面（Launcher）本身也只是一个 App，它没有权力直接把微信「凭空变出来」，只能准备向系统大管家发申请。'
+      },
+      {
+        layers: ['app', 'kernel', 'framework'],
+        title: '2. 通过 Binder 找 AMS 申请',
+        badge: 'Binder → AMS',
+        body: '桌面把「我要打开微信」的请求塞进 Linux 内核里的 Binder 传话管道，跨进程送进 system_server 里的核心管家 AMS（严格来说现代 Android 由拆出的 ATMS 协同处理）。'
+      },
+      {
+        layers: ['framework'],
+        title: '3. AMS 向 PMS 核对信息',
+        badge: 'Framework 内部',
+        body: 'AMS 转头问安装包管家 PMS：「微信装好了吗？入口界面（Activity）是哪个？权限够不够？」确认无误后准备启动。'
+      },
+      {
+        layers: ['framework', 'native'],
+        title: '4. 通知 Zygote 孵化微信进程',
+        badge: 'Zygote + ART',
+        body: '发现微信还没运行，AMS 通知孵化器进程 Zygote 快速复制（fork）出一个新进程给微信，并由 ART 虚拟机负责跑起微信的代码。'
+      },
+      {
+        layers: ['app', 'framework', 'native', 'hal', 'kernel'],
+        title: '5. 画界面 → 窗口排版 → 显示到屏幕',
+        badge: 'WMS → SurfaceFlinger → 屏幕',
+        body: '微信在自己的主线程里画好画面，由 WMS 安排窗口层级与大小，再交给 SurfaceFlinger 合成图像，经 HAL 与内核显示驱动刷到屏幕上。'
+      }
+    ];
+
+    let mode = 'layers';
+    let selectedLayerId = 'framework';
+    let stepIndex = 0;
+
+    const modeLayersBtn = document.getElementById('modeLayers');
+    const modeTraceBtn = document.getElementById('modeTrace');
+    const hintText = document.getElementById('hintText');
+    const layerStack = document.getElementById('layerStack');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailBadge = document.getElementById('detailBadge');
+    const detailBody = document.getElementById('detailBody');
+    const traceControls = document.getElementById('traceControls');
+    const traceProgress = document.getElementById('traceProgress');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function setTabStyle(btn, active) {
+      btn.className = active
+        ? 'px-2.5 py-1 rounded font-medium transition-colors cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 rounded font-medium transition-colors cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+    }
+
+    function render() {
+      setTabStyle(modeLayersBtn, mode === 'layers');
+      setTabStyle(modeTraceBtn, mode === 'trace');
+
+      const activeIds = mode === 'layers'
+        ? [selectedLayerId]
+        : traceSteps[stepIndex].layers;
+
+      hintText.textContent = mode === 'layers'
+        ? '点击任意一层查看通俗解释'
+        : `第 ${stepIndex + 1} / ${traceSteps.length} 步`;
+
+      layerStack.innerHTML = '';
+      layers.forEach((layer) => {
+        const isActive = activeIds.includes(layer.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'listitem');
+        btn.className = [
+          'w-full text-left px-3 py-2 rounded-md border transition-all flex items-center justify-between gap-2 cursor-pointer',
+          isActive
+            ? 'bg-[var(--secondary)] border-[var(--primary)] opacity-100'
+            : 'bg-transparent border-[var(--card-border)] hover:bg-[var(--card)] ' + (mode === 'trace' ? 'opacity-45' : 'opacity-90')
+        ].join(' ');
+
+        btn.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: var(${layer.colorVar})"></span>
+            <span class="text-xs font-semibold text-[var(--foreground)] truncate">${layer.name}</span>
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)] truncate shrink-0 max-w-[48%] text-right">${layer.short}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          mode = 'layers';
+          selectedLayerId = layer.id;
+          render();
+        });
+
+        layerStack.appendChild(btn);
+      });
+
+      if (mode === 'layers') {
+        const layer = layers.find((l) => l.id === selectedLayerId) || layers[1];
+        detailTitle.textContent = layer.name;
+        detailBadge.textContent = layer.analogy;
+        detailBody.textContent = layer.desc;
+        traceControls.classList.add('hidden');
+        traceControls.classList.remove('flex');
+        traceProgress.classList.add('hidden');
+        traceProgress.classList.remove('flex');
+      } else {
+        const step = traceSteps[stepIndex];
+        detailTitle.textContent = step.title;
+        detailBadge.textContent = step.badge;
+        detailBody.textContent = step.body;
+        traceControls.classList.remove('hidden');
+        traceControls.classList.add('flex');
+        prevBtn.disabled = stepIndex === 0;
+        nextBtn.disabled = stepIndex === traceSteps.length - 1;
+
+        traceProgress.classList.remove('hidden');
+        traceProgress.classList.add('flex');
+        traceProgress.innerHTML = traceSteps.map((_, idx) => {
+          const active = idx === stepIndex;
+          const done = idx < stepIndex;
+          const bg = active
+            ? 'bg-[var(--primary)]'
+            : done ? 'bg-[var(--accent)]' : 'bg-[var(--card-border)]';
+          return `<span class="h-1 flex-1 rounded-full ${bg}"></span>`;
+        }).join('');
+      }
+    }
+
+    modeLayersBtn.addEventListener('click', () => {
+      mode = 'layers';
+      render();
+    });
+
+    modeTraceBtn.addEventListener('click', () => {
+      mode = 'trace';
+      render();
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (stepIndex > 0) {
+        stepIndex -= 1;
+        render();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (stepIndex < traceSteps.length - 1) {
+        stepIndex += 1;
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<style>
+.ws-wrap{color:var(--text);font-size:.9rem}
+.ws-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.ws-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.ws-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ws-pbtn{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.78rem;font-weight:700}
+.ws-pbtn:hover,.ws-pbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ws-layout{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center}
+@media(max-width:600px){.ws-layout{grid-template-columns:1fr}}
+.ws-stage{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ws-ratio{display:flex;width:100%;height:14px;border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.ws-ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.ws-ctrl label{display:flex;flex-direction:column;gap:4px;font-size:.76rem;color:var(--muted);font-weight:700}
+.ws-ctrl select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.82rem}
+.ws-tip{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-size:.81rem;line-height:1.58}
+</style>
+<div class="ws-wrap" id="ws-root">
+  <div class="ws-head">
+    <h3 class="ws-title">60-30-10 穿搭三色法则实时搭配器</h3>
+    <span style="font-size:.76rem;color:var(--muted)">60% 主色 + 30% 辅助色 + 10% 点缀色 · 干净不出错</span>
+  </div>
+  <div class="ws-presets" id="ws-presets">
+    <button type="button" class="ws-pbtn active" data-p="commute">通勤稳重（藏青+米白+棕）</button>
+    <button type="button" class="ws-pbtn" data-p="interview">面试可靠（炭灰+白+黑）</button>
+    <button type="button" class="ws-pbtn" data-p="date">温柔松弛（燕麦+牛仔蓝+酒红）</button>
+    <button type="button" class="ws-pbtn" data-p="casual">干净少年/简约（白+卡其+墨绿）</button>
+    <button type="button" class="ws-pbtn" data-p="cool">冷感利落（黑+灰+雾蓝）</button>
+  </div>
+  <div class="ws-layout">
+    <div class="ws-stage">
+      <svg id="ws-svg" viewBox="0 0 160 220" width="145" height="198" aria-label="穿搭色块比例示意图">
+        <!-- 头部示意 -->
+        <circle cx="80" cy="24" r="15" fill="#e5c8b0" stroke="#94a3b8" stroke-width="1"/>
+        <!-- 上装 (30% 或主视觉区) -->
+        <path id="ws-svg-top" d="M46 52 L64 42 H96 L114 52 L126 98 L108 104 L102 72 L102 114 H58 L58 72 L52 104 L34 98 Z" fill="#f5f0e6" stroke="#64748b" stroke-width="1.2"/>
+        <!-- 领口小内搭/点缀 -->
+        <path id="ws-svg-acc" d="M72 42 L80 58 L88 42 Z" fill="#7c4a2d" stroke="#64748b" stroke-width="0.6"/>
+        <!-- 腰带/包点缀 -->
+        <rect id="ws-svg-belt" x="58" y="110" width="44" height="7" rx="2" fill="#7c4a2d"/>
+        <!-- 下装 (60% 面积示意之一) -->
+        <path id="ws-svg-bot" d="M58 117 H102 L108 190 H86 L80 142 L74 190 H52 Z" fill="#1e3a5f" stroke="#64748b" stroke-width="1.2"/>
+        <!-- 鞋子 (10% 呼应) -->
+        <rect id="ws-svg-shoe-l" x="49" y="191" width="26" height="11" rx="4" fill="#7c4a2d" stroke="#475569" stroke-width="0.8"/>
+        <rect id="ws-svg-shoe-r" x="85" y="191" width="26" height="11" rx="4" fill="#7c4a2d" stroke="#475569" stroke-width="0.8"/>
+      </svg>
+      <div class="ws-ratio" title="60% 主色 / 30% 辅色 / 10% 点缀色">
+        <div id="ws-r60" style="width:60%;background:#1e3a5f"></div>
+        <div id="ws-r30" style="width:30%;background:#f5f0e6"></div>
+        <div id="ws-r10" style="width:10%;background:#7c4a2d"></div>
+      </div>
+      <div style="font-size:.73rem;color:var(--muted)" id="ws-ratio-txt">60% 藏青 · 30% 米白 · 10% 焦糖棕</div>
+    </div>
+    <div>
+      <div class="ws-ctrl">
+        <label>上装（约 30%）<select id="ws-top"></select></label>
+        <label>下装 / 外套（约 60%）<select id="ws-bot"></select></label>
+        <label>鞋 / 腰带 / 包（约 10%）<select id="ws-acc"></select></label>
+      </div>
+      <div class="ws-tip" id="ws-tip"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("ws-root");if(!r)return;
+  var COLORS=[
+    {id:"white",name:"纯白",hex:"#f8fafc",neutral:true,tone:"neutral",lum:0.96},
+    {id:"cream",name:"米白 / 燕麦",hex:"#f0e8d8",neutral:true,tone:"warm",lum:0.82},
+    {id:"gray",name:"浅灰",hex:"#cbd5e1",neutral:true,tone:"cool",lum:0.65},
+    {id:"charcoal",name:"炭灰",hex:"#374151",neutral:true,tone:"cool",lum:0.12},
+    {id:"black",name:"纯黑",hex:"#18181b",neutral:true,tone:"neutral",lum:0.04},
+    {id:"navy",name:"藏青",hex:"#1e3a5f",neutral:true,tone:"cool",lum:0.11},
+    {id:"denim",name:"经典牛仔蓝",hex:"#3b6ea5",neutral:true,tone:"cool",lum:0.22},
+    {id:"khaki",name:"卡其 / 沙色",hex:"#c2a878",neutral:true,tone:"warm",lum:0.44},
+    {id:"brown",name:"焦糖棕 / 深咖",hex:"#7c4a2d",neutral:true,tone:"warm",lum:0.15},
+    {id:"olive",name:"橄榄绿 / 墨绿",hex:"#3f5a45",neutral:false,tone:"warm",lum:0.17},
+    {id:"burgundy",name:"酒红 / 砖红",hex:"#7f2433",neutral:false,tone:"warm",lum:0.12},
+    {id:"mistblue",name:"雾霾蓝",hex:"#6e8fa8",neutral:false,tone:"cool",lum:0.32},
+    {id:"brightred",name:"高饱和正红",hex:"#dc2626",neutral:false,tone:"warm",lum:0.21},
+    {id:"neonyellow",name:"荧光黄",hex:"#eab308",neutral:false,tone:"warm",lum:0.55}
+  ];
+  var PRESETS={
+    commute:{top:"cream",bot:"navy",acc:"brown",note:"经典职场通勤配色：冷色调藏青压住下盘显得利落稳重，米白靠近脸部提亮柔和，10% 焦糖棕腰带与鞋包首尾呼应，立刻有质感。"},
+    interview:{top:"white",bot:"charcoal",acc:"black",note:"面试零失误方案：比全黑更透气不压抑，白衬衫/T恤提亮气色，炭灰西裤稳重可靠，鞋带统一黑色干净利落。"},
+    date:{top:"cream",bot:"denim",acc:"burgundy",note:"松弛温柔感：米白+牛仔蓝是天然清爽组合，低饱和酒红只占 10%（鞋/包/领口或配饰）提气色而不张扬。"},
+    casual:{top:"white",bot:"khaki",acc:"olive",note:"简约干净日常：白+卡其清爽耐看，点缀墨绿帽/包/鞋增加层次，适合四季通勤与周末出行。"},
+    cool:{top:"gray",bot:"black",acc:"mistblue",note:"冷感利落风：黑灰过渡干净显瘦，用雾霾蓝帆布包或球鞋做 10% 呼吸感点缀，避免一身全黑沉闷。"}
+  };
+  var byId={};COLORS.forEach(function(c){byId[c.id]=c;});
+  ["ws-top","ws-bot","ws-acc"].forEach(function(sid){
+    var sel=r.querySelector("#"+sid);
+    COLORS.forEach(function(c){
+      var o=document.createElement("option");o.value=c.id;o.textContent=c.name+(c.neutral?" (基础中性)":" (彩色)");
+      sel.appendChild(o);
+    });
+  });
+  function apply(tid,bid,aid,presetNote){
+    var t=byId[tid],b=byId[bid],a=byId[aid];
+    r.querySelector("#ws-top").value=tid;
+    r.querySelector("#ws-bot").value=bid;
+    r.querySelector("#ws-acc").value=aid;
+    r.querySelector("#ws-svg-top").setAttribute("fill",t.hex);
+    r.querySelector("#ws-svg-bot").setAttribute("fill",b.hex);
+    r.querySelector("#ws-svg-acc").setAttribute("fill",a.hex);
+    r.querySelector("#ws-svg-belt").setAttribute("fill",a.hex);
+    r.querySelector("#ws-svg-shoe-l").setAttribute("fill",a.hex);
+    r.querySelector("#ws-svg-shoe-r").setAttribute("fill",a.hex);
+    r.querySelector("#ws-r60").style.background=b.hex;
+    r.querySelector("#ws-r30").style.background=t.hex;
+    r.querySelector("#ws-r10").style.background=a.hex;
+    r.querySelector("#ws-ratio-txt").textContent="60% "+b.name+" · 30% "+t.name+" · 10% "+a.name;
+    var nonNeutral=(t.neutral?0:1)+(b.neutral?0:1)+(a.neutral?0:1);
+    var lumGap=Math.abs(t.lum-b.lum);
+    var tips=[];
+    if(presetNote)tips.push("💡 <strong>方案解析：</strong>"+presetNote);
+    if(nonNeutral>=2){
+      tips.push("⚠️ <strong>彩色过多预警：</strong>当前有 "+nonNeutral+" 个非基础色。新手建议把上装或下装其中一件换回白/米白/黑/灰/藏青/牛仔蓝，把彩色收敛到 1 处（10%–30%）最不容易显得杂乱。");
+    }else{
+      tips.push("✅ <strong>配色克制：</strong>全身彩色不超过 1 种，符合“全身 ≤ 3 色且至少 2 色为基础中性色”的黄金法则。");
+    }
+    if(lumGap<0.12&&t.id!==b.id){
+      tips.push("↕ <strong>层次提示：</strong>上装和下装明暗接近，容易模糊腰线。可把上装扎进下装、加一条不同色腰带，或换一个明暗对比更清晰的组合。");
+    }else if(t.lum>b.lum){
+      tips.push("↕ <strong>视觉重心：</strong>典型的“上浅下深”，自带提亮脸色和视觉拉长下身效果，是大多数人最稳的日常公式。");
+    }else{
+      tips.push("↕ <strong>视觉重心：</strong>“上深下浅”显得干净清爽、肩背收紧；若脸部偏黄暗沉，可在领口叠穿一点白色 T 恤边缘或配饰提亮。");
+    }
+    r.querySelector("#ws-tip").innerHTML=tips.join("<br>");
+  }
+  r.querySelectorAll(".ws-pbtn").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      r.querySelectorAll(".ws-pbtn").forEach(function(x){x.classList.remove("active");});
+      btn.classList.add("active");
+      var p=PRESETS[btn.dataset.p];
+      apply(p.top,p.bot,p.acc,p.note);
+    });
+  });
+  ["ws-top","ws-bot","ws-acc"].forEach(function(sid){
+    r.querySelector("#"+sid).addEventListener("change",function(){
+      r.querySelectorAll(".ws-pbtn").forEach(function(x){x.classList.remove("active");});
+      apply(r.querySelector("#ws-top").value,r.querySelector("#ws-bot").value,r.querySelector("#ws-acc").value,"");
+    });
+  });
+  apply(PRESETS.commute.top,PRESETS.commute.bot,PRESETS.commute.acc,PRESETS.commute.note);
+})();
+</script>

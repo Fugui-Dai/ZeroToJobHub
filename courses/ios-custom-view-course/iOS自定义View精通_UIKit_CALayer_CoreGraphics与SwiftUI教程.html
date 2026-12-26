@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>iOS 自定义 View 精通：UIKit / Core Graphics / CALayer / SwiftUI Canvas（26 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">iOS 自定义 View（26 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：UIView 几何本质、生命周期与自动布局（第 1–7 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 UIView 和 CALayer 的真实分工</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 彻底吃透 frame、bounds、center 与 anchorPoint</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 交互模拟：亲手拖动 bounds.origin 与 anchorPoint！</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 layoutSubviews vs setNeedsLayout vs layoutIfNeeded</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 自适应大小：intrinsicContentSize、Hugging 与 Compression</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 抗锯齿清晰度：point（逻辑点）vs pixel（物理像素 @2x/@3x）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 init(frame:) vs init?(coder:) 与暗黑模式 registerForTraitChanges</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Core Graphics、UIBezierPath 与高性能自绘（第 8–13 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 别盲目重写 draw(_ rect:)！（显存杀手真相）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 现代绘制模板：UIBezierPath 与 CAShapeLayer 矢量进度环</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 离屏渲染生成图片：弃用老 API，换 UIGraphicsImageRenderer！</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Core Text / NSAttributedString 精确文字排版与测量</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Core Graphics 上下文栈（saveGState / restoreGState）与渐变裁剪</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 高级图元：CAGradientLayer、CAReplicatorLayer（酷炫加载菊花/音波！）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Core Animation、CALayer 与 离屏渲染避坑（第 14–18 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 maskToBounds = true + shadowOpacity &gt; 0 = 阴影瞬间消失！</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 什么操作会触发昂贵的 离屏渲染（Offscreen Rendering）？</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 隐式动画（独立子 Layer）vs 显式动画（CABasicAnimation）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 三棵渲染树真相：Model / Presentation / Render</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 弹簧物理动画 UIViewPropertyAnimator（可打断可拖动！）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：响应者链、hitTest 与手势冲突（第 19–22 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 hitTest(_:with:) 与 point(inside:with:)（反向遍历！）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 UIGestureRecognizer 竞争与 require(toFail:) / 并发识别</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 排查“按钮怎么点都没反应？” 5 秒清单</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 跨层无障碍（VoiceOver isAccessibilityElement / accessibilityFrame）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：现代 SwiftUI 自定义 Shape、Canvas 与 Layout 协议（第 23–26 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 自定义矢量 Shape（自带动画 animatableData！）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 SwiftUI Canvas（高性能千级粒子/图表直接绘）</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 SwiftUI Layout 协议（sizeThatFits + placeSubviews）</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 毕业实战：用 CAShapeLayer 与 SwiftUI 各实现一套圆环仪表盘 + 可放大热区图标按钮</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：UIKit ↔ SwiftUI 自定义对照速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">frame/bounds/anchorPoint 真相 → layoutSubviews 与 intrinsicContentSize → Core Graphics/UIBezierPath → CALayer 动画与离屏渲染 → 响应者链/hitTest → SwiftUI Shape/Canvas/Layout</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 iOS/Swift 基础与 Auto Layout（需 macOS + Xcode） · iOS 17/18+ · Swift 5.10/6 · UIKit &amp; SwiftUI</span></div><div class="pr-links"><a class="pr-link" href="../apple-dev-course/apple_dev_course.html">先学：Apple / iOS 开发 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-ios_frame_bounds_lab">🛠 iOS UIView frame vs bounds 滚动坐标系 &amp; anchorPoint 实时模拟器</a></div>
+    <h1 id="top" class="book-title">iOS 自定义 View 精通：UIKit / Core Graphics / CALayer / SwiftUI Canvas</h1>
+<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>iOS 17/18+ · Swift 5.10/6 · UIKit &amp; SwiftUI · 需 macOS + Xcode</code> · 核验 <code>2026-12</code>）：<a href="https://developer.apple.com/documentation/quartzcore" target="_blank" rel="noopener noreferrer">Apple Core Animation 指南</a> · <a href="https://developer.apple.com/documentation/coregraphics" target="_blank" rel="noopener noreferrer">Apple Core Graphics</a> · <a href="https://developer.apple.com/documentation/swiftui/canvas" target="_blank" rel="noopener noreferrer">SwiftUI Canvas</a> · <a href="https://developer.apple.com/documentation/swiftui/layout" target="_blank" rel="noopener noreferrer">SwiftUI Layout 协议</a><br /><em>平台提醒：编译运行 SwiftUI / UIKit 真机调试与上架 iOS <strong>必须使用 macOS + Xcode</strong>！</em></blockquote>
+<blockquote class="callout"><strong>前置与定位</strong>：紧接 <a href="../apple-dev-course/apple_dev_course.html">《Apple / iOS 开发》</a>。系统按钮卡片人人会拖，真正区分中高级 iOS 工程师的，是 <strong>亲手吃透 <code>frame/bounds</code>、<code>CALayer</code> 渲染树与离屏渲染、<code>hitTest</code> 手势冲突、以及现代 SwiftUI <code>Shape</code>/<code>Canvas</code>/<code>Layout</code> 协议！</strong></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：<code>UIView</code> 几何本质、生命周期与自动布局（第 1–7 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 UIView 和 CALayer 的真实分工"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> <strong><code>UIView</code> 和 <code>CALayer</code> 的真实分工</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每个 <code>UIView</code> 背后都有一个 <code>CALayer</code>（渲染奴隶）：<strong><code>CALayer</code> 管显示内容、阴影、圆角与动画；<code>UIView</code> 是它的管家，额外负责触摸事件（<code>UIResponder</code>）和 Auto Layout！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 彻底吃透 frame、bounds、center 与 anchorPoint"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 彻底吃透 <strong><code>frame</code>、<code>bounds</code>、<code>center</code> 与 <code>anchorPoint</code></strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>frame</code>：<strong>自己在父 View 坐标系</strong>里的位置尺寸（旋转 <code>transform</code> 后 <code>frame</code> 会变成外接大框，<strong>别再读/写已旋转 View 的 <code>frame</code>！改用 <code>bounds + center</code>！</strong>）；</li><li><code>bounds</code>：<strong>自己内部坐标系</strong>的原点与大小（改 <code>bounds.origin</code> 就是 <strong><code>UIScrollView</code> 滚动的底层原理！</strong>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 交互模拟：亲手拖动 bounds.origin 与 anchorPoint！"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 交互模拟：亲手拖动 <code>bounds.origin</code> 与 <code>anchorPoint</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-ios_frame_bounds_lab"><style>#widget-ios_frame_bounds_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#eff6ff;color:#1e3a8a}
+#widget-ios_frame_bounds_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:16px}
+#widget-ios_frame_bounds_lab h3{margin:0 0 8px;font-size:16px}
+#widget-ios_frame_bounds_lab .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
+@media(max-width:650px){#widget-ios_frame_bounds_lab .row{grid-template-columns:1fr}}
+#widget-ios_frame_bounds_lab .stage{position:relative;height:210px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:10px;overflow:hidden}
+#widget-ios_frame_bounds_lab .parent{position:absolute;left:50px;top:35px;width:220px;height:140px;border:3px solid #2563eb;background:#dbeafe;overflow:hidden}
+#widget-ios_frame_bounds_lab .child{position:absolute;width:90px;height:60px;background:#e11d48;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:8px;left:30px;top:30px}
+#widget-ios_frame_bounds_lab .dot{position:absolute;width:10px;height:10px;border-radius:50%;background:#0f172a;border:2px solid #fff;pointer-events:none}
+#widget-ios_frame_bounds_lab label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;margin-bottom:8px}
+#widget-ios_frame_bounds_lab .info{background:#eff6ff;border-left:4px solid #2563eb;padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.6}
+
+@media (prefers-color-scheme: dark){#widget-ios_frame_bounds_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-ios_frame_bounds_lab .wrap, #widget-ios_frame_bounds_lab .card, #widget-ios_frame_bounds_lab .panel, #widget-ios_frame_bounds_lab .box, #widget-ios_frame_bounds_lab .step, #widget-ios_frame_bounds_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-ios_frame_bounds_lab .res, #widget-ios_frame_bounds_lab .detail, #widget-ios_frame_bounds_lab .out, #widget-ios_frame_bounds_lab .note, #widget-ios_frame_bounds_lab .result, #widget-ios_frame_bounds_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-ios_frame_bounds_lab .sub, #widget-ios_frame_bounds_lab label, #widget-ios_frame_bounds_lab small, #widget-ios_frame_bounds_lab p{color:#cbd5e1!important}
+#widget-ios_frame_bounds_lab h3, #widget-ios_frame_bounds_lab h4, #widget-ios_frame_bounds_lab b, #widget-ios_frame_bounds_lab strong{color:#f1f5f9!important}
+#widget-ios_frame_bounds_lab input, #widget-ios_frame_bounds_lab select, #widget-ios_frame_bounds_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-ios_frame_bounds_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-ios_frame_bounds_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-ios_frame_bounds_lab table, #widget-ios_frame_bounds_lab th, #widget-ios_frame_bounds_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-ios_frame_bounds_lab th{background:#0f172a!important}
+
+}
+#widget-ios_frame_bounds_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-ios_frame_bounds_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab .wrap,html[data-theme='dark'] #widget-ios_frame_bounds_lab .card,html[data-theme='dark'] #widget-ios_frame_bounds_lab .panel,html[data-theme='dark'] #widget-ios_frame_bounds_lab .box,html[data-theme='dark'] #widget-ios_frame_bounds_lab .step,html[data-theme='dark'] #widget-ios_frame_bounds_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab .res,html[data-theme='dark'] #widget-ios_frame_bounds_lab .detail,html[data-theme='dark'] #widget-ios_frame_bounds_lab .out,html[data-theme='dark'] #widget-ios_frame_bounds_lab .note,html[data-theme='dark'] #widget-ios_frame_bounds_lab .result,html[data-theme='dark'] #widget-ios_frame_bounds_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab .sub,html[data-theme='dark'] #widget-ios_frame_bounds_lab label,html[data-theme='dark'] #widget-ios_frame_bounds_lab small,html[data-theme='dark'] #widget-ios_frame_bounds_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab h3,html[data-theme='dark'] #widget-ios_frame_bounds_lab h4,html[data-theme='dark'] #widget-ios_frame_bounds_lab b,html[data-theme='dark'] #widget-ios_frame_bounds_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab input,html[data-theme='dark'] #widget-ios_frame_bounds_lab select,html[data-theme='dark'] #widget-ios_frame_bounds_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab table,html[data-theme='dark'] #widget-ios_frame_bounds_lab th,html[data-theme='dark'] #widget-ios_frame_bounds_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-ios_frame_bounds_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>UIView <code>bounds.origin</code>（UIScrollView 滚动真相）&amp; 旋转 <code>anchorPoint</code></h3>
+  <div class="row">
+    <div class="stage">
+      <div class="parent" id="par">
+        <div class="child" id="ch">子 View</div>
+        <div class="dot" id="dot" title="anchorPoint"></div>
+      </div>
+    </div>
+    <div>
+      <label>父 View bounds.origin.x：<span id="bxv">0</span><input id="bx" type="range" min="-40" max="80" value="0"></label>
+      <label>父 View bounds.origin.y：<span id="byv">0</span><input id="by" type="range" min="-30" max="60" value="0"></label>
+      <label>父 View 旋转角度（看 frame 变大！）：<span id="rtv">0°</span><input id="rt" type="range" min="-45" max="45" value="0"></label>
+      <div class="info" id="info"></div>
+    </div>
+  </div>
+</div>
+<script>
+function u(){
+  const bx=+document.getElementById("bx").value, by=+document.getElementById("by").value, rt=+document.getElementById("rt").value;
+  document.getElementById("bxv").textContent=bx; document.getElementById("byv").textContent=by; document.getElementById("rtv").textContent=rt+"°";
+  const par=document.getElementById("par"), ch=document.getElementById("ch"), dot=document.getElementById("dot");
+  par.style.transform=`rotate(${rt}deg)`;
+  ch.style.left=(30-bx)+"px"; ch.style.top=(30-by)+"px";
+  dot.style.left="105px"; dot.style.top="65px";
+  const rad=Math.abs(rt)*Math.PI/180;
+  const fw=Math.round(220*Math.cos(rad)+140*Math.sin(rad)), fh=Math.round(220*Math.sin(rad)+140*Math.cos(rad));
+  document.getElementById("info").innerHTML=
+    `<b>parent.bounds：</b>(x=${bx}, y=${by}, w=220, h=140) — 宽高恒定！<br>`+
+    `<b>parent.frame：</b>外接框已变为 <b>${fw} × ${fh}</b>（所以旋转后别再读写 frame！）<br>`+
+    `调高 <code>bounds.origin</code> 时，子 View 会向反方向滚动，这就是 <b>UIScrollView</b> 本质！`;
+}
+["bx","by","rt"].forEach(id=>document.getElementById(id).oninput=u); u();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 layoutSubviews vs setNeedsLayout vs layoutIfNeeded"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>layoutSubviews</code> vs <code>setNeedsLayout</code> vs <code>layoutIfNeeded</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>setNeedsLayout()</code></strong>：异步打“脏标记”，等下一个 RunLoop 渲染周期统一重排（<strong>性能好！</strong>）；</li><li><strong><code>layoutIfNeeded()</code></strong>：<strong>立刻同步</strong>触发布局（常用来配合约束变更放进 <code>UIView.animate</code> 里做平滑动画！）。</li><li><strong>死循环巨坑</strong>：绝不要在 <code>layoutSubviews()</code> 里无条件再调 <code>setNeedsLayout()</code> 或改自己约束引发无限递归！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 自适应大小：intrinsicContentSize、Hugging 与 Compression"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 自适应大小：<code>intrinsicContentSize</code>、<code>Hugging</code> 与 <code>Compression</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自定义标签/徽章想在 <code>UIStackView</code> 和 Auto Layout 里自动撑开不写死宽高？重写 <strong><code>intrinsicContentSize</code></strong>，内容变了就调 <strong><code>invalidateIntrinsicContentSize()</code></strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 抗锯齿清晰度：point（逻辑点）vs pixel（物理像素 @2x/@3x）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 抗锯齿清晰度：<code>point</code>（逻辑点）vs <code>pixel</code>（物理像素 <code>@2x/@3x</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>画 <code>1px</code> 极细分割线别写 <code>height = 1</code>（在 <code>@3x</code> 屏上是 3 物理像素太粗！），用 <strong><code>1.0 / traitCollection.displayScale</code></strong>，并留意 <code>contentScaleFactor</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 init(frame:) vs init?(coder:) 与暗黑模式 registerForTraitChanges"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>init(frame:)</code> vs <code>init?(coder:)</code> 与暗黑模式 <code>registerForTraitChanges</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>支持 iOS 17+ 新 API <code>registerForTraitChanges([UITraitUserInterfaceStyle.self])</code>，在深浅色切换时动态更新 <code>CALayer</code> 的 <code>cgColor</code>（<strong><code>CGColor</code> 不会自己跟着暗黑模式变！必须手动刷新！</strong>）。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Core Graphics、<code>UIBezierPath</code> 与高性能自绘（第 8–13 课）</h2></section>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 别盲目重写 draw(_ rect:)！（显存杀手真相）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> <strong>别盲目重写 <code>draw(_ rect:)</code>！</strong>（显存杀手真相）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>空重写一个 <code>override func draw(_ rect: CGRect) {}</code> 都会让 UIKit 给整个 View 分配一块 <strong>全尺寸 <code>w×h×4×scale²</code> 后备位图内存</strong>！能用 <code>CAShapeLayer</code>、<code>CAGradientLayer</code> 或 <code>UIImageView</code> 拼的，就别开 <code>draw(_:)</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 现代绘制模板：UIBezierPath 与 CAShapeLayer 矢量进度环"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 现代绘制模板：<code>UIBezierPath</code> 与 <code>CAShapeLayer</code> 矢量进度环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">swift</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-swift">final class RingView: UIView {
+    private let progressLayer = CAShapeLayer()
+    var progress: CGFloat = 0.7 { didSet { progressLayer.strokeEnd = max(0, min(1, progress)) } }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        progressLayer.fillColor = UIColor.clear.cgColor
+        progressLayer.strokeColor = UIColor.systemBlue.cgColor
+        progressLayer.lineWidth = 10
+        progressLayer.lineCap = .round
+        layer.addSublayer(progressLayer)
+    }
+    required init?(coder: NSCoder) { fatalError(&quot;use init(frame:)&quot;) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let r = min(bounds.width, bounds.height) / 2 - 10
+        let c = CGPoint(x: bounds.midX, y: bounds.midY)
+        progressLayer.path = UIBezierPath(arcCenter: c, radius: r,
+                                          startAngle: -.pi / 2, endAngle: 1.5 * .pi, clockwise: true).cgPath
+        progressLayer.frame = bounds
+    }
+}</code></pre></div>
+<blockquote class="callout">GPU 矢量光栅化 + 零内存位图膨胀，丝滑支持 <code>strokeEnd</code> 动画！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 离屏渲染生成图片：弃用老 API，换 UIGraphicsImageRenderer！"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 离屏渲染生成图片：弃用老 API，换 <code>UIGraphicsImageRenderer</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>支持广色域与自动 <code>@2x/@3x</code> 且省内存。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Core Text / NSAttributedString 精确文字排版与测量"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Core Text / <code>NSAttributedString</code> 精确文字排版与测量</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>画居中数字用 <code>boundingRect</code> + <code>NSParagraphStyle</code>；高性能弹幕/长文本列表避开重复算文本高度（做高度缓存字典！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Core Graphics 上下文栈（saveGState / restoreGState）与渐变裁剪"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Core Graphics</code> 上下文栈（<code>saveGState / restoreGState</code>）与渐变裁剪</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 <code>draw(_:)</code> 里做缩放/旋转/裁剪前必配对 <code>saveGState()</code> 与 <code>restoreGState()</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 高级图元：CAGradientLayer、CAReplicatorLayer（酷炫加载菊花/音波！）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 高级图元：<code>CAGradientLayer</code>、<code>CAReplicatorLayer</code>（酷炫加载菊花/音波！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>CAReplicatorLayer</code> 把 1 个小圆点复制旋转 12 份并自动错开动画延迟，15 行代码零图片做出极客级活动指示器！</p>
+<details class="qa-box">
+<summary>自测：为什么在 UIKit 中哪怕重写一个完全空白的 override func draw(_ rect: CGRect) {} 也会额外消耗大量内存？</summary><div class='qa-body'>
+<p>只要子类实现了 draw(_:)，系统就会认为该视图需要 CPU 自定义位图绘制，从而为其 CALayer 分配一块按物理分辨率（宽高 × scale² × 4 字节）计算的完整 Backing Store 位图缓冲区；若只是纯色/圆角/渐变/路径，应改用 CAShapeLayer 或 CAGradientLayer 避开此开销。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Core Animation、<code>CALayer</code> 与 <strong>离屏渲染避坑</strong>（第 14–18 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 maskToBounds = true + shadowOpacity &gt; 0 = 阴影瞬间消失！"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <strong><code>maskToBounds = true</code> + <code>shadowOpacity &gt; 0</code> = 阴影瞬间消失！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>最经典 iOS 双胞胎需求：“圆角卡片还要带投影！”——正道：<strong>外层透明 View 只放 <code>shadow</code>（<code>masksToBounds = false</code>），内层子 View 放 <code>cornerRadius</code> + <code>masksToBounds = true</code></strong>，并且<strong>务必设置 <code>shadowPath</code></strong> 让 GPU 不用逐像素算阴影（帧率飙升！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 什么操作会触发昂贵的 离屏渲染（Offscreen Rendering）？"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 什么操作会触发昂贵的 <strong>离屏渲染（Offscreen Rendering）</strong>？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>layer.mask</code> 复杂遮罩、圆角裁剪叠加子内容/阴影（未优化路径）、<code>shouldRasterize = true</code> 未缓存命中。打开真机 Simulator/Xcode <strong><code>Color Off-screen Rendered</code></strong> 一秒满屏黄块现形！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 隐式动画（独立子 Layer）vs 显式动画（CABasicAnimation）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 隐式动画（独立子 Layer）vs 显式动画（<code>CABasicAnimation</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>陷阱</strong>：<code>CABasicAnimation</code> 默认播完会弹回原位！<strong>务必先改 Model Layer 的真实属性目标值</strong>，再添加 <code>fromValue → toValue</code> 动画，别滥用 <code>isRemovedOnCompletion = false + fillMode = .forwards</code>（会导致动画假象与真实点击热区错位！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 三棵渲染树真相：Model / Presentation / Render"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 三棵渲染树真相：<code>Model / Presentation / Render</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一个正在飞动的按钮点不中？因为触摸 <code>hitTest</code> 默认测的是终点 <strong>Model Layer</strong>！想点中飞行中的动画元素要读 <code>layer.presentation()</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 弹簧物理动画 UIViewPropertyAnimator（可打断可拖动！）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 弹簧物理动画 <code>UIViewPropertyAnimator</code>（可打断可拖动！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代 iOS 手感灵魂：跟手拖到一半松开或反拖都能丝滑接续物理速度，告别僵硬匀速直线！</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：响应者链、<code>hitTest</code> 与手势冲突（第 19–22 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 hitTest(_:with:) 与 point(inside:with:)（反向遍历！）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> <strong><code>hitTest(_:with:)</code> 与 <code>point(inside:with:)</code></strong>（反向遍历！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>寻找最佳响应者从最外层 <code>UIWindow</code> 开始，对 <code>subviews</code> <strong>倒序（最上面优先！）</strong> 查询。</p>
+<ul><li><strong>神技 1</strong>：给小图标 <code>×</code> <strong>扩大点击热区到 <code>44×44pt</code></strong>（Apple HIG 最低触控标准！）；</li><li><strong>神技 2</strong>：让凸出父 View 边界的圆按钮也能点中！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">swift</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-swift">override func point(inside point: CGPoint, with event: UIEvent?) -&gt; Bool {
+    bounds.insetBy(dx: -12, dy: -12).contains(point) // 四周各无形扩大 12pt 点击热区！
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 UIGestureRecognizer 竞争与 require(toFail:) / 并发识别"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> <code>UIGestureRecognizer</code> 竞争与 <code>require(toFail:)</code> / 并发识别</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单击与双击并存用 <code>singleTap.require(toFail: doubleTap)</code>；自定义滑动手势别乱吃掉 <code>UIScrollView</code> 竖滑，实现 <code>gestureRecognizerShouldBegin</code> 判断速度方向 <code>abs(v.x) &gt; abs(v.y)</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 排查“按钮怎么点都没反应？” 5 秒清单"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 排查“按钮怎么点都没反应？” 5 秒清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>① <code>isUserInteractionEnabled == false</code>（<code>UILabel</code>/<code>UIImageView</code> 默认就是 <code>false</code>！）；② <code>alpha &lt;= 0.01</code> 或 <code>isHidden == true</code>；③ 超出父 View <code>bounds</code> 范围；④ 被上层透明 View 挡住；⑤ 手势吞掉了事件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 跨层无障碍（VoiceOver isAccessibilityElement / accessibilityFrame）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 跨层无障碍（VoiceOver <code>isAccessibilityElement</code> / <code>accessibilityFrame</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>确保自定义控件同样能被读屏器正确念出标签、数值与增减操作。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：<strong>现代 SwiftUI 自定义 <code>Shape</code>、<code>Canvas</code> 与 <code>Layout</code> 协议</strong>（第 23–26 课）</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 自定义矢量 Shape（自带动画 animatableData！）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 自定义矢量 <code>Shape</code>（自带动画 <code>animatableData</code>！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">swift</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-swift">struct WaveShape: Shape {
+    var phase: CGFloat
+    var animatableData: CGFloat {
+        get { phase }
+        set { phase = newValue }
+    }
+    func path(in rect: CGRect) -&gt; Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: rect.midY))
+        for x in stride(from: 0, through: rect.width, by: 4) {
+            let y = rect.midY + sin((x / rect.width) * .pi * 2 + phase) * 16
+            p.addLine(to: CGPoint(x: x, y: y))
+        }
+        return p
+    }
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 SwiftUI Canvas（高性能千级粒子/图表直接绘）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> SwiftUI <strong><code>Canvas</code></strong>（高性能千级粒子/图表直接绘）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>结合 <code>TimelineView(.animation)</code> 在 60/120Hz ProMotion 屏上流畅画出成百上千粒子、星轨或 K 线图，不会撑爆 SwiftUI View 树！</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 SwiftUI Layout 协议（sizeThatFits + placeSubviews）"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> SwiftUI <strong><code>Layout</code> 协议</strong>（<code>sizeThatFits</code> + <code>placeSubviews</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>iOS 16+ 原生打造 <code>FlowLayout</code>、径向菜单或瀑布流，彻底告别老式 <code>GeometryReader + PreferenceKey</code> 奇技淫巧！</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 毕业实战：用 CAShapeLayer 与 SwiftUI 各实现一套圆环仪表盘 + 可放大热区图标按钮"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：用 <code>CAShapeLayer</code> 与 SwiftUI 各实现一套圆环仪表盘 + 可放大热区图标按钮</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>验收：暗黑模式自动变色、<code>shadowPath</code> 无掉帧、热区 <code>≥44pt</code>、Instruments 零离屏黄块与零内存泄漏！</p>
+<details class="qa-box">
+<summary>自测：为什么在 UIKit 中把一个 View 的 layer.cornerRadius 设为 12 且 masksToBounds = true 后，给它加的阴影会彻底消失？</summary><div class='qa-body'>
+<p>masksToBounds = true 会沿层边界裁切掉所有超出圆角矩形之外的绘制内容，而外投影阴影恰恰画在边界之外！正确做法是用两层视图：外层透明容器专画阴影（masksToBounds = false + 设置 shadowPath），内层子视图负责圆角内容裁切。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：UIKit ↔ SwiftUI 自定义对照速查</h2></section>
+<div class="table-wrap"><table><thead><tr><th>能力</th><th>UIKit / Core Animation</th><th>SwiftUI (iOS 16+)</th></tr></thead><tbody><tr><td><strong>自定义矢量路径</strong></td><td><code>UIBezierPath</code> + <code>CAShapeLayer</code></td><td><code>Shape</code> + <code>animatableData</code></td></tr><tr><td><strong>高频自绘图表/粒子</strong></td><td><code>draw(_:)</code> / Metal</td><td><code>Canvas</code> + <code>TimelineView</code></td></tr><tr><td><strong>自定义流式容器</strong></td><td><code>layoutSubviews</code> + <code>intrinsicContentSize</code></td><td><code>Layout</code> 协议</td></tr><tr><td><strong>扩大按钮热区</strong></td><td><code>point(inside:with:)</code></td><td><code>.contentShape(Rectangle())</code></td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
+<ul><li>整体 iOS 基础与上架 → <a href="../apple-dev-course/apple_dev_course.html">《Apple / iOS 开发》</a></li><li>Shader 与实时 GPU 渲染 → <a href="../opengl-es-graphics-course/OpenGL与OpenGL_ES跨平台图形开发实战教程.html">《OpenGL ES 图形开发》</a></li></ul>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-171" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>给圆角卡片加阴影永远双层视图 + 提前设 shadowPath，而且别随便重写空 draw(_:) 白吃几 MB 位图内存；暗黑模式切换一定要手动刷新 CALayer 的 cgColor！</li><li>遇到“自定义按钮点不中” 90% 逃不过 4 个原因：父 View bounds 裁掉了凸出部分 / UIImageView 默认 isUserInteractionEnabled = false / 旋转后还在读 frame / 忘了给 CABasicAnimation 更新真实 Model 属性！</li><li>真机调试滑不顺手先开 Color Off-screen Rendered 抓离屏黄块，再用 Debug View Hierarchy 一键旋转 3D 看是哪层透明 View 偷挡了手势！</li></ol>
+<h3 id="sec-8-176" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：同时写 <code>cornerRadius</code> + <code>masksToBounds = true</code> + <code>shadow</code> 直接把圆角和阴影废掉或触发离屏渲染掉帧、扩热区没重写 <code>point(inside:with:)</code> 点不到小按钮、误改 <code>transform</code> 后还按 <code>frame</code> 算布局错乱。救火顺序：① 阴影放外层容器、圆角裁切放内层或显式传 <code>shadowPath</code>；② 真机开 Color Offscreen-Rendered 高亮排查黄块；③ 缩放旋转场景改用 <code>bounds + center</code>。</blockquote>
+<h3 id="sec-8-179" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Xcode Debug View Hierarchy（3D 旋转透视重叠层与约束）</li><li>Instruments（Core Animation + Time Profiler + Leaks 抓掉帧黄块与泄漏）</li><li>Color Off-screen Rendered / Blended Layers（真机渲染优化标配开关）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：静态矢量优先 <code>CAShapeLayer</code> + <code>UIBezierPath</code> → 性能用 Instruments Core Animation 盯掉帧与离屏黄块 → 新组件优先对标 SwiftUI <code>Shape/Canvas/Layout</code>。</blockquote>
+<h3 id="sec-8-186" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：做一个 20pt 小图标但点击热区达 44×44pt 的按钮（重写 <code>point(inside:)</code>），并用阴影外层 + 裁切内层双容器实现零离屏渲染的圆角卡片阴影。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "mob_icv_v1_done";
+  const LS_THEME = "mob_icv_v1_theme";
+  const LS_FONT = "mob_icv_v1_font";
+  const LS_LAST = "mob_icv_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "mob_icv_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "mob_icv_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

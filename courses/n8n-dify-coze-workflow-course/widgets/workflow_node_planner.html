@@ -1,0 +1,48 @@
+<style>
+.ndc-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.ndc-box h4{margin:0 0 8px;font-size:15px}
+.ndc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:10px}
+.ndc-box label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.ndc-box select,.ndc-box input{padding:7px 9px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.ndc-out{border-left:4px solid #7c3aed;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13.2px;line-height:1.65}
+</style>
+<div class="ndc-box">
+  <h4>n8n / Dify / Coze 选型与节点安全自检器</h4>
+  <div class="ndc-grid">
+    <label>场景类型
+      <select id="ndcScene">
+        <option value="ops">定时抓取/表格同步/告警推送</option>
+        <option value="rag">企业文档问答知识库（RAG）</option>
+        <option value="bot">面向大众快速上线对话 Bot</option>
+        <option value="hybrid">私有数据 + API 编排 + AI 总结</option>
+      </select>
+    </label>
+    <label>数据敏感度
+      <select id="ndcSens">
+        <option value="low">公开资料 / 个人学习</option>
+        <option value="high">公司合同 / 客户手机号 / 财务数据</option>
+      </select>
+    </label>
+    <label>预期触发频率（次/天）
+      <input id="ndcFreq" type="number" min="1" max="100000" value="50" />
+    </label>
+  </div>
+  <div class="ndc-out" id="ndcOut"></div>
+</div>
+<script>
+(function(){
+  const s=document.getElementById('ndcScene'), d=document.getElementById('ndcSens'), f=document.getElementById('ndcFreq'), o=document.getElementById('ndcOut');
+  function calc(){
+    const sc=s.value, sens=d.value, freq=Math.max(1,+f.value||1);
+    let rec='n8n（自部署）', why='定时任务、Webhook 与多系统集成节点最成熟，执行成本可控。';
+    if(sc==='rag'){ rec='Dify（Docker 私有化）'; why='内置分段清洗、向量召回与评测调试台，知识库落地最快。'; }
+    else if(sc==='bot' && sens==='low'){ rec='Coze（公有云）/ Dify'; why='上手极快、插件丰富，适合非敏感公开互动机器人。'; }
+    else if(sc==='bot' && sens==='high'){ rec='Dify 私有化部署 + 内网模型'; why='敏感数据严禁未经合规审批直接上传外部公有云平台！'; }
+    else if(sc==='hybrid'){ rec='n8n 编排主流程 + Dify 暴露 RAG API'; why='各干各的强项：n8n 管重试/通知/表格，Dify 管检索与 Prompt。'; }
+    const warn=sens==='high'?'<br><b>合规红线：</b>开启 HTTPS + 登录鉴权，禁止公网裸露管理端口；所有 API Key 写入 Credential 加密库。':'';
+    const cost=freq>1000?'<br><b>性能提醒：</b>高频（>1000次/天）必须配并发限流、去重幂等键与失败死信通知，防止一夜烧穿 LLM 额度。':'';
+    o.innerHTML='<b>推荐方案：</b>'+rec+'<br><b>原因：</b>'+why+warn+cost;
+  }
+  s.onchange=calc; d.onchange=calc; f.oninput=calc; calc();
+})();
+</script>

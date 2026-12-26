@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">汽车电子与智驾基础（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：整车电子电气架构演进（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 一台现代汽车里藏着多少颗芯片与控制器（ECU）？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 分布式 → 域集中 → 中央计算 + 区域控制器</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 汽车电子与消费电子（手机）根本差别在哪？</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 车内通信三剑客：CAN、LIN、车载以太网</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 UDS 诊断协议与 OTA 空中升级全景</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：智能座舱与 AUTOSAR 软件底座（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 智能座舱：AAOS vs QNX vs Linux</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 CarService 与 VHAL（车辆硬件抽象层）概念</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 AUTOSAR：Classic vs Adaptive</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 车载语音与多模态交互工程挑战</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 车载投屏 vs 原生车机再回顾</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：智能驾驶 L0–L5 去泡沫全景（第 11–16 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 SAE L0–L5 自动驾驶分级真相</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 传感器融合：摄像头、毫米波雷达、激光雷达、超声波</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 智驾经典链路：感知 → 预测 → 规划 → 控制（PNC）</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 从规则模块到 BEV / 占用网络 / 端到端直觉</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 定位与地图（GNSS + IMU + 高精/轻图）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 为什么“长尾场景”是智驾最难的 1%？</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：功能安全、信息安全与求职路线（第 17–22 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 功能安全 ISO 26262 与 ASIL A–D</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 汽车网络安全（ISO/SAE 21434）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 汽车数据隐私与合规边界</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 汽车软件工程师 4 大岗位图谱</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 跨行进车企/Tier 1 必懂避坑</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 【通关实战】 用纸笔画出你的“智能汽车最小数据流架构图”</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A 汽车电子核心缩写速查</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B 5 大汽车安全与合规红线</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">衔接车载投屏 → 整车 EEA 电子电气架构 → CAN/LIN/车载以太网 → AUTOSAR/AAOS → 智驾感知规控 → ISO 26262 安全分级</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先了解低压电路与车载互联投屏开发 · CAN/LIN · AAOS · ISO 26262</span></div><div class="pr-links"><a class="pr-link" href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">先学：低压电子电路 →</a><a class="pr-link" href="../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html">先学：车载投屏 →</a></div></div>
+    
+    <h1 id="top" class="book-title">智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知（22 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>权威规范与参考文档</strong>：<a href="https://source.android.com/docs/automotive" target="_blank" rel="noopener noreferrer">Android Automotive OS 文档</a> · <a href="https://www.autosar.org/" target="_blank" rel="noopener noreferrer">AUTOSAR 官网</a> · <a href="https://www.can-cia.org/" target="_blank" rel="noopener noreferrer">CiA CAN 总线协会</a> · <a href="https://www.iso.org/standard/68383.html" target="_blank" rel="noopener noreferrer">ISO 26262 标准介绍</a><br /><strong>最高行车安全红线</strong>：本课程<strong>仅用于汽车电子与智能驾驶工程全景认知</strong>！严禁任何非授权接入真实车辆 OBD/CAN 网关发送篡改报文、严禁解除智驾脱手检测或行车视频限制！<strong>现行 L2 辅助驾驶绝不是无人自动驾驶，驾驶员始终须全程接管负责。</strong></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：请先浏览 <a href="../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html">《车载互联投屏开发》</a>（理解投屏 vs 原生车机差异）与 <a href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">《低压电子电路基础》</a>。这 22 课带你从“手机投屏”往上推开“整车电子电气架构与智驾”的大门。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：整车电子电气架构演进（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 一台现代汽车里藏着多少颗芯片与控制器（ECU）？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 一台现代汽车里藏着多少颗芯片与控制器（ECU）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>传统燃油车常有 <strong>70–100+ 个独立 ECU</strong>（车窗、雨刷、发动机、空调各管各的），线束又重又贵！</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 分布式 → 域集中 → 中央计算 + 区域控制器"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 分布式 → 域集中 → 中央计算 + 区域控制器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>智能电动车正在合并成四大域：<strong>动力底盘域、车身舒适域、智能座舱域、智能驾驶域</strong>，并走向“软件定义汽车（SDV）”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 汽车电子与消费电子（手机）根本差别在哪？"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 汽车电子与消费电子（手机）根本差别在哪？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手机坏了重启一下顶多挨骂；汽车要扛住 <strong><code>-40°C ~ +85°C/125°C</code> 极端高低温、剧烈震动、10–15 年寿命</strong>，且关键控制器失灵会危及生命！这就是为什么有严苛 <strong>车规级认证（AEC-Q100）</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 车内通信三剑客：CAN、LIN、车载以太网"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 车内通信三剑客：<code>CAN</code>、<code>LIN</code>、<code>车载以太网</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>LIN</code>：低速省钱（车窗/座椅/氛围灯）；</li><li><strong><code>CAN / CAN FD</code></strong>：高可靠抗干扰差分双绞线（动力/刹车/底盘主流，两端 <code>120Ω</code> 终端电阻！）；</li><li><strong>车载以太网（100M/1G/Multi-G）</strong>：传高清摄像头与激光雷达大流量数据！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 UDS 诊断协议与 OTA 空中升级全景"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> <code>UDS</code> 诊断协议与 <code>OTA</code> 空中升级全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解车厂如何安全地做故障码（<code>DTC</code>）诊断与分块签名校验 <code>A/B</code> 双分区 <code>OTA</code>（<strong>断电或验签失败必须自动回滚，绝不能把车变砖！</strong>）。</p>
+<details class="qa-box">
+<summary>自测：为什么车内高清摄像头与激光雷达不用传统 CAN 总线传原始视频？</summary><div class='qa-body'>
+<p>传统 CAN 带宽仅 1 Mbps（CAN FD 也仅数 Mbps），而高清视频流动辄数百 Mbps 甚至 Gbps，必须走车载以太网或专用串行链路（GMSL/FPD-Link）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：智能座舱与 <code>AUTOSAR</code> 软件底座（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 智能座舱：AAOS vs QNX vs Linux"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 智能座舱：<code>AAOS</code> vs <code>QNX</code> vs <code>Linux</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>仪表盘（要求永不黑屏！）常用高安全微内核 <strong><code>QNX</code> / RTOS</strong>；中控娱乐大屏常用 <strong><code>Android Automotive OS (AAOS)</code></strong>（通过 <strong>Hypervisor 虚拟化</strong> 把仪表与中控安全隔离在同一颗大芯片上！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 CarService 与 VHAL（车辆硬件抽象层）概念"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>CarService</code> 与 <code>VHAL</code>（车辆硬件抽象层）概念</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>AAOS 应用不直接碰 CAN 线，而是通过标准 <code>VHAL</code> 属性接口读取车速、挡位、空调温度并遵守严格的权限与驾驶状态限制。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 AUTOSAR：Classic vs Adaptive"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> <code>AUTOSAR</code>：Classic vs Adaptive</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Classic AUTOSAR</strong>：运行在 MCU 上，硬实时、高安全（刹车/电机/安全气囊）；</li><li><strong>Adaptive AUTOSAR</strong>：运行在高性能 SoC 上，支持 C++ 与面向服务通信（<code>SOME/IP</code>），服务智驾与域控。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 车载语音与多模态交互工程挑战"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 车载语音与多模态交互工程挑战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>强风噪路噪、四音区识别（主驾/副驾/后排分别听谁说）、弱网离线指令兜底。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 车载投屏 vs 原生车机再回顾"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 车载投屏 vs 原生车机再回顾</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>Android Auto / CarPlay / CarLife+ / HiCar</code> 是手机算力投射；<code>AAOS / 鸿蒙座舱</code> 是车机原生 OS——很多车型两者同时并存！</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：智能驾驶 L0–L5 去泡沫全景（第 11–16 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 SAE L0–L5 自动驾驶分级真相"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> SAE <code>L0–L5</code> 自动驾驶分级真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>L2 / L2+（当前量产主流辅助驾驶）</strong>：车辆能同时控纵横向，但 <strong>责任主体 100% 是驾驶员</strong>，必须时刻手扶方向盘盯路况！</li><li><strong>L3（特定条件有条件接管）</strong>、<strong>L4（限定区域无人运营 Robotaxi）</strong>、<strong>L5（全场景无人）</strong>：对冗余硬件、法规准入和长尾安全要求呈指数飙升！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 传感器融合：摄像头、毫米波雷达、激光雷达、超声波"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 传感器融合：摄像头、毫米波雷达、激光雷达、超声波</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>摄像头</strong>：便宜、语义丰富（认红绿灯/车道线），怕强光逆光大雾；</li><li><strong>毫米波雷达</strong>：全天候测距测速强，横向分辨率较低；</li><li><strong>激光雷达（LiDAR）</strong>：精确 3D 点云建模，成本与雨雪反射仍需权衡；</li><li><strong>超声波雷达</strong>：低速泊车防刮擦神器。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 智驾经典链路：感知 → 预测 → 规划 → 控制（PNC）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 智驾经典链路：感知 → 预测 → 规划 → 控制（PNC）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解“看见行人（感知）→ 猜他会不会冲出来（预测）→ 算一条平顺避让轨线（规划）→ 输出方向盘转角与刹车力度（控制）”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 从规则模块到 BEV / 占用网络 / 端到端直觉"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 从规则模块到 <code>BEV</code> / 占用网络 / 端到端直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>鸟瞰图 <code>BEV</code> 把多路摄像头拼成上帝视角；“端到端”试图用大模型减少规则手工拼接，但 <strong>安全兜底规则与可解释性校验依然不可或缺！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 定位与地图（GNSS + IMU + 高精/轻图）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 定位与地图（GNSS + IMU + 高精/轻图）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>隧道里 GPS 断了怎么办？靠 <strong>惯导 <code>IMU</code> + 轮速计</strong> 短期航位推算融合定位！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 为什么“长尾场景”是智驾最难的 1%？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 为什么“长尾场景”是智驾最难的 1%？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>晴天高速谁都能跑 99%；真正要命的是那 1%：<strong>深夜穿黑衣横穿、侧翻白色大货车、施工锥桶乱摆、暴雨积水倒影</strong>！量产智驾全靠海量影子数据闭环与仿真验证。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：功能安全、信息安全与求职路线（第 17–22 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 功能安全 ISO 26262 与 ASIL A–D"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 功能安全 <code>ISO 26262</code> 与 <code>ASIL A–D</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>ASIL D</code> 是最高安全等级（如刹车/转向/安全气囊），要求极严苛的双核锁步冗余、故障诊断与可追溯开发流程！</li><li>另关注 <strong>预期功能安全（SOTIF，ISO 21448）</strong>：硬件没坏，但传感器被强光晃瞎误判怎么办？</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 汽车网络安全（ISO/SAE 21434）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 汽车网络安全（<code>ISO/SAE 21434</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>防止黑客通过蓝牙/T-Box/充电口远程侵入车控总线，依赖硬件安全模块（HSM）、安全启动（Secure Boot）与网关防火墙隔离。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 汽车数据隐私与合规边界"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 汽车数据隐私与合规边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>车外高清人脸/车牌采集需脱敏，座舱内影像严控本地处理与明确知情授权。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 汽车软件工程师 4 大岗位图谱"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 汽车软件工程师 4 大岗位图谱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>座舱应用/投屏</strong>：Kotlin/Android/QML/C++；2) <strong>嵌入式底软/AUTOSAR</strong>：C/RTOS/CAN；3) <strong>感知/规控算法</strong>：C++/Python/PyTorch；4) <strong>测试仿真/台架 HIL</strong>：Python/场景仿真。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 跨行进车企/Tier 1 必懂避坑"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 跨行进车企/Tier 1 必懂避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>研发节奏偏重流程规范、文档追溯与量产节点（V 模型），稳定性通常好于纯流量互联网，但要分清 <strong>OEM 整车厂 / Tier 1 零部件 / 智驾方案商 / 外包驻场</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 用纸笔画出你的“智能汽车最小数据流架构图”"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 用纸笔画出你的“智能汽车最小数据流架构图”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>画出从 <strong>传感器 → 域控制器 → 网关防火墙 → AAOS 座舱屏幕 → 安全仪表</strong> 的完整数据流，标出哪段走 <code>CAN</code>、哪段走以太网、哪段属 <code>ASIL D</code> 安全关键域！</p>
+<details class="qa-box">
+<summary>自测：当前买到的主流 L2/L2+ 辅助驾驶车辆，驾驶员可以在高速上闭眼睡觉或刷剧吗？</summary><div class='qa-body'>
+<p>绝对不行！不仅违反交通法规、极度危险，而且 L2 辅助驾驶发生事故时法律责任主体依然是驾驶员。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A 汽车电子核心缩写速查"><div class="lesson-head"><h3 class="lesson-title">附录 A 汽车电子核心缩写速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>缩写</th><th>含义</th></tr></thead><tbody><tr><td><code>ECU</code></td><td>电子控制单元</td></tr><tr><td><code>CAN / LIN</code></td><td>车内高可靠差分总线 / 低速车身总线</td></tr><tr><td><code>AAOS</code></td><td>Android Automotive OS 原生车机系统</td></tr><tr><td><code>VHAL</code></td><td>车辆硬件抽象层</td></tr><tr><td><code>ASIL A–D</code></td><td>ISO 26262 功能安全等级（D 最高）</td></tr><tr><td><code>SOTIF</code></td><td>预期功能安全</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B 5 大汽车安全与合规红线"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大汽车安全与合规红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>严禁非授权向真实车辆 OBD/CAN 写入篡改报文。</li><li>严禁使用任何“智驾脱手配重环”作弊欺骗方向盘检测！</li><li>严禁破解车机解除行车视频禁播限制。</li><li>把 L2 辅助驾驶吹成/误用成无人自动驾驶。</li><li>未做安全回滚设计就执行车辆关键模块 OTA 升级。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-97" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>做 CAN 总线通信先查 <strong>终端电阻（总线两端各 <code>120Ω</code>，断电测 CAN_H/CAN_L 间应约 <code>60Ω</code>！）</strong>，忘插或错插会导致满屏 Error Frame 通信全挂！</li><li>车规级电子讲究 <strong>功能安全 ISO 26262（ASIL-A~D）与宽温抗振（-40°C ~ +85°C/+125°C）</strong>——绝不能把消费级便宜板子直接装到实车安全关键回路里！</li><li>读懂 <code>.dbc</code> 协议文件里的字节序（Motorola 大端 vs Intel 小端）、起始位、Scale 缩放系数和 Offset，能避免 90% 的解析数值离谱 Bug。</li></ol>
+<h3 id="sec-6-102" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：CAN 总线漏接终端 120Ω 电阻导致报文大量错误帧丢包、把消费级代码思维直接往车规功能安全（ISO 26262）上套忽视看门狗与降级、误改 DBC 信号端序数值放大千倍。救火顺序：① 万用表断电测 CAN_H–CAN_L 阻值（双端 120Ω 并联≈60Ω）；② 用 CAN 分析仪对照 DBC 解码 Intel/Motorola 字节序；③ 任何改装严禁触碰实车安全控制线。</blockquote>
+<h3 id="sec-6-105" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>SavvyCAN + USB-CAN 适配器（开源低成本抓取/解码/回放 CAN 报文）</li><li>CANdb++ / cantools（查看与 Python 解析 <code>.dbc</code> 信号）</li><li>示波器（检查 CAN_H/CAN_L 差分电平与毛刺反射）</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：通信调试先抓原始 CAN/LIN 报文与 DBC 对照 → 理解 ASIL 安全等级边界与冗余失效安全 → 严守法规禁止非授权破解篡改车机/智驾系统。</blockquote>
+<h3 id="sec-6-112" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用计算或仿真把一段 8 字节 CAN 帧按小端（Intel）和大端（Motorola）分别解出车速物理值，并说出为何总线正常时两线间电阻约 60Ω。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "hw_auto_v1_done";
+  const LS_THEME = "hw_auto_v1_theme";
+  const LS_FONT = "hw_auto_v1_font";
+  const LS_LAST = "hw_auto_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "hw_auto_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "hw_auto_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

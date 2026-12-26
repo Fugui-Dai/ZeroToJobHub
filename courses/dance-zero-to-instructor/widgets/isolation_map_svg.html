@@ -1,0 +1,490 @@
+<style>
+.iso-wrap {
+  font-family: inherit;
+  color: var(--text, #1e293b);
+}
+.iso-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.iso-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--accent, #db2777);
+}
+.iso-sub {
+  font-size: 0.85rem;
+  color: var(--muted, #64748b);
+  margin: 2px 0 0;
+}
+.iso-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.iso-tab {
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface-2, #f1f5f9);
+  color: var(--text, #1e293b);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.iso-tab:hover {
+  border-color: var(--accent, #db2777);
+}
+.iso-tab.active {
+  background: var(--accent, #db2777);
+  color: #ffffff;
+  border-color: var(--accent, #db2777);
+}
+.iso-canvas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.iso-panel {
+  background: var(--surface-2, #f1f5f9);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.iso-panel-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  margin-bottom: 6px;
+  letter-spacing: 0.03em;
+}
+.iso-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.iso-body-base {
+  fill: var(--surface, #ffffff);
+  stroke: var(--muted, #64748b);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.iso-axis-line {
+  stroke: var(--accent, #db2777);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+  opacity: 0.72;
+}
+.iso-zone {
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.iso-wrap[data-active-zone]:not([data-active-zone="all"]) .iso-zone {
+  opacity: 0.22;
+}
+.iso-wrap[data-active-zone="head"] .iso-zone[data-zone="head"],
+.iso-wrap[data-active-zone="shoulder"] .iso-zone[data-zone="shoulder"],
+.iso-wrap[data-active-zone="chest"] .iso-zone[data-zone="chest"],
+.iso-wrap[data-active-zone="hip"] .iso-zone[data-zone="hip"],
+.iso-wrap[data-active-zone="knee"] .iso-zone[data-zone="knee"] {
+  opacity: 1;
+}
+.iso-zone-fill {
+  transition: fill-opacity 0.2s ease;
+}
+.iso-wrap[data-active-zone="head"] .iso-zone[data-zone="head"] .iso-zone-fill,
+.iso-wrap[data-active-zone="shoulder"] .iso-zone[data-zone="shoulder"] .iso-zone-fill,
+.iso-wrap[data-active-zone="chest"] .iso-zone[data-zone="chest"] .iso-zone-fill,
+.iso-wrap[data-active-zone="hip"] .iso-zone[data-zone="hip"] .iso-zone-fill,
+.iso-wrap[data-active-zone="knee"] .iso-zone[data-zone="knee"] .iso-zone-fill {
+  fill-opacity: 0.42;
+}
+.iso-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, #f1f5f9);
+}
+.iso-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.iso-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.iso-card {
+  border-radius: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface-2, #f1f5f9);
+  padding: 12px 14px;
+  font-size: 0.9rem;
+}
+.iso-card-title {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--accent, #db2777);
+}
+.iso-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 14px;
+}
+.iso-card-cell {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.iso-card-cell strong {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+  margin-bottom: 2px;
+}
+@media (max-width: 720px) {
+  .iso-canvas-grid {
+    grid-template-columns: 1fr;
+  }
+  .iso-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div class="iso-wrap" id="isoMapWidget" data-active-zone="all">
+  <div class="iso-header">
+    <div>
+      <h4 class="iso-title">🎯 身体五大分离部位（Isolation）与重心轴线图解</h4>
+      <p class="iso-sub">点击下方按钮或直接点选人体色块，查看“哪里主动发力、哪里死死锁住”</p>
+    </div>
+  </div>
+
+  <div class="iso-tabs" role="tablist" aria-label="五大身体分离部位切换">
+    <button type="button" class="iso-tab active" data-iso-btn="all">总览全部（5 大部位）</button>
+    <button type="button" class="iso-tab" data-iso-btn="head">① 头颈平移</button>
+    <button type="button" class="iso-tab" data-iso-btn="shoulder">② 肩部提沉推拉</button>
+    <button type="button" class="iso-tab" data-iso-btn="chest">③ 胸腔四点/画圆</button>
+    <button type="button" class="iso-tab" data-iso-btn="hip">④ 胯部与骨盆</button>
+    <button type="button" class="iso-tab" data-iso-btn="knee">⑤ 膝踝律动缓冲</button>
+  </div>
+
+  <div class="iso-canvas-grid">
+    <!-- FRONT VIEW SVG -->
+    <div class="iso-panel">
+      <div class="iso-panel-label">正面视角（Front View · 左右平移 / 上下提沉 / 防膝内扣）</div>
+      <svg class="iso-svg" viewBox="0 0 320 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="人体正面五大身体分离部位与重心轴线图解">
+        <defs>
+          <marker id="iso-arr-head" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#ec4899" />
+          </marker>
+          <marker id="iso-arr-shoulder" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#f59e0b" />
+          </marker>
+          <marker id="iso-arr-chest" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#10b981" />
+          </marker>
+          <marker id="iso-arr-hip" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#6366f1" />
+          </marker>
+          <marker id="iso-arr-knee" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#0ea5e9" />
+          </marker>
+        </defs>
+
+        <!-- Ground line -->
+        <line x1="40" y1="398" x2="280" y2="398" stroke="var(--border, #cbd5e1)" stroke-width="2" />
+        <!-- Center Gravity Axis -->
+        <line class="iso-axis-line" x1="160" y1="14" x2="160" y2="404" />
+        <text x="166" y="24" font-size="10.5" font-weight="700" fill="var(--accent, #db2777)">核心中轴线（定海神针）</text>
+
+        <!-- Silhouette: Front -->
+        <!-- Arms -->
+        <path class="iso-body-base" d="M112,118 L86,184 L82,244 L96,246 L102,190 L118,142 Z" />
+        <path class="iso-body-base" d="M208,118 L234,184 L238,244 L224,246 L218,190 L202,142 Z" />
+        <!-- Legs -->
+        <path class="iso-body-base" d="M126,246 L118,320 L114,386 L136,396 L142,386 L140,320 L152,256 Z" />
+        <path class="iso-body-base" d="M194,246 L202,320 L206,386 L184,396 L178,386 L180,320 L168,256 Z" />
+        <!-- Torso Base -->
+        <path class="iso-body-base" d="M148,88 L172,88 L176,104 L210,114 L202,166 L192,208 L196,248 L124,248 L128,208 L118,166 L110,114 L144,104 Z" />
+        <!-- Head Base -->
+        <ellipse class="iso-body-base" cx="160" cy="60" rx="23" ry="27" />
+
+        <!-- ZONE 1: HEAD -->
+        <g class="iso-zone" data-zone="head">
+          <ellipse class="iso-zone-fill" cx="160" cy="60" rx="22" ry="26" fill="#ec4899" fill-opacity="0.22" stroke="#ec4899" stroke-width="2" />
+          <line x1="126" y1="60" x2="92" y2="60" stroke="#ec4899" stroke-width="2.5" marker-end="url(#iso-arr-head)" />
+          <line x1="194" y1="60" x2="228" y2="60" stroke="#ec4899" stroke-width="2.5" marker-end="url(#iso-arr-head)" />
+          <text x="16" y="64" font-size="11" font-weight="700" fill="#ec4899">① 头颈左右平移</text>
+          <text x="234" y="64" font-size="10" fill="#ec4899">下巴保持水平</text>
+        </g>
+
+        <!-- ZONE 2: SHOULDERS -->
+        <g class="iso-zone" data-zone="shoulder">
+          <rect class="iso-zone-fill" x="104" y="102" width="112" height="24" rx="12" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2" />
+          <line x1="94" y1="124" x2="94" y2="96" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#iso-arr-shoulder)" />
+          <line x1="226" y1="100" x2="226" y2="130" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#iso-arr-shoulder)" />
+          <text x="12" y="108" font-size="11" font-weight="700" fill="#d97706">② 提肩 ↑</text>
+          <text x="236" y="122" font-size="11" font-weight="700" fill="#d97706">沉肩 ↓</text>
+        </g>
+
+        <!-- ZONE 3: CHEST -->
+        <g class="iso-zone" data-zone="chest">
+          <path class="iso-zone-fill" d="M120,132 L200,132 L194,186 L126,186 Z" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2" />
+          <line x1="118" y1="158" x2="86" y2="158" stroke="#10b981" stroke-width="2.5" marker-end="url(#iso-arr-chest)" />
+          <line x1="202" y1="158" x2="234" y2="158" stroke="#10b981" stroke-width="2.5" marker-end="url(#iso-arr-chest)" />
+          <circle cx="160" cy="158" r="14" fill="none" stroke="#10b981" stroke-width="1.6" stroke-dasharray="3 2" />
+          <text x="12" y="162" font-size="11" font-weight="700" fill="#059669">③ 胸腔侧推</text>
+          <text x="239" y="162" font-size="10" fill="#059669">锁住胯部</text>
+        </g>
+
+        <!-- ZONE 4: HIPS -->
+        <g class="iso-zone" data-zone="hip">
+          <path class="iso-zone-fill" d="M126,204 L194,204 L200,252 L120,252 Z" fill="#6366f1" fill-opacity="0.22" stroke="#6366f1" stroke-width="2" />
+          <line x1="116" y1="228" x2="82" y2="228" stroke="#6366f1" stroke-width="2.5" marker-end="url(#iso-arr-hip)" />
+          <line x1="204" y1="228" x2="238" y2="228" stroke="#6366f1" stroke-width="2.5" marker-end="url(#iso-arr-hip)" />
+          <text x="12" y="232" font-size="11" font-weight="700" fill="#4f46e5">④ 胯部顶推</text>
+          <text x="242" y="232" font-size="10" fill="#4f46e5">上身不歪</text>
+        </g>
+
+        <!-- ZONE 5: KNEES & ANKLES -->
+        <g class="iso-zone" data-zone="knee">
+          <ellipse class="iso-zone-fill" cx="129" cy="316" rx="15" ry="16" fill="#0ea5e9" fill-opacity="0.24" stroke="#0ea5e9" stroke-width="2" />
+          <ellipse class="iso-zone-fill" cx="191" cy="316" rx="15" ry="16" fill="#0ea5e9" fill-opacity="0.24" stroke="#0ea5e9" stroke-width="2" />
+          <line x1="129" y1="336" x2="129" y2="366" stroke="#0ea5e9" stroke-width="2.2" marker-end="url(#iso-arr-knee)" />
+          <line x1="191" y1="336" x2="191" y2="366" stroke="#0ea5e9" stroke-width="2.2" marker-end="url(#iso-arr-knee)" />
+          <text x="14" y="320" font-size="11" font-weight="700" fill="#0284c7">⑤ 膝盖对齐</text>
+          <text x="14" y="335" font-size="10" fill="#0284c7">第 2 脚趾防内扣</text>
+          <text x="214" y="322" font-size="10.5" font-weight="700" fill="#0284c7">双脚踩实重心</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- SIDE VIEW SVG -->
+    <div class="iso-panel">
+      <div class="iso-panel-label">侧面视角（Side View · 前后推收 / 卷尾骨 / Down &amp; Up 律动）</div>
+      <svg class="iso-svg" viewBox="0 0 320 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="人体侧面五大身体分离部位与重心轴线图解">
+        <defs>
+          <marker id="iso-sarr-head" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#ec4899" />
+          </marker>
+          <marker id="iso-sarr-shoulder" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#f59e0b" />
+          </marker>
+          <marker id="iso-sarr-chest" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#10b981" />
+          </marker>
+          <marker id="iso-sarr-hip" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#6366f1" />
+          </marker>
+          <marker id="iso-sarr-knee" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="#0ea5e9" />
+          </marker>
+        </defs>
+
+        <!-- Ground line -->
+        <line x1="40" y1="398" x2="280" y2="398" stroke="var(--border, #cbd5e1)" stroke-width="2" />
+        <!-- Side Gravity Axis (Ear -> Shoulder -> Hip -> Midfoot) -->
+        <line class="iso-axis-line" x1="158" y1="14" x2="158" y2="404" />
+        <text x="164" y="24" font-size="10.5" font-weight="700" fill="var(--accent, #db2777)">侧面重心铅垂线（耳-肩-胯-脚心）</text>
+        <text x="234" y="42" font-size="10" fill="var(--muted, #64748b)">面朝右侧 →</text>
+
+        <!-- Silhouette: Side (facing right) -->
+        <!-- Leg (slight soft knee bounce stance) -->
+        <path class="iso-body-base" d="M142,246 L176,246 L186,314 L168,386 L202,394 L200,398 L146,398 L148,384 L154,316 Z" />
+        <!-- Torso Side -->
+        <path class="iso-body-base" d="M148,88 L168,88 L176,110 L184,158 L176,204 L180,248 L140,248 L138,204 L136,152 L140,108 Z" />
+        <!-- Head Side -->
+        <path class="iso-body-base" d="M156,34 C174,34 184,48 184,64 C184,78 176,88 164,88 L148,88 C139,84 136,72 136,59 C136,44 144,34 156,34 Z" />
+        <!-- Arm Side -->
+        <path class="iso-body-base" d="M148,116 L166,116 L168,184 L162,240 L148,240 L150,184 Z" opacity="0.7" />
+
+        <!-- ZONE 1: HEAD SIDE -->
+        <g class="iso-zone" data-zone="head">
+          <ellipse class="iso-zone-fill" cx="160" cy="60" rx="24" ry="26" fill="#ec4899" fill-opacity="0.22" stroke="#ec4899" stroke-width="2" />
+          <line x1="188" y1="60" x2="226" y2="60" stroke="#ec4899" stroke-width="2.5" marker-end="url(#iso-sarr-head)" />
+          <line x1="132" y1="60" x2="96" y2="60" stroke="#ec4899" stroke-width="2.5" marker-end="url(#iso-sarr-head)" />
+          <text x="16" y="64" font-size="10.5" font-weight="700" fill="#ec4899">后缩双下巴</text>
+          <text x="232" y="64" font-size="10.5" font-weight="700" fill="#ec4899">前伸平移</text>
+        </g>
+
+        <!-- ZONE 2: SHOULDERS SIDE -->
+        <g class="iso-zone" data-zone="shoulder">
+          <circle class="iso-zone-fill" cx="158" cy="114" r="14" fill="#f59e0b" fill-opacity="0.26" stroke="#f59e0b" stroke-width="2" />
+          <line x1="176" y1="114" x2="214" y2="114" stroke="#f59e0b" stroke-width="2.4" marker-end="url(#iso-sarr-shoulder)" />
+          <line x1="140" y1="114" x2="104" y2="114" stroke="#f59e0b" stroke-width="2.4" marker-end="url(#iso-sarr-shoulder)" />
+          <path d="M148,100 A16,16 0 1,1 146,126" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3 2" />
+          <text x="16" y="118" font-size="10.5" font-weight="700" fill="#d97706">后夹肩胛</text>
+          <text x="220" y="118" font-size="10.5" font-weight="700" fill="#d97706">前扣圆肩</text>
+        </g>
+
+        <!-- ZONE 3: CHEST SIDE -->
+        <g class="iso-zone" data-zone="chest">
+          <rect class="iso-zone-fill" x="136" y="136" width="48" height="48" rx="10" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2" />
+          <line x1="188" y1="160" x2="226" y2="160" stroke="#10b981" stroke-width="2.5" marker-end="url(#iso-sarr-chest)" />
+          <line x1="132" y1="160" x2="94" y2="160" stroke="#10b981" stroke-width="2.5" marker-end="url(#iso-sarr-chest)" />
+          <text x="14" y="164" font-size="10.5" font-weight="700" fill="#059669">含胸后吸</text>
+          <text x="232" y="164" font-size="10.5" font-weight="700" fill="#059669">顶胸前推</text>
+        </g>
+
+        <!-- ZONE 4: HIPS SIDE -->
+        <g class="iso-zone" data-zone="hip">
+          <rect class="iso-zone-fill" x="138" y="206" width="44" height="42" rx="10" fill="#6366f1" fill-opacity="0.24" stroke="#6366f1" stroke-width="2" />
+          <line x1="186" y1="227" x2="224" y2="227" stroke="#6366f1" stroke-width="2.5" marker-end="url(#iso-sarr-hip)" />
+          <line x1="134" y1="227" x2="96" y2="227" stroke="#6366f1" stroke-width="2.5" marker-end="url(#iso-sarr-hip)" />
+          <text x="14" y="224" font-size="10.5" font-weight="700" fill="#4f46e5">后坐微翘</text>
+          <text x="14" y="238" font-size="9.5" fill="#4f46e5">不塌腰代偿</text>
+          <text x="230" y="224" font-size="10.5" font-weight="700" fill="#4f46e5">卷尾骨前顶</text>
+          <text x="230" y="238" font-size="9.5" fill="#4f46e5">核心发力</text>
+        </g>
+
+        <!-- ZONE 5: KNEES & ANKLES SIDE -->
+        <g class="iso-zone" data-zone="knee">
+          <circle class="iso-zone-fill" cx="170" cy="316" r="18" fill="#0ea5e9" fill-opacity="0.24" stroke="#0ea5e9" stroke-width="2" />
+          <line x1="204" y1="296" x2="204" y2="340" stroke="#0ea5e9" stroke-width="2.6" marker-end="url(#iso-sarr-knee)" />
+          <line x1="224" y1="340" x2="224" y2="296" stroke="#0ea5e9" stroke-width="2.6" marker-end="url(#iso-sarr-knee)" />
+          <text x="18" y="316" font-size="10.5" font-weight="700" fill="#0284c7">微屈解锁膝盖</text>
+          <text x="18" y="331" font-size="9.5" fill="#0284c7">像减震弹簧</text>
+          <text x="234" y="314" font-size="10.5" font-weight="700" fill="#0284c7">Down 压 ↓</text>
+          <text x="234" y="330" font-size="10.5" font-weight="700" fill="#0284c7">Up 弹 ↑</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="iso-legend">
+    <span class="iso-legend-item"><span class="iso-swatch" style="background:#ec4899"></span>① 头颈</span>
+    <span class="iso-legend-item"><span class="iso-swatch" style="background:#f59e0b"></span>② 肩部</span>
+    <span class="iso-legend-item"><span class="iso-swatch" style="background:#10b981"></span>③ 胸腔</span>
+    <span class="iso-legend-item"><span class="iso-swatch" style="background:#6366f1"></span>④ 胯部/骨盆</span>
+    <span class="iso-legend-item"><span class="iso-swatch" style="background:#0ea5e9"></span>⑤ 膝踝减震</span>
+  </div>
+
+  <div class="iso-card" id="isoInfoCard">
+    <h5 class="iso-card-title" id="isoCardTitle">总览：什么是“身体分离（Isolation）”？</h5>
+    <div class="iso-card-grid" id="isoCardGrid">
+      <div class="iso-card-cell"><strong>核心法则</strong>只动目标部位，身体其他区块像被“混凝土浇筑”一样稳在重心轴线上，视觉反差越大，动作越高级。</div>
+      <div class="iso-card-cell"><strong>站姿准备</strong>双脚与肩同宽，膝盖永远留 5° 微屈（绝不锁死绷直），尾骨微卷、小腹轻收，重心落在前脚掌与脚心之间。</div>
+      <div class="iso-card-cell"><strong>练习顺序</strong>从上到下：头 → 肩 → 胸 → 胯 → 膝踝，每天每个部位 4 个八拍（约 2 分钟），14 天建立神经肌肉隔离感。</div>
+      <div class="iso-card-cell"><strong>自检金标准</strong>对着镜子拿胶带贴一条垂直参考线，动胸时看胯动不动，动胯时看肩歪不歪；不动＝过关！</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const wrap = document.getElementById("isoMapWidget");
+  if (!wrap) return;
+
+  const INFO = {
+    all: {
+      title: "总览：什么是“身体分离（Isolation）”？",
+      cells: [
+        ["核心法则", "只动目标部位，身体其他区块像被“混凝土浇筑”一样稳在重心轴线上，视觉反差越大，动作越高级。"],
+        ["站姿准备", "双脚与肩同宽，膝盖永远留 5° 微屈（绝不锁死绷直），尾骨微卷、小腹轻收，重心落在前脚掌与脚心之间。"],
+        ["练习顺序", "从上到下：头 → 肩 → 胸 → 胯 → 膝踝，每天每个部位 4 个八拍（约 2 分钟），14 天建立神经肌肉隔离感。"],
+        ["自检金标准", "对着镜子用贴纸或衣柜门缝做垂直参考线，动胸时看胯动不动，动胯时看肩歪不歪；不动＝过关！"]
+      ]
+    },
+    head: {
+      title: "① 头部与颈部 Isolation（前后左右平移 + 画圆）",
+      cells: [
+        ["主动发力部位", "深层颈肌微调，像抽屉一样沿水平轨道滑动：下巴始终平行于地面，不抬头、不歪头。"],
+        ["必须锁死的部位", "双肩死死沉住不下耸、不左右平移；胸腔与肋骨完全静止。"],
+        ["练习口令（八拍）", "1-前伸、2-回中、3-后缩、4-回中；5-左移、6-回中、7-右移、8-回中。熟练后 4 点连成圆。"],
+        ["常见代偿错误", "做成“歪头杀”（耳朵去贴肩膀）或整个人跟着上身左右摇晃。可用双手轻按锁骨固定肩膀。"]
+      ]
+    },
+    shoulder: {
+      title: "② 肩部 Isolation（提沉推拉 + 单/双肩绕环）",
+      cells: [
+        ["主动发力部位", "斜方肌上下束、菱形肌与前锯肌：控制肩胛骨完成“上提、下沉、前扣、后夹”四个独立方向。"],
+        ["必须锁死的部位", "头部稳如泰山不跟着点头；胸腔不跟着耸肩鼓起或塌陷；手臂自然放松下垂不抢戏。"],
+        ["练习口令（八拍）", "1-左提、2-左沉、3-右提、4-右沉；5-双肩前扣、6-后夹、7-8 向前/向后画满圆。"],
+        ["常见代偿错误", "提肩时缩脖子、前扣时弓腰驼背。口诀：拉长后颈线，把肩胛骨当成背后两扇滑动门。"]
+      ]
+    },
+    chest: {
+      title: "③ 胸腔 Isolation（四点推胸 + 肋骨平移 + 画圆）",
+      cells: [
+        ["主动发力部位", "胸椎段与肋骨外侧肌群：想象胸口正中有一颗灯珠，分别照向正前、正右、正后、正左四个点。"],
+        ["必须锁死的部位", "胯部与骨盆像钉在地面上绝不反方向甩；肩膀放平不要一高一低。"],
+        ["练习口令（八拍）", "1-前顶、2-右推、3-后含、4-左推（清晰定格）；5-6-7-8 把四点连成匀速顺滑的水平大圆。"],
+        ["常见代偿错误", "往前顶胸时变成“撅屁股塌腰”，往左右推时肩膀跟着倾斜。新手先双手叉腰锁死骨盆练。"]
+      ]
+    },
+    hip: {
+      title: "④ 胯部 Isolation 与骨盆控制（水平推胯 + 前后卷动）",
+      cells: [
+        ["主动发力部位", "侧腰腹斜肌、下腹核心与臀部协同：膝盖微屈提供活动空间，让骨盆在水平面和矢状面独立滑动。"],
+        ["必须锁死的部位", "胸腔与双肩稳在正中垂直轴线上，绝不出现“胯往左、头往右”的跷跷板代偿。"],
+        ["练习口令（八拍）", "1-卷尾骨前顶、2-回中、3-臀微后坐、4-回中；5-左顶胯、6-回中、7-右顶胯、8-回中。"],
+        ["常见代偿错误", "直腿硬顶导致幅度极小或腰椎发酸。记住：膝盖先松 10%，“屈膝解锁骨盆”才有弹性。"]
+      ]
+    },
+    knee: {
+      title: "⑤ 膝踝缓冲与律动引擎（Down Bounce / Up Bounce）",
+      cells: [
+        ["主动发力部位", "髋、膝、踝三关节同步像“液压减震器”折叠与回弹，产生贯穿全身的 Groove 律动。"],
+        ["必须锁死的部位", "膝盖方向严格对准第二脚趾，禁止内扣（X 型腿）；脚掌踩实不盲目踮脚尖乱晃。"],
+        ["练习口令（八拍）", "Down：重拍 1/2/3/4 向下压沉，& 拍回起；Up：& 拍预压，重拍 1/2/3/4 向上轻弹提胸。"],
+        ["常见代偿错误", "只靠膝盖死磕前顶（极伤半月板）而屁股不往后坐。正确发力是“屈髋+屈膝”联动下沉。"]
+      ]
+    }
+  };
+
+  const titleEl = document.getElementById("isoCardTitle");
+  const gridEl = document.getElementById("isoCardGrid");
+  const btns = wrap.querySelectorAll("[data-iso-btn]");
+
+  function selectZone(zone) {
+    const key = INFO[zone] ? zone : "all";
+    wrap.setAttribute("data-active-zone", key);
+    btns.forEach(function(b) {
+      b.classList.toggle("active", b.getAttribute("data-iso-btn") === key);
+    });
+    const data = INFO[key];
+    titleEl.textContent = data.title;
+    gridEl.innerHTML = data.cells.map(function(c) {
+      return '<div class="iso-card-cell"><strong>' + c[0] + '</strong>' + c[1] + '</div>';
+    }).join("");
+  }
+
+  btns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      selectZone(btn.getAttribute("data-iso-btn"));
+    });
+  });
+
+  wrap.querySelectorAll(".iso-zone").forEach(function(el) {
+    el.addEventListener("click", function() {
+      const z = el.getAttribute("data-zone");
+      const cur = wrap.getAttribute("data-active-zone");
+      selectZone(cur === z ? "all" : z);
+    });
+  });
+})();
+</script>

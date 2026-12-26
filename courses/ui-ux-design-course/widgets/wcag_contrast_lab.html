@@ -1,0 +1,41 @@
+<style>
+.wcag-wrap{color:var(--text);font-size:.92rem}.wcag-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.wcag-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.wcag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:stretch}.wcag-ctrls{display:flex;flex-direction:column;gap:8px}.wcag-row{display:flex;align-items:center;gap:8px;font-size:.84rem}.wcag-row input[type=color]{width:42px;height:32px;border:1px solid var(--border);border-radius:6px;padding:2px;background:var(--surface);cursor:pointer}.wcag-row input[type=text]{width:92px;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace}.wcag-prev{border-radius:10px;padding:16px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:8px}.wcag-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:800;width:fit-content}
+</style>
+<div class="wcag-wrap" id="wcag-root">
+  <div class="wcag-head"><h3 class="wcag-title">UI 配色对比度（WCAG AA / AAA）实时检测器</h3><span style="font-size:.78rem;color:var(--muted)">告别“设计师觉得高级、用户眼睛看瞎”</span></div>
+  <div class="wcag-grid">
+    <div class="wcag-ctrls">
+      <div class="wcag-row"><label>文字颜色</label><input type="color" id="wcag-fg" value="#0f172a"><input type="text" id="wcag-fgt" value="#0f172a"></div>
+      <div class="wcag-row"><label>背景颜色</label><input type="color" id="wcag-bg" value="#f8fafc"><input type="text" id="wcag-bgt" value="#f8fafc"></div>
+      <div style="font-size:.82rem;color:var(--muted);line-height:1.5" id="wcag-meta"></div>
+    </div>
+    <div class="wcag-prev" id="wcag-prev">
+      <div style="font-size:1.2rem;font-weight:800">大标题可读性示例 Aa</div>
+      <div style="font-size:.9rem">正文清晰度测试：对比度达标（正文 ≥ 4.5:1）才能让不同屏幕与强光下的用户都看得舒服。</div>
+      <span class="wcag-pill" id="wcag-badge">计算中…</span>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("wcag-root");if(!r)return;
+  var fg=r.querySelector("#wcag-fg"),bg=r.querySelector("#wcag-bg"),fgt=r.querySelector("#wcag-fgt"),bgt=r.querySelector("#wcag-bgt");
+  var prev=r.querySelector("#wcag-prev"),meta=r.querySelector("#wcag-meta"),badge=r.querySelector("#wcag-badge");
+  function hexToRgb(h){var m=/^#?([0-9a-f]{6})$/i.exec((h||"").trim());if(!m)return null;var v=parseInt(m[1],16);return[(v>>16)&255,(v>>8)&255,v&255];}
+  function lum(rgb){var a=rgb.map(function(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];}
+  function upd(fromText){
+    if(fromText){if(hexToRgb(fgt.value))fg.value=fgt.value.startsWith("#")?fgt.value:"#"+fgt.value;if(hexToRgb(bgt.value))bg.value=bgt.value.startsWith("#")?bgt.value:"#"+bgt.value;}
+    else{fgt.value=fg.value;bgt.value=bg.value;}
+    var c1=hexToRgb(fg.value),c2=hexToRgb(bg.value);if(!c1||!c2)return;
+    var l1=lum(c1),l2=lum(c2),ratio=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+    prev.style.color=fg.value;prev.style.background=bg.value;
+    var aaNorm=ratio>=4.5,aaaNorm=ratio>=7.0,aaLarge=ratio>=3.0;
+    meta.innerHTML="当前对比度：<strong>"+ratio.toFixed(2)+":1</strong><br>• 正文 AA（≥4.5:1）："+(aaNorm?"<strong style='color:#16a34a'>通过 ✓</strong>":"<strong style='color:#dc2626'>不通过 ✕</strong>")+"<br>• 大标题 AA（≥3.0:1）："+(aaLarge?"<strong style='color:#16a34a'>通过 ✓</strong>":"<strong style='color:#dc2626'>不通过 ✕</strong>")+"<br>• 强化 AAA（≥7.0:1）："+(aaaNorm?"<strong style='color:#16a34a'>通过 ✓</strong>":"未达");
+    badge.textContent=aaaNorm?"AAA 极佳可读":(aaNorm?"AA 合格推荐":(aaLarge?"仅适合大字/图标":"不可读 · 请拉开明暗"));
+    badge.style.background=aaNorm?"#16a34a":(aaLarge?"#d97706":"#dc2626");badge.style.color="#fff";
+  }
+  fg.addEventListener("input",function(){upd(false);});bg.addEventListener("input",function(){upd(false);});
+  fgt.addEventListener("input",function(){upd(true);});bgt.addEventListener("input",function(){upd(true);});
+  upd(false);
+})();
+</script>

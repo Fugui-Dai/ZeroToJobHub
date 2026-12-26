@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AutoCAD 2D 与 SolidWorks 3D 机械绘图零基础到出图实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0369a1;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">AutoCAD 与 SolidWorks（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：AutoCAD 2D 铁律与精准绘图（第 1–8 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 CAD 与 3D 软件分工（什么时候用 CAD / SolidWorks / UG NX？）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 第一铁律：模型空间永远按 1:1 真实毫米绘图！</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 交互工具：CAD 图幅比例换算 &amp; 高频快捷键速查</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 图层规范（粗实线/细虚线/中心线/标注/尺寸文字各归其层）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 精确坐标与对象捕捉（F3）：永远别靠肉眼对齐！</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 高频编辑命令（修剪 TR / 延伸 EX / 偏移 O / 圆角 F / 阵列 AR）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 图块（B）、外部参照与标注样式（注释性）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 布局视口出图与导出干净 .PDF / 激光切割 .DXF</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：SolidWorks 3D 参数化建模核心（第 9–16 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 参数化灵魂：先草图完全定义（全黑！），再长特征！</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 基准面选择与设计意图（对称零件画在原点中间！）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 五大基础成型特征：拉伸、旋转、扫描、放样、抽壳</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 设计顺序铁律：先主形体 → 后孔/切口 → 最后倒角圆角！</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 异型孔向导（Hole Wizard）与螺纹孔规范</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 钣金模块入门：基体法兰、边线法兰、K 因子 与一键展平</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 装配体配合与 干涉检查（Interference Detection）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 质量属性、重心评估与轻量化大型装配体</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：工程图、标准交换格式与实战交付（第 17–24 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 3D 一键转 2D 工程图（确认 第一视角 vs 第三视角！）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 发工厂最通用的 3D 格式：STEP (.stp)！（别只发 .SLDPRT！）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 BOM（物料清单）自动生成与零件命名规范</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 设计变更（ECO）防翻车与 Pack and Go（打包）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 有限元静力学仿真入门（Simulation 避坑）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 3D 打印导出 .STL / .3MF 精度设置</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 常用外购件免费 3D 模型下载（米思米/怡合达/TraceParts）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：画一个带 4 颗沉头孔的铝合金 L 型安装支架并导出全套发厂包</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：常见坑速查</a></div>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">CAD 1:1 绝对绘图铁律 → 图层/标注/块与打印出图 → SolidWorks 草图全约束 → 拉伸/旋转/装配体/干涉检查 → 工程图导出 STEP/DWG</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可读，搭配《五金制图与表面处理》更顺手 · AutoCAD · SolidWorks · STEP/DXF</span></div><div class="pr-links"><a class="pr-link" href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">顺手看：五金制图与表面处理 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-cad_scale_shortcut_lab">🛠 CAD 图幅比例换算 &amp; 高频快捷键速查器</a></div>
+    <h1 id="top" class="book-title">AutoCAD 2D 与 SolidWorks 3D 机械绘图零基础到出图实战</h1>
+<blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>AutoCAD · SolidWorks · STEP/IGES/DWG</code> · 核验 <code>2026-12</code>）：<a href="https://www.autodesk.com.cn/products/autocad/overview" target="_blank" rel="noopener noreferrer">Autodesk AutoCAD 官网</a> · <a href="https://www.solidworks.com/zh-hans" target="_blank" rel="noopener noreferrer">SolidWorks 官网</a> · <a href="https://librecad.org/" target="_blank" rel="noopener noreferrer">开源免费 2D LibreCAD</a> · <a href="https://www.freecad.org/" target="_blank" rel="noopener noreferrer">开源免费 3D FreeCAD</a><br /><em>安全与版权提醒：绝不下载破解补丁（高危木马）；个人自学可先用官方试用版或 <strong>FreeCAD / LibreCAD</strong> 零成本练全套三维参数化思维！</em></blockquote>
+<blockquote class="callout"><strong>定位</strong>：与 <a href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">《五金制图与表面处理》</a>、<a href="../mold-injection-stamping-course/模具设计与制造实战_注塑模_冲压模_压铸模_模具钢与试模教程.html">《模具设计与制造》</a> 及 <a href="../cnc-machining-cad-cam-course/CNC数控加工_CAD_CAM与现代智造工艺教程.html">《CNC 数控加工》</a> 彻底闭环——学会亲手画出能发给工厂直接报价加工的 <strong><code>.DWG</code> / <code>.STEP</code> / <code>.PDF</code> 标准图纸</strong>！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：AutoCAD 2D 铁律与精准绘图（第 1–8 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 CAD 与 3D 软件分工（什么时候用 CAD / SolidWorks / UG NX？）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> CAD 与 3D 软件分工（什么时候用 CAD / SolidWorks / UG NX？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>平面排布/电路/建筑/激光切割轮廓 → <strong>AutoCAD</strong>；参数化机械零件、装配干涉检查、钣金展开 → <strong>SolidWorks</strong>；大型汽车/复杂曲面注塑模分模 → <strong>UG NX / Creo</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 第一铁律：模型空间永远按 1:1 真实毫米绘图！"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <strong>第一铁律：模型空间永远按 <code>1:1</code> 真实毫米绘图！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>绝不要为了塞进 A4 框就把零件画小一半！<strong>模型空间 1 单位 = 1 毫米</strong>，放缩比例只在 <strong>布局（Layout）视口</strong> 里设置！</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 交互工具：CAD 图幅比例换算 &amp; 高频快捷键速查"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 交互工具：CAD 图幅比例换算 &amp; 高频快捷键速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-cad_scale_shortcut_lab"><style>#widget-cad_scale_shortcut_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0f9ff;color:#0c4a6e}
+#widget-cad_scale_shortcut_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bae6fd;border-radius:14px;padding:16px}
+#widget-cad_scale_shortcut_lab h3{margin:0 0 8px;font-size:16px}
+#widget-cad_scale_shortcut_lab .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:650px){#widget-cad_scale_shortcut_lab .grid{grid-template-columns:1fr}}
+#widget-cad_scale_shortcut_lab .p{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:13px}
+#widget-cad_scale_shortcut_lab input, #widget-cad_scale_shortcut_lab select{width:100%;padding:6px;border-radius:7px;border:1px solid #7dd3fc;margin:4px 0 8px;box-sizing:border-box}
+#widget-cad_scale_shortcut_lab table{width:100%;border-collapse:collapse;font-size:12.5px}
+#widget-cad_scale_shortcut_lab td, #widget-cad_scale_shortcut_lab th{border-bottom:1px solid #e2e8f0;padding:5px 4px;text-align:left}
+#widget-cad_scale_shortcut_lab .res{background:#e0f2fe;padding:8px 10px;border-radius:8px;line-height:1.55}
+
+@media (prefers-color-scheme: dark){#widget-cad_scale_shortcut_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-cad_scale_shortcut_lab .wrap, #widget-cad_scale_shortcut_lab .card, #widget-cad_scale_shortcut_lab .panel, #widget-cad_scale_shortcut_lab .box, #widget-cad_scale_shortcut_lab .step, #widget-cad_scale_shortcut_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-cad_scale_shortcut_lab .res, #widget-cad_scale_shortcut_lab .detail, #widget-cad_scale_shortcut_lab .out, #widget-cad_scale_shortcut_lab .note, #widget-cad_scale_shortcut_lab .result, #widget-cad_scale_shortcut_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-cad_scale_shortcut_lab .sub, #widget-cad_scale_shortcut_lab label, #widget-cad_scale_shortcut_lab small, #widget-cad_scale_shortcut_lab p{color:#cbd5e1!important}
+#widget-cad_scale_shortcut_lab h3, #widget-cad_scale_shortcut_lab h4, #widget-cad_scale_shortcut_lab b, #widget-cad_scale_shortcut_lab strong{color:#f1f5f9!important}
+#widget-cad_scale_shortcut_lab input, #widget-cad_scale_shortcut_lab select, #widget-cad_scale_shortcut_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-cad_scale_shortcut_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-cad_scale_shortcut_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-cad_scale_shortcut_lab table, #widget-cad_scale_shortcut_lab th, #widget-cad_scale_shortcut_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-cad_scale_shortcut_lab th{background:#0f172a!important}
+
+}
+#widget-cad_scale_shortcut_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-cad_scale_shortcut_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab .wrap,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .card,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .panel,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .box,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .step,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab .res,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .detail,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .out,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .note,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .result,html[data-theme='dark'] #widget-cad_scale_shortcut_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab .sub,html[data-theme='dark'] #widget-cad_scale_shortcut_lab label,html[data-theme='dark'] #widget-cad_scale_shortcut_lab small,html[data-theme='dark'] #widget-cad_scale_shortcut_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab h3,html[data-theme='dark'] #widget-cad_scale_shortcut_lab h4,html[data-theme='dark'] #widget-cad_scale_shortcut_lab b,html[data-theme='dark'] #widget-cad_scale_shortcut_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab input,html[data-theme='dark'] #widget-cad_scale_shortcut_lab select,html[data-theme='dark'] #widget-cad_scale_shortcut_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab table,html[data-theme='dark'] #widget-cad_scale_shortcut_lab th,html[data-theme='dark'] #widget-cad_scale_shortcut_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-cad_scale_shortcut_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>AutoCAD 出图比例换算 &amp; 核心快捷键</h3>
+  <div class="grid">
+    <div class="p">
+      <b>① 布局打印比例换算（模型 1:1）</b>
+      <label>零件真实最大尺寸 (mm)</label><input id="mm" type="number" min="1" value="680">
+      <label>目标打印纸张</label>
+      <select id="paper"><option value="297,210">A4 (297×210 mm)</option><option value="420,297" selected>A3 (420×297 mm)</option><option value="594,420">A2 (594×420 mm)</option></select>
+      <div class="res" id="out"></div>
+    </div>
+    <div class="p">
+      <b>② 高频快捷键</b>
+      <table><tr><th>命令</th><th>功能</th><th>命令</th><th>功能</th></tr>
+        <tr><td><code>L / C / REC</code></td><td>直线/圆/矩形</td><td><code>TR / EX</code></td><td>修剪/延伸</td></tr>
+        <tr><td><code>O / F</code></td><td>偏移/圆角</td><td><code>M / CO / RO</code></td><td>移动/复制/旋转</td></tr>
+        <tr><td><code>MI / AR</code></td><td>镜像/阵列</td><td><code>F3 / F8</code></td><td>捕捉/正交</td></tr>
+        <tr><td><code>DLI / D</code></td><td>线性标注/样式</td><td><code>Z → E</code></td><td>全图居中</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+const STD=[1,2,2.5,5,10,20,25,50,100];
+function c(){
+  const mm=+document.getElementById("mm").value||100;
+  const [pw]=document.getElementById("paper").value.split(",").map(Number);
+  const need=mm/(pw*0.72);
+  const sc=STD.find(x=>x>=need)||Math.ceil(need);
+  document.getElementById("out").innerHTML=`建议标准视口比例：<b>1 : ${sc}</b><br>按打印字高 3.5mm 算，模型等高文字约为：<b>${(3.5*sc).toFixed(1)} mm</b>（若开“注释性”则自动换算！）`;
+}
+["mm","paper"].forEach(id=>document.getElementById(id).oninput=c); c();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 图层规范（粗实线/细虚线/中心线/标注/尺寸文字各归其层）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 图层规范（粗实线/细虚线/中心线/标注/尺寸文字各归其层）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>别全画在默认 <code>0</code> 层！颜色/线型一律选 <strong><code>ByLayer</code>（随层）</strong>，打印黑白出图才清晰区分轮廓与中心线。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 精确坐标与对象捕捉（F3）：永远别靠肉眼对齐！"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 精确坐标与对象捕捉（<code>F3</code>）：永远别靠肉眼对齐！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>常开 <strong>端点 / 中点 / 圆心 / 交点 / 垂足</strong> 捕捉与 <code>F8</code> 正交；画线打 <code>@100,0</code>（相对坐标）或直接指方向输长度！</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 高频编辑命令（修剪 TR / 延伸 EX / 偏移 O / 圆角 F / 阵列 AR）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 高频编辑命令（修剪 <code>TR</code> / 延伸 <code>EX</code> / 偏移 <code>O</code> / 圆角 <code>F</code> / 阵列 <code>AR</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学会用 <code>O</code> 偏移做壁厚、用 <code>F → R → 数值</code> 倒圆角（输 <code>R=0</code> 可一秒尖角相交！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 图块（B）、外部参照与标注样式（注释性）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 图块（<code>B</code>）、外部参照与标注样式（注释性）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重复螺丝/门窗做 <strong>图块</strong>，改一次全图联动更新；标注尽量用公差清晰的 <code>ISO-25</code> 样式改好字高箭头。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 布局视口出图与导出干净 .PDF / 激光切割 .DXF"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 布局视口出图与导出干净 <code>.PDF</code> / 激光切割 <code>.DXF</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>激光切割发厂前删掉多余标注/标题栏，只留 <code>1:1</code> 闭合轮廓导出 <strong><code>R12/2010 DXF</code></strong>！</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：SolidWorks 3D 参数化建模核心（第 9–16 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 参数化灵魂：先草图完全定义（全黑！），再长特征！"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 参数化灵魂：<strong>先草图完全定义（全黑！），再长特征！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>草图线条是 <strong>蓝色 = 欠定义（尺寸没约束死，一拖就歪！）</strong>；<strong>黑色 = 完全定义（工业标准！）</strong>；<strong>黄色/红色 = 过定义冲突</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 基准面选择与设计意图（对称零件画在原点中间！）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 基准面选择与设计意图（对称零件画在原点中间！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把左右对称零件的中心锁定在原点 <code>Origin</code> 上——后续做镜像、装配、出对称中心线省 10 倍事！</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 五大基础成型特征：拉伸、旋转、扫描、放样、抽壳"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 五大基础成型特征：拉伸、旋转、扫描、放样、抽壳</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>轴/法兰用 <strong>旋转</strong>；外壳统一壁厚用 <strong>抽壳（Shell）</strong>；电线管路用 <strong>扫描</strong>；异形渐变换截面用 <strong>放样</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 设计顺序铁律：先主形体 → 后孔/切口 → 最后倒角圆角！"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <strong>设计顺序铁律：先主形体 → 后孔/切口 → 最后倒角圆角！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 <code>R</code> 圆角留到特征树最末尾，避免改一个长宽高导致前面几十个特征报错“红叉叉炸树”！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 异型孔向导（Hole Wizard）与螺纹孔规范"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 异型孔向导（Hole Wizard）与螺纹孔规范</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>别自己手画圆拉伸孔！</strong> 用 <strong>异型孔向导</strong> 直接选 <code>M6 螺纹孔 / 沉头过孔</code>，工程图自动生成标准螺纹符号与尺寸标引！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 钣金模块入门：基体法兰、边线法兰、K 因子 与一键展平"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 钣金模块入门：基体法兰、边线法兰、<strong>K 因子</strong> 与一键展平</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>直接在 SolidWorks 里建模折弯机箱，一键点击 <strong>“展开”</strong> 导出激光下料 <code>.DXF</code>（先与工厂确认实际折弯系数/K 因子！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 装配体配合与 干涉检查（Interference Detection）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 装配体配合与 <strong>干涉检查（Interference Detection）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>装配绝不只是“看着贴在一起”：用重合/同轴心/宽度配合锁死自由度，上线开模前必跑 <strong><code>评估 → 干涉检查</code></strong>，提前揪出打架穿模的螺丝和壳体！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 质量属性、重心评估与轻量化大型装配体"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 质量属性、重心评估与轻量化大型装配体</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>点“质量属性”直接算出铝合金零件多重（预估原材料价格！）。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：工程图、标准交换格式与实战交付（第 17–24 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 3D 一键转 2D 工程图（确认 第一视角 vs 第三视角！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 3D 一键转 2D 工程图（确认 <strong>第一视角 vs 第三视角！</strong>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>建好视图 → 标注关键安装距、配合公差（如 <code>H7</code>）、粗糙度 <code>Ra</code>、技术要求（材料、表面处理、去毛刺倒钝、盐雾标准！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 发工厂最通用的 3D 格式：STEP (.stp)！（别只发 .SLDPRT！）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>发工厂最通用的 3D 格式：<code>STEP (.stp)</code>！（别只发 <code>.SLDPRT</code>！）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>别人用 UG NX / Mastercam / 嘉立创 CNC 打不开你的 SolidWorks 高版本私有文件——<strong>一律另存导出 <code>STEP AP214/AP242</code></strong>（通用无损实体！）+ <strong><code>PDF</code> 2D 工程图（含公差与工艺！）</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 BOM（物料清单）自动生成与零件命名规范"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> BOM（物料清单）自动生成与零件命名规范</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>编码推荐 <code>项目-类别-序号-版本</code>（如 <code>PRJ01-M-012-v2.SLDPRT</code>），禁止出现 <code>最终版_真最终版_改好了3.SLDPRT</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 设计变更（ECO）防翻车与 Pack and Go（打包）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 设计变更（ECO）防翻车与 Pack and Go（打包）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>移动装配体文件前必用 <strong><code>文件 → 打包（Pack and Go）</code></strong>，否则发给同事打开全是丢失零件！</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 有限元静力学仿真入门（Simulation 避坑）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 有限元静力学仿真入门（Simulation 避坑）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>仿真结果看<strong>趋势与薄弱高应力区</strong>，绝别迷信盲输固定约束算出的绝对安全系数！</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 3D 打印导出 .STL / .3MF 精度设置"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 3D 打印导出 <code>.STL</code> / <code>.3MF</code> 精度设置</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>曲面圆柱导出 <code>.STL</code> 若弦高太粗会变成多边形——推荐细精度 <code>.3MF</code> 或直接导 <code>.STEP</code> 给现代切片器！</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 常用外购件免费 3D 模型下载（米思米/怡合达/TraceParts）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 常用外购件免费 3D 模型下载（米思米/怡合达/TraceParts）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>螺丝、导轨、电机、气缸不用自己画，直接去米思米等官网免费下载精确 <code>.STEP</code> 装配进去！</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：画一个带 4 颗沉头孔的铝合金 L 型安装支架并导出全套发厂包"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：画一个带 4 颗沉头孔的铝合金 L 型安装支架并导出全套发厂包</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>交付：<code>SLDPRT</code> + <code>STEP</code> + 钣金展平 <code>DXF</code> + 标注公差/6061/阳极氧化的 <code>PDF</code> 工程图！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 推荐发给加工厂报价的标准压缩包结构
+L_Bracket_6061_v1/
+├── L_Bracket_v1.STEP          # CNC/折弯通用 3D 实体
+├── L_Bracket_v1_flat.DXF      # 1:1 激光切割展开图
+└── L_Bracket_v1_drawing.PDF   # 含公差/表面处理/数量的 2D 图纸</code></pre></div>
+<details class="qa-box">
+<summary>自测：为什么在 SolidWorks 里建完零件准备发给 CNC 加工厂报价时，建议同时发 STEP 和 PDF 工程图？</summary><div class='qa-body'>
+<p>STEP 无损传递 3D 几何实体供 CAM 编程和 CNC 报价使用，但它不包含公差带（如 H7）、表面粗糙度、材料牌号、热处理与表面处理（阳极氧化/电镀）及未注公差说明，必须配合 PDF 2D 工程图表达完整制造要求。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测：为什么 AutoCAD 里建议在模型空间始终按 1:1 绘制，而不要为了放进图框手动缩小 5 倍？</summary><div class='qa-body'>
+<p>按 1:1 绘制能保证所有测量距离、面积、DXF 激光切割下料尺寸绝对真实不出错；打印排版缩放统一通过“布局视口比例”控制，修改图幅时无需缩放图形。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录 A：常见坑速查</h2></section>
+<ul><li><strong>CAD 找不到刚画的大图</strong>：双击鼠标中键（<code>Z</code> → <code>E</code> 全屏缩放）！</li><li><strong>SolidWorks 蓝线飘移</strong>：补齐尺寸与几何关系直到变全黑！</li><li><strong>发厂 3D 无表面处理备注</strong>：默认发回来就是光秃秃生锈毛坯！</li></ul>
+<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
+<ul><li>图纸与公差理论 → <a href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">《五金与机械制图》</a></li><li>机床加工落地 → <a href="../cnc-machining-cad-cam-course/CNC数控加工_CAD_CAM与现代智造工艺教程.html">《CNC 数控加工》</a></li></ul>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-90" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>AutoCAD 一生铁律：<strong>模型空间永远按 <code>1:1</code> 真实毫米画</strong>，打印缩小只在布局视口设比例；发激光切割 DXF 前清干净标注和重叠废线，只留闭合轮廓！</li><li>SolidWorks 画草图 <strong>变全黑（完全定义）再拉伸</strong>，倒圆角/倒角一律留特征树最末尾（防改尺寸整棵树红叉报错！）；装配好开模前<strong>必跑干涉检查</strong>。</li><li>发外协加工包绝不只发 <code>.SLDPRT</code> 高版本文件！打包三件套：<strong>通用 <code>.STEP</code> 实体 + 激光展平 <code>.DXF</code> + 带公差/材质/表面处理/数量的 <code>.PDF</code> 工程图！</strong></li></ol>
+<h3 id="sec-6-95" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：AutoCAD 在布局外乱改比例缩放画图导致出图尺寸全乱、SolidWorks 草图没完全定义（满屏蓝线）改一个尺寸整块零件炸飞、导出给工厂没转 PDF/STEP 字体全变问号。救火顺序：① CAD 坚持「模型空间 1:1 画图，布局视口控比例」；② SW 草图必加几何约束+尺寸直到全黑「完全定义」；③ 交付外发统一给 <code>PDF + STEP + 校验尺寸</code>。</blockquote>
+<h3 id="sec-6-98" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>FreeCAD / LibreCAD（合法零成本 3D/2D 练习与核验格式）</li><li>MISUMI / TraceParts（免费直接下载标准螺丝导轨电机 <code>.STEP</code>）</li><li>Pack and Go / 打包工具（搬运装配体绝不丢子零件引用）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：CAD 分层规范（轮廓/中心线/尺寸/虚线）→ SW 建模先定设计意图与对称基准面 → 发图前自查一遍关键尺寸、公差、BOM 与打印线宽。</blockquote>
+<h3 id="sec-6-105" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：在 SW 里画一个带孔对称支架并添加几何关系与尺寸做到“完全定义（全黑）”，改一个总宽尺寸验证孔仍严格居中不歪，再导出工程图 PDF 与 STEP。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "hw_cadsw_v1_done";
+  const LS_THEME = "hw_cadsw_v1_theme";
+  const LS_FONT = "hw_cadsw_v1_font";
+  const LS_LAST = "hw_cadsw_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "hw_cadsw_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "hw_cadsw_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

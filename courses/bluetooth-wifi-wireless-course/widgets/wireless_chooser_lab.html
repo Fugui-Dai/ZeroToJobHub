@@ -1,0 +1,35 @@
+<div class="widget-box" id="wlLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">无线协议选型 &amp; Android 权限速查器（100% 离线）</strong>
+    <select id="wlSceneSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="ble">手环 / 温湿度计 / 门锁 / 配网（极低功耗）</option>
+      <option value="classic">蓝牙耳机听歌 / 车载通话 / 老式串口透传</option>
+      <option value="wifi">智能家居联网 / 高清图传 / OTA 大固件</option>
+      <option value="p2p">无路由器直连：手机 ↔ 车机无线投屏 / 相机传图</option>
+      <option value="perm">Android 12+ 蓝牙权限快速对照表</option>
+    </select>
+  </div>
+  <div id="wlLabOut" style="font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("wlLabWidget");
+  if (!root) return;
+  const db = {
+    ble: ["首选：BLE（低功耗蓝牙 Bluetooth Low Energy）", "特点：纽扣电池能扛几个月到一年；单包默认有效载荷小（可协商 MTU 提升）；核心模型是 GAP 广播 + GATT（Service → Characteristic → Descriptor）。", "Android 关键 API：BluetoothLeScanner、BluetoothGatt、requestMtu()、setCharacteristicNotification() + 写 CCCD (0x2902)。"],
+    classic: ["首选：Bluetooth Classic（BR/EDR 经典蓝牙）", "特点：持续带宽更高（音频 A2DP、免提通话 HFP、串口 SPP），耗电明显高于 BLE。", "Android 关键 API：BluetoothAdapter、BluetoothSocket（SPP）、BluetoothA2dp / BluetoothHeadset Profile。"],
+    wifi: ["首选：Wi-Fi（IEEE 802.11 · 2.4 / 5 / 6 GHz）", "特点：高吞吐（几十 Mbps 到数 Gbps），适合视频流、大文件与直连路由器上云，耗电远高于 BLE。", "工程搭配：先用 BLE 给设备发 Wi-Fi 账号密码（配网），设备连上路由器后再走高带宽业务！"],
+    p2p: ["首选：BLE/BT 握手 + Wi-Fi Direct (P2P) / SoftAP", "特点：无需外部路由器！这是无线 CarPlay / Android Auto / HiCar 与相机快传的标准黄金组合——蓝牙低功耗快速发现协商，Wi-Fi 5GHz 跑低延迟音视频流。", "Android 关键 API：WifiP2pManager（Direct）、ConnectivityManager + WifiNetworkSpecifier（局域网直连设备热点）。"],
+    perm: ["Android 12 (API 31+) 蓝牙运行时权限黄金法则", "扫描周围设备：BLUETOOTH_SCAN（若不需要推算用户物理位置，务必加 android:usesPermissionFlags=\"neverForLocation\"！）；连接/读写 GATT：BLUETOOTH_CONNECT；广播自身：BLUETOOTH_ADVERTISE。", "Android 11 及以下仍需同时申请 ACCESS_FINE_LOCATION 才能扫描 BLE；并提醒用户开启系统定位开关！"]
+  };
+  function upd(){
+    const [t, d, a] = db[document.getElementById("wlSceneSel").value];
+    document.getElementById("wlLabOut").innerHTML =
+      `<div style="font-weight:700;color:#0284c7;margin-bottom:4px;">${t}</div>` +
+      `<div style="margin-bottom:6px;">${d}</div>` +
+      `<div style="padding:8px 10px;border-radius:8px;background:rgba(2,132,199,.07);font-size:12.5px;"><b>开发要点：</b>${a}</div>`;
+  }
+  document.getElementById("wlSceneSel").addEventListener("change", upd);
+  upd();
+})();
+</script>

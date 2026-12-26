@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Go 语言与高并发云原生后端零基础到求职教程（24 课 + 2 附录 · Win/macOS/Linux）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0891b2;
+  --accent-soft: #cffafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Go 语言后端（24 课 · 三端）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：三端 Go 环境与极简语法（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：Go 语言为什么统治了云原生？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：Windows / macOS / Linux 三端安装 Go 与 go env</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：包、main 函数、变量短声明与首字母可见性</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：只有 for 一种循环、if 与 switch</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：数组、切片（Slice）与 map</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：函数、多返回值、defer 与指针</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：结构体、接口与错误处理哲学（第 7–11 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：结构体、组合（嵌入）与方法接收者</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：鸭子类型隐式接口（Interface）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：Go 的错误处理（if err != nil 不是啰嗦而是诚实）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：泛型（Generics）与标准库常用宝藏</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：内置测试 go test、表驱动测试与竞态检测</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：并发灵魂与 Web/RPC 实战（第 12–19 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：Goroutine 轻量协程与 sync.WaitGroup</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：Channel 管道、select 与经典并发模式</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：context.Context：超时、取消与链路传递</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：互斥锁 sync.Mutex / RWMutex 与 errgroup</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：标准库 net/http 与生产级超时配置</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：Gin Web 框架、中间件与优雅停机（Graceful Shutdown）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：操作 PostgreSQL / MySQL（database/sql + sqlx / GORM）</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：gRPC 与 Protobuf 微服务入门</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：交叉编译、排障与求职（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：三端一键交叉编译（太爽了！）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：Docker 多阶段镜像与安全配置</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：pprof 性能剖析与线上排障</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：Go 高频面试核心考点</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：毕业实战：高并发短链/任务 API 服务</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：三端安装与交叉编译速查</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频报错急救卡</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">三端 Go SDK 与 go mod → 简洁语法接口与错误哲学 → Goroutine / Channel 并发 → HTTP / Gin / gRPC → 交叉编译与 Docker</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需熟悉命令行与一门基础语言（如 Python/C/Java） · Go 1.22+</span></div><div class="pr-links"><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a><a class="pr-link" href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">先学：Git 与构建工具 →</a></div></div>
+    
+    <h1 id="top" class="book-title">Go 语言与高并发云原生后端零基础到求职教程（Win / macOS / Linux 三端）</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>Go 1.22+</code> · 核验 <code>2026-12</code>）：<a href="https://go.dev/dl/" target="_blank" rel="noopener noreferrer">Go 官网</a> · <a href="https://www.jetbrains.com/goland/download/" target="_blank" rel="noopener noreferrer">GoLand 官网</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a> · <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>Docker、Kubernetes、Prometheus、Traefik 全是用 <strong>Go（Golang）</strong> 写的。它的哲学极度反内卷：<strong>语法极少、编译极快、天然并发、打包就一个单文件二进制，往 Linux 服务器上一扔就能跑！</strong></p>
+<blockquote class="callout"><strong>与项目内已有课程的衔接</strong>：学完本课后，结合 <strong><a href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">Docker 与云原生（85 课）</a></strong>、<strong><a href="../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html">Redis（68 课）</a></strong> 与 <strong><a href="../postgresql-course/postgresql_complete_course.html">PostgreSQL</a></strong> 即可直奔后端/云原生岗位。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：三端 Go 环境与极简语法（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：Go 语言为什么统治了云原生？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：Go 语言为什么统治了云原生？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用“物流分拣员”类比：Java/Python 运行时比较重；Go 编译成一个 <strong>几 MB～十几 MB 的静态单文件</strong>，启动只需几毫秒，开十万个轻量协程（Goroutine）内存才占几百 MB，非常适合微服务、网关、CLI 工具和基础设施。</p>
+<p><strong>5 分钟练习</strong>：说出 Go 相比 Python 和 Java 最突出的 2 个工程优势。</p>
+<details class="qa-box">
+<summary>自测：Go 是解释型还是编译型语言？</summary><div class='qa-body'>
+<p>编译型语言，自带垃圾回收（GC）并可交叉编译生成各平台单文件。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：Windows / macOS / Linux 三端安装 Go 与 go env"><div class="lesson-head"><h3 class="lesson-title">第 2 课：Windows / macOS / Linux 三端安装 Go 与 <code>go env</code><span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Windows</strong>：<code>winget install GoLang.Go</code>（或官网下载 <code>.msi</code>）。</li><li><strong>macOS</strong>：<code>brew install go</code>。</li><li><strong>Linux</strong>：从 <code>go.dev/dl/</code> 下载 <code>.tar.gz</code> 解压到 <code>/usr/local/go</code> 并加进 <code>PATH</code>（<strong>避免用过旧的 apt 默认版本</strong>）。</li><li>验证：<code>go version</code> 与 <code>go env</code>。国内下载模块慢可配置官方认可的代理（如 <code>go env -w GOPROXY=https://goproxy.cn,direct</code>）。</li></ul>
+<blockquote class="callout">⚠️ <strong>过时教程红旗</strong>：看到还在教你配置 <code>GOPATH/src/</code> 放所有项目的教程——直接关掉！现代 Go（1.16+）统一使用 <strong><code>go mod</code></strong>，项目放电脑任意目录都能跑。</blockquote>
+<p><strong>5 分钟练习</strong>：新建空目录，运行 <code>go mod init demo</code> 查看生成的 <code>go.mod</code>。</p>
+<details class="qa-box">
+<summary>自测：Go 推荐的代码格式化命令是什么？</summary><div class='qa-body'>
+<p><code>gofmt</code>（全行业统一风格，终结大括号放哪行的无聊争吵）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：包、main 函数、变量短声明与首字母可见性"><div class="lesson-head"><h3 class="lesson-title">第 3 课：包、<code>main</code> 函数、变量短声明与首字母可见性<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">go</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-go">package main
+import &quot;fmt&quot;
+func main() {
+    name := &quot;Go 学习者&quot; // := 短声明只能写在函数内部
+    fmt.Println(&quot;你好,&quot;, name)
+}</code></pre></div>
+<p><strong>Go 的极简权限规则</strong>：不用写 <code>public</code>/<code>private</code>！<strong>首字母大写 = 导出公开；首字母小写 = 仅包内可见！</strong></p>
+<blockquote class="callout">⚠️ <strong>编译洁癖</strong>：定义了局部变量或 <code>import</code> 了包却没用，Go 会直接编译报错（逼你保持代码零垃圾）。</blockquote>
+<p><strong>5 分钟练习</strong>：跑通 <code>go run .</code> 并尝试把 <code>fmt</code> 未使用的情况看一眼报错提示。</p>
+<details class="qa-box">
+<summary>自测：想让另一个包也能调用你写的函数 <code>parseConfig</code>，该怎么改名？</summary><div class='qa-body'>
+<p>首字母改成大写：<code>ParseConfig</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：只有 for 一种循环、if 与 switch"><div class="lesson-head"><h3 class="lesson-title">第 4 课：只有 <code>for</code> 一种循环、<code>if</code> 与 <code>switch</code><span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 没有 <code>while</code>、<code>do-while</code>，一切循环都用 <code>for</code>（<code>for i := 0; i &lt; 5; i++</code>、<code>for cond {}</code>、<code>for range slice {}</code>）。<code>switch</code> 默认自动 <code>break</code>，不会不小心穿透到下一分支！</p>
+<p><strong>5 分钟练习</strong>：用 <code>for</code> + <code>range</code> 遍历切片并打印索引与值。</p>
+<details class="qa-box">
+<summary>自测：Go 的 <code>if</code> 里可以顺带写短初始化语句吗？</summary><div class='qa-body'>
+<p>可以，如 <code>if err := doWork(); err != nil { return err }</code>，且 <code>err</code> 作用域只在该 <code>if</code> 内。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：数组、切片（Slice）与 map"><div class="lesson-head"><h3 class="lesson-title">第 5 课：数组、切片（Slice）与 <code>map</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>切片（Slice）</strong>：日常 99% 用它！本质是指向底层数组的“窗口”（含指针、长度 <code>len</code>、容量 <code>cap</code>）。扩容可能重新分配底层数组，<strong>永远记得接住返回值：<code>s = append(s, x)</code>！</strong></li><li><strong><code>map</code></strong>：初始化必须用 <code>make(map[string]int)</code> 或字面量；向 <code>nil map</code> 写入会直接 <strong>panic</strong>！</li></ul>
+<blockquote class="callout callout-warning">⚠️ <strong>高频陷阱</strong>：多个切片共享底层数组时改一个可能“误伤”另一个；且 <code>map</code> <strong>并发读写不安全</strong>（必须加 <code>sync.RWMutex</code> 或用 <code>sync.Map</code>）。</blockquote>
+<p><strong>5 分钟练习</strong>：演练 <code>v, ok := m[&quot;key&quot;]</code> 安全判定键是否存在。</p>
+<details class="qa-box">
+<summary>自测：<code>var m map[string]int; m[&quot;a&quot;] = 1</code> 会发生什么？</summary><div class='qa-body'>
+<p>运行时 <code>panic: assignment to entry in nil map</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：函数、多返回值、defer 与指针"><div class="lesson-head"><h3 class="lesson-title">第 6 课：函数、多返回值、<code>defer</code> 与指针<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 函数天然支持多返回值（最经典的 <code>(result, error)</code>）。<strong><code>defer</code></strong> 表示“等当前函数退出前再执行我”（关文件、解锁、关连接神器！），多个 <code>defer</code> 按<strong>后进先出（栈）</strong>顺序执行。Go 有指针 <code>*T</code> 但不支持危险的指针算术。</p>
+<blockquote class="callout">⚠️ <strong>循环里慎用 <code>defer</code></strong>：<code>defer f.Close()</code> 写在读 10,000 个文件的 <code>for</code> 循环里，要等整个函数结束才一口气关，会打爆文件句柄上限！应该拆成小函数处理单个文件。</blockquote>
+<p><strong>5 分钟练习</strong>：写出一段 <code>f, err := os.Open(...)</code> + 判错 + <code>defer f.Close()</code>。</p>
+<details class="qa-box">
+<summary>自测：连续写 <code>defer fmt.Print(1)</code> 和 <code>defer fmt.Print(2)</code>，最终先打印哪个？</summary><div class='qa-body'>
+<p>先打印 <code>2</code>，再打印 <code>1</code>（后进先出）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：结构体、接口与错误处理哲学（第 7–11 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：结构体、组合（嵌入）与方法接收者"><div class="lesson-head"><h3 class="lesson-title">第 7 课：结构体、组合（嵌入）与方法接收者<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go <strong>没有继承</strong>，用<strong>结构体嵌入（组合）</strong>复用能力。方法分值接收者 <code>(u User)</code>（不改原值）和指针接收者 <code>(u *User)</code>（要修改字段或结构体较大时用）。</p>
+<p><strong>5 分钟练习</strong>：定义 <code>Account</code> 结构体并写一个指针接收者 <code>Deposit(amount int64)</code> 方法。</p>
+<details class="qa-box">
+<summary>自测：如果方法需要修改结构体里的字段，必须用哪种接收者？</summary><div class='qa-body'>
+<p>指针接收者 <code>(s *Struct)</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：鸭子类型隐式接口（Interface）"><div class="lesson-head"><h3 class="lesson-title">第 8 课：鸭子类型隐式接口（Interface）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 的接口不需要写 <code>implements</code>：<strong>只要你的类型实现了接口要求的所有方法，就自动满足该接口！</strong> 建议遵循“<strong>小接口原则</strong>”（如标准库 <code>io.Reader</code> 只有一个 <code>Read</code> 方法），且<strong>在调用方定义接口</strong>。</p>
+<blockquote class="callout">⚠️ <strong>经典深坑</strong>：带有具体类型的 <code>nil</code> 指针装进接口变量后，接口本身 <code>!= nil</code>！返回错误时永远显式 <code>return nil</code> 而不是返回类型化的 <code>var myErr *MyError = nil</code>。</blockquote>
+<p><strong>5 分钟练习</strong>：自定义一个类型实现 <code>fmt.Stringer</code>（<code>String() string</code>）并打印。</p>
+<details class="qa-box">
+<summary>自测：标准库里哪个只含 1 个方法的接口贯穿了文件、网络和 HTTP 响应？</summary><div class='qa-body'>
+<p><code>io.Reader</code>（或 <code>io.Writer</code>）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Go 的错误处理（if err != nil 不是啰嗦而是诚实）"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Go 的错误处理（<code>if err != nil</code> 不是啰嗦而是诚实）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 不用满天飞的隐藏异常 <code>try/catch</code>，而是让你<strong>当场面对每一个可能的错误</strong>：用 <code>fmt.Errorf(&quot;查用户 %d 失败: %w&quot;, id, err)</code> 包装上下文，上层用 <code>errors.Is</code> / <code>errors.As</code> 精准判断。<strong><code>panic/recover</code> 只用于程序无法继续启动的致命情况，绝不当业务 <code>if</code> 用！</strong></p>
+<p><strong>5 分钟练习</strong>：把底层 <code>os.ErrNotExist</code> 包装后用 <code>errors.Is</code> 在上层判断。</p>
+<details class="qa-box">
+<summary>自测：包装错误时用 <code>%v</code> 和 <code>%w</code> 有什么关键区别？</summary><div class='qa-body'>
+<p><code>%w</code> 会保留错误链，允许上层使用 <code>errors.Is</code> / <code>errors.As</code> 解包匹配；<code>%v</code> 只拼文本会丢失链条。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：泛型（Generics）与标准库常用宝藏"><div class="lesson-head"><h3 class="lesson-title">第 10 课：泛型（Generics）与标准库常用宝藏<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>日常先熟悉 <code>slices</code>、<code>maps</code>、<code>strings</code>、<code>strconv</code>、<code>time</code>、<code>encoding/json</code>（结构体标签 `<code> </code>json:"user_name"<code> </code><code>）和 </code>log/slog` 结构化日志；泛型用于编写类型安全的通用工具函数（如去重、过滤）。</p>
+<p><strong>5 分钟练习</strong>：定义一个带 <code>json</code> tag 的 <code>Product</code> 结构体并完成序列化/反序列化。</p>
+<details class="qa-box">
+<summary>自测：为什么结构体字段小写字母开头时 <code>json.Marshal</code> 吐不出它？</summary><div class='qa-body'>
+<p>未导出的私有字段对 <code>encoding/json</code> 不可见，必须首字母大写并配 <code>json:&quot;...&quot;</code> tag。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：内置测试 go test、表驱动测试与竞态检测"><div class="lesson-head"><h3 class="lesson-title">第 11 课：内置测试 <code>go test</code>、表驱动测试与竞态检测<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>文件名以 <code>_test.go</code> 结尾，函数 <code>func TestXxx(t *testing.T)</code>。Go 社区最爱<strong>表驱动测试</strong>（把多组输入输出写成切片循环跑）。神器：<strong><code>go test -race ./...</code></strong> 专门抓并发数据竞争！</p>
+<p><strong>5 分钟练习</strong>：写 1 个含 3 组用例的表驱动测试并运行 <code>go test -v</code>。</p>
+<details class="qa-box">
+<summary>自测：哪个标志能让 Go 在测试时帮你揪出隐蔽的并发读写竞争？</summary><div class='qa-body'>
+<p><code>-race</code>（竞态检测器）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：并发灵魂与 Web/RPC 实战（第 12–19 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：Goroutine 轻量协程与 sync.WaitGroup"><div class="lesson-head"><h3 class="lesson-title">第 12 课：Goroutine 轻量协程与 <code>sync.WaitGroup</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在任意函数前加一个关键字 <strong><code>go doWork()</code></strong> 就开了一条几 KB 起步的协程！用 <code>sync.WaitGroup</code> 等所有工人收工后再退出 <code>main()</code>（否则主函数跑完直接强杀所有子协程！）。</p>
+<blockquote class="callout">⚠️ <strong>防泄漏底线</strong>：每启动一条 Goroutine，必须先想清楚<strong>它什么时候、通过什么条件退出</strong>。</blockquote>
+<p><strong>5 分钟练习</strong>：用 <code>WaitGroup</code> 并发启动 5 个模拟任务并等待全部完成。</p>
+<details class="qa-box">
+<summary>自测：<code>wg.Add(1)</code> 应该写在 <code>go func()</code> 外面还是里面？</summary><div class='qa-body'>
+<p>必须写在 <code>go func()</code> <strong>外面</strong>（启动前），否则可能 <code>wg.Wait()</code> 先返回了！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：Channel 管道、select 与经典并发模式"><div class="lesson-head"><h3 class="lesson-title">第 13 课：Channel 管道、<code>select</code> 与经典并发模式<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 名言：<strong>“不要通过共享内存来通信，而要通过通信来共享内存。”</strong> Channel 分无缓冲（同步交接）和有缓冲（队列）。配合 <code>select</code> 可以优雅实现<strong>超时控制、多路监听、取消退出</strong>。</p>
+<blockquote class="callout">⚠️ <strong>防死锁/防 panic</strong>：谁<strong>发送</strong>谁负责 <code>close(ch)</code>；向已关闭的 channel 发送会 <code>panic</code>，重复 <code>close</code> 也会 <code>panic</code>。</blockquote>
+<p><strong>5 分钟练习</strong>：用 <code>select</code> + <code>time.After</code> 实现“等待任务最多 1 秒，超时就放弃”。</p>
+<details class="qa-box">
+<summary>自测：从已关闭且空了的 <code>channel</code> 读取数据会阻塞吗？</summary><div class='qa-body'>
+<p>不会阻塞，会立刻返回该类型的零值和 <code>ok = false</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：context.Context：超时、取消与链路传递"><div class="lesson-head"><h3 class="lesson-title">第 14 课：<code>context.Context</code>：超时、取消与链路传递<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>几乎所有 Go 数据库、HTTP、gRPC 函数的第一个参数都是 <code>ctx context.Context</code>。请求方一断开或超时，<code>ctx.Done()</code> 立马广播下游全部停止白干活！</p>
+<p><strong>5 分钟练习</strong>：使用 <code>context.WithTimeout</code> 模拟一个 200ms 超时即取消的慢任务。</p>
+<details class="qa-box">
+<summary>自测：调用 <code>ctx, cancel := context.WithTimeout(...)</code> 后一定要记得做什么？</summary><div class='qa-body'>
+<p>写 <code>defer cancel()</code>，避免定时器资源泄漏。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课：互斥锁 sync.Mutex / RWMutex 与 errgroup"><div class="lesson-head"><h3 class="lesson-title">第 15 课：互斥锁 <code>sync.Mutex</code> / <code>RWMutex</code> 与 <code>errgroup</code><span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>简单的计数器或共享缓存保护，直接上 <code>Mutex</code> 比强行套 Channel 更直观；读多写少用 <code>RWMutex</code>。并发跑多个可能报错的子任务时，用官方扩展 <strong><code>golang.org/x/sync/errgroup</code></strong> 极清爽（一个报错立刻取消同组其他任务）。</p>
+<p><strong>5 分钟练习</strong>：跑 <code>go test -race</code> 观察未加锁的并发 map/计数器报警，再加锁修复。</p>
+<details class="qa-box">
+<summary>自测：函数内 <code>mu.Lock()</code> 后紧跟什么最能防忘解锁？</summary><div class='qa-body'>
+<p><code>defer mu.Unlock()</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：标准库 net/http 与生产级超时配置"><div class="lesson-head"><h3 class="lesson-title">第 16 课：标准库 <code>net/http</code> 与生产级超时配置<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Go 1.22+ 的标准库路由已经支持方法与路径参数（如 <code>mux.HandleFunc(&quot;GET /users/{id}&quot;, ...)</code>），很多轻量服务连框架都不用！<strong>生产必配 <code>ReadHeaderTimeout</code> / <code>ReadTimeout</code> / <code>WriteTimeout</code> / <code>IdleTimeout</code>，别直接用裸 <code>http.ListenAndServe</code> 防慢速连接拖垮！</strong></p>
+<p><strong>5 分钟练习</strong>：写出一个含 <code>/health</code> 和 <code>/users/{id}</code> 的标准库 HTTP 服务。</p>
+<details class="qa-box">
+<summary>自测：为什么生产 <code>http.Client</code> 也要设置 <code>Timeout</code>？</summary><div class='qa-body'>
+<p>默认 <code>&amp;http.Client{}</code> 无超时限制，下游卡死会耗尽本服务所有协程和连接。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：Gin Web 框架、中间件与优雅停机（Graceful Shutdown）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：Gin Web 框架、中间件与优雅停机（Graceful Shutdown）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Gin 是国内 Go 岗最普及的 Web 框架（路由、参数绑定校验、统一日志/恢复/CORS/JWT 中间件）。学会监听 <code>SIGINT</code>/<code>SIGTERM</code> 信号调用 <code>srv.Shutdown(ctx)</code>，发版重启时不粗暴切断正在处理中的订单请求！</p>
+<p><strong>5 分钟练习</strong>：画一张请求经过 <code>Logger → Recovery → Auth → Handler</code> 的洋葱中间件图。</p>
+<details class="qa-box">
+<summary>自测：收到 <code>SIGTERM</code> 停机信号时调用 <code>srv.Shutdown(ctx)</code> 的目的是什么？</summary><div class='qa-body'>
+<p>停止接收新请求，并给已在处理的请求一段宽限时间收尾完成。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：操作 PostgreSQL / MySQL（database/sql + sqlx / GORM）"><div class="lesson-head"><h3 class="lesson-title">第 18 课：操作 PostgreSQL / MySQL（<code>database/sql</code> + <code>sqlx</code> / <code>GORM</code>）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解连接池调优（<code>SetMaxOpenConns</code>、<code>SetMaxIdleConns</code>、<code>SetConnMaxLifetime</code>）、参数化防注入与事务回滚。</p>
+<p><strong>5 分钟练习</strong>：写出查询出错与正常返回时的安全 <code>defer rows.Close()</code> 检查。</p>
+<details class="qa-box">
+<summary>自测：忘记关闭 <code>sql.Rows</code> 会造成什么后果？</summary><div class='qa-body'>
+<p>连接池很快被占满，后续所有数据库请求全部排队超时。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课：gRPC 与 Protobuf 微服务入门"><div class="lesson-head"><h3 class="lesson-title">第 19 课：gRPC 与 Protobuf 微服务入门<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>企业内部服务之间高频调用常用 <strong>gRPC</strong>（基于 HTTP/2 + 二进制 Protobuf）：强契约、体积小、跨语言（Go 调 Python AI 服务、Go 调 Java 都很丝滑）。</p>
+<p><strong>5 分钟练习</strong>：简述 REST JSON 和 gRPC Protobuf 各自的适用场景。</p>
+<details class="qa-box">
+<summary>自测：浏览器前端直连接口通常用 REST JSON 还是原生 gRPC？</summary><div class='qa-body'>
+<p>通常用 REST JSON（浏览器直连 gRPC 需 gRPC-Web 代理等额外适配）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：交叉编译、排障与求职（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：三端一键交叉编译（太爽了！）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：三端一键交叉编译（太爽了！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 Windows PowerShell 上直接编出 Linux 服务器二进制：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">$env:CGO_ENABLED=&quot;0&quot;; $env:GOOS=&quot;linux&quot;; $env:GOARCH=&quot;amd64&quot;
+go build -o dist/app-linux-amd64 .</code></pre></div>
+<p>macOS/Linux 同理：<code>CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/app .</code></p>
+<p><strong>5 分钟练习</strong>：在你的本机把 Hello World 分别编译成 Linux 和 Windows 两个二进制对比大小。</p>
+<details class="qa-box">
+<summary>自测：交叉编译时通常设置 <code>CGO_ENABLED=0</code> 有什么好处？</summary><div class='qa-body'>
+<p>禁用 C 动态链接依赖，生成纯静态单文件，塞进极简 Alpine/Scratch 容器直接跑。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课：Docker 多阶段镜像与安全配置"><div class="lesson-head"><h3 class="lesson-title">第 21 课：Docker 多阶段镜像与安全配置<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>第一阶段用 <code>golang:1.23-alpine</code> 编译出静态二进制；第二阶段拷贝到极简 <code>alpine</code> 或 <code>gcr.io/distroless/static</code>，镜像往往只有 <strong>10～25 MB</strong>！密钥与数据库密码全靠环境变量注入。</p>
+<p><strong>5 分钟练习</strong>：写出 Go 应用 Dockerfile 中拷贝 <code>go.mod</code> 与 <code>go.sum</code> 在前的原因。</p>
+<details class="qa-box">
+<summary>自测：为什么 Docker 构建时先 <code>COPY go.mod go.sum</code> 再 <code>go mod download</code>？</summary><div class='qa-body'>
+<p>利用镜像层缓存——只改业务 <code>.go</code> 文件时不必重新下载全部依赖。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：pprof 性能剖析与线上排障"><div class="lesson-head"><h3 class="lesson-title">第 22 课：<code>pprof</code> 性能剖析与线上排障<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学会只对内网端口暴露 <code>net/http/pprof</code>（<strong>切忌暴露公网！</strong>），轻松揪出 CPU 热点、内存泄漏与 <strong>Goroutine 泄漏</strong>（数量只涨不跌就是泄漏！）。</p>
+<p><strong>5 分钟练习</strong>：记住线上排查 3 步：看监控指标 → 抓 <code>pprof</code> goroutine/heap → 定位未退出的阻塞点。</p>
+<details class="qa-box">
+<summary>自测：为什么不要在公网路由直接开放 <code>/debug/pprof</code>？</summary><div class='qa-body'>
+<p>会暴露运行堆栈、内存与内部状态，并可被恶意触发剖析消耗 CPU 形成拒绝服务。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课：Go 高频面试核心考点"><div class="lesson-head"><h3 class="lesson-title">第 23 课：Go 高频面试核心考点<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点吃透：Slice 底层与扩容机制、<code>map</code> 底层与并发安全、GMP 调度器思想、Channel 底层与阻塞/panic 规则、<code>context</code> 用法、GC 三色标记概念、<code>defer</code> 执行顺序、接口的 <code>nil</code> 陷阱。</p>
+<p><strong>5 分钟练习</strong>：手绘“G（协程）- M（系统线程）- P（逻辑处理器）”三层关系简图。</p>
+<details class="qa-box">
+<summary>自测：一个 Go 程序的 <code>main()</code> 提前结束时，还在跑的子 Goroutine 会怎样？</summary><div class='qa-body'>
+<p>会立即随进程一起被强行终止。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课：毕业实战：高并发短链/任务 API 服务"><div class="lesson-head"><h3 class="lesson-title">第 24 课：毕业实战：高并发短链/任务 API 服务<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完成 <strong>《短链服务 + 限流统计 API》</strong>：Gin + <code>sqlx</code>/PostgreSQL + Redis 缓存 + <code>context</code> 超时 + 优雅停机 + <code>-race</code> 测试 + 静态 Docker 镜像。能把它压测、部署、讲透，就是非常硬核的 Go 简历项目！</p>
+<p><strong>5 分钟练习</strong>：画出请求“查 Redis → 未命中查 DB → 回填缓存 → 异步统计点击量”的流程。</p>
+<details class="qa-box">
+<summary>自测：异步统计点击量如果直接 <code>go writeDB()</code> 不加限制有什么风险？</summary><div class='qa-body'>
+<p>突发流量会瞬间炸出几十万协程压垮数据库；应配合有界缓冲队列与固定 Worker 池削峰。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：三端安装与交叉编译速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：三端安装与交叉编译速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>操作</th><th>Windows (PowerShell)</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>安装 Go</td><td><code>winget install GoLang.Go</code></td><td><code>brew install go</code></td><td>官网 <code>.tar.gz</code> 解压 <code>/usr/local/go</code></td></tr><tr><td>编译为 Linux</td><td><code>$env:CGO_ENABLED=&quot;0&quot;;$env:GOOS=&quot;linux&quot;;$env:GOARCH=&quot;amd64&quot;;go build</code></td><td><code>CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build</code></td><td><code>CGO_ENABLED=0 go build</code></td></tr><tr><td>测试含竞态</td><td><code>go test -race ./...</code></td><td>同左</td><td>同左</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频报错急救卡"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频报错急救卡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>报错</th><th>原因</th><th>解法</th></tr></thead><tbody><tr><td><code>imported and not used</code></td><td>导入的包没用到</td><td>删掉或 <code>goimports</code> 自动整理</td></tr><tr><td><code>assignment to entry in nil map</code></td><td><code>map</code> 未初始化就写入</td><td>先 <code>make(map[K]V)</code></td></tr><tr><td><code>fatal error: concurrent map writes</code></td><td>多协程同时写普通 <code>map</code></td><td>加 <code>sync.RWMutex</code> 或换 <code>sync.Map</code></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-258" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>并发三大保命习惯：① 测试永远带 <strong><code>go test -race ./...</code></strong> 揪数据竞争；② 启动每个 Goroutine 都要问清楚“<strong>它靠哪个 <code>ctx.Done()</code> 或关闭 channel 退出？</strong>”防泄漏；③ <code>defer resp.Body.Close()</code> 必须先判 <code>err == nil</code>！</li><li><code>for range</code> 与闭包的常见历史坑在 Go 1.22+ 已修，但团队仍需明确 <code>go.mod</code> 版本；HTTP 服务默认 <code>http.Server</code> 零超时极其危险，生产必设 <code>ReadHeaderTimeout</code> / <code>WriteTimeout</code> / <code>IdleTimeout</code>。</li><li>别滥用 <code>interface{}</code> / <code>any</code> 和过度抽象：Go 推崇 <strong>“接受接口，返回结构体”</strong> 与 <code>errors.Is / errors.As</code> 链式包装排错。</li></ol>
+<h3 id="sec-6-263" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：goroutine 漏传取消 <code>ctx</code> 或通道无人接收造成隐形内存泄漏、循环变量/共享 map 并发读写直接 <code>fatal error</code> 崩进程、吞掉 <code>err</code>。救火顺序：① 立刻 <code>go test -race ./...</code> 抓数据竞争；② 开 <code>pprof</code> 查 <code>/debug/pprof/goroutine</code> 是否暴涨；③ 共享状态用 <code>sync.Mutex</code> 或 channel 串行化。</blockquote>
+<h3 id="sec-6-266" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>golangci-lint（聚合数十款静态检查器，CI 必配）</li><li>pprof + go tool trace（定位 CPU/堆/Goroutine 泄漏官方神器）</li><li>delve (<code>dlv</code>) + air（断点调试 + 本地热重载开发）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：所有 IO 与外部调用首参必传 <code>context.Context</code> 且设超时 → 静态检查跑 <code>go vet</code> + <code>golangci-lint</code> → 发布前跑 <code>go test -race</code>。</blockquote>
+<h3 id="sec-6-273" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用 <code>go test -race</code> 亲自抓出一次并发写 <code>map</code> 的竞态报错，再改用 <code>sync.RWMutex</code> 修复到 <code>-race</code> 零告警且 goroutine 数量稳定。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_go_v1_done";
+  const LS_THEME = "ext_go_v1_theme";
+  const LS_FONT = "ext_go_v1_font";
+  const LS_LAST = "ext_go_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_go_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_go_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>服务端开发零基础入门导论：从点击按钮到上线第一个 API（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">服务端零基础导论（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 22</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：破除黑话——服务器到底是什么（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 前端、后端、服务器、数据库：开一家餐厅秒懂</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 IP 地址、域名与端口：互联网的“门牌号 + 房间号”</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 交互演练：一次请求从点击到响应的 8 步全链路</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 为什么不能让前端直接连数据库？</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 后端工程师的完整成长地图（避免盲目乱学）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：看懂 HTTP、JSON 与 API 契约（第 6–11 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 HTTP 请求长什么样？报文四件套拆解</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 HTTP 方法语义与幂等直觉（GET / POST / PUT / PATCH / DELETE）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 HTTP 状态码速查（排错第一眼看它！）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 JSON 数据格式：前后端通用的“快递标准箱”</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 什么是好 API：RESTful、统一错误体与分页</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 用 curl 与浏览器 DevTools 亲手抓包调试</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：写一个最小可运行的真后端（第 12–16 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 后端程序的标准四层结构（别把所有代码塞一个函数！）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 15 行跑起你的第一个 JSON API（Python / Go 对比）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 内存变量 vs 数据库：为什么重启服务数据不能丢？</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 配置、环境变量与密钥红线（.env 绝不进 Git）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 跨域 CORS 到底是什么？（前端报错 90% 新人卡这里）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：从本地跑到公网安全上线（第 17–22 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 进程管理、端口监听与 0.0.0.0 vs 127.0.0.1</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 反向代理 Nginx：为什么不让后端直接裸奔在 80/443？</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 DNS 解析 + HTTPS（TLS 证书）3 分钟概念通关</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 结构化日志与上线后第一件事：看懂报错栈</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 防踩坑清单：新人第一次上线的 10 大翻车现场</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业小项目：设计并上线一个可演示的待办 API 服务</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 A：核心黑话人话字典（随时查阅）</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 B：零基础后端 30 天行动清单</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">拆解服务器/端口/HTTP/JSON/数据库真相 → 完整请求生命周期 → 手写第一个 REST API → 部署域名 HTTPS 与线上排错起步</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>会用浏览器和基础命令行即可零门槛起步 · HTTP/1.1 · HTTP/2 · REST · JSON · DNS/TLS</span></div><div class="pr-links"><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">顺手看：命令行终端基础 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-http_request_lifecycle_lab">🛠 一次网页请求从浏览器到数据库再返回的 8 步全链路模拟器</a></div>
+    <h1 id="top" class="book-title">服务端开发零基础入门导论：从点击按钮到上线第一个 API</h1>
+<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>HTTP/1.1 · HTTP/2 · REST · JSON · DNS/TLS</code> · 核验 <code>2026-12</code>）：<a href="https://developer.mozilla.org/zh-CN/docs/Web/HTTP" target="_blank" rel="noopener noreferrer">MDN HTTP 指南</a> · <a href="https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Status" target="_blank" rel="noopener noreferrer">MDN HTTP 状态码</a> · <a href="https://www.postman.com/downloads/" target="_blank" rel="noopener noreferrer">Postman 官网</a> · <a href="https://curl.se/docs/" target="_blank" rel="noopener noreferrer">curl 官方文档</a> · <a href="https://letsencrypt.org/" target="_blank" rel="noopener noreferrer">Let's Encrypt 免费证书</a><br /><em>安全提示：练习时不要把未鉴权的学习 API 或数据库端口（<code>3306</code>/<code>5432</code>/<code>6379</code>）暴露到公网；一律从 <code>https://</code> 官网下载工具。</em></blockquote>
+<blockquote class="callout callout-tip"><strong>为什么需要这门课</strong>：很多零基础同学一上来就学 Java / Go / Spring Boot，学了两周还搞不清“服务器到底是不是一台电脑”、“为什么 <code>localhost:8080</code> 别人打不开”、“API 和数据库什么关系”。本课不绑定死任何一种语言，先用最直白的生活类比带你把 <strong>服务端全链路真相</strong> 彻底跑通！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：破除黑话——服务器到底是什么（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 前端、后端、服务器、数据库：开一家餐厅秒懂"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 前端、后端、服务器、数据库：开一家餐厅秒懂</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>前端（浏览器 / App / 小程序）</strong>：餐厅的<strong>大堂、菜单和餐桌</strong>——用户看得到、点得到。</li><li><strong>后端（服务端程序）</strong>：餐厅的<strong>后厨</strong>——接收订单、检查食材够不够、按菜谱做菜、算钱。</li><li><strong>数据库（MySQL / PostgreSQL / Redis）</strong>：餐厅的<strong>冷库与账本</strong>——长期保存用户、订单、商品数据。</li><li><strong>服务器（Server）</strong>：后厨所在的那台<strong>24 小时不关机、连着公网的电脑</strong>（通常是运行 Linux 的云主机）。</li></ul>
+<blockquote class="callout"><strong>⚠️ 常见误区</strong>：很多人以为“服务器”是一种神秘硬件。其实你自己的笔记本运行一个后端程序，它当下就是一台服务器——只是关盖就断网、别人没法访问。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 IP 地址、域名与端口：互联网的“门牌号 + 房间号”"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> IP 地址、域名与端口：互联网的“门牌号 + 房间号”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>IP 地址</strong>（如 <code>203.0.113.10</code>）：大楼的精确 GPS 地址。<code>127.0.0.1</code>（别名 <code>localhost</code>）永远指<strong>你自己这台电脑</strong>，所以把 <code>http://localhost:8080</code> 发给朋友，朋友打开的是他自己的电脑！</li><li><strong>域名</strong>（如 <code>api.example.com</code>）：方便人记的招牌名，通过 <strong>DNS（电话黄页）</strong> 翻译成 IP 地址。</li><li><strong>端口（Port <code>0–65535</code>）</strong>：大楼里的房间号——一台服务器可同时跑多个程序：<code>80</code>（HTTP）、<code>443</code>（HTTPS）、<code>22</code>（SSH 远程登录）、<code>3306</code>（MySQL）、<code>5432</code>（PostgreSQL）、<code>6379</code>（Redis）、<code>8080</code>（常用本地开发端口）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 交互演练：一次请求从点击到响应的 8 步全链路"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 交互演练：一次请求从点击到响应的 8 步全链路</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-http_request_lifecycle_lab"><style>#widget-http_request_lifecycle_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f8fafc;color:#0f172a}
+#widget-http_request_lifecycle_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+#widget-http_request_lifecycle_lab h3{margin:0 0 8px;font-size:16px}
+#widget-http_request_lifecycle_lab .sub{font-size:13px;color:#475569;margin:0 0 12px}
+#widget-http_request_lifecycle_lab .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+#widget-http_request_lifecycle_lab button{padding:7px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;font-size:13px}
+#widget-http_request_lifecycle_lab button.primary{background:#0284c7;border-color:#0284c7;color:#fff}
+#widget-http_request_lifecycle_lab select{padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px}
+#widget-http_request_lifecycle_lab .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-bottom:12px}
+#widget-http_request_lifecycle_lab .step{border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc;transition:.2s;cursor:pointer;font-size:12.5px}
+#widget-http_request_lifecycle_lab .step.active{border-color:#0284c7;background:#e0f2fe;box-shadow:0 0 0 2px rgba(2,132,199,.18)}
+#widget-http_request_lifecycle_lab .step.done{border-color:#10b981;background:#ecfdf5}
+#widget-http_request_lifecycle_lab .step b{display:block;margin-bottom:4px;font-size:13px}
+#widget-http_request_lifecycle_lab .detail{border-left:4px solid #0284c7;background:#f1f5f9;padding:12px 14px;border-radius:8px;font-size:13.5px;line-height:1.6}
+#widget-http_request_lifecycle_lab .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#0f172a;color:#e2e8f0;padding:8px 10px;border-radius:8px;margin-top:8px;white-space:pre-wrap}
+
+@media (prefers-color-scheme: dark){#widget-http_request_lifecycle_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-http_request_lifecycle_lab .wrap, #widget-http_request_lifecycle_lab .card, #widget-http_request_lifecycle_lab .panel, #widget-http_request_lifecycle_lab .box, #widget-http_request_lifecycle_lab .step, #widget-http_request_lifecycle_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-http_request_lifecycle_lab .res, #widget-http_request_lifecycle_lab .detail, #widget-http_request_lifecycle_lab .out, #widget-http_request_lifecycle_lab .note, #widget-http_request_lifecycle_lab .result, #widget-http_request_lifecycle_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-http_request_lifecycle_lab .sub, #widget-http_request_lifecycle_lab label, #widget-http_request_lifecycle_lab small, #widget-http_request_lifecycle_lab p{color:#cbd5e1!important}
+#widget-http_request_lifecycle_lab h3, #widget-http_request_lifecycle_lab h4, #widget-http_request_lifecycle_lab b, #widget-http_request_lifecycle_lab strong{color:#f1f5f9!important}
+#widget-http_request_lifecycle_lab input, #widget-http_request_lifecycle_lab select, #widget-http_request_lifecycle_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-http_request_lifecycle_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-http_request_lifecycle_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-http_request_lifecycle_lab table, #widget-http_request_lifecycle_lab th, #widget-http_request_lifecycle_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-http_request_lifecycle_lab th{background:#0f172a!important}
+
+}
+#widget-http_request_lifecycle_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-http_request_lifecycle_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab .wrap,html[data-theme='dark'] #widget-http_request_lifecycle_lab .card,html[data-theme='dark'] #widget-http_request_lifecycle_lab .panel,html[data-theme='dark'] #widget-http_request_lifecycle_lab .box,html[data-theme='dark'] #widget-http_request_lifecycle_lab .step,html[data-theme='dark'] #widget-http_request_lifecycle_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab .res,html[data-theme='dark'] #widget-http_request_lifecycle_lab .detail,html[data-theme='dark'] #widget-http_request_lifecycle_lab .out,html[data-theme='dark'] #widget-http_request_lifecycle_lab .note,html[data-theme='dark'] #widget-http_request_lifecycle_lab .result,html[data-theme='dark'] #widget-http_request_lifecycle_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab .sub,html[data-theme='dark'] #widget-http_request_lifecycle_lab label,html[data-theme='dark'] #widget-http_request_lifecycle_lab small,html[data-theme='dark'] #widget-http_request_lifecycle_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab h3,html[data-theme='dark'] #widget-http_request_lifecycle_lab h4,html[data-theme='dark'] #widget-http_request_lifecycle_lab b,html[data-theme='dark'] #widget-http_request_lifecycle_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab input,html[data-theme='dark'] #widget-http_request_lifecycle_lab select,html[data-theme='dark'] #widget-http_request_lifecycle_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab table,html[data-theme='dark'] #widget-http_request_lifecycle_lab th,html[data-theme='dark'] #widget-http_request_lifecycle_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-http_request_lifecycle_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>HTTP 请求全链路 8 步模拟器</h3>
+  <p class="sub">切换场景并点击“下一步”，看清浏览器点一个按钮后后端到底发生了什么。</p>
+  <div class="controls">
+    <select id="sc">
+      <option value="ok">场景 A：正常获取订单（200 OK）</option>
+      <option value="401">场景 B：Token 过期未登录（401）</option>
+      <option value="502">场景 C：后端进程崩溃（502）</option>
+    </select>
+    <button class="primary" id="nextBtn">下一步 →</button>
+    <button id="resetBtn">重置</button>
+    <span id="status" style="font-size:12.5px;color:#475569;margin-left:auto">步骤 1 / 8</span>
+  </div>
+  <div class="steps" id="grid"></div>
+  <div class="detail" id="detail"></div>
+</div>
+<script>
+const SCENARIOS = {
+  ok: [
+    ["1. DNS 解析","把域名 api.shop.com 查成公网 IP 203.0.113.10（先查浏览器/OS 缓存）。","api.shop.com -> A Record -> 203.0.113.10 (12ms)"],
+    ["2. TCP + TLS 握手","与服务器 443 端口建立可靠连接并完成 HTTPS 加密协商。","TCP SYN/ACK -> TLS 1.3 Finished (38ms)"],
+    ["3. 发出 HTTP 请求","携带 Method、路径、Headers（含登录 Token）发给网关。","GET /api/v1/orders/101 HTTP/2\nAuthorization: Bearer eyJ..."],
+    ["4. 反向代理 Nginx","Nginx 卸载 TLS，匹配 /api/ 转发给本机内网 127.0.0.1:8080。","proxy_pass http://127.0.0.1:8080; (add X-Request-ID)"],
+    ["5. 鉴权中间件","校验 Token 签名与过期时间，确认当前用户是 user_id=42。","middleware.auth -> OK (uid=42, role=buyer)"],
+    ["6. 业务逻辑 Service","先查 Redis 缓存；未命中再向数据库发参数化 SQL。","SELECT id,amount,status FROM orders WHERE id=? AND user_id=?"],
+    ["7. 数据库返回","PostgreSQL 走主键索引返回一行记录，后端序列化为 JSON。","{\"id\":\"101\",\"amount_cents\":9900,\"status\":\"paid\"}"],
+    ["8. 返回并渲染","状态码 200 OK 返回浏览器，前端更新界面显示“已支付 ¥99.00”。","HTTP/2 200 OK | latency=58ms | req_id=req_01J..."]
+  ],
+  401: [
+    ["1. DNS 解析","正常查得服务器 IP 203.0.113.10。","api.shop.com -> 203.0.113.10"],
+    ["2. TCP + TLS 握手","加密通道正常建立。","TLS 1.3 OK"],
+    ["3. 发出 HTTP 请求","浏览器带上了已过期的 Access Token。","GET /api/v1/orders/101\nAuthorization: Bearer <expired>"],
+    ["4. 反向代理 Nginx","Nginx 正常转发至后端 8080。","proxy_pass -> 200ms timeout"],
+    ["5. 鉴权中间件拦截！","JWT exp 时间已过期，直接拒绝进入业务层和数据库（保护性能与安全）。","ERROR: token expired -> short-circuit"],
+    ["6. 跳过 Service","不会执行任何业务代码。","(skipped)"],
+    ["7. 跳过数据库","零 SQL 消耗，防止无效流量拖垮数据库。","(skipped)"],
+    ["8. 返回 401","前端收到 401 后尝试用 Refresh Token 换新票，或跳转登录页。","HTTP/2 401 Unauthorized {\"code\":\"TOKEN_EXPIRED\"}"]
+  ],
+  502: [
+    ["1. DNS 解析","域名解析正常。","api.shop.com -> 203.0.113.10"],
+    ["2. TCP + TLS 握手","HTTPS 握手正常。","TLS 1.3 OK"],
+    ["3. 发出 HTTP 请求","请求到达服务器 443 端口。","POST /api/v1/orders"],
+    ["4. Nginx 尝试转发失败！","上游 127.0.0.1:8080 没有进程在监听（OOM 被杀或部署崩了）。","connect() failed (111: Connection refused)"],
+    ["5. 后端未收到","程序未存活，中间件未执行。","(unreachable)"],
+    ["6. Service 未执行","业务中断。","(unreachable)"],
+    ["7. 数据库未执行","数据库本身可能完全健康，别急着重启 DB！","(unreachable)"],
+    ["8. 返回 502 Bad Gateway","立刻查 systemctl status / docker ps / 后端崩溃日志！","HTTP/2 502 Bad Gateway (nginx)"]
+  ]
+};
+let idx = 0, mode = "ok";
+const grid = document.getElementById("grid"), detail = document.getElementById("detail"), statusEl = document.getElementById("status");
+function render(){
+  const arr = SCENARIOS[mode];
+  grid.innerHTML = arr.map((s,i)=>`<div class="step ${i===idx?'active':(i<idx?'done':'')}" data-i="${i}"><b>${s[0]}</b><span>${i===idx?'▶ 当前':' '}</span></div>`).join("");
+  const cur = arr[idx];
+  detail.innerHTML = `<strong>${cur[0]}</strong>：${cur[1]}<div class="mono">${cur[2].replace(/</g,"&lt;")}</div>`;
+  statusEl.textContent = `步骤 ${idx+1} / ${arr.length}`;
+}
+grid.addEventListener("click", e=>{const d=e.target.closest("[data-i]"); if(d){idx=+d.dataset.i; render();}});
+document.getElementById("nextBtn").onclick=()=>{idx=(idx+1)%SCENARIOS[mode].length; render();};
+document.getElementById("resetBtn").onclick=()=>{idx=0; render();};
+document.getElementById("sc").onchange=e=>{mode=e.target.value; idx=0; render();};
+render();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 为什么不能让前端直接连数据库？"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 为什么不能让前端直接连数据库？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>密码暴露</strong>：前端代码任何人按 <code>F12</code> 都能看到；数据库密码写进前端 = 把金库钥匙挂门口。</li><li><strong>权限失控</strong>：用户改一行 JS 就能把别人订单删光、把自己余额改成 <code>999999</code>。</li><li><strong>业务复杂</strong>：扣库存、调微信支付、发邮件、写日志必须由可信的后端统一原子执行。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 后端工程师的完整成长地图（避免盲目乱学）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 后端工程师的完整成长地图（避免盲目乱学）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>核心能力</th><th>本站对应课程</th></tr></thead><tbody><tr><td><strong>零基础</strong></td><td>电脑常识、命令行、HTTP/请求全景</td><td><a href="../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html">《电脑第一公里》</a> → <a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">《命令行终端》</a> → 本课</td></tr><tr><td><strong>入门</strong></td><td>选一门主力语言 + Git + SQL</td><td><a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python》</a> / <a href="../go-backend-course/Go语言_高并发后端零基础到求职教程.html">《Go》</a> / <a href="../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html">《Java SE》</a> + <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a></td></tr><tr><td><strong>工程实战</strong></td><td>API 契约、认证授权、NoSQL/对象存储、业务模式、Linux/Docker</td><td><a href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">《API 协议》</a> · <a href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">《认证授权》</a> · <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL 与存储》</a> · <a href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">《业务后端实战》</a></td></tr><tr><td><strong>深入进阶</strong></td><td>高并发网络 IO、分布式一致性、性能剖析排障、云架构与 K8s</td><td><a href="../high-concurrency-net-io-course/高并发网络编程与服务端IO深入_TCP_TLS_HTTP3_epoll_Netty教程.html">《高并发网络 IO》</a> · <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统》</a> · <a href="../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html">《性能调优与排障》</a> · <a href="../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html">《云架构与灾备》</a></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：看懂 HTTP、JSON 与 API 契约（第 6–11 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 HTTP 请求长什么样？报文四件套拆解"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> HTTP 请求长什么样？报文四件套拆解</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">http</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-http">POST /api/v1/todos HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+
+{&quot;title&quot;: &quot;买牛奶&quot;, &quot;done&quot;: false}</code></pre></div>
+<p>任何 HTTP 请求只有 4 部分：<strong>方法 + 路径</strong>（要干什么）、<strong>请求头 Headers</strong>（补充说明：格式/身份/语言）、<strong>空行</strong>、<strong>请求体 Body</strong>（提交的数据）。响应同样包含：<strong>状态码</strong>、<strong>响应头</strong>、<strong>响应体</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 HTTP 方法语义与幂等直觉（GET / POST / PUT / PATCH / DELETE）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> HTTP 方法语义与幂等直觉（<code>GET / POST / PUT / PATCH / DELETE</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>GET</code>：读取数据，<strong>不修改服务器状态</strong>，参数放 URL Query（<code>?page=1&amp;size=20</code>）。</li><li><code>POST</code>：创建新资源或触发动作（如下单、登录），<strong>默认不幂等</strong>（点两次可能下两单！）。</li><li><code>PUT</code>：完整替换某个资源（幂等）。<code>PATCH</code>：局部更新字段。<code>DELETE</code>：删除资源（幂等）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 HTTP 状态码速查（排错第一眼看它！）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> HTTP 状态码速查（排错第一眼看它！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>号段</th><th>代表码</th><th>真实含义</th></tr></thead><tbody><tr><td><code>2xx</code></td><td><code>200 / 201 / 204</code></td><td>成功 / 创建成功 / 成功无内容</td></tr><tr><td><code>3xx</code></td><td><code>301 / 302 / 304</code></td><td>永久重定向 / 临时重定向 / 走本地缓存未修改</td></tr><tr><td><code>4xx</code></td><td><code>400 / 401 / 403 / 404 / 409 / 429</code></td><td><strong>客户端问题</strong>：参数错 / 未登录 / 登录了没权限 / 找不到 / 冲突 / 限流太快</td></tr><tr><td><code>5xx</code></td><td><code>500 / 502 / 503 / 504</code></td><td><strong>服务端问题</strong>：代码抛异常 / 网关连不上后端 / 服务过载停机 / 上游超时</td></tr></tbody></table></div>
+<blockquote class="callout"><strong>⚠️ 排错金律</strong>：看到 <code>401</code> 和 <code>403</code> 别混！<code>401</code> 是“你是谁（未认证）”，<code>403</code> 是“我知道你是谁，但你不配进这扇门（未授权）”。看到 <code>502</code> 多半是 Nginx 后面的后端进程挂了或端口写错了！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 JSON 数据格式：前后端通用的“快递标准箱”"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> JSON 数据格式：前后端通用的“快递标准箱”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>只支持 6 种值：<strong>对象 <code>{}</code>、数组 <code>[]</code>、字符串 <code>&quot;&quot;</code>（必须双引号！）、数字、布尔 <code>true/false</code>、空 <code>null</code></strong>。</li><li><strong>新手 3 坑</strong>：① 末尾多逗号直接报错；② 用单引号代替双引号；③ 用 JS <code>number</code> 传输 64 位雪花 ID 会丢失精度（超过 <code>2^53-1</code>），<strong>大整数 ID 与金额必须优先用字符串或整数分表示！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 什么是好 API：RESTful、统一错误体与分页"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 什么是好 API：RESTful、统一错误体与分页</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
+  &quot;code&quot;: &quot;INVALID_ARGUMENT&quot;,
+  &quot;message&quot;: &quot;email 格式不正确&quot;,
+  &quot;request_id&quot;: &quot;req_01JXYZ89ABC&quot;,
+  &quot;details&quot;: [{&quot;field&quot;: &quot;email&quot;, &quot;reason&quot;: &quot;missing @&quot;}]
+}</code></pre></div>
+<p>永远给每个请求生成唯一 <code>request_id</code> 并写进响应头与日志——用户截图报“提交失败”时，你 3 秒就能定位那一行报错日志！</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 用 curl 与浏览器 DevTools 亲手抓包调试"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 用 <code>curl</code> 与浏览器 DevTools 亲手抓包调试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 查看响应头 + 请求体
+curl -i &quot;https://httpbin.org/get?hello=world&quot;
+# 发送 JSON POST（Windows PowerShell 注意用 curl.exe 避免和 Invoke-WebRequest 别名冲突）
+curl.exe -i -X POST &quot;http://127.0.0.1:8000/api/v1/todos&quot; ^
+  -H &quot;Content-Type: application/json&quot; ^
+  -d &quot;{\&quot;title\&quot;:\&quot;first task\&quot;}&quot;</code></pre></div>
+<details class="qa-box">
+<summary>自测：浏览器打开某个网页报 502 Bad Gateway，通常是前端写错了还是后端/网关出问题？</summary><div class='qa-body'>
+<p>是服务端网关（如 Nginx / 负载均衡）问题：网关收到了请求，但尝试转发给上游后端服务时连不上、对方崩了或返回非法报文。先查后端进程是否存活、监听端口和网关配置是否一致。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：写一个最小可运行的真后端（第 12–16 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 后端程序的标准四层结构（别把所有代码塞一个函数！）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 后端程序的标准四层结构（别把所有代码塞一个函数！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Router / Controller（接口层）</strong>：收 HTTP 请求、校验参数、调 Service、返回 JSON/状态码。</li><li><strong>Service（业务层）</strong>：核心业务规则（余额够不够、能不能取消订单、发通知）。</li><li><strong>Repository / DAO（数据访问层）</strong>：只负责写 SQL / 调数据库 / 缓存。</li><li><strong>Model / Schema（数据结构层）</strong>：区分<strong>请求 DTO</strong>、<strong>数据库实体 Entity</strong>、<strong>响应 VO</strong>（绝不把密码哈希 <code>password_hash</code> 直接序列化返回给前端！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 15 行跑起你的第一个 JSON API（Python / Go 对比）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 15 行跑起你的第一个 JSON API（Python / Go 对比）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># Python FastAPI 最小示例（pip install fastapi uvicorn）
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+class TodoIn(BaseModel):
+    title: str
+
+db = []
+@app.post(&quot;/api/v1/todos&quot;, status_code=201)
+def create_todo(item: TodoIn):
+    if not item.title.strip():
+        raise HTTPException(400, &quot;title 不能为空&quot;)
+    row = {&quot;id&quot;: len(db) + 1, &quot;title&quot;: item.title.strip(), &quot;done&quot;: False}
+    db.append(row)
+    return row</code></pre></div>
+<p>运行：<code>uvicorn main:app --reload</code> → 自动自带可点可测的 Swagger 文档 <code>http://127.0.0.1:8000/docs</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 内存变量 vs 数据库：为什么重启服务数据不能丢？"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 内存变量 vs 数据库：为什么重启服务数据不能丢？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>上节课的 <code>db = []</code> 存在内存里，进程一重启就清零；多个实例之间也不共享。所以真实业务必须把状态存到<strong>持久化数据库</strong>（如 MySQL / PostgreSQL），并用<strong>参数化查询</strong>防 SQL 注入：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- ✅ 安全：占位符参数化（值与代码分离）
+SELECT id, email FROM users WHERE email = ?;
+-- ❌ 致命：字符串拼接 SQL（攻击者输入 &#x27; OR &#x27;1&#x27;=&#x27;1 就能登录！）</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 配置、环境变量与密钥红线（.env 绝不进 Git）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 配置、环境变量与密钥红线（<code>.env</code> 绝不进 Git）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>永远用环境变量（<code>DATABASE_URL</code>、<code>JWT_SECRET</code>、<code>API_KEY</code>）区分<strong>开发 / 测试 / 生产</strong>环境。</li><li><code>.env</code> 必须写进 <code>.gitignore</code>，仓库里只提交脱敏的 <code>.env.example</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 跨域 CORS 到底是什么？（前端报错 90% 新人卡这里）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 跨域 CORS 到底是什么？（前端报错 90% 新人卡这里）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>CORS 是<strong>浏览器的同源保护策略</strong>（协议 + 域名 + 端口只要一个不同就跨域），不是 <code>curl</code> 或服务器的问题。解决正道：由<strong>后端</strong>精确配置 <code>Access-Control-Allow-Origin</code> 白名单，或同域经 <strong>Nginx 反向代理 <code>/api/</code></strong>；<strong>生产环境绝不能图省事写 <code>*</code> 且同时开 <code>Allow-Credentials: true</code>！</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：从本地跑到公网安全上线（第 17–22 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 进程管理、端口监听与 0.0.0.0 vs 127.0.0.1"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 进程管理、端口监听与 <code>0.0.0.0</code> vs <code>127.0.0.1</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>服务监听 <code>127.0.0.1:8000</code>：<strong>只有本机</strong>能访问（适合放在 Nginx 后面，更安全！）。</li><li>服务监听 <code>0.0.0.0:8000</code>：网卡都能访问（容器内或直连测试时用，务必配云防火墙/安全组）。</li><li>生产环境别用 <code>python main.py</code> 前台挂着——关掉 SSH 就停了！用 <code>systemd</code> / Docker 容器 / 进程守护托管，并写好 <code>/healthz</code> 健康检查端点。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 反向代理 Nginx：为什么不让后端直接裸奔在 80/443？"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 反向代理 Nginx：为什么不让后端直接裸奔在 <code>80/443</code>？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Nginx 站在门口挡风遮雨：<strong>统一卸载 HTTPS 证书、静态文件加速、限流防刷、多后端负载均衡、隐藏后端真实端口与框架信息</strong>。详见 <a href="../nginx-zero-to-job/Nginx_从零到求职完整教程.html">《Nginx + Linux 运维》</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 DNS 解析 + HTTPS（TLS 证书）3 分钟概念通关"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> DNS 解析 + HTTPS（TLS 证书）3 分钟概念通关</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>HTTP 是<strong>明文裸奔</strong>（咖啡馆 Wi-Fi 能偷看密码和 Cookie）；HTTPS = HTTP + TLS 加密通道。</li><li>域名控制台加一条 <code>A 记录</code> 指向服务器公网 IP；用 <code>Caddy</code> 或 <code>Certbot + Let&#x27;s Encrypt</code> 自动申请并续签免费 TLS 证书，从此绿色小锁常亮。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 结构化日志与上线后第一件事：看懂报错栈"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 结构化日志与上线后第一件事：看懂报错栈</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>不要只打 <code>print(&quot;error&quot;)</code>，要输出 JSON 结构化日志：<code>timestamp</code>、<code>level</code>、<code>request_id</code>、<code>path</code>、<code>status</code>、<code>latency_ms</code>、<code>error</code>。</li><li>看报错栈（Stack Trace）先找<strong>你自己写的第一个文件名和行号</strong>，别一头扎进框架底层几千行源码里！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 防踩坑清单：新人第一次上线的 10 大翻车现场"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 防踩坑清单：新人第一次上线的 10 大翻车现场</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>云服务器安全组没放行 <code>80/443</code>；2. 代码硬编码 <code>localhost</code> 连数据库；3. <code>DEBUG=True</code> 暴露源码和环境变量；4. 密码明文入库；5. 没开自动备份就把表 <code>DROP</code> 了；6. 无请求体大小/超时限制被拖死；7. 日志打爆硬盘；8. CORS 乱配；9. <code>3306</code>/<code>6379</code> 裸露公网被勒索；10. 改完代码忘了重启/重新构建容器。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 毕业小项目：设计并上线一个可演示的待办 API 服务"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 毕业小项目：设计并上线一个可演示的待办 API 服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完成 <strong>增删改查 + 参数校验 + 统一错误体 + 健康检查 <code>/healthz</code> + Docker 一键启动 + Nginx HTTPS 反代 + README 接口文档</strong>。下一步请进入 <a href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">《现代 API 架构》</a> 与 <a href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">《服务端认证授权》</a>。</p>
+<details class="qa-box">
+<summary>自测：为什么生产环境里把数据库密码写在 .env 里还不够，还要检查 .gitignore？</summary><div class='qa-body'>
+<p>如果不把 .env 写入 .gitignore，执行 git add -A &amp;&amp; git push 就会把密码永久泄漏进 Git 历史记录（即使后续删文件，历史 commit 里依然能翻出来，必须立刻轮换密钥！）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录 A：核心黑话人话字典（随时查阅）</h2></section>
+<div class="table-wrap"><table><thead><tr><th>术语</th><th>一句话人话</th></tr></thead><tbody><tr><td><strong>API / 接口</strong></td><td>后端对外开放的“服务窗口”，按约定格式发请求就回数据</td></tr><tr><td><strong>SDK</strong></td><td>别人把调 API 的复杂 HTTP 代码封装好的现成工具包</td></tr><tr><td><strong>反向代理</strong></td><td>站在后端门口统一接客、转发并藏住内部地址的门卫（如 Nginx）</td></tr><tr><td><strong>中间件</strong></td><td>所有请求进业务代码前必经的安检流水线（日志、鉴权、限流、CORS）</td></tr><tr><td><strong>序列化</strong></td><td>把内存里的对象转成能通过网络传输的 JSON / 二进制字节流</td></tr><tr><td><strong>无状态</strong></td><td>服务器不记“你是谁”的私人记忆，每次请求自带凭证（方便横向扩机器）</td></tr><tr><td><strong>幂等</strong></td><td>同一个请求执行 1 次和执行 100 次，系统最终结果完全一样</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-6"><h2>附录 B：零基础后端 30 天行动清单</h2></section>
+<ul><li><strong>第 1 周</strong>：搞懂本课 + 终端命令 + <code>curl</code> 调试任意公开 JSON API。</li><li><strong>第 2 周</strong>：选一门主力语言（Python / Go / Java / Node）写通内存 CRUD + 单元测试。</li><li><strong>第 3 周</strong>：接入 PostgreSQL 或 MySQL + 参数化 SQL + <code>.env</code> + JWT 登录。</li><li><strong>第 4 周</strong>：写 <code>Dockerfile</code> → 本地 Docker Compose 联调 → 部署云测试机 + HTTPS + README 展示。</li></ul>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-185" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>后端排错黄金顺序：<strong>先看 HTTP 状态码（4xx 查客户端参数/登录/权限，5xx 查后端异常或网关下游）→ 再搜 <code>request_id</code> 查那一行日志 → 最后才怀疑框架或数据库！</strong></li><li>把 <code>127.0.0.1</code> 和 <code>0.0.0.0</code> 分清：把 <code>http://localhost:8000</code> 发给微信朋友他打不开；把服务放公网前一定确认安全组和 <code>.env</code> 密钥没写进 Git。</li><li>写第 1 个接口就养成习惯：<strong>参数校验 + 统一错误 JSON + <code>/healthz</code> 探针 + 参数化 SQL</strong>，这 4 个习惯受用 10 年！</li></ol>
+<h3 id="sec-7-190" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：接口直接把数据库实体原样吐给前端（连密码哈希都泄了）、没做参数校验导致负数数量下单成功、改代码后忘重启进程以为修复没生效。救火顺序：① 先用 <code>curl -v</code> 核实请求到底打到哪台服务；② 响应严格用 DTO 剔除敏感字段；③ 入口第一行加参数范围校验与统一错误码。</blockquote>
+<h3 id="sec-7-193" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>curl.exe / Bruno / Postman（脱离前端独立调试并保存请求集）</li><li>浏览器 DevTools Network 面板（看清真实发出的 Headers/Payload/响应）</li><li>Swagger UI / OpenAPI（FastAPI 等自带交互测试文档）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：设计接口先写契约（Method/URL/请求体/返回码/错误体）→ 最小 CRUD 跑通后再叠鉴权与日志 → 每次改动必用 <code>curl</code>/Postman 测正常与异常双路径。</blockquote>
+<h3 id="sec-7-200" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：不靠前端页面，仅用一条 <code>curl -i</code> 向你写的接口发非法参数（如负数或空字符串），验证返回 <code>400</code>、清晰的 JSON 错误提示且数据库没写入脏数据。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "be_zero_v1_done";
+  const LS_THEME = "be_zero_v1_theme";
+  const LS_FONT = "be_zero_v1_font";
+  const LS_LAST = "be_zero_v1_last";
+  const TOTAL = 22;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "be_zero_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "be_zero_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<div class="nc-wrap" id="ncApp">
+  <style>
+    .nc-wrap { color: var(--text); font-size: 0.94rem; }
+    .nc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .nc-title { font-size: 1.12rem; font-weight: 800; color: var(--accent); margin: 0; }
+    .nc-sub { font-size: 0.82rem; color: var(--muted); }
+    .nc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .nc-panel { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .nc-panel h5 { margin: 0 0 10px; font-size: 0.92rem; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .nc-field { margin-bottom: 10px; }
+    .nc-field:last-child { margin-bottom: 0; }
+    .nc-label { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .nc-hint { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+    .nc-input, .nc-select {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 0.9rem; outline: none;
+    }
+    .nc-input:focus, .nc-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .nc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nc-seg-btn {
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.86rem;
+    }
+    .nc-seg-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .nc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nc-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 14px; }
+    .nc-kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .nc-kpi.primary { border-color: var(--accent); background: var(--accent-soft); }
+    .nc-kpi-lbl { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .nc-kpi-val { font-size: 1.28rem; font-weight: 800; color: var(--text); line-height: 1.2; }
+    .nc-kpi.primary .nc-kpi-val { color: var(--accent); }
+    .nc-kpi-unit { font-size: 0.76rem; color: var(--muted); }
+    .nc-bar-wrap { margin-top: 14px; }
+    .nc-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+    .nc-bar-p { background: #0f766e; transition: width 0.25s ease; }
+    .nc-bar-c { background: #2563eb; transition: width 0.25s ease; }
+    .nc-bar-f { background: #d97706; transition: width 0.25s ease; }
+    .nc-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 0.82rem; color: var(--text); }
+    .nc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .nc-macro-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .nc-macro { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .nc-macro-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    .nc-macro-name { font-weight: 700; font-size: 0.88rem; }
+    .nc-macro-g { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+    .nc-macro-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+    .nc-alert {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; line-height: 1.55;
+      border-left: 4px solid var(--tip-border); background: var(--tip-bg); color: var(--text);
+    }
+    .nc-alert.warn { border-left-color: var(--warn-border); background: var(--warn-bg); }
+    .nc-foot { margin-top: 10px; font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .nc-reset {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; cursor: pointer;
+    }
+    .nc-reset:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+
+  <div class="nc-head">
+    <h4 class="nc-title">🍽️ BMR / TDEE 与三大营养素精算器（Mifflin-St Jeor 公式）</h4>
+    <span class="nc-sub">100% 离线实时计算 · 零基础直接对照餐盘执行</span>
+  </div>
+
+  <div class="nc-grid">
+    <div class="nc-panel">
+      <h5>① 基础身体数据</h5>
+      <div class="nc-field">
+        <div class="nc-label"><span>生理性别</span><span class="nc-hint">影响基础代谢公式常数</span></div>
+        <div class="nc-seg" id="ncSexGroup">
+          <button type="button" class="nc-seg-btn active" data-sex="male">男性</button>
+          <button type="button" class="nc-seg-btn" data-sex="female">女性</button>
+        </div>
+      </div>
+      <div class="nc-row2">
+        <div class="nc-field">
+          <label class="nc-label" for="ncAge"><span>年龄（岁）</span></label>
+          <input type="number" id="ncAge" class="nc-input" value="26" min="15" max="85" step="1" />
+        </div>
+        <div class="nc-field">
+          <label class="nc-label" for="ncHeight"><span>身高（cm）</span></label>
+          <input type="number" id="ncHeight" class="nc-input" value="170" min="130" max="220" step="1" />
+        </div>
+      </div>
+      <div class="nc-field">
+        <label class="nc-label" for="ncWeight"><span>体重（kg）</span><span class="nc-hint">建议用晨起空腹体重</span></label>
+        <input type="number" id="ncWeight" class="nc-input" value="65" min="35" max="180" step="0.5" />
+      </div>
+    </div>
+
+    <div class="nc-panel">
+      <h5>② 活动量与饮食目标</h5>
+      <div class="nc-field">
+        <label class="nc-label" for="ncActivity"><span>日常活动系数（PAL）</span></label>
+        <select id="ncActivity" class="nc-select">
+          <option value="1.2">1.20 · 久坐办公，基本不运动（步数 &lt; 4000）</option>
+          <option value="1.375" selected>1.375 · 轻度活动（每周运动 1–3 次）</option>
+          <option value="1.55">1.55 · 中度活动（每周运动 3–5 次）</option>
+          <option value="1.725">1.725 · 高度活跃（每周高强度 6–7 次）</option>
+          <option value="1.9">1.90 · 极高活跃（体力工作或一日两练）</option>
+        </select>
+      </div>
+      <div class="nc-field">
+        <label class="nc-label" for="ncGoal"><span>当前阶段目标</span></label>
+        <select id="ncGoal" class="nc-select">
+          <option value="cut_mild" selected>温和减脂（TDEE - 15% · 最稳防反弹）</option>
+          <option value="cut_std">标准减脂（TDEE - 20% · 高效保肌）</option>
+          <option value="maintain">维持体重 / 新手体态重塑（TDEE ± 0%）</option>
+          <option value="bulk_lean">干净增肌（TDEE + 10% · 少长脂肪）</option>
+          <option value="bulk_plus">积极增肌（TDEE + 15% · 偏瘦人群）</option>
+        </select>
+      </div>
+      <div class="nc-field">
+        <label class="nc-label" for="ncProtein"><span>蛋白质策略（按体重）</span></label>
+        <select id="ncProtein" class="nc-select">
+          <option value="1.4">1.4 g/kg · 零基础刚起步 / 轻度有氧</option>
+          <option value="1.6" selected>1.6 g/kg · 规律跑步 / 跳绳 / 跳舞 / 综合健身</option>
+          <option value="1.8">1.8 g/kg · 减脂保肌 / 中高强度力量训练</option>
+          <option value="2.0">2.0 g/kg · 严格减脂防掉肌 / 进阶增肌</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="nc-kpi-grid">
+    <div class="nc-kpi">
+      <span class="nc-kpi-lbl">BMR 基础代谢</span>
+      <span class="nc-kpi-val" id="ncBmr">--</span>
+      <span class="nc-kpi-unit">千卡 / 天（躺着不动消耗）</span>
+    </div>
+    <div class="nc-kpi">
+      <span class="nc-kpi-lbl">TDEE 每日总消耗</span>
+      <span class="nc-kpi-val" id="ncTdee">--</span>
+      <span class="nc-kpi-unit">千卡 / 天（维持体重热量）</span>
+    </div>
+    <div class="nc-kpi primary">
+      <span class="nc-kpi-lbl">建议每日目标摄入</span>
+      <span class="nc-kpi-val" id="ncTarget">--</span>
+      <span class="nc-kpi-unit" id="ncDeltaTxt">千卡 / 天</span>
+    </div>
+    <div class="nc-kpi">
+      <span class="nc-kpi-lbl">每日建议饮水量</span>
+      <span class="nc-kpi-val" id="ncWater">--</span>
+      <span class="nc-kpi-unit" id="ncWaterHint">ml（运动日额外 +500ml）</span>
+    </div>
+  </div>
+
+  <div class="nc-bar-wrap">
+    <div class="nc-bar" aria-label="三大营养素热量比例条">
+      <div class="nc-bar-p" id="ncBarP" style="width:30%"></div>
+      <div class="nc-bar-c" id="ncBarC" style="width:45%"></div>
+      <div class="nc-bar-f" id="ncBarF" style="width:25%"></div>
+    </div>
+    <div class="nc-legend" id="ncLegend"></div>
+  </div>
+
+  <div class="nc-macro-cards">
+    <div class="nc-macro">
+      <div class="nc-macro-head"><span class="nc-macro-name">🥩 蛋白质（4 kcal/g）</span><span class="nc-macro-g" id="ncProtG">-- g</span></div>
+      <div class="nc-macro-meta" id="ncProtMeta">--</div>
+    </div>
+    <div class="nc-macro">
+      <div class="nc-macro-head"><span class="nc-macro-name">🍚 碳水化合物（4 kcal/g）</span><span class="nc-macro-g" id="ncCarbG">-- g</span></div>
+      <div class="nc-macro-meta" id="ncCarbMeta">--</div>
+    </div>
+    <div class="nc-macro">
+      <div class="nc-macro-head"><span class="nc-macro-name">🥑 健康脂肪（9 kcal/g）</span><span class="nc-macro-g" id="ncFatG">-- g</span></div>
+      <div class="nc-macro-meta" id="ncFatMeta">--</div>
+    </div>
+  </div>
+
+  <div class="nc-alert" id="ncAdvice">正在计算个性化建议...</div>
+
+  <div class="nc-foot">
+    <span>注：公式为人群估算起点，请连续追踪 2 周晨起空腹体重均值，若变化不符再微调 ±100~150 千卡。</span>
+    <button type="button" class="nc-reset" id="ncResetBtn">恢复默认示例</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("ncApp");
+  if (!root) return;
+
+  var sex = "male";
+  var ageEl = document.getElementById("ncAge");
+  var heightEl = document.getElementById("ncHeight");
+  var weightEl = document.getElementById("ncWeight");
+  var actEl = document.getElementById("ncActivity");
+  var goalEl = document.getElementById("ncGoal");
+  var protEl = document.getElementById("ncProtein");
+  var sexBtns = root.querySelectorAll("[data-sex]");
+
+  var bmrOut = document.getElementById("ncBmr");
+  var tdeeOut = document.getElementById("ncTdee");
+  var targetOut = document.getElementById("ncTarget");
+  var deltaOut = document.getElementById("ncDeltaTxt");
+  var waterOut = document.getElementById("ncWater");
+  var waterHint = document.getElementById("ncWaterHint");
+  var barP = document.getElementById("ncBarP");
+  var barC = document.getElementById("ncBarC");
+  var barF = document.getElementById("ncBarF");
+  var legendOut = document.getElementById("ncLegend");
+  var protGOut = document.getElementById("ncProtG");
+  var protMeta = document.getElementById("ncProtMeta");
+  var carbGOut = document.getElementById("ncCarbG");
+  var carbMeta = document.getElementById("ncCarbMeta");
+  var fatGOut = document.getElementById("ncFatG");
+  var fatMeta = document.getElementById("ncFatMeta");
+  var adviceOut = document.getElementById("ncAdvice");
+
+  function clamp(val, min, max, fallback) {
+    var n = parseFloat(val);
+    if (isNaN(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function calc() {
+    var age = clamp(ageEl.value, 15, 85, 26);
+    var height = clamp(heightEl.value, 130, 220, 170);
+    var weight = clamp(weightEl.value, 35, 180, 65);
+    var pal = parseFloat(actEl.value) || 1.375;
+    var goal = goalEl.value;
+    var protPerKg = parseFloat(protEl.value) || 1.6;
+
+    // Mifflin-St Jeor equation
+    var bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "male" ? 5 : -161);
+    var tdee = bmr * pal;
+
+    var factorMap = {
+      cut_mild: 0.85,
+      cut_std: 0.80,
+      maintain: 1.0,
+      bulk_lean: 1.10,
+      bulk_plus: 1.15
+    };
+    var mult = factorMap[goal] || 1.0;
+    var rawTarget = tdee * mult;
+    var minSafe = Math.max(bmr * 1.02, sex === "male" ? 1500 : 1200);
+    var isFloorTriggered = false;
+    var target = rawTarget;
+
+    if ((goal === "cut_mild" || goal === "cut_std") && target < minSafe) {
+      isFloorTriggered = true;
+    }
+
+    var bmrR = Math.round(bmr);
+    var tdeeR = Math.round(tdee);
+    var targetR = Math.round(target);
+    var diff = targetR - tdeeR;
+
+    // Macros
+    var protG = Math.round(weight * protPerKg);
+    var protKcal = protG * 4;
+
+    // Fat: 25% of calories, minimum 0.8g/kg for endocrine health
+    var fatMinG = Math.round(weight * 0.8);
+    var fatFromPct = Math.round((targetR * 0.25) / 9);
+    var fatG = Math.max(fatMinG, fatFromPct);
+    var fatKcal = fatG * 9;
+
+    // Carbs: remaining calories
+    var remKcal = targetR - protKcal - fatKcal;
+    var carbG = Math.round(remKcal / 4);
+    var lowCarbWarn = false;
+    if (carbG < 100) {
+      lowCarbWarn = true;
+      carbG = Math.max(60, carbG);
+    }
+    var carbKcal = carbG * 4;
+
+    var totalMacroKcal = protKcal + carbKcal + fatKcal;
+    var pctP = Math.round((protKcal / totalMacroKcal) * 100);
+    var pctF = Math.round((fatKcal / totalMacroKcal) * 100);
+    var pctC = Math.max(0, 100 - pctP - pctF);
+
+    // Water
+    var baseWater = Math.round(weight * 35);
+    var trainWater = baseWater + 600;
+
+    // Render KPIs
+    bmrOut.textContent = bmrR;
+    tdeeOut.textContent = tdeeR;
+    targetOut.textContent = targetR;
+    deltaOut.textContent = diff === 0
+      ? "千卡 / 天（与 TDEE 持平）"
+      : (diff < 0 ? "千卡 / 天（缺口 " + Math.abs(diff) + " 千卡）" : "千卡 / 天（盈余 +" + diff + " 千卡）");
+    waterOut.textContent = baseWater;
+    waterHint.textContent = "ml（训练日约 " + trainWater + " ml）";
+
+    // Bar & legend
+    barP.style.width = pctP + "%";
+    barC.style.width = pctC + "%";
+    barF.style.width = pctF + "%";
+    legendOut.innerHTML =
+      '<span><i class="nc-dot" style="background:#0f766e"></i>蛋白质 ' + pctP + '%（' + protKcal + ' kcal）</span>' +
+      '<span><i class="nc-dot" style="background:#2563eb"></i>碳水 ' + pctC + '%（' + carbKcal + ' kcal）</span>' +
+      '<span><i class="nc-dot" style="background:#d97706"></i>脂肪 ' + pctF + '%（' + fatKcal + ' kcal）</span>';
+
+    // Food analogies for complete beginners
+    var chickenPortions = (protG / 23).toFixed(1);
+    var riceBowls = (carbG / 45).toFixed(1);
+    var oilSpoons = (fatG / 10).toFixed(1);
+
+    protGOut.textContent = protG + " g";
+    protMeta.textContent = "占 " + pctP + "% · 约等于 " + chickenPortions + " 份（每份 = 100g 熟鸡胸 / 3 个全蛋 / 1 勺乳清蛋白）";
+
+    carbGOut.textContent = carbG + " g";
+    carbMeta.textContent = "占 " + pctC + "% · 约等于 " + riceBowls + " 碗标准熟米饭（每碗约 170g 熟饭 ≈ 45g 碳水）";
+
+    fatGOut.textContent = fatG + " g";
+    fatMeta.textContent = "占 " + pctF + "% · 约等于 " + oilSpoons + " 瓷勺烹调油的等量脂肪（含肉蛋奶坚果自带油脂）";
+
+    // Advice box
+    var msgs = [];
+    var isWarn = false;
+    if (isFloorTriggered) {
+      isWarn = true;
+      msgs.push("⚠️ 安全提醒：按当前缺口算出的目标热量（" + targetR + " 千卡）偏低，已接近或低于基础代谢安全线（约 " + Math.round(minSafe) + " 千卡）。建议改选「温和减脂」或通过每天多走 3000 步提高消耗，切忌长期吃低于基础代谢导致脱发、闭经、乏力和暴食反弹！");
+    }
+    if (lowCarbWarn) {
+      isWarn = true;
+      msgs.push("⚠️ 碳水偏低提醒：当前碳水已接近下限（" + carbG + " g），跑步/跳绳/跳舞或力量训练容易头晕没劲，建议适当下调蛋白系数或放缓减脂速度。");
+    }
+    if (!isWarn) {
+      if (goal === "cut_mild" || goal === "cut_std") {
+        var wkLoss = ((Math.abs(diff) * 7) / 7700).toFixed(2);
+        msgs.push("✅ 减脂策略健康：理论每周减重约 " + wkLoss + " kg（符合每周体重 0.5%–1% 的黄金节奏）。请保证每餐有 1 掌心瘦肉/鱼蛋豆 + 2 拳蔬菜，练前 1–2 小时保留适量主食，减脂不掉肌！");
+      } else if (goal === "maintain") {
+        msgs.push("✅ 维持与重塑策略：零基础前 8–12 周在维持热量下配合规律力量训练，往往能同时实现「掉脂肪 + 长肌肉」的新手福利（体态重塑）。");
+      } else {
+        msgs.push("✅ 干净增肌策略：热量小幅盈余 + 每周至少 3 次渐进超负荷力量训练，把多出来的热量优先变成肌肉而不是肚腩；若每月体重增长超过 " + (weight * 0.015).toFixed(1) + " kg，可略微调低 100 千卡。");
+      }
+    }
+    adviceOut.className = "nc-alert" + (isWarn ? " warn" : "");
+    adviceOut.textContent = msgs.join(" ");
+  }
+
+  sexBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      sex = btn.getAttribute("data-sex");
+      sexBtns.forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      calc();
+    });
+  });
+
+  [ageEl, heightEl, weightEl, actEl, goalEl, protEl].forEach(function (el) {
+    el.addEventListener("input", calc);
+    el.addEventListener("change", calc);
+  });
+
+  document.getElementById("ncResetBtn").addEventListener("click", function () {
+    sex = "male";
+    sexBtns.forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-sex") === "male");
+    });
+    ageEl.value = 26;
+    heightEl.value = 170;
+    weightEl.value = 65;
+    actEl.value = "1.375";
+    goalEl.value = "cut_mild";
+    protEl.value = "1.6";
+    calc();
+  });
+
+  calc();
+})();
+</script>

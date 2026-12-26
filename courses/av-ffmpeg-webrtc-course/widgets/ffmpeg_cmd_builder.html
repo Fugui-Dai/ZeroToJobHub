@@ -1,0 +1,36 @@
+<div class="widget-box" id="ffCmdWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">FFmpeg 常用命令生成器（100% 离线）</strong>
+    <select id="ffTaskSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="info">查看视频真实编码与码率信息</option>
+      <option value="remux">无损换容器封装（MKV → MP4）</option>
+      <option value="cut">精准无损剪片段（10s 到 40s）</option>
+      <option value="compress">均衡压缩体积（H.264 CRF 23）</option>
+      <option value="audio">提取纯音频（转 MP3 / AAC）</option>
+      <option value="hls">切片生成 HLS 点播流（.m3u8）</option>
+    </select>
+  </div>
+  <div id="ffCmdOut" style="font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("ffCmdWidget");
+  if (!root) return;
+  const db = {
+    info: ["ffprobe -hide_banner -v error -show_format -show_streams input.mp4", "排错第一步：永远先看真实分辨率、帧率、编码格式与像素格式(yuv420p)，别靠后缀猜！"],
+    remux: ["ffmpeg -i input.mkv -c copy -movflags +faststart output.mp4", "-c copy 不重新编解码，画质零损失且几秒完成；+faststart 让网页播放器能边下边播！"],
+    cut: ["ffmpeg -ss 00:00:10 -to 00:00:40 -i input.mp4 -c copy clip.mp4", "无损快剪只能落在关键帧(I帧)附近；如需帧级精确切割，请去掉 -c copy 重新编码。"],
+    compress: ["ffmpeg -i input.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k out.mp4", "CRF 越小画质越高体积越大（常用 18–26）；-pix_fmt yuv420p 确保所有手机与浏览器兼容播放！"],
+    audio: ["ffmpeg -i input.mp4 -vn -c:a aac -b:a 192k audio.m4a", "-vn 表示丢弃视频流只保留音轨。"],
+    hls: ["ffmpeg -i input.mp4 -c:v libx264 -c:a aac -hls_time 6 -hls_playlist_type vod -hls_segment_filename \"seg_%03d.ts\" index.m3u8", "把大视频切成 6 秒小片，供网页播放器自适应流畅点播。"]
+  };
+  function upd(){
+    const [cmd, tip] = db[document.getElementById("ffTaskSel").value];
+    document.getElementById("ffCmdOut").innerHTML =
+      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(13,148,136,.07);overflow-x:auto;font-size:12.5px;"><code>${cmd.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</code></pre>` +
+      `<div><b>关键说明：</b>${tip}</div>`;
+  }
+  document.getElementById("ffTaskSel").addEventListener("change", upd);
+  upd();
+})();
+</script>

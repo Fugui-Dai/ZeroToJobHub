@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">认证授权与身份安全（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：认证基础与密码存储铁律（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 区分 AuthN（认证）与 AuthZ（授权）与审计（Accounting）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 密码存储红线：为什么绝不能用 MD5 / SHA-256？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 防暴力破解、防枚举与登录速率限制</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 浏览器安全三属性：HttpOnly、Secure、SameSite</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Cookie/Session 与 JWT 的真实取舍（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 服务端 Session + Redis 架构（其实远比你以为的好用！）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 JWT 结构拆解：Base64 不是加密！</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Access Token + Refresh Token 轮换（Rotation）与吊销</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 多端登录与设备会话管理设计</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 常见 JWT 存 localStorage 的真相</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：OAuth 2.1、OIDC、SSO 与微信/GitHub 扫码登录（第 11–16 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 授权码模式 + PKCE 全流程（前后端/App/CLI 通用标准）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 企业级 SSO（单点登录）：OIDC / SAML 2.0 概念与选型</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 微信/飞书/GitHub 第三方登录对接与账号绑定坑</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 零信任、CORS 白名单与 SSRF / CSRF 防御闭环</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：权限模型设计：RBAC、ABAC、ReBAC 与多租户（第 17–21 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 RBAC 标准五表设计（绝不要把角色写死成 if role == &quot;admin&quot;！）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 头号越权漏洞 IDOR / BOLA（水平越权） 根治法</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 ABAC（属性权限）与 ReBAC（关系权限）何时上？</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 SaaS 多租户数据隔离 3 方案对比</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 权限变更实时生效与前端按钮隐藏的真相</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：无密码时代与安全审计落地（第 22–24 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 MFA（TOTP 动态码 / 恢复码）与防钓鱼</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 Passkey / WebAuthn：公钥无密码登录真相</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 认证授权上线安全审计清单（20 条自检）</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见认证协议与漏洞速查表</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套实战推荐</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：可直接参考的安全密码哈希与防越权代码（Python）</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">密码哈希与防撞库 → Cookie/Session vs JWT 刷新吊销 → OAuth 2.1 + PKCE / OIDC / SSO → RBAC/ABAC/多租户 → MFA/Passkey 与 OWASP 防护</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学服务端导论与 REST/HTTP API 基础 · OAuth 2.1 · OIDC · RFC 7519/7636 · OWASP</span></div><div class="pr-links"><a class="pr-link" href="../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html">先学：服务端零基础导论 →</a><a class="pr-link" href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">先学：现代 API 架构 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-auth_flow_lab">🛠 Session / JWT / OAuth 2.1 + PKCE / RBAC 选型与风险自检器</a></div>
+    <h1 id="top" class="book-title">服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey</h1>
+<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>OAuth 2.1 draft · OIDC Core · RFC 7519/7636 · OWASP ASVS / Cheat Sheet</code> · 核验 <code>2026-12</code>）：<a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP 认证备忘录</a> · <a href="https://oauth.net/2.1/" target="_blank" rel="noopener noreferrer">OAuth 2.1 规范官网</a> · <a href="https://openid.net/developers/how-openid-connect-works/" target="_blank" rel="noopener noreferrer">OpenID Connect 官网</a> · <a href="https://webauthn.guide/" target="_blank" rel="noopener noreferrer">WebAuthn / Passkey 指南</a> · <a href="https://jwt.io/introduction" target="_blank" rel="noopener noreferrer">JWT.io 调试规范</a><br /><em>安全红线：本课所有示例仅用于防御性架构设计与合规授权系统；绝不自研加密算法，密码必须用 <code>Argon2id</code> / <code>bcrypt</code>，生产密钥必须由 KMS / 环境变量注入！</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：请先完成 <a href="../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html">《服务端零基础导论》</a> 与 <a href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">《现代 API 架构》</a>。<strong>登录、鉴权、权限和防越权</strong> 是所有后端系统的生命线——也是面试与线上事故的高发区！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：认证基础与密码存储铁律（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 区分 AuthN（认证）与 AuthZ（授权）与审计（Accounting）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 区分 <code>AuthN</code>（认证）与 <code>AuthZ</code>（授权）与审计（Accounting）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>AuthN（你是谁）</strong>：密码、短信、OAuth、Passkey → 失败返回 <strong><code>401 Unauthorized</code></strong>。</li><li><strong>AuthZ（你能干什么）</strong>：能不能看订单 101？能不能点删除用户？→ 失败返回 <strong><code>403 Forbidden</code></strong>。</li><li><strong>审计（干了什么）</strong>：谁在何时从哪个 IP 改了权限/导出了数据？必须记录不可篡改日志。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 密码存储红线：为什么绝不能用 MD5 / SHA-256？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 密码存储红线：为什么绝不能用 <code>MD5 / SHA-256</code>？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>明文 / 可逆加密（AES）</strong>：拖库即团灭！</li><li><strong>普通快哈希（MD5 / SHA-256）</strong>：现代 GPU 每秒可算出百亿次，彩虹表+暴力破解秒破！</li><li><strong>正确姿势</strong>：使用<strong>抗 GPU 慢哈希 + 随机每用户盐（Salt）</strong>：首选 <strong><code>Argon2id</code></strong>（OWASP 首推），其次 <strong><code>bcrypt</code></strong>（cost ≥ 10–12）或 <code>scrypt</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 防暴力破解、防枚举与登录速率限制"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 防暴力破解、防枚举与登录速率限制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>同一 IP + 同一账号双维度限流 + 指数退避锁定（别只锁账号，否则攻击者能恶意锁死老板账号！）。</li><li>登录失败统一提示 <strong>“账号或密码错误”</strong>，绝不要区分“用户不存在”还是“密码错误”（防撞库枚举）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-auth_flow_lab"><style>#widget-auth_flow_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f5f3ff;color:#1e1b4b}
+#widget-auth_flow_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:16px}
+#widget-auth_flow_lab h3{margin:0 0 6px;font-size:16px}
+#widget-auth_flow_lab .sub{font-size:13px;color:#5b21b6;margin:0 0 12px}
+#widget-auth_flow_lab .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#widget-auth_flow_lab button{padding:7px 12px;border-radius:8px;border:1px solid #c4b5fd;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:#4c1d95}
+#widget-auth_flow_lab button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+#widget-auth_flow_lab .card{border:1px solid #ddd6fe;background:#faf5ff;border-radius:10px;padding:12px 14px;line-height:1.65;font-size:13.5px}
+#widget-auth_flow_lab .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;margin-right:6px;background:#ede9fe;color:#5b21b6}
+#widget-auth_flow_lab .warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:12.5px}
+
+@media (prefers-color-scheme: dark){#widget-auth_flow_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-auth_flow_lab .wrap, #widget-auth_flow_lab .card, #widget-auth_flow_lab .panel, #widget-auth_flow_lab .box, #widget-auth_flow_lab .step, #widget-auth_flow_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-auth_flow_lab .res, #widget-auth_flow_lab .detail, #widget-auth_flow_lab .out, #widget-auth_flow_lab .note, #widget-auth_flow_lab .result, #widget-auth_flow_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-auth_flow_lab .sub, #widget-auth_flow_lab label, #widget-auth_flow_lab small, #widget-auth_flow_lab p{color:#cbd5e1!important}
+#widget-auth_flow_lab h3, #widget-auth_flow_lab h4, #widget-auth_flow_lab b, #widget-auth_flow_lab strong{color:#f1f5f9!important}
+#widget-auth_flow_lab input, #widget-auth_flow_lab select, #widget-auth_flow_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-auth_flow_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-auth_flow_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-auth_flow_lab table, #widget-auth_flow_lab th, #widget-auth_flow_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-auth_flow_lab th{background:#0f172a!important}
+
+}
+#widget-auth_flow_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-auth_flow_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-auth_flow_lab .wrap,html[data-theme='dark'] #widget-auth_flow_lab .card,html[data-theme='dark'] #widget-auth_flow_lab .panel,html[data-theme='dark'] #widget-auth_flow_lab .box,html[data-theme='dark'] #widget-auth_flow_lab .step,html[data-theme='dark'] #widget-auth_flow_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-auth_flow_lab .res,html[data-theme='dark'] #widget-auth_flow_lab .detail,html[data-theme='dark'] #widget-auth_flow_lab .out,html[data-theme='dark'] #widget-auth_flow_lab .note,html[data-theme='dark'] #widget-auth_flow_lab .result,html[data-theme='dark'] #widget-auth_flow_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-auth_flow_lab .sub,html[data-theme='dark'] #widget-auth_flow_lab label,html[data-theme='dark'] #widget-auth_flow_lab small,html[data-theme='dark'] #widget-auth_flow_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-auth_flow_lab h3,html[data-theme='dark'] #widget-auth_flow_lab h4,html[data-theme='dark'] #widget-auth_flow_lab b,html[data-theme='dark'] #widget-auth_flow_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-auth_flow_lab input,html[data-theme='dark'] #widget-auth_flow_lab select,html[data-theme='dark'] #widget-auth_flow_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-auth_flow_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-auth_flow_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-auth_flow_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-auth_flow_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-auth_flow_lab table,html[data-theme='dark'] #widget-auth_flow_lab th,html[data-theme='dark'] #widget-auth_flow_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-auth_flow_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>认证授权架构选型与避坑器</h3>
+  <p class="sub">选择你的真实业务形态，立即给出推荐协议、存储方式与高危红线。</p>
+  <div class="btns" id="btns"></div>
+  <div class="card" id="out"></div>
+</div>
+<script>
+const DATA = {
+  web: ["普通 Web / 管理后台", "HttpOnly Cookie + Redis Session", "最简单、秒级踢人下线、零 XSS 偷 Token 风险；配合 SameSite=Lax + CSRF Token。", "绝不要把后台长效 Token 放 localStorage！"],
+  app: ["App / 小程序 + 前后端分离 API", "短命 JWT Access (15m) + 可吊销 Refresh 轮换", "Refresh Token 存服务端哈希，每次刷新换新并检测重放家族。", "JWT Payload 绝不放敏感字段，验签强制 alg 白名单！"],
+  third: ["接入微信 / Google / GitHub 登录", "OAuth 2.1 Authorization Code + PKCE + state", "精确校验 redirect_uri，用 (provider, provider_uid) 绑定账号表。", "已彻底废弃 Implicit 与密码模式，勿照抄 2016 年旧博客！"],
+  sso: ["企业多系统统一登录（SSO）", "OIDC (Keycloak / Authentik) + MFA/Passkey", "一套身份中心管所有内部应用，离职一键全局停用。", "高危管理后台务必强制 MFA 或 Passkey！"],
+  m2m: ["服务器到服务器 / 开放 API", "API Key 哈希存储 或 OAuth Client Credentials / mTLS", "Key 加前缀（sk_live_...）只展示一次，支持 Scope 与过期轮换。", "绝不要让客户把生产 Key 塞进前端 JS 或公开仓库！"],
+  rbac: ["多角色 / SaaS 权限隔离", "RBAC 五表 + SQL 强制 tenant_id/user_id 校验", "后端按权限点校验；复杂规则叠加 Casbin/OPA，共享文档看 ReBAC。", "前端隐藏按钮不是安全！务必写 IDOR 水平越权自动化测试。"]
+};
+const btns = document.getElementById("btns"), out = document.getElementById("out");
+let cur = "web";
+function render(){
+  btns.innerHTML = Object.entries(DATA).map(([k,v])=>`<button class="${k===cur?'on':''}" data-k="${k}">${v[0]}</button>`).join("");
+  const d = DATA[cur];
+  out.innerHTML = `<span class="pill">推荐方案</span><b>${d[1]}</b><p style="margin:8px 0">${d[2]}</p><div class="warn">⚠️ 红线避坑：${d[3]}</div>`;
+}
+btns.onclick = e => { const b = e.target.closest("[data-k]"); if(b){ cur = b.dataset.k; render(); } };
+render();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 浏览器安全三属性：HttpOnly、Secure、SameSite"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 浏览器安全三属性：<code>HttpOnly</code>、<code>Secure</code>、<code>SameSite</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>HttpOnly</code></strong>：JS（<code>document.cookie</code>）读不到 → 极大降低 XSS 偷 Cookie 风险！</li><li><strong><code>Secure</code></strong>：只允许通过 HTTPS 发送，防明文抓包。</li><li><strong><code>SameSite=Lax</code>（或严格场景 <code>Strict</code>）</strong>：浏览器自动拦截大部分跨站 CSRF 攻击；状态修改接口（<code>POST/PUT/DELETE</code>）配合 CSRF Token 或自定义头双重加固。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Cookie/Session 与 JWT 的真实取舍（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 服务端 Session + Redis 架构（其实远比你以为的好用！）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 服务端 Session + Redis 架构（其实远比你以为的好用！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>浏览器只拿一个<strong>无意义的随机高熵 ID（<code>sid</code>）</strong>，真正用户信息存 Redis。<strong>优点</strong>：管理员点“踢人下线 / 改密码全端失效” <strong>1 毫秒立刻生效</strong>！对普通 Web / 管理后台，<strong><code>HttpOnly Cookie + Redis Session</code> 往往比纯 JWT 更安全、更省心！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 JWT 结构拆解：Base64 不是加密！"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> JWT 结构拆解：Base64 不是加密！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>JWT = Header.Payload.Signature</code>：</p>
+<ul><li><strong>Header</strong>：算法与类型（如 <code>{&quot;alg&quot;:&quot;RS256&quot;,&quot;typ&quot;:&quot;JWT&quot;}</code>）。</li><li><strong>Payload</strong>：公开声明（<code>sub</code>, <code>iat</code>, <code>exp</code>, <code>iss</code>, <code>aud</code>）——<strong>任何人解码就能看懂，绝不能放手机号、密码、身份证号！</strong></li><li><strong>Signature</strong>：用密钥签出的防篡改印章。<strong>致命陷阱</strong>：务必<strong>白名单校验 <code>alg</code></strong>（防止 <code>alg: none</code> 或 RS256 降级 HS256 伪造攻击！），且必须校验 <code>iss</code> 与 <code>aud</code>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Access Token + Refresh Token 轮换（Rotation）与吊销"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Access Token + Refresh Token 轮换（Rotation）与吊销</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Access Token</strong>：短命（<code>5–15 分钟</code>），放内存或 <code>HttpOnly Cookie</code>，无状态快速验签。</li><li><strong>Refresh Token</strong>：长命（<code>7–30 天</code>），<strong>必须存数据库/Redis 哈希值</strong>，支持每次刷新<strong>轮换（旧的立即作废）</strong>；若检测到已作废的旧 Refresh Token 被重放，说明可能泄漏 → <strong>立刻吊销整个登录家族（Token Family）并强制重登！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 多端登录与设备会话管理设计"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 多端登录与设备会话管理设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>设计 <code>user_sessions</code> 表记录 <code>session_id</code>、<code>user_id</code>、<code>device_name</code>、<code>ip</code>、<code>refresh_hash</code>、<code>expires_at</code>、<code>revoked_at</code>；支持“查看当前已登录设备”和“一键下线其他设备”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 常见 JWT 存 localStorage 的真相"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 常见 JWT 存 <code>localStorage</code> 的真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 JWT 塞进 <code>localStorage</code> 看似方便，但只要页面任意一个第三方脚本或富文本出现 <strong>XSS 漏洞</strong>，<code>localStorage.getItem(&#x27;token&#x27;)</code> 一行就被偷走。能用 <code>HttpOnly; Secure; SameSite=Lax</code> Cookie 就别放 <code>localStorage</code>！</p>
+<details class="qa-box">
+<summary>自测：为什么 JWT 被很多人误用后“想踢某个恶意用户下线”却做不到？</summary><div class='qa-body'>
+<p>因为纯无状态 JWT 在过期时间 exp 到达前，所有服务端只要验签合法就会放行。解决正道是：短 TTL Access Token（5-15 分钟）+ 可吊销 Refresh Token（服务端存储），或在网关层配合轻量黑名单/用户 token_version 版本号。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：OAuth 2.1、OIDC、SSO 与微信/GitHub 扫码登录（第 11–16 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>OAuth 2.1</strong>：发<strong>门禁卡</strong>（“允许第三方 App 读取我的 GitHub 仓库列表”，但不告诉你你是谁）。已彻底废弃不安全的 Implicit 模式与密码模式（ROPC）！</li><li><strong>OIDC（OpenID Connect）</strong>：在 OAuth 2.1 上加了一张签名 <strong><code>id_token</code>（身份证）</strong>，实现“用 Google / 企业微信 / Keycloak 登录我的网站”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 授权码模式 + PKCE 全流程（前后端/App/CLI 通用标准）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 授权码模式 + <code>PKCE</code> 全流程（前后端/App/CLI 通用标准）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>客户端生成随机 <code>code_verifier</code>，算出 <code>code_challenge = BASE64URL(SHA256(verifier))</code> + 随机防 CSRF 的 <code>state</code>。</li><li>浏览器跳授权服务器 <code>/authorize</code> → 用户同意 → 回调 <code>?code=xxx&amp;state=yyy</code>。</li><li><strong>后端</strong>校验 <code>state</code> 一致，用 <code>code</code> + <code>code_verifier</code> + <code>client_secret</code> 换取 <code>access_token</code> / <code>id_token</code>。</li><li><strong>防线</strong>：必须严格精确匹配 <code>redirect_uri</code> 白名单（禁止开放重定向！）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 企业级 SSO（单点登录）：OIDC / SAML 2.0 概念与选型"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 企业级 SSO（单点登录）：OIDC / SAML 2.0 概念与选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一套账号登录 OA、CRM、内部 Wiki、Grafana 全部免再输密码；新项目首选 <strong>OIDC</strong>（轻量 JSON/JWT），老派海外大企业集成才碰 <strong>SAML 2.0</strong>（XML 断言）。开源自建 IdP 首推 <strong>Keycloak</strong> / <strong>Authentik</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 微信/飞书/GitHub 第三方登录对接与账号绑定坑"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 微信/飞书/GitHub 第三方登录对接与账号绑定坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>(provider, provider_uid)</code>（如微信 <code>unionid</code> 而非仅 <code>openid</code>）建立独立的 <code>user_identities</code> 关联表；<strong>绝不要</strong>仅仅靠“第三方返回的 email 相同”就自动合并已有管理员账号（除非邮箱已验证！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>API Key</strong>：带清晰前缀（如 <code>sk_live_...</code>），后端<strong>只存哈希</strong>（创建时展示一次！），支持作用域 Scope、过期与一键轮换。</li><li><strong>OAuth Client Credentials</strong>：微服务/Partner 后台换短期 Token。</li><li><strong>mTLS（双向 TLS）</strong>：高安全内网服务间（金融 / K8s Service Mesh）双方互验客户端证书。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 零信任、CORS 白名单与 SSRF / CSRF 防御闭环"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 零信任、CORS 白名单与 SSRF / CSRF 防御闭环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>后端拉取用户输入的 URL（头像/Webhook/导入）时，务必<strong>禁止内网 IP 段</strong>（<code>127.0.0.1</code>、<code>10.0.0.0/8</code>、<code>169.254.169.254</code> 云元数据！）防 SSRF。</li><li>检查 <code>Content-Type</code> 与防重放 <code>timestamp + nonce</code> 签名（见 <a href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">《业务后端实战》</a>）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：权限模型设计：RBAC、ABAC、ReBAC 与多租户（第 17–21 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 RBAC 标准五表设计（绝不要把角色写死成 if role == &quot;admin&quot;！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> RBAC 标准五表设计（绝不要把角色写死成 <code>if role == &quot;admin&quot;</code>！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>users</code> ↔ <code>user_roles</code> ↔ <code>roles</code> ↔ <code>role_permissions</code> ↔ <code>permissions</code>（权限点粒度如 <code>order:read</code>、<code>order:refund</code>）。代码里永远校验<strong>权限点（Permission）</strong>而非写死角色名，以后新增“财务实习生”零改代码！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 头号越权漏洞 IDOR / BOLA（水平越权） 根治法"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>头号越权漏洞 IDOR / BOLA（水平越权）</strong> 根治法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用户 A 登录后把 URL <code>/api/orders/101</code> 改成 <code>/api/orders/102</code>，后端只查了 <code>WHERE id = 102</code> 就返回了用户 B 的订单！ <strong>根治姿势</strong>：<strong>每一条 SQL 与资源操作都必须带上归属条件</strong> <code>WHERE id = ? AND tenant_id = ? AND user_id = ?</code>（或 PostgreSQL <strong>RLS 行级安全</strong>兜底！），并写自动化越权单测。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 ABAC（属性权限）与 ReBAC（关系权限）何时上？"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> ABAC（属性权限）与 ReBAC（关系权限）何时上？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>ABAC</strong>：当规则是“仅工作时间内、本部门经理、且金额 &lt; 5 万可审批”时，用策略引擎（<strong>OPA / Casbin</strong>）。</li><li><strong>ReBAC</strong>：Google Docs / 飞书式“文件夹共享给团队、子文档继承权限”，参考 Google Zanzibar 思想（OpenFGA / SpiceDB）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 SaaS 多租户数据隔离 3 方案对比"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> SaaS 多租户数据隔离 3 方案对比</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>隔离度</th><th>成本与运维</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>共享库共享表（<code>tenant_id</code>）</strong></td><td>逻辑隔离（需防漏写！）</td><td>最低</td><td>90% 初创/中小企业 SaaS</td></tr><tr><td><strong>共享库独立 Schema</strong></td><td>较强</td><td>中</td><td>百级企业客户</td></tr><tr><td><strong>独立数据库实例</strong></td><td>物理强隔离</td><td>最高</td><td>银行/政企/VIP 大客户</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 权限变更实时生效与前端按钮隐藏的真相"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 权限变更实时生效与前端按钮隐藏的真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>前端隐藏按钮 = 体验优化，不是安全！</strong> 任何黑客都能直接发 <code>curl</code> 请求绕过 UI。真正安全永远在<strong>后端接口 + 数据查询层</strong>双重校验；权限变更后要立刻失效该用户权限缓存。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：无密码时代与安全审计落地（第 22–24 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 MFA（TOTP 动态码 / 恢复码）与防钓鱼"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> MFA（TOTP 动态码 / 恢复码）与防钓鱼</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用标准 RFC 6238 <strong>TOTP</strong>（Google/Microsoft Authenticator），同时发 8–10 个一次性哈希存储的<strong>恢复码</strong>（防止丢手机永久锁死！），并尽量少依赖可被 SIM 劫持的短信验证码做高危操作确认。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 Passkey / WebAuthn：公钥无密码登录真相"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> Passkey / WebAuthn：公钥无密码登录真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>设备本地安全芯片生成公私钥对：私钥永不离开手机/电脑指纹芯片，服务器只存<strong>公钥</strong>。登录时服务器发随机 <code>challenge</code>，设备签名返回——<strong>天然防钓鱼、防拖库、无密码可猜！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 认证授权上线安全审计清单（20 条自检）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 认证授权上线安全审计清单（20 条自检）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>包含：<code>Argon2id</code>、HTTPS 强制 HSTS、Cookie 三属性、JWT 算法白名单 + 短 TTL、Refresh 轮换与重放吊销、<code>state</code> + <code>PKCE</code>、<code>redirect_uri</code> 精确匹配、水平越权 IDOR 单测、SSRF 内网屏蔽、敏感操作二次验证与全链路审计日志。</p>
+<details class="qa-box">
+<summary>自测：为什么只靠“前端隐藏管理员删除按钮”绝不安全？</summary><div class='qa-body'>
+<p>前端代码与页面完全运行在用户可控设备中，任何人都能通过 DevTools 或 curl 直接调用 DELETE /api/users/1。所有权限校验必须在后端接口层及数据库查询归属条件中强制执行。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：常见认证协议与漏洞速查表</h2></section>
+<div class="table-wrap"><table><thead><tr><th>攻击</th><th>原理</th><th>一句话防御</th></tr></thead><tbody><tr><td><strong>CSRF</strong></td><td>诱导已登录用户浏览器自动带 Cookie 发请求</td><td><code>SameSite=Lax/Strict</code> + CSRF Token</td></tr><tr><td><strong>XSS</strong></td><td>注入恶意 JS 偷读 <code>localStorage</code> / 改页面</td><td>输出转义 + CSP + <code>HttpOnly</code> Cookie</td></tr><tr><td><strong>IDOR / BOLA</strong></td><td>改资源 ID 越权读写他人数据</td><td>SQL 必带 <code>user_id / tenant_id</code> 归属校验</td></tr><tr><td><strong>SSRF</strong></td><td>让后端请求内网云元数据 <code>169.254.169.254</code></td><td>URL 解析后校验公网 IP + 禁重定向跳转内网</td></tr><tr><td><strong>Replay</strong></td><td>抓包重放旧请求</td><td>HTTPS + 短期有效期 + <code>nonce</code> 去重</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：配套实战推荐</h2></section>
+<ul><li>在 <a href="../enterprise-secops-course/企业级安全工程与合法防守_SecOps云安全合规教程.html">《企业级安全工程》</a> 中深化 OWASP Top 10 与威胁建模；</li><li>在 <a href="../business-law-ip-compliance/商业合同_知识产权与数据劳动合规通识教程.html">《商业合同与合规》</a> 中核对个人信息最小必要与隐私合规要求。</li></ul>
+<section class="stage-banner" id="stage-8"><h2>附录 C：可直接参考的安全密码哈希与防越权代码（Python）</h2></section>
+<h3 id="sec-8-138" class="sub-h3">1. 密码哈希正道（<code>argon2-cffi</code>）</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+ph = PasswordHasher()  # 默认 Argon2id，自动生成随机盐！
+hashed = ph.hash(&quot;user_strong_password_!@#&quot;)
+
+try:
+    ph.verify(hashed, &quot;user_strong_password_!@#&quot;)
+    if ph.check_needs_rehash(hashed):
+        pass  # 升级成本参数后无感重哈希存回 DB
+except VerifyMismatchError:
+    raise PermissionError(&quot;账号或密码错误&quot;)  # 统一提示，防枚举！</code></pre></div>
+<h3 id="sec-8-154" class="sub-h3">2. 防止 IDOR 水平越权的 SQL 黄金模板</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- ❌ 危险：只按主键查
+SELECT * FROM orders WHERE id = :order_id;
+-- ✅ 安全：强制同时校验租户与归属人！
+SELECT id, status, amount_cents
+FROM orders
+WHERE id = :order_id AND tenant_id = :ctx_tenant_id AND user_id = :ctx_user_id;</code></pre></div>
+<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-9-166" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>普通 Web 管理后台优先用 <strong><code>HttpOnly; Secure; SameSite=Lax</code> Cookie + Redis Session</strong>，别迷信把长效 JWT 放 <code>localStorage</code>（一个 XSS 就全偷走！）。</li><li>防水平越权（IDOR/BOLA）不是靠前端藏按钮！<strong>每一条详情/修改/删除 SQL 必须带 <code>AND tenant_id = ? AND user_id = ?</code></strong>，并写一个「用户 B 读用户 A 订单必须 404/403」的自动化测试！</li><li>JWT 验签强制<strong>白名单锁死算法</strong>并校验 <code>iss / aud / exp</code>，Payload 里绝不塞密码、手机号和身份证号。</li></ol>
+<h3 id="sec-9-171" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：JWT 没验签名或塞了敏感信息、只做“登录校验”漏做“越权校验（IDOR）导致改 URL ID 看光别人订单”、密码用 MD5 裸哈希。救火顺序：① 所有按 ID 读写接口必验 <code>resource.owner_id == current_user</code>；② 密码立刻升级 <code>Argon2id</code>/<code>bcrypt</code>；③ JWT 设短过期 + 服务端可吊销 Refresh/Session。</blockquote>
+<h3 id="sec-9-174" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>jwt.io（本地离线解码核对 Header/Payload/过期时间，绝别贴生产密钥！）</li><li>Keycloak / Casbin / OPA（成熟开源身份中心与细粒度权限策略引擎）</li><li>OWASP ASVS 清单（上线前逐条打钩核验认证授权防线）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：登录认证选成熟标准（OIDC/OAuth 2.1 + PKCE）绝不自研加密协议 → Cookie 必挂 <code>HttpOnly + Secure + SameSite</code> → 敏感动作强二次验证。</blockquote>
+<h3 id="sec-9-181" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：开两个测试账号 A 和 B，亲自拿 A 的有效 Token 去请求/修改 B 的订单 ID，验证服务器明确返回 <code>403</code> 或 <code>404</code> 而非泄出数据。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "be_auth_v1_done";
+  const LS_THEME = "be_auth_v1_theme";
+  const LS_FONT = "be_auth_v1_font";
+  const LS_LAST = "be_auth_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "be_auth_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "be_auth_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

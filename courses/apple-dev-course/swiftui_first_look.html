@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftUI 互动初体验</title>
+  <link rel="stylesheet" href="../../assets/vendor/tw-offline.css" />
+  <style>
+    .line-row {
+      transition: background-color 180ms ease, border-color 180ms ease;
+      border-left: 2px solid transparent;
+    }
+    .line-active {
+      background-color: var(--accent);
+      border-left-color: var(--primary);
+    }
+    .val-badge {
+      transition: transform 180ms ease, background-color 180ms ease;
+      display: inline-block;
+    }
+    .val-pop {
+      transform: scale(1.18);
+    }
+    .progress-fill {
+      transition: width 260ms ease;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-semibold text-[var(--foreground)]">互动初体验：SwiftUI 喝水计数器</span>
+        <span class="text-[var(--muted-foreground)] hidden sm:inline">点按钮，看代码与画面联动</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="step-pill" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">等待点击</span>
+        <button id="reset-btn" type="button" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+          重置
+        </button>
+      </div>
+    </div>
+
+    <!-- Main area: Code + Mini iPhone -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+      <!-- Code side -->
+      <div class="sm:col-span-7 min-w-0 flex flex-col justify-center">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <div class="px-3 py-1 border-b border-[var(--card-border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-mono">WaterView.swift</span>
+            <span>仅 6 行核心代码</span>
+          </div>
+          <div class="py-1.5 font-mono text-xs leading-relaxed overflow-x-auto whitespace-nowrap">
+            <div class="px-2.5 py-0.5 text-[var(--muted-foreground)]">struct WaterView: View {</div>
+
+            <div id="line-state" class="line-row px-2.5 py-0.5 flex items-center justify-between gap-2" title="状态变量：用来记住当前喝了几杯">
+              <span>
+                &nbsp;&nbsp;<span class="font-semibold text-[var(--primary)]">@State</span>
+                <span class="text-[var(--code-foreground)]"> var cups = </span><span id="code-cups-state" class="val-badge px-1 rounded bg-[var(--accent)] font-semibold text-[var(--foreground)]">0</span>
+              </span>
+              <span class="font-sans text-[var(--muted-foreground)]">// 记忆盒</span>
+            </div>
+
+            <div class="px-2.5 py-0.5 text-[var(--muted-foreground)]">&nbsp;&nbsp;var body: some View {</div>
+
+            <div id="line-text" class="line-row px-2.5 py-0.5 flex items-center justify-between gap-2" title="文字积木：把记忆盒里的数字显示在屏幕上">
+              <span>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-[var(--code-foreground)]">Text("已喝 \(</span><span id="code-cups-text" class="val-badge font-semibold text-[var(--primary)]">0</span><span class="text-[var(--code-foreground)]">) 杯")</span>
+              </span>
+              <span class="font-sans text-[var(--muted-foreground)]">// 文字积木</span>
+            </div>
+
+            <div id="line-btn" class="line-row px-2.5 py-0.5 flex items-center justify-between gap-2" title="按钮积木：用户点一下，就让 cups 加 1">
+              <span>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-[var(--code-foreground)]">Button("喝一杯 +1") { </span><span class="text-[var(--foreground)] font-semibold">cups += 1</span><span class="text-[var(--code-foreground)]"> }</span>
+              </span>
+              <span class="font-sans text-[var(--muted-foreground)]">// 按钮积木</span>
+            </div>
+
+            <div class="px-2.5 py-0.5 text-[var(--muted-foreground)]">&nbsp;&nbsp;} }</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini iPhone preview -->
+      <div class="sm:col-span-5 flex items-center justify-center min-w-0">
+        <div class="w-full max-w-[230px] sm:max-w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-col items-center gap-2">
+          <!-- Dynamic island pill -->
+          <div class="w-12 h-1.5 rounded-full bg-[var(--border)]"></div>
+
+          <div class="flex items-center gap-2 sm:flex-col sm:gap-1 text-center">
+            <!-- Simple droplet SVG -->
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+              <path d="M12 2.5C12 2.5 5.5 10 5.5 14.5C5.5 18.09 8.41 21 12 21C15.59 21 18.5 18.09 18.5 14.5C18.5 10 12 2.5 12 2.5Z" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M9.5 15C9.5 16.5 10.6 17.8 12.2 18" stroke="var(--primary)" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <div>
+              <div id="phone-text" class="text-sm font-semibold text-[var(--foreground)] tabular-nums">已喝 0 杯</div>
+              <div id="phone-sub" class="text-xs text-[var(--muted-foreground)] tabular-nums">目标 8 杯 (0%)</div>
+            </div>
+          </div>
+
+          <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--card-border)]">
+            <div id="progress-bar" class="progress-fill h-full bg-[var(--primary)]" style="width: 0%;"></div>
+          </div>
+
+          <button id="drink-btn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 active:scale-95 transition cursor-pointer">
+            喝一杯 +1
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom explanation -->
+    <div id="caption" class="pt-1.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+      试试点右边「假 iPhone」里的蓝色按钮，观察左边哪 3 行代码会依次亮起。
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var cups = 0;
+      var goal = 8;
+      var timerIds = [];
+
+      var stepPill = document.getElementById('step-pill');
+      var codeState = document.getElementById('code-cups-state');
+      var codeText = document.getElementById('code-cups-text');
+      var phoneText = document.getElementById('phone-text');
+      var phoneSub = document.getElementById('phone-sub');
+      var progressBar = document.getElementById('progress-bar');
+      var caption = document.getElementById('caption');
+
+      var lineBtn = document.getElementById('line-btn');
+      var lineState = document.getElementById('line-state');
+      var lineText = document.getElementById('line-text');
+      var drinkBtn = document.getElementById('drink-btn');
+      var resetBtn = document.getElementById('reset-btn');
+
+      function clearTimers() {
+        timerIds.forEach(clearTimeout);
+        timerIds = [];
+      }
+
+      function setActive(el) {
+        lineBtn.classList.remove('line-active');
+        lineState.classList.remove('line-active');
+        lineText.classList.remove('line-active');
+        if (el) el.classList.add('line-active');
+      }
+
+      function popEl(el) {
+        el.classList.remove('val-pop');
+        void el.offsetWidth;
+        el.classList.add('val-pop');
+        timerIds.push(setTimeout(function () {
+          el.classList.remove('val-pop');
+        }, 220));
+      }
+
+      function updateView() {
+        var pct = Math.min(100, Math.round((cups / goal) * 100));
+        codeState.textContent = String(cups);
+        codeText.textContent = String(cups);
+        phoneText.textContent = '已喝 ' + cups + ' 杯';
+        phoneSub.textContent = cups >= goal ? '今日达标啦！' : '目标 ' + goal + ' 杯 (' + pct + '%)';
+        progressBar.style.width = pct + '%';
+      }
+
+      drinkBtn.addEventListener('click', function () {
+        clearTimers();
+        cups += 1;
+
+        // Step 1: Button triggers
+        setActive(lineBtn);
+        stepPill.textContent = '1/3 按钮被点击';
+        caption.textContent = '第 1 步：你点了 Button，执行大括号里的 cups += 1。';
+
+        // Step 2: @State updates
+        timerIds.push(setTimeout(function () {
+          setActive(lineState);
+          codeState.textContent = String(cups);
+          popEl(codeState);
+          stepPill.textContent = '2/3 @State 更新';
+          caption.textContent = '第 2 步：记忆盒 @State 发现 cups 变成了 ' + cups + '，通知画面准备刷新。';
+        }, 320));
+
+        // Step 3: Text & UI re-render
+        timerIds.push(setTimeout(function () {
+          setActive(lineText);
+          updateView();
+          popEl(codeText);
+          stepPill.textContent = '3/3 画面自动刷新';
+          caption.textContent = '第 3 步：Text 自动把画面重画成「已喝 ' + cups + ' 杯」。你根本不用手动去改文字！';
+        }, 680));
+      });
+
+      resetBtn.addEventListener('click', function () {
+        clearTimers();
+        cups = 0;
+        setActive(null);
+        updateView();
+        stepPill.textContent = '已重置';
+        caption.textContent = '试试点右边「假 iPhone」里的蓝色按钮，观察左边哪 3 行代码会依次亮起。';
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<style>
+.cof-wrap {
+  display: grid;
+  grid-template-columns: minmax(280px, 470px) minmax(240px, 1fr);
+  gap: 18px;
+  align-items: center;
+  color: var(--text);
+}
+@media (max-width: 780px) {
+  .cof-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+.cof-svg-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+}
+.cof-svg {
+  width: 100%;
+  max-width: 450px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  user-select: none;
+}
+.cof-slice {
+  cursor: pointer;
+  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+}
+.cof-slice:hover {
+  opacity: 0.9;
+}
+.cof-major-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+.cof-minor-bg {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+.cof-sig-bg {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.cof-slice.is-selected .cof-major-bg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.cof-slice.is-selected .cof-minor-bg {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.cof-slice.is-selected .cof-major-txt {
+  fill: #ffffff;
+}
+.cof-slice.is-neighbor .cof-major-bg {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.cof-major-txt {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.cof-minor-txt {
+  fill: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.cof-sig-txt {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.cof-center-circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.cof-center-title {
+  fill: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.cof-center-sub {
+  fill: var(--muted);
+  font-size: 10.5px;
+  text-anchor: middle;
+}
+.cof-info {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cof-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.cof-info-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.cof-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.cof-kv {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.cof-kv strong {
+  color: var(--text);
+}
+.cof-chords-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cof-chord-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+  font-size: 12.5px;
+}
+.cof-chord-pill b {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+}
+.cof-chord-pill span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.cof-legend {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  line-height: 1.55;
+}
+</style>
+
+<div class="cof-wrap" id="cofRoot">
+  <div class="cof-svg-box">
+    <svg class="cof-svg" id="cofSvg" viewBox="0 0 460 460" role="img" aria-label="五度圈与十二大小调关系交互速查图">
+      <defs>
+        <marker id="cofArrowCw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"></path>
+        </marker>
+      </defs>
+      <g id="cofSectors"></g>
+      <circle class="cof-center-circle" cx="230" cy="230" r="68"></circle>
+      <text class="cof-center-title" x="230" y="216">五度圈速查</text>
+      <text class="cof-center-sub" x="230" y="234">顺时针 +1#（纯五度）</text>
+      <text class="cof-center-sub" x="230" y="250">逆时针 +1b（纯四度）</text>
+      <text class="cof-center-sub" x="230" y="266">点击扇区查和弦</text>
+    </svg>
+  </div>
+
+  <div class="cof-info">
+    <div class="cof-info-head">
+      <h4 class="cof-info-title" id="cofTitle">C 大调 / A 小调</h4>
+      <span class="cof-badge" id="cofSigBadge">0 升 0 降</span>
+    </div>
+    <p class="cof-kv"><strong>调号明细：</strong><span id="cofAccDetail">无升降号（全钢琴白键）</span></p>
+    <p class="cof-kv"><strong>大调音阶：</strong><code id="cofScale">C - D - E - F - G - A - B</code></p>
+    <p class="cof-kv"><strong>关系自然小调：</strong><code id="cofRelScale">A - B - C - D - E - F - G</code></p>
+    <p class="cof-kv"><strong>核心顺阶 6 个常用和弦（I-ii-iii-IV-V-vi）：</strong></p>
+    <div class="cof-chords-grid" id="cofChords"></div>
+    <div class="cof-legend" id="cofNeighborNote">
+      💡 <strong>五度圈找正三和弦秘籍</strong>：紫色选中格是主和弦（<strong>I 级 C</strong>），逆时针紧邻格是下属和弦（<strong>IV 级 F</strong>），顺时针紧邻格是属和弦（<strong>V 级 G</strong>），内圈正下方就是 6 级关系小调（<strong>vi 级 Am</strong>）！把这相邻 4 个和弦连起来，就能弹唱无数流行歌。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEYS = [
+    {
+      major: "C", minor: "Am", sig: "0", sigFull: "0 升 0 降",
+      acc: "无升降号（全白键）",
+      scale: "C - D - E - F - G - A - B",
+      relScale: "A - B - C - D - E - F - G",
+      chords: ["C", "Dm", "Em", "F", "G", "Am"]
+    },
+    {
+      major: "G", minor: "Em", sig: "1#", sigFull: "1 个升号",
+      acc: "升 F（#F）",
+      scale: "G - A - B - C - D - E - F#",
+      relScale: "E - F# - G - A - B - C - D",
+      chords: ["G", "Am", "Bm", "C", "D", "Em"]
+    },
+    {
+      major: "D", minor: "Bm", sig: "2#", sigFull: "2 个升号",
+      acc: "升 F、C（#F #C）",
+      scale: "D - E - F# - G - A - B - C#",
+      relScale: "B - C# - D - E - F# - G - A",
+      chords: ["D", "Em", "F#m", "G", "A", "Bm"]
+    },
+    {
+      major: "A", minor: "F#m", sig: "3#", sigFull: "3 个升号",
+      acc: "升 F、C、G",
+      scale: "A - B - C# - D - E - F# - G#",
+      relScale: "F# - G# - A - B - C# - D - E",
+      chords: ["A", "Bm", "C#m", "D", "E", "F#m"]
+    },
+    {
+      major: "E", minor: "C#m", sig: "4#", sigFull: "4 个升号",
+      acc: "升 F、C、G、D",
+      scale: "E - F# - G# - A - B - C# - D#",
+      relScale: "C# - D# - E - F# - G# - A - B",
+      chords: ["E", "F#m", "G#m", "A", "B", "C#m"]
+    },
+    {
+      major: "B/Cb", minor: "G#m", sig: "5#/7b", sigFull: "5 升（等音 7 降）",
+      acc: "升 F、C、G、D、A",
+      scale: "B - C# - D# - E - F# - G# - A#",
+      relScale: "G# - A# - B - C# - D# - E - F#",
+      chords: ["B", "C#m", "D#m", "E", "F#", "G#m"]
+    },
+    {
+      major: "F#/Gb", minor: "D#m/Ebm", sig: "6#/6b", sigFull: "6 升 / 6 降",
+      acc: "6#（升 F C G D A E）或 6b（降 B E A D G C）",
+      scale: "F# - G# - A# - B - C# - D# - E#",
+      relScale: "D# - E# - F# - G# - A# - B - C#",
+      chords: ["F#", "G#m", "A#m", "B", "C#", "D#m"]
+    },
+    {
+      major: "Db/C#", minor: "Bbm", sig: "5b/7#", sigFull: "5 降（等音 7 升）",
+      acc: "降 B、E、A、D、G",
+      scale: "Db - Eb - F - Gb - Ab - Bb - C",
+      relScale: "Bb - C - Db - Eb - F - Gb - Ab",
+      chords: ["Db", "Ebm", "Fm", "Gb", "Ab", "Bbm"]
+    },
+    {
+      major: "Ab", minor: "Fm", sig: "4b", sigFull: "4 个降号",
+      acc: "降 B、E、A、D",
+      scale: "Ab - Bb - C - Db - Eb - F - G",
+      relScale: "F - G - Ab - Bb - C - Db - Eb",
+      chords: ["Ab", "Bbm", "Cm", "Db", "Eb", "Fm"]
+    },
+    {
+      major: "Eb", minor: "Cm", sig: "3b", sigFull: "3 个降号",
+      acc: "降 B、E、A",
+      scale: "Eb - F - G - Ab - Bb - C - D",
+      relScale: "C - D - Eb - F - G - Ab - Bb",
+      chords: ["Eb", "Fm", "Gm", "Ab", "Bb", "Cm"]
+    },
+    {
+      major: "Bb", minor: "Gm", sig: "2b", sigFull: "2 个降号",
+      acc: "降 B、E（bB bE）",
+      scale: "Bb - C - D - Eb - F - G - A",
+      relScale: "G - A - Bb - C - D - Eb - F",
+      chords: ["Bb", "Cm", "Dm", "Eb", "F", "Gm"]
+    },
+    {
+      major: "F", minor: "Dm", sig: "1b", sigFull: "1 个降号",
+      acc: "降 B（bB）",
+      scale: "F - G - A - Bb - C - D - E",
+      relScale: "D - E - F - G - A - Bb - C",
+      chords: ["F", "Gm", "Am", "Bb", "C", "Dm"]
+    }
+  ];
+
+  var DEGREES = ["I 级(主)", "ii 级", "iii 级", "IV 级(下属)", "V 级(属)", "vi 级(关系小)"];
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var sectorsGroup = document.getElementById("cofSectors");
+  var cx = 230, cy = 230;
+  var rOuter = 216, rMid = 158, rInner = 104, rCore = 70;
+
+  function polar(r, deg) {
+    var rad = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+
+  function ringPath(r1, r2, a1, a2) {
+    var p1 = polar(r2, a1);
+    var p2 = polar(r2, a2);
+    var p3 = polar(r1, a2);
+    var p4 = polar(r1, a1);
+    return [
+      "M", p1[0].toFixed(2), p1[1].toFixed(2),
+      "A", r2, r2, 0, 0, 1, p2[0].toFixed(2), p2[1].toFixed(2),
+      "L", p3[0].toFixed(2), p3[1].toFixed(2),
+      "A", r1, r1, 0, 0, 0, p4[0].toFixed(2), p4[1].toFixed(2),
+      "Z"
+    ].join(" ");
+  }
+
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  var sliceGroups = [];
+  KEYS.forEach(function (k, idx) {
+    var startDeg = idx * 30 - 15;
+    var endDeg = idx * 30 + 15;
+    var midDeg = idx * 30;
+
+    var g = svgEl("g", { "class": "cof-slice", "data-cof-idx": idx });
+    g.appendChild(svgEl("path", { "class": "cof-major-bg", d: ringPath(rMid, rOuter, startDeg, endDeg) }));
+    g.appendChild(svgEl("path", { "class": "cof-minor-bg", d: ringPath(rInner, rMid, startDeg, endDeg) }));
+    g.appendChild(svgEl("path", { "class": "cof-sig-bg", d: ringPath(rCore, rInner, startDeg, endDeg) }));
+
+    var pm = polar((rOuter + rMid) / 2, midDeg);
+    var pn = polar((rMid + rInner) / 2, midDeg);
+    var ps = polar((rInner + rCore) / 2, midDeg);
+
+    g.appendChild(svgEl("text", { "class": "cof-major-txt", x: pm[0].toFixed(1), y: pm[1].toFixed(1) }, k.major));
+    g.appendChild(svgEl("text", { "class": "cof-minor-txt", x: pn[0].toFixed(1), y: pn[1].toFixed(1) }, k.minor));
+    g.appendChild(svgEl("text", { "class": "cof-sig-txt", x: ps[0].toFixed(1), y: ps[1].toFixed(1) }, k.sig));
+
+    g.addEventListener("click", function () { selectKey(idx); });
+    sectorsGroup.appendChild(g);
+    sliceGroups.push(g);
+  });
+
+  function selectKey(idx) {
+    var k = KEYS[idx];
+    var leftIdx = (idx + 11) % 12;
+    var rightIdx = (idx + 1) % 12;
+
+    sliceGroups.forEach(function (g, i) {
+      g.classList.toggle("is-selected", i === idx);
+      g.classList.toggle("is-neighbor", i === leftIdx || i === rightIdx);
+    });
+
+    document.getElementById("cofTitle").textContent = k.major + " 大调 / " + k.minor + " 关系小调";
+    document.getElementById("cofSigBadge").textContent = k.sigFull;
+    document.getElementById("cofAccDetail").textContent = k.acc;
+    document.getElementById("cofScale").textContent = k.scale;
+    document.getElementById("cofRelScale").textContent = k.relScale;
+
+    var chordsBox = document.getElementById("cofChords");
+    chordsBox.innerHTML = "";
+    k.chords.forEach(function (ch, ci) {
+      var div = document.createElement("div");
+      div.className = "cof-chord-pill";
+      div.innerHTML = "<b>" + ch + "</b><span>" + DEGREES[ci] + "</span>";
+      chordsBox.appendChild(div);
+    });
+
+    var ivKey = KEYS[leftIdx].major;
+    var vKey = KEYS[rightIdx].major;
+    document.getElementById("cofNeighborNote").innerHTML =
+      "💡 <strong>相邻三格 = 核心正三和弦</strong>：当前主调 <strong>I = " + k.major + "</strong>，逆时针相邻 <strong>IV = " + ivKey + "</strong>，顺时针相邻 <strong>V = " + vKey + "</strong>，内圈 <strong>vi = " + k.minor + "</strong>（1-6-4-5 万能进行即 <code>" + k.chords[0] + " - " + k.chords[5] + " - " + k.chords[3] + " - " + k.chords[4] + "</code>）。";
+  }
+
+  selectKey(0);
+})();
+</script>

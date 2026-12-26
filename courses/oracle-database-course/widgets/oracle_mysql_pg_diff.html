@@ -1,0 +1,45 @@
+<div class="widget-box" id="oraDiffWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">Oracle vs MySQL vs PostgreSQL SQL 差异对照器（100% 离线）</strong>
+    <select id="oraDiffSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="page">分页查询（前 10 条 / 跳过 20）</option>
+      <option value="null">空值兜底（NULL 替换）</option>
+      <option value="now">获取当前日期时间</option>
+      <option value="concat">字符串拼接</option>
+      <option value="auto">自增主键</option>
+      <option value="dual">无表计算测试（SELECT 1+1）</option>
+      <option value="empty">⚠️ 空字符串 '' 是否等于 NULL</option>
+    </select>
+  </div>
+  <div id="oraDiffOut" style="overflow-x:auto;font-size:12.5px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("oraDiffWidget");
+  if (!root) return;
+  const rows = {
+    page: ["SELECT * FROM t ORDER BY id OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;", "SELECT * FROM t ORDER BY id LIMIT 20, 10;", "SELECT * FROM t ORDER BY id LIMIT 10 OFFSET 20;", "老版本 Oracle 11g 才用 ROWNUM 子查询；12c/19c/23ai 均已支持 ANSI 标准 FETCH FIRST。"],
+    null: ["NVL(col, 0) 或 COALESCE(col, 0)", "IFNULL(col, 0) 或 COALESCE(col, 0)", "COALESCE(col, 0)", "跨库迁移首选 SQL 标准 COALESCE(a, b)！"],
+    now: ["SYSDATE / SYSTIMESTAMP", "NOW() / CURRENT_TIMESTAMP", "NOW() / CURRENT_TIMESTAMP", "Oracle 的 DATE 类型自带时分秒！别误以为它只有年月日！"],
+    concat: ["'A' || 'B'（或两参 CONCAT）", "CONCAT('A', 'B')", "'A' || 'B'（或 CONCAT）", "Oracle 的 CONCAT() 只收 2 个参数，多段拼接优先用 ||。"],
+    auto: ["GENERATED AS IDENTITY（12c+）或 Sequence", "AUTO_INCREMENT", "GENERATED AS IDENTITY / SERIAL", "Oracle 23ai/19c 新表直接用 IDENTITY，无需老式手写触发器+序列。"],
+    dual: ["SELECT 1+1 FROM dual;（23ai 起可省 FROM dual）", "SELECT 1+1;", "SELECT 1+1;", "维护老 Oracle 11g/19c 仍习惯带上 FROM dual。"],
+    empty: ["⚠️ 是！Oracle 把 '' 当作 NULL！", "否，'' 是长度为 0 的字符串", "否，'' 是长度为 0 的字符串", "头号迁移巨坑！在 Oracle 中 WHERE col = '' 永远查不到任何行，必须用 IS NULL！"]
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function upd(){
+    const [o, m, p, tip] = rows[document.getElementById("oraDiffSel").value];
+    document.getElementById("oraDiffOut").innerHTML =
+      `<table style="width:100%;border-collapse:collapse;margin-bottom:8px;"><thead><tr>` +
+      `<th style="text-align:left;padding:6px;border-bottom:2px solid #c74634;">Oracle (19c/23ai)</th>` +
+      `<th style="text-align:left;padding:6px;border-bottom:2px solid #cbd5e1;">MySQL 8.x</th>` +
+      `<th style="text-align:left;padding:6px;border-bottom:2px solid #cbd5e1;">PostgreSQL</th></tr></thead><tbody><tr>` +
+      `<td style="padding:7px;border-bottom:1px solid #e2e8f0;font-family:monospace;">${esc(o)}</td>` +
+      `<td style="padding:7px;border-bottom:1px solid #e2e8f0;font-family:monospace;">${esc(m)}</td>` +
+      `<td style="padding:7px;border-bottom:1px solid #e2e8f0;font-family:monospace;">${esc(p)}</td>` +
+      `</tr></tbody></table><div style="font-size:12.5px;"><b>坑点提示：</b>${esc(tip)}</div>`;
+  }
+  document.getElementById("oraDiffSel").addEventListener("change", upd);
+  upd();
+})();
+</script>

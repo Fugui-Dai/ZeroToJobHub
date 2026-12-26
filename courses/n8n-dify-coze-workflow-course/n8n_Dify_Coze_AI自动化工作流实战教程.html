@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>n8n / Dify / Coze 零代码与 AI 自动化工作流实战（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">n8n/Dify/Coze 工作流（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：从零看懂自动化工作流与三大平台分工（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么零代码工作流是普通人与工程师的“时间杠杆”？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 三大核心概念：Trigger（触发器）、Node（节点）与 JSON 数据流</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 n8n vs Dify vs Coze 到底怎么选？</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 选型实操：使用交互工具评估你的业务需求</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 官网入口与环境准备（Win / macOS / Linux）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：n8n 实战——从 Docker 自部署到稳健流水线（第 6–11 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 Docker Compose 本地起一套带持久化的 n8n</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 第一条工作流：RSS/网页抓取 → AI 三行摘要 → 飞书/邮件早报</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Webhook 接收外部事件与 HMAC 验签防伪造</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 条件分支（If / Switch）、循环批处理与去重幂等</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 错误分支（Error Workflow）与指数退避重试</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 凭据管理（Credentials）与密钥零泄露</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Dify 实战——企业级 RAG 知识库与 AI 应用编排（第 12–17 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Dify 核心概念：聊天助手 / Agent / 工作流 / 知识库</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 文档清洗与分段（Chunking）是 RAG 成败的 70%</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 混合检索（关键词 BM25 + 向量语义）与 Rerank 重排</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 结构化输出（JSON Schema）与防幻觉拒答约束</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Dify API 化：被 n8n、后端服务或前端网页安全调用</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 用黄金测试集回归验证你的知识库</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：Coze 快速原型、混合架构与企业落地合规（第 18–22 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 Coze 快速上手：搭一个带工作流与卡片输出的小助手</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 黄金组合：n8n 主编排 + Dify 做 AI 大脑</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 成本与额度熔断：防死循环一夜烧穿账单</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 数据隐私、肖像版权与合规红线</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业实战：搭建“客服工单智能分流 + 知识库草拟 + 人工复核”闭环</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：常见翻车速查表</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">触发器与节点思维 → n8n 自部署与 Webhook → Dify 知识库 RAG → Coze 智能体与插件 → 错误重试、密钥隔离与企业落地合规</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需编程基础即可跑通；若做 Docker 自部署建议先了解基础命令行 · n8n / Dify / Coze（2026）</span></div><div class="pr-links"><a class="pr-link" href="../ai-agent-usage-guide/AI_Agent_与编程工具实战使用全套教程.html">顺手看：AI Agent 工具使用 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-workflow_node_planner">🛠 自动化工作流节点规划与安全自检器</a></div>
+    <h1 id="top" class="book-title">n8n / Dify / Coze 零代码与 AI 自动化工作流实战</h1>
+<blockquote class="callout callout-warning">零基础先跑通第一条“收表单 → AI 摘要 → 推送通知”自动化链路，再掌握三大平台分工、RAG 调优、错误处理、Webhook 鉴权与私有化安全红线。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：从零看懂自动化工作流与三大平台分工（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么零代码工作流是普通人与工程师的“时间杠杆”？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 为什么零代码工作流是普通人与工程师的“时间杠杆”？ <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话</strong>：把每天机械复制粘贴的“如果 A 发生了，就用 AI 整理成 B，再发给 C”画成一张可自动运行的流程图。</li><li><strong>最小闭环</strong>：先找一件你每周重复 3 次以上、耗时超 15 分钟的小活（日报汇总、线索分类、新闻早报）。</li><li><strong>误区纠偏</strong>：别拿工作流替代高并发核心支付交易系统；它最擅长“胶水集成 + AI 辅助 + 通知审批”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三大核心概念：Trigger（触发器）、Node（节点）与 JSON 数据流"><div class="lesson-head"><h3 class="lesson-title">第 2 课 三大核心概念：Trigger（触发器）、Node（节点）与 JSON 数据流 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>触发器</strong>：定时（Cron）、Webhook（外部事件实时推送）、表格新增行、收到邮件。</li><li><strong>节点</strong>：读数据 → 清洗过滤 → 调 LLM → 判断分支 → 写入/推送。</li><li><strong>数据流</strong>：节点之间传递的核心格式就是 JSON 数组；看懂 <code>items[0].json.field</code> 就能看懂 80% 报错。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 n8n vs Dify vs Coze 到底怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 3 课 n8n vs Dify vs Coze 到底怎么选？ <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>平台</th><th>最擅长</th><th>私有化</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>n8n</strong></td><td>多软件胶水集成、定时任务、复杂分支重试</td><td>✅ Docker 一键</td><td>邮件/飞书/表格/数据库/GitHub 自动化</td></tr><tr><td><strong>Dify</strong></td><td>RAG 知识库、Prompt 调试、AI 应用 API 化</td><td>✅ Docker 一键</td><td>企业内部知识问答、客服助手、工作流 API</td></tr><tr><td><strong>Coze</strong></td><td>快速搭公有云 Bot、内置丰富插件</td><td>以官方最新方案为准</td><td>个人效率助手、公开互动小工具</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 选型实操：使用交互工具评估你的业务需求"><div class="lesson-head"><h3 class="lesson-title">第 4 课 选型实操：使用交互工具评估你的业务需求 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-workflow_node_planner"><style>
+.ndc-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.ndc-box h4{margin:0 0 8px;font-size:15px}
+.ndc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:10px}
+.ndc-box label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.ndc-box select,.ndc-box input{padding:7px 9px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.ndc-out{border-left:4px solid #7c3aed;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13.2px;line-height:1.65}
+</style>
+<div class="ndc-box">
+  <h4>n8n / Dify / Coze 选型与节点安全自检器</h4>
+  <div class="ndc-grid">
+    <label>场景类型
+      <select id="ndcScene">
+        <option value="ops">定时抓取/表格同步/告警推送</option>
+        <option value="rag">企业文档问答知识库（RAG）</option>
+        <option value="bot">面向大众快速上线对话 Bot</option>
+        <option value="hybrid">私有数据 + API 编排 + AI 总结</option>
+      </select>
+    </label>
+    <label>数据敏感度
+      <select id="ndcSens">
+        <option value="low">公开资料 / 个人学习</option>
+        <option value="high">公司合同 / 客户手机号 / 财务数据</option>
+      </select>
+    </label>
+    <label>预期触发频率（次/天）
+      <input id="ndcFreq" type="number" min="1" max="100000" value="50" />
+    </label>
+  </div>
+  <div class="ndc-out" id="ndcOut"></div>
+</div>
+<script>
+(function(){
+  const s=document.getElementById('ndcScene'), d=document.getElementById('ndcSens'), f=document.getElementById('ndcFreq'), o=document.getElementById('ndcOut');
+  function calc(){
+    const sc=s.value, sens=d.value, freq=Math.max(1,+f.value||1);
+    let rec='n8n（自部署）', why='定时任务、Webhook 与多系统集成节点最成熟，执行成本可控。';
+    if(sc==='rag'){ rec='Dify（Docker 私有化）'; why='内置分段清洗、向量召回与评测调试台，知识库落地最快。'; }
+    else if(sc==='bot' && sens==='low'){ rec='Coze（公有云）/ Dify'; why='上手极快、插件丰富，适合非敏感公开互动机器人。'; }
+    else if(sc==='bot' && sens==='high'){ rec='Dify 私有化部署 + 内网模型'; why='敏感数据严禁未经合规审批直接上传外部公有云平台！'; }
+    else if(sc==='hybrid'){ rec='n8n 编排主流程 + Dify 暴露 RAG API'; why='各干各的强项：n8n 管重试/通知/表格，Dify 管检索与 Prompt。'; }
+    const warn=sens==='high'?'<br><b>合规红线：</b>开启 HTTPS + 登录鉴权，禁止公网裸露管理端口；所有 API Key 写入 Credential 加密库。':'';
+    const cost=freq>1000?'<br><b>性能提醒：</b>高频（>1000次/天）必须配并发限流、去重幂等键与失败死信通知，防止一夜烧穿 LLM 额度。':'';
+    o.innerHTML='<b>推荐方案：</b>'+rec+'<br><b>原因：</b>'+why+warn+cost;
+  }
+  s.onchange=calc; d.onchange=calc; f.oninput=calc; calc();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 官网入口与环境准备（Win / macOS / Linux）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 官网入口与环境准备（Win / macOS / Linux） <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>n8n</strong>：<code>https://n8n.io/</code> · 文档：<code>https://docs.n8n.io/</code></li><li><strong>Dify</strong>：<code>https://dify.ai/</code> · 开源仓库：<code>https://github.com/langgenius/dify</code></li><li><strong>Coze</strong>：<code>https://www.coze.cn/</code>（国际版 <code>https://www.coze.com/</code>）</li><li><strong>版本提醒</strong>：三大平台界面迭代极快，具体付费额度与插件许可一律以官网最新文档为准。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：n8n 实战——从 Docker 自部署到稳健流水线（第 6–11 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Docker Compose 本地起一套带持久化的 n8n"><div class="lesson-head"><h3 class="lesson-title">第 6 课 Docker Compose 本地起一套带持久化的 n8n <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:stable # 生产建议钉具体小版本号
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:5678:5678&quot; # 仅限本机，公网必须走 Nginx/HTTPS + 登录认证
+    environment:
+      - GENERIC_TIMEZONE=Asia/Shanghai
+      - TZ=Asia/Shanghai
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+volumes:
+  n8n_data:</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 第一条工作流：RSS/网页抓取 → AI 三行摘要 → 飞书/邮件早报"><div class="lesson-head"><h3 class="lesson-title">第 7 课 第一条工作流：RSS/网页抓取 → AI 三行摘要 → 飞书/邮件早报 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>按“Schedule Trigger → HTTP Request/RSS → Edit Fields 提取标题正文 → AI Agent/LLM 总结 → 通知节点”五步搭通并手动执行一次检查每步输出 JSON。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Webhook 接收外部事件与 HMAC 验签防伪造"><div class="lesson-head"><h3 class="lesson-title">第 8 课 Webhook 接收外部事件与 HMAC 验签防伪造 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>对外 Webhook 必须启用 Header Token 或 HMAC-SHA256 签名验证，禁止把裸露 URL 贴到公开前端页面。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 条件分支（If / Switch）、循环批处理与去重幂等"><div class="lesson-head"><h3 class="lesson-title">第 9 课 条件分支（If / Switch）、循环批处理与去重幂等 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>用“历史已处理 ID 表 / Redis / SQLite”做去重，保证任务重试时不会重复发 10 遍相同消息。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 错误分支（Error Workflow）与指数退避重试"><div class="lesson-head"><h3 class="lesson-title">第 10 课 错误分支（Error Workflow）与指数退避重试 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>外部接口偶发 429/502 时开启 <code>Retry On Fail</code>（3 次、间隔 2s）；给生产流绑定独立 Error Workflow 推送告警给负责人。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 凭据管理（Credentials）与密钥零泄露"><div class="lesson-head"><h3 class="lesson-title">第 11 课 凭据管理（Credentials）与密钥零泄露 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>所有 API Key、数据库密码、Bot Token 必须存进 n8n Encrypted Credentials；导出工作流 JSON 分享前务必核验里面不含硬编码密钥。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Dify 实战——企业级 RAG 知识库与 AI 应用编排（第 12–17 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Dify 核心概念：聊天助手 / Agent / 工作流 / 知识库"><div class="lesson-head"><h3 class="lesson-title">第 12 课 Dify 核心概念：聊天助手 / Agent / 工作流 / 知识库 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>明确什么时候用单次生成、什么时候用多步 Workflow（可控性强！）、什么时候才放权给自主 Agent。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 文档清洗与分段（Chunking）是 RAG 成败的 70%"><div class="lesson-head"><h3 class="lesson-title">第 13 课 文档清洗与分段（Chunking）是 RAG 成败的 70% <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>扫描 PDF 先 OCR；表格优先转 Markdown；按标题语义切块并留 <code>10%–15%</code> 重叠窗口（Overlap），切完必肉眼抽查 10 段。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 混合检索（关键词 BM25 + 向量语义）与 Rerank 重排"><div class="lesson-head"><h3 class="lesson-title">第 14 课 混合检索（关键词 BM25 + 向量语义）与 Rerank 重排 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>专有名词、型号、错误码靠关键词命中，近义改写靠向量命中；两者融合 + Rerank 显著降低漏召回。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 结构化输出（JSON Schema）与防幻觉拒答约束"><div class="lesson-head"><h3 class="lesson-title">第 15 课 结构化输出（JSON Schema）与防幻觉拒答约束 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>在系统提示词明确：“只能依据检索到的上下文作答；若证据不足直接回复‘知识库未查到’并停止编造”，再把输出约束成固定 JSON 字段供下游使用。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 Dify API 化：被 n8n、后端服务或前端网页安全调用"><div class="lesson-head"><h3 class="lesson-title">第 16 课 Dify API 化：被 n8n、后端服务或前端网页安全调用 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>由后端代理转发请求到 Dify API（严禁把 Dify API Key 放进浏览器前端 JS）；做好按用户限流。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 用黄金测试集回归验证你的知识库"><div class="lesson-head"><h3 class="lesson-title">第 17 课 用黄金测试集回归验证你的知识库 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>准备 20 条真实高频提问 + 5 条无答案诱骗题 + 3 条 Prompt 注入题，每次改分段或换模型都跑一遍对照准确率（可结合本仓库 <code>projects/ai-rag-eval-starter/</code> 实操）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：Coze 快速原型、混合架构与企业落地合规（第 18–22 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Coze 快速上手：搭一个带工作流与卡片输出的小助手"><div class="lesson-head"><h3 class="lesson-title">第 18 课 Coze 快速上手：搭一个带工作流与卡片输出的小助手 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>适合快速验证需求想法；注意把核心业务逻辑沉淀成清晰 Prompt 与节点说明，避免锁死单一平台。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 黄金组合：n8n 主编排 + Dify 做 AI 大脑"><div class="lesson-head"><h3 class="lesson-title">第 19 课 黄金组合：n8n 主编排 + Dify 做 AI 大脑 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>邮件/订单/表单变动 → n8n 清洗、去重、查业务库 → HTTP 调 Dify RAG/Workflow → n8n 校验输出 JSON 并落库通知。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 成本与额度熔断：防死循环一夜烧穿账单"><div class="lesson-head"><h3 class="lesson-title">第 20 课 成本与额度熔断：防死循环一夜烧穿账单 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>必设三道闸：云平台月度消费硬上限/告警 + 工作流最大循环步数 + 缓存高频相同提问结果。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 数据隐私、肖像版权与合规红线"><div class="lesson-head"><h3 class="lesson-title">第 21 课 数据隐私、肖像版权与合规红线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>客户手机号、身份证、合同、财税数据严禁未经脱敏与合规审批送往公有云模型；发布 AI 生成内容按平台规范标注标识。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 毕业实战：搭建“客服工单智能分流 + 知识库草拟 + 人工复核”闭环"><div class="lesson-head"><h3 class="lesson-title">第 22 课 毕业实战：搭建“客服工单智能分流 + 知识库草拟 + 人工复核”闭环 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>原则：<strong>AI 只出草稿，发钱/删数据/对外正式承诺必经人工确认节点（Human-in-the-loop）</strong>！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：常见翻车速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：常见翻车速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>最常见原因</th><th>排查动作</th></tr></thead><tbody><tr><td>n8n 节点拿不到上一步字段</td><td>引用了错的数组层级或字段改名</td><td>点开上一节点看 Output JSON 实际键名</td></tr><tr><td>Dify 回答答非所问</td><td>切片太碎、PDF 乱码或未开混合检索</td><td>去“召回测试”看 Top-K 原文片段是否真的命中</td></tr><tr><td>工作流反复发重复消息</td><td>上游 Webhook 重试且缺少幂等去重</td><td>增加已处理 <code>event_id</code> 去重节点</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：非敏感的内部 FAQ 问答，应该直接上自主 Agent 还是确定性 Workflow？</summary><div class='qa-body'>
+<p>优先用 <strong>确定性 Workflow（检索 → 重排 → 固定提示词生成 → 拒答判断）</strong>。可控、便宜、好排查；只有任务步骤确实无法预先枚举时才让 Agent 自主规划。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么绝对不能把 n8n 管理界面直接映射到公网 <code>0.0.0.0:5678</code>？</summary><div class='qa-body'>
+<p>一旦管理后台裸露且弱密码或存在漏洞，攻击者可直接读取你配置的所有 API Key 与数据库凭据，并借服务器执行任意 HTTP/代码节点。正确做法是绑定 <code>127.0.0.1</code> + Nginx HTTPS + 强认证/内网 VPN。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-124" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>能用确定性节点（IF / 正则 / 查表）干完的活，绝不扔给大模型猜</strong>——省钱、快 10 倍、结果 100% 稳定。</li><li>任何对外写操作（发邮件给客户、扣款、改库、删文件）上线前<strong>先接一个人工确认节点或测试群沙盒</strong>，跑稳一周再逐步放开自动化。</li><li>导出工作流备份前<strong>用脚本扫一遍是否混入硬编码 Key</strong>；n8n / Dify 升级镜像前先备份数据卷（SQLite/Postgres + <code>.env</code>）。</li></ol>
+<h3 id="sec-6-129" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：把含死循环触发的 Webhook 接上付费大模型 API，一夜之间发出上万次调用烧穿预算；或者把 n8n 5678 端口裸露公网被人偷光凭据。救火顺序：① 立刻停用该工作流并去云厂商后台重置/吊销相关 API Key；② 查执行历史记录定位是哪个节点触发自循环；③ 补齐去重幂等键、消费上限告警与 <code>127.0.0.1</code> + 强鉴权反向代理。</blockquote>
+<h3 id="sec-6-132" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Docker Compose（带命名卷持久化与版本钉死，随时回滚）</li><li>Webhook.site / 本地 echo 接口（调试外部事件载荷，不污染生产）</li><li>JSON Formatter + 黄金评测集 CSV（看清节点数据流、回归防退化）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先用测试载荷打通最小 JSON 流 → 确定性规则清洗去重 → 调 Dify/LLM 拿受约束结构化草稿 → 异常走 Error Workflow 告警 + 关键动作人工把关。</blockquote>
+<h3 id="sec-6-139" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：亲手搭通一条包含「触发器 → 幂等去重 → LLM 总结 → 异常兜底告警」的工作流，故意把 LLM Key 改错跑一次，验证错误分支准时发出告警且没有无限重试刷屏。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ai_wf_ndc_v1_done";
+  const LS_THEME = "ai_wf_ndc_v1_theme";
+  const LS_FONT = "ai_wf_ndc_v1_font";
+  const LS_LAST = "ai_wf_ndc_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ai_wf_ndc_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ai_wf_ndc_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

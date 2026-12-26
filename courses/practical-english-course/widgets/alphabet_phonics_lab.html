@@ -1,0 +1,161 @@
+<style>
+.az-wrap{color:var(--text);font-size:.88rem}
+.az-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.az-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.az-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.az-tab{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.77rem;font-weight:700}
+.az-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.az-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:7px;margin-bottom:10px}
+.az-card{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 6px;text-align:center;cursor:pointer;transition:transform .12s,border-color .12s}
+.az-card:hover,.az-card.active{transform:translateY(-2px);border-color:var(--accent);background:var(--accent-soft)}
+.az-card.vowel{border-top:3px solid #dc2626}
+.az-card.confuse{border-bottom:2px dashed #d97706}
+.az-big{font-size:1.28rem;font-weight:800;letter-spacing:.03em;line-height:1.15}
+.az-ipa{font-size:.72rem;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:2px}
+.az-word{font-size:.72rem;color:var(--text);margin-top:2px}
+.az-detail{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.az-detail-main{display:flex;flex-direction:column;gap:4px;font-size:.84rem}
+.az-detail-big{font-size:1.5rem;font-weight:800;color:var(--accent)}
+.az-speak{padding:7px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:.8rem;font-weight:700;cursor:pointer}
+.az-speak:hover{opacity:.9}
+.az-note{font-size:.75rem;color:var(--muted);margin-top:6px}
+.az-quiz{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.az-q-big{font-size:2.4rem;font-weight:800;color:var(--accent);margin:4px 0 8px}
+.az-q-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:8px}
+.az-q-btn{padding:8px 16px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-size:1.1rem;font-weight:700;cursor:pointer;color:var(--text)}
+.az-q-btn:hover{border-color:var(--accent)}
+</style>
+<div class="az-wrap" id="az-root">
+  <div class="az-head">
+    <h3 class="az-title">26 个英文字母互动点读 &amp; 自然拼读实验室</h3>
+    <span style="font-size:.75rem;color:var(--muted)">红色顶线 = 5 大元音（A E I O U）· 橙色虚线 = 易混字母</span>
+  </div>
+  <div class="az-tabs" id="az-tabs">
+    <button type="button" class="az-tab active" data-f="all">全部 26 字母</button>
+    <button type="button" class="az-tab" data-f="vowel">5 大元音</button>
+    <button type="button" class="az-tab" data-f="confuse">易混字母 (b/d/p/q 等)</button>
+    <button type="button" class="az-tab" data-f="quiz">大小写配对自测</button>
+  </div>
+  <div id="az-board"></div>
+  <div class="az-detail" id="az-detail"></div>
+  <div class="az-note">💡 发音按钮使用你电脑/手机浏览器内置离线语音合成（Web Speech API），零联网、零外部音频依赖；若设备未装英语语音包，可对照音标与例词跟读。</div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("az-root");if(!r)return;
+  var DATA=[
+    ["A","a","/eɪ/","欸(拉长)","/æ/","apple","苹果",1,0,"嘴巴张大，例词 cat（猫）"],
+    ["B","b","/biː/","比(长音)","/b/","book","书",0,1,"易和 d/p/q 混：b 肚子朝右像数字 6"],
+    ["C","c","/siː/","西","/k/ 或 /s/","cat","猫",0,0,"常见读 /k/；在 e/i/y 前常读 /s/（city）"],
+    ["D","d","/diː/","第","/d/","dog","狗",0,1,"易和 b 混：d 肚子朝左（像先圆后竖）"],
+    ["E","e","/iː/","衣(长音)","/e/","egg","鸡蛋",1,0,"词尾 e 常不发音，但会让前面元音变长（name）"],
+    ["F","f","/ef/","艾夫","/f/","fish","鱼",0,0,"上牙轻咬下唇吹气"],
+    ["G","g","/dʒiː/","吉","/g/ 或 /dʒ/","go","去",0,1,"注意 g 与 q 的尾巴方向不同"],
+    ["H","h","/eɪtʃ/","欸吃","/h/","hi","你好",0,0,"字母本身读 /eɪtʃ/，词里多发轻呼气 /h/"],
+    ["I","i","/aɪ/","爱","/ɪ/","it","它",1,1,"大写 I 容易和 小写 l、数字 1 混淆！"],
+    ["J","j","/dʒeɪ/","杰","/dʒ/","job","工作",0,0,"小圆点在顶上，像鱼钩向右勾"],
+    ["K","k","/keɪ/","K(开)","/k/","key","钥匙",0,0,"kn 开头时 k 常不发音（know）"],
+    ["L","l","/el/","艾欧","/l/","like","喜欢",0,1,"小写 l 像竖线，注意和 I/1 区分"],
+    ["M","m","/em/","艾姆","/m/","map","地图",0,1,"闭嘴鼻音，3 条腿"],
+    ["N","n","/en/","艾恩","/n/","no","不",0,1,"舌尖抵上齿龈鼻音，2 条腿"],
+    ["O","o","/əʊ/","欧","/ɒ/ 或 /əʊ/","ok","好的",1,1,"大写 O 容易和数字 0 混淆"],
+    ["P","p","/piː/","批","/p/","pen","笔",0,1,"p 的圆头在右上（吐气音）"],
+    ["Q","q","/kjuː/","丘","/kw/","quick","快",0,1,"q 的圆头在左上，几乎总是跟着 u 出现（qu）"],
+    ["R","r","/ɑː(r)/","啊(卷舌)","/r/","run","跑",0,0,"英语 r 卷舌，别读成中文 l（right ≠ light）"],
+    ["S","s","/es/","艾斯","/s/","sun","太阳",0,0,"蛇吐信子轻声嘶"],
+    ["T","t","/tiː/","梯","/t/","tea","茶",0,0,"th 组合是舌尖轻贴上下门牙间吐气"],
+    ["U","u","/juː/","优","/ʌ/ 或 /juː/","up","向上",1,0,"在 cup 里读短音 /ʌ/"],
+    ["V","v","/viː/","微(咬唇)","/v/","very","非常",0,1,"务必上牙轻咬下唇震动，别读成 w！"],
+    ["W","w","/ˈdʌbljuː/","达布溜","/w/","we","我们",0,1,"嘴唇收圆发 /w/，不是咬唇 /v/"],
+    ["X","x","/eks/","艾克斯","/ks/","box","盒子",0,0,"在词尾常读 /ks/"],
+    ["Y","y","/waɪ/","歪","/j/ 或 /i/","yes","是",0,0,"有时像半个元音（happy 结尾读 /i/）"],
+    ["Z","z","/zed/ 或 /ziː/","贼/字","/z/","zero","零",0,0,"美音常读 /ziː/，英音常读 /zed/"]
+  ];
+  var board=r.querySelector("#az-board"),detail=r.querySelector("#az-detail");
+  var mode="all",selected=0,qScore=0,qTotal=0,qAns=0;
+
+  function speak(text){
+    if(typeof window.speechSynthesis==="undefined"){
+      alert("当前浏览器不支持离线语音合成，请对照音标朗读："+text);return;
+    }
+    try{
+      window.speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang="en-US";u.rate=0.82;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function showDetail(idx){
+    selected=idx;var d=DATA[idx];
+    detail.style.display="flex";
+    detail.innerHTML=
+      "<div class='az-detail-main'>"+
+        "<div><span class='az-detail-big'>"+d[0]+" "+d[1]+"</span> &nbsp; 名称音 <code>"+d[2]+"</code>（入门近似："+d[3]+"）· 常见拼读 <code>"+d[4]+"</code></div>"+
+        "<div>例词：<strong>"+d[5]+"</strong>（"+d[6]+"） · 提醒："+d[9]+"</div>"+
+      "</div>"+
+      "<div style='display:flex;gap:6px;flex-wrap:wrap'>"+
+        "<button type='button' class='az-speak' id='az-sp-let'>🔊 读字母 "+d[0]+"</button>"+
+        "<button type='button' class='az-speak' id='az-sp-w' style='background:var(--surface);color:var(--accent)'>🔊 读例词 "+d[5]+"</button>"+
+      "</div>";
+    detail.querySelector("#az-sp-let").addEventListener("click",function(){speak(d[0]);});
+    detail.querySelector("#az-sp-w").addEventListener("click",function(){speak(d[5]);});
+    board.querySelectorAll(".az-card").forEach(function(c){c.classList.toggle("active",+c.dataset.i===idx);});
+  }
+
+  function renderQuiz(){
+    detail.style.display="none";
+    qAns=Math.floor(Math.random()*26);
+    var opts=[qAns];
+    while(opts.length<4){var x=Math.floor(Math.random()*26);if(opts.indexOf(x)<0)opts.push(x);}
+    opts.sort(function(){return Math.random()-0.5;});
+    board.innerHTML="<div class='az-quiz'>"+
+      "<div style='font-size:.82rem;color:var(--muted)'>找到大写字母 <strong>"+DATA[qAns][0]+"</strong> 对应的小写（当前 "+qScore+"/"+qTotal+"）</div>"+
+      "<div class='az-q-big'>"+DATA[qAns][0]+"</div>"+
+      "<div class='az-q-opts'>"+opts.map(function(i){return "<button type='button' class='az-q-btn' data-q='"+i+"'>"+DATA[i][1]+"</button>";}).join("")+"</div>"+
+      "<div id='az-q-msg' style='font-size:.82rem;min-height:1.2em;color:var(--muted)'>点击对应的小写字母即可判分</div>"+
+    "</div>";
+    board.querySelectorAll(".az-q-btn").forEach(function(b){
+      b.addEventListener("click",function(){
+        qTotal++;
+        var pick=+b.dataset.q;
+        var msg=board.querySelector("#az-q-msg");
+        if(pick===qAns){qScore++;msg.style.color="#16a34a";msg.textContent="✅ 答对啦！"+DATA[qAns][0]+" → "+DATA[qAns][1]+"（"+DATA[qAns][5]+"）";speak(DATA[qAns][0]+". "+DATA[qAns][5]);setTimeout(renderQuiz,950);}
+        else{msg.style.color="#dc2626";msg.textContent="再试试看："+DATA[pick][1]+" 是大写 "+DATA[pick][0]+"，正确对应 "+DATA[qAns][0]+" 的是 "+DATA[qAns][1];}
+      });
+    });
+  }
+
+  function render(){
+    if(mode==="quiz"){renderQuiz();return;}
+    var list=[];
+    DATA.forEach(function(d,i){
+      if(mode==="vowel"&&!d[7])return;
+      if(mode==="confuse"&&!d[8])return;
+      list.push({d:d,i:i});
+    });
+    board.innerHTML="<div class='az-grid'>"+list.map(function(x){
+      var cls="az-card"+(x.d[7]?" vowel":"")+(x.d[8]?" confuse":"")+(x.i===selected?" active":"");
+      return "<button type='button' class='"+cls+"' data-i='"+x.i+"'>"+
+        "<div class='az-big'>"+x.d[0]+" "+x.d[1]+"</div>"+
+        "<div class='az-ipa'>"+x.d[2]+"</div>"+
+        "<div class='az-word'>"+x.d[5]+"</div>"+
+      "</button>";
+    }).join("")+"</div>";
+    board.querySelectorAll(".az-card").forEach(function(btn){
+      btn.addEventListener("click",function(){showDetail(+btn.dataset.i);speak(DATA[+btn.dataset.i][0]);});
+    });
+    showDetail(list.some(function(x){return x.i===selected;})?selected:list[0].i);
+  }
+
+  r.querySelectorAll(".az-tab").forEach(function(t){
+    t.addEventListener("click",function(){
+      r.querySelectorAll(".az-tab").forEach(function(x){x.classList.remove("active");});
+      t.classList.add("active");
+      mode=t.dataset.f;
+      render();
+    });
+  });
+  render();
+})();
+</script>

@@ -1,0 +1,393 @@
+<style>
+.gfb-wrap {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+}
+.gfb-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.gfb-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.gfb-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.gfb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.gfb-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.gfb-btn:hover {
+  border-color: var(--accent);
+}
+.gfb-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.gfb-svg-scroll {
+  overflow-x: auto;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.gfb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.gfb-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.gfb-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.gfb-info {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.gfb-readout {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+</style>
+
+<div class="gfb-wrap" id="gfbRoot">
+  <div class="gfb-head">
+    <div>
+      <h4 class="gfb-title">🗺️ 吉他 6 弦 0–12 品全自然音名 + CAGED 指板互动图</h4>
+      <div class="gfb-sub">支持高亮全部自然音名（C D E F G A B）与 C 大调 CAGED 五大指型分区；点击任意品格圆点可实时试听音高</div>
+    </div>
+  </div>
+
+  <div class="gfb-controls" id="gfbControls">
+    <button type="button" class="gfb-btn active" data-gfb-mode="natural">全部自然音（0–12 品）</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="caged_all">CAGED 五指型全景（C 和弦）</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="C">C 型 (0–3品)</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="A">A 型 (3–5品)</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="G">G 型 (5–8品)</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="E">E 型 (8–10品)</button>
+    <button type="button" class="gfb-btn" data-gfb-mode="D">D 型 (10–12品)</button>
+  </div>
+
+  <div class="gfb-svg-scroll" id="gfbSvgWrap"></div>
+
+  <div class="gfb-legend">
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:#b45309"></span>C 型 (0–3品)</span>
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:#0284c7"></span>A 型 (3–5品)</span>
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:#16a34a"></span>G 型 (5–8品)</span>
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:#7c3aed"></span>E 型 (8–10品)</span>
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:#e11d48"></span>D 型 (10–12品)</span>
+    <span class="gfb-swatch"><span class="gfb-dot" style="background:transparent;border:2px solid #f59e0b"></span>白边/金环 = 根音 C</span>
+  </div>
+
+  <div class="gfb-info" id="gfbInfo"></div>
+  <div class="gfb-readout">
+    <span id="gfbClickStatus">提示：点击指板上任意音名圆点，离线合成器会拨出该品格真实音高。</span>
+    <span>品记点位置：3 · 5 · 7 · 9 · 12（双点 = 高八度循环起点）</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.getElementById("gfbRoot");
+  if (!root) return;
+
+  // Displayed top-to-bottom like TAB / looking down at fretboard: 1st string (E4) at top, 6th string (E2) at bottom
+  const STRINGS_TOP_DOWN = [
+    { num: 1, name: "1弦 E4", midi: 64, freq: 329.63 },
+    { num: 2, name: "2弦 B3", midi: 59, freq: 246.94 },
+    { num: 3, name: "3弦 G3", midi: 55, freq: 196.00 },
+    { num: 4, name: "4弦 D3", midi: 50, freq: 146.83 },
+    { num: 5, name: "5弦 A2", midi: 45, freq: 110.00 },
+    { num: 6, name: "6弦 E2", midi: 40, freq: 82.41 }
+  ];
+
+  const CHROMATIC = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const NATURAL_SET = new Set(["C", "D", "E", "F", "G", "A", "B"]);
+  const C_TRIAD = new Set(["C", "E", "G"]);
+
+  const CAGED_ZONES = {
+    C: {
+      color: "#b45309",
+      minFret: 0, maxFret: 3,
+      chordPoints: [[1,0],[2,1],[3,0],[4,2],[5,3]],
+      desc: "C 型（0–3 品）：你最熟悉的开放 C 和弦！根音 C 位于 5 弦 3 品与 2 弦 1 品。往右平移时用食指代替上弦枕横按，就能弹出任意大三和弦。"
+    },
+    A: {
+      color: "#0284c7",
+      minFret: 3, maxFret: 5,
+      chordPoints: [[1,3],[2,5],[3,5],[4,5],[5,3]],
+      desc: "A 型（3–5 品）：把开放 A 和弦整体右移 3 品 + 食指横按 3 品就是高把位 C 和弦！与 C 型共用 5 弦 3 品的根音 C。"
+    },
+    G: {
+      color: "#16a34a",
+      minFret: 5, maxFret: 8,
+      chordPoints: [[1,8],[2,5],[3,5],[4,5],[5,7],[6,8]],
+      desc: "G 型（5–8 品）：把开放 G 和弦右移 5 品 + 食指横按 5 品（实战中常拆成高音 4 根弦或低音 3 根弦演奏），与 A 型共用 5 品的 2/3/4 弦音！"
+    },
+    E: {
+      color: "#7c3aed",
+      minFret: 8, maxFret: 10,
+      chordPoints: [[1,8],[2,8],[3,9],[4,10],[5,10],[6,8]],
+      desc: "E 型（8–10 品）：最常用的 6 弦根音大横按！跟 1 品 F 和弦指型完全一样，平移到 8 品就是极浑厚的 C 大三和弦，与 G 型共用 6 弦 & 1 弦 8 品根音 C。"
+    },
+    D: {
+      color: "#e11d48",
+      minFret: 10, maxFret: 12,
+      chordPoints: [[1,12],[2,13],[3,12],[4,10]],
+      desc: "D 型（10–12 品）：把开放 D 和弦右移 10 品（2 弦在 13 品 C，图上高亮 10–12 品的 4 弦 10 品 C、3 弦 12 品 G、1 弦 12 品 E），到 12 品后无缝回到高八度 C 型！"
+    }
+  };
+
+  const MODE_INFO = {
+    natural: "全部自然音模式（0–12 品）：只显示无升降号的自然音名 C D E F G A B，空着的格子就是带升/降号的半音（注意 E–F 与 B–C 之间紧挨着没有黑键！）。金色圆点标出了所有 C 音位置，建议先背熟 6 弦和 5 弦的 3/5/7/8/10/12 品。",
+    caged_all: "CAGED 全景模式（以 C 大三和弦 C–E–G 为例）：整个 0–12 品被 C→A→G→E→D 五个熟悉和弦模具无缝拼接，相邻指型头尾共用根音或和弦内音！点选上方单个指型按钮可单独聚焦学习。"
+  };
+
+  let curMode = "natural";
+  const svgWrap = document.getElementById("gfbSvgWrap");
+  const infoEl = document.getElementById("gfbInfo");
+  const statusEl = document.getElementById("gfbClickStatus");
+  const ctrlWrap = document.getElementById("gfbControls");
+
+  let audioCtx = null;
+  function playNoteFreq(freq) {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function() {});
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    osc.type = "triangle";
+    osc2.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    const g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.15, now);
+    const amp = audioCtx.createGain();
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(0.24, now + 0.01);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+    osc.connect(amp);
+    osc2.connect(g2); g2.connect(amp);
+    amp.connect(audioCtx.destination);
+    osc.start(now); osc2.start(now);
+    osc.stop(now + 1.4); osc2.stop(now + 1.4);
+  }
+
+  function noteNameAt(midi) {
+    return CHROMATIC[midi % 12];
+  }
+
+  function renderFretboard() {
+    const w = 860;
+    const h = 250;
+    const leftPad = 70;
+    const nutX = 112;
+    const fretW = 59;
+    const topY = 44;
+    const strH = 30;
+    const boardBottom = topY + 5 * strH;
+    const boardRight = nutX + 12 * fretW;
+
+    let svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="860" height="250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="吉他 0 到 12 品指板音名与 CAGED 系统图">';
+
+    // Board base
+    svg += '<rect x="' + nutX + '" y="' + (topY - 14) + '" width="' + (boardRight - nutX) + '" height="' + (boardBottom - topY + 28) + '" rx="6" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"/>';
+
+    // CAGED zone subtle bands
+    const zoneOrder = ["C", "A", "G", "E", "D"];
+    if (curMode === "caged_all" || CAGED_ZONES[curMode]) {
+      const activeZones = curMode === "caged_all" ? zoneOrder : [curMode];
+      activeZones.forEach(function(zk) {
+        const z = CAGED_ZONES[zk];
+        const x1 = z.minFret === 0 ? (nutX - 30) : (nutX + (z.minFret - 1) * fretW + 3);
+        const x2 = nutX + z.maxFret * fretW - 3;
+        svg += '<rect x="' + x1 + '" y="' + (topY - 12) + '" width="' + (x2 - x1) + '" height="' + (boardBottom - topY + 24) + '" rx="6" fill="' + z.color + '" opacity="0.12"/>';
+        svg += '<text x="' + ((x1 + x2) / 2) + '" y="' + (topY - 22) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + z.color + '">' + zk + ' 型</text>';
+      });
+    }
+
+    // Fret markers (inlays at 3, 5, 7, 9, 12)
+    [3, 5, 7, 9].forEach(function(f) {
+      const cx = nutX + (f - 0.5) * fretW;
+      svg += '<circle cx="' + cx + '" cy="' + ((topY + boardBottom) / 2) + '" r="6" fill="var(--border)" opacity="0.85"/>';
+    });
+    const cx12 = nutX + 11.5 * fretW;
+    svg += '<circle cx="' + cx12 + '" cy="' + (topY + 1.5 * strH) + '" r="6" fill="var(--border)" opacity="0.9"/>';
+    svg += '<circle cx="' + cx12 + '" cy="' + (topY + 3.5 * strH) + '" r="6" fill="var(--border)" opacity="0.9"/>';
+
+    // Nut & fret wires
+    svg += '<rect x="' + (nutX - 4) + '" y="' + (topY - 14) + '" width="7" height="' + (boardBottom - topY + 28) + '" rx="2" fill="var(--text)"/>';
+    for (let f = 1; f <= 12; f++) {
+      const fx = nutX + f * fretW;
+      svg += '<line x1="' + fx + '" y1="' + (topY - 14) + '" x2="' + fx + '" y2="' + (boardBottom + 14) + '" stroke="var(--border)" stroke-width="' + (f === 12 ? 2.4 : 1.4) + '"/>';
+    }
+
+    // Fret number footer
+    svg += '<text x="' + (nutX - 18) + '" y="' + (boardBottom + 32) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">0品</text>';
+    for (let f = 1; f <= 12; f++) {
+      const fx = nutX + (f - 0.5) * fretW;
+      const isMark = [3, 5, 7, 9, 12].indexOf(f) !== -1;
+      svg += '<text x="' + fx + '" y="' + (boardBottom + 32) + '" text-anchor="middle" font-size="11.5" font-weight="' + (isMark ? 800 : 600) + '" fill="' + (isMark ? 'var(--accent)' : 'var(--muted)') + '">' + f + '品</text>';
+    }
+
+    // Horizontal strings
+    STRINGS_TOP_DOWN.forEach(function(s, idx) {
+      const y = topY + idx * strH;
+      const thickness = (1.2 + idx * 0.36).toFixed(2);
+      svg += '<text x="' + (leftPad - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" font-weight="700" fill="var(--muted)">' + s.name + '</text>';
+      svg += '<line x1="' + nutX + '" y1="' + y + '" x2="' + boardRight + '" y2="' + y + '" stroke="var(--muted)" stroke-width="' + thickness + '" opacity="0.65"/>';
+    });
+
+    // Helper: check if a (strNum, fret) belongs to a CAGED shape
+    function cagedColorFor(strNum, fret) {
+      if (curMode === "caged_all") {
+        for (let i = 0; i < zoneOrder.length; i++) {
+          const zk = zoneOrder[i];
+          const pts = CAGED_ZONES[zk].chordPoints;
+          for (let j = 0; j < pts.length; j++) {
+            if (pts[j][0] === strNum && pts[j][1] === fret) return CAGED_ZONES[zk].color;
+          }
+        }
+        return null;
+      }
+      if (CAGED_ZONES[curMode]) {
+        const pts = CAGED_ZONES[curMode].chordPoints;
+        for (let j = 0; j < pts.length; j++) {
+          if (pts[j][0] === strNum && pts[j][1] === fret) return CAGED_ZONES[curMode].color;
+        }
+      }
+      return null;
+    }
+
+    // Draw notes (0 to 12 frets)
+    STRINGS_TOP_DOWN.forEach(function(s, sIdx) {
+      const y = topY + sIdx * strH;
+      for (let f = 0; f <= 12; f++) {
+        const midi = s.midi + f;
+        const note = noteNameAt(midi);
+        const isNatural = NATURAL_SET.has(note);
+        if (!isNatural) continue;
+
+        const cx = f === 0 ? (nutX - 18) : (nutX + (f - 0.5) * fretW);
+        const freq = (s.freq * Math.pow(2, f / 12)).toFixed(1);
+        const cagedCol = cagedColorFor(s.num, f);
+
+        let fill = "var(--surface)";
+        let stroke = "var(--border)";
+        let textCol = "var(--text)";
+        let opacity = "1";
+        let r = 11.5;
+
+        if (curMode === "natural") {
+          if (note === "C") {
+            fill = "#b45309"; stroke = "#f59e0b"; textCol = "#ffffff"; r = 12.2;
+          } else {
+            fill = "var(--surface)"; stroke = "var(--muted)"; textCol = "var(--text)";
+          }
+        } else {
+          if (cagedCol) {
+            fill = cagedCol;
+            stroke = note === "C" ? "#f59e0b" : "#ffffff";
+            textCol = "#ffffff";
+            r = note === "C" ? 12.8 : 11.8;
+          } else {
+            fill = "var(--surface)";
+            stroke = "var(--border)";
+            textCol = "var(--muted)";
+            opacity = C_TRIAD.has(note) ? "0.42" : "0.22";
+            r = 10;
+          }
+        }
+
+        const sw = (note === "C" && (curMode === "natural" || cagedCol)) ? "2.6" : "1.5";
+        svg += '<g data-gfb-note="' + note + '" data-gfb-str="' + s.num + '" data-gfb-fret="' + f + '" data-gfb-freq="' + freq + '" style="cursor:pointer" opacity="' + opacity + '">';
+        svg += '<circle cx="' + cx + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+        svg += '<text x="' + cx + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="' + textCol + '">' + note + '</text>';
+        svg += "</g>";
+      }
+    });
+
+    svg += "</svg>";
+    svgWrap.innerHTML = svg;
+
+    if (MODE_INFO[curMode]) {
+      infoEl.innerHTML = "<strong>当前视图说明：</strong>" + MODE_INFO[curMode];
+    } else if (CAGED_ZONES[curMode]) {
+      infoEl.innerHTML = "<strong>当前指型解析：</strong>" + CAGED_ZONES[curMode].desc;
+    }
+  }
+
+  ctrlWrap.addEventListener("click", function(e) {
+    const btn = e.target.closest("[data-gfb-mode]");
+    if (!btn) return;
+    curMode = btn.getAttribute("data-gfb-mode");
+    ctrlWrap.querySelectorAll(".gfb-btn").forEach(function(b) {
+      b.classList.toggle("active", b === btn);
+    });
+    renderFretboard();
+  });
+
+  svgWrap.addEventListener("click", function(e) {
+    const g = e.target.closest("[data-gfb-note]");
+    if (!g) return;
+    const note = g.getAttribute("data-gfb-note");
+    const strN = g.getAttribute("data-gfb-str");
+    const fret = g.getAttribute("data-gfb-fret");
+    const freq = parseFloat(g.getAttribute("data-gfb-freq"));
+    if (!isNaN(freq)) playNoteFreq(freq);
+    statusEl.textContent = "已试听：" + strN + " 弦 " + fret + " 品 → 音名 " + note + "（" + freq + " Hz）";
+  });
+
+  renderFretboard();
+})();
+</script>

@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>计算机网络、操作系统、消息队列与系统设计深入教程（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0369a1;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">网络 / OS / 系统设计（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：计算机网络工程精华（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：从输入 URL 到网页显示，全链路发生了什么？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：TCP 三次握手、四次挥手与“为什么不能两次握手？”</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：TCP 可靠性、粘包/拆包与拥塞控制</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：HTTP/1.1 vs HTTP/2 vs HTTP/3（演进痛点）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：HTTPS / TLS 加密握手原理（为什么不能被偷看篡改？）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：长连接实时通信：轮询 / SSE / WebSocket 选型</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：操作系统底层核心（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：进程 vs 线程 vs 协程（资源与切换代价）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：并发锁、原子操作与死锁 4 大必要条件</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：虚拟内存、页表与为什么程序会 OOM？</span></a></li><li data-toc-id="lesson-10" data-tag="plus"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：IO 模型与 epoll（十万并发 C10K 的秘密）</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：零拷贝（Zero-Copy）与文件系统性能</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：Linux 线上 CPU / 内存 / IO 飙高 5 分钟排查法</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：消息队列（MQ）与分布式系统基石（第 13–19 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：消息队列（MQ）到底解决哪 3 个痛点？（补齐项目空白！）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：Kafka vs RabbitMQ vs RocketMQ 怎么选？</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：MQ 三大必考难题：防丢、防重（幂等）、保序</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：限流、熔断与降级（高并发三道保险丝）</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：CAP / BASE、分布式 ID 与一致性哈希</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：分布式锁的边界与红线</span></a></li><li data-toc-id="lesson-19" data-tag="career"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：系统设计容量估算（背下这 4 个数字！）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：5 大经典系统设计真题拆解（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：真题 1 —— 短链系统（TinyURL / Bitly）</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：真题 2 —— 高并发秒杀系统（10 万抢 100 件）</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：真题 3 —— 社交 Feed 流（推模式 vs 拉模式 vs 混合模式）</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：真题 4 —— 即时通讯 IM（发消息、已读与防乱序）</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：真题 5 —— AI 网关、流式代理与 Token 限流计费系统</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：系统设计面试 4 步通用答题框架（45 分钟）</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：线上高并发 6 大救命口诀</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">TCP/HTTP/HTTPS 全链路 → 进程线程协程/锁/虚拟内存/epoll → Kafka/RabbitMQ 消息队列 → 限流熔断分布式 → 5 大架构真题</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握 Linux 基础与一门后端语言 · HTTP/TCP · 分布式通用</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sys_capacity_calc">🛠 系统设计 QPS / 带宽 / 存储容量快速估算器</a></div>
+    <h1 id="top" class="book-title">计算机网络、操作系统、消息队列与系统设计深入教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>HTTP/TCP · 分布式通用</code> · 核验 <code>2026-12</code>）：<a href="https://roadmap.sh/" target="_blank" rel="noopener noreferrer">Roadmap.sh 系统设计</a> · <a href="https://nginx.org/" target="_blank" rel="noopener noreferrer">Nginx 官网</a> · <a href="https://redis.io/" target="_blank" rel="noopener noreferrer">Redis 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>这是区分<strong>“只会让 AI 生成 CRUD 接口的搬运工”</strong>与<strong>“能拿高薪、能扛住线上故障、能过中大厂系统设计面”</strong>的分水岭！ 全课串联 4 块硬核内功：<strong>计算机网络 + 操作系统 + 消息队列（补齐项目原本缺失！）+ 高并发分布式系统设计真题</strong>。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一：计算机网络工程精华（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：从输入 URL 到网页显示，全链路发生了什么？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：从输入 URL 到网页显示，全链路发生了什么？<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>这是面试出场率 Top 1 的“照妖镜题”，按 7 站串成一条完整链路：</p>
+<ol><li><strong>浏览器查缓存 &amp; 解析 URL</strong>（强缓存 → 协商缓存 <code>ETag</code> / <code>304</code>）；</li><li><strong>DNS 域名解析</strong>（浏览器缓存 → OS 缓存/<code>hosts</code> → 递归 DNS 拿到 IP）；</li><li><strong>TCP 三次握手</strong>（若 HTTPS 再加 <strong>TLS 握手</strong>）；</li><li><strong>发 HTTP 请求 → 经 Nginx 负载均衡/反代 → 后端服务（Redis / DB / MQ）</strong>；</li><li><strong>返回 HTTP 响应</strong>（状态码/响应头/压缩 Body）；</li><li><strong>浏览器渲染管道</strong>（HTML→DOM、CSS→CSSOM、合成 RenderTree、布局 Layout、绘制 Paint、合成层 Composite）；</li><li><strong>连接复用（Keep-Alive）或四次挥手关闭</strong>。</li></ol>
+<p><strong>5 分钟练习</strong>：不看稿闭眼把 7 站默念一遍，并在 Chrome F12 → Network → Timing 里查看真实的 DNS/TCP/SSL/TTFB 耗时分布！</p>
+<details class="qa-box">
+<summary>深度追问：Chrome Network 面板里的 <code>TTFB</code> 耗时特别长（比如 2 秒），问题大概率在前端还是后端？</summary><div class='qa-body'>
+<p>&lt;code&gt;TTFB&lt;/code&gt;（Time To First Byte）是从发请求到收到&lt;strong&gt;第一个响应字节&lt;/strong&gt;的时间。长 TTFB 大概率是后端慢 SQL、接口阻塞、下游超时或跨国网络延迟，而不是前端 JS 渲染慢！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：TCP 三次握手、四次挥手与“为什么不能两次握手？”"><div class="lesson-head"><h3 class="lesson-title">第 2 课：TCP 三次握手、四次挥手与“为什么不能两次握手？”<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比（打电话确认听得清）</strong>：</p>
+<ul><li><strong>三次握手</strong>：① A：“喂，能听见吗？”(<code>SYN</code>) → ② B：“能听见！你能听见我吗？”(<code>SYN+ACK</code>) → ③ A：“也能听见，开聊！”(<code>ACK</code>)。</li></ul>
+<p><strong>为什么不能 2 次？</strong> 防止 A 早先发出的<strong>过期迷路连接请求</strong>突然到达 B，B 傻乎乎以为新连接已建立一直白等浪费资源！</p>
+<ul><li><strong>四次挥手</strong>：因为 TCP 是<strong>全双工</strong>（双向车道），A 说“我说完了”(<code>FIN</code>)，B 回“收到”(<code>ACK</code>)，但 B 可能还有最后两句话没说完，说完再发 <code>FIN</code>，A 最后回 <code>ACK</code> 后进入 <strong><code>TIME_WAIT</code>（等待 <code>2MSL</code>）</strong>，防最后 <code>ACK</code> 丢了或旧包串入新连接！</li></ul>
+<blockquote class="callout">⚠️ <strong>线上报警经典坑</strong>：高并发短连接压测时出现大量 <strong><code>TIME_WAIT</code></strong> 占满本地端口！解法是开启 <strong>HTTP Keep-Alive / 连接池复用长连接</strong>，而不是瞎改内核参数乱砍 <code>TIME_WAIT</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：画一张三次握手和四次挥手的箭线图，标出 <code>SYN</code> / <code>ACK</code> / <code>FIN</code> / <code>TIME_WAIT</code>。</p>
+<details class="qa-box">
+<summary>深度追问：如果服务器出现大量 <code>CLOSE_WAIT</code>（注意不是 <code>TIME_WAIT</code>！），通常是哪里出 Bug 了？</summary><div class='qa-body'>
+<p>&lt;code&gt;CLOSE_WAIT&lt;/code&gt; 表示&lt;strong&gt;对方已经主动挂断，但我方程序迟迟没调用 &lt;code&gt;close()&lt;/code&gt; 释放连接&lt;/strong&gt;！99% 是我方代码泄漏了 Socket / HTTP Response / 数据库连接忘记关闭！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：TCP 可靠性、粘包/拆包与拥塞控制"><div class="lesson-head"><h3 class="lesson-title">第 3 课：TCP 可靠性、粘包/拆包与拥塞控制<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>TCP 像一条<strong>可靠但不分节的水管（字节流）</strong>——保证不丢、不乱序（靠序列号 + ACK + 超时重传 + 滑动窗口流量控制），但<strong>不保证你 <code>send()</code> 两次对面就 <code>recv()</code> 两次！</strong> 协议设计必须自己定消息边界（<strong>固定包头长度</strong> 或 <strong>分隔符 <code>\r\n</code></strong>）。 <strong>拥塞控制 4 步概念</strong>：慢启动 → 拥塞避免 → 快重传 → 快恢复（防止大家一起疯狂塞包把公网路由器堵死）。</p>
+<p><strong>5 分钟练习</strong>：说出 <code>TCP</code> 与 <code>UDP</code> 的 3 个区别（可靠有序 vs 尽力而为、连接 vs 无连接、流 vs 数据报）。</p>
+<details class="qa-box">
+<summary>深度追问：既然 TCP 如此可靠，为什么在线直播、游戏实时对战和 DNS 查询大量使用 UDP？</summary><div class='qa-body'>
+<p>直播和实时游戏宁可偶发丢 1 帧也&lt;strong&gt;绝不能等 TCP 重传卡住 500ms 延迟&lt;/strong&gt;（队头阻塞）；QUIC / HTTP/3 甚至直接在 UDP 上重建了更现代的可靠多路复用！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：HTTP/1.1 vs HTTP/2 vs HTTP/3（演进痛点）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：HTTP/1.1 vs HTTP/2 vs HTTP/3（演进痛点）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>HTTP/1.1</strong>：纯文本 + 队头阻塞严重（一条连接同时只能等上一条响应回来，浏览器被迫开 6 条并行连接）；</li><li><strong>HTTP/2</strong>：二进制帧 + <strong>多路复用</strong>（一条 TCP 连接同时并发跑上百个请求）+ 头部压缩 HPACK；<em>隐藏瓶颈</em>：底层仍靠同一条 TCP，<strong>一旦丢 1 个包，所有并发流一起卡住等重传！</strong></li><li><strong>HTTP/3（QUIC）</strong>：搬到 <strong>UDP</strong> 上，彻底解决 TCP 层队头阻塞，且弱网切 Wi-Fi→5G 支持 <strong>连接迁移不掉线</strong>！</li></ul>
+<p><strong>5 分钟练习</strong>：用一句话说出 HTTP/2 相比 HTTP/1.1 最核心的提速机制（多路复用 + 头部压缩）。</p>
+<details class="qa-box">
+<summary>深度追问：为什么 HTTP/2 已经很快了，大厂还在推进 HTTP/3？</summary><div class='qa-body'>
+<p>因为 HTTP/2 依然存在&lt;strong&gt;TCP 传输层队头阻塞&lt;/strong&gt;（丢一个包整条连接上的流全部干等），而 HTTP/3 基于 UDP/QUIC 把各流真正解耦。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：HTTPS / TLS 加密握手原理（为什么不能被偷看篡改？）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：HTTPS / TLS 加密握手原理（为什么不能被偷看篡改？）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住 <strong>“非对称加密换钥匙 + 对称加密传正事”</strong> 的黄金组合：</p>
+<ul><li><strong>对称加密</strong>（AES）：速度飞快，但两头怎么安全拿到同一把密码？</li><li><strong>非对称加密</strong>（RSA / ECDHE）：安全换钥匙，但太慢不适合传整部视频！</li><li><strong>CA 数字证书</strong>：防止中间人伪造假银行公钥（<strong>证书链校验域名 + 有效期 + 机构签名</strong>！）。</li></ul>
+<blockquote class="callout callout-warning">⚠️ <strong>安全红线</strong>：线上或排查问题时，<strong>绝不要在生产代码里写 <code>verify=False</code> / 跳过 TLS 证书校验</strong>（等于把防中间人门锁拆了！）。</blockquote>
+<p><strong>5 分钟练习</strong>：口述“HTTPS 是全全程用非对称加密传数据吗？”（不是！只用于握手协商会话密钥，真正传输数据用对称加密）。</p>
+<details class="qa-box">
+<summary>深度追问：如果你访问某网站弹出红色“证书与域名不匹配”，说明可能发生了什么？</summary><div class='qa-body'>
+<p>可能是网站运维配置过期/错误，也极可能是处于公共 Wi-Fi 下遭遇&lt;strong&gt;中间人劫持攻击&lt;/strong&gt;；务必立即停止输入任何账号密码。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：长连接实时通信：轮询 / SSE / WebSocket 选型"><div class="lesson-head"><h3 class="lesson-title">第 6 课：长连接实时通信：轮询 / SSE / WebSocket 选型<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>短轮询</strong>：前端每秒傻问“有新消息没？”（费资源延迟高）；</li><li><strong>SSE（Server-Sent Events）</strong>：<strong>单向（服务端 → 浏览器持续流式推送）</strong>，基于普通 HTTP，<strong>大模型 AI 流式打字机输出首选！</strong></li><li><strong>WebSocket</strong>：<strong>全双工双向</strong>实时通信（在线聊天 IM、协同编辑、多人游戏状态同步）。</li></ul>
+<p><strong>5 分钟练习</strong>：为“AI 聊天逐字流式回答”和“多人实时在线五子棋”各自选型 SSE 还是 WebSocket。</p>
+<details class="qa-box">
+<summary>深度追问：为什么 ChatGPT / 绝大多数大模型 API 流式输出偏爱 SSE 而不是 WebSocket？</summary><div class='qa-body'>
+<p>需求本质是“发 1 次问题 + 服务端单向持续吐 token”，SSE 轻量、走标准 HTTP、天然兼容代理网关和自动重连，复杂度低得多。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：操作系统底层核心（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：进程 vs 线程 vs 协程（资源与切换代价）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：进程 vs 线程 vs 协程（资源与切换代价）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比（工厂车间）</strong>：</p>
+<ul><li><strong>进程</strong> ＝ 独立厂房（独占独立内存地址空间、资源隔离最安全；开一个贵，崩溃不拖累别的厂房）；</li><li><strong>线程</strong> ＝ 同一厂房里的多名工人（<strong>共享内存</strong>、通信快，但抢同一个工具必须加锁，且操作系统内核切换线程代价不低）；</li><li><strong>协程</strong>（Go Goroutine / Python <code>asyncio</code>）＝ 一个聪明工人同时照看多锅炖菜（<strong>用户态轻量调度</strong>，几 KB 起步，遇 IO 自动让位给下一锅！）。</li></ul>
+<p><strong>5 分钟练习</strong>：对比多进程、多线程、协程在“内存隔离”和“切换开销”上的优劣。</p>
+<details class="qa-box">
+<summary>深度追问：为什么说协程特别适合高并发 IO 密集（网关/爬虫/调 LLM API），却不能让单核 CPU 算圆周率变快？</summary><div class='qa-body'>
+<p>协程减少的是“等待 IO 时空占线程”的浪费和内核切换开销；纯 CPU 计算密集任务仍受实际物理核心数限制。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：并发锁、原子操作与死锁 4 大必要条件"><div class="lesson-head"><h3 class="lesson-title">第 8 课：并发锁、原子操作与死锁 4 大必要条件<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>死锁（你等我筷子、我等你碗）必须同时满足 4 条件</strong>：① 互斥；② 占有且等待；③ 不可剥夺；④ 循环等待。 <strong>工程破局最简单一招</strong>：<strong>破坏“循环等待”——规定所有人必须按相同固定顺序加锁！</strong>（例如转账永远先锁 ID 小的账户，再锁 ID 大的账户！）</p>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：盯住 AI 写的并发代码：<strong>锁的粒度是不是太大（把 HTTP 调用包进锁里！）？两个函数加锁顺序是不是相反？</strong></blockquote>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>accountA.transfer(accountB)</code> 如果按 <code>(from, to)</code> 顺序加锁会在两人互转时死锁。</p>
+<details class="qa-box">
+<summary>深度追问：自旋锁（Spinlock）和互斥锁（Mutex）分别适合临界区耗时极短还是较长的场景？</summary><div class='qa-body'>
+<p>临界区极短（几十纳秒）用自旋锁避免线程休眠唤醒开销；临界区较长必须用互斥锁让出 CPU，否则空转白烧满核。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：虚拟内存、页表与为什么程序会 OOM？"><div class="lesson-head"><h3 class="lesson-title">第 9 课：虚拟内存、页表与为什么程序会 OOM？<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每个进程都“以为”自己独占连续的 4GB/很大内存——操作系统靠 <strong>MMU + 页表</strong> 把虚拟页映射到零散物理内存页（换出到磁盘叫 Swap）。 <strong>关键排查指标</strong>：<code>VSS</code>（申请的虚存，通常虚高别慌）vs <strong><code>RSS</code>（真正占用的物理内存）</strong>！当容器内存超 <code>cgroup</code> limit 时会被内核 <strong>OOM Killer</strong> 直接发 <code>SIGKILL (Exit Code 137)</code> 强杀！</p>
+<p><strong>5 分钟练习</strong>：记住 Docker / K8s 容器突然静默重启且退出码是 <strong><code>137</code></strong> 时，第一反应查什么（<strong>OOM 内存超限被杀！</strong>）。</p>
+<details class="qa-box">
+<summary>深度追问：为什么程序申请了 10 GB 数组没立刻崩，一往里写数据就突然 OOM？</summary><div class='qa-body'>
+<p>操作系统通常采用&lt;strong&gt;延迟分配（Demand Paging / Overcommit）&lt;/strong&gt;，只有真正读写触摸到页面时才会分配真实物理内存页。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课：IO 模型与 epoll（十万并发 C10K 的秘密）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：IO 模型与 <code>epoll</code>（十万并发 C10K 的秘密）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>餐厅点菜类比</strong>：</p>
+<ul><li><strong>阻塞 BIO</strong>：每来 1 桌客人都配 1 个专职服务员死盯（1 万桌＝1 万线程直接炸内存！）；</li><li><strong><code>select / poll</code></strong>：1 个经理每轮拿着名单挨桌问“点好了吗？”（<code>O(n)</code> 轮询，桌多了极慢且 <code>select</code> 有 1024 上限）；</li><li><strong><code>epoll</code>（Linux 高并发基石）</strong>：每桌装一个<strong>按铃（事件驱动回调）</strong>，谁按铃经理就去服务谁（<code>O(1)</code> 活跃通知！<strong>Nginx / Redis / Node.js / Netty 全部靠它撑起十万并发！</strong>）。</li></ul>
+<p><strong>5 分钟练习</strong>：说出 Nginx 和 Redis 为什么用很少几个进程/线程就能轻松扛住几万并发连接。</p>
+<details class="qa-box">
+<summary>深度追问：<code>epoll</code> 的 <code>LT</code>（水平触发）和 <code>ET</code>（边缘触发）有什么核心区别？</summary><div class='qa-body'>
+<p>&lt;code&gt;LT&lt;/code&gt; 只要缓冲区还有数据没读完就会一直提醒；&lt;code&gt;ET&lt;/code&gt; 只在状态变化那一刻通知一次，要求程序&lt;strong&gt;必须配合非阻塞 IO 一口气循环读空到 &lt;code&gt;EAGAIN&lt;/code&gt;&lt;/strong&gt;，否则会饿死丢失事件！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课：零拷贝（Zero-Copy）与文件系统性能"><div class="lesson-head"><h3 class="lesson-title">第 11 课：零拷贝（Zero-Copy）与文件系统性能<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>传统发文件要经过 4 次拷贝（磁盘 → 内核页缓存 → 用户态 Buffer → Socket 缓冲区 → 网卡）；Kafka / Nginx 静态文件使用 <strong><code>sendfile</code> / <code>mmap</code></strong> 跳过无用的用户态来回搬运，大幅降 CPU 提吞吐！</p>
+<p><strong>5 分钟练习</strong>：回忆为什么 Nginx 传大静态视频文件比后端 Java/Python 把文件全读进内存再返回快得多。</p>
+<details class="qa-box">
+<summary>深度追问：为什么 Kafka 敢把海量消息直接顺序写普通磁盘，吞吐量却堪比内存？</summary><div class='qa-body'>
+<p>结合&lt;strong&gt;磁盘顺序追加写（免寻道）+ Page Cache 操作系统页缓存 + 零拷贝 <code>sendfile</code>&lt;/strong&gt; 三大绝招。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：Linux 线上 CPU / 内存 / IO 飙高 5 分钟排查法"><div class="lesson-head"><h3 class="lesson-title">第 12 课：Linux 线上 CPU / 内存 / IO 飙高 5 分钟排查法<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先装好顺口溜：<strong><code>uptime</code>（看负载）→ <code>top / htop</code>（找吃 CPU/内存的罪魁 PID）→ <code>free -h</code>（看可用内存与 Swap）→ <code>df -h</code>（看磁盘是不是 100% 满了！）→ <code>ss -tulnp</code>（看端口监听与连接态）→ <code>iostat</code>（看磁盘 IO 瓶颈）</strong>。</p>
+<p><strong>5 分钟练习</strong>：记住线上最常被小白忽略的“灵异故障”：<code>df -h</code> 磁盘 100% 满了，数据库直接只读挂掉！</p>
+<details class="qa-box">
+<summary>深度追问：有时 <code>df -h</code> 报磁盘 100% 满了，但 <code>du -sh</code> 加起来却没那么大，常见原因是什么？</summary><div class='qa-body'>
+<p>某个仍在运行的大进程打开着一个&lt;strong&gt;已被 <code>rm</code> 删除但尚未关闭句柄&lt;/strong&gt;的巨型日志文件（用 &lt;code&gt;lsof +L1&lt;/code&gt; 找到后重启或清空释放）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：消息队列（MQ）与分布式系统基石（第 13–19 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：消息队列（MQ）到底解决哪 3 个痛点？（补齐项目空白！）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：消息队列（MQ）到底解决哪 3 个痛点？（补齐项目空白！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比（餐厅小票机）</strong>：顾客点完单直接把票吐进厨房队列，前台 0.1 秒就能接下一个客！</p>
+<ol><li><strong>异步解耦</strong>：下单成功后发短信、送积分、通知仓库不用全堵在支付接口里串行等；</li><li><strong>削峰填谷</strong>：秒杀瞬间 10 万请求涌进来，MQ 像蓄水池兜住，后端按数据库能承受的 1,000/s 匀速消费；</li><li><strong>故障缓冲</strong>：下游积分服务临时挂了 5 分钟，消息安静躺在队列里不丢，重启后自动接着处理！</li></ol>
+<p><strong>5 分钟练习</strong>：画出“订单接口 → MQ → [库存 / 积分 / 短信]”的扇出解耦架构。</p>
+<details class="qa-box">
+<summary>深度追问：什么情况下<strong>不适合</strong>塞进消息队列异步处理？</summary><div class='qa-body'>
+<p>必须立刻同步拿到结果返回用户的核心步骤（如用户登录密码校验、当场确认余额是否够扣款）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：Kafka vs RabbitMQ vs RocketMQ 怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 14 课：Kafka vs RabbitMQ vs RocketMQ 怎么选？<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>RabbitMQ</strong>：轻量老牌、路由灵活、毫秒级延迟低，适合中小规模业务解耦与定时/延迟任务；</li><li><strong>Kafka</strong>：<strong>超高吞吐、日志/埋点/事件流/大数据管道霸主</strong>（支持多消费者组回放历史消息）；</li><li><strong>RocketMQ</strong>：国内电商金融重镇（原生事务消息、定时消息扎实）。</li></ul>
+<p><strong>5 分钟练习</strong>：分别为“亿级用户行为埋点采集”和“中小后台发异步邮件通知”选型。</p>
+<details class="qa-box">
+<summary>深度追问：Kafka 为什么能允许“订单系统”和“推荐系统”各自独立消费同一批消息互不干扰？</summary><div class='qa-body'>
+<p>靠&lt;strong&gt;消费者组（Consumer Group）+ 各自记录消费偏移量（Offset）&lt;/strong&gt;，消息消费完不会立刻物理删除。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：MQ 三大必考难题：防丢、防重（幂等）、保序"><div class="lesson-head"><h3 class="lesson-title">第 15 课：MQ 三大必考难题：防丢、防重（幂等）、保序<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>消息不丢</strong>（3 关全锁）：生产者开确认（ACK）+ Broker 持久化/多副本 + <strong>消费者处理完业务再手动提交 Offset/ACK（禁自动 ACK！）</strong>；</li><li><strong>防重复消费（面试铁律：至少一次投递 ⇒ 消费端必须幂等！）</strong>：靠<strong>唯一业务 ID（如 <code>order_id</code>）+ 数据库唯一索引 / 状态机条件更新 <code>WHERE status = &#x27;PENDING&#x27;</code> / Redis 去重</strong>；</li><li><strong>顺序消费</strong>：把同一订单的所有事件路由进<strong>同一个分区/队列</strong>（按 <code>order_id</code> 取模），并单线程顺序消费。</li></ol>
+<blockquote class="callout">⚠️ <strong>大实话</strong>：别信“MQ 能保证 100% 绝对不重不丢且超快”——分布式世界里 <strong><code>至少一次投递 + 消费端幂等</code></strong> 才是黄金工程组合！</blockquote>
+<p><strong>5 分钟练习</strong>：说明如果“先 <code>update</code> 扣积分，还没来得及提交 ACK 机器突然断电”，重启后会发生什么（会重复消费一次，靠幂等防多扣！）。</p>
+<details class="qa-box">
+<summary>深度追问：数据库里做幂等扣款，“先 SELECT 查有没有处理过，没有再 INSERT/UPDATE”安全吗？</summary><div class='qa-body'>
+<p>高并发下不安全（并发检查竞态）！必须在数据库层建&lt;strong&gt;唯一索引（Unique Key）&lt;/strong&gt;或原子条件更新（&lt;code&gt;UPDATE ... WHERE status = 'INIT'&lt;/code&gt; 检查影响行数 = 1）兜底。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：限流、熔断与降级（高并发三道保险丝）"><div class="lesson-head"><h3 class="lesson-title">第 16 课：限流、熔断与降级（高并发三道保险丝）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>限流</strong>：门口装闸机（固定窗口有临界突刺坑 → 优先 <strong>滑动窗口 / 令牌桶（允许适度突发） / 漏桶（严格匀速）</strong>）；</li><li><strong>熔断</strong>：下游服务连续报错超时时，像<strong>电闸跳闸</strong>立刻快速失败（半开探测恢复后再合闸），防止上游所有线程被拖死引发<strong>雪崩</strong>！</li><li><strong>降级</strong>：大促扛不住时主动关掉非核心功能（推荐榜、头像挂件、评论），死保<strong>下单与支付</strong>核心链路！</li></ul>
+<p><strong>5 分钟练习</strong>：区分“令牌桶”和“漏桶”在面对瞬间合法小突发流量时的表现差异。</p>
+<details class="qa-box">
+<summary>深度追问：为什么下游超时时“疯狂无退避自动重试 5 次”往往会把抖动直接打成全站雪崩？</summary><div class='qa-body'>
+<p>原本 1 倍流量被重试放大成 6 倍打向奄奄一息的下游！必须配&lt;strong&gt;超时 + 熔断 + 有限次数指数退避带抖动重试&lt;/strong&gt;。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：CAP / BASE、分布式 ID 与一致性哈希"><div class="lesson-head"><h3 class="lesson-title">第 17 课：CAP / BASE、分布式 ID 与一致性哈希<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>CAP 现实版</strong>：网络分区（P）必然偶尔发生，所以实质是在 <strong>一致性（C，宁可报错不给旧数据，如银行转账）</strong> 和 <strong>可用性（A，先返回可能略旧数据，如点赞数）</strong> 之间做取舍！</li><li><strong>分布式 ID</strong>：弃用自增单库 ID 后常用 <strong>雪花算法 Snowflake</strong>（时间戳 + 机器 ID + 序列号，趋势递增不依赖 DB；<strong>注意防范服务器时钟回拨！</strong>）或 UUIDv7。</li><li><strong>一致性哈希</strong>：把节点和 key 排成圆环，增删 1 台缓存节点只迁移少量相邻数据（加<strong>虚拟节点</strong>防倾斜）。</li></ul>
+<p><strong>5 分钟练习</strong>：判断“账户余额扣款”和“微博评论点赞数”分别偏向 C 还是 A。</p>
+<details class="qa-box">
+<summary>深度追问：分布式系统里为什么“数据库与 Redis 缓存双写强一致”极难完美做到，常见实用策略是什么？</summary><div class='qa-body'>
+<p>主流采用 &lt;strong&gt;Cache-Aside（旁路缓存）&lt;/strong&gt;：读不到回填，写时&lt;strong&gt;先更新数据库、再删除缓存&lt;/strong&gt;（并设合理 TTL 过期兜底最终一致）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课：分布式锁的边界与红线"><div class="lesson-head"><h3 class="lesson-title">第 18 课：分布式锁的边界与红线<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单机锁（<code>Mutex</code>/<code>synchronized</code>）挡不住多台服务器并发抢同一个库存！常见用 <strong>Redis <code>SET key val NX PX ttl</code> + Lua 脚本核对 <code>val</code> 安全解锁</strong>（防误删别人的锁！）。 <strong>清醒认知</strong>：Redis 异步主从切换有极小概率丢锁，<strong>涉及真金白银库存/扣款，数据库条件更新 / 乐观锁（<code>version</code>）才是最终真相底线！</strong></p>
+<p><strong>5 分钟练习</strong>：解释为什么解锁时不能直接无脑 <code>DEL lock_key</code>（万一自己业务超时锁已过期被 B 抢到，你的 <code>DEL</code> 会把 B 的锁误删！）。</p>
+<details class="qa-box">
+<summary>深度追问：为什么释放 Redis 分布式锁时要把“比较随机 value + DEL”放进同一段 Lua 脚本？</summary><div class='qa-body'>
+<p>保证“判断归属”与“删除锁”两步的&lt;strong&gt;原子性&lt;/strong&gt;，避免中间恰逢锁过期被其他请求抢占。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课：系统设计容量估算（背下这 4 个数字！）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：系统设计容量估算（背下这 4 个数字！）<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>面试前记住数量级锚点：<strong>1 天 = <code>86,400</code> 秒 ≈ <code>10^5</code> 秒</strong>；单机 MySQL 常规读几千 QPS / 写几百～小几千；单机 Redis 可轻松扛数万～10 万 QPS；常见热数据符合 <strong>20/80 法则</strong>！</p>
+<div class="widget-embed" id="widget-sys_capacity_calc"><style>
+.cap-wrap{color:var(--text);font-size:.9rem}.cap-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.cap-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}.cap-grid label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:700}.cap-grid input{padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.cap-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.cap-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}.cap-kpi small{display:block;font-size:.74rem;color:var(--muted)}.cap-kpi strong{font-size:1.08rem;color:var(--accent)}
+</style>
+<div class="cap-wrap" id="cap-root">
+  <div class="cap-head"><h3 class="cap-title">系统设计 QPS / 带宽 / 存储容量快速估算器</h3><span style="font-size:.78rem;color:var(--muted)">面试“估一下需要几台机器、多少硬盘”专用</span></div>
+  <div class="cap-grid">
+    <label>日活用户 DAU<input type="number" id="cap-dau" min="100" value="100000"></label>
+    <label>人均每日请求数<input type="number" id="cap-req" min="1" value="20"></label>
+    <label>峰值系数（通常 3–10）<input type="number" id="cap-peak" min="1" step="0.5" value="5"></label>
+    <label>单次写入/响应 KB<input type="number" id="cap-kb" min="0.1" step="0.5" value="4"></label>
+  </div>
+  <div class="cap-kpis" id="cap-out"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("cap-root");if(!r)return;
+  var dau=r.querySelector("#cap-dau"),req=r.querySelector("#cap-req"),peak=r.querySelector("#cap-peak"),kb=r.querySelector("#cap-kb"),out=r.querySelector("#cap-out");
+  function fmtSize(gb){return gb>=1024?(gb/1024).toFixed(2)+" TB":gb.toFixed(2)+" GB";}
+  function draw(){
+    var totalReq=(+dau.value||0)*(+req.value||0);
+    var avgQps=totalReq/86400;
+    var peakQps=avgQps*(+peak.value||1);
+    var peakMbps=(peakQps*(+kb.value||0)*8)/1024;
+    var dayGb=(totalReq*(+kb.value||0))/(1024*1024);
+    var yearGb=dayGb*365;
+    var cacheGb=Math.max(0.1,dayGb*0.2);
+    out.innerHTML=
+      "<div class='cap-kpi'><small>平均 QPS</small><strong>"+avgQps.toFixed(1)+"</strong></div>"+
+      "<div class='cap-kpi'><small>峰值 QPS</small><strong>"+peakQps.toFixed(0)+"</strong></div>"+
+      "<div class='cap-kpi'><small>峰值出口带宽</small><strong>"+peakMbps.toFixed(1)+" Mbps</strong></div>"+
+      "<div class='cap-kpi'><small>日新增数据</small><strong>"+fmtSize(dayGb)+"</strong></div>"+
+      "<div class='cap-kpi'><small>1 年数据（未含副本）</small><strong>"+fmtSize(yearGb)+"</strong></div>"+
+      "<div class='cap-kpi'><small>热缓存(20%二八)</small><strong>"+fmtSize(cacheGb)+"</strong></div>";
+  }
+  [dau,req,peak,kb].forEach(function(x){x.addEventListener("input",draw);});draw();
+})();
+</script>
+</div>
+<p><strong>5 分钟练习</strong>：用上方估算器试算“100 万 DAU、每人每天 30 次请求、峰值系数 5”下的峰值 QPS 是多少。</p>
+<details class="qa-box">
+<summary>深度追问：估算存储容量时为什么常常要提醒面试官“再乘以 3 份副本和索引/备份系数”？</summary><div class='qa-body'>
+<p>生产数据库主从/多副本备份 + 二级索引开销通常让真实磁盘占用是裸业务数据的 2–4 倍。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：5 大经典系统设计真题拆解（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课：真题 1 —— 短链系统（TinyURL / Bitly）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：真题 1 —— 短链系统（TinyURL / Bitly）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>核心：① 读多写少（100:1）；② 发号器生成全局递增 ID → <strong>Base62 编码</strong>（<code>0-9a-zA-Z</code>，7 位约 <code>3.5 万亿</code> 条！）；③ 热点短链放 Redis；④ 跳转状态码选 <strong><code>302</code>（每次经过短链服务可精确统计点击数！）还是 <code>301</code>（浏览器死缓存省压力但漏统计！）</strong>。</p>
+<p><strong>5 分钟练习</strong>：说出 <code>301</code> 和 <code>302</code> 重定向在短链系统里的经典业务取舍。</p>
+<details class="qa-box">
+<summary>深度追问：如果恶意攻击者疯狂请求不存在的随机短链穿透缓存打爆 DB，怎么防？</summary><div class='qa-body'>
+<p>布隆过滤器前置拦截 + 短期空值缓存 + 网关 IP 限流。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：真题 2 —— 高并发秒杀系统（10 万抢 100 件）"><div class="lesson-head"><h3 class="lesson-title">第 21 课：真题 2 —— 高并发秒杀系统（10 万抢 100 件）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>核心哲学：<strong>逐层漏斗过滤，把 99.9% 无效流量挡在 MySQL 门外！</strong> <code>CDN 静态化 + 按钮防连点 → 网关限流/风控 → Redis 预减库存（Lua 原子扣减 + 记已抢用户防一人多单）→ MQ 异步削峰 → 订单库事务 + 唯一索引落单 + 超时未支付回滚库存</code>！</p>
+<p><strong>5 分钟练习</strong>：画出从 10 万点击一路筛到 100 条成功订单的 4 层漏斗。</p>
+<details class="qa-box">
+<summary>深度追问：电商库存应该在“提交下单”时扣减还是“付款完成”时扣减？</summary><div class='qa-body'>
+<p>常规实物秒杀采用&lt;strong&gt;下单预占库存 + 倒计时（如 15 分钟）未付自动释放&lt;/strong&gt;，兼顾防超卖与支付体验。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：真题 3 —— 社交 Feed 流（推模式 vs 拉模式 vs 混合模式）"><div class="lesson-head"><h3 class="lesson-title">第 22 课：真题 3 —— 社交 Feed 流（推模式 vs 拉模式 vs 混合模式）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>拉模式（读扩散）</strong>：发动态写 1 次，刷主页现拉所有关注者最新合并（写省读重）；</li><li><strong>推模式（写扩散）</strong>：你发动态往每个粉丝收件箱塞 1 条（读极快；<strong>大 V 千万粉丝一发直接写爆！</strong>）；</li><li><strong>混合模式（大厂标准）</strong>：<strong>普通人用推模式，千万粉丝大 V 改用拉模式，刷主页时实时合并！</strong></li></ul>
+<p><strong>5 分钟练习</strong>：解释“千万粉丝明星发一条动态”会把纯写扩散架构推入什么灾难。</p>
+<details class="qa-box">
+<summary>深度追问：在刷社交信息流翻页时，为什么推荐“游标分页（如 <code>where id &lt; last_id limit 20</code>）”而不是 <code>OFFSET 10000</code>？</summary><div class='qa-body'>
+<p>大 OFFSET 会扫描并丢弃前面大量行导致越翻越慢，且新动态插入会导致重复看到或漏掉内容。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课：真题 4 —— 即时通讯 IM（发消息、已读与防乱序）"><div class="lesson-head"><h3 class="lesson-title">第 23 课：真题 4 —— 即时通讯 IM（发消息、已读与防乱序）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>核心：长连接网关集群（WebSocket）+ 会话路由表（哪位用户连在哪台网关机）+ <strong>消息存储（按会话递增 seq 保证顺序与断线拉取）+ 客户端本地去重 + 离线推送（APNs/FCM/厂商通道）</strong>。</p>
+<p><strong>5 分钟练习</strong>：思考“如果两人聊天显示单勾已发送、双勾已送达、已读”，各自在哪个节点确认。</p>
+<details class="qa-box">
+<summary>深度追问：群聊 500 人发一条消息时，是直接往表里写 500 条消息体好，还是“读扩散存 1 份消息 + 维护各成员读到的 seq 指针”更省？</summary><div class='qa-body'>
+<p>存 1 份消息 + 各自维护 &lt;code&gt;last_read_seq&lt;/code&gt; 指针大幅节省存储空间和写入放大！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课：真题 5 —— AI 网关、流式代理与 Token 限流计费系统"><div class="lesson-head"><h3 class="lesson-title">第 24 课：真题 5 —— AI 网关、流式代理与 Token 限流计费系统<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代 AI 时代高频新题！设计核心：</p>
+<ul><li>统一多厂商适配层 + <strong>SSE 流式透传</strong>（降低首字延迟 TTFT）；</li><li><strong>API Key 鉴权与加密托管</strong>（不露给前端！）；</li><li><strong>双维度限流</strong>（RPM 每分钟请求数 + <strong>TPM 每分钟 Token 预算</strong>！）；</li><li><strong>异步计费与审计</strong>（输入/输出/推理 Token 精确记账入 MQ 落账本，配硬预算熔断防刷爆！）；</li><li><strong>缓存与降级路由</strong>（主模型 429/超时自动切换备用供应商）。</li></ul>
+<p><strong>5 分钟练习</strong>：对照你用过的 <strong>CC Switch / Antigravity / DeepSeek Harness</strong>，画出请求经过你的 AI 网关的 5 个关键模块。</p>
+<details class="qa-box">
+<summary>深度追问：为什么传统 Nginx 按“QPS（每秒请求数）”限流保护不了大模型预算账单？</summary><div class='qa-body'>
+<p>因为 1 个请求可能只问“你好”（10 Token），也可能塞进 10 万 Token 代码库（贵 10,000 倍）！AI 网关必须同时做 &lt;strong&gt;Token 级预算与 TPM 限流&lt;/strong&gt;。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：系统设计面试 4 步通用答题框架（45 分钟）"><div class="lesson-head"><h3 class="lesson-title">附录 A：系统设计面试 4 步通用答题框架（45 分钟）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>澄清需求与边界（5 min）</strong>：核心功能、不做什么、DAU / 读写比 / 一致性要求；</li><li><strong>估算量级（5 min）</strong>：套用内置估算器算出平均/峰值 QPS、存储、带宽；</li><li><strong>画高层架构图（15 min）</strong>：客户端 → 网关/LB → 服务层 → 缓存/MQ/数据库 → 监控；</li><li><strong>深挖 2 个最大瓶颈（20 min）</strong>：热点 Key、超卖、雪崩、数据一致性、容灾备份！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：线上高并发 6 大救命口诀"><div class="lesson-head"><h3 class="lesson-title">附录 B：线上高并发 6 大救命口诀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>读多加缓存，写猛上队列；</li><li>缓存防三害：穿透（布隆/空值）、击穿（互斥/永不过期逻辑过期）、雪崩（抖动 TTL + 熔断）；</li><li>重试必退避带抖动，消费必做幂等；</li><li>重要数据库别裸奔公网，必做定期备份与<strong>真演练恢复</strong>；</li><li>一切外部输入皆不可信，一切异步/远程必设 <code>timeout</code>；</li><li>监控告警三支柱：日志（Logs）+ 指标（Metrics）+ 链路追踪（Traces）。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-309" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>系统设计面试/评审开口别直接画微服务！按 <strong>「需求量化（QPS/存储/P99）→ 最小单机架构 → 找真实瓶颈 → 逐层扩缓存/异步/分片 → 故障降级」</strong> 演进，老架构师最吃这一套！</li><li>背住经典延迟量级（2026 粗估）：L1 缓存 ~1ns、内存 ~100ns、NVMe SSD ~100µs、同机房网络 ~0.5ms、跨城专线 ~30ms、跨洋 ~150ms——能省一次跨网 RTT 胜过调十次代码！</li><li>排查“网页打不开”按固定 4 步从底往上：<code>ping/路由</code> → <code>dig/nslookup</code>（DNS）→ <code>nc -zv ip port</code>（TCP/防火墙）→ <code>curl -v https://...</code>（TLS/HTTP）。</li></ol>
+<h3 id="sec-6-314" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：线上突发 502/延迟飙高，瞎猜扩容不查真相；设计系统画一堆微服务和大 MQ 却答不出 QPS、带宽、连接数和单点故障。救火顺序：① 分层排查 DNS → TCP 建连/丢包 → TLS → 网关/应用线程池 → DB 慢查；② 画单点故障点；③ 对热链路加限流、超时与降级开关。</blockquote>
+<h3 id="sec-6-317" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Wireshark / tcpdump（真刀真枪看三次握手、重传与 TLS 握手包）</li><li>mtr（结合 ping + traceroute，一眼定位丢包发生在哪一跳）</li><li>Excalidraw（白板画清容量估算、请求链路与瓶颈点）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：动手画架构前先做量级估算（QPS × 均值大小 = 带宽/存储）→ 抓包用 <code>tcpdump</code>/Wireshark 验证猜想 → 任何外部依赖默认设超时与重试上限。</blockquote>
+<h3 id="sec-6-324" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：在白纸上算清一个「日活 100 万、每人每天刷 20 次接口、每次 5KB」的小系统：峰值 QPS 大约是多少、出口带宽要多少 Mbps、单机瓶颈最先出现在哪。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "core_sys_v1_done";
+  const LS_THEME = "core_sys_v1_theme";
+  const LS_FONT = "core_sys_v1_font";
+  const LS_LAST = "core_sys_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "core_sys_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "core_sys_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

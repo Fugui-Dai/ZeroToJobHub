@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nginx 全栈运维毕业项目测试台</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 32px 16px; }
+  .card { max-width: 780px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 26px 28px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
+  h1 { margin: 0 0 8px; color: #0f766e; font-size: 24px; }
+  p { color: #475569; margin: 0 0 18px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  button { border: 0; background: #0f766e; color: #fff; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  button.sec { background: #334155; }
+  button.warn { background: #b45309; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; overflow-x: auto; min-height: 150px; font-size: 13px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Nginx 全栈运维毕业项目 · 互动测试台</h1>
+  <p>点击下面按钮，亲眼验证反向代理、加权负载均衡、服务端缓存（HIT/MISS）与限流（429）！</p>
+  <div class="btns">
+    <button onclick="hitInfo()">请求 /api/info（负载均衡 ×6）</button>
+    <button class="sec" onclick="hitCache()">请求 /api/public-list（测缓存）</button>
+    <button class="warn" onclick="hitLimit()">连刷 /api/login ×20（测限流 429）</button>
+  </div>
+  <pre id="out">等待测试...</pre>
+</div>
+<script>
+const out = document.getElementById('out');
+async function hitInfo() {
+  const lines = [];
+  for (let i = 1; i <= 6; i++) {
+    const r = await fetch('/api/info');
+    const txt = await r.text();
+    lines.push(`#${i} [${r.status}] ${txt}`);
+  }
+  out.textContent = lines.join('\n');
+}
+async function hitCache() {
+  const r = await fetch('/api/public-list');
+  const cache = r.headers.get('X-Cache-Status') || '(无)';
+  const txt = await r.text();
+  out.textContent = `[${r.status}] X-Cache-Status: ${cache}\n${txt}\n\n提示：15 秒内再点一次应看到 HIT！`;
+}
+async function hitLimit() {
+  const reqs = Array.from({length: 20}, () => fetch('/api/login').then(r => r.status));
+  const codes = await Promise.all(reqs);
+  const ok = codes.filter(c => c === 200).length;
+  const blocked = codes.filter(c => c === 429).length;
+  out.textContent = `并发 20 次结果：\n状态码列表: ${codes.join(' ')}\n通过(200): ${ok}，被限流拦截(429): ${blocked}`;
+}
+</script>
+</body>
+</html>

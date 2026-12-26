@@ -1,0 +1,52 @@
+<style>
+.fn-wrap{color:var(--text);font-size:.88rem}
+.fn-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.fn-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.fn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px}
+.fn-grid label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-weight:700}
+.fn-grid input{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem}
+.fn-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px}
+.fn-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.fn-kpi small{display:block;font-size:.72rem;color:var(--muted)}
+.fn-kpi strong{font-size:1.04rem}
+.fn-note{font-size:.77rem;color:var(--muted);line-height:1.5;background:var(--surface-2);padding:8px 10px;border-radius:8px;border-left:3px solid var(--accent)}
+</style>
+<div class="fn-wrap" id="fn-root">
+  <div class="fn-head">
+    <h3 class="fn-title">50/30/20 预算参考 &amp; 复利/通胀数学模拟器</h3>
+    <span style="font-size:.74rem;color:var(--muted)">纯数学复利演示 · 不构成任何投资或理财建议</span>
+  </div>
+  <div class="fn-grid">
+    <label>税后月收入 (元)<input type="number" id="fn-inc" min="0" step="500" value="8000"></label>
+    <label>每月固定存下 (元)<input type="number" id="fn-mon" min="0" step="100" value="1500"></label>
+    <label>已有本金 (元)<input type="number" id="fn-init" min="0" step="1000" value="10000"></label>
+    <label>假设年化收益 (%)<input type="number" id="fn-rate" min="0" max="15" step="0.5" value="3.5"></label>
+    <label>假设年通胀 (%)<input type="number" id="fn-inf" min="0" max="10" step="0.5" value="2.0"></label>
+    <label>模拟年数<input type="number" id="fn-yrs" min="1" max="40" step="1" value="10"></label>
+  </div>
+  <div class="fn-kpis" id="fn-out"></div>
+  <div class="fn-note">⚠️ <strong>科普声明：</strong>现实中任何投资收益都存在波动甚至本金亏损风险；年化超过 8%–10% 且承诺“保本稳赚”的宣传，请第一时间警惕诈骗与非法集资！此处仅为数学公式教学。</div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("fn-root");if(!r)return;
+  var out=r.querySelector("#fn-out");
+  function v(id){return Math.max(0,parseFloat(r.querySelector("#"+id).value)||0);}
+  function fmt(n){return "¥"+Math.round(n).toLocaleString();}
+  function draw(){
+    var inc=v("fn-inc"),mon=v("fn-mon"),init=v("fn-init"),rate=Math.min(15,v("fn-rate"))/100,inf=Math.min(10,v("fn-inf"))/100,yrs=Math.min(40,Math.max(1,Math.round(v("fn-yrs"))));
+    var mr=rate/12,n=yrs*12;
+    var fv=init*Math.pow(1+mr,n)+(mr>0?mon*(Math.pow(1+mr,n)-1)/mr:mon*n);
+    var totalIn=init+mon*n;
+    var realFv=fv/Math.pow(1+inf,yrs);
+    var need=inc*0.5,want=inc*0.3,save=inc*0.2;
+    out.innerHTML=
+      "<div class='fn-kpi'><small>50/30/20 预算参考（月）</small><strong style='font-size:.88rem'>刚需 "+fmt(need)+" / 弹性 "+fmt(want)+" / 储蓄 "+fmt(save)+"</strong></div>"+
+      "<div class='fn-kpi'><small>"+yrs+" 年累计投入本金</small><strong>"+fmt(totalIn)+"</strong></div>"+
+      "<div class='fn-kpi'><small>名义期末总额（假设收益 "+(rate*100).toFixed(1)+"%）</small><strong style='color:var(--accent)'>"+fmt(fv)+"</strong></div>"+
+      "<div class='fn-kpi'><small>折算今日购买力（扣通胀 "+(inf*100).toFixed(1)+"%）</small><strong>"+fmt(realFv)+"</strong></div>";
+  }
+  r.querySelectorAll("input").forEach(function(i){i.addEventListener("input",draw);});
+  draw();
+})();
+</script>

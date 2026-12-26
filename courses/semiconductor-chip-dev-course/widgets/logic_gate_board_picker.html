@@ -1,0 +1,87 @@
+<style>
+.lg-wrap{color:var(--text);font-size:.88rem}
+.lg-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.lg-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.lg-sec{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.lg-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.lg-bit{padding:6px 14px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;cursor:pointer;color:var(--text)}
+.lg-bit.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lg-sel{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.83rem;font-weight:600}
+.lg-gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px}
+.lg-g{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:8px;text-align:center}
+.lg-g small{display:block;font-size:.71rem;color:var(--muted)}
+.lg-g strong{font-size:1.1rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.lg-g.hi strong{color:#16a34a}
+.lg-board-out{margin-top:8px;padding:10px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);font-size:.82rem;line-height:1.58}
+</style>
+<div class="lg-wrap" id="lg-root">
+  <div class="lg-head">
+    <h3 class="lg-title">数字逻辑门 / 半加器互动仿真 &amp; 开发板选型决策器</h3>
+    <span style="font-size:.75rem;color:var(--muted)">亲手体验 CPU 加法的最底层原理 · 不乱花钱买错开发板</span>
+  </div>
+  <div class="lg-sec">
+    <div class="lg-ctrl">
+      <strong>点击切换输入电平：</strong>
+      <button type="button" class="lg-bit" id="lg-a">A = 0 (低电平)</button>
+      <button type="button" class="lg-bit on" id="lg-b">B = 1 (高电平)</button>
+    </div>
+    <div class="lg-gates" id="lg-gates"></div>
+    <div style="margin-top:8px;font-size:.78rem;color:var(--muted)" id="lg-ha"></div>
+  </div>
+  <div class="lg-sec" style="margin-bottom:0">
+    <div class="lg-ctrl" style="margin-bottom:6px">
+      <strong>我想做什么项目？</strong>
+      <select id="lg-goal" class="lg-sel">
+        <option value="zero">完全零基础想先点灯 / 接传感器 / 玩小车</option>
+        <option value="iot">做 Wi-Fi / 蓝牙物联网智能家居节点</option>
+        <option value="ind">找工业级嵌入式 MCU / 机器人底层控制工作</option>
+        <option value="linux">跑 Linux / Python / OpenCV / ROS 2 小车</option>
+        <option value="fpga">学真正的数字芯片设计（Verilog RTL / FPGA）</option>
+        <option value="ai">端侧跑轻量 AI 视觉模型 / 边缘计算</option>
+      </select>
+    </div>
+    <div class="lg-board-out" id="lg-board-out"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("lg-root");if(!r)return;
+  var a=0,b=1;
+  var ba=r.querySelector("#lg-a"),bb=r.querySelector("#lg-b"),gates=r.querySelector("#lg-gates"),ha=r.querySelector("#lg-ha");
+  function drawGates(){
+    ba.textContent="A = "+a+" ("+(a?"高电平":"低电平")+")";ba.classList.toggle("on",!!a);
+    bb.textContent="B = "+b+" ("+(b?"高电平":"低电平")+")";bb.classList.toggle("on",!!b);
+    var items=[
+      ["AND 与门","A & B",a&b],
+      ["OR 或门","A | B",a|b],
+      ["NOT 非门 (A)","~A",a?0:1],
+      ["XOR 异或门","A ^ B",a^b],
+      ["NAND 与非门","~(A & B)",(a&b)?0:1],
+      ["NOR 或非门","~(A | B)",(a|b)?0:1]
+    ];
+    gates.innerHTML=items.map(function(x){
+      return "<div class='lg-g"+(x[2]?" hi":"")+"'><small>"+x[0]+" ("+x[1]+")</small><strong>"+x[2]+"</strong></div>";
+    }).join("");
+    var sum=a^b,carry=a&b;
+    ha.innerHTML="💡 <strong>半加器（CPU 做二进制加法的砖块）：</strong><code>"+a+" + "+b+"</code> = 和 <code>Sum (A^B) = "+sum+"</code>，进位 <code>Carry (A&B) = "+carry+"</code> → 二进制结果 <strong>"+carry+""+sum+"</strong>（十进制 "+(a+b)+"）！";
+  }
+  ba.addEventListener("click",function(){a=a?0:1;drawGates();});
+  bb.addEventListener("click",function(){b=b?0:1;drawGates();});
+
+  var BOARDS={
+    zero:["Arduino Uno / Nano 或 树莓派 Pico (RP2040)","入门友好、社区例程极多、价格约几十元。<strong>先别买几千元高配板！</strong> 跑通 LED、按键、舵机与串口后再升级。","https://docs.arduino.cc/"],
+    iot:["ESP32 / ESP32-S3（乐鑫官方 ESP-IDF 或 MicroPython）","几十元自带 Wi-Fi + BLE，物联网学习性价比之王；直接衔接本站《物联网 IoT 全链路》与《嵌入式 100 课》。","https://docs.espressif.com/"],
+    ind:["STM32F103 / STM32F4 / STM32G4（ST 官方）","国内工控、电赛、电机控制与嵌入式岗位面试最高频 MCU 家族；重点练时钟、中断、DMA、SPI/I2C/CAN 与 FreeRTOS。","https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html"],
+    linux:["Raspberry Pi（树莓派 4B/5）等 Linux 单板机","能直接装 Ubuntu / Raspberry Pi OS 跑 Python、Docker、Home Assistant、ROS 2；注意它属于 MPU 微处理器单板机，不是纯 MCU。","https://www.raspberrypi.com/"],
+    fpga:["先免费电脑仿真（Verilator / Yosys / GTKWave）→ 再入入门级 FPGA 开发板","学数字芯片 RTL <strong>0 元就能开工</strong>！先在电脑跑通波形仿真，真需要接外设点灯时再选平价入门 FPGA 板（如 Gowin/ICE40/Xilinx 入门款）。","https://yosyshq.net/yosys/"],
+    ai:["带 NPU / GPU 的边缘 AI 开发板（如 Jetson / 国产 RISC-V AI 板等，按预算选）","适合跑量化后的视觉检测、语音识别模型；建议先在电脑 Python 跑通模型并测准算力需求再购买硬件，防盲目踩坑吃灰。","https://www.raspberrypi.com/"]
+  };
+  var sel=r.querySelector("#lg-goal"),bout=r.querySelector("#lg-board-out");
+  function drawBoard(){
+    var d=BOARDS[sel.value];
+    bout.innerHTML="<strong>推荐路线：</strong>"+d[0]+"<br><span style='color:var(--muted)'>"+d[1]+"</span>";
+  }
+  sel.addEventListener("change",drawBoard);
+  drawGates();drawBoard();
+})();
+</script>

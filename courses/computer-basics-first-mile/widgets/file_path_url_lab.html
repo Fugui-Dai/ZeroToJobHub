@@ -1,0 +1,82 @@
+<style>
+.pu-wrap{color:var(--text);font-size:.88rem}
+.pu-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.pu-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.pu-input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.83rem;margin-bottom:10px}
+.pu-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.pu-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.pu-box small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:3px}
+.pu-box code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;word-break:break-all;color:var(--accent)}
+.pu-tabs{display:flex;gap:6px;margin-bottom:8px}
+.pu-tab{padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:.78rem;font-weight:700;color:var(--text)}
+.pu-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+</style>
+<div class="pu-wrap" id="pu-root">
+  <div class="pu-head">
+    <h3 class="pu-title">URL 网址 &amp; 文件路径交互拆解器</h3>
+    <span style="font-size:.75rem;color:var(--muted)">新手看懂地址栏和报错路径的第一把钥匙</span>
+  </div>
+  <div class="pu-tabs">
+    <button type="button" class="pu-tab active" data-mode="url">拆解网址 URL</button>
+    <button type="button" class="pu-tab" data-mode="path">拆解本地文件路径</button>
+  </div>
+  <input type="text" id="pu-in" class="pu-input" value="https://example.com:443/courses/index.html?page=2&amp;lang=zh#top" />
+  <div class="pu-parts" id="pu-out"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("pu-root");if(!r)return;
+  var inp=r.querySelector("#pu-in"),out=r.querySelector("#pu-out"),mode="url";
+  function card(label,val,tip){
+    var d=document.createElement("div");d.className="pu-box";
+    d.innerHTML="<small></small><code></code><div style='font-size:.72rem;color:var(--muted);margin-top:3px'></div>";
+    d.querySelector("small").textContent=label;
+    d.querySelector("code").textContent=val||"(空)";
+    d.querySelector("div").textContent=tip;
+    return d;
+  }
+  function render(){
+    out.innerHTML="";
+    var v=inp.value.trim();
+    if(mode==="url"){
+      try{
+        var u=new URL(v);
+        out.appendChild(card("协议 Protocol",u.protocol,"https 表示加密传输，http 未加密"));
+        out.appendChild(card("域名/主机 Host",u.hostname,"相当于门牌号，通过 DNS 翻译成 IP"));
+        out.appendChild(card("端口 Port",u.port||(u.protocol==="https:"?"443 (默认)":"80 (默认)"),"同一台电脑上的不同房间门号"));
+        out.appendChild(card("路径 Path",u.pathname,"要找的页面或接口地址"));
+        out.appendChild(card("查询参数 Query",u.search,"? 后面的键值对筛选条件"));
+        out.appendChild(card("锚点 Hash",u.hash,"# 后面的页面内跳转位置"));
+      }catch(e){
+        out.appendChild(card("解析提示","请输入完整网址","例如：http://127.0.0.1:8765/index.html?tab=it#top"));
+      }
+    }else{
+      var norm=v.replace(/\\/g,"/");
+      var isWinDrive=/^[A-Za-z]:\//.test(norm);
+      var parts=norm.split("/").filter(Boolean);
+      var file=parts[parts.length-1]||"";
+      var dot=file.lastIndexOf(".");
+      var ext=dot>0?file.slice(dot):"(无扩展名)";
+      var hasSpace=/\s/.test(v);
+      var hasZh=/[\u4e00-\u9fa5]/.test(v);
+      out.appendChild(card("绝对路径风格",isWinDrive?"Windows 盘符路径 (C:/D:/E:)":(norm.startsWith("/")?"macOS / Linux 根目录路径 /":"相对路径（基于当前目录）"),"开发工具路径建议不含中文和空格"));
+      out.appendChild(card("所在文件夹",norm.slice(0,Math.max(0,norm.lastIndexOf("/")))||".","上一级目录位置"));
+      out.appendChild(card("文件名与扩展名",file+"  →  "+ext,"扩展名决定用什么软件打开它"));
+      out.appendChild(card("踩坑检测",(hasSpace?"含空格⚠️ ":"无空格✅ ")+(hasZh?"含中文⚠️":"纯英文✅"),"编译器/老脚本遇中文或空格常报错"));
+    }
+  }
+  r.querySelectorAll(".pu-tab").forEach(function(b){
+    b.addEventListener("click",function(){
+      r.querySelectorAll(".pu-tab").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      mode=b.dataset.mode;
+      inp.value=mode==="url"
+        ?"https://example.com:443/courses/index.html?page=2&lang=zh#top"
+        :"E:\\ZeroToJobHub\\projects\\demo\\app.py";
+      render();
+    });
+  });
+  inp.addEventListener("input",render);
+  render();
+})();
+</script>

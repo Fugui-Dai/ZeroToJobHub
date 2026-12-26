@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>支付状态机与掉单补偿演示器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fffbeb;color:#451a03}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fde68a;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:13px;color:#92400e;margin:0 0 12px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  button{padding:7px 12px;border-radius:8px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-weight:600;cursor:pointer;font-size:13px}
+  button:hover{background:#fef3c7}
+  .state{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 12px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;margin-bottom:10px;font-size:13.5px}
+  .badge{padding:3px 10px;border-radius:999px;font-weight:700;background:#d97706;color:#fff;font-size:12px}
+  .log{background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:10px 12px;border-radius:10px;min-height:110px;white-space:pre-wrap;line-height:1.55}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>支付订单状态机 &amp; 回调幂等模拟器</h3>
+  <p class="sub">亲手点“重复回调 / 篡改金额 / 掉单主动查单 / 取消后才来支付通知”，看后端 CAS 怎么护住钱袋子。</p>
+  <div class="state">
+    <span>订单：<b>ORD_20261226_01</b></span>
+    <span>应付：<b>¥99.00 (9900 分)</b></span>
+    <span>状态：<span class="badge" id="st">PENDING_PAY</span></span>
+    <span>发货次数：<b id="ship">0</b></span>
+  </div>
+  <div class="row">
+    <button onclick="ev('ok')">① 正常支付回调(9900分)</button>
+    <button onclick="ev('dup')">② 重复回调(再发一次)</button>
+    <button onclick="ev('fake')">③ 伪造回调(1分钱/假签名)</button>
+    <button onclick="ev('cancel')">④ 超时关单</button>
+    <button onclick="ev('poll')">⑤ 定时主动查单补偿</button>
+    <button onclick="ev('reset')">重置</button>
+  </div>
+  <div class="log" id="log">等待事件...</div>
+</div>
+<script>
+let st = "PENDING_PAY", ship = 0, logs = [];
+function show(msg){ logs.unshift(msg); logs = logs.slice(0,8); document.getElementById("st").textContent=st; document.getElementById("ship").textContent=ship; document.getElementById("log").textContent=logs.join("\n"); }
+function ev(t){
+  if(t==="reset"){ st="PENDING_PAY"; ship=0; logs=[]; show("[RESET] 订单回到 PENDING_PAY，发货 0 次。"); return; }
+  if(t==="fake"){ show("[REJECT 400] 验签失败或实付 1 != 应付 9900！记录风控告警，不改库。"); return; }
+  if(t==="ok"){
+    if(st==="PENDING_PAY"){ st="PAID"; ship++; show("[OK 200] 验签+金额通过；CAS WHERE status='PENDING_PAY' affected=1 -> PAID，发货+1。"); }
+    else if(st==="CLOSED"){ st="REFUND_PENDING"; show("[ALERT!] 关单后收到真实扣款 -> 转入人工/自动原路退款队列 REFUND_PENDING（绝不丢钱！）"); }
+    else { show("[IDEMPOTENT 200] 当前已是 "+st+"，affected=0，直接返回 200 不重复发货！"); }
+    return;
+  }
+  if(t==="dup"){
+    if(st==="PAID"){ show("[IDEMPOTENT 200] 重复通知命中幂等键，affected=0，发货次数仍为 "+ship+"！"); }
+    else ev("ok");
+    return;
+  }
+  if(t==="cancel"){
+    if(st==="PENDING_PAY"){ st="CLOSED"; show("[CLOSED] 15 分钟未付，CAS -> CLOSED 并回滚预占库存。"); }
+    else show("[SKIP] 当前状态为 "+st+"，无法执行超时关单。");
+    return;
+  }
+  if(t==="poll"){
+    if(st==="PENDING_PAY"){ st="PAID"; ship++; show("[COMPENSATED] 回调丢了！定时任务调官方查单 API 确认已付 -> 补偿推进 PAID，发货+1。"); }
+    else show("[POLL SKIP] 状态已终结("+st+")，无需补偿。");
+  }
+}
+</script></body></html>

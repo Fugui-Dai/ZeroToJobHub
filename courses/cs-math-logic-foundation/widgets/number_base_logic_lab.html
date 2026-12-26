@@ -1,0 +1,72 @@
+<div class="widget-box" id="mathLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">数理与逻辑互动实验室（100% 离线）</strong>
+    <span style="font-size:12px;opacity:.75;">实时验证进制 / 布尔逻辑 / 向量相似度</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">1) 整数进制转换（0–65535）</div>
+      <input id="mlDecInput" type="number" min="0" max="65535" value="42" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:8px;box-sizing:border-box;" />
+      <div id="mlBaseOut" style="font-family:monospace;font-size:12.5px;line-height:1.8;"></div>
+    </div>
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">2) 布尔逻辑门与德摩根律</div>
+      <div style="display:flex;gap:12px;margin-bottom:8px;font-size:13px;">
+        <label><input type="checkbox" id="mlA" checked /> A = 1</label>
+        <label><input type="checkbox" id="mlB" /> B = 1</label>
+      </div>
+      <div id="mlLogicOut" style="font-family:monospace;font-size:12.5px;line-height:1.8;"></div>
+    </div>
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">3) 2D 向量点积（AI 相似度直觉）</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;font-size:12px;">
+        <label>ax <input id="mlAx" type="number" value="3" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>ay <input id="mlAy" type="number" value="4" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>bx <input id="mlBx" type="number" value="6" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>by <input id="mlBy" type="number" value="8" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+      </div>
+      <div id="mlVecOut" style="font-family:monospace;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("mathLabWidget");
+  if (!root) return;
+  function updBase(){
+    let n = Math.max(0, Math.min(65535, Math.floor(Number(document.getElementById("mlDecInput").value) || 0)));
+    const bin = n.toString(2).padStart(8, "0");
+    const oct = n.toString(8);
+    const hex = "0x" + n.toString(16).toUpperCase();
+    document.getElementById("mlBaseOut").innerHTML =
+      `DEC: <b>${n}</b><br>BIN: <b>0b${bin}</b><br>OCT: <b>0o${oct}</b><br>HEX: <b>${hex}</b>`;
+  }
+  function updLogic(){
+    const a = document.getElementById("mlA").checked ? 1 : 0;
+    const b = document.getElementById("mlB").checked ? 1 : 0;
+    const dm1 = !(a || b) ? 1 : 0;
+    const dm2 = ((!a) && (!b)) ? 1 : 0;
+    document.getElementById("mlLogicOut").innerHTML =
+      `A AND B = <b>${a & b}</b> | A OR B = <b>${a | b}</b><br>` +
+      `A XOR B = <b>${a ^ b}</b> | NOT A  = <b>${a ? 0 : 1}</b><br>` +
+      `!(A||B) = <b>${dm1}</b> | (!A && !B) = <b>${dm2}</b> (相等!)`;
+  }
+  function updVec(){
+    const ax = Number(document.getElementById("mlAx").value) || 0;
+    const ay = Number(document.getElementById("mlAy").value) || 0;
+    const bx = Number(document.getElementById("mlBx").value) || 0;
+    const by = Number(document.getElementById("mlBy").value) || 0;
+    const dot = ax * bx + ay * by;
+    const na = Math.hypot(ax, ay);
+    const nb = Math.hypot(bx, by);
+    const cos = (na > 0 && nb > 0) ? (dot / (na * nb)) : 0;
+    const tip = na === 0 || nb === 0 ? "含零向量" : cos > 0.9 ? "方向几乎一致" : cos > 0.2 ? "大致同向" : cos > -0.2 ? "接近垂直(无关)" : "方向相反";
+    document.getElementById("mlVecOut").innerHTML =
+      `点积 a·b = <b>${dot}</b><br>余弦相似度 = <b>${cos.toFixed(3)}</b><br>直觉判断：<b>${tip}</b>`;
+  }
+  ["mlDecInput"].forEach(id => document.getElementById(id).addEventListener("input", updBase));
+  ["mlA","mlB"].forEach(id => document.getElementById(id).addEventListener("change", updLogic));
+  ["mlAx","mlAy","mlBx","mlBy"].forEach(id => document.getElementById(id).addEventListener("input", updVec));
+  updBase(); updLogic(); updVec();
+})();
+</script>

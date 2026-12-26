@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rust 与内存安全系统开发实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #c2410c;
+  --accent-soft: #ffedd5;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Rust 系统开发（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：全景与三端环境搭建（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么 Rust 既快又安全？（无 GC 零开销抽象）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 Win / macOS / Linux 三端安装 rustup 与 cargo</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Cargo 工程管家与 Cargo.toml</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 默认不可变、let mut 与基础类型</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：彻底攻克所有权、借用与生命周期（第 5–9 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 所有权三大铁律（Move vs Copy）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 引用与借用：&amp;T 与 &amp;mut T</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 切片（&amp;str vs String、&amp;[T] vs Vec&lt;T&gt;）</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 生命周期注解 &#x27;a 的真实含义</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 智能指针速懂：Box、Rc、Arc、RefCell、Mutex</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：结构体、枚举与无崩溃错误处理（第 10–14 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 struct、impl 与方法</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Rust 最强利器：enum 与 match 穷举</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 告别 null 与异常：Option&lt;T&gt; 与 Result&lt;T, E&gt;</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Trait 接口与泛型（零成本多态）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 集合、迭代器与闭包（map/filter/collect）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：测试、并发与异步 Tokio（第 15–19 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 内置单元/集成测试与基准测试</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 无畏并发：std::thread、Send/Sync 与 Channel</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 异步 async/await 与 Tokio 运行时</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 用 axum + serde 写现代高性能 Web API</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 unsafe 的正确打开方式</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：跨界生态与求职实战（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 用 PyO3 给 Python 写百倍加速原生扩展</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 Rust 与 WebAssembly / 嵌入式 / CLI</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 依赖审计与供应链安全</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 Rust 面试高频题与学习避坑</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 毕业小项目：并发日志关键词检索器（minigrep 进阶版）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A Rust 核心类型与工具速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 新手 5 大高频编译报错速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 C：可直接用 cargo run 验证的 Rust 核心模板</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Win/macOS/Linux 三端 rustup → 所有权/借用/生命周期彻底讲透 → 枚举与 Result 错误处理 → Cargo/异步 Tokio → 系统与 AI 基础设施落地</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先懂命令行与 C/Python 任一基础语言 · Rust 1.8x · Cargo · Tokio</span></div><div class="pr-links"><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a><a class="pr-link" href="../c-zero-to-job/index.html">先学：C 语言 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-rust_ownership_lab">🛠 Rust 所有权、借用与生命周期速查模拟器</a></div>
+    <h1 id="top" class="book-title">Rust 与内存安全系统开发实战（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>Rust 1.8x · Cargo · Tokio</code> · 核验 <code>2026-12</code>）：<a href="https://www.rust-lang.org/" target="_blank" rel="noopener noreferrer">Rust 官网</a> · <a href="https://rustup.rs/" target="_blank" rel="noopener noreferrer">Rustup 安装工具</a> · <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener noreferrer">The Rust Book 官方书</a> · <a href="https://crates.io/" target="_blank" rel="noopener noreferrer">crates.io 官方包仓库</a> · <a href="https://tokio.rs/" target="_blank" rel="noopener noreferrer">Tokio 异步文档</a><br /><em>安全提示：一律从上方官网安装，Windows 需按提示勾选 Visual Studio C++ Build Tools（MSVC 工具链），路径避免中文空格。</em></blockquote>
+<blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：建议先完成 <a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">《命令行与环境基础》</a>，懂基础 <a href="../c-zero-to-job/index.html">《C 语言》</a> 或 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python》</a> 更顺手。Rust 不是用来抢普通小表单脚本饭碗的，而是用来写 <strong>高性能、无 GC 停顿、内存绝对安全</strong> 的系统工具、AI 基础设施、WebAssembly、网络代理、数据库与嵌入式固件！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：全景与三端环境搭建（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么 Rust 既快又安全？（无 GC 零开销抽象）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么 Rust 既快又安全？（无 GC 零开销抽象）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>传统 C/C++ 快但靠程序员肉眼防悬空指针与越界；Java/Go 安全但自带 GC 垃圾回收器。Rust 在 <strong>编译期</strong> 跑一套“借用检查器”，不花运行时性能就拦下空指针、双重释放与数据竞争！</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Win / macOS / Linux 三端安装 rustup 与 cargo"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Win / macOS / Linux 三端安装 <code>rustup</code> 与 <code>cargo</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Windows：从 <a href="https://rustup.rs/" target="_blank" rel="noopener noreferrer">rustup.rs</a> 下载 <code>rustup-init.exe</code>（配 MSVC Build Tools）；</li><li>macOS / Linux：运行官方安装脚本后重启终端，验证 <code>rustc --version</code> 与 <code>cargo --version</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Cargo 工程管家与 Cargo.toml"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Cargo 工程管家与 <code>Cargo.toml</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>cargo new my_app</code> 一键生成工程，<code>cargo run</code> 编译运行，<code>cargo test</code> 跑单元测试，<code>cargo clippy</code> 自动挑毛病，<code>cargo fmt</code> 统一排版——工具链幸福感拉满！</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 默认不可变、let mut 与基础类型"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 默认不可变、<code>let mut</code> 与基础类型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 里变量默认不可变（防意外篡改）；要改必须显式写 <code>let mut x = 1;</code>；整数分明确位宽 <code>i32 / u64 / usize</code>，浮点数同样 <strong>绝不直接用来算金融金额！</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：彻底攻克所有权、借用与生命周期（第 5–9 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 所有权三大铁律（Move vs Copy）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 所有权三大铁律（Move vs Copy）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>每个值在同一时刻有且只有 <strong>1 个所有者</strong>；2) 所有者离开作用域立刻自动释放内存；3) 像 <code>i32</code> 这种栈上小值默认 <code>Copy</code>，像 <code>String</code>/<code>Vec</code> 这种堆内存默认 <strong><code>Move</code></strong>。</li></ol>
+<div class="widget-embed" id="widget-rust_ownership_lab"><div class="widget-box" id="rustOwnWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">Rust 所有权 / 借用规则交互判官（100% 离线）</strong>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button type="button" data-rs="move" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #c2410c;background:#c2410c;color:#fff;cursor:pointer;font-size:12px;">Move 转移</button>
+      <button type="button" data-rs="shared" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">不可变借用 &amp;T</button>
+      <button type="button" data-rs="mut" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">可变借用 &amp;mut T</button>
+      <button type="button" data-rs="conflict" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">常见编译拦截</button>
+    </div>
+  </div>
+  <div id="rustOwnOut" style="font-size:13px;line-height:1.6;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("rustOwnWidget");
+  if (!root) return;
+  const cases = {
+    move: ["✅ 编译通过（注意旧变量失效）", `let s1 = String::from("hello");\nlet s2 = s1; // 所有权 Move 给 s2！\n// println!("{s1}"); // 若取消注释会报错：value borrowed here after move\nprintln!("{s2}");`, "堆内存 String 不会暗中深拷贝，防止双重释放（Double Free）；想要两份独立数据请显式写 s1.clone()。"],
+    shared: ["✅ 编译通过（多读安全）", `let s = String::from("rust");\nlet r1 = &s;\nlet r2 = &s; // 允许同时存在任意多个只读借用！\nprintln!("{r1} {r2}");`, "就像图书馆一本书可以让 10 个人同时看，只要没人一边看一边撕页修改！"],
+    mut: ["✅ 编译通过（独占修改）", `let mut s = String::from("hi");\nlet r = &mut s;\nr.push_str(" rust");\nprintln!("{r}");`, "同一时间同一作用域只能有 1 个活跃可变借用 &mut T，编译期彻底消灭数据竞争（Data Race）。"],
+    conflict: ["❌ 编译器当场拦下（救你免踩线上崩溃！）", `let mut s = String::from("hi");\nlet r1 = &s;\nlet r2 = &mut s; // ERROR: cannot borrow s as mutable because it is also borrowed as immutable\nprintln!("{r1} {r2}");`, "把 r1 的最后一次使用挪到 &mut s 之前，或缩小作用域，让只读借用和可变借用生命周期不重叠即可。"]
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function render(k){
+    const [badge, code, tip] = cases[k];
+    document.getElementById("rustOwnOut").innerHTML =
+      `<div style="font-weight:700;margin-bottom:6px;">${badge}</div>` +
+      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(194,65,12,.06);white-space:pre-wrap;font-size:12px;"><code>${esc(code)}</code></pre>` +
+      `<div style="opacity:.9;"><b>直觉解释：</b>${esc(tip)}</div>`;
+  }
+  root.querySelectorAll(".rs-btn").forEach(b => b.addEventListener("click", () => {
+    root.querySelectorAll(".rs-btn").forEach(x => { x.style.background="transparent"; x.style.color="inherit"; x.style.borderColor="#cbd5e1"; });
+    b.style.background="#c2410c"; b.style.color="#fff"; b.style.borderColor="#c2410c";
+    render(b.getAttribute("data-rs"));
+  }));
+  render("move");
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 引用与借用：&amp;T 与 &amp;mut T"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 引用与借用：<code>&amp;T</code> 与 <code>&amp;mut T</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>口诀：<strong>“任意多个只读借用 <code>&amp;T</code>，或恰好 1 个可变借用 <code>&amp;mut T</code>，二者不可同时活跃。”</strong> 编译报错不是跟你作对，是在提前替你修半夜 3 点才炸的并发 Bug！</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 切片（&amp;str vs String、&amp;[T] vs Vec&lt;T&gt;）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 切片（<code>&amp;str</code> vs <code>String</code>、<code>&amp;[T]</code> vs <code>Vec&lt;T&gt;</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写函数参数时优先接收 <strong><code>&amp;str</code></strong> 和 <strong><code>&amp;[T]</code></strong>（借用切片），这样调用方不管传字面量还是 <code>String</code>/<code>Vec</code> 都能零拷贝通吃！</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 生命周期注解 &#x27;a 的真实含义"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> 生命周期注解 <code>&#x27;a</code> 的真实含义</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>生命周期注解 <strong>不会延长任何变量的寿命</strong>，它只是告诉编译器：“返回值引用的存活时间，不会比输入参数里最短的那个更久。”</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 智能指针速懂：Box、Rc、Arc、RefCell、Mutex"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 智能指针速懂：<code>Box</code>、<code>Rc</code>、<code>Arc</code>、<code>RefCell</code>、<code>Mutex</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单线程共享只读用 <code>Rc&lt;T&gt;</code>；<strong>多线程跨线程共享用 <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> / <code>Arc&lt;RwLock&lt;T&gt;&gt;</code></strong>！</p>
+<details class="qa-box">
+<summary>自测：为什么 Rust 编译器不让你同时持有同一个变量的 &amp;s 和 &amp;mut s？</summary><div class='qa-body'>
+<p>因为如果可变借用触发了 Vec/String 扩容搬家，只读借用就会变成指向已释放内存的悬空指针，或在多线程下引发数据竞争。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：结构体、枚举与无崩溃错误处理（第 10–14 课）</h2></section>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 struct、impl 与方法"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <code>struct</code>、<code>impl</code> 与方法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>struct</code> 建模数据，用 <code>impl</code> 挂方法（<code>&amp;self</code> 只读、<code>&amp;mut self</code> 可改、<code>self</code> 吃掉所有权）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Rust 最强利器：enum 与 match 穷举"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Rust 最强利器：<code>enum</code> 与 <code>match</code> 穷举</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 的枚举每个分支都能携带不同数据，配合 <code>match</code> 编译器强制你处理每一种可能——<strong>彻底消灭遗漏状态 Bug！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 告别 null 与异常：Option&lt;T&gt; 与 Result&lt;T, E&gt;"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 告别 <code>null</code> 与异常：<code>Option&lt;T&gt;</code> 与 <code>Result&lt;T, E&gt;</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>Option&lt;T&gt;</code>（<code>Some/None</code>）表达“可能没有”，用 <code>Result&lt;T, E&gt;</code>（<code>Ok/Err</code>）表达“可能失败”；配合 <strong><code>?</code> 运算符</strong> 优雅向上传播错误！<strong>生产代码远离随手 <code>.unwrap()</code></strong>（改用 <code>?</code>、<code>match</code> 或 <code>anyhow</code>/<code>thiserror</code>）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Trait 接口与泛型（零成本多态）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <code>Trait</code> 接口与泛型（零成本多态）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>类似其他语言的 interface，但可以在编译期“单态化”生成专属机器码，既有抽象优雅又零虚表性能损耗。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 集合、迭代器与闭包（map/filter/collect）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 集合、迭代器与闭包（<code>map/filter/collect</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>链式迭代器常被编译器优化到和手写 C 循环一样快！</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：测试、并发与异步 Tokio（第 15–19 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 内置单元/集成测试与基准测试"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 内置单元/集成测试与基准测试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>#[cfg(test)]</code> 直接在源码旁写测试，<code>cargo test</code> 秒跑；文档注释里的代码示例也能当测试自动校验！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 无畏并发：std::thread、Send/Sync 与 Channel"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 无畏并发：<code>std::thread</code>、<code>Send</code>/<code>Sync</code> 与 Channel</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 的类型系统会直接拦住“把非线程安全对象偷偷传进新线程”的错误；记住 Go/Rust 通用哲学：<strong>用消息通道（<code>mpsc</code>）共享内存。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 异步 async/await 与 Tokio 运行时"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 异步 <code>async/await</code> 与 <code>Tokio</code> 运行时</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 语言本身只定义了 <code>Future</code>，异步调度交给生态库 <strong><code>tokio</code></strong>。适合写超高并发网关、代理、微服务与 LLM 流式转发器。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 用 axum + serde 写现代高性能 Web API"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 用 <code>axum</code> + <code>serde</code> 写现代高性能 Web API</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>serde</code> 自动序列化/反序列化 JSON，<code>axum</code> 提供类型安全路由与中间件——安全、极省内存。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 unsafe 的正确打开方式"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> <code>unsafe</code> 的正确打开方式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>unsafe</code> <strong>不是关闭借用检查器</strong>，只是让你显式签字担保 5 类底层操作（如调 C FFI 接口）的内存安全。必须把 <code>unsafe</code> 圈进极小、有完整注释和测试的模块内。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：跨界生态与求职实战（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 用 PyO3 给 Python 写百倍加速原生扩展"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 用 <code>PyO3</code> 给 Python 写百倍加速原生扩展</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>AI/数据行业最火的套路：<strong>Python 写胶水与算法调度，Rust（<code>ruff</code>、<code>uv</code>、<code>polars</code>、<code>tokenizers</code> 全这么干！）写性能热点核心！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 Rust 与 WebAssembly / 嵌入式 / CLI"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> Rust 与 WebAssembly / 嵌入式 / CLI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>clap</code> 写超快单二进制 CLI、<code>wasm-pack</code> 编译到浏览器、<code>embassy</code> 写异步嵌入式固件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 依赖审计与供应链安全"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 依赖审计与供应链安全</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>cargo audit</code> 扫已知漏洞依赖，提交 <code>Cargo.lock</code> 锁版本，构建 Docker 多阶段镜像压到十几 MB。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 Rust 面试高频题与学习避坑"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> Rust 面试高频题与学习避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>高频问：所有权/借用、生命周期、<code>String</code> vs <code>&amp;str</code>、<code>Rc/Arc/Mutex</code>、<code>Send/Sync</code>、<code>Result</code> vs <code>panic</code>。<strong>避坑</strong>：初学遇到借用报错先学会用 <code>.clone()</code> 跑通业务再回来优化零拷贝！</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 毕业小项目：并发日志关键词检索器（minigrep 进阶版）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 毕业小项目：并发日志关键词检索器（<code>minigrep</code> 进阶版）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>clap</code> 解析参数 + <code>rayon</code>/<code>tokio</code> 并发扫描目录 + 优雅 <code>Result</code> 错误处理 + 至少 5 条单元测试，完成你的第一个可交付 Rust CLI 工具！</p>
+<details class="qa-box">
+<summary>自测：刚学 Rust 写业务卡在借用检查器里 2 小时，最务实的破局办法是什么？</summary><div class='qa-body'>
+<p>先把结构理顺：优先传值或小范围 .clone() 让逻辑与测试跑通，再借助编译器提示与 clippy 逐步改成借用/切片优化，别在一开始陷入完美零拷贝死胡同。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A Rust 核心类型与工具速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A Rust 核心类型与工具速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>符号/工具</th><th>用途</th></tr></thead><tbody><tr><td><code>String</code> / <code>&amp;str</code></td><td>堆上拥有所有权的字符串 / 借用字符串切片</td></tr><tr><td><code>Vec&lt;T&gt;</code> / <code>&amp;[T]</code></td><td>动态数组 / 数组切片</td></tr><tr><td><code>Option&lt;T&gt;</code> / <code>Result&lt;T, E&gt;</code></td><td>替代 null 与异常的安全建模</td></tr><tr><td><code>cargo clippy</code> / <code>cargo fmt</code></td><td>静态代码体检 / 自动格式化</td></tr><tr><td><code>cargo test</code> / <code>cargo audit</code></td><td>测试 / 安全漏洞审计</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 新手 5 大高频编译报错速查"><div class="lesson-head"><h3 class="lesson-title">附录 B 新手 5 大高频编译报错速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong><code>value borrowed here after move</code></strong>：前面已转移所有权，改传 <code>&amp;val</code> 借用或 <code>.clone()</code>。</li><li><strong><code>cannot borrow as mutable</code></strong>：漏写 <code>let mut</code>，或同时存在活跃不可变借用。</li><li><strong><code>expected Result, found ...</code></strong>：函数返回 <code>Result</code> 时最后一行需用 <code>Ok(...)</code> 包裹。</li><li><strong>Windows <code>linker link.exe not found</code></strong>：安装官方 Visual Studio C++ Build Tools（MSVC）。</li><li><strong>滥用 <code>.unwrap()</code> 导致 panic 崩溃</strong>：生产代码改用 <code>?</code>、<code>match</code> 或 <code>unwrap_or_default()</code>。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>附录 C：可直接用 <code>cargo run</code> 验证的 Rust 核心模板</h2></section>
+<h3 id="sec-7-96" class="sub-h3">1. 所有权、借用与 <code>Result</code> <code>?</code> 优雅错误处理（拒绝盲目 <code>.unwrap()</code>！）</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">use std::fs;
+use std::io;
+
+fn count_non_empty_lines(path: &amp;str) -&gt; Result&lt;usize, io::Error&gt; {
+    let content = fs::read_to_string(path)?; // 出错自动提前返回 Err
+    Ok(content.lines().filter(|l| !l.trim().is_empty()).count())
+}
+
+fn main() {
+    match count_non_empty_lines(&quot;Cargo.toml&quot;) {
+        Ok(n) =&gt; println!(&quot;有效行数: {n}&quot;),
+        Err(e) =&gt; eprintln!(&quot;读取失败: {e}&quot;),
+    }
+}</code></pre></div>
+<h3 id="sec-7-114" class="sub-h3">2. <code>enum</code> + <code>match</code> 状态机与 <code>Option</code> 空安全</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">enum Job { Pending, Done(u32), Failed(String) }
+
+fn summarize(j: &amp;Job) -&gt; String {
+    match j {
+        Job::Pending =&gt; &quot;排队中&quot;.into(),
+        Job::Done(ms) =&gt; format!(&quot;完成，耗时 {ms}ms&quot;),
+        Job::Failed(err) =&gt; format!(&quot;失败：{err}&quot;),
+    }
+}</code></pre></div>
+<h3 id="sec-7-127" class="sub-h3">3. 新手高频 Cargo 体检命令</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cargo check           # 只检查类型借用不生成二进制，飞快！
+cargo clippy          # 官方代码洁癖建议器（强烈必跑！）
+cargo fmt             # 一键统一官方代码格式
+cargo test            # 运行全部单测与文档测试</code></pre></div>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-137" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>新手和借用检查器打架时别硬扛复杂生命周期标注：原型阶段适当 <code>.clone()</code> 先跑通语义，等 <code>cargo test</code> 全绿且 <code>perf</code> 真的证明是瓶颈后再改零拷贝借用！</li><li>生产代码严控 <code>.unwrap()</code> / <code>.expect()</code>，一律用 <strong><code>?</code> 传播错误</strong>（业务应用推荐 <code>anyhow</code>，开源库推荐 <code>thiserror</code>）；并发异步里切勿把同步 <code>std::sync::Mutex</code> 锁跨过 <code>.await</code>！</li><li>每天养成习惯跑 <strong><code>cargo clippy</code></strong>，它会手把手教你最地道的 Rust 零成本写法（简直是自带一位 10 年资深导师！）。</li></ol>
+<h3 id="sec-8-142" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：跟借用检查器硬刚随手狂加 <code>.clone()</code> 与 <code>Arc&lt;Mutex&lt;...&gt;&gt;</code> 甚至盲目写 <code>unsafe</code>，既丢了性能又藏进死锁。救火顺序：① 先停下看懂编译器指出的生命周期范围，通过缩小可变借用块解决；② <code>unwrap()</code> 全部换成 <code>?</code> 错误传播或显式处理；③ 严禁为绕过报错乱加 <code>unsafe</code>。</blockquote>
+<h3 id="sec-8-145" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>cargo clippy + cargo fmt（官方最强导师与自动排版）</li><li>cargo-nextest / cargo-audit（高速并行测试 + 依赖漏洞扫描）</li><li>cargo-flamegraph（一行生成 CPU 火焰图找真瓶颈）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：日常开发先写清晰所有权模型 → 编译前跑 <code>cargo clippy --all-targets</code> 听建议 → <code>cargo test</code> 配合 <code>miri</code>（如有 unsafe）排查 UB。</blockquote>
+<h3 id="sec-8-152" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：写出一段让编译器报错的“同时持有可变和不可变引用”代码，然后不用 <code>.clone()</code>，仅通过调整作用域顺序让它干净通过编译。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_rust_v1_done";
+  const LS_THEME = "dev_rust_v1_theme";
+  const LS_FONT = "dev_rust_v1_font";
+  const LS_LAST = "dev_rust_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_rust_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_rust_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

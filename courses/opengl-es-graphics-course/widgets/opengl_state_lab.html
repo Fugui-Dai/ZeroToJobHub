@@ -1,0 +1,41 @@
+<div class="widget-box" id="glLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">OpenGL 核心对象关系速查器（100% 离线）</strong>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button type="button" data-gl="vbo" class="gl-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #be123c;background:#be123c;color:#fff;cursor:pointer;font-size:12px;">VBO</button>
+      <button type="button" data-gl="vao" class="gl-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">VAO</button>
+      <button type="button" data-gl="ebo" class="gl-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">EBO / IBO</button>
+      <button type="button" data-gl="fbo" class="gl-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">FBO 离屏</button>
+      <button type="button" data-gl="egl" class="gl-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">Android EGL</button>
+    </div>
+  </div>
+  <div id="glLabOut" style="font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("glLabWidget");
+  if (!root) return;
+  const info = {
+    vbo: ["VBO（Vertex Buffer Object 顶点缓冲）", "真正装顶点浮点数数组（位置 x/y/z、法线、UV）的显存抽屉！", "glBindBuffer(GL_ARRAY_BUFFER, vbo);\nglBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);", "只有 VBO 还不够，GPU 不知道每几个 float 代表位置、每几个代表颜色。"],
+    vao: ["VAO（Vertex Array Object 顶点数组对象）", "记住“怎么切分解释 VBO 数据”的说明书（Core Profile 必须绑定一个 VAO 才能画！）。", "glBindVertexArray(vao);\nglVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5*sizeof(float), (void*)0);\nglEnableVertexAttribArray(0);", "以后绘制时只需要 glBindVertexArray(vao) 一行就恢复全部属性配置！"],
+    ebo: ["EBO / IBO（Element Buffer Object 索引缓冲）", "画矩形用 4 个顶点 + 索引 [0,1,2, 2,3,0]，避免重复存 6 个顶点省显存！", "glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);\nglDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);", "新手大坑：VAO 会记录当前绑定的 EBO！别在解绑 VAO 前先解绑 EBO！"],
+    fbo: ["FBO（Framebuffer Object 帧缓冲离屏渲染）", "先不画到屏幕，把画面渲染进一张纹理（做高斯模糊、阴影贴图、滤镜后处理、视频水印！）。", "glBindFramebuffer(GL_FRAMEBUFFER, fbo);\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);", "务必检查 glCheckFramebufferStatus(...) == GL_FRAMEBUFFER_COMPLETE！"],
+    egl: ["Android EGL（连接 OpenGL ES 与系统窗口的桥梁）", "EGL 负责管理 Display、Context（线程绑定！）与 Surface（屏幕或 SurfaceTexture）。", "eglMakeCurrent(display, drawSurface, readSurface, context);", "铁律：OpenGL ES Context 同一时刻只能绑定在 1 个线程！绝不能从主线程随便调 GL 绘制！"]
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function render(k){
+    const [t, desc, code, pit] = info[k];
+    document.getElementById("glLabOut").innerHTML =
+      `<div style="font-weight:700;color:#be123c;margin-bottom:4px;">${esc(t)}</div>` +
+      `<div style="margin-bottom:6px;">${esc(desc)}</div>` +
+      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(190,18,60,.05);white-space:pre-wrap;font-size:12px;"><code>${esc(code)}</code></pre>` +
+      `<div style="font-size:12.5px;"><b>高频坑点：</b>${esc(pit)}</div>`;
+  }
+  root.querySelectorAll(".gl-btn").forEach(b => b.addEventListener("click", () => {
+    root.querySelectorAll(".gl-btn").forEach(x => { x.style.background="transparent"; x.style.color="inherit"; x.style.borderColor="#cbd5e1"; });
+    b.style.background="#be123c"; b.style.color="#fff"; b.style.borderColor="#be123c";
+    render(b.getAttribute("data-gl"));
+  }));
+  render("vbo");
+})();
+</script>

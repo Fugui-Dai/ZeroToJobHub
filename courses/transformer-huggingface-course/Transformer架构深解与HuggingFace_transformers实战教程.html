@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transformer 架构深解与 Hugging Face transformers 实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Transformer 与 HF 框架（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：Transformer 架构逐层拆解（第 1–9 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么 Transformer 取代了老式 RNN？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Tokenization（BPE / SentencePiece）与词嵌入 Embedding</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 Scaled Dot-Product Self-Attention（亲手拖动体验！）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 因果掩码（Causal Mask）与多头注意力（Multi-Head）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 位置编码进化：正弦位置编码 → RoPE 旋转位置编码</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 残差连接、RMSNorm 与 FFN / SwiGLU</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 现代提速黑科技：KV Cache、GQA 与 FlashAttention</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 混合专家架构 MoE（为什么总参数巨大却很省算力？）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：用 PyTorch 理解最小 Decoder Block（第 10–13 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 12 行核心自注意力代码直觉</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 采样解码策略：temperature、top_k、top_p</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Next Token Prediction 与交叉熵损失</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 上下文窗与“大海捞针”衰减现象</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Hugging Face transformers 全家桶实战（第 14–21 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 生态全景：Hub、transformers、datasets、accelerate、peft、trl</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 AutoTokenizer 与 AutoModelForCausalLM 黄金用法</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Chat Template 对话模板千万别搞错！</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 pipeline() 极速原型验证</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 datasets 与 DataCollator 批处理对齐</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 Trainer + bf16 + 梯度累积</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 PEFT LoRA 微调与合并权重导出</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 安全红线：trust_remote_code 与许可证审查</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：排错、面试与毕业路线（第 22–24 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 显存 OOM 救急 5 板斧</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 Transformer 面试高频 6 连问</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 用 50 行代码验证你的第一个 Mini-Transformer 前向流</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A Transformer 核心模块速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 5 大高频踩坑清单</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">纠偏拼写与定位 → 手推自注意力/RoPE/SwiGLU/RMSNorm/MoE → KV Cache 与 FlashAttention → HF transformers/datasets/peft/trl 实战</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需 Python、数理逻辑与 PyTorch 基础 · Transformer · HF transformers/peft</span></div><div class="pr-links"><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">先学：数理与逻辑 →</a><a class="pr-link" href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">先学：PyTorch 与 AI 工程化 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-attention_matrix_lab">🛠 Scaled Dot-Product 自注意力权重实时计算器</a></div>
+    <h1 id="top" class="book-title">Transformer 架构深解与 Hugging Face transformers 实战（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>PyTorch 2.x · Hugging Face transformers / datasets / peft / trl</code> · 核验 <code>2026-12</code>）：<a href="https://huggingface.co/docs/transformers/index" target="_blank" rel="noopener noreferrer">Hugging Face Transformers 文档</a> · <a href="https://huggingface.co/docs/peft/index" target="_blank" rel="noopener noreferrer">PEFT (LoRA) 文档</a> · <a href="https://huggingface.co/docs/datasets/index" target="_blank" rel="noopener noreferrer">Datasets 文档</a> · <a href="https://huggingface.co/docs/trl/index" target="_blank" rel="noopener noreferrer">TRL 后训练文档</a> · <a href="https://pytorch.org/" target="_blank" rel="noopener noreferrer">PyTorch 官网</a><br /><em>安全提示：加载社区模型务必优先 <code>safetensors</code> 权重，<strong>严禁随手设置 <code>trust_remote_code=True</code> 运行未审查的陌生仓库 Python 代码！</strong></em></blockquote>
+<blockquote class="callout"><strong>前置纠偏与定位</strong>：很多人口头说“transform 框架”，准确拼写是 <strong><code>Transformer</code>（现代大模型底层神经网络架构）</strong> 与 <strong><code>transformers</code>（Hugging Face 开源模型库）</strong>！请先具备 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 基础》</a>、<a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a> 与 <a href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">《PyTorch 与 AI 工程化》</a>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：Transformer 架构逐层拆解（第 1–9 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么 Transformer 取代了老式 RNN？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么 Transformer 取代了老式 RNN？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>RNN 必须一个词一个词排队算，无法充分利用 GPU 并行，且句子一长前面就忘光了！<strong>Transformer 用注意力机制让所有词同时互相看一眼，训练并行度暴涨！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Encoder-Only（BERT）</strong>：双向理解，擅长分类/Embedding/重排；</li><li><strong>Decoder-Only（GPT / Llama / Qwen / DeepSeek）</strong>：因果掩码“只能看前面的词”，<strong>当前生成式大模型绝对主流！</strong></li><li><strong>Encoder-Decoder（T5）</strong>：翻译与序列转换经典架构。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Tokenization（BPE / SentencePiece）与词嵌入 Embedding"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Tokenization（BPE / SentencePiece）与词嵌入 <code>Embedding</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>文字 → 整数 ID 列表 → 查词表矩阵得到高维语义向量（如 <code>d_model = 4096</code>）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Scaled Dot-Product Self-Attention（亲手拖动体验！）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Scaled Dot-Product Self-Attention（亲手拖动体验！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>公式：<code>Attention(Q, K, V) = softmax(Q·Kᵀ / √d_k) · V</code>。为什么要除以 <code>√d_k</code>？<strong>防点积数值太大把 Softmax 推到极陡极端导致梯度几乎为 0！</strong></p>
+<div class="widget-embed" id="widget-attention_matrix_lab"><div class="widget-box" id="attnLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">自注意力 Softmax(Q·Kᵀ / √d) 权重演示器（100% 离线）</strong>
+    <label style="font-size:12.5px;">温度缩放 √d：<input id="atScale" type="range" min="0.5" max="4" step="0.1" value="1.4" /> <b id="atScaleVal">1.4</b></label>
+  </div>
+  <div style="font-size:12.5px;margin-bottom:8px;opacity:.85;">示例句子：<b>"猫"</b>（当前 Query）正在看 3 个词：<b>[猫, 抓住了, 老鼠]</b>，请拖动滑块感受缩放系数如何让注意力变“尖锐聚焦”或“平滑分散”：</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;font-size:12px;">
+    <label>与「猫」相似度：<input id="atS1" type="number" step="0.2" value="1.2" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+    <label>与「抓住了」相似度：<input id="atS2" type="number" step="0.2" value="2.8" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+    <label>与「老鼠」相似度：<input id="atS3" type="number" step="0.2" value="1.8" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+  </div>
+  <div id="atOut" style="display:grid;gap:6px;font-size:13px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("attnLabWidget");
+  if (!root) return;
+  const words = ["猫", "抓住了", "老鼠"];
+  function upd(){
+    const sc = Number(document.getElementById("atScale").value);
+    document.getElementById("atScaleVal").textContent = sc.toFixed(1);
+    const raw = [
+      Number(document.getElementById("atS1").value) || 0,
+      Number(document.getElementById("atS2").value) || 0,
+      Number(document.getElementById("atS3").value) || 0
+    ].map(x => x / sc);
+    const mx = Math.max(...raw);
+    const exps = raw.map(x => Math.exp(x - mx));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    const probs = exps.map(x => x / sum);
+    document.getElementById("atOut").innerHTML = probs.map((p, i) => `
+      <div style="display:grid;grid-template-columns:64px 1fr 56px;gap:8px;align-items:center;">
+        <span><b>${words[i]}</b></span>
+        <div style="height:12px;border-radius:999px;background:rgba(124,58,237,.12);overflow:hidden;">
+          <div style="height:100%;width:${(p*100).toFixed(1)}%;background:#7c3aed;border-radius:999px;"></div>
+        </div>
+        <span style="font-family:monospace;text-align:right;">${(p*100).toFixed(1)}%</span>
+      </div>`).join("") + `<div style="font-size:12px;opacity:.8;margin-top:4px;">三项概率之和恒等于 <b>100%</b>。√d 越大分布越平滑，防止 Softmax 饱和梯度消失！</div>`;
+  }
+  ["atScale","atS1","atS2","atS3"].forEach(id => document.getElementById(id).addEventListener("input", upd));
+  upd();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 因果掩码（Causal Mask）与多头注意力（Multi-Head）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 因果掩码（Causal Mask）与多头注意力（Multi-Head）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>因果掩码把矩阵右上角填成 <code>-∞</code>，确保第 3 个词绝对“偷看不到”第 4 个词的答案！<strong>多头注意力</strong>像雇 32 个小助手，一个盯主谓宾、一个盯指代“它”是谁、一个盯标点语气！</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 位置编码进化：正弦位置编码 → RoPE 旋转位置编码"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 位置编码进化：正弦位置编码 → <strong><code>RoPE</code> 旋转位置编码</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>纯注意力本身不区分“狗咬人”和“人咬狗”！现代大模型普遍用 <strong><code>RoPE</code></strong> 把相对位置编码进 <code>Q/K</code> 旋转角，更利于长文本外推。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 残差连接、RMSNorm 与 FFN / SwiGLU"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 残差连接、<code>RMSNorm</code> 与 <code>FFN / SwiGLU</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>残差相加 <code>x + f(x)</code></strong>：让百层深网梯度畅通不消失；</li><li><strong>Pre-Norm + <code>RMSNorm</code></strong>：比老式 Post-LayerNorm 训练更稳更快；</li><li><strong><code>FFN (SwiGLU)</code></strong>：注意力负责“搬运交流信息”，FFN 负责“深度加工并记忆知识”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 现代提速黑科技：KV Cache、GQA 与 FlashAttention"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> 现代提速黑科技：<code>KV Cache</code>、<code>GQA</code> 与 <code>FlashAttention</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>KV Cache</code></strong>：生成第 101 个字时别把前 100 个字的 K/V 重算一遍，缓存起来！</li><li><strong><code>GQA</code>（分组查询注意力）</strong>：多个 Q 头共享少组 K/V 头，大幅砍掉 KV Cache 显存！</li><li><strong><code>FlashAttention</code></strong>：不近似精度，靠优化 GPU 片上 SRAM 读写顺序大幅降显存提速。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 混合专家架构 MoE（为什么总参数巨大却很省算力？）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 混合专家架构 <code>MoE</code>（为什么总参数巨大却很省算力？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把大 FFN 拆成几十个小专家，路由器每个 Token 只激活其中 2–8 个专家！<strong>记住：显存依然要装下全部参数，只是每次推理计算量小得多！</strong></p>
+<details class="qa-box">
+<summary>自测：为什么大模型推理越来越长时，KV Cache 会吃爆显卡显存？</summary><div class='qa-body'>
+<p>每生成 1 个新 Token 都要缓存该层所有历史的 Key 和 Value 向量，显存随“层数 × 注意力头数 × 上下文长度 × 并发 Batch”线性飙升，因此现代模型普遍引入 GQA / MLA 与 PagedAttention 优化。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：用 PyTorch 理解最小 Decoder Block（第 10–13 课）</h2></section>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 12 行核心自注意力代码直觉"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 12 行核心自注意力代码直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch, torch.nn.functional as F
+
+def causal_attention(q, k, v):
+    d = q.size(-1)
+    scores = (q @ k.transpose(-2, -1)) / (d ** 0.5)
+    mask = torch.triu(torch.ones_like(scores, dtype=torch.bool), diagonal=1)
+    scores = scores.masked_fill(mask, float(&quot;-inf&quot;))
+    return F.softmax(scores, dim=-1) @ v</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 采样解码策略：temperature、top_k、top_p"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 采样解码策略：<code>temperature</code>、<code>top_k</code>、<code>top_p</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>代码/数学/JSON 提取用 <strong>低温（<code>0–0.2</code>）</strong>；头脑风暴创意写作才提高 <code>temperature</code> 与 <code>top_p</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Next Token Prediction 与交叉熵损失"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Next Token Prediction</code> 与交叉熵损失</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大模型预训练本质上极其朴素：给定上文，猜下一个词的概率分布，猜错了就按交叉熵损失调参数！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 上下文窗与“大海捞针”衰减现象"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 上下文窗与“大海捞针”衰减现象</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>支持 <code>128k</code> 上下文不代表把整本书塞进去中间每一句都能百分百记住（常出现“Lost in the Middle”），重要指令放开头/结尾并结合精准 RAG！</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Hugging Face <code>transformers</code> 全家桶实战（第 14–21 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 生态全景：Hub、transformers、datasets、accelerate、peft、trl"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 生态全景：<code>Hub</code>、<code>transformers</code>、<code>datasets</code>、<code>accelerate</code>、<code>peft</code>、<code>trl</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住各自角色：<code>Hub</code>（模型 GitHub）、<code>transformers</code>（加载/推理/训练）、<code>datasets</code>（流式数据集）、<code>accelerate</code>（单/多卡/混合精度统一封装）、<code>peft</code>（LoRA）、<code>trl</code>（SFT/DPO/GRPO 对齐）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 AutoTokenizer 与 AutoModelForCausalLM 黄金用法"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <code>AutoTokenizer</code> 与 <code>AutoModelForCausalLM</code> 黄金用法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from transformers import AutoTokenizer, AutoModelForCausalLM
+# 首次运行前请确认使用官方可信开源模型 ID 与安全 safetensors 权重
+tok = AutoTokenizer.from_pretrained(&quot;MODEL_ID&quot;)
+prompt = tok.apply_chat_template([{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;你好&quot;}], tokenize=False, add_generation_prompt=True)</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Chat Template 对话模板千万别搞错！"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <code>Chat Template</code> 对话模板千万别搞错！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不同模型对 <code>&lt;|im_start|&gt;</code> / <code>[INST]</code> 等特殊分隔符极度敏感——<strong>一律调用 <code>tokenizer.apply_chat_template(...)</code></strong>，不要自己手拼字符串！</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 pipeline() 极速原型验证"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <code>pipeline()</code> 极速原型验证</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>3 行代码验证文本分类、命名实体、Embedding 提取、翻译与摘要。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 datasets 与 DataCollator 批处理对齐"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> <code>datasets</code> 与 <code>DataCollator</code> 批处理对齐</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解 <code>padding</code>、<code>attention_mask</code>（告诉模型哪些补齐的 <code>0</code> 不要去注意！）、<code>labels</code> 忽略 <code>-100</code>（微调只算助手回答部分的 Loss，不算用户提问！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 Trainer + bf16 + 梯度累积"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> <code>Trainer</code> + <code>bf16</code> + 梯度累积</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单卡显存不够开 <code>batch_size=32</code>？用 <code>per_device_train_batch_size=2</code> + <code>gradient_accumulation_steps=16</code> 等效达成！</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 PEFT LoRA 微调与合并权重导出"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> <code>PEFT</code> LoRA 微调与合并权重导出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>配置 <code>r</code>（秩）、<code>lora_alpha</code>、<code>target_modules=[&quot;q_proj&quot;,&quot;v_proj&quot;]</code>；训练完保存轻巧几十 MB 的 Adapter 权重，随时可与基座合并导出。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 安全红线：trust_remote_code 与许可证审查"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 安全红线：<code>trust_remote_code</code> 与许可证审查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>陌生模型开 <code>trust_remote_code=True</code> 等同于在你电脑上直接跑别人写的任意 Python 脚本！且商用前务必核对模型许可证（Apache-2.0 vs 限制商用许可）。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：排错、面试与毕业路线（第 22–24 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 显存 OOM 救急 5 板斧"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 显存 OOM 救急 5 板斧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>开 <code>bf16/fp16</code> → 开 <code>gradient_checkpointing</code>（算力换显存）→ 降 <code>batch_size</code> + 梯度累积 → 用 <code>4-bit</code> QLoRA → 缩短 <code>max_length</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 Transformer 面试高频 6 连问"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> Transformer 面试高频 6 连问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>为什么除 <code>√d_k</code>、Causal Mask 位置、RoPE 优点、KV Cache 与 GQA、Pre-Norm vs Post-Norm、LoRA 原理。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 用 50 行代码验证你的第一个 Mini-Transformer 前向流"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 用 50 行代码验证你的第一个 Mini-Transformer 前向流</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把第 10 课 <code>causal_attention</code> 套上 <code>Linear</code> + <code>RMSNorm</code> + 残差连接，跑通随机张量 <code>(batch=2, seq=16, d=64)</code> 的前向输出并打印张量形状变化！</p>
+<details class="qa-box">
+<summary>自测：为什么用 SFT 微调对话模型时，用户提问部分的 label 要设为 -100？</summary><div class='qa-body'>
+<p>PyTorch 交叉熵损失默认忽略 ignore_index=-100，让模型只专注于学习如何写出高质量的“助手回答”，而不浪费容量去死背用户的提问模板。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A Transformer 核心模块速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A Transformer 核心模块速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>组件</th><th>作用</th></tr></thead><tbody><tr><td><code>Tokenizer</code></td><td>文本与整数 Token ID 互转</td></tr><tr><td><code>RoPE</code></td><td>旋转相对位置编码</td></tr><tr><td><code>GQA / FlashAttention</code></td><td>降 KV Cache 显存 / 加速注意力读写</td></tr><tr><td><code>RMSNorm / SwiGLU</code></td><td>稳定深层训练 / 高效前馈激活</td></tr><tr><td><code>KV Cache</code></td><td>推理阶段缓存历史 K/V 防重算</td></tr><tr><td><code>MoE</code></td><td>稀疏激活部分专家以省算力</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 5 大高频踩坑清单"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大高频踩坑清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>手拼对话 prompt 忘了调 <code>apply_chat_template</code> 导致模型答非所问或停不下来。</li><li>盲目加 <code>trust_remote_code=True</code> 运行未审查代码。</li><li>微调时不设 <code>attention_mask</code> 或未把提问段 label 置 <code>-100</code>。</li><li>推理长文本忽略 <code>KV Cache</code> 显存溢出。</li><li>以为 MoE “激活参数少”就只需要一点点显存（<strong>全部专家权重仍需加载！</strong>）。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-114" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>用 Hugging Face 加载大模型先核对 <strong><code>tokenizer.pad_token</code> 与 <code>chat_template</code></strong>——错用旧模板会导致微调效果崩盘且推理无限吐字停不下来！</li><li>微调先跑通 <strong><code>LoRA / QLoRA</code></strong>（看清显存与验证集曲线）再考虑全参微调；记得设置 <code>gradient_checkpointing_enable()</code> + <code>bf16=True</code> 救显存！</li><li>下载大权重前核对开源仓库许可证（Apache 2.0 / MIT vs 限制商用协议），优先只加载 <strong><code>safetensors</code></strong> 格式。</li></ol>
+<h3 id="sec-6-119" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：Tokenizer 左右 padding 方向与模型训练时反了导致批量推理全乱码、<code>attention_mask</code> 漏传让模型把 pad 当正文算、误信陌生仓库 <code>trust_remote_code=True</code> 跑出木马。救火顺序：① 核验 <code>tokenizer.padding_side</code> 与 <code>eos_token</code>；② 对比单条推理与 batch 推理结果是否一致；③ 除非源码审阅否则禁开 <code>trust_remote_code</code>。</blockquote>
+<h3 id="sec-6-122" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Hugging Face Hub CLI + Transformers（<code>huggingface-cli</code> 断点下载校验）</li><li>PEFT + TRL / LLaMA-Factory（低代码快速跑通 LoRA/DPO 微调实验）</li><li>BertViz（直观可视化自注意力头到底在盯哪几个词）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：加载模型优先 <code>safetensors</code> + 指定精确版本 revision → 批推理必带 <code>attention_mask</code> → 显存不够先上 <code>bfloat16</code> 与 FlashAttention。</blockquote>
+<h3 id="sec-6-129" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：对同一段中文/英文文本分别做“单条推理”和“带 padding 批推理”，验证二者输出的 logits/生成文本误差几乎为零（没漏传 <code>attention_mask</code>）。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ai_tfm_v1_done";
+  const LS_THEME = "ai_tfm_v1_theme";
+  const LS_FONT = "ai_tfm_v1_font";
+  const LS_LAST = "ai_tfm_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ai_tfm_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ai_tfm_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

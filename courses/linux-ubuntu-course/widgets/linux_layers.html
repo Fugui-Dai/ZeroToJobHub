@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<title>Linux 系统分层互动图（离线版）</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../assets/vendor/tw-offline.css" />
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Single compact control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <span class="text-[var(--muted-foreground)]">点击任意一层查看含义</span>
+      <div class="inline-flex rounded-md border border-[var(--card-border)] p-0.5 bg-[var(--content)]" role="group" aria-label="解释视角">
+        <button type="button" data-mode="plain" class="mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">
+          大白话
+        </button>
+        <button type="button" data-mode="car" class="mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">
+          汽车类比
+        </button>
+      </div>
+    </div>
+
+    <!-- Stacked layers -->
+    <div class="space-y-1.5" id="layers-container" role="list"></div>
+
+    <!-- Detail panel -->
+    <div class="pt-2.5 border-t border-[var(--card-border)] space-y-1.5 min-w-0" id="detail-panel" aria-live="polite">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div class="text-sm font-semibold text-[var(--foreground)]" id="detail-title"></div>
+        <div class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]" id="detail-win"></div>
+      </div>
+      <p class="text-xs leading-relaxed text-[var(--foreground)]" id="detail-desc"></p>
+      <p class="text-xs leading-relaxed text-[var(--muted-foreground)]" id="detail-extra"></p>
+    </div>
+  </div>
+
+  <script>
+    const LAYERS = [
+      {
+        id: 'ubuntu',
+        badge: '最外层 · 你直接看到的',
+        title: 'Ubuntu 发行版（桌面 + 软件）',
+        short: '浏览器、文件管理器、设置、应用商店、办公软件',
+        plainTitle: 'Ubuntu（发行版 = 完整操作系统）',
+        win: '对应 Windows：桌面、开始菜单、自带软件',
+        plainDesc: '它把“Linux 内核 + 桌面界面 + 常用软件 + 软件商店”全部打包好了，装完就能直接开浏览器、看视频、写代码。',
+        plainExtra: '记住：Ubuntu 属于 Linux 家族的一员，也是最照顾新手的一员。',
+        carTitle: '整辆家用轿车（外观 + 方向盘 + 空调 + 音响）',
+        carDesc: '光有发动机开不了车，厂商加上车身、座椅、中控屏和刹车，普通人坐上去就能开走。Ubuntu 就是一辆调校好、省心的“家用车”。',
+        carExtra: '其他发行版（Debian、Arch、CentOS）就像同款发动机的货车、越野车或赛车。'
+      },
+      {
+        id: 'shell',
+        badge: '交互层 · 打字指挥入口',
+        title: '终端（Terminal）与 Shell（如 bash）',
+        short: '黑色命令行窗口 + 负责听懂命令的“翻译官”',
+        plainTitle: '终端 Terminal + Shell（翻译官）',
+        win: '对应 Windows：CMD / PowerShell 黑框框',
+        plainDesc: '终端只是那个让你输入文字的窗口；真正读懂你写的命令（比如“新建文件夹”）、再转交给系统去做的程序叫 Shell（Ubuntu 默认是 bash）。',
+        plainExtra: '不用死背：你现在只要把“终端”当电话机，“Shell”当电话那头的客服就好。',
+        carTitle: '对讲机 + 副驾领航员',
+        carDesc: '终端是你手里拿的对讲机（用来传话）；Shell 是听懂你口令、帮你操作各项功能的领航员。',
+        carExtra: '有些高级操作点按钮太慢，对着领航员说一句话（一条命令）反而又快又准。'
+      },
+      {
+        id: 'kernel',
+        badge: '核心层 · 真正的 Linux',
+        title: 'Linux 内核（Kernel）',
+        short: '管理 CPU、内存、硬盘、网卡、U 盘等全部硬件',
+        plainTitle: 'Linux 内核（Kernel）',
+        win: '对应 Windows：Windows 内核（藏在后台看不见）',
+        plainDesc: '严格来说，“Linux”这个词指的就是这一层！它像一个藏在幕后的总调度员，决定哪个程序先用 CPU、文件写到硬盘哪一块、插上鼠标怎么响应。',
+        plainExtra: '普通用户平时不会直接碰它，但它一秒钟都没停过。',
+        carTitle: '发动机 + 变速箱（整辆车的心脏）',
+        carDesc: '发动机是整辆车最核心的动力来源，但你买回来的是一整辆车，不会单独抱着一颗发动机去马路上跑。',
+        carExtra: 'Linux 是开源的发动机，谁都可以拿它去组装出不同风格的“车”（发行版）。'
+      },
+      {
+        id: 'hardware',
+        badge: '最底层 · 看得见摸得着',
+        title: '电脑硬件（Hardware）',
+        short: 'CPU、内存条、固态硬盘、显卡、键盘、显示器',
+        plainTitle: '实体电脑硬件',
+        win: '对应 Windows：同一台电脑，硬件完全通用',
+        plainDesc: '硬件本身只认识电信号（0 和 1），不懂“文件夹”也不懂“网页”。不管你装 Windows 还是 Ubuntu，底下干活的都是这些硬件。',
+        plainExtra: '同一台笔记本既可以装 Windows，也可以装 Ubuntu（甚至双系统）。',
+        carTitle: '金属零件、油箱、轮胎、电路',
+        carDesc: '实实在在的机械与电子材料，需要发动机和车身配合起来才能动。',
+        carExtra: '换系统就像换一套“车载系统与驾驶体验”，不需要把轮胎和外壳全换掉。'
+      }
+    ];
+
+    let activeId = 'ubuntu';
+    let mode = 'plain';
+
+    const layersContainer = document.getElementById('layers-container');
+    const detailTitle = document.getElementById('detail-title');
+    const detailWin = document.getElementById('detail-win');
+    const detailDesc = document.getElementById('detail-desc');
+    const detailExtra = document.getElementById('detail-extra');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    function render() {
+      modeBtns.forEach(btn => {
+        const isActive = btn.dataset.mode === mode;
+        btn.className = isActive
+          ? 'mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+
+      layersContainer.innerHTML = '';
+      LAYERS.forEach(layer => {
+        const isSelected = layer.id === activeId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'listitem');
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.className = [
+          'w-full text-left px-3 py-2 rounded-md border transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 min-w-0',
+          isSelected
+            ? 'border-[var(--primary)] bg-[var(--card)]'
+            : 'border-[var(--card-border)] bg-[var(--content)] hover:border-[var(--primary)]'
+        ].join(' ');
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const title = document.createElement('div');
+        title.className = isSelected
+          ? 'text-xs font-semibold text-[var(--primary)]'
+          : 'text-xs font-semibold text-[var(--foreground)]';
+        title.textContent = layer.title;
+        const sub = document.createElement('div');
+        sub.className = 'text-xs text-[var(--muted-foreground)] truncate';
+        sub.textContent = layer.short;
+        left.appendChild(title);
+        left.appendChild(sub);
+
+        const badge = document.createElement('span');
+        badge.className = 'text-xs shrink-0 ' + (isSelected ? 'text-[var(--primary)] font-medium' : 'text-[var(--muted-foreground)]');
+        badge.textContent = layer.badge;
+
+        btn.appendChild(left);
+        btn.appendChild(badge);
+        btn.addEventListener('click', () => {
+          activeId = layer.id;
+          render();
+        });
+        layersContainer.appendChild(btn);
+      });
+
+      const current = LAYERS.find(l => l.id === activeId);
+      detailTitle.textContent = mode === 'plain' ? current.plainTitle : current.carTitle;
+      detailWin.textContent = current.win;
+      detailDesc.textContent = mode === 'plain' ? current.plainDesc : current.carDesc;
+      detailExtra.textContent = mode === 'plain' ? current.plainExtra : current.carExtra;
+    }
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

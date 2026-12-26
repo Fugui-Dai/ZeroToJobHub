@@ -1,0 +1,30 @@
+<style>
+.pyw-wrap{color:var(--text);font-size:.92rem}.pyw-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.pyw-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.pyw-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.pyw-select{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.pyw-out{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;line-height:1.55;white-space:pre-wrap;overflow-x:auto}.pyw-btn{margin-top:8px;padding:6px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font-size:.82rem}
+</style>
+<div class="pyw-wrap" id="pyw-root">
+  <div class="pyw-head"><h3 class="pyw-title">Python 三端虚拟环境（venv / uv）命令生成器</h3><span style="font-size:.78rem;color:var(--muted)">隔离依赖，告别“装包冲突地狱”</span></div>
+  <div class="pyw-row">
+    <select id="pyw-os" class="pyw-select"><option value="win">Windows (PowerShell)</option><option value="mac">macOS (zsh)</option><option value="linux">Linux (Ubuntu/Debian)</option></select>
+    <select id="pyw-mgr" class="pyw-select"><option value="venv">标准 venv + pip（自带零依赖）</option><option value="uv">现代 uv（超快推荐）</option></select>
+  </div>
+  <div class="pyw-out" id="pyw-out"></div>
+  <button type="button" class="pyw-btn" id="pyw-copy">复制命令</button>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("pyw-root");if(!r)return;
+  var os=r.querySelector("#pyw-os"),mgr=r.querySelector("#pyw-mgr"),out=r.querySelector("#pyw-out");
+  var DATA={
+    "win-venv":"# 1. 检查 Python\npython --version\n# 2. 创建并激活独立环境\npython -m venv .venv\n.\\.venv\\Scripts\\Activate.ps1\n# 3. 安装依赖并导出清单\npip install requests fastapi uvicorn\npip freeze > requirements.txt",
+    "mac-venv":"# 1. 检查 Python\npython3 --version\n# 2. 创建并激活独立环境\npython3 -m venv .venv\nsource .venv/bin/activate\n# 3. 安装依赖并导出清单\npip install requests fastapi uvicorn\npip freeze > requirements.txt",
+    "linux-venv":"# 1. Ubuntu 可能需要先装 venv 模块\nsudo apt update && sudo apt install -y python3-venv python3-pip\n# 2. 创建并激活独立环境\npython3 -m venv .venv\nsource .venv/bin/activate\n# 3. 安装依赖\npip install requests fastapi uvicorn",
+    "win-uv":"# 1. 安装 uv（官方 PowerShell 脚本，安装前确认来源为 astral.sh）\npowershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"\n# 2. 初始化项目并装包\nuv init my-app\ncd my-app\nuv add requests fastapi uvicorn\nuv run python main.py",
+    "mac-uv":"# 1. 安装 uv\nbrew install uv\n# 2. 初始化并运行\nuv init my-app && cd my-app\nuv add requests fastapi uvicorn\nuv run python main.py",
+    "linux-uv":"# 1. 安装 uv\ncurl -LsSf https://astral.sh/uv/install.sh | sh\n# 2. 初始化并运行\nuv init my-app && cd my-app\nuv add requests fastapi uvicorn\nuv run python main.py"
+  };
+  function upd(){out.textContent=DATA[os.value+"-"+mgr.value];}
+  os.addEventListener("change",upd);mgr.addEventListener("change",upd);
+  r.querySelector("#pyw-copy").addEventListener("click",function(){var b=this;if(navigator.clipboard)navigator.clipboard.writeText(out.textContent).then(function(){b.textContent="已复制 ✓";setTimeout(function(){b.textContent="复制命令";},1200);});});
+  upd();
+})();
+</script>

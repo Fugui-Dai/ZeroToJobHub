@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IO 模型对比与并发内存估算器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#eff6ff;color:#1e3a8a}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:13px;color:#1d4ed8;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+  input,select{padding:7px 9px;border-radius:8px;border:1px solid #93c5fd;font-size:13px}
+  .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:10px}
+  .kpi{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px}
+  .kpi span{font-size:11.5px;color:#1d4ed8;display:block} .kpi b{font-size:18px;color:#0f172a}
+  .note{font-size:13px;line-height:1.6;background:#f8fafc;border-left:4px solid #2563eb;padding:10px 12px;border-radius:8px}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>并发连接内存 &amp; IO 模型对比估算器</h3>
+  <p class="sub">直观感受为什么“一连接一线程 (BIO)”扛不住 10 万长连接，而 epoll / Go 协程轻松搞定。</p>
+  <div class="grid">
+    <label>目标并发连接数<input id="conns" type="number" min="100" max="1000000" step="1000" value="50000"></label>
+    <label>每连接应用/Socket 缓冲(KB)<input id="buf" type="number" min="4" max="256" value="16"></label>
+    <label>线程栈大小(MB，BIO)<input id="stack" type="number" min="0.5" max="8" step="0.5" value="1"></label>
+  </div>
+  <div class="out" id="out"></div>
+  <div class="note" id="note"></div>
+</div>
+<script>
+const c=document.getElementById("conns"), b=document.getElementById("buf"), s=document.getElementById("stack");
+function calc(){
+  const n=+c.value||0, bufKB=+b.value||16, stkMB=+s.value||1;
+  const bioGB = (n * stkMB + n * bufKB / 1024) / 1024;
+  const goGB = (n * 4 / 1024 + n * bufKB / 1024) / 1024; // ~4KB initial goroutine stack
+  const epollGB = (n * bufKB / 1024) / 1024 + 0.05; // tiny event loop thread pool
+  document.getElementById("out").innerHTML =
+    `<div class="kpi"><span>BIO（一连接一线程）光栈内存</span><b>${bioGB.toFixed(2)} GB</b></div>`+
+    `<div class="kpi"><span>Go netpoller + Goroutine（~4KB）</span><b>${goGB.toFixed(2)} GB</b></div>`+
+    `<div class="kpi"><span>epoll / Netty / Tokio Reactor</span><b>${epollGB.toFixed(2)} GB</b></div>`+
+    `<div class="kpi"><span>最低需调大 ulimit -n</span><b>≥ ${Math.ceil(n*1.25).toLocaleString()}</b></div>`;
+  document.getElementById("note").textContent = n>=10000
+    ? `当前 ${n.toLocaleString()} 连接：BIO 仅线程栈就会直接 OOM 爆掉！必须使用 epoll/Reactor（Netty/Tokio）或 Go netpoller，并调高 ulimit -n 与 somaxconn。`
+    : `当前 ${n.toLocaleString()} 连接：轻量场景均可运行，但生产环境仍推荐连接复用与事件驱动运行时以留出突发余量。`;
+}
+[c,b,s].forEach(el=>el.oninput=calc); calc();
+</script></body></html>

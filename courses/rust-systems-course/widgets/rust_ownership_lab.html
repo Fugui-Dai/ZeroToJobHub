@@ -1,0 +1,38 @@
+<div class="widget-box" id="rustOwnWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">Rust 所有权 / 借用规则交互判官（100% 离线）</strong>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button type="button" data-rs="move" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #c2410c;background:#c2410c;color:#fff;cursor:pointer;font-size:12px;">Move 转移</button>
+      <button type="button" data-rs="shared" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">不可变借用 &amp;T</button>
+      <button type="button" data-rs="mut" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">可变借用 &amp;mut T</button>
+      <button type="button" data-rs="conflict" class="rs-btn" style="padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">常见编译拦截</button>
+    </div>
+  </div>
+  <div id="rustOwnOut" style="font-size:13px;line-height:1.6;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("rustOwnWidget");
+  if (!root) return;
+  const cases = {
+    move: ["✅ 编译通过（注意旧变量失效）", `let s1 = String::from("hello");\nlet s2 = s1; // 所有权 Move 给 s2！\n// println!("{s1}"); // 若取消注释会报错：value borrowed here after move\nprintln!("{s2}");`, "堆内存 String 不会暗中深拷贝，防止双重释放（Double Free）；想要两份独立数据请显式写 s1.clone()。"],
+    shared: ["✅ 编译通过（多读安全）", `let s = String::from("rust");\nlet r1 = &s;\nlet r2 = &s; // 允许同时存在任意多个只读借用！\nprintln!("{r1} {r2}");`, "就像图书馆一本书可以让 10 个人同时看，只要没人一边看一边撕页修改！"],
+    mut: ["✅ 编译通过（独占修改）", `let mut s = String::from("hi");\nlet r = &mut s;\nr.push_str(" rust");\nprintln!("{r}");`, "同一时间同一作用域只能有 1 个活跃可变借用 &mut T，编译期彻底消灭数据竞争（Data Race）。"],
+    conflict: ["❌ 编译器当场拦下（救你免踩线上崩溃！）", `let mut s = String::from("hi");\nlet r1 = &s;\nlet r2 = &mut s; // ERROR: cannot borrow s as mutable because it is also borrowed as immutable\nprintln!("{r1} {r2}");`, "把 r1 的最后一次使用挪到 &mut s 之前，或缩小作用域，让只读借用和可变借用生命周期不重叠即可。"]
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function render(k){
+    const [badge, code, tip] = cases[k];
+    document.getElementById("rustOwnOut").innerHTML =
+      `<div style="font-weight:700;margin-bottom:6px;">${badge}</div>` +
+      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(194,65,12,.06);white-space:pre-wrap;font-size:12px;"><code>${esc(code)}</code></pre>` +
+      `<div style="opacity:.9;"><b>直觉解释：</b>${esc(tip)}</div>`;
+  }
+  root.querySelectorAll(".rs-btn").forEach(b => b.addEventListener("click", () => {
+    root.querySelectorAll(".rs-btn").forEach(x => { x.style.background="transparent"; x.style.color="inherit"; x.style.borderColor="#cbd5e1"; });
+    b.style.background="#c2410c"; b.style.color="#fff"; b.style.borderColor="#c2410c";
+    render(b.getAttribute("data-rs"));
+  }));
+  render("move");
+})();
+</script>

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>音视频工程基础：FFmpeg、流媒体与 WebRTC（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0d9488;
+  --accent-soft: #ccfbf1;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">音视频 FFmpeg/WebRTC（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：彻底搞懂数字视频与音频（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 容器（.mp4/.mkv）≠ 编码（H.264/HEVC）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 未压缩视频有多恐怖？为什么必须编码！</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 YUV420 采样与人眼欺骗术</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 I / P / B 帧、GOP 与首屏秒开</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 数字音频基石：采样率、位深、声道与 PCM</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：FFmpeg 命令行与排错神器（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 三端安装 FFmpeg &amp; 常用命令生成器</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 ffprobe 排错：先体检再转码</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 码率控制：CBR vs VBR vs CRF</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 音画同步（PTS / DTS）核心原理</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 硬件加速直觉（NVENC / VideoToolbox / MediaCodec）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：直播与点播流媒体协议（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 推流 vs 拉流全链路全景</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 RTMP、HTTP-FLV 与 HLS 延迟大比拼</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 自适应码率（ABR）：网差自动切流畅</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 用 nginx / SRS / MediaMTX 搭本地实验流媒体服务</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 弱网抗丢包常识（FEC / ARQ / JitterBuffer）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：WebRTC 实时音视频通信（第 16–20 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 WebRTC 三大基石：信令、NAT 穿透、媒体协商</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 STUN、TURN 与 ICE（为什么公司内网视频连不上？）</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 1v1 点对点 vs MCU vs SFU 多人会议架构</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 3A 音频处理：回声消除 AEC、降噪 ANS、增益 AGC</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 加密与安全：DTLS-SRTP</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：工程化、许可证与通关实战（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 FFmpeg 商用 LGPL vs GPL 许可红线</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 移动端接入 FFmpeg / WebRTC 与 JNI 衔接</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 音视频工程师高频面试 5 问</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 本地转码切片 + 浏览器 HLS 播放体验闭环</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A 音视频核心协议与延迟速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 5 大音视频高频坑点排错</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">打通直播/剪辑/JNI/车载 → 容器 vs 编解码 → H.264/H.265/AAC/PCM → FFmpeg 实战 → HLS/RTMP/SRT → WebRTC 实时通信</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需基础命令行、网络常识，进阶配合 C/JNI · FFmpeg 7.x · WebRTC · HLS/SRT</span></div><div class="pr-links"><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 / OS / 系统设计 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-ffmpeg_cmd_builder">🛠 FFmpeg 高频无损处理命令生成器</a></div>
+    <h1 id="top" class="book-title">音视频工程基础：FFmpeg、流媒体与 WebRTC（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>FFmpeg 7.x · WebRTC · HLS/SRT</code> · 核验 <code>2026-12</code>）：<a href="https://ffmpeg.org/documentation.html" target="_blank" rel="noopener noreferrer">FFmpeg 官网与文档</a> · <a href="https://webrtc.org/" target="_blank" rel="noopener noreferrer">WebRTC 官方文档</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API" target="_blank" rel="noopener noreferrer">MDN WebRTC API</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API" target="_blank" rel="noopener noreferrer">MDN Media Source Extensions</a><br /><em>合规提示：仅用于自研合法音视频处理、直播与通信工程；严禁盗录受版权保护内容、绕过 DRM 加密或未经同意偷录他人音视频！注意商业发布需核对 <code>GPL/LGPL</code> 与编解码专利许可。</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先懂 <a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">《命令行与环境基础》</a> 与基础网络常识。本课正好把你已有的 <a href="../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html">《摄影剪辑》</a>、<a href="../livestreaming-zero-to-pro/直播零基础到商业操盘与OBS教程.html">《直播与 OBS》</a>、<a href="../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html">《JNI/NDK》</a> 和 <a href="../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html">《车载投屏》</a> 串成一条高薪稀缺护城河！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：彻底搞懂数字视频与音频（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 容器（.mp4/.mkv）≠ 编码（H.264/HEVC）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 容器（<code>.mp4/.mkv</code>）≠ 编码（<code>H.264/HEVC</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比</strong>：<code>.mp4</code> / <code>.mkv</code> / <code>.flv</code> 是<strong>快递纸箱</strong>，里面装的 <code>H.264 / H.265 / AV1</code> 视频流和 <code>AAC / Opus</code> 音频流才是<strong>真正被压缩的货物</strong>！所以同样是 <code>.mp4</code>，如果里面装了老设备不认识的编码格式，就会出现“有声音没画面”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 未压缩视频有多恐怖？为什么必须编码！"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 未压缩视频有多恐怖？为什么必须编码！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>算笔账：<code>1920×1080</code>、30fps、每像素 3 字节（RGB）的 1 分钟原始画面 ≈ <strong><code>11 GB</code>！</strong> 所以视频工程全围绕 <strong>空间冗余 + 时间冗余</strong> 压缩展开。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 YUV420 采样与人眼欺骗术"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <code>YUV420</code> 采样与人眼欺骗术</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>人眼对<strong>亮度 <code>Y</code></strong> 极敏感，对<strong>色度 <code>U/V</code></strong> 不敏感，所以 <code>YUV420p</code> 用一半色度数据就能几乎无感省下 50% 体积；网页/手机播放兼容性最稳的参数就是 <code>-pix_fmt yuv420p</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 I / P / B 帧、GOP 与首屏秒开"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>I / P / B</code> 帧、<code>GOP</code> 与首屏秒开</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>I</code> 帧（关键帧）</strong>：完整一张图（独立解码，拖动进度条必须落它这！）；</li><li><strong><code>P</code> 帧</strong>：只存和前面帧的差异；</li><li><strong><code>B</code> 帧</strong>：双向参考前后帧（压缩最高，但增加编解码延迟——<strong>实时通话与车载投屏通常禁用 B 帧！</strong>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 数字音频基石：采样率、位深、声道与 PCM"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 数字音频基石：采样率、位深、声道与 <code>PCM</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>48000 Hz</code>（视频/通话主流）、<code>44100 Hz</code>（音乐 CD），<code>16-bit</code> 量化；编码压缩用 <code>AAC</code>（点播/直播）或 <strong><code>Opus</code></strong>（低延迟实时通话王者！）。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：FFmpeg 命令行与排错神器（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 三端安装 FFmpeg &amp; 常用命令生成器"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 三端安装 FFmpeg &amp; 常用命令生成器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Windows <code>winget install Gyan.FFmpeg</code> / macOS <code>brew install ffmpeg</code> / Ubuntu <code>sudo apt install ffmpeg</code>。直接用下方工具生成安全常用命令：</p>
+<div class="widget-embed" id="widget-ffmpeg_cmd_builder"><div class="widget-box" id="ffCmdWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">FFmpeg 常用命令生成器（100% 离线）</strong>
+    <select id="ffTaskSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="info">查看视频真实编码与码率信息</option>
+      <option value="remux">无损换容器封装（MKV → MP4）</option>
+      <option value="cut">精准无损剪片段（10s 到 40s）</option>
+      <option value="compress">均衡压缩体积（H.264 CRF 23）</option>
+      <option value="audio">提取纯音频（转 MP3 / AAC）</option>
+      <option value="hls">切片生成 HLS 点播流（.m3u8）</option>
+    </select>
+  </div>
+  <div id="ffCmdOut" style="font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("ffCmdWidget");
+  if (!root) return;
+  const db = {
+    info: ["ffprobe -hide_banner -v error -show_format -show_streams input.mp4", "排错第一步：永远先看真实分辨率、帧率、编码格式与像素格式(yuv420p)，别靠后缀猜！"],
+    remux: ["ffmpeg -i input.mkv -c copy -movflags +faststart output.mp4", "-c copy 不重新编解码，画质零损失且几秒完成；+faststart 让网页播放器能边下边播！"],
+    cut: ["ffmpeg -ss 00:00:10 -to 00:00:40 -i input.mp4 -c copy clip.mp4", "无损快剪只能落在关键帧(I帧)附近；如需帧级精确切割，请去掉 -c copy 重新编码。"],
+    compress: ["ffmpeg -i input.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k out.mp4", "CRF 越小画质越高体积越大（常用 18–26）；-pix_fmt yuv420p 确保所有手机与浏览器兼容播放！"],
+    audio: ["ffmpeg -i input.mp4 -vn -c:a aac -b:a 192k audio.m4a", "-vn 表示丢弃视频流只保留音轨。"],
+    hls: ["ffmpeg -i input.mp4 -c:v libx264 -c:a aac -hls_time 6 -hls_playlist_type vod -hls_segment_filename \"seg_%03d.ts\" index.m3u8", "把大视频切成 6 秒小片，供网页播放器自适应流畅点播。"]
+  };
+  function upd(){
+    const [cmd, tip] = db[document.getElementById("ffTaskSel").value];
+    document.getElementById("ffCmdOut").innerHTML =
+      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(13,148,136,.07);overflow-x:auto;font-size:12.5px;"><code>${cmd.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</code></pre>` +
+      `<div><b>关键说明：</b>${tip}</div>`;
+  }
+  document.getElementById("ffTaskSel").addEventListener("change", upd);
+  upd();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 ffprobe 排错：先体检再转码"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>ffprobe</code> 排错：先体检再转码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>面对“播不了/音画不同步/手机上传失败”，第一条命令永远用 <code>ffprobe</code> 看清 <code>codec_name</code>、<code>pix_fmt</code>、<code>r_frame_rate</code>、<code>sample_rate</code> 与 <code>duration</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 码率控制：CBR vs VBR vs CRF"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 码率控制：<code>CBR</code> vs <code>VBR</code> vs <code>CRF</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>点播存档</strong>：首选 <strong><code>CRF</code>（恒定视觉质量）</strong>；</li><li><strong>直播推流</strong>：常用 <strong><code>CBR</code> / 受限 VBR</strong> 稳住网络带宽不卡顿！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 音画同步（PTS / DTS）核心原理"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 音画同步（<code>PTS / DTS</code>）核心原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>DTS</code> 是解码顺序，<code>PTS</code> 是真正上屏播放时间戳；播放器靠把视频 <code>PTS</code> 对齐音频时钟（Audio Master）保证嘴型与声音不脱节！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 硬件加速直觉（NVENC / VideoToolbox / MediaCodec）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 硬件加速直觉（<code>NVENC</code> / <code>VideoToolbox</code> / <code>MediaCodec</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>软件编码（<code>libx264</code>）画质最稳但吃 CPU；高并发实时或手机端优先走硬件编解码芯片省电降延迟。</p>
+<details class="qa-box">
+<summary>自测：为什么两个都是 .mp4 后缀的视频，在老浏览器里一个能播一个黑屏只有声音？</summary><div class='qa-body'>
+<p>后缀只是容器封装格式。黑屏的那个很可能里面装的是浏览器/硬件不支持的视频编码（如部分 HEVC/AV1 或非 yuv420p 色彩采样），用 ffprobe 一查便知。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：直播与点播流媒体协议（第 11–15 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 推流 vs 拉流全链路全景"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 推流 vs 拉流全链路全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>主播采集 → 编码 → 推流(RTMP/SRT) → 媒体服务器转码切片 → CDN 分发 → 观众拉流(FLV/HLS/WebRTC) → 解码渲染</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 RTMP、HTTP-FLV 与 HLS 延迟大比拼"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>RTMP</code>、<code>HTTP-FLV</code> 与 <code>HLS</code> 延迟大比拼</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>HLS (.m3u8)</code>：穿透最强、CDN 便宜，但传统延迟 <code>5–30 秒</code>（LL-HLS 可压至 2–3 秒）；</li><li><code>HTTP-FLV</code>：常见国内秀场/带货直播，延迟 <code>1–3 秒</code>；</li><li><strong><code>WebRTC</code> / <code>SRT</code></strong>：亚秒级（<code>200–600ms</code>），连麦与弱网传输主力！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 自适应码率（ABR）：网差自动切流畅"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 自适应码率（ABR）：网差自动切流畅</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>服务端同时切出 <code>1080p / 720p / 480p</code> 多档切片，播放器按实时网速无缝切换，不转圈卡死。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 用 nginx / SRS / MediaMTX 搭本地实验流媒体服务"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 用 <code>nginx</code> / <code>SRS</code> / <code>MediaMTX</code> 搭本地实验流媒体服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>只在自己内网验证推拉流，感受真实首帧时间与延迟测量。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 弱网抗丢包常识（FEC / ARQ / JitterBuffer）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 弱网抗丢包常识（<code>FEC</code> / <code>ARQ</code> / <code>JitterBuffer</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>实时通话绝不能像下载文件那样“丢 1 个包就停下来死等重传”！用前向纠错、动态抖动缓冲平衡“流畅 vs 低延迟”。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：WebRTC 实时音视频通信（第 16–20 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 WebRTC 三大基石：信令、NAT 穿透、媒体协商"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> WebRTC 三大基石：信令、NAT 穿透、媒体协商</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>注意：<strong>WebRTC 没有规定信令协议！</strong> 你可以用 WebSocket 自己交换 <code>SDP</code>（双方能解什么编码）和 <code>ICE Candidate</code>（各自网络地址）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 STUN、TURN 与 ICE（为什么公司内网视频连不上？）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <code>STUN</code>、<code>TURN</code> 与 <code>ICE</code>（为什么公司内网视频连不上？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>STUN</code> 帮你探测公网出口；遇到严格对称型 NAT 防火墙打不通直连时，<strong>必须有 <code>TURN</code> 中继服务器兜底！</strong>（正式产品不配 TURN 总会有 10%–20% 用户连不上！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 1v1 点对点 vs MCU vs SFU 多人会议架构"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 1v1 点对点 vs <code>MCU</code> vs <code>SFU</code> 多人会议架构</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>3 人以上会议绝不能全员两两直连（带宽指数爆炸！）；现代主流会议系统（Zoom/腾讯会议等）几乎全部采用 <strong><code>SFU</code>（选择性转发服务器）</strong>，省算力且支持大小流订阅！</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 3A 音频处理：回声消除 AEC、降噪 ANS、增益 AGC"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 3A 音频处理：回声消除 <code>AEC</code>、降噪 <code>ANS</code>、增益 <code>AGC</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>没有 <code>AEC</code> 回声消除，对方说话从你音箱出来又被麦克风录回去，瞬间变刺耳啸叫回音地狱！</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 加密与安全：DTLS-SRTP"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 加密与安全：<code>DTLS-SRTP</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>WebRTC 强制全链路加密传输（信令走 <code>WSS</code>，媒体走 <code>SRTP</code>），浏览器还强制要求 <strong><code>https://</code></strong> 或 <code>localhost</code> 才能调用摄像头麦克风！</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：工程化、许可证与通关实战（第 21–24 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 FFmpeg 商用 LGPL vs GPL 许可红线"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> FFmpeg 商用 <code>LGPL</code> vs <code>GPL</code> 许可红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>启用了 <code>--enable-gpl</code>（如 <code>libx264</code>）编译进闭源商业软件有传染合规风险；发商业 App 前务必请法务/架构师核对编译参数与专利授权！</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 移动端接入 FFmpeg / WebRTC 与 JNI 衔接"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 移动端接入 FFmpeg / WebRTC 与 JNI 衔接</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>交叉编译 <code>arm64-v8a</code> <code>.so</code>、注意 <code>16 KB</code> 页对齐与硬解优先降发热。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 音视频工程师高频面试 5 问"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> 音视频工程师高频面试 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>I/P/B 帧作用、DTS/PTS 音画同步策略、HLS vs HTTP-FLV vs WebRTC 延迟对比、STUN/TURN/ICE 流程、SFU vs MCU 优缺点。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 本地转码切片 + 浏览器 HLS 播放体验闭环"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 本地转码切片 + 浏览器 HLS 播放体验闭环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>ffmpeg</code> 把一段自己拍的 30 秒短片压成 <code>H.264 + yuv420p + +faststart</code> → 切出 <code>.m3u8</code> 点播流 → 对比转码前后体积、画质与 <code>ffprobe</code> 参数变化！</p>
+<details class="qa-box">
+<summary>自测：为什么公司做的网页 WebRTC 视频会议，在手机热点下正常，一换到某些企业 Wi-Fi 就永远转圈黑屏？</summary><div class='qa-body'>
+<p>企业防火墙常为严格对称型 NAT，STUN 无法直接打洞穿透，必须配置可用的 TURN 中继服务器兜底转发媒体流。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A 音视频核心协议与延迟速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A 音视频核心协议与延迟速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>协议</th><th>典型延迟</th><th>场景</th></tr></thead><tbody><tr><td><code>HLS</code></td><td>5–30s（LL-HLS 2–3s）</td><td>点播、万人大直播、CDN 友好</td></tr><tr><td><code>HTTP-FLV</code></td><td>1–3s</td><td>国内低延迟秀场/电商直播</td></tr><tr><td><code>RTMP</code></td><td>1–3s</td><td>主播端上行推流</td></tr><tr><td><code>SRT</code></td><td>0.5–2s</td><td>弱网跨国专业制作回传</td></tr><tr><td><code>WebRTC</code></td><td>0.2–0.6s</td><td>实时会议、连麦、远程桌面、车载协同</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 5 大音视频高频坑点排错"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大音视频高频坑点排错</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>转码后苹果/安卓/网页播不了 → 忘了加 <code>-pix_fmt yuv420p</code>。</li><li>网页 MP4 拖动进度条要等全部下载完 → 忘了加 <code>-movflags +faststart</code>。</li><li>直播/通话延迟高且卡顿 → 检查是不是误开了大量 <code>B</code> 帧或过长 <code>GOP</code>。</li><li>线上 WebRTC 只见自己看不见别人 → 排查 <code>HTTPS</code>、<code>STUN/TURN</code> 与 <code>SDP/ICE</code> 交换日志。</li><li>闭源商业软件直接静态链接了 GPL 版 FFmpeg → 立刻排查编译开关合规风险！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-100" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>排查“音画不同步/没声音/播不了”第 1 秒先跑 <strong><code>ffprobe -v error -show_streams input.mp4</code></strong>，一眼看清编码（H.264/HEVC/AV1）、像素格式（网页兼容必选 <strong><code>yuv420p</code></strong>！）、采样率与时长！</li><li>用 FFmpeg 无损剪片段/换容器直接加 <strong><code>-c copy</code></strong>（秒完成、零画质损失！）；只有在要精准切帧、烧字幕、改分辨率时才重编码。</li><li>WebRTC 跨公网连不通 90% 是 <strong>NAT 穿透失败</strong>：STUN 只能搞定部分，<strong>生产商用必自建 <code>coturn</code> TURN 中继服务器并开短期凭证！</strong></li></ol>
+<h3 id="sec-7-105" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：FFmpeg 忘加 <code>-movflags +faststart</code> 网页播放卡半天、转码强行重编码本来兼容的流白白等 1 小时、WebRTC 公网连不上只因少了 TURN 中继。救火顺序：① 调试先 <code>ffprobe</code> 看清容器/编码/像素格式（能 <code>-c copy</code> 绝不重编）；② WebRTC 查 <code>chrome://webrtc-internals</code> 看 ICE Candidate 是否全 failed；③ 穿透失败补配 TURN 服务器。</blockquote>
+<h3 id="sec-7-108" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>ffprobe + MediaInfo（视频体检必开第一工具）</li><li>chrome://webrtc-internals（实时看 ICE 状态、丢包、码率与 jitter buffer）</li><li>VLC / mpv（检验奇怪编码与精准逐帧播放）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：音视频排障永远先 <code>ffprobe</code> 后 <code>ffmpeg</code> → H.264 兼容性导出 <code>-pix_fmt yuv420p -movflags +faststart</code> → WebRTC 联调必开 <code>webrtc-internals</code> 曲线图。</blockquote>
+<h3 id="sec-7-115" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用 <code>ffmpeg</code> 不重编码无损截取一段视频的 10 秒并加上 <code>faststart</code>，再用 <code>ffprobe</code> 检验音视频编码、帧率、像素格式未发生变化。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_av_v1_done";
+  const LS_THEME = "dev_av_v1_theme";
+  const LS_FONT = "dev_av_v1_font";
+  const LS_LAST = "dev_av_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_av_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_av_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

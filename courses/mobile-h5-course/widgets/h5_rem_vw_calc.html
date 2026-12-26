@@ -1,0 +1,70 @@
+<style>
+.h5-wrap{color:var(--text);font-size:.88rem}
+.h5-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.h5-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.h5-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px}
+.h5-grid label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-weight:700}
+.h5-grid input,.h5-grid select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem}
+.h5-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:10px}
+.h5-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.h5-kpi small{display:block;font-size:.72rem;color:var(--muted)}
+.h5-kpi strong{font-size:1.04rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.h5-preview-bar{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.8rem}
+.h5-bar-track{height:18px;background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-top:6px}
+.h5-bar-fill{height:100%;background:var(--accent);transition:width .2s}
+</style>
+<div class="h5-wrap" id="h5-root">
+  <div class="h5-head">
+    <h3 class="h5-title">移动端 H5：设计稿 px ↔ vw ↔ rem 换算器</h3>
+    <span style="font-size:.75rem;color:var(--muted)">告别手算屏幕适配比例 · 实时模拟真机渲染宽度</span>
+  </div>
+  <div class="h5-grid">
+    <label>设计稿基准宽度 (px)
+      <select id="h5-design">
+        <option value="750" selected>750px (2x 经典移动端稿)</option>
+        <option value="375">375px (1x 现代设计稿)</option>
+        <option value="390">390px (iPhone 14/15 稿)</option>
+      </select>
+    </label>
+    <label>元素在设计稿上的尺寸 (px)<input type="number" id="h5-px" min="1" max="750" value="300"></label>
+    <label>rem 基准 root font-size (px)<input type="number" id="h5-rootpx" min="10" max="100" value="16"></label>
+    <label>目标真机视口宽度 (px)
+      <select id="h5-dev">
+        <option value="320">320px (老款小屏)</option>
+        <option value="360">360px (常见安卓)</option>
+        <option value="375" selected>375px (iPhone SE/mini)</option>
+        <option value="390">390px (主流 iPhone)</option>
+        <option value="430">430px (Pro Max 大屏)</option>
+      </select>
+    </label>
+  </div>
+  <div class="h5-kpis" id="h5-out"></div>
+  <div class="h5-preview-bar" id="h5-prev"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("h5-root");if(!r)return;
+  var out=r.querySelector("#h5-out"),prev=r.querySelector("#h5-prev");
+  function v(id){return parseFloat(r.querySelector("#"+id).value)||0;}
+  function draw(){
+    var dw=Math.max(1,v("h5-design")),px=Math.max(0,v("h5-px")),rf=Math.max(1,v("h5-rootpx")),dev=Math.max(200,v("h5-dev"));
+    var vw=(px/dw)*100;
+    var rem=(px/dw)*375/rf; // 基于 375px = 1x 逻辑像素估算
+    var rendered=(vw/100)*dev;
+    var pct=Math.min(100,vw);
+    out.innerHTML=
+      "<div class='h5-kpi'><small>CSS vw 值</small><strong style='color:var(--accent)'>"+vw.toFixed(3)+"vw</strong></div>"+
+      "<div class='h5-kpi'><small>等比 CSS rem（参考 375 基）</small><strong>"+rem.toFixed(3)+"rem</strong></div>"+
+      "<div class='h5-kpi'><small>在 "+dev+"px 手机实际占宽</small><strong>"+rendered.toFixed(1)+"px</strong></div>"+
+      "<div class='h5-kpi'><small>占屏幕宽度比例</small><strong>"+pct.toFixed(1)+"%</strong></div>";
+    prev.innerHTML="<strong>真机宽度占屏可视化（"+dev+"px 屏幕）：</strong>"+
+      "<div class='h5-bar-track'><div class='h5-bar-fill' style='width:"+pct+"%'></div></div>"+
+      "<div style='margin-top:5px;color:var(--muted)'>提示：正文与按钮在手机上不要无上限随大屏等比放大，通常给外层加 <code>max-width: 640px; margin: 0 auto;</code> 防止平板/桌面变“巨人版”。</div>";
+  }
+  ["h5-design","h5-px","h5-rootpx","h5-dev"].forEach(function(id){
+    r.querySelector("#"+id).addEventListener("input",draw);
+    r.querySelector("#"+id).addEventListener("change",draw);
+  });
+  draw();
+})();
+</script>

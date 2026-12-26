@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent 测评与可靠性计算器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f5f3ff;color:#2e1065}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:16px}
+  h3{margin:0 0 8px;font-size:16px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
+  .k{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px}
+  .k span{font-size:11.5px;color:#5b21b6;display:block} .k b{font-size:18px;color:#0f172a}
+  .chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;font-size:13px}
+  label.item{display:flex;gap:8px;align-items:flex-start;background:#faf5ff;border:1px solid #ede9fe;padding:8px 10px;border-radius:8px;cursor:pointer}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>Agent 可靠性（pass@k vs pass^k）与上线护栏自检</h3>
+  <div class="row">
+    <b>单次任务成功率 p：</b>
+    <input id="p" type="range" min="50" max="99" value="90" style="width:180px">
+    <b id="pv">90%</b>
+    <b>连续运行次数 k：</b>
+    <input id="k" type="number" min="1" max="20" value="5" style="width:60px;padding:4px">
+  </div>
+  <div class="kpis" id="out"></div>
+  <div class="chk" id="chk"></div>
+</div>
+<script>
+const ITEMS=["高危工具(删库/付款/发信)有 HITL 人工确认","MCP stdio 日志走 stderr，无 print 污染","有 30+ 黄金评估集接入 PR CI","对外部网页/文档启用间接注入隔离","设了 max_steps / max_cost 硬预算","全链路记录 trace_id、工具参数与 Token 成本"];
+function calc(){
+  const p=(+document.getElementById("p").value)/100, k=Math.max(1,+document.getElementById("k").value||5);
+  document.getElementById("pv").textContent=Math.round(p*100)+"%";
+  const passAtK=(1-Math.pow(1-p,k))*100, passAllK=Math.pow(p,k)*100;
+  document.getElementById("out").innerHTML=
+    `<div class="k"><span>pass@${k}（至少成 1 次）</span><b>${passAtK.toFixed(1)}%</b></div>`+
+    `<div class="k"><span>pass^${k}（连续 ${k} 次全对！）</span><b>${passAllK.toFixed(1)}%</b></div>`+
+    `<div class="k"><span>已勾上线护栏</span><b id="cnt">0 / ${ITEMS.length}</b></div>`;
+  updCnt();
+}
+function updCnt(){ const el=document.getElementById("cnt"); if(el) el.textContent=`${document.querySelectorAll('.chk input:checked').length} / ${ITEMS.length}`; }
+document.getElementById("chk").innerHTML=ITEMS.map(x=>`<label class="item"><input type="checkbox" onchange="updCnt()"><span>${x}</span></label>`).join("");
+["p","k"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></body></html>

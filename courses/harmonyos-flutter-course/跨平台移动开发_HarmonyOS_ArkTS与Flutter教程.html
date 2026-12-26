@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HarmonyOS NEXT（ArkTS / ArkUI）原生开发实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">鸿蒙 ArkTS 开发（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 27</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">27 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：选型全景与开发环境（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 移动开发四大路线怎么选？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 声明式 UI 共通哲学（学通一个，全通！）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Flutter 三端安装（Win / macOS / Linux）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 华为 DevEco Studio 环境与鸿蒙模拟器</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：HarmonyOS / ArkTS 核心通关（第 5–11 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 ArkTS 与 TypeScript 的核心差异</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 UIAbility、页面路由与生命周期</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 ArkUI 布局四剑客：Column、Row、Stack、Flex</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 状态管理（@State / @Prop / @Link / V2 装饰器理念）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 网络请求、JSON 解析与本地持久化（Preferences / RDB）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 权限申请、隐私弹窗与“一次开发多端部署”</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 鸿蒙 HSP/HAR 模块化与服务卡片（FormExtension）认知</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Flutter &amp; Dart 跨平台实战（第 12–19 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Dart 3 速通（空安全、模式匹配、async/await）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 一切皆 Widget：Stateless vs Stateful</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 布局核心约束口诀</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 路由导航（go_router）与深链 Deep Link</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 状态管理选型：ChangeNotifier/Provider、Riverpod、Bloc</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 网络（dio）、序列化与本地存储</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 原生桥接：MethodChannel 与 FFI</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 Flutter 性能优化与打包（DevTools）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：共性工程、测试与上架发布（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 适配暗黑模式、字号缩放与全面屏安全区</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 自动化测试（单元 / Widget 测试）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 签名打包与隐私合规上架必查</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 面试高频题与避坑</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 最小双端任务清单 App 验收</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A ArkTS / Flutter 常用组件对照表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 5 大跨平台高频坑点</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">附录 C：HarmonyOS NEXT（ArkTS）LazyForEach 列表数据源最小骨架</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">HarmonyOS NEXT 生态 → ArkTS 与 ArkUI 声明式 UI → 状态管理 / 网络 / 权限 → 真机调试与上架</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先掌握 TypeScript 核心语言与命令行基础 · ArkTS · Flutter 3.x / Dart 3.x</span></div><div class="pr-links"><a class="pr-link" href="../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html">先学：TypeScript 核心语言 →</a><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-mobile_cross_matrix">🛠 移动开发方案（原生 / Flutter / 鸿蒙 / 小程序）选型对比器</a></div>
+    <h1 id="top" class="book-title">HarmonyOS NEXT（ArkTS / ArkUI）原生开发实战</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>HarmonyOS NEXT ArkTS · Flutter 3.x / Dart 3.x</code> · 核验 <code>2026-12</code>）：<a href="https://developer.huawei.com/consumer/cn/doc/" target="_blank" rel="noopener noreferrer">华为开发者文档中心</a> · <a href="https://flutter.dev/" target="_blank" rel="noopener noreferrer">Flutter 官网</a> · <a href="https://docs.flutter.dev/" target="_blank" rel="noopener noreferrer">Flutter 文档</a> · <a href="https://dart.dev/" target="_blank" rel="noopener noreferrer">Dart 官网</a> · <a href="https://pub.dev/" target="_blank" rel="noopener noreferrer">pub.dev 包仓库</a><br /><em>安全提示：一律从上方官网下载 DevEco Studio、Flutter SDK 与依赖包；涉及签名证书 <code>.p12</code>/<code>.jks</code>/密钥文件绝不提交 Git！</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先具备基础编程与界面概念（<a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">《TypeScript + Vue 3》</a> 或 <a href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">《Kotlin 零基础》</a>）。本课帮你同时看懂国内大热的 <strong>HarmonyOS（鸿蒙 ArkTS）</strong> 和全球主流跨平台框架 <strong>Flutter</strong>！</blockquote>
+<blockquote class="callout"><strong>拆分导航</strong>：本课聚焦 <strong>HarmonyOS NEXT 原生 ArkTS / ArkUI 开发</strong>。跨平台 Flutter 与 Dart 3 已拆分为独立姊妹课 <a href="../flutter-dart-course/Flutter与Dart3跨平台应用开发实战教程.html">《Flutter 与 Dart 3 跨平台应用开发实战》</a>，两门课可按目标平台单独选修。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：选型全景与开发环境（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 移动开发四大路线怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 移动开发四大路线怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-mobile_cross_matrix"><div class="widget-box" id="mobMatWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">移动开发方案选型对比器（100% 离线）</strong>
+    <select id="mobMatSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="all">全景对比</option>
+      <option value="hm">国内鸿蒙生态 App</option>
+      <option value="fl">一套代码出 iOS + Android</option>
+      <option value="nt">极致底层/车载/相机性能</option>
+      <option value="mp">低成本快速验证轻工具</option>
+    </select>
+  </div>
+  <div id="mobMatOut" style="overflow-x:auto;font-size:12.5px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("mobMatWidget");
+  if (!root) return;
+  const rows = [
+    {id:"hm", name:"HarmonyOS NEXT", lang:"ArkTS / ArkUI", target:"鸿蒙手机/平板/车机/穿戴", fit:"国内政企与主流大厂鸿蒙原生适配"},
+    {id:"fl", name:"Flutter", lang:"Dart", target:"Android / iOS / Web / 桌面", fit:"高一致性 UI、一套代码多端发"},
+    {id:"nt", name:"原生 Kotlin / Swift", lang:"Kotlin / Swift", target:"单一平台极致深度", fit:"强依赖系统框架、JNI/车载/音视频"},
+    {id:"mp", name:"小程序 / H5", lang:"TS / Vue / CSS", target:"微信/浏览器即开即用", fit:"拉新成本低、免安装快速试错"}
+  ];
+  function upd(){
+    const v = document.getElementById("mobMatSel").value;
+    const list = v === "all" ? rows : rows.filter(r => r.id === v);
+    let h = '<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;padding:7px;border-bottom:2px solid #cbd5e1;">方案</th><th style="text-align:left;padding:7px;border-bottom:2px solid #cbd5e1;">语言</th><th style="text-align:left;padding:7px;border-bottom:2px solid #cbd5e1;">覆盖端</th><th style="text-align:left;padding:7px;border-bottom:2px solid #cbd5e1;">最适合场景</th></tr></thead><tbody>';
+    list.forEach(r => { h += `<tr><td style="padding:7px;border-bottom:1px solid #e2e8f0;font-weight:700;">${r.name}</td><td style="padding:7px;border-bottom:1px solid #e2e8f0;">${r.lang}</td><td style="padding:7px;border-bottom:1px solid #e2e8f0;">${r.target}</td><td style="padding:7px;border-bottom:1px solid #e2e8f0;">${r.fit}</td></tr>`; });
+    h += '</tbody></table>';
+    document.getElementById("mobMatOut").innerHTML = h;
+  }
+  document.getElementById("mobMatSel").addEventListener("change", upd);
+  upd();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 声明式 UI 共通哲学（学通一个，全通！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 声明式 UI 共通哲学（学通一个，全通！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SwiftUI、Jetpack Compose、<strong>ArkUI</strong> 与 <strong>Flutter</strong> 底层都是同一个核心思想：<strong><code>UI = f(state)</code></strong>（你不再手动找控件改文字，而是改状态变量，框架自动高效重绘界面！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Flutter 三端安装（Win / macOS / Linux）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Flutter 三端安装（Win / macOS / Linux）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从官网解压 Flutter SDK 并加入 <code>PATH</code>，运行 <strong><code>flutter doctor</code></strong> 逐项补齐缺失项；<strong>诚实提醒</strong>：编译上架 <strong>iOS App 仍需一台 macOS + Xcode 环境</strong>（Windows 无法直接签名打包 iOS 正式包！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 华为 DevEco Studio 环境与鸿蒙模拟器"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 华为 DevEco Studio 环境与鸿蒙模拟器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从 <a href="https://developer.huawei.com/consumer/cn/doc/" target="_blank" rel="noopener noreferrer">华为开发者官网</a> 下载 <strong>DevEco Studio</strong>，新建 Empty Ability 跑通第一个 Previewer 预览与模拟器！</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：HarmonyOS / ArkTS 核心通关（第 5–11 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 ArkTS 与 TypeScript 的核心差异"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> ArkTS 与 TypeScript 的核心差异</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ArkTS 在 TypeScript 基础上做了更严格的<strong>静态类型约束</strong>（禁止随手 <code>any</code>、限制动态增删对象属性等），目的就是为了提升运行性能与内存安全。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 UIAbility、页面路由与生命周期"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> <code>UIAbility</code>、页面路由与生命周期</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解 <code>onCreate</code>、<code>onWindowStageCreate</code>、<code>onForeground</code>、<code>onBackground</code>、<code>onDestroy</code>（后台保存状态，前台恢复刷新）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 ArkUI 布局四剑客：Column、Row、Stack、Flex"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>ArkUI</code> 布局四剑客：<code>Column</code>、<code>Row</code>、<code>Stack</code>、<code>Flex</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>搭配 <code>List</code> / <code>LazyForEach</code> 做高性能长列表（绝不用普通 <code>ForEach</code> 硬塞 5000 条图文！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 状态管理（@State / @Prop / @Link / V2 装饰器理念）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 状态管理（<code>@State</code> / <code>@Prop</code> / <code>@Link</code> / V2 装饰器理念）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>区分组件私有状态、父传子单向只读、父子双向绑定与跨层级共享（以最新官方 V2 状态管理文档为准）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 网络请求、JSON 解析与本地持久化（Preferences / RDB）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 网络请求、JSON 解析与本地持久化（Preferences / RDB）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>封装统一 HTTP 层处理超时与错误码；敏感令牌用安全存储而非明文偏好设置！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 权限申请、隐私弹窗与“一次开发多端部署”"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 权限申请、隐私弹窗与“一次开发多端部署”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先弹窗说明用途再申请相机/定位等敏感权限；用断点栅格适配手机、折叠屏与平板。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 鸿蒙 HSP/HAR 模块化与服务卡片（FormExtension）认知"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 鸿蒙 HSP/HAR 模块化与服务卡片（FormExtension）认知</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把通用组件拆成共享包；用桌面卡片提供高频信息直达体验。</p>
+<details class="qa-box">
+<summary>自测：为什么 HarmonyOS 的 ArkTS 不允许像普通 JS 那样随便写 any 或运行时动态塞属性？</summary><div class='qa-body'>
+<p>严格静态类型检查可以在编译与 AOT 优化阶段提前消除类型歧义与隐藏崩溃，并显著提升移动设备上的运行效率与内存占用表现。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Flutter &amp; Dart 跨平台实战（第 12–19 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Dart 3 速通（空安全、模式匹配、async/await）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Dart 3 速通（空安全、模式匹配、async/await）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>会 TS 或 Kotlin 的人 1 天就能上手 Dart 3：强类型、空安全 <code>? / !</code>、<code>final / const</code>、<code>Future / Stream</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 一切皆 Widget：Stateless vs Stateful"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 一切皆 <code>Widget</code>：<code>Stateless</code> vs <code>Stateful</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>理解 Widget（轻量配置蓝图）→ Element → RenderObject 三层树；多用 <code>const</code> 构造函数减少无谓重绘！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 布局核心约束口诀"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 布局核心约束口诀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>牢记 Flutter 第一铁律：<strong>“约束向下传递，尺寸向上回报，父组件决定位置。”</strong>（<code>Row/Column</code> 溢出黄黑条纹常见解法就是加 <code>Expanded</code> / <code>Flexible</code>！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 路由导航（go_router）与深链 Deep Link"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 路由导航（<code>go_router</code>）与深链 Deep Link</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>统一管理页面栈、参数传递与登录守卫拦截。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 状态管理选型：ChangeNotifier/Provider、Riverpod、Bloc"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 状态管理选型：<code>ChangeNotifier/Provider</code>、<code>Riverpod</code>、<code>Bloc</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>小项目用内置 <code>ValueNotifier</code>/<code>Provider</code> 足够；中大型团队项目首选 <strong><code>Riverpod</code></strong> 或 <strong><code>Bloc</code></strong>，绝不盲目套一堆复杂框架！</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 网络（dio）、序列化与本地存储"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 网络（<code>dio</code>）、序列化与本地存储</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>统一拦截器注入 Token 与错误提示；用 <code>ListView.builder</code> 懒加载长列表。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 原生桥接：MethodChannel 与 FFI"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 原生桥接：<code>MethodChannel</code> 与 FFI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>需要调用平台独有能力（蓝牙、车载 SDK、相机底层）时，通过 <code>MethodChannel</code> 与 Kotlin/Swift 通信。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 Flutter 性能优化与打包（DevTools）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> Flutter 性能优化与打包（DevTools）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>开启 Profile 模式看帧率（60/120fps），排查主线程耗时、大图未压缩和过度 <code>setState</code> 全页重绘。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：共性工程、测试与上架发布（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 适配暗黑模式、字号缩放与全面屏安全区"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 适配暗黑模式、字号缩放与全面屏安全区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>SafeArea</code> 避开刘海/底部指示条，避免写死像素高度导致系统大字模式下文字截断！</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 自动化测试（单元 / Widget 测试）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 自动化测试（单元 / Widget 测试）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>至少覆盖核心业务纯函数与登录/表单关键 UI 状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 签名打包与隐私合规上架必查"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 签名打包与隐私合规上架必查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>核对 App 隐私政策、第三方 SDK 清单、最小权限申请理由及应用截图规范；<strong>签名私钥离线加密备份（丢了无法覆盖更新老 App！）</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 面试高频题与避坑"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> 面试高频题与避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>高频问：声明式 UI 原理、<code>@State/@Prop/@Link</code>、Flutter 三棵树、Constraints 规则、<code>const</code> 优化、跨端与原生通信方式。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 最小双端任务清单 App 验收"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 最小双端任务清单 App 验收</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>分别或任选一端完成含「列表 + 新增/完成 + 本地持久化 + 暗黑模式 + 空状态」的干净待办 App，附截图与 README 推至 GitHub！</p>
+<details class="qa-box">
+<summary>自测：在 Windows 电脑上开发完 Flutter 项目，能不能直接打出可上架 App Store 的 iOS 正式包？</summary><div class='qa-body'>
+<p>不能。iOS 编译签名与 Xcode 上传强依赖 macOS 环境（本地 Mac 或合规云端 macOS CI 构建机）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A ArkTS / Flutter 常用组件对照表"><div class="lesson-head"><h3 class="lesson-title">附录 A ArkTS / Flutter 常用组件对照表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>功能</th><th>HarmonyOS ArkUI</th><th>Flutter</th></tr></thead><tbody><tr><td>竖向/横向布局</td><td><code>Column</code> / <code>Row</code></td><td><code>Column</code> / <code>Row</code></td></tr><tr><td>层叠布局</td><td><code>Stack</code></td><td><code>Stack</code></td></tr><tr><td>懒加载列表</td><td><code>List</code> + <code>LazyForEach</code></td><td><code>ListView.builder</code></td></tr><tr><td>按钮/文本</td><td><code>Button</code> / <code>Text</code></td><td><code>ElevatedButton</code> / <code>Text</code></td></tr><tr><td>输入框</td><td><code>TextInput</code></td><td><code>TextField</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 5 大跨平台高频坑点"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大跨平台高频坑点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>Flutter <code>Row</code>/<code>Column</code> 出现黄黑溢出斑马线 → 用 <code>Expanded</code> / <code>SingleChildScrollView</code> 解决。</li><li>鸿蒙长列表直接 <code>ForEach</code> 渲染几千条卡顿 → 改用 <code>LazyForEach</code> 复用。</li><li>忘记保存 App 发布签名密钥（丢了直接无法更新老用户 App！）。</li><li>把网络/大图解码放在 UI 主线程造成掉帧。</li><li>跨平台过度追求“100% 像素级共用”而忽略 Android/iOS/鸿蒙原生返回手势与权限习惯差异。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 C：HarmonyOS NEXT（ArkTS）LazyForEach 列表数据源最小骨架"><div class="lesson-head"><h3 class="lesson-title">附录 C：HarmonyOS NEXT（ArkTS）<code>LazyForEach</code> 列表数据源最小骨架</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">typescript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-typescript">// 关键点：大数据列表优先用 LazyForEach + 稳定唯一键，避免一次性渲染卡顿
+class SimpleDataSource implements IDataSource {
+  private items: string[] = [];
+  constructor(items: string[]) { this.items = items; }
+  totalCount(): number { return this.items.length; }
+  getData(index: number): string { return this.items[index]; }
+  registerDataChangeListener(_listener: DataChangeListener): void {}
+  unregisterDataChangeListener(_listener: DataChangeListener): void {}
+}
+
+@Entry
+@Component
+struct FastListPage {
+  private data = new SimpleDataSource(Array.from({ length: 500 }, (_, i) =&gt; `任务 #${i + 1}`));
+
+  build() {
+    List({ space: 8 }) {
+      LazyForEach(this.data, (item: string) =&gt; {
+        ListItem() {
+          Text(item).fontSize(15).padding(12).width(&#x27;100%&#x27;)
+        }
+      }, (item: string) =&gt; item) // 稳定唯一 key
+    }
+    .padding(16)
+  }
+}</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-125" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>HarmonyOS NEXT（ArkTS）严守<strong>类型严格化</strong>（禁止 <code>any</code>、禁用运行时动态改对象形状），状态管理分清 <code>@State / @Prop / @Link / @ObservedV2</code>，列表长数据必用 <strong><code>LazyForEach</code></strong>！</li><li>涉及系统权限（相机/位置/蓝牙），先查 <code>ohos.permission.*</code> 与签名证书 profile，真机调试时务必在 <code>DevEco Studio</code> 里核对自动签名匹配当前设备 UDID。</li><li>鸿蒙工程升级 SDK 版本常遇依赖 API 变更——锁稳 API 版本，新老特性先在空白 Demo 工程验证通再迁主业务。</li></ol>
+<h3 id="sec-6-130" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：把旧版 HarmonyOS Java/JS 写法往 HarmonyOS NEXT（ArkTS）上套直接编不过、<code>@State</code> 嵌套深层对象改了属性 UI 不刷新、忘在 <code>module.json5</code> 声明权限闪退。救火顺序：① 严格锁死 API Version 与 ArkTS 严格类型检查；② 嵌套对象改 <code>@Observed</code>/<code>@ObjectLink</code> 或不可变替换；③ 查 DevEco HiLog 首个权限/异常行。</blockquote>
+<h3 id="sec-6-133" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>DevEco Studio（ArkUI 实时预览、ArkTS 检查与 Hilog 真机分析）</li><li>SmartPerf（鸿蒙真机帧率、功耗与卡顿火焰分析）</li><li>ohpm（OpenHarmony 官方包管理器）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：DevEco Studio 真机/模拟器联调 → 状态数据扁平化 + 合理懒加载 <code>LazyForEach</code> → 上架前核查鸿蒙隐私权限与折叠屏多设备自适应。</blockquote>
+<h3 id="sec-6-140" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用 <code>LazyForEach</code> 渲染 1000 条列表并对比普通 <code>ForEach</code> 的滚动帧率，同时演示修改嵌套对象属性后页面实时刷新。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_hmfl_v1_done";
+  const LS_THEME = "dev_hmfl_v1_theme";
+  const LS_FONT = "dev_hmfl_v1_font";
+  const LS_LAST = "dev_hmfl_v1_last";
+  const TOTAL = 27;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_hmfl_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_hmfl_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

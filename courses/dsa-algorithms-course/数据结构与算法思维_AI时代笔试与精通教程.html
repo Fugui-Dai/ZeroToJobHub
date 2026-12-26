@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据结构与算法思维：AI 时代笔试与性能判断力（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #4338ca;
+  --accent-soft: #e0e7ff;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">数据结构与算法思维（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：复杂度直觉与线性核心套路（第 1–8 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：Big-O 时间与空间复杂度（一眼识破慢代码）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：数组、动态扩容与内存连续性</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：哈希表（HashMap / Dict / Set）——用空间换时间的魔法</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：双指针（相向 / 同向快慢）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：滑动窗口（子串/子数组神器）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：前缀和与差分（区间查询/修改 O(1)）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：链表（指针操作与虚拟头节点神器）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：栈、单调栈与队列（括号匹配与“下一个更大元素”）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：二分、树、堆与图（第 9–17 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：二分查找——彻底告别死循环与 ±1 玄学</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：排序算法工程常识（别死背 8 种手写冷门排序）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：递归三要素与防爆栈</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：二叉树遍历（DFS 前/中/后序 + BFS 层序）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：堆 / 优先队列（Top-K 与流式数据神器）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：回溯算法（DFS 枚举所有组合/排列/路径）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：贪心思想（什么时候能贪、什么时候必翻车？）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：图论基础：BFS、DFS、拓扑排序与并查集</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：字典树（Trie）与布隆过滤器（工程加分神器）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：动态规划 DP 五步法（第 18–21 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：彻底打破 DP 恐惧：五步万能拆解法</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：线性 DP 经典（打家劫舍 / 最大子数组和）</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：背包问题核心（0-1 背包 vs 完全背包一念之差）</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：双序列 DP 与 LIS（最长递增子序列 / 编辑距离）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：AI 时代刷题与工程实战检验（第 22–24 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：审查 AI 写出算法代码的 5 个致命检查点</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：只刷 75 题的高效路线（告别盲目刷 1000 题）</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：手撕白板与边写边讲的 5 步沟通模板</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：题型信号词 → 算法套路速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频语言容器复杂度一表通</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Big-O 复杂度 → 数组/哈希/双指针/滑窗 → 链表/栈/队列/二分 → 树/堆/回溯/图 → 动态规划 DP 五步法与面试套路</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需会任一编程语言（如 Python/C++）与数理逻辑基础 · 语言无关 · 面试通用</span></div><div class="pr-links"><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">先学：数理与逻辑 →</a><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-big_o_lab">🛠 Big-O 复杂度与超时爆炸对比器</a></div>
+    <h1 id="top" class="book-title">数据结构与算法思维：AI 时代笔试与性能判断力</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>语言无关 · 面试通用</code> · 核验 <code>2026-12</code>）：<a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer">LeetCode 题库</a> · <a href="https://roadmap.sh/" target="_blank" rel="noopener noreferrer">Roadmap.sh 路线图</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>在 AI 时代，你不需要死背 500 道冷门奥数题！但你<strong>绝对不能</strong>不懂数据结构与算法——因为：</p>
+<ol><li><strong>面试笔试仍是硬筛子</strong>（中大厂开发岗、海外远程岗基本必考）；</li><li><strong>这是防止 AI 把你坑死的核心眼力</strong>：AI 极喜欢写出“10 条数据跑得飞快、<strong>10 万条数据直接卡死超时（<code>O(n²)</code>）</strong>”的嵌套循环代码！</li></ol>
+<blockquote class="callout"><strong>学法建议</strong>：每课先用纸笔画一遍小例子（手推 5 个数），看懂<strong>为什么它比暴力法快 1000 倍</strong>，再让 AI 帮你用你主攻的语言（Python / Java / Go / C++ / TS）实现，最后你盯住 <code>🤖 AI 审查点</code> 验证边界！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：复杂度直觉与线性核心套路（第 1–8 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：Big-O 时间与空间复杂度（一眼识破慢代码）"><div class="lesson-head"><h3 class="lesson-title">第 1 课：Big-O 时间与空间复杂度（一眼识破慢代码）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>大白话类比</strong>：假设你要在图书馆里找一本书——</p>
+<ul><li><strong><code>O(1)</code></strong>：你背下了准确书架号和第几格，直接伸手拿（跟图书馆有 100 本还是 1000 万本无关！）；</li><li><strong><code>O(log n)</code></strong>：书按字母排好序，每次翻正中间撕掉一半不要的（100 万本书最多翻 <strong>20 次</strong>！）；</li><li><strong><code>O(n)</code></strong>：没目录，从第 1 本一本本翻到最后；</li><li><strong><code>O(n²)</code></strong>：把每本书都拿出来跟其余所有书两两对比一遍（10 万本书就是 <strong>100 亿次</strong>，CPU 当场冒烟！）。</li></ul>
+<p>记住 <strong>Big-O 只看随 <code>N</code> 变大时的增长趋势</strong>，忽略常数系数和低次项（如 <code>2n + 5</code> → <code>O(n)</code>）。<strong>经验阈值</strong>：通常 1 秒内 CPU 约处理 <strong><code>10^7 ~ 10^8</code></strong> 次简单操作；看见 <code>N = 10^5</code> 却写了双层 <code>for</code> 循环，<strong>必超时！</strong></p>
+<div class="widget-embed" id="widget-big_o_lab"><style>
+.bigo-wrap{color:var(--text);font-size:.92rem}.bigo-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.bigo-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.bigo-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}.bigo-ctrl input[type=range]{flex:1;min-width:180px}.bigo-tbl{width:100%;border-collapse:collapse;font-size:.86rem}.bigo-tbl th,.bigo-tbl td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}.bigo-bar-bg{height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden;min-width:100px}.bigo-bar-fill{height:100%;border-radius:999px;transition:width .2s ease}
+</style>
+<div class="bigo-wrap" id="bigo-root">
+  <div class="bigo-head"><h3 class="bigo-title">Big-O 复杂度与超时爆炸对比器</h3><span style="font-size:.78rem;color:var(--muted)">假设 CPU 每秒可做约 1 亿次（10^8）基础操作</span></div>
+  <div class="bigo-ctrl">
+    <label style="font-weight:700">数据规模 N = <strong id="bigo-n-val" style="color:var(--accent)">1,000</strong></label>
+    <input type="range" id="bigo-n" min="1" max="5" step="0.2" value="3">
+    <span style="font-size:.78rem;color:var(--muted)">（10 → 100,000）</span>
+  </div>
+  <table class="bigo-tbl">
+    <thead><tr><th>复杂度</th><th>典型算法</th><th>估算步骤数</th><th>相对增长条</th><th>体验判断</th></tr></thead>
+    <tbody id="bigo-body"></tbody>
+  </table>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("bigo-root");if(!r)return;
+  var slider=r.querySelector("#bigo-n"),nv=r.querySelector("#bigo-n-val"),body=r.querySelector("#bigo-body");
+  function fmt(x){
+    if(!isFinite(x)||x>1e15)return "宇宙毁灭级 (>10¹⁵)";
+    if(x>=1e9)return (x/1e9).toFixed(1)+"B";
+    if(x>=1e6)return (x/1e6).toFixed(1)+"M";
+    if(x>=1e3)return (x/1e3).toFixed(1)+"K";
+    return Math.round(x).toString();
+  }
+  function draw(){
+    var n=Math.round(Math.pow(10,+slider.value));
+    nv.textContent=n.toLocaleString();
+    var items=[
+      {k:"O(1)",ex:"哈希查表 / 数组下标",v:1,c:"#16a34a"},
+      {k:"O(log n)",ex:"二分查找 / 平衡树",v:Math.max(1,Math.log2(n)),c:"#16a34a"},
+      {k:"O(n)",ex:"一次遍历 / 双指针",v:n,c:"#0284c7"},
+      {k:"O(n log n)",ex:"快排 / 归并排序",v:n*Math.max(1,Math.log2(n)),c:"#d97706"},
+      {k:"O(n²)",ex:"双层嵌套循环（小心！）",v:n*n,c:"#ea580c"},
+      {k:"O(2ⁿ)",ex:"无记忆化暴力递归",v:n<=50?Math.pow(2,n):Infinity,c:"#dc2626"}
+    ];
+    body.innerHTML="";
+    items.forEach(function(it){
+      var pct=!isFinite(it.v)?100:Math.min(100,Math.max(3,Math.log10(Math.max(1,it.v))/10*100));
+      var status=it.v<1e6?"瞬间完成":(it.v<1e8?"几十~几百 ms 可用":(it.v<1e10?"明显卡顿/可能超时":"必然超时 TLE！"));
+      var tr=document.createElement("tr");
+      tr.innerHTML="<td><code><strong>"+it.k+"</strong></code></td><td>"+it.ex+"</td><td>"+fmt(it.v)+"</td><td><div class='bigo-bar-bg'><div class='bigo-bar-fill' style='width:"+pct+"%;background:"+it.c+"'></div></div></td><td style='font-weight:700;color:"+it.c+"'>"+status+"</td>";
+      body.appendChild(tr);
+    });
+  }
+  slider.addEventListener("input",draw);draw();
+})();
+</script>
+</div>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：让 AI 写“在列表 A 里过滤掉存在于列表 B 的元素”时，盯紧它有没有写 <code>if x in list_b</code>（<code>O(n·m)</code> 隐藏炸弹！），立刻改成 <code>set_b = set(list_b)</code> 降到 <code>O(n + m)</code>！</blockquote>
+<blockquote class="callout">⚠️ <strong>常见死胡同</strong>：忽视<strong>空间复杂度</strong>——为了提速把 10 GB 文件全装进哈希表，时间变快了，内存直接 OOM 崩进程！</blockquote>
+<p><strong>5 分钟练习</strong>：拖动上方对比器 <code>N</code> 到 <code>100,000</code>，亲眼看看 <code>O(n log n)</code> 和 <code>O(n²)</code> 差了多少个数量级。</p>
+<details class="qa-box">
+<summary>深度追问：如果一段代码里写了 1 个 <code>for i in range(n)</code> 里面套了 <code>list.pop(0)</code>，真实时间复杂度是多少？</summary><div class='qa-body'>
+<p>不是 &lt;code&gt;O(n)&lt;/code&gt; 而是 &lt;strong&gt;&lt;code&gt;O(n²)&lt;/code&gt;&lt;/strong&gt;！因为动态数组 &lt;code&gt;pop(0)&lt;/code&gt; 每次都要把后面所有元素往前挪一格（&lt;code&gt;O(n)&lt;/code&gt;）。头部频繁弹出应改用双端队列 &lt;code&gt;collections.deque&lt;/code&gt;（&lt;code&gt;O(1)&lt;/code&gt;）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：数组、动态扩容与内存连续性"><div class="lesson-head"><h3 class="lesson-title">第 2 课：数组、动态扩容与内存连续性<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比</strong>：数组像一排<strong>连号电影院座位</strong>——按座位号找人 <code>arr[i]</code> 瞬间 <code>O(1)</code>，但想在正中间硬塞一个新座位，后面整排人都得往后挪一格（<code>O(n)</code>）。Python <code>list</code>、Java <code>ArrayList</code>、C++ <code>vector</code>、Go <code>slice</code> 都是<strong>动态数组</strong>：满座了就按 <strong>1.5×～2× 倍率换更大的厅整体搬家</strong>，均摊下来末尾追加仍是 <code>O(1)</code>！</p>
+<p><strong>常见误区</strong>：很多人以为“哈希表和链表总比数组快”。错！因为<strong>CPU 缓存局部性（Cache Locality）</strong>，连续内存的数组遍历速度常常吊打满内存乱跳的链表！</p>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：高频循环往数组<strong>头部插入</strong>或中间频繁删除时，检查 AI 有没有选对数据结构（应改 <code>deque</code> 或标记延迟清理）。</blockquote>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>arr.append(x)</code> 均摊是 <code>O(1)</code> 而 <code>arr.insert(0, x)</code> 是 <code>O(n)</code>。</p>
+<details class="qa-box">
+<summary>深度追问：如果提前知道要装 100 万条数据，先预分配容量（如 Go <code>make([]T, 0, 1e6)</code>）有什么好处？</summary><div class='qa-body'>
+<p>避免扩容期间反复申请新内存并整体拷贝旧数据，显著减少 CPU 耗时与 GC 垃圾回收压力。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：哈希表（HashMap / Dict / Set）——用空间换时间的魔法"><div class="lesson-head"><h3 class="lesson-title">第 3 课：哈希表（HashMap / Dict / Set）——用空间换时间的魔法<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>大白话核心</strong>：哈希表是<strong>算法题和业务后端出镜率第一的神器</strong>！把键经过哈希函数算出柜子编号，实现均摊 <strong><code>O(1)</code> 增删查</strong>！ 遇到任何题目，第一秒先问：<strong>“我能不能记一张账本（<code>seen</code> / <code>count</code>）把 <code>O(n²)</code> 暴力查找砍成 <code>O(n)</code>？”</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 经典模板：两数之和（一次遍历 O(n)）
+def two_sum(nums: list[int], target: int) -&gt; list[int]:
+    seen: dict[int, int] = {}  # 值 -&gt; 下标
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+    return []</code></pre></div>
+<p><strong>底层进阶知多少（面试必问）</strong>：冲突了怎么办？常见 <strong>拉链法</strong>（同桶挂链表/红黑树，如 Java <code>HashMap</code>）与 <strong>开放寻址法</strong>（Python <code>dict</code>）；负载因子过高会触发 <strong>rehash 扩容</strong>。</p>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：检查 AI 有没有把<strong>可变对象（如 <code>list</code>）</strong>当字典键，或者多线程环境下直接共享普通 <code>dict</code>/<code>HashMap</code>（Java 须用 <code>ConcurrentHashMap</code>，Go 须加锁或 <code>sync.Map</code>！）。</blockquote>
+<p><strong>5 分钟练习</strong>：用纸笔推演 <code>two_sum([2, 7, 11, 15], 9)</code> 每一步 <code>seen</code> 里面存了什么。</p>
+<details class="qa-box">
+<summary>深度追问：为什么哈希表查一个键是“均摊 O(1)”，最坏情况下可能退化成什么？</summary><div class='qa-body'>
+<p>极端哈希碰撞（如恶意构造相同 hash 值的攻击）下，链表会退化成 &lt;code&gt;O(n)&lt;/code&gt;（Java 8+ 在链表过长且容量达标时转为红黑树保底 &lt;code&gt;O(log n)&lt;/code&gt;）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：双指针（相向 / 同向快慢）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：双指针（相向 / 同向快慢）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比</strong>：两根手指按在数组上同步移动，把“双层枚举所有组合 <code>O(n²)</code>”压缩成“各自只走一遍 <code>O(n)</code>”！</p>
+<ul><li><strong>相向双指针</strong>（左 <code>l=0</code>，右 <code>r=n-1</code> 往中间靠）：回文串判断、有序数组两数之和、盛最多水的容器、三数之和（先排序 + 去重！）；</li><li><strong>快慢指针</strong>：原地去重有序数组、删除指定值、<strong>链表找中点与判环（Floyd 龟兔赛跑）</strong>。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 相向双指针：反转数组（原地 O(1) 额外空间）
+l, r = 0, len(arr) - 1
+while l &lt; r:
+    arr[l], arr[r] = arr[r], arr[l]
+    l += 1; r -= 1</code></pre></div>
+<blockquote class="callout">⚠️ <strong>防踩坑</strong>：双指针前提通常是<strong>数组有序</strong>或<strong>满足单调性</strong>（移动某一边能确定性地变大或变小）；无序乱套双指针必漏解！</blockquote>
+<p><strong>5 分钟练习</strong>：手推“三数之和”为什么必须先排序，并在找到答案后跳过重复元素。</p>
+<details class="qa-box">
+<summary>深度追问：判断“未排序整数数组里有没有两个数相加等于 target”，用排序+双指针还是哈希表更快？</summary><div class='qa-body'>
+<p>哈希表时间 &lt;code&gt;O(n)&lt;/code&gt; 最快且保留原下标；排序+双指针时间 &lt;code&gt;O(n log n)&lt;/code&gt; 但可省到 &lt;code&gt;O(1)&lt;/code&gt; 额外空间（若允许改原数组且不要求原始下标）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：滑动窗口（子串/子数组神器）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：滑动窗口（子串/子数组神器）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>只要题目里出现 <strong>“连续子数组 / 子串 + 最长 / 最短 / 满足某条件”</strong>，立刻条件反射想到<strong>滑动窗口</strong>！本质是一对同向快慢指针维护动态区间 <code>[l, r]</code>：</p>
+<ol><li>右指针 <code>r</code> 不断吃进新元素并更新窗口状态；</li><li>只要窗口<strong>不合法</strong>（或已满足求最短），左指针 <code>l</code> 就一直往右吐元素收缩；</li><li>在合法时机更新最优答案。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 模板：无重复字符的最长子串 O(n)
+def length_of_longest(s: str) -&gt; int:
+    seen: dict[str, int] = {}
+    l = ans = 0
+    for r, ch in enumerate(s):
+        if ch in seen and seen[ch] &gt;= l:
+            l = seen[ch] + 1
+        seen[ch] = r
+        ans = max(ans, r - l + 1)
+    return ans</code></pre></div>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：盯住 <code>if ch in seen and seen[ch] &gt;= l</code>！AI 偶尔漏掉 <code>&gt;= l</code> 这个条件，导致左指针 <code>l</code> <strong>倒退回旧位置</strong>，结果直接算错！</blockquote>
+<p><strong>5 分钟练习</strong>：手推 <code>s = &quot;abba&quot;</code>，看看漏掉 <code>seen[ch] &gt;= l</code> 时 <code>l</code> 会错跑到哪里。</p>
+<details class="qa-box">
+<summary>深度追问：如果数组里包含<strong>负数</strong>，求“和 ≥ K 的最短子数组”还能直接用基础滑动窗口吗？</summary><div class='qa-body'>
+<p>不能！因为负数打破了“右移一定变大、左移一定变小”的单调性。需要改用“前缀和 + 单调队列”。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：前缀和与差分（区间查询/修改 O(1)）"><div class="lesson-head"><h3 class="lesson-title">第 6 课：前缀和与差分（区间查询/修改 O(1)）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>前缀和 <code>pre[i]</code></strong> ＝ 前 <code>i</code> 个数总和。想查任意区间 <code>[l, r]</code> 和，不用循环累加，直接 <strong><code>pre[r+1] - pre[l]</code></strong> 瞬间 <code>O(1)</code>！（配哈希表还能秒杀“和为 K 的子数组个数”！）</li><li><strong>差分 <code>diff</code></strong> ＝ 前缀和的逆运算。要给数组 1 万个区间各加上 <code>v</code>，只在 <code>diff[l] += v; diff[r+1] -= v</code> 改两个端点，最后统一求前缀和还原，快上万倍！</li></ul>
+<blockquote class="callout">⚠️ <strong>下标灾难</strong>：永远把 <code>pre</code> 长度开成 <strong><code>n + 1</code></strong>，让 <code>pre[0] = 0</code>，能省掉 90% 的 <code>if l == 0</code> 特判 Bug！</blockquote>
+<p><strong>5 分钟练习</strong>：用 <code>[1, 2, 3, 4]</code> 算出 <code>pre = [0, 1, 3, 6, 10]</code> 并求 <code>[1, 3]</code> 区间和验证。</p>
+<details class="qa-box">
+<summary>深度追问：如果题目要求“频繁单点修改值 + 频繁区间求和”，前缀和还香吗？</summary><div class='qa-body'>
+<p>不香了（改 1 点要重算后面 <code>O(n)</code>）；此时需要升级到 <strong>树状数组（Fenwick Tree）</strong> 或 <strong>线段树</strong>（均 <code>O(log n)</code>）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：链表（指针操作与虚拟头节点神器）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：链表（指针操作与虚拟头节点神器）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>铁律</strong>：写任何可能改动头节点的链表题（反转、删元素、合并、两两交换），<strong>开局无脑建一个 <code>dummy = ListNode(0, head)</code> 虚拟头节点，最后返回 <code>dummy.next</code>！</strong> 瞬间消灭所有头节点空指针特判！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 经典必背：反转单链表（迭代 O(n) / O(1) 空间）
+def reverse_list(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next   # 1. 先存好下家，防断链丢失！
+        cur.next = prev  # 2. 掉头指回前驱
+        prev, cur = cur, nxt
+    return prev</code></pre></div>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：检查链表环检测和合并时，有没有<strong>先改 <code>next</code> 再读取原 <code>next</code></strong>（断链丢失）或漏掉 <code>cur is not None and cur.next is not None</code> 判空！</blockquote>
+<p><strong>5 分钟练习</strong>：画 3 个节点 <code>1 → 2 → 3 → None</code> 用手指走一遍反转过程。</p>
+<details class="qa-box">
+<summary>深度追问：LRU 缓存淘汰算法（大厂超高频题！）底层通常把哪两个数据结构拼在一起？</summary><div class='qa-body'>
+<p>&lt;strong&gt;哈希表（O(1) 查节点）+ 双向链表（O(1) 把最近访问的节点移到表头、淘汰表尾最久未用的）&lt;/strong&gt;。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：栈、单调栈与队列（括号匹配与“下一个更大元素”）"><div class="lesson-head"><h3 class="lesson-title">第 8 课：栈、单调栈与队列（括号匹配与“下一个更大元素”）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>栈（LIFO 后进先出）</strong>：函数调用栈、浏览器回退、括号匹配、计算器；</li><li><strong>单调栈（高频进阶！）</strong>：解决“<strong>右边第一个比我大/小的元素是谁</strong>”或“<strong>柱状图最大矩形 / 接雨水</strong>”。栈里只存<strong>还没找到答案的下标</strong>，一旦新元素比栈顶大，就一路弹栈结算——每个元素最多进出栈各 1 次，总时间 <code>O(n)</code>！</li><li><strong>队列（FIFO 先进先出）</strong>：任务排队、BFS 层序搜索。</li></ul>
+<blockquote class="callout">⚠️ <strong>常见坑</strong>：用普通列表当队列在头端 <code>pop(0)</code>；记得换双端队列 <code>deque.popleft()</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：说明“合法括号 <code>([{}])</code>”为什么用栈而不用单纯计数三个括号数量（提示：<code>&quot;([)]&quot;</code> 会骗过计数器！）。</p>
+<details class="qa-box">
+<summary>深度追问：如何用两个栈实现一个队列，均摊出队时间复杂度是多少？</summary><div class='qa-body'>
+<p>一个输入栈负责入队，一个输出栈负责出队；输出栈空时把输入栈全部倒入输出栈。每个元素最多倒换 1 次，均摊 &lt;code&gt;O(1)&lt;/code&gt;。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：二分、树、堆与图（第 9–17 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：二分查找——彻底告别死循环与 ±1 玄学"><div class="lesson-head"><h3 class="lesson-title">第 9 课：二分查找——彻底告别死循环与 ±1 玄学<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>为什么 90% 的程序员写二分都出过越界或死循环？因为<strong>循环条件和边界更新不配套</strong>！只死记一套 <strong>“左闭右闭 <code>[l, r]</code>”</strong> 模板走天下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def lower_bound(nums: list[int], target: int) -&gt; int:
+    l, r = 0, len(nums) - 1
+    while l &lt;= r:
+        mid = l + (r - l) // 2   # 防止其他语言 (l+r) 整数溢出！
+        if nums[mid] &gt;= target:
+            r = mid - 1
+        else:
+            l = mid + 1
+    return l  # 第一个 &gt;= target 的下标</code></pre></div>
+<p><strong>更高阶眼光“二分答案”</strong>：不仅能在有序数组里找数，凡是满足“<strong>小于 X 全不行、大于等于 X 全行</strong>”的单调判定问题（如“最低需要多大运力才能在 D 天运完货”），都能直接二分答案！</p>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：C++/Java/Go 中盯住 <code>mid = (l + r) / 2</code> 是否溢出，改成 <code>l + (r - l) / 2</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：手推 <code>[1, 2, 2, 2, 5]</code> 查 <code>lower_bound(nums, 2)</code> 最终 <code>l</code> 返回哪个下标（答案：<code>1</code>）。</p>
+<details class="qa-box">
+<summary>深度追问：二分查找的前提条件一定是“整个数组完全升序”吗？</summary><div class='qa-body'>
+<p>不一定！只要能凭某种局部性质&lt;strong&gt;稳定砍掉一半不可能的搜索空间&lt;/strong&gt;即可（例如旋转排序数组、寻找峰值）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：排序算法工程常识（别死背 8 种手写冷门排序）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：排序算法工程常识（别死背 8 种手写冷门排序）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点懂 3 个的<strong>思想与稳定性</strong>：</p>
+<ul><li><strong>归并排序（<code>O(n log n)</code>，稳定）</strong>：分治 + 合并两个有序数组（逆序对、外部大文件排序核心）；</li><li><strong>快速排序（平均 <code>O(n log n)</code>，不稳定）</strong>：分区（随机选基准 pivot 防退化 <code>O(n²)</code>；<strong>快速选择 Quickselect 可 <code>O(n)</code> 找第 K 大！</strong>）；</li><li><strong>Timsort（Python / Java 对象排序内置）</strong>：结合归并 + 插入，遇到部分有序真实数据极快。</li></ul>
+<blockquote class="callout">⚠️ <strong>实用提示</strong>：业务代码里直接调标准库 <code>sort()</code>；理解“稳定性”很重要（例如先按价格排、再按销量排，稳定排序能保住相同销量下的价格顺序！）。</blockquote>
+<p><strong>5 分钟练习</strong>：说出“什么叫排序算法的稳定性？”并举 1 个电商商品排序例子。</p>
+<details class="qa-box">
+<summary>自测：快速排序在“输入已经完全有序”且基准永远选第一个元素时会发生什么？</summary><div class='qa-body'>
+<p>每次只能分出 &lt;code&gt;n-1&lt;/code&gt; 和 &lt;code&gt;0&lt;/code&gt; 两半，时间复杂度从 &lt;code&gt;O(n log n)&lt;/code&gt; 退化为 &lt;strong&gt;&lt;code&gt;O(n²)&lt;/code&gt;&lt;/strong&gt;！工程中需随机化或三数取中选 pivot。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：递归三要素与防爆栈"><div class="lesson-head"><h3 class="lesson-title">第 11 课：递归三要素与防爆栈<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写递归别拿大脑一层层展开 10 层！用<strong>信任契约法</strong>只写 3 件事：① <strong>递归函数精确定义</strong>（它承诺返回什么）；② <strong>Base Case 终止条件</strong>（最小问题直接答）；③ <strong>本层只干本层的活 + 缩小问题规模</strong>。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>栈溢出红线</strong>：Python 默认递归深度上限仅约 <code>1000</code>！遇到 10 万节点的单链状树或图，递归直接 <code>RecursionError</code> 崩掉，生产工程须改迭代栈或 BFS！</blockquote>
+<p><strong>5 分钟练习</strong>：解释为什么写“斐波那契 <code>fib(n) = fib(n-1) + fib(n-2)</code>”不加缓存会变成 <code>O(2ⁿ)</code> 灾难。</p>
+<details class="qa-box">
+<summary>深度追问：尾递归优化在 Python 和标准 Java 中默认生效吗？</summary><div class='qa-body'>
+<p>不生效！Python 与 JVM 默认不做通用尾调用消除，深层递归依然会爆栈。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：二叉树遍历（DFS 前/中/后序 + BFS 层序）"><div class="lesson-head"><h3 class="lesson-title">第 12 课：二叉树遍历（DFS 前/中/后序 + BFS 层序）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>所有树题 80% 都是遍历变种！</p>
+<ul><li><strong>前序（根-左-右）</strong>：序列化、从上往下传路径状态；</li><li><strong>中序（左-根-右）</strong>：<strong>在二叉搜索树（BST）上就是严格升序排列！</strong></li><li><strong>后序（左-右-根）</strong>：<strong>需要左右子树汇报结果再汇总</strong>（树高、最近公共祖先 LCA、直径）；</li><li><strong>BFS 层序（队列）</strong>：按层打印、<strong>无权图最短路径</strong>！</li></ul>
+<p><strong>5 分钟练习</strong>：记住口诀“<strong>看到树先问：我是自顶向下传参数（前序），还是自底向上收返回值（后序）？</strong>”</p>
+<details class="qa-box">
+<summary>深度追问：二叉搜索树（BST）在极端按升序依次插入数据时，查找复杂度会从 <code>O(log n)</code> 退化成什么？</summary><div class='qa-body'>
+<p>退化成一条斜链表，查找变成 &lt;code&gt;O(n)&lt;/code&gt;；这就是红黑树、AVL 树和数据库 B+ 树需要“自平衡”的原因。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：堆 / 优先队列（Top-K 与流式数据神器）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：堆 / 优先队列（Top-K 与流式数据神器）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想从 <strong>1 亿条日志里找出访问量最高的 Top 100 个 IP</strong>？千万别把 1 亿条全排序（<code>O(n log n)</code> 爆炸！）！维护一个<strong>容量仅为 100 的小顶堆</strong>——新来的比堆顶大就踢掉堆顶塞进去，时间仅 <strong><code>O(n log k)</code></strong>，内存只要存 100 个元素！</p>
+<blockquote class="callout">⚠️ <strong>Python 坑</strong>：标准库 <code>heapq</code> <strong>只有小顶堆</strong>！想要大顶堆，常规技巧是存相反数 <code>-val</code>（取出时再取负）。</blockquote>
+<p><strong>5 分钟练习</strong>：解释为什么求“<strong>前 K 大</strong>”元素反而要维护“<strong>小顶堆</strong>”（提示：门口留一个守门员专门淘汰最小的那位！）。</p>
+<details class="qa-box">
+<summary>深度追问：数据库/算法里求动态不断流入数据流的中位数，标准最优解是什么？</summary><div class='qa-body'>
+<p>对顶双堆：一个&lt;strong&gt;大顶堆&lt;/strong&gt;存较小的一半，一个&lt;strong&gt;小顶堆&lt;/strong&gt;存较大的一半，保持两边大小差 ≤ 1，查询中位数 &lt;code&gt;O(1)&lt;/code&gt;！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：回溯算法（DFS 枚举所有组合/排列/路径）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：回溯算法（DFS 枚举所有组合/排列/路径）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>回溯就是<strong>带“撤销悔棋”的暴力美学</strong>，套路极死板：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def backtrack(path, choices):
+    if 满足结束条件:
+        ans.append(path[:])  # ⚠️ 必拷贝！别直接 append(path)！
+        return
+    for ch in choices:
+        做选择(path.append(ch))
+        backtrack(...)
+        撤销选择(path.pop())  # 悔棋回退！</code></pre></div>
+<p>记住剪枝优化：尽早拦住明显不可能合法的分支（如总和已超 <code>target</code> 直接 <code>return</code>）。</p>
+<blockquote class="callout">🤖 <strong>AI 审查点</strong>：Python 中极高频 Bug 是 <code>ans.append(path)</code> 忘了 <code>path[:]</code> 或 <code>path.copy()</code>，导致最终结果里全是一堆<strong>空列表 <code>[[], [], []]</code></strong>！</blockquote>
+<p><strong>5 分钟练习</strong>：画一棵 <code>[1, 2, 3]</code> 全排列的 3 层决策树。</p>
+<details class="qa-box">
+<summary>深度追问：回溯和普通 DFS 有什么主要区别？</summary><div class='qa-body'>
+<p>回溯强调在“多条互斥分支的共享状态（如 &lt;code&gt;path&lt;/code&gt; / &lt;code&gt;used&lt;/code&gt;）”上做选择并在返回后&lt;strong&gt;显式撤销状态&lt;/strong&gt;，适合穷举组合/排列/棋盘约束。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：贪心思想（什么时候能贪、什么时候必翻车？）"><div class="lesson-head"><h3 class="lesson-title">第 15 课：贪心思想（什么时候能贪、什么时候必翻车？）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>贪心＝<strong>每一步只挑眼前看起来最划算的</strong>。区间调度（按<strong>右端点早结束</strong>排序）、跳跃游戏、买卖股票 II 能贪；但 <strong>找零钱（面值 <code>[1, 3, 4]</code> 凑 <code>6</code>）</strong> 贪心拿 <code>4+1+1</code>（3 张）就输给了 <strong><code>3+3</code>（2 张）</strong>！<strong>口诀：敢用贪心前，先拿 2 个极端反例尝试推翻它，推翻不了再证！</strong></p>
+<p><strong>5 分钟练习</strong>：用反例 <code>[1, 3, 4]</code> 凑 <code>6</code> 证明为什么普通贪心不能通吃所有零钱面值。</p>
+<details class="qa-box">
+<summary>深度追问：会议室排期“最多能参加几场互不重叠的会议”，应该按开始时间早还是结束时间早排序？</summary><div class='qa-body'>
+<p>按&lt;strong&gt;结束时间早&lt;/strong&gt;排序（越早散会，留给后面的可用时间越多！）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：图论基础：BFS、DFS、拓扑排序与并查集"><div class="lesson-head"><h3 class="lesson-title">第 16 课：图论基础：BFS、DFS、拓扑排序与并查集<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工程里到处都是图：微服务依赖、任务调度 DAG、社交关系、权限继承！</p>
+<ul><li><strong>无权最短路</strong>：一律 <strong>BFS</strong>；</li><li><strong>有向无环图依赖顺序（如编译/课程先修顺序）</strong>：<strong>拓扑排序（Kahn 入度队列法）</strong>——如果最终排出节点数 <code>&amp;lt; n</code>，说明存在<strong>循环依赖成环</strong>！</li><li><strong>动态连通分量（“A 和 B 是不是同一朋友圈？”）</strong>：<strong>并查集（Union-Find + 路径压缩）</strong>，近乎 <code>O(1)</code>！</li></ul>
+<p><strong>5 分钟练习</strong>：用本项目课程路线举 1 个拓扑排序依赖链（如 <code>HTML/CSS/JS → TS/Vue3 → 微信/全栈</code>）。</p>
+<details class="qa-box">
+<summary>深度追问：求带<strong>非负权边</strong>地图（如城市导航）的最短路径，用普通 BFS 还是 Dijkstra？</summary><div class='qa-body'>
+<p>&lt;strong&gt;Dijkstra（配合优先队列/小顶堆）&lt;/strong&gt;；普通 BFS 只对所有边权相等（无权图）成立！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：字典树（Trie）与布隆过滤器（工程加分神器）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：字典树（Trie）与布隆过滤器（工程加分神器）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Trie（前缀树）</strong>：输入法/搜索框自动联想前缀匹配；</li><li><strong>布隆过滤器（Bloom Filter）</strong>：用极小位数组防<strong>缓存穿透</strong>！记住铁律：<strong>说“不在”就 100% 肯定不在；说“在”有极小误判率可能不在；且标准版不支持删除！</strong></li></ul>
+<p><strong>5 分钟练习</strong>：说明为什么 Redis 缓存穿透常用布隆过滤器挡在数据库前面。</p>
+<details class="qa-box">
+<summary>深度追问：标准布隆过滤器误判“某非法 ID 存在”后，会导致什么后果？</summary><div class='qa-body'>
+<p>无非多查了一次缓存/数据库（并可回填短期空值缓存），依然挡住了 99% 的恶意无效请求。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：动态规划 DP 五步法（第 18–21 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：彻底打破 DP 恐惧：五步万能拆解法"><div class="lesson-head"><h3 class="lesson-title">第 18 课：彻底打破 DP 恐惧：五步万能拆解法<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>动态规划其实就是 <strong>“记住算过的子问题答案（不重复算）+ 递推填表”</strong>！每次只按 5 步走：</p>
+<ol><li><strong>定义 <code>dp[i]</code>（或 <code>dp[i][j]</code>）的确切中文含义</strong>（这步写清，题解出一半！）；</li><li><strong>推导状态转移方程</strong>（最后一个决定有哪些选法？）；</li><li><strong>初始化 Base Case</strong>（<code>dp[0]</code>、<code>dp[1]</code>）；</li><li><strong>确定遍历顺序</strong>（保证算当前格时依赖的格子已经算好了！）；</li><li><strong>打印小表手工验算 4 格</strong>！</li></ol>
+<p><strong>5 分钟练习</strong>：用五步法写出“爬楼梯（每次 1 或 2 阶，到第 <code>n</code> 阶有几种走法）”。</p>
+<details class="qa-box">
+<summary>深度追问：记忆化搜索（自顶向下递归 + 缓存）和递推填表（自底向上）哪个在面试中更不容易写错边界？</summary><div class='qa-body'>
+<p>记忆化搜索往往更贴合人类直觉、不易漏算顺序；但若深度极大怕爆栈，再转化为自底向上递推。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：线性 DP 经典（打家劫舍 / 最大子数组和）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：线性 DP 经典（打家劫舍 / 最大子数组和）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>打家劫舍</strong>（相邻不能同时选）：<code>dp[i] = max(dp[i-1], dp[i-2] + nums[i])</code>——只看“<strong>偷不偷第 <code>i</code> 家</strong>”！</li><li><strong>最大子数组和（Kadane 算法）</strong>：<code>cur = max(x, cur + x)</code>——前面的累计和如果变负了，<strong>果断扔掉从 <code>x</code> 重新开始！</strong></li></ul>
+<p><strong>5 分钟练习</strong>：手推 <code>nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]</code> 的 Kadane 过程（最大值 <code>6</code>）。</p>
+<details class="qa-box">
+<summary>深度追问：打家劫舍如果房子围成了一个圈（首尾相连），怎么拆成两个普通线性 DP？</summary><div class='qa-body'>
+<p>拆成 &lt;code&gt;max(不偷最后一家 nums[:-1], 不偷第一家 nums[1:])&lt;/code&gt; 即可！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课：背包问题核心（0-1 背包 vs 完全背包一念之差）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：背包问题核心（0-1 背包 vs 完全背包一念之差）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住这一句价值千金的滚动数组遍历口诀：</p>
+<ul><li><strong>0-1 背包（每样物品最多选 1 次）</strong>：内层容量 <strong><code>j</code> 必须倒序遍历</strong>（防止同一物品被重复塞进去两次！）；</li><li><strong>完全背包（每样物品可无限选）</strong>：内层容量 <strong><code>j</code> 正序遍历</strong>！</li></ul>
+<p><strong>5 分钟练习</strong>：用 <code>capacity = 5</code> 手推一遍 0-1 背包如果正序遍历，怎么把第 1 件物品重复算了两遍。</p>
+<details class="qa-box">
+<summary>深度追问：完全背包求“组合数（不计顺序）”和“排列数（计顺序）”，外层和内层循环顺序怎么放？</summary><div class='qa-body'>
+<p>求&lt;strong&gt;组合数&lt;/strong&gt;：外层遍历物品、内层正序遍历容量；求&lt;strong&gt;排列数&lt;/strong&gt;：外层遍历容量、内层遍历物品。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：双序列 DP 与 LIS（最长递增子序列 / 编辑距离）"><div class="lesson-head"><h3 class="lesson-title">第 21 课：双序列 DP 与 LIS（最长递增子序列 / 编辑距离）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>字符串比对神器（如 Git Diff、拼写纠错、<code>LCS</code> 最长公共子序列、编辑距离）：二维表 <code>dp[i][j]</code> 表示串 A 前 <code>i</code> 个与串 B 前 <code>j</code> 个的最优答案，通常按“<strong>末尾相等</strong> vs <strong>增/删/改三选一</strong>”转移！</p>
+<p><strong>5 分钟练习</strong>：解释 Git diff 对比两份文本改动本质上用到了哪类双序列算法思想（LCS/Myers）。</p>
+<details class="qa-box">
+<summary>深度追问：LIS（最长递增子序列）除了经典 <code>O(n²)</code> DP，还能优化到什么复杂度？</summary><div class='qa-body'>
+<p>结合贪心维护单调递增尾数组 + &lt;strong&gt;二分查找&lt;/strong&gt;，可优化至 &lt;code&gt;O(n log n)&lt;/code&gt;。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：AI 时代刷题与工程实战检验（第 22–24 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课：审查 AI 写出算法代码的 5 个致命检查点"><div class="lesson-head"><h3 class="lesson-title">第 22 课：审查 AI 写出算法代码的 5 个致命检查点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>输入规模 vs 复杂度</strong>：<code>N ≥ 10^5</code> 时绝不容忍 <code>O(n²)</code> 隐藏循环（如循环内 <code>in list</code>、<code>pop(0)</code>、字符串 <code>+</code> 拼接）！</li><li><strong>整数溢出与浮点精度</strong>：金额/大数乘加注意溢出与浮点误差；</li><li><strong>极端边界 4 件套</strong>：空数组 <code>[]</code>、单元素 <code>[1]</code>、全相同 <code>[2,2,2]</code>、含负数/重复值/超大值；</li><li><strong>深拷贝/可变引用陷阱</strong>：Python 列表引用共享、<code>[[0]*m]*n</code> 浅拷贝二维数组炸雷！</li><li><strong>递归深度</strong>：链状大数据是否可能爆栈。</li></ol>
+<blockquote class="callout">⚠️ <strong>必考经典炸雷</strong>：Python 写 <code>grid = [[0]*3]*3; grid[0][0] = 1</code> 后<strong>三行首列全变 <code>1</code> 了</strong>！必须用 <code>[[0]*3 for _ in range(3)]</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：牢记上面 5 条，下次让 AI 写算法/数据处理函数时逐条扫一眼。</p>
+<details class="qa-box">
+<summary>深度追问：AI 在测试样例 <code>[1,2,3]</code> 上跑通了，为什么发到线上突然报 <code>IndexError</code>？</summary><div class='qa-body'>
+<p>AI 往往忽略了空输入、全相等元素、超长字符串或边界 <code>l == r</code> 等极端输入测试；养成补写 3 条边界测试的习惯！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课：只刷 75 题的高效路线（告别盲目刷 1000 题）"><div class="lesson-head"><h3 class="lesson-title">第 23 课：只刷 75 题的高效路线（告别盲目刷 1000 题）<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>按主题成组刷（如“这 3 天只刷滑动窗口 6 题”），而不是随机乱抽！<strong>三遍法则</strong>：</p>
+<ul><li>第 1 遍：独立想 <strong>15 分钟</strong>没思路立刻看题解思路 → <strong>关掉题解自己复写</strong>；</li><li>第 2 遍：3 天后不看答案手写 + 说出时空复杂度；</li><li>第 3 遍：考前 1 周快速口述核心不变量和边界坑。</li></ul>
+<p><strong>5 分钟练习</strong>：把“ Blind 75 / Hot 100”拆成 6 周计划，每周只攻 2 个母题专题。</p>
+<details class="qa-box">
+<summary>自测：一道算法题死磕 2 小时不看题解，是效率高还是效率低？</summary><div class='qa-body'>
+<p>非常低！前期最重要的是积累母题工具箱；想满 15–20 分钟卡死就果断看懂思路并关窗复现。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课：手撕白板与边写边讲的 5 步沟通模板"><div class="lesson-head"><h3 class="lesson-title">第 24 课：手撕白板与边写边讲的 5 步沟通模板<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>面试不是闷头哑巴敲代码！按 5 步开口：</p>
+<ol><li><strong>复述确认边界</strong>（有无重复？负数？空？规模多大？）；</li><li><strong>先说暴力解法</strong>（给保底 + 标出复杂度）；</li><li><strong>优化思路</strong>（“我可以用哈希/双指针/堆把它降到……”）；</li><li><strong>写整洁代码 + 自查变量名/边界</strong>；</li><li><strong>用 1 个正常用例 + 1 个空/极端用例人肉走一遍（Dry Run）！</strong></li></ol>
+<p><strong>5 分钟练习</strong>：挑前面“两数之和”练习用 90 秒完整口述完 5 步流程。</p>
+<details class="qa-box">
+<summary>深度追问：面试写完代码后，立刻说“写完了！”还是先自己用边界用例人肉跑一遍？</summary><div class='qa-body'>
+<p>必须先自己 Dry Run 跑一遍！主动抓出自己顺手写的 ±1 错误，比等面试官指出来加分十倍！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：题型信号词 → 算法套路速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：题型信号词 → 算法套路速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>题目里出现这些词</th><th>第一时间联想</th></tr></thead><tbody><tr><td>连续子数组/子串 + 最长/最短</td><td>滑动窗口 / 前缀和</td></tr><tr><td>有序数组 / 最小化最大值</td><td>二分查找 / 二分答案</td></tr><tr><td>第 K 大 / Top-K / 动态中位数</td><td>堆（优先队列）</td></tr><tr><td>右边第一个更大/更小</td><td>单调栈</td></tr><tr><td>所有组合/排列/路径</td><td>回溯 DFS（记得剪枝 + 拷贝！）</td></tr><tr><td>无权图最少步数</td><td>BFS 队列</td></tr><tr><td>依赖顺序 / 是否有环</td><td>拓扑排序</td></tr><tr><td>方案总数 / 最值 + 重叠子问题</td><td>动态规划 DP</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频语言容器复杂度一表通"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频语言容器复杂度一表通</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>操作</th><th>数组/List</th><th>哈希表/Dict</th><th>双端队列 Deque</th><th>堆 Heap</th></tr></thead><tbody><tr><td>下标访问</td><td><code>O(1)</code></td><td>—</td><td>—</td><td>堆顶 <code>O(1)</code></td></tr><tr><td>查元素是否存在</td><td><code>O(n)</code></td><td>均摊 <code>O(1)</code></td><td><code>O(n)</code></td><td><code>O(n)</code></td></tr><tr><td>尾部增删</td><td>均摊 <code>O(1)</code></td><td>—</td><td><code>O(1)</code></td><td>插入 <code>O(log n)</code></td></tr><tr><td>头部增删</td><td><code>O(n)</code></td><td>—</td><td><code>O(1)</code></td><td>弹顶 <code>O(log n)</code></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-417" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>刷题不是背答案！拿纸笔画 4 个节点的模拟步骤，先写「暴力解 + 边界条件（空输入/单元素/重复/负数/越界）」再优化时间空间复杂度。</li><li>工程判断直觉：数据量 <code>n ≤ 1,000</code> 清晰可读优先；<code>n ≥ 100,000</code> 绝不能写双层循环 <code>O(n²)</code>，第一反应换 <strong>哈希表/排序双指针/二分/堆</strong>！</li><li>二分查找防死循环口诀：明确写清开闭区间（统一左闭右闭 <code>[l, r]</code>），中点写 <code>l + (r - l) // 2</code>（防 C++/Java 整数溢出！）。</li></ol>
+<h3 id="sec-6-422" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：AI 给了一段看着优雅的 <code>O(n²)</code> 双重循环或无记忆化递归，小数据全过上线数据上万直接超时；或者二分边界 <code>left &lt; right</code> / <code>mid + 1</code> 写死循环。救火顺序：① 代入 <code>N=10^5</code> 估算运算量（超 <code>10^8</code> 必换思路）；② 写二分先锁定闭区间 <code>[l, r]</code> 或开区间不变量；③ 用空/单元素/重复元素手算边界。</blockquote>
+<h3 id="sec-6-425" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>VisuAlgo（动态慢放红黑树、Dijkstra、并查集与排序每一步）</li><li>Python Tutor（逐帧看递归调用栈和指针变化）</li><li>LeetCode 周赛复盘本（只记录“思路卡在哪一步”，不抄满页 AC 代码）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先问数据规模与时间/空间约束 → 选数据结构定复杂度 → 写完用小规模暴力法做“对拍”随机数据校验 AI 给的高效解法。</blockquote>
+<h3 id="sec-6-432" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：不用看答案，写出闭区间二分查找模板，并给它加上 5 组边界用例（空、1 个、全相同、目标最小、目标最大）全部跑通零死循环。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "core_dsa_v1_done";
+  const LS_THEME = "core_dsa_v1_theme";
+  const LS_FONT = "core_dsa_v1_font";
+  const LS_LAST = "core_dsa_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "core_dsa_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "core_dsa_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

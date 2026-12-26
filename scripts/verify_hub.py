@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""
+End-to-end verification for ZeroToJobHub static portal (all manifest courses).
+Checks:
+  1. All main HTML files and extra HTML/widget files exist.
+  2. Zero external <script src="http..."> or gstatic Tailwind remnants in courses/ and portal.
+  3. All localStorage done keys are unique and present inside each course HTML.
+  4. Key internal cross-file links exist (e.g. c-zero-to-job/index.html <-> cheatsheet.html, agent_loop_demo.html).
+  5. Patched widget stylesheet links resolve cleanly to assets/vendor/tw-offline.css.
+  6. Scratch source directory remains intact (17 subdirectories).
+  7. Native courses (source_dir == null) are accounted for separately from scratch mirror.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+HUB = Path(__file__).resolve().parent.parent
+DATA = HUB / "data"
+CATALOG = json.loads((DATA / "catalog.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((DATA / "courses.manifest.json").read_text(encoding="utf-8"))
+
+errors: list[str] = []
+
+# 1. Check portal files (pure static website, no local server required)
+for req in ["index.html", "assets/styles.css", "assets/app.js", "assets/vendor/tw-offline.css", "data/catalog.js", "data/search-index.js"]:
+    if not (HUB / req).exists():
+        errors.append(f"Missing portal file: {req}")
+if (HUB / "cover-generations").exists():
+    errors.append("Unreferenced bloat directory cover-generations/ still exists")
+js_chk = __import__("subprocess").run(["node", "--check", str(HUB / "assets" / "app.js")], capture_output=True, text=True)
+if js_chk.returncode != 0:
+    errors.append(f"assets/app.js syntax error: {js_chk.stderr.strip()}")
+
+# 2. Check all manifest courses & extras & keys
+courses = CATALOG["courses"]
+expected_count = len(MANIFEST["courses"])
+if len(courses) != expected_count:
+    errors.append(f"Expected {expected_count} courses (from manifest), got {len(courses)}")
+
+done_keys = [c["doneKey"] for c in courses if c.get("doneKey")]
+dup_keys = [k for k, v in Counter(done_keys).items() if v > 1]
+if dup_keys:
+    errors.append(f"Duplicate localStorage done keys: {dup_keys}")
+
+ext_script_hits = []
+gstatic_hits = []
+
+for c in courses:
+    main_file = HUB / c["href"]
+    if not main_file.exists():
+        errors.append(f"Missing main HTML: {c['href']}")
+        continue
+    for ex in c.get("extras", []):
+        ef = HUB / ex["href"]
+        if not ef.exists():
+            errors.append(f"Missing extra HTML: {ex['href']}")
+
+# 2b. Verify catalog doneKey actually appears inside each course HTML
+key_drift = []
+for c in courses:
+    main_file = HUB / c["href"]
+    if not main_file.exists():
+        continue
+    ct = main_file.read_text(encoding="utf-8", errors="ignore")
+    dk = c.get("doneKey")
+    if dk and dk not in ct:
+        key_drift.append(f"{c['slug']}: doneKey {dk!r} not found in HTML")
+if key_drift:
+    errors.append(f"Progress key drift detected: {key_drift}")
+
+# Scan ALL HTML files inside E:\ZeroToJobHub (excluding nothing) for external <script src=http...> / gstatic
+html_files = [HUB / "index.html"] + sorted((HUB / "courses").rglob("*.html"))
+for hf in html_files:
+    t = hf.read_text(encoding="utf-8", errors="ignore")
+    for m in re.finditer(r'<script[^>]+src=["\'](https?://[^"\']+)["\']', t, re.I):
+        ext_script_hits.append((str(hf.relative_to(HUB)), m.group(1)))
+    if "gstatic.com/antigravity" in t:
+        gstatic_hits.append(str(hf.relative_to(HUB)))
+    # Verify any local link to tw-offline.css resolves
+    for m in re.finditer(r'<link[^>]+href=["\']([^"\']*tw-offline\.css)["\']', t, re.I):
+        resolved = (hf.parent / m.group(1)).resolve()
+        if not resolved.exists():
+            errors.append(f"Broken tw-offline.css link in {hf.relative_to(HUB)} -> {m.group(1)}")
+
+if ext_script_hits:
+    errors.append(f"External <script src> found: {ext_script_hits[:10]}")
+if gstatic_hits:
+    errors.append(f"gstatic remnants found: {gstatic_hits}")
+
+# 3. Verify key sibling links inside copied courses
+sibling_checks = [
+    ("courses/c-zero-to-job/index.html", "cheatsheet.html"),
+    ("courses/c-zero-to-job/index.html", "examples/README.md"),
+    ("courses/c-zero-to-job/index.html", "projects/http_server/README.md"),
+    ("courses/c-zero-to-job/index.html", "projects/env_monitor/README.md"),
+    ("courses/c-zero-to-job/index.html", "docs/board_quickstart_stm32_esp32.md"),
+    ("courses/c-zero-to-job/cheatsheet.html", "index.html"),
+    ("courses/ai-agent-course/agent_loop_demo.html", "./AI_Agent_零基础到就业全套教程.html"),
+]
+for base_rel, target_rel in sibling_checks:
+    bp = HUB / base_rel
+    tp = (bp.parent / target_rel).resolve()
+    if not tp.exists():
+        errors.append(f"Broken sibling link: {base_rel} -> {target_rel}")
+
+# 4. Verify index.html has zero broken local assets & matches catalog stats
+idx_text = (HUB / "index.html").read_text(encoding="utf-8")
+for m in re.finditer(r'(?:src|href)=["\'](assets/[^"\']+|data/[^"\']+)["\']', idx_text):
+    if not (HUB / m.group(1)).exists():
+        errors.append(f"index.html missing asset: {m.group(1)}")
+if f'id="statTotalCourses">{len(courses)}<' not in idx_text:
+    errors.append("index.html static statTotalCourses does not match catalog")
+if f'id="statTotalLessons">{CATALOG["stats"]["totalLessons"]:,}<' not in idx_text:
+    errors.append("index.html static statTotalLessons does not match catalog")
+
+# 5. Deep quality & closure checks (cross-course links, dup real IDs, leaks, widgets, roadmaps, prereq DAG)
+import subprocess
+from urllib.parse import unquote
+
+manifest_courses = {c["slug"]: c for c in MANIFEST["courses"]}
+broken_links = []
+bad_widget_tok = []
+comment_leaks = []
+dup_real_ids = []
+unbal_details = []
+missing_prereq_card = []
+bad_widgets = []
+
+for c in MANIFEST["courses"]:
+    cdir = HUB / "courses" / c["slug"]
+    mp = cdir / c["main_html"]
+    if not mp.exists():
+        continue
+    ct = mp.read_text(encoding="utf-8", errors="ignore")
+    for href in re.findall(r'href="(\.\./[^"#]+)', ct):
+        if not (cdir / unquote(href)).resolve().exists():
+            broken_links.append((c["slug"], href))
+    if not c.get("source_dir"):
+        if 'class="prereq-card"' not in ct:
+            missing_prereq_card.append(c["slug"])
+        if re.search(r'<!--\s*WIDGET:|WIDGET:[a-z0-9_]+', ct):
+            bad_widget_tok.append(c["slug"])
+        ct_no_code = re.sub(r"(?is)<pre\b.*?</pre>", "", ct)
+        if '&lt;!--' in ct_no_code:
+            comment_leaks.append(c["slug"])
+        ids = re.findall(r'(?<![a-zA-Z0-9_-])id="([^"]+)"', ct)
+        if len(ids) != len(set(ids)):
+            dup_real_ids.append(c["slug"])
+        if len(re.findall(r'<details\b', ct)) != len(re.findall(r'</details>', ct)):
+            unbal_details.append(c["slug"])
+        wdir = cdir / "widgets"
+        if wdir.exists():
+            for wf in wdir.glob("*.html"):
+                wt = wf.read_text(encoding="utf-8", errors="ignore")
+                if re.search(r'(?:src|href|action|fetch\(|url\()\s*["\']?https?://', wt, re.I):
+                    bad_widgets.append((c["slug"], wf.name, "external URL"))
+                for sm in re.findall(r"<script>(.*?)</script>", wt, re.S):
+                    rn = subprocess.run(["node", "-e", f"new Function({json.dumps(sm)})"], capture_output=True, text=True)
+                    if rn.returncode != 0:
+                        bad_widgets.append((c["slug"], wf.name, "JS syntax error"))
+
+if broken_links:
+    errors.append(f"Broken cross-course links ({len(broken_links)}): {broken_links[:8]}")
+if missing_prereq_card:
+    errors.append(f"Native courses missing .prereq-card: {missing_prereq_card}")
+if bad_widget_tok:
+    errors.append(f"Unresolved WIDGET tokens: {bad_widget_tok}")
+if comment_leaks:
+    errors.append(f"HTML comment leaks (&lt;!--): {comment_leaks}")
+if dup_real_ids:
+    errors.append(f"Duplicate real HTML ids: {dup_real_ids}")
+if unbal_details:
+    errors.append(f"Unbalanced <details>: {unbal_details}")
+if bad_widgets:
+    errors.append(f"Widget issues: {bad_widgets[:8]}")
+
+# Roadmap closure, prereq order inversions & prereq DAG cycles
+covered = {s for r in MANIFEST.get("roadmaps", []) for s in r.get("steps", [])}
+orphans = sorted(set(manifest_courses) - covered)
+unknown_rm = [(r["id"], s) for r in MANIFEST.get("roadmaps", []) for s in r.get("steps", []) if s not in manifest_courses]
+rm_inversions = []
+for r in MANIFEST.get("roadmaps", []):
+    pos = {s: i for i, s in enumerate(r.get("steps", []))}
+    for i, s in enumerate(r.get("steps", [])):
+        if s not in manifest_courses:
+            continue
+        for pr in manifest_courses[s].get("prerequisites", []):
+            ps = pr.get("slug")
+            if ps in pos and pos[ps] > i:
+                rm_inversions.append((r["id"], s, ps))
+if orphans:
+    errors.append(f"Roadmap orphan courses: {orphans}")
+if unknown_rm:
+    errors.append(f"Unknown roadmap steps: {unknown_rm}")
+if rm_inversions:
+    errors.append(f"Roadmap prerequisite order inversions: {rm_inversions}")
+
+color: dict[str, int] = {}
+def _dfs(u: str) -> bool:
+    color[u] = 1
+    for pr in manifest_courses[u].get("prerequisites", []):
+        v = pr.get("slug")
+        if v not in manifest_courses:
+            continue
+        if color.get(v) == 1:
+            return True
+        if color.get(v, 0) == 0 and _dfs(v):
+            return True
+    color[u] = 2
+    return False
+cycles = [s for s in manifest_courses if color.get(s, 0) == 0 and _dfs(s)]
+if cycles:
+    errors.append(f"Prerequisite DAG cycles: {cycles}")
+
+# 5b. Verify ALL courses have complete v2 master-craftsman handbook visible inline + regression guards
+master_missing_manifest = []
+master_missing_inline = []
+master_bad_pos = []
+nested_doctype = []
+raw_bold_toc = []
+raw_bold_panel = []
+widgets_no_dark = []
+widget_css_bad = []
+meta_md_leak = []
+
+for c in MANIFEST["courses"]:
+    slug = c["slug"]
+    for mk in ("title", "short_title", "summary", "prereq_note"):
+        mv = str(c.get(mk, ""))
+        if "`" in mv or "**" in mv:
+            meta_md_leak.append((slug, mk))
+    if not (len(c.get("master_tips", [])) >= 3 and len(c.get("master_tools", [])) >= 3 and c.get("master_pitfall") and c.get("master_workflow") and c.get("master_check")):
+        master_missing_manifest.append(slug)
+    mp = HUB / "courses" / slug / c["main_html"]
+    if not mp.exists():
+        continue
+    ct = mp.read_text(encoding="utf-8", errors="ignore")
+    if c.get("source_dir"):
+        if "ZTJH_META_PANEL_START" not in ct or "ZTJH_MASTER_END_START" not in ct:
+            master_missing_inline.append(slug)
+        if slug in ("embedded-course", "postgresql-course", "apple-dev-course"):
+            p_end = ct.find("</main>")
+            p_me = ct.find("ZTJH_MASTER_END_START")
+            if p_end != -1 and p_me != -1 and p_me < p_end:
+                master_bad_pos.append(slug)
+        for mk in ("ZTJH_META_PANEL", "ZTJH_MASTER_END"):
+            mm = re.search(rf"{mk}_START(.*?){mk}_END", ct, re.S)
+            if mm:
+                seg = re.sub(r"(?is)<(?:code|pre|style|script)\b.*?</(?:code|pre|style|script)>", "", mm.group(1))
+                if re.search(r"\*\*[^*\n<]{1,40}\*\*", seg):
+                    raw_bold_panel.append((slug, mk))
+    else:
+        if ("老师傅压箱底：实战绝招与随身工具箱" not in ct) or ("一招验真" not in ct) or ("翻车复盘" not in ct):
+            master_missing_inline.append(slug)
+        if ct.lower().count("<!doctype") != 1:
+            nested_doctype.append((slug, ct.lower().count("<!doctype")))
+        if re.search(r'class="(?:toc-text|toc-stage-head)"[^>]*>[^<]*\*\*', ct) or re.search(r'class="toc-stage-head"><span>[^<]*\*\*', ct) or re.search(r'data-title="[^"]*\*\*', ct):
+            raw_bold_toc.append(slug)
+        for wm in re.finditer(r'<div class="widget-embed" id="([^"]+)">\s*<style[^>]*>(.*?)</style>', ct, re.S):
+            wid, sc = wm.group(1), wm.group(2)
+            if sc.count("{") != sc.count("}"):
+                widget_css_bad.append((slug, wid, sc.count("{"), sc.count("}")))
+            if re.search(r"(?m)(?:^|\})\s*body\s*\{", sc):
+                widget_css_bad.append((slug, wid, "bare_body"))
+        wdir = HUB / "courses" / slug / "widgets"
+        if wdir.exists():
+            for wf in wdir.glob("*.html"):
+                wt = wf.read_text(encoding="utf-8", errors="ignore")
+                if "data-theme" not in wt and ".dark" not in wt and "prefers-color-scheme" not in wt and "var(--" not in wt:
+                    widgets_no_dark.append(f"{slug}/{wf.name}")
+
+# Check expandedTracks IDs in assets/app.js
+appjs_text = (HUB / "assets" / "app.js").read_text(encoding="utf-8")
+reg_track_ids = {t["id"] for t in MANIFEST["tracks"]}
+exp_m = re.search(r"expandedTracks\s*=\s*new Set\(\[([^\]]+)\]\)", appjs_text)
+dead_exp = []
+if exp_m:
+    for tid in re.findall(r'["\']([^"\']+)["\']', exp_m.group(1)):
+        if tid not in reg_track_ids:
+            dead_exp.append(tid)
+
+if master_missing_manifest:
+    errors.append(f"Courses missing v2 master manifest fields: {master_missing_manifest[:10]}")
+if master_missing_inline:
+    errors.append(f"Courses missing visible inline master section: {master_missing_inline[:10]}")
+if master_bad_pos:
+    errors.append(f"Dynamic mirrors with ZTJH_MASTER_END inside wiped <main>: {master_bad_pos}")
+if nested_doctype:
+    errors.append(f"Native courses with nested <!doctype>: {nested_doctype[:10]}")
+if raw_bold_toc:
+    errors.append(f"Native courses with raw ** in TOC/data-title/stage-head: {raw_bold_toc[:10]}")
+if raw_bold_panel:
+    errors.append(f"Mirror panels with raw ** leaks: {raw_bold_panel[:10]}")
+if widgets_no_dark:
+    errors.append(f"Native widgets missing dark-mode/theme rules: {widgets_no_dark[:10]}")
+if widget_css_bad:
+    errors.append(f"Embedded widget CSS errors (unbalanced braces / bare body): {widget_css_bad[:10]}")
+if meta_md_leak:
+    errors.append(f"Manifest metadata fields containing raw markdown (` or **): {meta_md_leak[:10]}")
+if dead_exp:
+    errors.append(f"Dead expandedTracks IDs in app.js: {dead_exp}")
+
+# 6. Verify scratch untouched count
+scratch_root = Path(MANIFEST["scratch_root"])
+scratch_dirs = [p for p in scratch_root.iterdir() if p.is_dir()]
+if len(scratch_dirs) != 17:
+    errors.append(f"Expected 17 dirs in scratch, found {len(scratch_dirs)}")
+
+# Summary
+print(f"Verified HTML files scanned: {len(html_files)}")
+print(f"Courses: {len(courses)} (IT={CATALOG['stats']['itCourses']}, hobby={CATALOG['stats']['hobbyCourses']}), Lessons={CATALOG['stats']['totalLessons']}, Size={CATALOG['stats']['totalMB']}MB")
+print(f"Unique done keys: {len(done_keys)} / {len(courses)}")
+print(f"External scripts: {len(ext_script_hits)}, gstatic remnants: {len(gstatic_hits)}")
+print(f"Scratch top-level dirs intact: {len(scratch_dirs)}")
+
+if errors:
+    print("FAIL:")
+    for e in errors:
+        print("  -", e)
+    sys.exit(1)
+print("PASS: ZeroToJobHub static portal passed all checks!")

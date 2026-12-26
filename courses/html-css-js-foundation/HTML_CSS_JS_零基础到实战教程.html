@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HTML5 与 CSS3 现代网页排版教程（含 JS 入门过渡）（26 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #e11d48;
+  --accent-soft: #ffe4e6;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">HTML5 与 CSS3 排版（26 课）</div>
+  <span class="progress-pill" id="progPill">0 / 28</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">28 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：HTML5 网页骨架与语义化（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：第一个网页与 VS Code 实时预览</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：语义化标签（别满屏全写 &lt;div&gt;）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：图片、音视频、列表与表格</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：表单、输入控件与原生校验</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：路径铁律（相对路径 vs 绝对路径）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：浏览器 DevTools（F12）必会 4 个面板</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：CSS3 装修、Flexbox / Grid 与响应式（第 7–14 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：选择器、优先级与 CSS 变量</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：盒模型（Box Model）与 box-sizing: border-box</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：Flexbox 一维布局（日常 80% 排版神器）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：CSS Grid 二维网格布局（书架卡片神器）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：定位（relative / absolute / fixed / sticky）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：排版、配色对比度与响应式媒体查询</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：过渡、动效与 prefers-reduced-motion</span></a></li><li data-toc-id="lesson-14" data-tag="opt"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：现代 CSS 工具格局（手写 CSS vs Tailwind）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：现代 JavaScript 核心与 DOM 交互（第 15–22 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：let / const 与告别 var 坑</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：箭头函数、解构赋值、模板字符串与扩展运算符</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：数组高阶三剑客（map / filter / reduce）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：DOM 操作与 XSS 安全防线</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：事件监听与事件委托（高性能秘诀）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：Promise、async / await 与事件循环（Event Loop）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：fetch 请求接口、错误处理与 localStorage</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：ES 模块（import / export）与常见作用域陷阱</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：综合实战与进阶衔接（第 23–26 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：防抖（Debounce）与节流（Throttle）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：无障碍（A11y）与表单体验打磨</span></a></li><li data-toc-id="lesson-25" data-tag="career"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课：综合实战：纯原生待办清单（CRUD + 搜索 + 持久化）</span></a></li><li data-toc-id="lesson-26" data-tag="career"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课：下一步直通 TypeScript + Vue 3</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">附录 A：CSS / JS 高频速查</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">附录 B：高频新手报错急救</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">网页骨架 HTML5 → 样式布局 CSS3 / Flex / Grid / 响应式 → JS 入门过渡 → 可访问性与实战排版</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>会使用浏览器和 VS Code 即可开写第一个网页 · HTML5 / CSS3 / ES6+</span></div><div class="pr-links"><a class="pr-link" href="../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html">顺手看：电脑与数字素养 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-flexbox_lab">🛠 CSS Flexbox 实时布局调试台</a></div>
+    <h1 id="top" class="book-title">HTML5 与 CSS3 现代网页排版教程（含 JS 入门过渡）</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>HTML5 / CSS3 / ES6+</code> · 核验 <code>2026-12</code>）：<a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a> · <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js 官网</a> · <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<blockquote class="callout"><strong>拆分导航</strong>：本课聚焦 <strong>HTML5 语义化与 CSS3 现代排版</strong>（保留 JS 入门过渡）。若要系统深学 ES6+、异步 <code>async/await</code>、事件循环与 DOM 工程，请前往独立姊妹课 <a href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">《现代 JavaScript 核心编程》</a>。</blockquote>
+<p>不管你未来想做 <strong>Vue / React、微信小程序、Node.js 全栈，还是只是能看懂并改漂亮自己 AI 生成的网页</strong>，这“前端三剑客”都是绕不过去的地基。</p>
+<blockquote class="callout callout-tip"><strong>大白话总比喻（盖房子）</strong>：<strong>HTML</strong> ＝ 钢筋水泥毛坯骨架（有标题、段落、按钮）；<strong>CSS</strong> ＝ 装修配色排版（好不好看、手机上挤不挤）；<strong>JavaScript</strong> ＝ 水电智能开关（点按钮弹窗、搜东西过滤、发请求拿数据）。</blockquote>
+<p><em>(注：本课通用浏览器标准，不区分操作系统差异；只需任意现代浏览器 + VS Code 即可开练。学完无缝衔接 <strong><a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">TypeScript + Vue 3</a></strong> 与 <strong><a href="../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html">Node.js 全栈</a></strong>。)</em></p>
+<section class="stage-banner" id="stage-1"><h2>阶段一：HTML5 网页骨架与语义化（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：第一个网页与 VS Code 实时预览"><div class="lesson-head"><h3 class="lesson-title">第 1 课：第一个网页与 VS Code 实时预览<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新建 <code>index.html</code>，在 VS Code 里输入 <code>!</code> 按回车（Emmet 快捷展开标准骨架），装一个 Live Server 插件即可保存自动刷新。认清核心结构：<code>&lt;!DOCTYPE html&gt;</code>、<code>&lt;head&gt;</code>（给浏览器看的设置，如 UTF-8 与 <code>viewport</code>）、<code>&lt;body&gt;</code>（给用户看的画面）。</p>
+<p><strong>5 分钟练习</strong>：创建一个含标题 <code>&lt;h1&gt;</code> 和一段介绍 <code>&lt;p&gt;</code> 的 <code>index.html</code> 并在浏览器打开。</p>
+<details class="qa-box">
+<summary>自测：<code>&lt;head&gt;</code> 里的 <code>&lt;meta name=&quot;viewport&quot; ...&gt;</code> 忘了写会怎样？</summary><div class='qa-body'>
+<p>在手机上打开时网页会按电脑宽度缩成蚂蚁字，无法正常适配。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：语义化标签（别满屏全写 &lt;div&gt;）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：语义化标签（别满屏全写 <code>&lt;div&gt;</code>）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>&lt;header&gt;</code>、<code>nav</code>、<code>&lt;main&gt;</code>、<code>&lt;section&gt;</code>、<code>&lt;article&gt;</code>、<code>&lt;footer&gt;</code> 表达结构含义，既方便搜索引擎 SEO，也方便屏幕阅读器（无障碍）和 AI 准确理解你的页面。</p>
+<p><strong>5 分钟练习</strong>：把一份个人主页草稿划分出 <code>header / nav / main / footer</code>。</p>
+<details class="qa-box">
+<summary>自测：跳页面链接用 <code>&lt;a&gt;</code> 还是 <code>&lt;button&gt;</code>？</summary><div class='qa-body'>
+<p>跳转链接用 <code>&lt;a href=&quot;...&quot;&gt;</code>，执行动作（提交/弹窗/切换）用 <code>&lt;button type=&quot;button&quot;&gt;</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：图片、音视频、列表与表格"><div class="lesson-head"><h3 class="lesson-title">第 3 课：图片、音视频、列表与表格<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>图片必写 <strong><code>alt</code></strong> 文字（图挂了或视障用户也能读）；表格用 <code>&lt;table&gt;&lt;thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;th&gt;&lt;td&gt;</code> 展示二维数据，<strong>别再用表格给网页排版布局！</strong>（那是 2005 年的老古董做法。）</p>
+<p><strong>5 分钟练习</strong>：写一个 3 行课程表表格并配一张带 <code>alt</code> 的图片。</p>
+<details class="qa-box">
+<summary>自测：为什么 <code>&lt;img loading=&quot;lazy&quot;&gt;</code> 对长网页有用？</summary><div class='qa-body'>
+<p>让屏幕外暂时看不到的图片延迟加载，首屏打开更快更省流量。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：表单、输入控件与原生校验"><div class="lesson-head"><h3 class="lesson-title">第 4 课：表单、输入控件与原生校验<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>&lt;form&gt;</code> + <code>&lt;label for=&quot;email&quot;&gt;</code> + <code>&lt;input type=&quot;email&quot; required&gt;</code> + <code>&lt;select&gt;</code> + <code>&lt;textarea&gt;</code>。给 <code>input</code> 绑定 <code>label</code> 后，点击文字也能聚焦输入框，手机端还能自动弹出正确键盘（如数字/邮箱键盘）！</p>
+<p><strong>5 分钟练习</strong>：做一个含邮箱、密码和“记住我”复选框的登录表单。</p>
+<details class="qa-box">
+<summary>自测：前端加了 <code>required</code> 校验，后端还需要再校验一次吗？</summary><div class='qa-body'>
+<p>必须！前端校验只管体验，用户随时能绕过前端直接发请求。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：路径铁律（相对路径 vs 绝对路径）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：路径铁律（相对路径 vs 绝对路径）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>./img/a.png</code>（当前目录）、<code>../assets/s.css</code>（上一级目录）。<strong>绝对别把图片路径写成 <code>C:\Users\...\a.png</code>！</strong> 一发给别人或传上服务器全部裂图！</p>
+<p><strong>5 分钟练习</strong>：模拟 <code>pages/about.html</code> 引用外层 <code>assets/logo.png</code> 的正确相对路径。</p>
+<details class="qa-box">
+<summary>自测：上两级目录怎么写？</summary><div class='qa-body'>
+<p><code>../../</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：浏览器 DevTools（F12）必会 4 个面板"><div class="lesson-head"><h3 class="lesson-title">第 6 课：浏览器 DevTools（F12）必会 4 个面板<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>Elements</strong>：点元素实时改 CSS；2. <strong>Console</strong>：看红色 JS 报错；3. <strong>Network</strong>：查接口 404/500 与慢资源；4. <strong>手机图标（Device Toolbar）</strong>：秒测窄屏效果。</li></ol>
+<p><strong>5 分钟练习</strong>：按 F12 选中当前课程标题，把文字颜色临时改成红色看效果（刷新即恢复）。</p>
+<details class="qa-box">
+<summary>自测：在 F12 Elements 里改完 CSS 会自动保存到硬盘文件吗？</summary><div class='qa-body'>
+<p>不会，只是临时调试预览，必须改回你的 <code>.css</code> 源码。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：CSS3 装修、Flexbox / Grid 与响应式（第 7–14 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：选择器、优先级与 CSS 变量"><div class="lesson-head"><h3 class="lesson-title">第 7 课：选择器、优先级与 CSS 变量<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>优先级记忆：<code>!important</code>（少用！）＞ 内联 <code>style</code> ＞ <code>#id</code> ＞ <code>.class</code> ＞ 标签名。现代 CSS 必用 <strong>自定义属性（变量）</strong>：<code>:root { --accent: #2563eb; }</code>，一键换深浅色主题就靠它！</p>
+<p><strong>5 分钟练习</strong>：写出用 <code>[data-theme=&quot;dark&quot;]</code> 覆盖 <code>--bg</code> 与 <code>--text</code> 的变量块。</p>
+<details class="qa-box">
+<summary>自测：两个相同权重的选择器冲突时谁生效？</summary><div class='qa-body'>
+<p>写在文件更后面的那一条（层叠顺序）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：盒模型（Box Model）与 box-sizing: border-box"><div class="lesson-head"><h3 class="lesson-title">第 8 课：盒模型（Box Model）与 <code>box-sizing: border-box</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每个元素都是一个快递箱：<code>content</code>（物品）+ <code>padding</code>（泡沫缓冲）+ <code>border</code>（纸箱壁）+ <code>margin</code>（箱子间距离）。<strong>开局第一行 CSS 铁律：<code>*, *::before, *::after { box-sizing: border-box; }</code>！</strong> 否则设了 <code>width: 200px</code> 再加 <code>padding: 20px</code> 盒子会胖成 <code>240px</code> 直接撑破布局！</p>
+<p><strong>5 分钟练习</strong>：画一张草图区分 <code>padding</code>（内边距）和 <code>margin</code>（外边距）。</p>
+<details class="qa-box">
+<summary>自测：开启 <code>box-sizing: border-box</code> 后，<code>width: 200px; padding: 20px;</code> 的盒子总宽度是多少？</summary><div class='qa-body'>
+<p><code>200px</code>（padding 和 border 算在 200px 里面）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Flexbox 一维布局（日常 80% 排版神器）"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Flexbox 一维布局（日常 80% 排版神器）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>水平导航栏、卡片按钮两端对齐、万能垂直居中——全靠 <code>display: flex</code>！记住主轴 <code>justify-content</code>、交叉轴 <code>align-items</code>、换行 <code>flex-wrap: wrap</code> 与间距 <code>gap</code>。</p>
+<div class="widget-embed" id="widget-flexbox_lab"><style>
+.flx-wrap{color:var(--text);font-size:.92rem}.flx-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.flx-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.flx-ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.flx-ctrls label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);font-weight:700}.flx-ctrls select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}.flx-stage{min-height:130px;padding:12px;border-radius:10px;border:2px dashed var(--accent);background:var(--surface-2);display:flex;gap:8px;margin-bottom:10px}.flx-box{width:54px;height:44px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}.flx-code{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;white-space:pre-wrap}
+</style>
+<div class="flx-wrap" id="flx-root">
+  <div class="flx-head"><h3 class="flx-title">CSS Flexbox 实时布局调试台</h3><span style="font-size:.78rem;color:var(--muted)">拖动选项立刻看 3 个方块怎么排</span></div>
+  <div class="flx-ctrls">
+    <label>flex-direction<select id="flx-dir"><option>row</option><option>row-reverse</option><option>column</option></select></label>
+    <label>justify-content<select id="flx-jc"><option>flex-start</option><option>center</option><option>space-between</option><option>space-around</option><option>flex-end</option></select></label>
+    <label>align-items<select id="flx-ai"><option>stretch</option><option>center</option><option>flex-start</option><option>flex-end</option></select></label>
+    <label>gap<select id="flx-gap"><option>8px</option><option>16px</option><option>28px</option></select></label>
+  </div>
+  <div class="flx-stage" id="flx-stage"><div class="flx-box">1</div><div class="flx-box" style="height:60px">2</div><div class="flx-box" style="height:36px">3</div></div>
+  <div class="flx-code" id="flx-code"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("flx-root");if(!r)return;
+  var d=r.querySelector("#flx-dir"),j=r.querySelector("#flx-jc"),a=r.querySelector("#flx-ai"),g=r.querySelector("#flx-gap"),st=r.querySelector("#flx-stage"),cd=r.querySelector("#flx-code");
+  function upd(){st.style.flexDirection=d.value;st.style.justifyContent=j.value;st.style.alignItems=a.value;st.style.gap=g.value;cd.textContent=".container {\n  display: flex;\n  flex-direction: "+d.value+";\n  justify-content: "+j.value+";\n  align-items: "+a.value+";\n  gap: "+g.value+";\n}";}
+  [d,j,a,g].forEach(function(x){x.addEventListener("change",upd);});upd();
+})();
+</script>
+</div>
+<p><strong>5 分钟练习</strong>：在上方调试台把 3 个方块调成“水平居中 + 底部对齐 + 间距 28px”。</p>
+<details class="qa-box">
+<summary>自测：怎么用 3 行 Flex 代码实现文字在盒子里绝对水平垂直居中？</summary><div class='qa-body'>
+<p><code>display: flex; justify-content: center; align-items: center;</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：CSS Grid 二维网格布局（书架卡片神器）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：CSS Grid 二维网格布局（书架卡片神器）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一句话做出免媒体查询的自适应卡片墙：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-css">.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}</code></pre></div>
+<p><strong>5 分钟练习</strong>：对比 Flexbox（一维排一行或一列）和 Grid（二维行列网格）各自最拿手的地方。</p>
+<details class="qa-box">
+<summary>自测：<code>1fr</code> 在 Grid 里代表什么？</summary><div class='qa-body'>
+<p>按比例分配剩余可用空间的 1 份（fraction）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：定位（relative / absolute / fixed / sticky）"><div class="lesson-head"><h3 class="lesson-title">第 11 课：定位（<code>relative</code> / <code>absolute</code> / <code>fixed</code> / <code>sticky</code>）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>sticky</code>：吸顶导航栏神器；</li><li><code>fixed</code>：右下角“回到顶部”悬浮按钮；</li><li><strong>口诀“子绝父相”</strong>：子元素 <code>absolute</code> 时，必须在最近的父容器上写 <code>position: relative</code> 拴住它，否则会跑到整个屏幕角落！</li></ul>
+<p><strong>5 分钟练习</strong>：解释为什么右上角小红点徽章常用“父 <code>relative</code> + 子 <code>absolute</code>”。</p>
+<details class="qa-box">
+<summary>自测：<code>position: sticky; top: 0;</code> 失效最常见的原因是什么？</summary><div class='qa-body'>
+<p>某个祖先元素设置了 <code>overflow: hidden</code> 截断了粘性滚动。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：排版、配色对比度与响应式媒体查询"><div class="lesson-head"><h3 class="lesson-title">第 12 课：排版、配色对比度与响应式媒体查询<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>正文行高建议 <code>1.6～1.75</code>、阅读行宽控在 <code>60～75ch</code>；<strong>文字与背景对比度达标</strong>（别用浅灰字写白底！）。移动端优先写 <code>@media (max-width: 768px) { ... }</code> 收起多列为单列。</p>
+<p><strong>5 分钟练习</strong>：检查你平时看过的网页在手机宽度下有没有讨厌的“底部横向滚动条”。</p>
+<details class="qa-box">
+<summary>自测：使用 <code>min(92vw, 1200px)</code> 控制容器宽度有什么好处？</summary><div class='qa-body'>
+<p>宽屏不超过 1200px 防散架，窄屏自动留出左右呼吸边距。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课：过渡、动效与 prefers-reduced-motion"><div class="lesson-head"><h3 class="lesson-title">第 13 课：过渡、动效与 <code>prefers-reduced-motion</code><span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>优先只对 <code>transform</code> 和 <code>opacity</code> 做动画（GPU 合成流畅不重排），别猛动 <code>width</code>/<code>top</code>/<code>left</code>。尊重系统“减弱动态效果”设置。</p>
+<p><strong>5 分钟练习</strong>：给按钮加一个悬停轻微上浮 <code>transition: transform .15s ease;</code>。</p>
+<details class="qa-box">
+<summary>自测：为什么动画改 <code>transform: translateY(-2px)</code> 比改 <code>margin-top</code> 更流畅？</summary><div class='qa-body'>
+<p>不触发整个页面的布局重排（Reflow），性能开销极低。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="opt" data-title="第 14 课：现代 CSS 工具格局（手写 CSS vs Tailwind）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：现代 CSS 工具格局（手写 CSS vs Tailwind）<span class="badge badge-opt">【看方向选学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学扎实原生 CSS 后，Tailwind CSS（类名原子化）看 10 分钟就能上手；<strong>千万别跳过原生 CSS 直接死背 Tailwind 类名！</strong></p>
+<p><strong>5 分钟练习</strong>：把 <code>.btn { padding: 8px 16px; border-radius: 8px; }</code> 对照理解原子类思想。</p>
+<details class="qa-box">
+<summary>自测：为什么离线单文件网页要避免直接引外网 Tailwind CDN JS？</summary><div class='qa-body'>
+<p>断网白屏、加载闪烁且体积冗余；应使用构建后的静态 CSS 或手写精简样式。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：现代 JavaScript 核心与 DOM 交互（第 15–22 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：let / const 与告别 var 坑"><div class="lesson-head"><h3 class="lesson-title">第 15 课：<code>let</code> / <code>const</code> 与告别 <code>var</code> 坑<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>铁律：<strong>默认全用 <code>const</code>，确实需要重新赋值才用 <code>let</code>，彻底忘掉老古董 <code>var</code>（函数作用域泄漏/变量提升坑王）！</strong> 比较永远用严格相等 <strong><code>===</code></strong>，别用会乱转类型的 <code>==</code>！</p>
+<p><strong>5 分钟练习</strong>：猜一猜 <code>0 == &quot;&quot;</code> 和 <code>0 === &quot;&quot;</code> 分别是什么，并在控制台验证。</p>
+<details class="qa-box">
+<summary>自测：<code>const arr = [1, 2]; arr.push(3);</code> 会报错吗？</summary><div class='qa-body'>
+<p>不会！<code>const</code> 锁死的是变量指向的引用地址，不禁止修改数组内部内容。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：箭头函数、解构赋值、模板字符串与扩展运算符"><div class="lesson-head"><h3 class="lesson-title">第 16 课：箭头函数、解构赋值、模板字符串与扩展运算符<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">const { name, age = 18 } = user;
+const merged = { ...defaults, ...custom };
+const msg = `你好，${name}（${age} 岁）`;
+const double = (n) =&gt; n * 2;</code></pre></div>
+<p><strong>5 分钟练习</strong>：用解构 + <code>...</code> 合并两份配置对象，不改动原对象。</p>
+<details class="qa-box">
+<summary>自测：<code>const b = { ...a };</code> 是深拷贝还是浅拷贝？</summary><div class='qa-body'>
+<p>浅拷贝（第一层新建，嵌套对象仍共享引用）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：数组高阶三剑客（map / filter / reduce）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：数组高阶三剑客（<code>map</code> / <code>filter</code> / <code>reduce</code>）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代前端每天都在写：<code>filter</code>（筛出符合条件的）→ <code>map</code>（变形为新数组/HTML 卡片）→ <code>reduce</code>（汇总求和）。它们<strong>不破坏原数组</strong>，代码干净极了！</p>
+<p><strong>5 分钟练习</strong>：从商品数组中筛出 <code>price &gt; 50</code> 的项并算出总价。</p>
+<details class="qa-box">
+<summary>自测：<code>map</code> 和 <code>forEach</code> 最大的区别是什么？</summary><div class='qa-body'>
+<p><code>map</code> 会返回一个同长度的新数组；<code>forEach</code> 只执行副作用，返回 <code>undefined</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：DOM 操作与 XSS 安全防线"><div class="lesson-head"><h3 class="lesson-title">第 18 课：DOM 操作与 XSS 安全防线<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选中元素：<code>document.querySelector(&quot;.btn&quot;)</code>；改文本用 <strong><code>el.textContent = userInput</code></strong>（安全转义！）。<strong>绝不要把不可信的用户输入直接塞进 <code>el.innerHTML = userInput</code>（XSS 脚本注入漏洞！）</strong>。</p>
+<p><strong>5 分钟练习</strong>：写一个点击按钮让计数器 +1 并更新 <code>textContent</code> 的脚本。</p>
+<details class="qa-box">
+<summary>自测：<code>textContent</code> 与 <code>innerHTML</code> 在渲染 <code>&lt;script&gt;</code> 或 <code>&lt;img&gt;</code> 标签时有什么区别？</summary><div class='qa-body'>
+<p><code>textContent</code> 只当纯文本显示非常安全；<code>innerHTML</code> 会当作 HTML 解析执行，易引发 XSS。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：事件监听与事件委托（高性能秘诀）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：事件监听与事件委托（高性能秘诀）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>有一张 500 行的表格，别给 500 个按钮各绑一个 <code>addEventListener</code>！把监听挂在父容器 <code>table</code> 上，利用<strong>事件冒泡</strong>判断 <code>e.target.closest(&quot;[data-action]&quot;)</code>，既省内存又自动支持动态新增的行！</p>
+<p><strong>5 分钟练习</strong>：写出用 <code>dataset</code> + <code>closest()</code> 实现列表删除按钮委托的伪代码。</p>
+<details class="qa-box">
+<summary>自测：表单提交事件监听里不写 <code>e.preventDefault()</code> 会发生什么？</summary><div class='qa-body'>
+<p>浏览器会按默认行为整页刷新提交表单，导致 JS 状态丢失。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：Promise、async / await 与事件循环（Event Loop）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：Promise、<code>async / await</code> 与事件循环（Event Loop）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>JS 是<strong>单线程</strong>，靠事件循环处理异步不卡界面。现代写法一律用 <strong><code>async/await</code> + <code>try/catch</code></strong>（告别一层套一层的“回调地狱”！）。多个互不依赖的请求用 <code>Promise.all([...])</code> 并发提速。</p>
+<p><strong>5 分钟练习</strong>：用 <code>setTimeout</code> 包裹一个 <code>Promise</code> 实现 <code>sleep(ms)</code> 函数。</p>
+<details class="qa-box">
+<summary>自测：<code>Promise.all</code> 中如果某 1 个请求失败了会怎样？</summary><div class='qa-body'>
+<p>整个 <code>Promise.all</code> 立即 reject 进入 <code>catch</code>；若希望互不连坐需用 <code>Promise.allSettled</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课：fetch 请求接口、错误处理与 localStorage"><div class="lesson-head"><h3 class="lesson-title">第 21 课：<code>fetch</code> 请求接口、错误处理与 <code>localStorage</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout">⚠️ <strong>经典陷阱</strong>：<code>fetch()</code> 遇到服务器返回 <code>404</code> 或 <code>500</code> <strong>并不会自动抛异常</strong>！必须手动检查 <code>if (!res.ok) throw new Error(res.status)</code>！</blockquote>
+<p>本地存小配置用 <code>localStorage.setItem(&quot;key&quot;, JSON.stringify(obj))</code>，读取时务必包 <code>try/catch</code>（防脏 JSON 或无痕模式报错）。</p>
+<p><strong>5 分钟练习</strong>：封装一个安全的 <code>safeReadJSON(key, fallback)</code> 函数。</p>
+<details class="qa-box">
+<summary>自测：为什么绝不能把用户明文密码或敏感 API Key 放进 <code>localStorage</code>？</summary><div class='qa-body'>
+<p>任何同源 JS 都能读取 <code>localStorage</code>，一旦遭遇 XSS 立刻全盘泄露。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课：ES 模块（import / export）与常见作用域陷阱"><div class="lesson-head"><h3 class="lesson-title">第 22 课：ES 模块（<code>import</code> / <code>export</code>）与常见作用域陷阱<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>&lt;script type=&quot;module&quot; src=&quot;./main.js&quot;&gt;&lt;/script&gt;</code> 天然拥有独立模块作用域、严格模式，彻底告别全局变量打架！</p>
+<p><strong>5 分钟练习</strong>：把一个小工具函数拆成 <code>export function formatTime()</code> 并在另一文件 <code>import</code> 使用。</p>
+<details class="qa-box">
+<summary>自测：为什么 <code>type=&quot;module&quot;</code> 在直接双击 <code>file://</code> 打开时常报错？</summary><div class='qa-body'>
+<p>浏览器的 CORS 安全策略拦截了 <code>file://</code> 下的模块加载，开发时需启本地 HTTP 服务（如 Live Server）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：综合实战与进阶衔接（第 23–26 课）</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课：防抖（Debounce）与节流（Throttle）"><div class="lesson-head"><h3 class="lesson-title">第 23 课：防抖（Debounce）与节流（Throttle）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>防抖</strong>：像电梯关门——一直有人按搜索键就不发请求，等用户停手 300ms 再查一次；</li><li><strong>节流</strong>：像技能冷却 CD——滚动屏幕每秒触发 60 次，限制每 100ms 最多算 1 次。</li></ul>
+<p><strong>5 分钟练习</strong>：说出“搜索框实时联想”和“页面滚动吸顶计算”分别用哪个。</p>
+<details class="qa-box">
+<summary>自测：高频搜索框不加防抖会造成什么后果？</summary><div class='qa-body'>
+<p>打 10 个字发出 10 次接口请求，且先发的慢请求可能后返回覆盖最新结果。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课：无障碍（A11y）与表单体验打磨"><div class="lesson-head"><h3 class="lesson-title">第 24 课：无障碍（A11y）与表单体验打磨<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>确保纯键盘 <code>Tab</code> 可聚焦按钮、弹窗支持 <code>Esc</code> 关闭、焦点框清晰、图片有 <code>alt</code>、颜色不是唯一状态提示（配图标或文字）。</p>
+<p><strong>5 分钟练习</strong>：试着不碰鼠标，只用 <code>Tab</code> 和 <code>Enter</code> 操作一遍 ZeroToJobHub 首页筛选。</p>
+<details class="qa-box">
+<summary>自测：给纯图标按钮（如 <code>✕</code>）应该加什么属性方便屏幕阅读器读懂？</summary><div class='qa-body'>
+<p><code>aria-label=&quot;关闭&quot;</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="career" data-title="第 25 课：综合实战：纯原生待办清单（CRUD + 搜索 + 持久化）"><div class="lesson-head"><h3 class="lesson-title">第 25 课：综合实战：纯原生待办清单（CRUD + 搜索 + 持久化）<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不依赖任何框架，完成：① 添加/勾选/删除（事件委托）；② 关键词搜索（防抖）；③ 全部/未完成/已完成筛选；④ <code>localStorage</code> 自动保存与 JSON 导入导出。做到这一步，你已经真正入门前端！</p>
+<p><strong>5 分钟练习</strong>：列出这个 Todo 应用的 3 个状态字段（如 <code>items</code>、<code>filter</code>、<code>query</code>）。</p>
+<details class="qa-box">
+<summary>自测：先改数据状态再统一调用 <code>render()</code>，比到处零散手动增删 DOM 节点好在哪？</summary><div class='qa-body'>
+<p>单一数据源不容易出现“统计数字和列表行数对不上”的幽灵 Bug（这也是 Vue/React 的核心思想！）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="career" data-title="第 26 课：下一步直通 TypeScript + Vue 3"><div class="lesson-head"><h3 class="lesson-title">第 26 课：下一步直通 TypeScript + Vue 3<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当页面超过 5 个模块、手动 <code>render()</code> 开始繁琐时，就是请出框架的最佳时机！立刻衔接 <strong><a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">TypeScript + Vue 3（24 课）</a></strong>。</p>
+<p><strong>5 分钟练习</strong>：用一句话总结为什么“先懂原生三剑客，学 Vue/React 只需两天”。</p>
+<details class="qa-box">
+<summary>自测：Vue/React 底层最终还是编译输出什么给浏览器渲染？</summary><div class='qa-body'>
+<p>HTML（DOM）+ CSS + JavaScript。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：CSS / JS 高频速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：CSS / JS 高频速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>需求</th><th>现代写法</th></tr></thead><tbody><tr><td>盒模型防撑破</td><td><code>*, *::before, *::after { box-sizing: border-box; }</code></td></tr><tr><td>居中布局</td><td><code>display: flex; justify-content: center; align-items: center;</code></td></tr><tr><td>自适应卡片墙</td><td><code>display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));</code></td></tr><tr><td>安全写入文本</td><td><code>el.textContent = value;</code></td></tr><tr><td>严格判等</td><td><code>a === b</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：高频新手报错急救"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频新手报错急救</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>常见原因</th><th>解决</th></tr></thead><tbody><tr><td><code>Cannot read properties of null</code></td><td>JS 在 DOM 还没加载前就执行，或选择器拼错</td><td><code>&lt;script&gt;</code> 放 <code>&lt;/body&gt;</code> 前或加 <code>defer</code></td></tr><tr><td><code>fetch</code> 没报错但拿不到数据</td><td>忘了检查 <code>res.ok</code> 或忘了 <code>await res.json()</code></td><td>补 <code>if (!res.ok) throw ...</code> 与 <code>await</code></td></tr><tr><td>布局横向溢出出滚动条</td><td>固定像素宽太大或 <code>padding</code> 撑破</td><td>开 <code>border-box</code>，用 <code>%</code>/<code>fr</code>/<code>max-width: 100%</code></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-266" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>写 CSS 第一天必加全局 <strong><code>*, *::before, *::after { box-sizing: border-box; }</code></strong>——否则加个 <code>padding</code> 盒子就撑爆换行！</li><li>排版优先用 <strong>Flexbox（一维排一行）+ CSS Grid（二维网格）</strong>，少碰 <code>position: absolute</code> 硬写死像素；遇到样式死活不生效，直接 DevTools Computed 面板看是谁权重更高盖掉了它！</li><li>图片加 <code>max-width: 100%; height: auto; display: block;</code> 防撑破移动端与底部神秘 4px 空白缝。</li></ol>
+<h3 id="sec-6-271" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：用 <code>px</code> 写死宽窄一换手机就横向溢出、滥用 <code>z-index: 99999</code> 依然被父级层叠上下文压住、<code>&lt;div onclick&gt;</code> 没键盘焦点无障碍全挂。救火顺序：① 开 DevTools 切手机视口查谁撑宽（常是 <code>min-width: 0</code> 缺失或图片缺 <code>max-width: 100%</code>）；② 检查父级 <code>transform/opacity</code> 是否新建层叠上下文；③ 按钮用 <code>&lt;button&gt;</code>、跳转用 <code>&lt;a&gt;</code>。</blockquote>
+<h3 id="sec-6-274" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Chrome DevTools（Grid/Flex 可视化叠加层 + Lighthouse 性能/无障碍体检）</li><li>VS Code + Live Server / Prettier（保存自动刷新与统一排版）</li><li>Can I Use（用新 CSS 特性前 1 秒查浏览器兼容性）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：语义化标签打底 → Flexbox/Grid 负责布局 + <code>clamp()</code> 做流体字号 → DevTools 切换 375px / 768px / 1440px 三档视口验收。</blockquote>
+<h3 id="sec-6-281" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：不用定位 hack，1 分钟内写出一个手机单列、桌面 3 列自适应、超长英文单词不会撑破边框的卡片网格，并可用 Tab 键正常切换焦点。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_hcj_v1_done";
+  const LS_THEME = "ext_hcj_v1_theme";
+  const LS_FONT = "ext_hcj_v1_font";
+  const LS_LAST = "ext_hcj_v1_last";
+  const TOTAL = 28;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_hcj_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_hcj_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

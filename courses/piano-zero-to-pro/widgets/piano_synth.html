@@ -1,0 +1,664 @@
+<div class="ps-widget" id="psWidget">
+  <style>
+    .ps-widget {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text, #1e293b);
+    }
+    .ps-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ps-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ps-sub {
+      font-size: 0.84rem;
+      color: var(--muted, #64748b);
+      margin: 2px 0 0;
+    }
+    .ps-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      margin-bottom: 12px;
+    }
+    .ps-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text, #1e293b);
+    }
+    .ps-select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border, #cbd5e1);
+      background: var(--surface, #ffffff);
+      color: var(--text, #1e293b);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .ps-btn {
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--accent, #4f46e5);
+      background: var(--accent, #4f46e5);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .ps-btn:hover { opacity: 0.92; }
+    .ps-btn:active { transform: scale(0.97); }
+    .ps-btn-ghost {
+      background: var(--surface, #ffffff);
+      color: var(--text, #1e293b);
+      border-color: var(--border, #cbd5e1);
+    }
+    .ps-btn-ghost.is-on {
+      background: var(--accent-soft, #e0e7ff);
+      color: var(--accent, #4f46e5);
+      border-color: var(--accent, #4f46e5);
+    }
+    .ps-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-2, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+    .ps-note-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .ps-note-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--accent, #4f46e5);
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.92rem;
+      min-width: 72px;
+      text-align: center;
+    }
+    .ps-freq {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--muted, #64748b);
+      font-size: 0.84rem;
+    }
+    .ps-pattern-info {
+      font-size: 0.83rem;
+      color: var(--muted, #64748b);
+    }
+    .ps-board-wrap {
+      overflow-x: auto;
+      padding: 6px 2px 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ps-board {
+      position: relative;
+      display: flex;
+      width: 784px;
+      height: 196px;
+      margin: 0 auto;
+      user-select: none;
+      touch-action: none;
+      border-radius: 10px;
+      padding: 8px 6px 6px;
+      background: #1e293b;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+    .ps-white {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 85%, #e2e8f0 100%);
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 7px 7px;
+      margin: 0 1px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      color: #334155;
+      transition: background 0.06s ease, transform 0.05s ease;
+    }
+    .ps-white:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
+    }
+    .ps-white.is-hl {
+      background: linear-gradient(180deg, #eef2ff 0%, #c7d2fe 78%, #a5b4fc 100%);
+      border-color: #4f46e5;
+    }
+    .ps-white.is-root {
+      background: linear-gradient(180deg, #fef2f2 0%, #fecaca 78%, #fca5a5 100%);
+      border-color: #dc2626;
+    }
+    .ps-white.is-active {
+      background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%) !important;
+      color: #ffffff !important;
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .ps-black {
+      position: absolute;
+      top: 8px;
+      width: 34px;
+      height: 114px;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 75%, #020617 100%);
+      border: 1px solid #020617;
+      border-radius: 0 0 6px 6px;
+      z-index: 3;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 7px;
+      color: #cbd5e1;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.45);
+      transition: background 0.06s ease, transform 0.05s ease;
+    }
+    .ps-black:hover {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+    }
+    .ps-black.is-hl {
+      background: linear-gradient(180deg, #6366f1 0%, #3730a3 100%);
+      border-color: #818cf8;
+      color: #ffffff;
+    }
+    .ps-black.is-root {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border-color: #fca5a5;
+      color: #ffffff;
+    }
+    .ps-black.is-active {
+      background: linear-gradient(180deg, #a5b4fc 0%, #4338ca 100%) !important;
+      color: #ffffff !important;
+      transform: translateY(2px);
+    }
+    .ps-note-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .ps-black .ps-note-lbl {
+      font-size: 10px;
+    }
+    .ps-kbd-lbl {
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      margin-top: 2px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.1);
+      color: inherit;
+    }
+    .ps-black .ps-kbd-lbl {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .ps-finger-dot {
+      position: absolute;
+      bottom: 42px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4f46e5;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    .ps-black .ps-finger-dot {
+      bottom: 34px;
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      background: #f59e0b;
+      color: #0f172a;
+    }
+    .ps-white.is-root .ps-finger-dot {
+      background: #dc2626;
+    }
+    .ps-white.is-hl .ps-finger-dot,
+    .ps-white.is-root .ps-finger-dot,
+    .ps-black.is-hl .ps-finger-dot,
+    .ps-black.is-root .ps-finger-dot {
+      display: flex;
+    }
+    .ps-c4-tag {
+      position: absolute;
+      top: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .ps-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.79rem;
+      color: var(--muted, #64748b);
+      margin-top: 6px;
+    }
+    .ps-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ps-sw {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ps-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
+
+  <div class="ps-header">
+    <div>
+      <h4 class="ps-title">🎹 离线 2 八度虚拟钢琴（C4 – B5 · Web Audio 实时合成）</h4>
+      <p class="ps-sub">支持鼠标点击、手机触屏与电脑键盘弹奏（A W S E D F T G Y H U J K 对应 C4–C5）</p>
+    </div>
+  </div>
+
+  <div class="ps-controls">
+    <label class="ps-label" for="psModeSelect">高亮模式：</label>
+    <select class="ps-select" id="psModeSelect">
+      <option value="none">无高亮（自由弹奏）</option>
+      <option value="c_major">C 大调音阶（C4–C5 · 全白键）</option>
+      <option value="g_major">G 大调音阶（G4–G5 · 1 个黑键 F#）</option>
+      <option value="c_triad">C 大三和弦（C - E - G）</option>
+      <option value="am_triad">Am 小三和弦（A - C - E）</option>
+      <option value="f_triad">F 大三和弦（F - A - C）</option>
+      <option value="g7_chord">G7 属七和弦（G - B - D - F）</option>
+      <option value="cmaj7_chord">Cmaj7 大七和弦（C - E - G - B）</option>
+    </select>
+    <button type="button" class="ps-btn" id="psArpBtn">▶ 自动琶音演示</button>
+    <button type="button" class="ps-btn ps-btn-ghost" id="psSustainBtn" title="开启后模仿右踏板延音效果">延音踏板：关</button>
+  </div>
+
+  <div class="ps-readout">
+    <div class="ps-note-badge">
+      <span>当前音符：</span>
+      <span class="ps-note-pill" id="psCurNote">--</span>
+      <span class="ps-freq" id="psCurFreq">点击琴键或按键盘 A–K 开始发声</span>
+    </div>
+    <div class="ps-pattern-info" id="psPatternInfo">自由弹奏模式：点击任意琴键感受 2 组黑键 / 3 组黑键的音高变化</div>
+  </div>
+
+  <div class="ps-board-wrap">
+    <div class="ps-board" id="psBoard" role="group" aria-label="2 八度虚拟钢琴键盘 C4 到 B5"></div>
+  </div>
+
+  <div class="ps-foot">
+    <div class="ps-legend">
+      <span class="ps-sw"><span class="ps-dot" style="background:#dc2626;"></span>根音 / 主音（圆圈数字 = 推荐右手手指编号）</span>
+      <span class="ps-sw"><span class="ps-dot" style="background:#4f46e5;"></span>组成音高亮</span>
+    </div>
+    <span>键盘快捷键：白键 A S D F G H J K（L ;） · 黑键 W E T Y U（O P）</span>
+  </div>
+
+  <script>
+  (function() {
+    const KEYS = [
+      { note: "C4",  cn: "中央C · Do",  freq: 261.63, black: false, kbd: "A", whiteIdx: 0 },
+      { note: "C#4", cn: "#Do / bRe",   freq: 277.18, black: true,  kbd: "W", afterWhite: 0 },
+      { note: "D4",  cn: "Re",          freq: 293.66, black: false, kbd: "S", whiteIdx: 1 },
+      { note: "D#4", cn: "#Re / bMi",   freq: 311.13, black: true,  kbd: "E", afterWhite: 1 },
+      { note: "E4",  cn: "Mi",          freq: 329.63, black: false, kbd: "D", whiteIdx: 2 },
+      { note: "F4",  cn: "Fa",          freq: 349.23, black: false, kbd: "F", whiteIdx: 3 },
+      { note: "F#4", cn: "#Fa / bSol",  freq: 369.99, black: true,  kbd: "T", afterWhite: 3 },
+      { note: "G4",  cn: "Sol",         freq: 392.00, black: false, kbd: "G", whiteIdx: 4 },
+      { note: "G#4", cn: "#Sol / bLa",  freq: 415.30, black: true,  kbd: "Y", afterWhite: 4 },
+      { note: "A4",  cn: "标准音 La",   freq: 440.00, black: false, kbd: "H", whiteIdx: 5 },
+      { note: "A#4", cn: "#La / bSi",   freq: 466.16, black: true,  kbd: "U", afterWhite: 5 },
+      { note: "B4",  cn: "Si",          freq: 493.88, black: false, kbd: "J", whiteIdx: 6 },
+      { note: "C5",  cn: "高音C · Do",  freq: 523.25, black: false, kbd: "K", whiteIdx: 7 },
+      { note: "C#5", cn: "#Do / bRe",   freq: 554.37, black: true,  kbd: "O", afterWhite: 7 },
+      { note: "D5",  cn: "Re",          freq: 587.33, black: false, kbd: "L", whiteIdx: 8 },
+      { note: "D#5", cn: "#Re / bMi",   freq: 622.25, black: true,  kbd: "P", afterWhite: 8 },
+      { note: "E5",  cn: "Mi",          freq: 659.25, black: false, kbd: ";", whiteIdx: 9 },
+      { note: "F5",  cn: "Fa",          freq: 698.46, black: false, kbd: "",  whiteIdx: 10 },
+      { note: "F#5", cn: "#Fa / bSol",  freq: 739.99, black: true,  kbd: "",  afterWhite: 10 },
+      { note: "G5",  cn: "Sol",         freq: 783.99, black: false, kbd: "",  whiteIdx: 11 },
+      { note: "G#5", cn: "#Sol / bLa",  freq: 830.61, black: true,  kbd: "",  afterWhite: 11 },
+      { note: "A5",  cn: "La",          freq: 880.00, black: false, kbd: "",  whiteIdx: 12 },
+      { note: "A#5", cn: "#La / bSi",   freq: 932.33, black: true,  kbd: "",  afterWhite: 12 },
+      { note: "B5",  cn: "Si",          freq: 987.77, black: false, kbd: "",  whiteIdx: 13 }
+    ];
+
+    const PATTERNS = {
+      none: {
+        notes: [],
+        fingers: {},
+        isChord: false,
+        desc: "自由弹奏模式：点击任意琴键感受 2 组黑键 / 3 组黑键的音高变化"
+      },
+      c_major: {
+        notes: ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"],
+        fingers: { C4: "1", D4: "2", E4: "3", F4: "1", G4: "2", A4: "3", B4: "4", C5: "5" },
+        isChord: false,
+        desc: "C 大调音阶（全白键）：右手标准指法 1-2-3-(穿指)1-2-3-4-5，全全半全全全半"
+      },
+      g_major: {
+        notes: ["G4", "A4", "B4", "C5", "D5", "E5", "F#5", "G5"],
+        fingers: { G4: "1", A4: "2", B4: "3", C5: "1", D5: "2", E5: "3", "F#5": "4", G5: "5" },
+        isChord: false,
+        desc: "G 大调音阶（1 个升号 F#）：右手同样 1-2-3-1-2-3-4-5，注意 4 指弹黑键 F#5"
+      },
+      c_triad: {
+        notes: ["C4", "E4", "G4"],
+        fingers: { C4: "1", E4: "3", G4: "5" },
+        isChord: true,
+        desc: "C 大三和弦（1-3-5）：明亮稳定，大三度 + 小三度，流行与古典的“回家”主和弦"
+      },
+      am_triad: {
+        notes: ["A4", "C5", "E5"],
+        fingers: { A4: "1", C5: "3", E5: "5" },
+        isChord: true,
+        desc: "Am 小三和弦（6-1-3）：柔和忧伤，小三度 + 大三度，C 大调关系小调主和弦"
+      },
+      f_triad: {
+        notes: ["F4", "A4", "C5"],
+        fingers: { F4: "1", A4: "3", C5: "5" },
+        isChord: true,
+        desc: "F 大三和弦（4-6-1）：温暖开阔，副歌情绪推进的“下属和弦”主力"
+      },
+      g7_chord: {
+        notes: ["G4", "B4", "D5", "F5"],
+        fingers: { G4: "1", B4: "2", D5: "3", F5: "5" },
+        isChord: true,
+        desc: "G7 属七和弦（5-7-2-4）：B 与 F 形成增四度张力，强烈想要解决回到 C 和弦"
+      },
+      cmaj7_chord: {
+        notes: ["C4", "E4", "G4", "B4"],
+        fingers: { C4: "1", E4: "2", G4: "3", B4: "5" },
+        isChord: true,
+        desc: "Cmaj7 大七和弦（1-3-5-7）：梦幻、清澈、高级爵士流行色彩，抒情前奏神器"
+      }
+    };
+
+    const board = document.getElementById("psBoard");
+    const modeSelect = document.getElementById("psModeSelect");
+    const arpBtn = document.getElementById("psArpBtn");
+    const sustainBtn = document.getElementById("psSustainBtn");
+    const curNoteEl = document.getElementById("psCurNote");
+    const curFreqEl = document.getElementById("psCurFreq");
+    const patternInfoEl = document.getElementById("psPatternInfo");
+    if (!board) return;
+
+    let audioCtx = null;
+    let masterGain = null;
+    let sustainOn = false;
+    let arpTimers = [];
+    const keyEls = new Map();
+    const kbdMap = new Map();
+    const pressedKbd = new Set();
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        audioCtx = new AudioCtx();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.52;
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(keyObj, durOverride) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const dur = durOverride || (sustainOn ? 2.1 : 1.05);
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const osc3 = ctx.createOscillator();
+      osc1.type = "triangle";
+      osc2.type = "sine";
+      osc3.type = "sine";
+      osc1.frequency.setValueAtTime(keyObj.freq, now);
+      osc2.frequency.setValueAtTime(keyObj.freq * 2, now);
+      osc3.frequency.setValueAtTime(keyObj.freq * 3, now);
+
+      const g1 = ctx.createGain();
+      const g2 = ctx.createGain();
+      const g3 = ctx.createGain();
+      g1.gain.value = 0.72;
+      g2.gain.value = 0.22;
+      g3.gain.value = 0.06;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(Math.min(4200, keyObj.freq * 7), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(600, keyObj.freq * 2.2), now + dur * 0.85);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.95, now + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.28, now + 0.24);
+      env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+      osc1.connect(g1); osc2.connect(g2); osc3.connect(g3);
+      g1.connect(filter); g2.connect(filter); g3.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+
+      osc1.start(now); osc2.start(now); osc3.start(now);
+      osc1.stop(now + dur + 0.04);
+      osc2.stop(now + dur + 0.04);
+      osc3.stop(now + dur + 0.04);
+
+      curNoteEl.textContent = keyObj.note;
+      curFreqEl.textContent = keyObj.cn + " · " + keyObj.freq.toFixed(2) + " Hz";
+    }
+
+    function flashKey(note, ms) {
+      const el = keyEls.get(note);
+      if (!el) return;
+      el.classList.add("is-active");
+      setTimeout(() => el.classList.remove("is-active"), ms || 220);
+    }
+
+    // Build keys
+    const whiteWidth = (784 - 12) / 14;
+    KEYS.forEach((k) => {
+      const btn = document.createElement("div");
+      btn.className = k.black ? "ps-black" : "ps-white";
+      btn.dataset.note = k.note;
+      btn.setAttribute("role", "button");
+      btn.setAttribute("aria-label", k.note + " " + k.cn);
+
+      if (k.black) {
+        const leftPx = 6 + (k.afterWhite + 1) * whiteWidth - 17;
+        btn.style.left = leftPx.toFixed(1) + "px";
+      }
+      if (k.note === "C4") {
+        const c4Tag = document.createElement("span");
+        c4Tag.className = "ps-c4-tag";
+        c4Tag.textContent = "中央C";
+        btn.appendChild(c4Tag);
+      }
+
+      const fdot = document.createElement("span");
+      fdot.className = "ps-finger-dot";
+      btn.appendChild(fdot);
+
+      const lbl = document.createElement("span");
+      lbl.className = "ps-note-lbl";
+      lbl.textContent = k.note;
+      btn.appendChild(lbl);
+
+      if (k.kbd) {
+        const kl = document.createElement("span");
+        kl.className = "ps-kbd-lbl";
+        kl.textContent = k.kbd;
+        btn.appendChild(kl);
+        kbdMap.set(k.kbd.toLowerCase(), k);
+      }
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.classList.add("is-active");
+        playTone(k);
+      });
+      const release = () => btn.classList.remove("is-active");
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+
+      board.appendChild(btn);
+      keyEls.set(k.note, btn);
+    });
+
+    function applyHighlight() {
+      stopArp();
+      const pat = PATTERNS[modeSelect.value] || PATTERNS.none;
+      keyEls.forEach((el) => {
+        el.classList.remove("is-hl", "is-root");
+        const dot = el.querySelector(".ps-finger-dot");
+        if (dot) dot.textContent = "";
+      });
+      pat.notes.forEach((n, idx) => {
+        const el = keyEls.get(n);
+        if (!el) return;
+        el.classList.add(idx === 0 ? "is-root" : "is-hl");
+        const dot = el.querySelector(".ps-finger-dot");
+        if (dot && pat.fingers[n]) dot.textContent = pat.fingers[n];
+      });
+      patternInfoEl.textContent = pat.desc;
+    }
+
+    function stopArp() {
+      arpTimers.forEach((t) => clearTimeout(t));
+      arpTimers = [];
+      arpBtn.textContent = "▶ 自动琶音演示";
+    }
+
+    function runArp() {
+      if (arpTimers.length > 0) {
+        stopArp();
+        return;
+      }
+      const mode = modeSelect.value;
+      const pat = PATTERNS[mode] || PATTERNS.none;
+      const seq = pat.notes.length ? pat.notes : ["C4", "E4", "G4", "C5", "E5", "G5"];
+      const stepMs = pat.isChord ? 300 : 280;
+      arpBtn.textContent = "■ 停止演示";
+
+      seq.forEach((n, idx) => {
+        const k = KEYS.find((item) => item.note === n);
+        if (!k) return;
+        const tid = setTimeout(() => {
+          playTone(k, pat.isChord ? 1.5 : 0.75);
+          flashKey(n, stepMs - 40);
+        }, idx * stepMs);
+        arpTimers.push(tid);
+      });
+
+      let totalMs = seq.length * stepMs;
+      if (pat.isChord) {
+        const chordTid = setTimeout(() => {
+          seq.forEach((n) => {
+            const k = KEYS.find((item) => item.note === n);
+            if (k) {
+              playTone(k, 1.65);
+              flashKey(n, 700);
+            }
+          });
+          curNoteEl.textContent = modeSelect.options[modeSelect.selectedIndex].text.split("（")[0];
+          curFreqEl.textContent = "柱式和弦齐奏：" + seq.join(" + ");
+        }, totalMs + 160);
+        arpTimers.push(chordTid);
+        totalMs += 950;
+      }
+
+      const endTid = setTimeout(() => {
+        arpTimers = [];
+        arpBtn.textContent = "▶ 自动琶音演示";
+      }, totalMs + 120);
+      arpTimers.push(endTid);
+    }
+
+    modeSelect.addEventListener("change", applyHighlight);
+    arpBtn.addEventListener("click", runArp);
+    sustainBtn.addEventListener("click", () => {
+      sustainOn = !sustainOn;
+      sustainBtn.textContent = sustainOn ? "延音踏板：开" : "延音踏板：关";
+      sustainBtn.classList.toggle("is-on", sustainOn);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const ch = e.key.toLowerCase();
+      const k = kbdMap.get(ch);
+      if (!k) return;
+      pressedKbd.add(ch);
+      const el = keyEls.get(k.note);
+      if (el) el.classList.add("is-active");
+      playTone(k);
+    });
+
+    document.addEventListener("keyup", (e) => {
+      const ch = e.key.toLowerCase();
+      if (!pressedKbd.has(ch)) return;
+      pressedKbd.delete(ch);
+      const k = kbdMap.get(ch);
+      if (k) {
+        const el = keyEls.get(k.note);
+        if (el) el.classList.remove("is-active");
+      }
+    });
+
+    applyHighlight();
+  })();
+  </script>
+</div>

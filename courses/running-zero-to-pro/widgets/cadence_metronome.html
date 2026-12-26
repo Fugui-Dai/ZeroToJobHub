@@ -1,0 +1,501 @@
+<style>
+.cad-wrap {
+  color: var(--text);
+  font-size: 0.94rem;
+}
+.cad-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cad-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.cad-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.cad-metro-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.cad-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.cad-spm-display {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cad-spm-num {
+  font-size: 2.3rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.cad-spm-unit {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cad-feet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cad-foot {
+  width: 86px;
+  height: 54px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--muted);
+  transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease, color 0.08s ease;
+}
+.cad-foot small {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.cad-foot.active-left {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.cad-foot.active-right {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px var(--ok-soft);
+}
+.cad-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.cad-range {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.cad-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cad-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cad-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  padding: 8px 18px;
+}
+.cad-btn-primary:hover {
+  color: #ffffff;
+  filter: brightness(0.95);
+}
+.cad-btn-primary.running {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+.cad-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cad-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.cad-chip {
+  font-size: 0.78rem;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 600;
+}
+.cad-chip.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.cad-stat {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.cad-svg-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.cad-svg-title {
+  margin: 0 0 8px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.cad-svg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+</style>
+
+<div class="cad-wrap" id="cadRoot">
+  <div class="cad-head">
+    <h3 class="cad-title">🎵 180 步频节拍器（Web Audio 离线版）+ 跑姿生物力学对比图</h3>
+    <span class="cad-sub">150–200 SPM 可调 · 原地高抬脚即可跟练</span>
+  </div>
+
+  <!-- Metronome -->
+  <div class="cad-metro-box">
+    <div class="cad-top-row">
+      <div>
+        <div class="cad-spm-display">
+          <span class="cad-spm-num" id="cadSpmNum">180</span>
+          <span class="cad-spm-unit">SPM（步/分钟）</span>
+        </div>
+        <div class="cad-sub" id="cadZoneHint">黄金经济步频区：减小腾空高度，降低膝盖垂直冲击</div>
+      </div>
+      <div class="cad-feet">
+        <div class="cad-foot" id="cadFootL">左脚 L<small>LEFT</small></div>
+        <div class="cad-foot" id="cadFootR">右脚 R<small>RIGHT</small></div>
+      </div>
+    </div>
+
+    <div class="cad-slider-row">
+      <button type="button" class="cad-btn" id="cadMinus">-2</button>
+      <input type="range" class="cad-range" id="cadSlider" min="150" max="200" step="1" value="180" />
+      <button type="button" class="cad-btn" id="cadPlus">+2</button>
+    </div>
+
+    <div class="cad-presets" id="cadPresets">
+      <button type="button" class="cad-chip" data-spm="160">160 新手过渡</button>
+      <button type="button" class="cad-chip" data-spm="170">170 稳健入门</button>
+      <button type="button" class="cad-chip" data-spm="175">175 日常轻松跑</button>
+      <button type="button" class="cad-chip active" data-spm="180">180 黄金步频</button>
+      <button type="button" class="cad-chip" data-spm="186">186 竞速高频</button>
+    </div>
+
+    <div class="cad-controls">
+      <button type="button" class="cad-btn cad-btn-primary" id="cadToggle">▶ 开始节拍</button>
+      <button type="button" class="cad-btn" id="cadMute">🔊 声音：开启</button>
+      <button type="button" class="cad-btn" id="cadAccent">👣 左脚重音：开</button>
+      <span class="cad-stat" id="cadStat">步数：0 步 | 时长：00:00</span>
+    </div>
+  </div>
+
+  <!-- Biomechanics SVG Comparison -->
+  <div class="cad-svg-box">
+    <h4 class="cad-svg-title">📐 跑姿生物力学对照：跨步刹车伤膝 vs 重心下落地微前倾</h4>
+    <svg viewBox="0 0 820 350" role="img" aria-label="错误跨步刹车型跑姿与正确重心下落地前倾型跑姿生物力学对比图">
+      <defs>
+        <marker id="cadArrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+        </marker>
+        <marker id="cadArrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a" />
+        </marker>
+        <marker id="cadArrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+        </marker>
+      </defs>
+
+      <!-- Left Panel: Wrong Overstriding -->
+      <rect x="10" y="10" width="390" height="330" rx="14" fill="var(--surface)" stroke="#ef4444" stroke-width="2" />
+      <rect x="24" y="22" width="230" height="28" rx="14" fill="rgba(239,68,68,0.14)" />
+      <text x="38" y="41" fill="#ef4444" font-size="13.5" font-weight="800">✗ 错误：跨步刹车型（Overstriding）</text>
+
+      <!-- Ground line left -->
+      <line x1="28" y1="286" x2="382" y2="286" stroke="var(--border)" stroke-width="3" />
+      <!-- COM vertical line left -->
+      <line x1="175" y1="74" x2="175" y2="286" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,5" />
+      <text x="115" y="70" fill="var(--muted)" font-size="11.5" font-weight="700">重心垂线 (COM)</text>
+
+      <!-- Runner Left (leaning back/slouching, extended front leg locking knee) -->
+      <!-- Head -->
+      <circle cx="176" cy="94" r="14" fill="none" stroke="var(--text)" stroke-width="3" />
+      <!-- Torso slightly upright/bent at waist -->
+      <path d="M 176 108 L 170 156 L 175 182" fill="none" stroke="var(--text)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- COM dot -->
+      <circle cx="175" cy="176" r="6" fill="#ef4444" />
+      <!-- Trailing leg -->
+      <path d="M 175 182 L 132 222 L 108 260" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Front overstriding locked leg -->
+      <path d="M 175 182 L 222 232 L 264 282" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Shoe heel striking far ahead -->
+      <path d="M 258 282 L 284 270" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round" />
+      <!-- Arms (tense high shoulders) -->
+      <path d="M 174 124 L 146 150 L 164 166" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round" />
+      <path d="M 174 124 L 204 148 L 224 140" fill="none" stroke="var(--text)" stroke-width="3.2" stroke-linecap="round" />
+
+      <!-- Braking distance callout -->
+      <line x1="175" y1="296" x2="262" y2="296" stroke="#ef4444" stroke-width="2" />
+      <line x1="175" y1="290" x2="175" y2="302" stroke="#ef4444" stroke-width="2" />
+      <line x1="262" y1="290" x2="262" y2="302" stroke="#ef4444" stroke-width="2" />
+      <text x="174" y="317" fill="#ef4444" font-size="11.5" font-weight="700">落点远超重心 → 每步都在踩刹车！</text>
+
+      <!-- Shock / braking force arrow up through locked knee -->
+      <line x1="266" y1="278" x2="205" y2="215" stroke="#ef4444" stroke-width="2.6" marker-end="url(#cadArrowRed)" />
+      <text x="242" y="218" fill="#ef4444" font-size="11.5" font-weight="700">刹车反冲力</text>
+      <text x="242" y="233" fill="#ef4444" font-size="11">直击膝盖/胫骨</text>
+
+      <!-- Notes left -->
+      <text x="26" y="132" fill="var(--muted)" font-size="11">• 步频偏慢 (&lt;160)</text>
+      <text x="26" y="149" fill="var(--muted)" font-size="11">• 小腿向前伸直锁死</text>
+      <text x="26" y="166" fill="var(--muted)" font-size="11">• 上下起伏大、费力</text>
+
+      <!-- Right Panel: Correct Mid-COM Forward Lean -->
+      <rect x="420" y="10" width="390" height="330" rx="14" fill="var(--surface)" stroke="#16a34a" stroke-width="2" />
+      <rect x="434" y="22" width="256" height="28" rx="14" fill="rgba(22,163,74,0.14)" />
+      <text x="448" y="41" fill="#16a34a" font-size="13.5" font-weight="800">✓ 正确：重心下落地 + 踝部整体微前倾</text>
+
+      <!-- Ground line right -->
+      <line x1="438" y1="286" x2="792" y2="286" stroke="var(--border)" stroke-width="3" />
+      <!-- COM vertical line right -->
+      <line x1="608" y1="74" x2="608" y2="286" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,5" />
+      <text x="556" y="70" fill="var(--muted)" font-size="11.5" font-weight="700">重心垂线 (COM)</text>
+
+      <!-- Forward lean guide line from ankle (616,282) through hip (608,178) to shoulder/head (624,96) -->
+      <line x1="612" y1="284" x2="634" y2="82" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="3,4" />
+      <text x="642" y="96" fill="#0284c7" font-size="11.5" font-weight="700">整体微前倾 5°–8°</text>
+      <text x="642" y="111" fill="var(--muted)" font-size="11">（头-肩-髋-踝成一线）</text>
+
+      <!-- Runner Right -->
+      <!-- Head -->
+      <circle cx="628" cy="96" r="14" fill="none" stroke="var(--text)" stroke-width="3" />
+      <!-- Straight aligned leaning torso -->
+      <line x1="624" y1="110" x2="608" y2="180" stroke="var(--text)" stroke-width="4" stroke-linecap="round" />
+      <!-- COM dot -->
+      <circle cx="608" cy="176" r="6" fill="#16a34a" />
+      <!-- Trailing leg folding compactly -->
+      <path d="M 608 180 L 574 222 L 542 214" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Landing leg: knee softly bent, foot right under COM -->
+      <path d="M 608 180 L 626 232 L 614 282" fill="none" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Flat/midfoot shoe landing right under COM -->
+      <line x1="604" y1="283" x2="634" y2="283" stroke="#16a34a" stroke-width="5.5" stroke-linecap="round" />
+      <!-- Relaxed 90-deg arms -->
+      <path d="M 620 124 L 592 156 L 614 166" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round" />
+      <path d="M 620 124 L 642 154 L 664 150" fill="none" stroke="var(--text)" stroke-width="3.2" stroke-linecap="round" />
+
+      <!-- Propulsion arrow -->
+      <line x1="646" y1="176" x2="720" y2="176" stroke="#0284c7" stroke-width="2.6" marker-end="url(#cadArrowBlue)" />
+      <text x="652" y="168" fill="#0284c7" font-size="11.5" font-weight="700">顺重力前移省力</text>
+
+      <!-- Soft knee cushioning arrow -->
+      <line x1="618" y1="278" x2="626" y2="246" stroke="#16a34a" stroke-width="2.2" marker-end="url(#cadArrowGreen)" />
+      <text x="646" y="242" fill="#16a34a" font-size="11.5" font-weight="700">微屈膝缓冲</text>
+      <text x="646" y="257" fill="var(--muted)" font-size="11">像弹簧吸震再弹起</text>
+
+      <!-- Contact point callout -->
+      <text x="530" y="317" fill="#16a34a" font-size="11.5" font-weight="700">落点贴近重心下方 → 小步高频（170–185 SPM）</text>
+
+      <!-- Notes right -->
+      <text x="436" y="132" fill="var(--muted)" font-size="11">• 沉肩曲肘约 90°</text>
+      <text x="436" y="149" fill="var(--muted)" font-size="11">• 臀腿拉起不拖地</text>
+      <text x="436" y="166" fill="var(--muted)" font-size="11">• 落地轻盈几乎无声</text>
+    </svg>
+    <div class="cad-svg-legend">
+      <span>🎯 <strong>练法提示</strong>：打开上方节拍器调到 175–180 SPM，先在家里赤脚或穿跑鞋<strong>原地小碎步踏步 1 分钟</strong>，体会“脚在身体正下方轻落快抬”的感觉，再带到户外慢跑中！</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.getElementById("cadRoot");
+  if (!root) return;
+
+  const slider = document.getElementById("cadSlider");
+  const spmNum = document.getElementById("cadSpmNum");
+  const zoneHint = document.getElementById("cadZoneHint");
+  const footL = document.getElementById("cadFootL");
+  const footR = document.getElementById("cadFootR");
+  const toggleBtn = document.getElementById("cadToggle");
+  const muteBtn = document.getElementById("cadMute");
+  const accentBtn = document.getElementById("cadAccent");
+  const minusBtn = document.getElementById("cadMinus");
+  const plusBtn = document.getElementById("cadPlus");
+  const presets = document.getElementById("cadPresets");
+  const statEl = document.getElementById("cadStat");
+
+  let spm = 180;
+  let running = false;
+  let muted = false;
+  let accentLeft = true;
+  let timerId = null;
+  let flashTimeout = null;
+  let isLeft = true;
+  let stepCount = 0;
+  let startTs = 0;
+  let audioCtx = null;
+
+  function getHint(val) {
+    if (val < 165) return "新手过渡区：适合大体重或刚起步者，逐步每次提 5 SPM";
+    if (val < 175) return "稳健有氧区：适合轻松慢跑，已能显著减少跨步刹车";
+    if (val <= 185) return "黄金经济步频区：减小腾空高度，降低膝盖垂直冲击";
+    return "竞速高频区：适合间歇跑、提速冲刺或身材娇小跑者";
+  }
+
+  function updateUI() {
+    spmNum.textContent = String(spm);
+    slider.value = String(spm);
+    zoneHint.textContent = getHint(spm);
+    presets.querySelectorAll(".cad-chip").forEach((c) => {
+      c.classList.toggle("active", Number(c.dataset.spm) === spm);
+    });
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playClick(left) {
+    if (muted || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      const freq = (left && accentLeft) ? 1040 : 720;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.045);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime((left && accentLeft) ? 0.32 : 0.20, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    } catch (_) {}
+  }
+
+  function updateStat() {
+    const elapsed = startTs ? Math.floor((Date.now() - startTs) / 1000) : 0;
+    const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+    const ss = String(elapsed % 60).padStart(2, "0");
+    statEl.textContent = "步数：" + stepCount + " 步 | 时长：" + mm + ":" + ss;
+  }
+
+  function tick() {
+    if (!running) return;
+    const left = isLeft;
+    isLeft = !isLeft;
+    stepCount++;
+
+    footL.classList.toggle("active-left", left);
+    footR.classList.toggle("active-right", !left);
+    playClick(left);
+    updateStat();
+
+    const intervalMs = Math.round(60000 / spm);
+    clearTimeout(flashTimeout);
+    flashTimeout = setTimeout(() => {
+      footL.classList.remove("active-left");
+      footR.classList.remove("active-right");
+    }, Math.min(180, Math.round(intervalMs * 0.58)));
+
+    timerId = setTimeout(tick, intervalMs);
+  }
+
+  function start() {
+    ensureAudio();
+    running = true;
+    stepCount = 0;
+    isLeft = true;
+    startTs = Date.now();
+    toggleBtn.textContent = "⏹ 停止节拍";
+    toggleBtn.classList.add("running");
+    tick();
+  }
+
+  function stop() {
+    running = false;
+    clearTimeout(timerId);
+    clearTimeout(flashTimeout);
+    footL.classList.remove("active-left");
+    footR.classList.remove("active-right");
+    toggleBtn.textContent = "▶ 开始节拍";
+    toggleBtn.classList.remove("running");
+  }
+
+  function setSpm(val) {
+    spm = Math.min(200, Math.max(150, Math.round(val)));
+    updateUI();
+  }
+
+  toggleBtn.addEventListener("click", () => (running ? stop() : start()));
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "🔇 静音（仅视觉闪烁）" : "🔊 声音：开启";
+  });
+  accentBtn.addEventListener("click", () => {
+    accentLeft = !accentLeft;
+    accentBtn.textContent = accentLeft ? "👣 左脚重音：开" : "👣 左脚重音：关";
+  });
+  slider.addEventListener("input", () => setSpm(Number(slider.value)));
+  minusBtn.addEventListener("click", () => setSpm(spm - 2));
+  plusBtn.addEventListener("click", () => setSpm(spm + 2));
+  presets.addEventListener("click", (e) => {
+    const chip = e.target.closest(".cad-chip");
+    if (!chip) return;
+    setSpm(Number(chip.dataset.spm));
+  });
+
+  updateUI();
+})();
+</script>

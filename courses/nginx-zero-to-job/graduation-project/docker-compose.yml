@@ -1,0 +1,147 @@
+# 默认日志轮转策略：防止 json-file 容器日志吃爆服务器硬盘！
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  nginx:
+    image: nginx:1.30.9-alpine
+    container_name: gp-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./web:/usr/share/nginx/html:ro
+      - nginx_cache:/var/cache/nginx
+    depends_on:
+      - api-1
+      - api-2
+    restart: unless-stopped
+    logging: *default-logging
+
+  api-1:
+    image: python:3.15-slim
+    container_name: gp-api-1
+    environment:
+      NODE_NAME: api-1
+      PORT: "8000"
+    volumes:
+      - ./api/app.py:/app/app.py:ro
+    command: ["python", "/app/app.py"]
+    restart: unless-stopped
+    logging: *default-logging
+
+  api-2:
+    image: python:3.15-slim
+    container_name: gp-api-2
+    environment:
+      NODE_NAME: api-2
+      PORT: "8000"
+    volumes:
+      - ./api/app.py:/app/app.py:ro
+    command: ["python", "/app/app.py"]
+    restart: unless-stopped
+    logging: *default-logging
+
+  mysql:
+    # MySQL 8.0 已于 2026-04 EOL，默认采用 MySQL 8.4 LTS（也可按需换 9.7 LTS）
+    image: mysql:8.4
+    container_name: gp-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-LabOnly_Root_2026!}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-appdb}
+      MYSQL_USER: ${MYSQL_USER:-appuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-LabOnly_App_2026!}
+    # 不把 3306 暴露给宿主机公网，只允许容器内网互访！
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    logging: *default-logging
+
+  redis:
+    # 亦可在生产按协议需求替换为 BSD 协议兼容分支 valkey/valkey:9.2-alpine
+    image: redis:8-alpine
+    container_name: gp-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-LabOnly_Redis_2026!}", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    logging: *default-logging
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.5
+    container_name: gp-nginx-exporter
+    command:
+      - --nginx.scrape-uri=http://nginx:8081/nginx_status
+    depends_on:
+      - nginx
+    restart: unless-stopped
+    logging: *default-logging
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: gp-node-exporter
+    # 若部署在真实 Linux 服务器上监控宿主机，可取消以下注释：
+    # pid: host
+    # volumes:
+    #   - /proc:/host/proc:ro
+    #   - /sys:/host/sys:ro
+    #   - /:/rootfs:ro,rslave
+    # command:
+    #   - '--path.procfs=/host/proc'
+    #   - '--path.sysfs=/host/sys'
+    #   - '--path.rootfs=/rootfs'
+    restart: unless-stopped
+    logging: *default-logging
+
+  prometheus:
+    # v3.13.7 为 LTS 稳定线（最新功能线为 v3.17.0）
+    image: prom/prometheus:v3.13.7
+    container_name: gp-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom_data:/prometheus
+    depends_on:
+      - nginx-exporter
+      - node-exporter
+      - alertmanager
+    restart: unless-stopped
+    logging: *default-logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: gp-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    restart: unless-stopped
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: gp-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-LabOnly_Grafana_2026!}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  nginx_cache:
+  mysql_data:
+  redis_data:
+  prom_data:
+  grafana_data:

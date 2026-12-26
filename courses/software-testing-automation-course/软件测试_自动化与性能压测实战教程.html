@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>软件测试、接口/UI 自动化与性能压测实战教程（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">软件测试与自动化压测（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：测试思维与手工黑盒基本功（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：测试不是“点点看没崩就行”！</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：测试金字塔（别倒过来全靠手工点浏览器！）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：黑盒用例设计 4 大必考绝招</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：写一份研发秒懂、不扯皮的 Bug 报告</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：Web 专项、兼容性、弱网与安全基础检查</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：AI 帮写测试用例的正确姿势与审查点</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：接口测试与 Python 自动化（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：接口测试核心清单（status / schema / 业务码 / 鉴权）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：Postman / Apifox / Bruno 接口调试与集合变量</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：pytest / unittest 自动化核心（Fixture 与参数化）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：Mock 与打桩（隔离第三方支付/短信/LLM）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：SQL 数据校验（界面说“成功”，数据库真对吗？）</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：测试覆盖率真相（80% 覆盖 ≠ 没 Bug）</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：契约测试与 OpenAPI / Swagger 自动校验</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Playwright UI 自动化与性能压测（第 14–19 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：为什么现代 UI 自动化首选 Playwright（告别脆弱 Selenium）？</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：定位器稳定性黄金顺位 &amp; Page Object 模式</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：防 Flaky（时绿时红的测试）与截图回归</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：性能压测核心概念（QPS / TPS / P95 / P99 / 瓶颈）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：k6（现代代码压测）与 JMeter 选型实战</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：CI 质量门禁（GitHub Actions 自动跑测试）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：测试职业化与求职（第 20–22 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="career"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：功能测试 → 测开（SDET）成长路线</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：测试 / 测开面试高频 8 问</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：毕业实战：为 TaskHub 全栈项目补齐完整测试报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：测试全维度用例检查表（万能 6 格）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：常用自动化工具链速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">黑盒用例设计 → 接口测试与 pytest 自动化 → Playwright E2E 浏览器测试 → k6 / JMeter 性能压测 → CI 质量门禁与测试求职</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>手工测试可入门；自动化/压测需 Python 与 SQL 基础 · pytest · Playwright · k6</span></div><div class="pr-links"><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a><a class="pr-link" href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">先学：MySQL 数据库 →</a></div></div>
+    
+    <h1 id="top" class="book-title">软件测试、接口/UI 自动化与性能压测实战教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>pytest · Playwright · k6</code> · 核验 <code>2026-12</code>）：<a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">Python 官网</a> · <a href="https://playwright.dev/docs/intro" target="_blank" rel="noopener noreferrer">Playwright 安装文档</a> · <a href="https://grafana.com/docs/k6/latest/set-up/install-k6/" target="_blank" rel="noopener noreferrer">Grafana k6 安装文档</a> · <a href="https://jmeter.apache.org/download_jmeter.cgi" target="_blank" rel="noopener noreferrer">Apache JMeter 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>很多零基础不知道：<strong>软件测试（QA / 测开 SDET）</strong> 是进入 IT 行业性价比极高的赛道，同时<strong>会写自动化测试与压测，也是后端/前端工程师在 AI 时代最硬的护城河</strong>（因为 AI 写得越快，越需要可靠测试帮它验货！）。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一：测试思维与手工黑盒基本功（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：测试不是“点点看没崩就行”！"><div class="lesson-head"><h3 class="lesson-title">第 1 课：测试不是“点点看没崩就行”！<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用“汽车出厂质检”类比：开发人员像造车师傅（总觉得自己车没毛病），测试工程师像<strong>故意找极限路况摔打车辆的质检官</strong>！<strong>铁律：测试能证明“存在 Bug”，但永远不能证明“100% 绝对没有 Bug”</strong>——目标是用有限时间<strong>最大化兜住高风险故障</strong>！</p>
+<p><strong>5 分钟练习</strong>：以“登录框（手机号 + 验证码）”为例，快速想出 5 个“非正常人操作”的测试场景。</p>
+<details class="qa-box">
+<summary>自测：为什么不能只测“正确账号 + 正确密码登录成功”这一条就宣布功能通过？</summary><div class='qa-body'>
+<p>那只是快乐路径（Happy Path）；真实线上 80% 故障藏在错误输入、网络超时、并发连点和权限越界里。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：测试金字塔（别倒过来全靠手工点浏览器！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：测试金字塔（别倒过来全靠手工点浏览器！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>底层（最多，70%）· 单元测试</strong>：测单个函数/类，毫秒级跑几千个，最稳最便宜；</li><li><strong>中层（20%）· 接口/集成测试</strong>：测 REST API、数据库读写与权限边界，秒级；</li><li><strong>顶层（最少，10%）· UI E2E 端到端测试（Playwright）</strong>：模拟真人在浏览器点核心赚钱路径（登录 → 下单），最接近真实但最慢最脆！</li></ul>
+<p><strong>5 分钟练习</strong>：解释为什么项目里如果有 500 个边缘校验用例，应该放进单元/接口层而不是全写成浏览器点击测试。</p>
+<details class="qa-box">
+<summary>自测：倒金字塔（几乎无单测、全靠脆弱 UI 点点点）的最大痛点是什么？</summary><div class='qa-body'>
+<p>改一个按钮文字就挂 80 条测试，跑一轮要 40 分钟，最终团队直接把测试关掉弃用！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：黑盒用例设计 4 大必考绝招"><div class="lesson-head"><h3 class="lesson-title">第 3 课：黑盒用例设计 4 大必考绝招<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>等价类划分</strong>：把海量输入切成“有效类”和“无效类”（如年龄 18–60 测一个 30、一个 10、一个 70）；</li><li><strong>边界值分析（抓 Bug 神器！）</strong>：专测临界点 <code>17, 18, 19, 59, 60, 61</code> + 空值/Null/超长串；</li><li><strong>判定表 / 因果图</strong>：多条件组合（VIP + 满减 + 地区限购）；</li><li><strong>状态迁移法</strong>：订单从 <code>待支付 → 取消/支付 → 退款</code> 验证<strong>非法跳跃是不是被挡住了！</strong></li></ol>
+<p><strong>5 分钟练习</strong>：针对“密码长度 6–20 位”写出必须覆盖的 4 个边界值测试长度（<code>5, 6, 20, 21</code> + <code>0</code> 空串）。</p>
+<details class="qa-box">
+<summary>自测：程序员写 <code>if (age &gt; 18)</code> 而不是 <code>&gt;= 18</code> 这种 ±1 低级错，哪种用例设计法抓它最准？</summary><div class='qa-body'>
+<p>边界值分析（专门盯住边界本身及其相邻 ±1 值）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：写一份研发秒懂、不扯皮的 Bug 报告"><div class="lesson-head"><h3 class="lesson-title">第 4 课：写一份研发秒懂、不扯皮的 Bug 报告<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>好 Bug 单包含 <strong>6 要素</strong>：① 标题（<code>[模块] 条件下出现什么错误现象</code>）；② 严重级别（P0 阻断/资损 → P3 建议）；③ <strong>环境版本</strong>（Win/iOS/浏览器/账号）；④ <strong>可复现步骤（1-2-3）</strong>；⑤ <strong>预期结果 vs 实际结果</strong>；⑥ 脱敏截图/录屏/接口请求或报错日志！</p>
+<p><strong>5 分钟练习</strong>：把“支付好像偶尔不行，你查查”改写成一条合格的 6 要素 Bug 标题与核心字段。</p>
+<details class="qa-box">
+<summary>自测：发现偶现 Bug 时只截图发微信群说“我刚才点坏了”，最欠缺什么证据？</summary><div class='qa-body'>
+<p>复现前置条件、准确时间点、请求 <code>traceId</code>/报错日志、环境版本与复现概率。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：Web 专项、兼容性、弱网与安全基础检查"><div class="lesson-head"><h3 class="lesson-title">第 5 课：Web 专项、兼容性、弱网与安全基础检查<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>测网页别忘了：<strong>弱网限速</strong>（Chrome F12 Throttling 设 Slow 3G 看防连点重复扣款！）、手机窄屏横滑、浏览器无痕模式、<strong>越权检查（改 URL ID 看别人的数据！）</strong>与 XSS 简单试探（输入 <code>&lt;b&gt;test&lt;/b&gt;</code> 或脚本字符串看是否被转义）。</p>
+<p><strong>5 分钟练习</strong>：打开 Chrome F12 → Network → 把 <code>No throttling</code> 改成 <code>Slow 3G</code> 体验弱网下的提交按钮有没有防连点 disabled！</p>
+<details class="qa-box">
+<summary>自测：测试转账/提交按钮时为什么要专门在弱网下连点 5 下？</summary><div class='qa-body'>
+<p>验证前端防连点禁用 + 后端幂等锁是否生效，防止一笔业务被提交创建 5 次！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：AI 帮写测试用例的正确姿势与审查点"><div class="lesson-head"><h3 class="lesson-title">第 6 课：AI 帮写测试用例的正确姿势与审查点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 PRD 发给 AI 让它先吐 30 条初稿，你专门补 3 类 AI 最爱漏的：<strong>① 并发竞态/重复点击；② 权限越界（IDOR）；③ 上下游异常（超时/断网/回滚）</strong>。</p>
+<p><strong>5 分钟练习</strong>：记住口诀——“AI 负责铺广度，人类负责补<strong>资损、越权和边界毒瘤</strong>！”。</p>
+<details class="qa-box">
+<summary>自测：让 AI 生成测试代码时，为什么必须亲自复核 <code>assert</code> 断言内容？</summary><div class='qa-body'>
+<p>有时 AI 会写出永远为真的废断言（如只检查 <code>res.status_code != 404</code>），测了个寂寞！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：接口测试与 Python 自动化（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：接口测试核心清单（status / schema / 业务码 / 鉴权）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：接口测试核心清单（status / schema / 业务码 / 鉴权）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>测任何 REST API 必过 6 关：① HTTP 状态码（<code>200/201/400/401/403/404</code>）；② 返回 JSON 字段类型与非空；③ 数据库真落库一致；④ <strong>未带 Token 必回 <code>401</code></strong>；⑤ <strong>带 B 的 Token 改 A 的数据必回 <code>403/404</code></strong>；⑥ 边界值与非法类型不许抛 <code>500</code> 裸堆栈！</p>
+<p><strong>5 分钟练习</strong>：用本仓库新建的 <strong><a href="../../projects/taskhub-fullstack/README.md">TaskHub 全栈项目</a></strong> 的 <code>test_api.py</code> 感受真实接口断言怎么写！</p>
+<details class="qa-box">
+<summary>自测：接口收到非法参数（如 <code>price: &quot;abc&quot;</code>）应该返回 <code>400/422</code> 还是 <code>500</code>？</summary><div class='qa-body'>
+<p><code>400 Bad Request</code> 或 <code>422 Unprocessable Entity</code>（友好参数错误，绝不应报 <code>500</code> 未捕获服务崩溃！）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：Postman / Apifox / Bruno 接口调试与集合变量"><div class="lesson-head"><h3 class="lesson-title">第 8 课：Postman / Apifox / Bruno 接口调试与集合变量<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学会用 <strong>环境变量（<code>{{base_url}}</code>、<code>{{token}}</code>）</strong> 分隔本地/测试/预发环境；登录后自动提取 Token 存变量传递给后续接口；绝不要把真实生产密钥和线上密码写进团队导出的公开集合 JSON！</p>
+<p><strong>5 分钟练习</strong>：列出 <code>Bruno</code>（Git 友好纯文本）与 <code>Postman</code> / <code>Apifox</code> 的各自适用场景。</p>
+<details class="qa-box">
+<summary>自测：为什么要把 <code>http://localhost:8000</code> 抽成集合变量 <code>{{base_url}}</code> 而不是写死在 50 个接口里？</summary><div class='qa-body'>
+<p>切到测试环境或预发环境时只需改 1 处变量，免去手改 50 次出错。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：pytest / unittest 自动化核心（Fixture 与参数化）"><div class="lesson-head"><h3 class="lesson-title">第 9 课：<code>pytest</code> / <code>unittest</code> 自动化核心（Fixture 与参数化）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>@pytest.mark.parametrize</code> 一行跑 10 组边界用例；用 <code>fixture</code>（或 <code>unittest</code> <code>setUp</code>/<code>tearDown</code>）确保<strong>每个测试使用独立隔离的临时 SQLite / 测试库，跑完自动清理！</strong>（绝不污染共用库！）。</p>
+<p><strong>5 分钟练习</strong>：说出“测试用例之间必须相互独立、任意顺序跑都能过”为什么是自动化铁律。</p>
+<details class="qa-box">
+<summary>自测：如果测试 B 必须等测试 A 先跑完创建好数据才能通过，会有什么隐患？</summary><div class='qa-body'>
+<p>单跑测试 B 必失败、并行跑测试全乱套，后期极难定位真实 Bug。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：Mock 与打桩（隔离第三方支付/短信/LLM）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：Mock 与打桩（隔离第三方支付/短信/LLM）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>跑自动化回归时<strong>绝不要真发扣费短信、真刷信用卡或狂烧付费大模型 API！</strong> 用 Mock 模拟返回成功、超时、429 限流和 500 报错，既免费飞快又能稳定测出异常处理分支！</p>
+<p><strong>5 分钟练习</strong>：列出自动化测试里最必须 Mock 掉的 3 类外部依赖（支付、短信/邮件、第三方 LLM API）。</p>
+<details class="qa-box">
+<summary>自测：为什么真实连外部网络接口的单元测试容易变成“偶发红绿闪烁（Flaky Test）”？</summary><div class='qa-body'>
+<p>受对方抖动、限流、超时和数据变化影响，导致误报频繁消耗团队信任。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：SQL 数据校验（界面说“成功”，数据库真对吗？）"><div class="lesson-head"><h3 class="lesson-title">第 11 课：SQL 数据校验（界面说“成功”，数据库真对吗？）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自动化不仅要看接口返回 <code>{&quot;ok&quot;: true}</code>，关键资金/订单用例还要<strong>反查数据库</strong>确认：记录行数对不对、金额小数没丢精度、状态字段没变脏、密码确实是哈希而不是明文！</p>
+<p><strong>5 分钟练习</strong>：回想 1 个“接口返回 200 成功但实际上数据库事务没提交/漏改状态”的假成功场景。</p>
+<details class="qa-box">
+<summary>自测：测试用户注册接口时，反查数据库该核验 <code>password</code> 字段存的是什么？</summary><div class='qa-body'>
+<p>必须是带随机盐的强哈希密文（如 <code>scrypt</code>/<code>bcrypt</code>/<code>argon2</code>），绝不是明文密码！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课：测试覆盖率真相（80% 覆盖 ≠ 没 Bug）"><div class="lesson-head"><h3 class="lesson-title">第 12 课：测试覆盖率真相（80% 覆盖 ≠ 没 Bug）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>覆盖率工具（<code>coverage.py</code> / <code>JaCoCo</code> / <code>c8</code>）帮你发现<strong>“哪几段代码一行没被测过”</strong>，但<strong>绝不能为了凑 100% 数字而写一堆没有断言校验的废测试</strong>！核心资金/权限/解析逻辑优先追高覆盖与分支覆盖。</p>
+<p><strong>5 分钟练习</strong>：解释为什么一行代码被执行过（有覆盖）但没有 <code>assert</code> 验证结果依然是假安全。</p>
+<details class="qa-box">
+<summary>自测：哪类业务模块最值得优先投入高测试覆盖率？</summary><div class='qa-body'>
+<p>算钱计费、权限鉴权、状态机流转、数据解析转换与高频公共工具库。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课：契约测试与 OpenAPI / Swagger 自动校验"><div class="lesson-head"><h3 class="lesson-title">第 13 课：契约测试与 OpenAPI / Swagger 自动校验<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>前后端联调最怕“后端悄悄改了字段名没通知前端”。利用 FastAPI / Spring Boot 自动生成的 <strong>OpenAPI JSON Schema</strong> 校验接口返回字段与类型没有破坏向后兼容！</p>
+<p><strong>5 分钟练习</strong>：说出前后端接口最常见的 2 种“静默破坏性改动”（删/改字段名、把数字改成字符串）。</p>
+<details class="qa-box">
+<summary>自测：在 FastAPI/Go 接口中删掉一个前端依赖的旧字段属于兼容变更还是破坏性变更？</summary><div class='qa-body'>
+<p>破坏性变更（Breaking Change），上线后会直接导致旧版客户端报错崩溃！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Playwright UI 自动化与性能压测（第 14–19 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：为什么现代 UI 自动化首选 Playwright（告别脆弱 Selenium）？"><div class="lesson-head"><h3 class="lesson-title">第 14 课：为什么现代 UI 自动化首选 Playwright（告别脆弱 Selenium）？<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Playwright 支持 Chromium / Firefox / WebKit 三大内核，天生自带 <strong>自动等待（Auto-waiting）</strong>（不用再满屏写丑陋的 <code>time.sleep(5)</code>！）、隔离浏览器上下文、网络拦截 Mock 与 <strong>Trace Viewer 失败录像回放！</strong></p>
+<p><strong>5 分钟练习</strong>：记住自动化大忌——<strong>尽量杜绝写死 <code>sleep(3)</code>！</strong> 要等元素可见/文本出现/接口返回！</p>
+<details class="qa-box">
+<summary>自测：为什么在 UI 自动化脚本里大量写 <code>time.sleep(5)</code> 既慢又不稳？</summary><div class='qa-body'>
+<p>快的时候白白傻等浪费时间，机器卡顿慢于 5 秒时照样报找不到元素失败！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：定位器稳定性黄金顺位 &amp; Page Object 模式"><div class="lesson-head"><h3 class="lesson-title">第 15 课：定位器稳定性黄金顺位 &amp; Page Object 模式<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>定位元素优先级：<strong><code>getByRole</code> / <code>getByLabel</code> / <code>getByText</code>（语义无障碍最稳） ＞ <code>data-testid=&quot;submit-btn&quot;</code> ＞ 简洁 CSS</strong>；<strong>坚决少用易碎的长绝对 XPath（<code>/html/body/div[3]/div[2]/button</code>）！</strong> 把每个页面的元素与动作封进 <strong>POM（Page Object Model）</strong>，页面改版只修 1 处！</p>
+<p><strong>5 分钟练习</strong>：对比 <code>page.getByRole(&#x27;button&#x27;, { name: &#x27;保存&#x27; })</code> 和长 XPath 谁更抗页面改版。</p>
+<details class="qa-box">
+<summary>自测：给关键按钮加什么专用属性最方便前端和测试解耦协作？</summary><div class='qa-body'>
+<p>&lt;code&gt;data-testid="..."&lt;/code&gt;（只给测试用，不怕改 CSS 样式类名弄挂用例）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：防 Flaky（时绿时红的测试）与截图回归"><div class="lesson-head"><h3 class="lesson-title">第 16 课：防 Flaky（时绿时红的测试）与截图回归<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>治 Flaky 三招：① 每个用例独立账号/数据隔离；② 断言使用内置自动重试（<code>expect(locator).toBeVisible()</code>）；③ 失败自动保存 <strong>Trace / 截图 / 控制台报错</strong>方便 1 分钟破案！</p>
+<p><strong>5 分钟练习</strong>：检查 Playwright 报错时如果能看到“每一步截图 + 当时网络请求 + Console”，排障提速几倍。</p>
+<details class="qa-box">
+<summary>自测：一个 CI 自动化测试偶尔随机失败，直接无脑配 <code>retries: 5</code> 掩盖不管行不行？</summary><div class='qa-body'>
+<p>不行！这会掩盖真正的竞态 Bug 或并发隐患；应临时隔离追踪根因彻底修掉。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：性能压测核心概念（QPS / TPS / P95 / P99 / 瓶颈）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：性能压测核心概念（QPS / TPS / P95 / P99 / 瓶颈）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先分清 4 种压测：<strong>① 基准压测</strong>（摸清当前单机极限）；<strong>② 负载压测</strong>（验证目标并发能否扛稳）；<strong>③ 压力/尖峰压测</strong>（故意拉爆找崩点与恢复速度）；<strong>④ 稳定性耐力压测（Soak）</strong>（连续跑几小时揪内存泄漏！）。 <strong>铁律</strong>：<strong>压测必须先在隔离预发环境做，严禁直接猛压生产数据库或未经授权的他人网站！</strong></p>
+<p><strong>5 分钟练习</strong>：用一句话区分“P99 延迟”与“平均延迟”和“错误率”。</p>
+<details class="qa-box">
+<summary>自测：压测发现系统 QPS 卡死在 200 上不去、CPU 只有 15%、数据库慢查询飙升，瓶颈通常在哪？</summary><div class='qa-body'>
+<p>大概率在&lt;strong&gt;数据库锁/慢 SQL/缺索引或连接池打满&lt;/strong&gt;，盲目加应用服务器机器没用！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：k6（现代代码压测）与 JMeter 选型实战"><div class="lesson-head"><h3 class="lesson-title">第 18 课：k6（现代代码压测）与 JMeter 选型实战<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>JMeter</strong>：图形界面老牌、协议插件全、国内企业面试问得多；</li><li><strong>k6</strong>：写简洁 JS 脚本、占用本机资源极低、<strong>极易塞进 Git 与 CI 流水线！</strong></li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">import http from &#x27;k6/http&#x27;;
+import { check, sleep } from &#x27;k6&#x27;;
+export const options = { vus: 20, duration: &#x27;30s&#x27; };
+export default function () {
+  const res = http.get(&#x27;http://127.0.0.1:8000/api/health&#x27;);
+  check(res, { &#x27;status is 200&#x27;: (r) =&gt; r.status === 200 });
+  sleep(0.5);
+}</code></pre></div>
+<p><strong>5 分钟练习</strong>：识别出上面 k6 脚本里的并发虚拟用户数（<code>vus: 20</code>）和持续时间（<code>30s</code>）。</p>
+<details class="qa-box">
+<summary>自测：压测时如果把压测机和被测服务跑在同一台弱性能笔记本上，可能出现什么偏差？</summary><div class='qa-body'>
+<p>压测客户端自己先抢光了 CPU/端口，测出来的不是服务端真实瓶颈而是压测机瓶颈！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：CI 质量门禁（GitHub Actions 自动跑测试）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：CI 质量门禁（GitHub Actions 自动跑测试）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 <strong><code>语法/类型检查 → 单元/接口测试 → 构建 → 核心 E2E 冒烟</code></strong> 放进 CI PR 检查！<strong>挂了红灯就不许合并进 <code>main</code></strong>——这才是真正把“质量”变成制度而不是口头喊话。</p>
+<p><strong>5 分钟练习</strong>：排序 PR 合并前性价比最高的 3 道自动门禁（快 → 慢：Lint/Type → Unit/API → E2E）。</p>
+<details class="qa-box">
+<summary>自测：为什么 CI 门禁通常把最慢的 UI E2E 放在最后且只跑核心路径冒烟？</summary><div class='qa-body'>
+<p>让低级语法/单测错在 10 秒内快速失败（Fail Fast），省算力和等待时间。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：测试职业化与求职（第 20–22 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="career" data-title="第 20 课：功能测试 → 测开（SDET）成长路线"><div class="lesson-head"><h3 class="lesson-title">第 20 课：功能测试 → 测开（SDET）成长路线<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>路线：<code>业务理解与黑盒用例 → SQL/Linux 排障 + 接口调试 → Python/pytest/Playwright 自动化 → 性能压测 + CI/CD 质量平台</code>。会抓 Bug、会查日志定位前后端责任、会用自动化替团队省时间的测试工程师非常抢手！</p>
+<p><strong>5 分钟练习</strong>：对照你的基础，挑出下个月最想先补齐的 1 个测试技能（SQL / pytest / Playwright / k6）。</p>
+<details class="qa-box">
+<summary>自测：线上报错时，优秀的测试工程师把 Bug 抛给开发之前会先做哪 2 步定位？</summary><div class='qa-body'>
+<p>看 F12 Network 接口状态码区分前后端问题，必要时查日志/SQL 附上报错堆栈或 <code>traceId</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：测试 / 测开面试高频 8 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课：测试 / 测开面试高频 8 问<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点：设计“微信发红包/电梯/登录”测试用例（<strong>功能+边界+异常+性能+安全+兼容性全覆盖！</strong>）、等价类与边界值、TCP/HTTP 与 Cookie/Session、SQL 联合查询与索引、自动化定位器稳定性与 Flaky 治理、压测瓶颈排查、CI 门禁、印象最深的 Bug 案例！</p>
+<p><strong>5 分钟练习</strong>：用 6 个维度（功能/边界/异常/性能/安全/兼容）口头拆解“二维码扫码登录”。</p>
+<details class="qa-box">
+<summary>自测：面试官让你“测一下一个纸杯”，其实是在考你什么？</summary><div class='qa-body'>
+<p>发散性结构化思维——能否按功能、材质安全、极限温度/摔落、易用性、包装与合规有条理拆解。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：毕业实战：为 TaskHub 全栈项目补齐完整测试报告"><div class="lesson-head"><h3 class="lesson-title">第 22 课：毕业实战：为 TaskHub 全栈项目补齐完整测试报告<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打开本仓库 <strong><a href="../../projects/taskhub-fullstack/README.md">TaskHub 全栈毕业项目</a></strong>，运行 <code>python -m unittest -v test_api.py</code> 体验全部自动化用例，再挑战：① 用 <strong>Playwright</strong> 补 3 条核心浏览器回归（登录/建任务/切状态）；② 用 <strong>k6</strong> 压一下 <code>/api/health</code> 记录 P95；③ 写一份 1 页测试总结报告！</p>
+<p><strong>5 分钟练习</strong>：跑通一次 <code>test_api.py</code>，试着故意改坏 1 行权限校验看测试如何一秒抓出红灯！</p>
+<details class="qa-box">
+<summary>自测：怎么证明你写的那条自动化测试“不是永远通过的假测试”？</summary><div class='qa-body'>
+<p>故意把被测逻辑改错一次（变异思路），验证测试确实能精准亮红灯报错，再还原！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：测试全维度用例检查表（万能 6 格）"><div class="lesson-head"><h3 class="lesson-title">附录 A：测试全维度用例检查表（万能 6 格）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>必查示例</th></tr></thead><tbody><tr><td>功能主路径</td><td>正常增删改查、状态流转</td></tr><tr><td>边界/异常</td><td>空/null/超长/负数/±1/特殊字符</td></tr><tr><td>权限安全</td><td>未登录 401、越权改他人 403/404、XSS/SQL 注入</td></tr><tr><td>并发弱网</td><td>Slow 3G 防连点、重复请求幂等</td></tr><tr><td>数据一致</td><td>反查数据库、密码哈希、事务回滚</td></tr><tr><td>兼容体验</td><td>手机/桌面、深浅色、错误提示友好</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：常用自动化工具链速查"><div class="lesson-head"><h3 class="lesson-title">附录 B：常用自动化工具链速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>层级</th><th>主流免费/开源工具</th></tr></thead><tbody><tr><td>单元/接口（Python）</td><td><code>pytest</code> / <code>unittest</code> + <code>httpx</code></td></tr><tr><td>单元/接口（JS/TS）</td><td><code>Vitest</code> / <code>Jest</code></td></tr><tr><td>单元/接口（Java）</td><td><code>JUnit 5</code> + <code>MockMvc</code></td></tr><tr><td>接口手工调试</td><td><code>Bruno</code> / <code>Postman</code> / <code>Apifox</code></td></tr><tr><td>Web E2E 自动化</td><td><code>Playwright</code></td></tr><tr><td>性能压测</td><td><code>k6</code> / <code>JMeter</code></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-233" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>自动化 UI 测试（Playwright）脆到怀疑人生？用 <strong><code>getByRole</code> / <code>data-testid</code> 语义定位器</strong>，绝不要依赖易变的脆弱 CSS 深层路径或写死 <code>sleep(3000)</code>（用自动等待断言！）。</li><li>金字塔性价比铁律：多写飞快的单元测试与契约/API 集成测试，只给 <strong>最核心 10% 赚钱主链路</strong>（注册/登录/下单/支付）写 E2E！</li><li>压测前先问“<strong>压的是不是真实数据量和缓存冷热比例？</strong>”——只对 10 行测试表压 10,000 QPS 毫无参考价值，同时盯紧 <strong>P99 与错误率</strong>。</li></ol>
+<h3 id="sec-6-238" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：写了一堆脆如纸片的 UI 自动化测试，按钮换个样式全红导致团队干脆关掉流水线；压测忘了把测试库跟生产隔离。救火顺序：① 严守测试金字塔（多单测/接口测试，少核心主流程 UI 测试）；② 定位元素改用 <code>data-testid</code> / role 语义选择器禁脆弱 XPath；③ 压测前先做目标环境与账务隔离核验。</blockquote>
+<h3 id="sec-6-241" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Playwright（跨浏览器录制、Trace Viewer 回放定位 flaky 用例神器）</li><li>k6（用 JS 写脚本的现代性能压测，直接接入 CI 设 P99 阈值）</li><li>Apifox / Bruno（Git 友好型接口测试与 Mock 工具）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：核心业务规则必配快速单测 → 关键 API 用契约/集成测试锁返回结构 → 压测用 k6/JMeter 盯 P99 延迟、错误率与 CPU/内存拐点。</blockquote>
+<h3 id="sec-6-248" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：为一条带金额校验或状态流转的接口写出「正常 + 非法参数 + 重复提交」3 条可重复运行的断言测试，并让其中 1 条故意改坏代码时变红报警。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_qa_v1_done";
+  const LS_THEME = "ext_qa_v1_theme";
+  const LS_FONT = "ext_qa_v1_font";
+  const LS_LAST = "ext_qa_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_qa_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_qa_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

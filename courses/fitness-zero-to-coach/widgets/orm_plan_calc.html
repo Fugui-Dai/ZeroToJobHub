@@ -1,0 +1,286 @@
+<div class="orm-w-root" id="ormWidgetRoot">
+  <style>
+    .orm-w-root { font-size: 14px; color: var(--text); }
+    .orm-w-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .orm-w-title { margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--text); }
+    .orm-w-tabs { display: flex; gap: 6px; }
+    .orm-w-tab { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .orm-w-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .orm-w-pane { display: none; }
+    .orm-w-pane.active { display: block; }
+    .orm-w-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .orm-w-field { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .orm-w-field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .orm-w-field input, .orm-w-field select { width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
+    .orm-w-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .orm-w-kpi { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+    .orm-w-kpi.primary { border-color: var(--accent); background: var(--accent-soft); }
+    .orm-w-kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .orm-w-kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .orm-w-kpi.primary .orm-w-kpi-val { color: var(--accent); }
+    .orm-w-table-wrap { overflow-x: auto; }
+    .orm-w-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .orm-w-table th, .orm-w-table td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; }
+    .orm-w-table th { background: var(--surface-2); font-weight: 700; }
+    .orm-w-bar { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; min-width: 60px; }
+    .orm-w-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .orm-w-preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .orm-w-preset { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+    .orm-w-preset:hover, .orm-w-preset.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .orm-w-vol-list { display: grid; gap: 10px; margin-bottom: 14px; }
+    .orm-w-vol-row { display: grid; grid-template-columns: 115px 1fr 62px 108px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+    .orm-w-vol-name { font-weight: 700; font-size: 13px; }
+    .orm-w-vol-range { width: 100%; accent-color: var(--accent); }
+    .orm-w-vol-num { font-weight: 800; text-align: center; font-size: 13px; }
+    .orm-w-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-align: center; }
+    .orm-w-pill-low { background: #e2e8f0; color: #475569; }
+    .orm-w-pill-opt { background: #dcfce7; color: #15803d; }
+    .orm-w-pill-high { background: #fee2e2; color: #b91c1c; }
+    html[data-theme="dark"] .orm-w-pill-low { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+    html[data-theme="dark"] .orm-w-pill-opt { background: rgba(34,197,94,0.22); color: #86efac; }
+    html[data-theme="dark"] .orm-w-pill-high { background: rgba(239,68,68,0.24); color: #fca5a5; }
+    .orm-w-summary { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 640px) {
+      .orm-w-vol-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+
+  <div class="orm-w-head">
+    <h4 class="orm-w-title">🧮 1RM 估算与 RPE / 分化周容量检测器（离线工具）</h4>
+    <div class="orm-w-tabs">
+      <button type="button" class="orm-w-tab active" data-orm-tab="calc">1RM &amp; 负荷表</button>
+      <button type="button" class="orm-w-tab" data-orm-tab="vol">分化周组数检测</button>
+    </div>
+  </div>
+
+  <div class="orm-w-pane active" data-orm-pane="calc">
+    <div class="orm-w-grid">
+      <div class="orm-w-field">
+        <label for="ormWeight">单次训练重量（kg）</label>
+        <input type="number" id="ormWeight" value="60" min="5" max="400" step="2.5" />
+      </div>
+      <div class="orm-w-field">
+        <label for="ormReps">实际完成次数（1–15 次）</label>
+        <input type="number" id="ormReps" value="8" min="1" max="15" step="1" />
+      </div>
+      <div class="orm-w-field">
+        <label for="ormRpe">本组主观难度 RPE（RIR 余量）</label>
+        <select id="ormRpe">
+          <option value="10" selected>RPE 10（力竭，RIR 0）</option>
+          <option value="9.5">RPE 9.5（勉强多半次，RIR 0.5）</option>
+          <option value="9">RPE 9（还能做 1 次，RIR 1）</option>
+          <option value="8.5">RPE 8.5（还能做 1–2 次，RIR 1.5）</option>
+          <option value="8">RPE 8（还能做 2 次，RIR 2）</option>
+          <option value="7.5">RPE 7.5（还能做 2–3 次，RIR 2.5）</option>
+          <option value="7">RPE 7（还能做 3 次，RIR 3）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="orm-w-kpis">
+      <div class="orm-w-kpi primary">
+        <div class="orm-w-kpi-label">估算 1RM（Epley &amp; Brzycki 均值）</div>
+        <div class="orm-w-kpi-val" id="ormAvgVal">75.5 kg</div>
+      </div>
+      <div class="orm-w-kpi">
+        <div class="orm-w-kpi-label">Epley 公式估算</div>
+        <div class="orm-w-kpi-val" id="ormEpleyVal">76.0 kg</div>
+      </div>
+      <div class="orm-w-kpi">
+        <div class="orm-w-kpi-label">Brzycki 公式估算</div>
+        <div class="orm-w-kpi-val" id="ormBrzyckiVal">74.5 kg</div>
+      </div>
+      <div class="orm-w-kpi">
+        <div class="orm-w-kpi-label">折算力竭次数</div>
+        <div class="orm-w-kpi-val" id="ormEffRepsVal">8.0 次</div>
+      </div>
+    </div>
+
+    <div class="orm-w-table-wrap">
+      <table class="orm-w-table">
+        <thead>
+          <tr>
+            <th>强度 %1RM</th>
+            <th>建议配重（2.5kg 步进）</th>
+            <th>精确值</th>
+            <th>对应目标次数</th>
+            <th>核心训练用途</th>
+            <th>负荷占比</th>
+          </tr>
+        </thead>
+        <tbody id="ormTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="orm-w-pane" data-orm-pane="vol">
+    <div class="orm-w-preset-row">
+      <button type="button" class="orm-w-preset active" data-orm-preset="fb3">3 天全身（新手推荐）</button>
+      <button type="button" class="orm-w-preset" data-orm-preset="ul4">4 天上下肢（进阶均衡）</button>
+      <button type="button" class="orm-w-preset" data-orm-preset="ppl6">6 天推拉腿 PPL（高容量）</button>
+      <button type="button" class="orm-w-preset" data-orm-preset="deload">减载周 Deload（恢复）</button>
+    </div>
+    <div class="orm-w-vol-list" id="ormVolList"></div>
+    <div class="orm-w-summary" id="ormVolSummary"></div>
+  </div>
+
+  <script>
+  (function() {
+    const root = document.getElementById("ormWidgetRoot");
+    if (!root) return;
+
+    const wInput = root.querySelector("#ormWeight");
+    const rInput = root.querySelector("#ormReps");
+    const rpeSelect = root.querySelector("#ormRpe");
+    const avgEl = root.querySelector("#ormAvgVal");
+    const epleyEl = root.querySelector("#ormEpleyVal");
+    const brzyckiEl = root.querySelector("#ormBrzyckiVal");
+    const effEl = root.querySelector("#ormEffRepsVal");
+    const tbody = root.querySelector("#ormTableBody");
+
+    const zones = [
+      { pct: 95, reps: "1–2 次", goal: "最大力量峰值 / 神经募集冲刺（高风险，新手慎用）" },
+      { pct: 90, reps: "3–4 次", goal: "最大力量核心区（三大项主项突破）" },
+      { pct: 85, reps: "5–6 次", goal: "力量与肌肥大兼顾（高张力复合动作）" },
+      { pct: 80, reps: "7–8 次", goal: "黄金增肌+增力交叉区（主项最常用）" },
+      { pct: 75, reps: "9–10 次", goal: "经典肌肥大区（复合+辅助动作核心）" },
+      { pct: 70, reps: "11–12 次", goal: "肌肥大与代谢压力平衡（辅助与单关节）" },
+      { pct: 65, reps: "13–15 次", goal: "高次数泵感与局部肌耐力（孤立塑形）" },
+      { pct: 60, reps: "16–18 次", goal: "减载周主项 / 关节友好型高次数刺激" },
+      { pct: 55, reps: "19–22 次", goal: "技术打磨、离心控制与热身过渡组" },
+      { pct: 50, reps: "22–25+ 次", goal: "动作模式热身 / 爆发速度训练（动态努力）" }
+    ];
+
+    function roundPlate(val) {
+      return (Math.round(val / 2.5) * 2.5).toFixed(1);
+    }
+
+    function calcOrm() {
+      let w = parseFloat(wInput.value);
+      let reps = parseInt(rInput.value, 10);
+      const rpe = parseFloat(rpeSelect.value);
+      if (isNaN(w) || w < 1) w = 20;
+      if (isNaN(reps) || reps < 1) reps = 1;
+      if (reps > 15) { reps = 15; rInput.value = "15"; }
+      const rir = Math.max(0, 10 - rpe);
+      const effReps = reps + rir;
+
+      let epley = w;
+      let brzycki = w;
+      if (effReps > 1) {
+        epley = w * (1 + effReps / 30);
+        brzycki = effReps < 36 ? w * (36 / (37 - effReps)) : epley;
+      }
+      const avg = (epley + brzycki) / 2;
+
+      avgEl.textContent = avg.toFixed(1) + " kg";
+      epleyEl.textContent = epley.toFixed(1) + " kg";
+      brzyckiEl.textContent = brzycki.toFixed(1) + " kg";
+      effEl.textContent = effReps.toFixed(1) + " 次";
+
+      tbody.innerHTML = zones.map(function(z) {
+        const exact = avg * (z.pct / 100);
+        const plate = roundPlate(exact);
+        return "<tr>"
+          + "<td><strong>" + z.pct + "%</strong></td>"
+          + "<td><strong>" + plate + " kg</strong></td>"
+          + "<td>" + exact.toFixed(1) + " kg</td>"
+          + "<td>" + z.reps + "</td>"
+          + "<td>" + z.goal + "</td>"
+          + "<td><div class='orm-w-bar'><div class='orm-w-bar-fill' style='width:" + z.pct + "%'></div></div></td>"
+          + "</tr>";
+      }).join("");
+    }
+
+    wInput.addEventListener("input", calcOrm);
+    rInput.addEventListener("input", calcOrm);
+    rpeSelect.addEventListener("change", calcOrm);
+    calcOrm();
+
+    // Volume checker
+    const muscles = [
+      { id: "chest", name: "胸部（胸大肌）", mev: 8, mavHigh: 18, mrv: 22 },
+      { id: "back", name: "背部（背阔/斜方）", mev: 10, mavHigh: 20, mrv: 25 },
+      { id: "quads", name: "大腿前（股四头）", mev: 8, mavHigh: 18, mrv: 22 },
+      { id: "post", name: "后链（臀/腘绳肌）", mev: 8, mavHigh: 16, mrv: 20 },
+      { id: "delts", name: "肩部（三角肌）", mev: 8, mavHigh: 18, mrv: 24 },
+      { id: "arms", name: "手臂（二头/三头）", mev: 6, mavHigh: 16, mrv: 22 }
+    ];
+
+    const presets = {
+      fb3: { label: "3 天全身（新手前 6 个月黄金方案）", vals: { chest: 9, back: 12, quads: 9, post: 9, delts: 8, arms: 6 } },
+      ul4: { label: "4 天上下肢（中级均衡增肌增力）", vals: { chest: 12, back: 14, quads: 12, post: 12, delts: 12, arms: 10 } },
+      ppl6: { label: "6 天推拉腿 PPL（进阶高容量）", vals: { chest: 16, back: 18, quads: 16, post: 14, delts: 16, arms: 14 } },
+      deload: { label: "减载周 Deload（降容量 50% 消疲劳）", vals: { chest: 5, back: 6, quads: 5, post: 5, delts: 4, arms: 4 } }
+    };
+
+    const currentVals = Object.assign({}, presets.fb3.vals);
+    const volList = root.querySelector("#ormVolList");
+    const volSummary = root.querySelector("#ormVolSummary");
+
+    function getStatus(m, v) {
+      if (v < m.mev) return { cls: "orm-w-pill-low", text: "低于 MEV（偏少）", state: "low" };
+      if (v <= m.mavHigh) return { cls: "orm-w-pill-opt", text: "黄金 MAV 增肌区", state: "opt" };
+      if (v <= m.mrv) return { cls: "orm-w-pill-high", text: "接近 MRV（高累）", state: "high" };
+      return { cls: "orm-w-pill-high", text: "超出 MRV（过载）", state: "over" };
+    }
+
+    function renderVol() {
+      let total = 0;
+      let overList = [];
+      let lowList = [];
+      volList.innerHTML = muscles.map(function(m) {
+        const v = currentVals[m.id];
+        total += v;
+        const st = getStatus(m, v);
+        if (st.state === "over") overList.push(m.name);
+        if (st.state === "low") lowList.push(m.name);
+        return "<div class='orm-w-vol-row'>"
+          + "<div class='orm-w-vol-name'>" + m.name + "</div>"
+          + "<input type='range' class='orm-w-vol-range' min='0' max='28' step='1' value='" + v + "' data-m-id='" + m.id + "' />"
+          + "<div class='orm-w-vol-num'>" + v + " 组/周</div>"
+          + "<span class='orm-w-pill " + st.cls + "'>" + st.text + "</span>"
+          + "</div>";
+      }).join("");
+
+      let advice = "当前各大肌群周有效组数合计 <strong>" + total + " 组</strong>。";
+      if (overList.length) {
+        advice += " ⚠️ <strong>过载警报：</strong>" + overList.join("、") + " 已超过常见最大可恢复容量（MRV），容易导致关节酸痛或力量倒退，建议削减 20% 组数或安排减载周。";
+      } else if (lowList.length && total < 40) {
+        advice += " ℹ️ 处于维持或减载区间（适合疲劳恢复或时间极紧的出差周）；若目标为增肌，建议逐步把各肌群提升至 10–16 组/周。";
+      } else {
+        advice += " ✅ 整体处于科学高效的增肌容量窗口，请确保每组贴近 RPE 7.5–9，并配合充足睡眠与蛋白质摄入。";
+      }
+      volSummary.innerHTML = advice;
+    }
+
+    volList.addEventListener("input", function(e) {
+      const id = e.target.getAttribute("data-m-id");
+      if (!id) return;
+      currentVals[id] = parseInt(e.target.value, 10) || 0;
+      root.querySelectorAll(".orm-w-preset").forEach(function(b) { b.classList.remove("active"); });
+      renderVol();
+    });
+
+    root.querySelectorAll(".orm-w-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        const key = btn.getAttribute("data-orm-preset");
+        if (!presets[key]) return;
+        Object.assign(currentVals, presets[key].vals);
+        root.querySelectorAll(".orm-w-preset").forEach(function(b) { b.classList.toggle("active", b === btn); });
+        renderVol();
+      });
+    });
+
+    root.querySelectorAll(".orm-w-tab").forEach(function(tab) {
+      tab.addEventListener("click", function() {
+        const target = tab.getAttribute("data-orm-tab");
+        root.querySelectorAll(".orm-w-tab").forEach(function(t) { t.classList.toggle("active", t === tab); });
+        root.querySelectorAll(".orm-w-pane").forEach(function(p) { p.classList.toggle("active", p.getAttribute("data-orm-pane") === target); });
+      });
+    });
+
+    renderVol();
+  })();
+  </script>
+</div>

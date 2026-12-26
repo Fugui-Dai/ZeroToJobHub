@@ -1,0 +1,24 @@
+<style>
+.csx-wrap{color:var(--text);font-size:.92rem}.csx-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.csx-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.csx-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.csx-select{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.csx-out{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;line-height:1.55;white-space:pre-wrap;overflow-x:auto}.csx-btn{margin-top:8px;padding:6px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font-size:.82rem}
+</style>
+<div class="csx-wrap" id="csx-root">
+  <div class="csx-head"><h3 class="csx-title">三端 .NET CLI 与项目模板命令生成器</h3><span style="font-size:.78rem;color:var(--muted)">切换平台与项目类型一键生成</span></div>
+  <div class="csx-row">
+    <select id="csx-os" class="csx-select"><option value="win">Windows (PowerShell)</option><option value="mac">macOS (zsh / Homebrew)</option><option value="linux">Linux (Ubuntu/Debian)</option></select>
+    <select id="csx-tpl" class="csx-select"><option value="console">控制台入门 (console)</option><option value="webapi">Web API 接口 (webapi)</option><option value="xunit">单元测试 (xunit)</option><option value="classlib">类库 (classlib)</option></select>
+  </div>
+  <div class="csx-out" id="csx-out"></div>
+  <button type="button" class="csx-btn" id="csx-copy">复制命令</button>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("csx-root");if(!r)return;
+  var os=r.querySelector("#csx-os"),tpl=r.querySelector("#csx-tpl"),out=r.querySelector("#csx-out");
+  var INS={win:"# 安装 .NET LTS SDK\nwinget install Microsoft.DotNet.SDK.8\n# 重启 PowerShell 验证\ndotnet --version\n",mac:"# 安装 .NET LTS SDK（macOS）\nbrew install --cask dotnet-sdk\ndotnet --version\n",linux:"# Ubuntu 安装 .NET SDK（具体发行版以微软官方文档为准）\nsudo apt-get update; sudo apt-get install -y dotnet-sdk-8.0\ndotnet --version\n"};
+  var TPL={console:"dotnet new console -n HelloApp\ncd HelloApp\ndotnet run",webapi:"dotnet new webapi -n MyApi\ncd MyApi\ndotnet run",xunit:"dotnet new xunit -n MyApp.Tests\ncd MyApp.Tests\ndotnet test",classlib:"dotnet new classlib -n MyCore\ncd MyCore\ndotnet build"};
+  function upd(){out.textContent=INS[os.value]+"\n# 创建并运行项目\n"+TPL[tpl.value];}
+  os.addEventListener("change",upd);tpl.addEventListener("change",upd);
+  r.querySelector("#csx-copy").addEventListener("click",function(){var b=this;if(navigator.clipboard)navigator.clipboard.writeText(out.textContent).then(function(){b.textContent="已复制 ✓";setTimeout(function(){b.textContent="复制命令";},1200);});});
+  upd();
+})();
+</script>

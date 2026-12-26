@@ -1,0 +1,59 @@
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: vs:vert
+      frag: fs:frag
+      properties:
+        mainColor: { value: [0.15, 0.35, 0.6, 1.0], editor: { type: color } }
+        rimColor:  { value: [0.2, 0.95, 1.0, 1.0], editor: { type: color } }
+        rimPower:  { value: 3.0, editor: { range: [0.5, 8.0], slide: true } }
+        rimStrength: { value: 1.5, editor: { range: [0.0, 5.0], slide: true } }
+}%
+
+CCProgram vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+
+  in vec3 a_position;
+  in vec3 a_normal;
+
+  out vec3 v_worldPos;
+  out vec3 v_worldNormal;
+
+  vec4 vert () {
+    vec4 worldPos = cc_matWorld * vec4(a_position, 1.0);
+    v_worldPos = worldPos.xyz;
+    // 把法线变换到世界空间（统一缩放时可用 mat3(cc_matWorld)）
+    v_worldNormal = normalize(mat3(cc_matWorldIT) * a_normal);
+    return cc_matViewProj * worldPos;
+  }
+}%
+
+CCProgram fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+
+  in vec3 v_worldPos;
+  in vec3 v_worldNormal;
+
+  uniform RimParams {
+    vec4 mainColor;
+    vec4 rimColor;
+    float rimPower;
+    float rimStrength;
+  };
+
+  vec4 frag () {
+    vec3 N = normalize(v_worldNormal);
+    vec3 V = normalize(cc_cameraPos.xyz - v_worldPos);
+
+    // 核心菲涅尔公式：越靠边缘，rim 越接近 1！
+    float ndv = max(dot(N, V), 0.0);
+    float rim = pow(1.0 - ndv, rimPower) * rimStrength;
+
+    vec3 finalRgb = mainColor.rgb + rimColor.rgb * rim;
+    return vec4(finalRgb, 1.0);
+  }
+}%

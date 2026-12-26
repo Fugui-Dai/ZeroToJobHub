@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<title>电脑厨房：CPU / 内存 / 硬盘互动比喻（离线版）</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../assets/vendor/tw-offline.css" />
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Single compact action row -->
+    <div class="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[var(--card-border)]" role="group" aria-label="模拟操作">
+      <button type="button" data-step="0" class="step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">1. 打开软件</button>
+      <button type="button" data-step="1" class="step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">2. 写文档</button>
+      <button type="button" data-step="2" class="step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">3. 点保存</button>
+      <button type="button" data-step="3" class="step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">4. 突然停电</button>
+    </div>
+
+    <!-- 3 hardware roles -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
+      <div id="box-cpu" class="rounded-md border px-3 py-2 space-y-1 transition-colors min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--foreground)]">CPU（厨师）</span>
+          <span id="tag-cpu" class="text-xs text-[var(--muted-foreground)]">待命</span>
+        </div>
+        <div id="val-cpu" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+      </div>
+
+      <div id="box-ram" class="rounded-md border px-3 py-2 space-y-1 transition-colors min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--foreground)]">内存 RAM（菜板）</span>
+          <span id="tag-ram" class="text-xs text-[var(--muted-foreground)]">通电才有</span>
+        </div>
+        <div id="val-ram" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+      </div>
+
+      <div id="box-disk" class="rounded-md border px-3 py-2 space-y-1 transition-colors min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--foreground)]">硬盘（冰箱）</span>
+          <span id="tag-disk" class="text-xs text-[var(--muted-foreground)]">永久保存</span>
+        </div>
+        <div id="val-disk" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+      </div>
+    </div>
+
+    <!-- Plain-language takeaway -->
+    <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-live="polite">
+      <span id="explain-badge" class="text-xs font-semibold text-[var(--primary)]"></span>
+      <span id="explain-text" class="text-xs text-[var(--foreground)] leading-relaxed"></span>
+    </div>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        badge: '① 打开软件',
+        cpuTag: '搬菜中',
+        cpu: '把软件程序从“冰箱”端到“菜板”上准备干活。',
+        ramTag: '已摆上',
+        ram: '放着：正在运行的文档软件（空白文档）。',
+        diskTag: '稳稳存着',
+        disk: '存着：文档软件安装包、旧文件（一个没少）。',
+        active: ['disk', 'ram', 'cpu'],
+        warn: null,
+        explain: '软件本来躺在硬盘里（慢但能长期存）；双击打开时，会搬一份进内存（快），CPU 才能飞快操作它。这就是为啥内存太小、同时开很多软件会卡——菜板放不下啦！'
+      },
+      {
+        badge: '② 正在写文档（还没点保存）',
+        cpuTag: '高速处理',
+        cpu: '把你敲的每个字实时算好、画到屏幕上。',
+        ramTag: '未保存！',
+        ram: '放着：文档软件 + 你刚写的 500 字（还没放回冰箱）。',
+        diskTag: '还是旧的',
+        disk: '存着：软件 + 旧文件（里面没有你刚写的 500 字）。',
+        active: ['cpu', 'ram'],
+        warn: 'ram',
+        explain: '你新打的字暂时只躺在内存（菜板）上！所以平时软件会提醒你“未保存”，因为菜板只管临时干活，不管长期保管。'
+      },
+      {
+        badge: '③ 按下“保存”（Ctrl+S）',
+        cpuTag: '写入完成',
+        cpu: '指挥系统把菜板上的新内容打包放进冰箱。',
+        ramTag: '已同步',
+        ram: '放着：文档软件 + 500 字（继续方便你改）。',
+        diskTag: '已存好',
+        disk: '存着：软件 + 包含这 500 字的新文档！',
+        active: ['ram', 'disk'],
+        warn: null,
+        explain: '保存的本质就是：把内存里的临时成果，抄一份写进硬盘里永久锁好。写完放回冰箱，才真正踏实。'
+      },
+      {
+        badge: '④ 突然停电 / 电脑重启',
+        cpuTag: '停止工作',
+        cpu: '断电休息，什么都不记得。',
+        ramTag: '已清空',
+        ram: '空的！刚才菜板上没放回冰箱的东西全部消失。',
+        diskTag: '完好无损',
+        disk: '存着：之前已经“保存”过的文件全都在！',
+        active: ['disk'],
+        warn: 'ram',
+        explain: '内存（RAM）断电就清零，硬盘（SSD/HDD）断电不丢数据。下次开机，CPU 会重新把系统从硬盘搬回内存，一切又继续干活。'
+      }
+    ];
+
+    let currentStep = 0;
+
+    const btns = document.querySelectorAll('.step-btn');
+    const boxes = {
+      cpu: document.getElementById('box-cpu'),
+      ram: document.getElementById('box-ram'),
+      disk: document.getElementById('box-disk')
+    };
+    const tags = {
+      cpu: document.getElementById('tag-cpu'),
+      ram: document.getElementById('tag-ram'),
+      disk: document.getElementById('tag-disk')
+    };
+    const vals = {
+      cpu: document.getElementById('val-cpu'),
+      ram: document.getElementById('val-ram'),
+      disk: document.getElementById('val-disk')
+    };
+    const explainBadge = document.getElementById('explain-badge');
+    const explainText = document.getElementById('explain-text');
+
+    function render() {
+      const s = STEPS[currentStep];
+
+      btns.forEach((btn, idx) => {
+        const isCurrent = idx === currentStep;
+        btn.className = isCurrent
+          ? 'step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'step-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+
+      ['cpu', 'ram', 'disk'].forEach(k => {
+        const isActive = s.active.includes(k);
+        const isWarn = s.warn === k;
+        let borderClass = 'border-[var(--card-border)] bg-[var(--content)]';
+        let tagClass = 'text-xs text-[var(--muted-foreground)]';
+
+        if (isWarn) {
+          borderClass = 'border-[var(--warning)] bg-[var(--card)]';
+          tagClass = 'text-xs font-medium text-[var(--warning)]';
+        } else if (isActive) {
+          borderClass = 'border-[var(--primary)] bg-[var(--card)]';
+          tagClass = 'text-xs font-medium text-[var(--primary)]';
+        }
+
+        boxes[k].className = 'rounded-md border px-3 py-2 space-y-1 transition-colors min-w-0 ' + borderClass;
+        tags[k].className = tagClass;
+        tags[k].textContent = s[k + 'Tag'];
+        vals[k].textContent = s[k];
+      });
+
+      explainBadge.textContent = s.badge;
+      explainText.textContent = s.explain;
+    }
+
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentStep = Number(btn.dataset.step);
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

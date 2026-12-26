@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>普通 AI vs AI Agent 执行演示（离线版）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --card-muted: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --link: #1d4ed8;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-muted: #1e293b;
+      --border: #283548;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #4ade80;
+      --link: #93c5fd;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+    }
+    .shell {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      box-shadow: var(--shadow);
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      gap: 2px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+    .nav-group { display: flex; align-items: center; gap: 8px; }
+    .counter {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 500;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .flow-node {
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: all 0.16s ease;
+      opacity: 0.68;
+    }
+    .flow-node.active {
+      border-color: var(--primary);
+      background: var(--card);
+      opacity: 1;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+    .flow-node.done {
+      border-color: var(--success);
+      background: var(--card);
+      opacity: 0.9;
+    }
+    .flow-node.disabled {
+      border-style: dashed;
+      opacity: 0.35;
+    }
+    .node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .node-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .flow-node.active .node-dot { background: var(--primary); }
+    .flow-node.done .node-dot { background: var(--success); }
+    .node-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .detail {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .step-title { font-size: 16px; font-weight: 600; }
+    .term-pill {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--link);
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+    .bubble {
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .explain { font-size: 13px; color: var(--muted); }
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dots { display: flex; align-items: center; gap: 6px; }
+    .dot-btn {
+      border: none;
+      height: 7px;
+      width: 9px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .dot-btn.done { background: var(--success); opacity: 0.72; }
+    .dot-btn.active { width: 22px; background: var(--primary); }
+    .back-link { color: var(--link); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    @media (max-width: 560px) {
+      .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .shell { padding: 16px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="head">
+      <div>
+        <h1>普通聊天 AI vs AI Agent 执行演示</h1>
+        <p class="subtitle">同一句提问：“明天上海下雨吗？要带伞吗？”——点「下一步」或按键盘 ← / → 看幕后区别</p>
+      </div>
+      <button id="theme-btn" class="theme-btn" type="button">深色</button>
+    </div>
+
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="模式切换">
+        <button id="mode-llm" type="button" class="tab-btn" role="tab" onclick="setMode('llm')">普通聊天 AI</button>
+        <button id="mode-agent" type="button" class="tab-btn" role="tab" onclick="setMode('agent')">AI Agent</button>
+      </div>
+      <div class="nav-group">
+        <span id="step-counter" class="counter">1 / 5</span>
+        <button id="btn-prev" type="button" class="btn" onclick="prevStep()">上一步</button>
+        <button id="btn-next" type="button" class="btn btn-primary" onclick="nextStep()">下一步</button>
+      </div>
+    </div>
+
+    <div class="flow-grid">
+      <div data-node="user" class="flow-node">
+        <div class="node-top"><span>1. 用户提问</span><span class="node-dot"></span></div>
+        <div class="node-sub">Prompt</div>
+      </div>
+      <div data-node="llm" class="flow-node">
+        <div class="node-top"><span>2. 大脑思考</span><span class="node-dot"></span></div>
+        <div class="node-sub">LLM</div>
+      </div>
+      <div data-node="tool" class="flow-node">
+        <div class="node-top"><span>3. 调用工具</span><span class="node-dot"></span></div>
+        <div class="node-sub">Tool / API</div>
+      </div>
+      <div data-node="answer" class="flow-node">
+        <div class="node-top"><span>4. 最终回答</span><span class="node-dot"></span></div>
+        <div class="node-sub">Output</div>
+      </div>
+    </div>
+
+    <section class="detail">
+      <div class="detail-head">
+        <div id="step-title" class="step-title"></div>
+        <span id="step-term" class="term-pill"></span>
+      </div>
+      <div id="step-bubble" class="bubble"></div>
+      <div id="step-explain" class="explain"></div>
+    </section>
+
+    <div class="foot">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div id="dots" class="dots"></div>
+        <span id="loop-hint"></span>
+      </div>
+      <a class="back-link" href="./AI_Agent_零基础到就业全套教程.html">打开 72 课完整教程 →</a>
+    </div>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      llm: {
+        hint: "单次问答：没有工具，只能靠训练记忆",
+        steps: [
+          {
+            node: "user",
+            title: "你把问题发给 AI",
+            term: "Prompt（提示词）",
+            bubble: "你：“明天上海下雨吗？需要带伞吗？”",
+            explain: "这句输入就是 Prompt。对 AI 来说，它只收到一段文字。"
+          },
+          {
+            node: "answer",
+            title: "大脑直接回答（卡住了）",
+            term: "知识截止 / 幻觉风险",
+            bubble: "普通 AI：“抱歉，我无法获取实时天气数据，建议你打开天气 App 查看。”",
+            explain: "普通 LLM 没有“手脚”，不知道今天是几号、也没有联网查天气接口，要么拒答，要么可能瞎猜。"
+          }
+        ]
+      },
+      agent: {
+        hint: "ReAct 循环：想一步 → 做一步 → 看结果 → 再回答",
+        steps: [
+          {
+            node: "user",
+            title: "你把问题发给 Agent",
+            term: "Prompt（提示词）",
+            bubble: "你：“明天上海下雨吗？需要带伞吗？”",
+            explain: "和刚才完全一样的一句话。区别在于：这次大模型背后接了程序和工具。"
+          },
+          {
+            node: "llm",
+            title: "大脑判断：得先查一下，别瞎猜",
+            term: "Tool Calling（工具调用请求）",
+            bubble: "大脑输出指令：请帮我运行查天气工具 → 参数：城市=上海，日期=明天",
+            explain: "重点！大模型自己并不联网，它只是写出一条“想调哪个工具”的结构化请求，交给你的代码去执行。"
+          },
+          {
+            node: "tool",
+            title: "你的代码替它跑工具",
+            term: "Tool / API（外部工具）",
+            bubble: "查天气程序返回：上海明天小雨，降水概率 80%，气温 12–17°C。",
+            explain: "真正干活、联网查数据的是这段普通代码（工具），不是大模型本人。"
+          },
+          {
+            node: "llm",
+            title: "把结果塞回对话，大脑再看一眼",
+            term: "Observation & Context",
+            bubble: "系统补充：“你刚才查天气得到的结果是：小雨，80%，12–17°C。请继续。”",
+            explain: "工具返回的结果叫 Observation（观察结果），会被放进 Context（上下文）一起再发给大模型。"
+          },
+          {
+            node: "answer",
+            title: "大脑汇总，给出靠谱回答",
+            term: "Final Answer（最终输出）",
+            bubble: "Agent：“明天上海有小雨（降水概率 80%），建议带伞！气温 12–17°C，出门添件外套。”",
+            explain: "大脑确认信息已经够了，不再调工具，直接把结果整理成人话回复你。整个闭环就叫一次 Agent 运行。"
+          }
+        ]
+      }
+    };
+
+    let mode = "agent";
+    let stepIndex = 0;
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      stepIndex = 0;
+      render();
+    }
+
+    function prevStep() {
+      if (stepIndex > 0) { stepIndex--; render(); }
+    }
+
+    function nextStep() {
+      const steps = SCENARIOS[mode].steps;
+      if (stepIndex < steps.length - 1) { stepIndex++; render(); }
+    }
+
+    function render() {
+      const scenario = SCENARIOS[mode];
+      const step = scenario.steps[stepIndex];
+
+      document.getElementById("mode-llm").classList.toggle("active", mode === "llm");
+      document.getElementById("mode-agent").classList.toggle("active", mode === "agent");
+      document.getElementById("mode-llm").setAttribute("aria-selected", String(mode === "llm"));
+      document.getElementById("mode-agent").setAttribute("aria-selected", String(mode === "agent"));
+
+      document.getElementById("step-counter").textContent = (stepIndex + 1) + " / " + scenario.steps.length;
+      document.getElementById("btn-prev").disabled = stepIndex === 0;
+      document.getElementById("btn-next").disabled = stepIndex === scenario.steps.length - 1;
+
+      const visited = new Set(scenario.steps.slice(0, stepIndex + 1).map(s => s.node));
+      document.querySelectorAll(".flow-node").forEach(el => {
+        const key = el.getAttribute("data-node");
+        el.classList.remove("active", "done", "disabled");
+        if (mode === "llm" && key === "tool") {
+          el.classList.add("disabled");
+        } else if (key === step.node) {
+          el.classList.add("active");
+        } else if (visited.has(key)) {
+          el.classList.add("done");
+        }
+      });
+
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-term").textContent = step.term;
+      document.getElementById("step-bubble").textContent = step.bubble;
+      document.getElementById("step-explain").textContent = step.explain;
+
+      const dotsEl = document.getElementById("dots");
+      dotsEl.innerHTML = "";
+      scenario.steps.forEach((_, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "跳到第 " + (i + 1) + " 步");
+        b.className = "dot-btn" + (i === stepIndex ? " active" : i < stepIndex ? " done" : "");
+        b.onclick = () => { stepIndex = i; render(); };
+        dotsEl.appendChild(b);
+      });
+
+      document.getElementById("loop-hint").textContent = scenario.hint;
+    }
+
+    // Theme toggle (fully offline)
+    const themeBtn = document.getElementById("theme-btn");
+    const THEME_KEY = "agent_loop_demo_theme_v1";
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "浅色" : "深色";
+    }
+    const saved = (() => { try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; } })();
+    applyTheme(saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+    });
+
+    // Keyboard navigation
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") prevStep();
+      if (e.key === "ArrowRight") nextStep();
+    });
+
+    render();
+  </script>
+</body>
+</html>

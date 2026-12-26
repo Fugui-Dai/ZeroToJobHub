@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0e7490;
+  --accent-soft: #cffafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">SQLite 与本地优先（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 22</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：破除偏见与起手必开 PRAGMA（第 1–8 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 破除迷信：SQLite 不只是玩具！读 QPS 上万的单机神器</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 什么时候选 SQLite vs 什么时候切 PostgreSQL / MySQL？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 交互生成器：一键抄走 SQLite 生产必备 PRAGMA</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 默认巨坑 #1：外键默认居然是关闭的！（每次连接必执行 PRAGMA foreign_keys = ON;）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 默认巨坑 #2：不开启 WAL 模式会导致读写互相死锁报 database is locked！</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 默认巨坑 #3：动态类型太宽松（数字列能塞字符串！）——新表一律加 STRICT！</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 busy_timeout = 5000 让短暂并发写自动优雅排队不报错</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 绝对禁止把 SQLite 文件放进 NFS/SMB 网络共享盘（极易文件锁损坏！）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：进阶功能与 Python 实操（第 9–15 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 FTS5 内置极速全文检索（告别 LIKE &#x27;%kw%&#x27;！）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 原生 JSON1、生成列与表达式索引</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Python sqlite3 安全模板（WAL + 参数化 + 事务）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 EXPLAIN QUERY PLAN 检查走没走索引</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 批量写提速 100 倍：包进同一个事务！</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 写事务锁短化：BEGIN IMMEDIATE 防读写升级死锁！</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 VACUUM 回收空间与定期 PRAGMA optimize</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：备份、Local-First 与浏览器 Wasm（第 16–22 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 危险操作：运行中直接 cp app.db 可能损坏！（须用 .backup 或 VACUUM INTO！）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Litestream：把单机 SQLite WAL 秒级异步备份到 S3/OSS/R2！</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 SQLite + WebAssembly（OPFS）在浏览器本地跑真 SQL 数据库！</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 Local-First（本地优先）应用同步思想（离线秒开 + 增量 Sync）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 嵌入式敏感数据加密（SQLCipher 概念）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 数据库版本迁移（PRAGMA user_version 轻量管理！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业实战：用 SQLite + WAL + FTS5 写一个本地笔记检索后端</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：避坑速查</a></div>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">为什么 SQLite 是独立开发单机王者 → WAL 并发读写与 busy_timeout → 外键/严格表/JSON/FTS5 全文搜 → 在线安全备份与 Litestream</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础友好，单文件零运维即可练习 SQL · SQLite 3.45+ · WAL · FTS5 · Strict</span></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sqlite_pragma_lab">🛠 SQLite 生产必备 PRAGMA 配置生成器</a></div>
+    <h1 id="top" class="book-title">SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm</h1>
+<blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>SQLite 3.45+ · WAL · FTS5 · Strict Tables</code> · 核验 <code>2026-12</code>）：<a href="https://www.sqlite.org/" target="_blank" rel="noopener noreferrer">SQLite 官网</a> · <a href="https://www.sqlite.org/wal.html" target="_blank" rel="noopener noreferrer">WAL 模式详解</a> · <a href="https://litestream.io/" target="_blank" rel="noopener noreferrer">Litestream 实时 S3 备份</a><br /><em>定位：独立开发者、桌面/App 嵌入式客户端、中小单机 SaaS 的<strong>零运维神器</strong>——零独立进程、一个文件搞定全部！</em></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：破除偏见与起手必开 PRAGMA（第 1–8 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 破除迷信：SQLite 不只是玩具！读 QPS 上万的单机神器"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> <strong>破除迷信</strong>：SQLite 不只是玩具！读 QPS 上万的单机神器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 什么时候选 SQLite vs 什么时候切 PostgreSQL / MySQL？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 什么时候选 SQLite vs 什么时候切 PostgreSQL / MySQL？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单机读写/桌面端/手机端/边缘节点/日活数万的中小 SaaS → <strong>SQLite 极其香！</strong> 需要多机高频并发写、复杂分布式多副本 → 上 <strong>PostgreSQL</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 交互生成器：一键抄走 SQLite 生产必备 PRAGMA"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 交互生成器：一键抄走 SQLite 生产必备 <code>PRAGMA</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-sqlite_pragma_lab"><style>#widget-sqlite_pragma_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#ecfeff;color:#164e63}
+#widget-sqlite_pragma_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #a5f3fc;border-radius:14px;padding:16px}
+#widget-sqlite_pragma_lab h3{margin:0 0 8px;font-size:16px}
+#widget-sqlite_pragma_lab .opts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:13px}
+#widget-sqlite_pragma_lab pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.55;margin:0}
+#widget-sqlite_pragma_lab button{padding:6px 12px;border-radius:8px;border:1px solid #22d3ee;background:#fff;color:#0e7490;font-weight:700;cursor:pointer;margin-top:8px}
+
+@media (prefers-color-scheme: dark){#widget-sqlite_pragma_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-sqlite_pragma_lab .wrap, #widget-sqlite_pragma_lab .card, #widget-sqlite_pragma_lab .panel, #widget-sqlite_pragma_lab .box, #widget-sqlite_pragma_lab .step, #widget-sqlite_pragma_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-sqlite_pragma_lab .res, #widget-sqlite_pragma_lab .detail, #widget-sqlite_pragma_lab .out, #widget-sqlite_pragma_lab .note, #widget-sqlite_pragma_lab .result, #widget-sqlite_pragma_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-sqlite_pragma_lab .sub, #widget-sqlite_pragma_lab label, #widget-sqlite_pragma_lab small, #widget-sqlite_pragma_lab p{color:#cbd5e1!important}
+#widget-sqlite_pragma_lab h3, #widget-sqlite_pragma_lab h4, #widget-sqlite_pragma_lab b, #widget-sqlite_pragma_lab strong{color:#f1f5f9!important}
+#widget-sqlite_pragma_lab input, #widget-sqlite_pragma_lab select, #widget-sqlite_pragma_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-sqlite_pragma_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-sqlite_pragma_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-sqlite_pragma_lab table, #widget-sqlite_pragma_lab th, #widget-sqlite_pragma_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-sqlite_pragma_lab th{background:#0f172a!important}
+
+}
+#widget-sqlite_pragma_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-sqlite_pragma_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-sqlite_pragma_lab .wrap,html[data-theme='dark'] #widget-sqlite_pragma_lab .card,html[data-theme='dark'] #widget-sqlite_pragma_lab .panel,html[data-theme='dark'] #widget-sqlite_pragma_lab .box,html[data-theme='dark'] #widget-sqlite_pragma_lab .step,html[data-theme='dark'] #widget-sqlite_pragma_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab .res,html[data-theme='dark'] #widget-sqlite_pragma_lab .detail,html[data-theme='dark'] #widget-sqlite_pragma_lab .out,html[data-theme='dark'] #widget-sqlite_pragma_lab .note,html[data-theme='dark'] #widget-sqlite_pragma_lab .result,html[data-theme='dark'] #widget-sqlite_pragma_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab .sub,html[data-theme='dark'] #widget-sqlite_pragma_lab label,html[data-theme='dark'] #widget-sqlite_pragma_lab small,html[data-theme='dark'] #widget-sqlite_pragma_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab h3,html[data-theme='dark'] #widget-sqlite_pragma_lab h4,html[data-theme='dark'] #widget-sqlite_pragma_lab b,html[data-theme='dark'] #widget-sqlite_pragma_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab input,html[data-theme='dark'] #widget-sqlite_pragma_lab select,html[data-theme='dark'] #widget-sqlite_pragma_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab table,html[data-theme='dark'] #widget-sqlite_pragma_lab th,html[data-theme='dark'] #widget-sqlite_pragma_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-sqlite_pragma_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>SQLite 生产安全 PRAGMA 初始化配置生成器</h3>
+  <div class="opts">
+    <label><input type="checkbox" id="wal" checked> WAL 并发读写</label>
+    <label><input type="checkbox" id="fk" checked> 开启外键约束</label>
+    <label><input type="checkbox" id="bt" checked> 5 秒遇锁排队</label>
+    <label><input type="checkbox" id="sync" checked> NORMAL 平衡耐久与极速</label>
+    <label><input type="checkbox" id="tmp" checked> 临时表走内存</label>
+  </div>
+  <pre id="code"></pre>
+  <button onclick="navigator.clipboard?.writeText(document.getElementById('code').textContent)">复制 SQL</button>
+</div>
+<script>
+function g(){
+  const L=[];
+  if(document.getElementById("wal").checked) L.push("PRAGMA journal_mode = WAL;       -- 允许读和写并行执行");
+  if(document.getElementById("sync").checked) L.push("PRAGMA synchronous = NORMAL;     -- WAL 模式下安全且性能极佳");
+  if(document.getElementById("fk").checked) L.push("PRAGMA foreign_keys = ON;        -- 每次连接必开！");
+  if(document.getElementById("bt").checked) L.push("PRAGMA busy_timeout = 5000;      -- 遇写锁等待 5000ms 而非立刻报错");
+  if(document.getElementById("tmp").checked) L.push("PRAGMA temp_store = MEMORY;      -- 临时排序走内存提速");
+  document.getElementById("code").textContent=L.join("\n")||"-- 至少勾选一项";
+}
+document.querySelectorAll(".opts input").forEach(x=>x.onchange=g); g();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 默认巨坑 #1：外键默认居然是关闭的！（每次连接必执行 PRAGMA foreign_keys = ON;）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <strong>默认巨坑 #1</strong>：外键默认居然是<strong>关闭</strong>的！（每次连接必执行 <code>PRAGMA foreign_keys = ON;</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 默认巨坑 #2：不开启 WAL 模式会导致读写互相死锁报 database is locked！"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> <strong>默认巨坑 #2</strong>：不开启 <strong><code>WAL</code> 模式</strong>会导致读写互相死锁报 <code>database is locked</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 默认巨坑 #3：动态类型太宽松（数字列能塞字符串！）——新表一律加 STRICT！"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> <strong>默认巨坑 #3</strong>：动态类型太宽松（数字列能塞字符串！）——新表一律加 <strong><code>STRICT</code></strong>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 busy_timeout = 5000 让短暂并发写自动优雅排队不报错"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>busy_timeout = 5000</code> 让短暂并发写自动优雅排队不报错</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 绝对禁止把 SQLite 文件放进 NFS/SMB 网络共享盘（极易文件锁损坏！）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 绝对禁止把 SQLite 文件放进 <strong>NFS/SMB 网络共享盘</strong>（极易文件锁损坏！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：进阶功能与 Python 实操（第 9–15 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 FTS5 内置极速全文检索（告别 LIKE &#x27;%kw%&#x27;！）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <code>FTS5</code> 内置极速全文检索（告别 <code>LIKE &#x27;%kw%&#x27;</code>！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 原生 JSON1、生成列与表达式索引"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 原生 <code>JSON1</code>、生成列与表达式索引</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Python sqlite3 安全模板（WAL + 参数化 + 事务）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Python <code>sqlite3</code> 安全模板（WAL + 参数化 + 事务）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
+
+conn = sqlite3.connect(&quot;app.db&quot;, timeout=5.0)
+conn.execute(&quot;PRAGMA journal_mode = WAL;&quot;)
+conn.execute(&quot;PRAGMA synchronous = NORMAL;&quot;)
+conn.execute(&quot;PRAGMA foreign_keys = ON;&quot;)
+conn.execute(&quot;&quot;&quot;
+    CREATE TABLE IF NOT EXISTS notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL
+    ) STRICT;
+&quot;&quot;&quot;)
+with conn:  # 自动提交/异常回滚！
+    conn.execute(&quot;INSERT INTO notes (title) VALUES (?)&quot;, (&quot;学会开启 WAL 模式&quot;,))</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 EXPLAIN QUERY PLAN 检查走没走索引"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>EXPLAIN QUERY PLAN</code> 检查走没走索引</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 批量写提速 100 倍：包进同一个事务！"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 批量写提速 100 倍：包进<strong>同一个事务</strong>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 写事务锁短化：BEGIN IMMEDIATE 防读写升级死锁！"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 写事务锁短化：<code>BEGIN IMMEDIATE</code> 防读写升级死锁！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 VACUUM 回收空间与定期 PRAGMA optimize"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <code>VACUUM</code> 回收空间与定期 <code>PRAGMA optimize</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：备份、Local-First 与浏览器 Wasm（第 16–22 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 危险操作：运行中直接 cp app.db 可能损坏！（须用 .backup 或 VACUUM INTO！）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <strong>危险操作</strong>：运行中直接 <code>cp app.db</code> 可能损坏！（须用 <code>.backup</code> 或 <code>VACUUM INTO</code>！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Litestream：把单机 SQLite WAL 秒级异步备份到 S3/OSS/R2！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <strong><code>Litestream</code></strong>：把单机 SQLite WAL 秒级异步备份到 S3/OSS/R2！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 SQLite + WebAssembly（OPFS）在浏览器本地跑真 SQL 数据库！"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> SQLite + WebAssembly（OPFS）在浏览器本地跑真 SQL 数据库！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Local-First（本地优先）应用同步思想（离线秒开 + 增量 Sync）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Local-First（本地优先）应用同步思想（离线秒开 + 增量 Sync）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 嵌入式敏感数据加密（SQLCipher 概念）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 嵌入式敏感数据加密（SQLCipher 概念）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 数据库版本迁移（PRAGMA user_version 轻量管理！）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 数据库版本迁移（<code>PRAGMA user_version</code> 轻量管理！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 毕业实战：用 SQLite + WAL + FTS5 写一个本地笔记检索后端"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：用 SQLite + WAL + FTS5 写一个本地笔记检索后端</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测：为什么在 SQLite 运行写入期间，直接用 Linux cp app.db backup.db 复制数据库文件是不安全的？</summary><div class='qa-body'>
+<p>直接 cp 可能只拷到事务写了一半的中间状态，或漏掉尚未合并进主文件的 -wal/-shm 日志文件，导致备份文件损坏或丢数据；正确姿势是使用在线备份 API、sqlite3 .backup 命令或 VACUUM INTO。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测：为什么每次新建 SQLite 连接时都建议显式执行 PRAGMA foreign_keys = ON; 和 busy_timeout？</summary><div class='qa-body'>
+<p>SQLite 出于历史兼容性考量，默认关闭外键约束检查且并发遇锁立即报错返回 SQLITE_BUSY；这两个连接级配置必须每次打开连接时重新设置才生效。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录 A：避坑速查</h2></section>
+<ul><li>记得<strong>连接级</strong>设置每次都要跑：<code>foreign_keys</code>、<code>busy_timeout</code>、<code>synchronous</code>、<code>cache_size</code>。</li></ul>
+<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
+<ul><li>大型多机并发库 → <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> · <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a></li></ul>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-68" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>打开任何生产 SQLite 连接第 1 秒跑齐保命四件套：<strong><code>journal_mode=WAL</code> + <code>synchronous=NORMAL</code> + <code>foreign_keys=ON</code> + <code>busy_timeout=5000</code></strong>（外键默认是关的！），新表一律加 <code>STRICT</code>。</li><li>运行中绝不直接 <code>cp app.db</code> 备份（会拷半截坏库！），必须用 <strong><code>.backup</code> / <code>VACUUM INTO</code></strong> 或挂载 <strong>Litestream</strong> 实时流式备份到 S3/R2！</li><li>批量插入 1 万行若不包进同一个事务会慢上百倍；绝不把 SQLite 文件放进 NFS/SMB 网络共享盘（锁损坏高发！）。</li></ol>
+<h3 id="sec-6-73" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：并发读写没开 <code>WAL</code> 模式满屏报 <code>database is locked</code>、忘了开 <code>PRAGMA foreign_keys = ON</code> 导致孤儿记录横行、直接 <code>cp</code> 正在写入的 <code>.db</code> 文件备份出坏库。救火顺序：① 连接初始化立刻执行 <code>PRAGMA journal_mode=WAL; busy_timeout=5000; foreign_keys=ON;</code>；② 备份改用 <code>.backup</code> 或 <code>VACUUM INTO</code>；③ 定期 <code>PRAGMA integrity_check;</code>。</blockquote>
+<h3 id="sec-6-76" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Litestream（单机 SQLite 秒级异步容灾备份至对象存储神器）</li><li>DB Browser for SQLite / Datasette（可视化浏览、查询与一键发数据看板）</li><li>sqlite3 CLI（自带 <code>.schema</code> / <code>.backup</code> / <code>EXPLAIN QUERY PLAN</code>）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：本地桌面/App 首选 SQLite WAL + 单写队列 → 关键词搜索直接上内置 FTS5 少引外依赖 → 发版前用 <code>VACUUM INTO</code> 生成一致快照并校验。</blockquote>
+<h3 id="sec-6-83" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用 Python/CLI 跑通开 <code>WAL</code> + <code>FTS5</code> 全文检索最小库，并亲手用 <code>VACUUM INTO</code> 在有事务打开的同时热备份出一个完整新文件。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_sqlite_v1_done";
+  const LS_THEME = "dev_sqlite_v1_theme";
+  const LS_FONT = "dev_sqlite_v1_font";
+  const LS_LAST = "dev_sqlite_v1_last";
+  const TOTAL = 22;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_sqlite_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_sqlite_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

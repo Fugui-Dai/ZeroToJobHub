@@ -1,0 +1,72 @@
+<style>
+.mj-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.mj-box h4{margin:0 0 8px;font-size:15px}
+.mj-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mj-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12.5px;font-weight:600}
+.mj-tab.active{background:#047857;border-color:#047857;color:#fff}
+.mj-panel{border-left:4px solid #047857;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.65;margin-bottom:12px}
+.mj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:6px}
+.mj-box label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.mj-box select{padding:6px 8px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+</style>
+<div class="mj-box">
+  <h4>四大主流麻将规则对照 &amp; 新手防守安全牌速查</h4>
+  <div class="mj-tabs" id="mjTabs">
+    <button type="button" class="mj-tab active" data-r="sc">四川血战到底</button>
+    <button type="button" class="mj-tab" data-r="gd">广东推倒胡</button>
+    <button type="button" class="mj-tab" data-r="cs">长沙/红中赖子</button>
+    <button type="button" class="mj-tab" data-r="gb">国标/北方常见</button>
+  </div>
+  <div class="mj-panel" id="mjRule"></div>
+  <h4 style="margin-top:10px">出牌前 1 秒：这张牌危不危险？</h4>
+  <div class="mj-grid">
+    <label>场上已经出了几张相同牌？
+      <select id="mjSeen">
+        <option value="0">0 张（生张）</option>
+        <option value="1">1 张</option>
+        <option value="2">2 张（熟张）</option>
+        <option value="3">3 张（绝张）</option>
+      </select>
+    </label>
+    <label>牌的类型？
+      <select id="mjType">
+        <option value="mid">中张牌（3–7 万筒条）</option>
+        <option value="edge">边张（1、2、8、9）</option>
+        <option value="honor">风箭字牌（东南西北中发白）</option>
+      </select>
+    </label>
+    <label>对手此刻状态？
+      <select id="mjOpp">
+        <option value="early">开局前 5 巡</option>
+        <option value="mid">中后盘（桌上已吃碰 2–3 组）</option>
+        <option value="ready">疑似听牌 / 已倒牌叫胡</option>
+      </select>
+    </label>
+  </div>
+  <div class="mj-panel" id="mjSafe" style="margin-top:10px;border-left-color:#0284c7"></div>
+</div>
+<script>
+(function(){
+  const R={
+    sc:"<b>108 张（无风箭花）</b> · <b>不可吃</b>，可碰杠 · 必须<b>定缺一门花色</b>（没打完定缺不能胡！）· 一家胡完其余三家继续打到剩 1 家或摸完，叫<b>血战到底</b>。",
+    gd:"<b>136 张（含东南西北中发白）</b> · 常见<b>推倒胡/鸡平胡</b> · 一般可碰杠、是否可吃开局约定 · 节奏明快上手最快，常配“买马”彩头（聚会建议改成贴纸/糖果加分）。",
+    cs:"<b>长沙/红中赖子</b>：长沙常见 108 张（无风箭），重<b>扎鸟/起手四喜板板胡</b>；红中麻将常设<b>红中为万能赖子</b>（不可打出当普通牌或打出加番，视当地约定），极易胡大牌超热闹！",
+    gb:"<b>国标/北方常见（136/144 张）</b>：可吃可碰可杠，国标正式比赛有 <b>8 番起胡</b> 门槛；家庭北方局多简化为带混儿（赖子）或无番数限制推倒胡，开局先定死！"
+  };
+  const rEl=document.getElementById('mjRule'), tabs=document.getElementById('mjTabs');
+  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;tabs.querySelectorAll('.mj-tab').forEach(x=>x.classList.toggle('active',x===b));rEl.innerHTML=R[b.dataset.r];});
+  rEl.innerHTML=R.sc;
+  const sEl=document.getElementById('mjSeen'), tEl=document.getElementById('mjType'), oEl=document.getElementById('mjOpp'), out=document.getElementById('mjSafe');
+  function calc(){
+    const seen=+sEl.value, tp=tEl.value, opp=oEl.value;
+    let level='🟡 中等风险', tip='中张生牌尽量留在手内做搭子，别轻易喂给中后盘对手。';
+    if(seen===3){ level='🟢 极安全（绝张）'; tip='场上已现 3 张，只剩你手上这 1 张，不可能凑顺子也不太会有人点碰——若无人单钓它几乎最安全！'; }
+    else if(tp==='honor' && seen>=2){ level='🟢 较安全'; tip='风箭牌不能凑顺子，已见 2 张以上通常较安全（仅防有人拿最后一对碰/胡）。'; }
+    else if(tp==='honor' && seen===0 && opp!=='early'){ level='🔴 高危生字牌！'; tip='中后盘打生字牌很容易撞上对手暗藏的对子/七对单钓，先留手里！'; }
+    else if(tp==='mid' && seen===0 && opp==='ready'){ level='🔴 高危生中张！'; tip='3–7 中张能两面进顺、又能凑刻，对手疑似听牌时尽量绕开，改打他刚打过的“现物安全牌”！'; }
+    else if(tp==='edge' && seen>=2){ level='🟢 相对安全'; tip='1/9 边张顺子连接面窄，已见多张更稳妥，但仍需留意对手碰倒在桌上的花色。'; }
+    out.innerHTML=`<b>风险评级：${level}</b><br>${tip}<br><small>口诀：最安全永远是<b>对手刚打过/摸切的同张牌（现物）</b>，其次才是绝张和熟字牌。</small>`;
+  }
+  [sEl,tEl,oEl].forEach(el=>el.onchange=calc); calc();
+})();
+</script>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆款短视频节奏编排器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0fdfa;color:#134e4a}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #99f6e4;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:12.5px;color:#0f766e;margin:0 0 12px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+  button,select{padding:7px 11px;border-radius:8px;border:1px solid #5eead4;background:#fff;color:#0f766e;font-weight:600;font-size:13px;cursor:pointer}
+  button.on{background:#0f766e;color:#fff;border-color:#0f766e}
+  .bar{display:flex;height:46px;border-radius:10px;overflow:hidden;border:1px solid #99f6e4;margin-bottom:10px}
+  .seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;padding:0 4px;text-align:center}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+  .c{background:#f0fdfa;border-left:4px solid #0f766e;padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.5}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>短视频黄金节奏时间轴编排器</h3>
+  <p class="sub">切换视频类型与总时长，自动拆解“3 秒钩子 → 痛点/主体 → 转折高潮 → 行动引导”秒数分布。</p>
+  <div class="row">
+    <button class="on" data-t="kb">知识/口播干货</button>
+    <button data-t="sell">好物/电商带货</button>
+    <button data-t="vlog">卡点 Vlog</button>
+    <select id="dur"><option value="30">30 秒</option><option value="60" selected>60 秒</option><option value="90">90 秒</option></select>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="cards" id="cards"></div>
+</div>
+<script>
+const T = {
+  kb:[["钩子抛出",0.08,"#e11d48","前 3–5 秒直接抛结论/反常识问题，禁止“大家好我是xxx”慢开场！"],
+      ["痛点共鸣",0.17,"#f59e0b","说清观众为什么会踩这个坑，切入 1–2 个 B-Roll 画面。"],
+      ["干货拆解",0.57,"#0f766e","1/2/3 三步法展开，每 5–8 秒变化一次景别/卡片/字幕重点。"],
+      ["收尾引导",0.18,"#2563eb","一句话总结+可立即收藏的清单，自然引导点赞/关注。"]],
+  sell:[["视觉/痛点钩子",0.10,"#e11d48","直接展示使用前后惊艳对比或最烦人痛点场景！"],
+        ["核心卖点演示",0.40,"#0f766e","实测演示 2 个最核心功能，别念说明书参数！"],
+        ["信任背书对比",0.30,"#f59e0b","和普通款同屏分屏对比、细节微距特写。"],
+        ["促单/行动",0.20,"#7c3aed","明确价格/保障/适用人群，引导下方链接下单。"]],
+  vlog:[["高光倒叙开场",0.12,"#e11d48","把全片最美/最燃的 3 秒镜头放最前面抓眼球。"],
+        ["出发/铺垫",0.23,"#2563eb","节奏轻快卡点切镜，交代时间地点和目标。"],
+        ["高潮体验",0.45,"#0f766e","配合曲线变速 + 环境原声 SFX 营造沉浸感。"],
+        ["温暖收尾",0.20,"#d97706","放慢镜头、音乐渐弱淡出，留白余韵。"]]
+};
+let cur="kb";
+function r(){
+  const d=+document.getElementById("dur").value;
+  document.getElementById("bar").innerHTML=T[cur].map(s=>`<div class="seg" style="width:${s[1]*100}%;background:${s[2]}">${s[0]} ${Math.max(2,Math.round(d*s[1]))}s</div>`).join("");
+  document.getElementById("cards").innerHTML=T[cur].map(s=>`<div class="c" style="border-color:${s[2]}"><b>${s[0]}（约 ${Math.max(2,Math.round(d*s[1]))} 秒）</b><br>${s[3]}</div>`).join("");
+}
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-t]").forEach(x=>x.classList.remove("on")); b.classList.add("on"); cur=b.dataset.t; r();
+});
+document.getElementById("dur").onchange=r; r();
+</script></body></html>

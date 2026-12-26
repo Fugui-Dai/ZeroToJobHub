@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP 请求 8 步全链路模拟器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f8fafc;color:#0f172a}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+  h3{margin:0 0 8px;font-size:16px} .sub{font-size:13px;color:#475569;margin:0 0 12px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+  button{padding:7px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;font-size:13px}
+  button.primary{background:#0284c7;border-color:#0284c7;color:#fff}
+  select{padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-bottom:12px}
+  .step{border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc;transition:.2s;cursor:pointer;font-size:12.5px}
+  .step.active{border-color:#0284c7;background:#e0f2fe;box-shadow:0 0 0 2px rgba(2,132,199,.18)}
+  .step.done{border-color:#10b981;background:#ecfdf5}
+  .step b{display:block;margin-bottom:4px;font-size:13px}
+  .detail{border-left:4px solid #0284c7;background:#f1f5f9;padding:12px 14px;border-radius:8px;font-size:13.5px;line-height:1.6}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#0f172a;color:#e2e8f0;padding:8px 10px;border-radius:8px;margin-top:8px;white-space:pre-wrap}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>HTTP 请求全链路 8 步模拟器</h3>
+  <p class="sub">切换场景并点击“下一步”，看清浏览器点一个按钮后后端到底发生了什么。</p>
+  <div class="controls">
+    <select id="sc">
+      <option value="ok">场景 A：正常获取订单（200 OK）</option>
+      <option value="401">场景 B：Token 过期未登录（401）</option>
+      <option value="502">场景 C：后端进程崩溃（502）</option>
+    </select>
+    <button class="primary" id="nextBtn">下一步 →</button>
+    <button id="resetBtn">重置</button>
+    <span id="status" style="font-size:12.5px;color:#475569;margin-left:auto">步骤 1 / 8</span>
+  </div>
+  <div class="steps" id="grid"></div>
+  <div class="detail" id="detail"></div>
+</div>
+<script>
+const SCENARIOS = {
+  ok: [
+    ["1. DNS 解析","把域名 api.shop.com 查成公网 IP 203.0.113.10（先查浏览器/OS 缓存）。","api.shop.com -> A Record -> 203.0.113.10 (12ms)"],
+    ["2. TCP + TLS 握手","与服务器 443 端口建立可靠连接并完成 HTTPS 加密协商。","TCP SYN/ACK -> TLS 1.3 Finished (38ms)"],
+    ["3. 发出 HTTP 请求","携带 Method、路径、Headers（含登录 Token）发给网关。","GET /api/v1/orders/101 HTTP/2\nAuthorization: Bearer eyJ..."],
+    ["4. 反向代理 Nginx","Nginx 卸载 TLS，匹配 /api/ 转发给本机内网 127.0.0.1:8080。","proxy_pass http://127.0.0.1:8080; (add X-Request-ID)"],
+    ["5. 鉴权中间件","校验 Token 签名与过期时间，确认当前用户是 user_id=42。","middleware.auth -> OK (uid=42, role=buyer)"],
+    ["6. 业务逻辑 Service","先查 Redis 缓存；未命中再向数据库发参数化 SQL。","SELECT id,amount,status FROM orders WHERE id=? AND user_id=?"],
+    ["7. 数据库返回","PostgreSQL 走主键索引返回一行记录，后端序列化为 JSON。","{\"id\":\"101\",\"amount_cents\":9900,\"status\":\"paid\"}"],
+    ["8. 返回并渲染","状态码 200 OK 返回浏览器，前端更新界面显示“已支付 ¥99.00”。","HTTP/2 200 OK | latency=58ms | req_id=req_01J..."]
+  ],
+  401: [
+    ["1. DNS 解析","正常查得服务器 IP 203.0.113.10。","api.shop.com -> 203.0.113.10"],
+    ["2. TCP + TLS 握手","加密通道正常建立。","TLS 1.3 OK"],
+    ["3. 发出 HTTP 请求","浏览器带上了已过期的 Access Token。","GET /api/v1/orders/101\nAuthorization: Bearer <expired>"],
+    ["4. 反向代理 Nginx","Nginx 正常转发至后端 8080。","proxy_pass -> 200ms timeout"],
+    ["5. 鉴权中间件拦截！","JWT exp 时间已过期，直接拒绝进入业务层和数据库（保护性能与安全）。","ERROR: token expired -> short-circuit"],
+    ["6. 跳过 Service","不会执行任何业务代码。","(skipped)"],
+    ["7. 跳过数据库","零 SQL 消耗，防止无效流量拖垮数据库。","(skipped)"],
+    ["8. 返回 401","前端收到 401 后尝试用 Refresh Token 换新票，或跳转登录页。","HTTP/2 401 Unauthorized {\"code\":\"TOKEN_EXPIRED\"}"]
+  ],
+  502: [
+    ["1. DNS 解析","域名解析正常。","api.shop.com -> 203.0.113.10"],
+    ["2. TCP + TLS 握手","HTTPS 握手正常。","TLS 1.3 OK"],
+    ["3. 发出 HTTP 请求","请求到达服务器 443 端口。","POST /api/v1/orders"],
+    ["4. Nginx 尝试转发失败！","上游 127.0.0.1:8080 没有进程在监听（OOM 被杀或部署崩了）。","connect() failed (111: Connection refused)"],
+    ["5. 后端未收到","程序未存活，中间件未执行。","(unreachable)"],
+    ["6. Service 未执行","业务中断。","(unreachable)"],
+    ["7. 数据库未执行","数据库本身可能完全健康，别急着重启 DB！","(unreachable)"],
+    ["8. 返回 502 Bad Gateway","立刻查 systemctl status / docker ps / 后端崩溃日志！","HTTP/2 502 Bad Gateway (nginx)"]
+  ]
+};
+let idx = 0, mode = "ok";
+const grid = document.getElementById("grid"), detail = document.getElementById("detail"), statusEl = document.getElementById("status");
+function render(){
+  const arr = SCENARIOS[mode];
+  grid.innerHTML = arr.map((s,i)=>`<div class="step ${i===idx?'active':(i<idx?'done':'')}" data-i="${i}"><b>${s[0]}</b><span>${i===idx?'▶ 当前':' '}</span></div>`).join("");
+  const cur = arr[idx];
+  detail.innerHTML = `<strong>${cur[0]}</strong>：${cur[1]}<div class="mono">${cur[2].replace(/</g,"&lt;")}</div>`;
+  statusEl.textContent = `步骤 ${idx+1} / ${arr.length}`;
+}
+grid.addEventListener("click", e=>{const d=e.target.closest("[data-i]"); if(d){idx=+d.dataset.i; render();}});
+document.getElementById("nextBtn").onclick=()=>{idx=(idx+1)%SCENARIOS[mode].length; render();};
+document.getElementById("resetBtn").onclick=()=>{idx=0; render();};
+document.getElementById("sc").onchange=e=>{mode=e.target.value; idx=0; render();};
+render();
+</script></body></html>

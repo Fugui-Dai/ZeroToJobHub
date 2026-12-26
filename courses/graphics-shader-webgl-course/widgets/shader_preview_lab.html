@@ -1,0 +1,64 @@
+<div class="widget-box" id="shdLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">像素着色器数学直觉实验台（Canvas 离线模拟）</strong>
+    <select id="shdMode" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
+      <option value="uv">UV 渐变色坐标 (vec3(u, v, 0.5))</option>
+      <option value="sdf">圆形有向距离场 SDF (smoothstep 抗锯齿)</option>
+      <option value="wave">正弦水波干涉 (sin + 距离衰减)</option>
+    </select>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+    <canvas id="shdCanvas" width="220" height="140" style="border-radius:10px;border:1px solid #cbd5e1;"></canvas>
+    <div style="flex:1;min-width:200px;font-size:12.5px;line-height:1.6;">
+      <label style="display:block;margin-bottom:6px;">频率 / 半径参数：<input id="shdParam" type="range" min="1" max="10" step="0.2" value="4" /> <b id="shdPVal">4.0</b></label>
+      <div id="shdDesc"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const cv = document.getElementById("shdCanvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const img = ctx.createImageData(W, H);
+  function smoothstep(e0, e1, x){ const t = Math.max(0, Math.min(1, (x - e0)/(e1 - e0))); return t*t*(3-2*t); }
+  function render(){
+    const mode = document.getElementById("shdMode").value;
+    const p = Number(document.getElementById("shdParam").value);
+    document.getElementById("shdPVal").textContent = p.toFixed(1);
+    const d = img.data;
+    for (let y = 0; y < H; y++){
+      for (let x = 0; x < W; x++){
+        const u = x / W, v = 1 - y / H;
+        let r = 0, g = 0, b = 0;
+        if (mode === "uv") {
+          r = u; g = v; b = 0.5 + 0.5 * Math.sin(u * p);
+        } else if (mode === "sdf") {
+          const px = (u - 0.5) * (W / H), py = v - 0.5;
+          const dist = Math.hypot(px, py) - (0.1 + p * 0.03);
+          const edge = 1 - smoothstep(-0.01, 0.015, dist);
+          r = 0.08 + edge * 0.85; g = 0.1 + edge * 0.15; b = 0.2 + edge * 0.35;
+        } else {
+          const px = u - 0.5, py = v - 0.5;
+          const dist = Math.hypot(px, py);
+          const w = 0.5 + 0.5 * Math.sin(dist * p * 8);
+          r = w * 0.15; g = w * 0.65 + 0.15; b = w * 0.9 + 0.1;
+        }
+        const i = (y * W + x) * 4;
+        d[i] = Math.round(r * 255); d[i+1] = Math.round(g * 255); d[i+2] = Math.round(b * 255); d[i+3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const txt = {
+      uv: "每个像素独立并行算出自己的 RGB！横轴 u 决定红，纵轴 v 决定绿，这就是一切片元着色器的第一课。",
+      sdf: "SDF（有向距离场）用极简公式 d = length(p) - r 画任意放大不发虚的矢量级边缘，广泛用于 UI 字体与圆角！",
+      wave: "通过距中心距离 + sin() 三角函数叠加，就能生成水波、涟漪、脉冲与动态背景纹理。"
+    }[mode];
+    document.getElementById("shdDesc").textContent = txt;
+  }
+  document.getElementById("shdMode").addEventListener("change", render);
+  document.getElementById("shdParam").addEventListener("input", render);
+  render();
+})();
+</script>

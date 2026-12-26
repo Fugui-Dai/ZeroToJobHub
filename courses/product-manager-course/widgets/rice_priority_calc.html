@@ -1,0 +1,48 @@
+<style>
+.rice-wrap{color:var(--text);font-size:.9rem}.rice-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.rice-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.rice-form{display:grid;grid-template-columns:1.6fr repeat(4,1fr) auto;gap:6px;margin-bottom:10px;align-items:end}@media(max-width:740px){.rice-form{grid-template-columns:repeat(2,1fr)}}.rice-form label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-weight:700}.rice-form input,.rice-form select{padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.84rem;width:100%;box-sizing:border-box}.rice-btn{padding:7px 12px;border-radius:7px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font-size:.82rem}.rice-tbl{width:100%;border-collapse:collapse;font-size:.84rem}.rice-tbl th,.rice-tbl td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}.rice-del{background:transparent;border:0;color:#dc2626;cursor:pointer;font-weight:700}
+</style>
+<div class="rice-wrap" id="rice-root">
+  <div class="rice-head"><h3 class="rice-title">RICE 需求优先级打分与自动排序器</h3><span style="font-size:.78rem;color:var(--muted)">公式：(Reach × Impact × Confidence%) ÷ Effort</span></div>
+  <div class="rice-form">
+    <label>需求名称<input type="text" id="rice-name" placeholder="例：一键导出进度 JSON"></label>
+    <label>触达人数(R)<input type="number" id="rice-r" min="1" value="500"></label>
+    <label>影响(I)<select id="rice-i"><option value="3">3 极大</option><option value="2" selected>2 高</option><option value="1">1 中</option><option value="0.5">0.5 低</option><option value="0.25">0.25 微</option></select></label>
+    <label>信心(C%)<select id="rice-c"><option value="100">100%</option><option value="80" selected>80%</option><option value="50">50%</option></select></label>
+    <label>人月(E)<input type="number" id="rice-e" min="0.1" step="0.1" value="1"></label>
+    <button type="button" class="rice-btn" id="rice-add">添加</button>
+  </div>
+  <table class="rice-tbl"><thead><tr><th>优先级</th><th>需求</th><th>R / I / C / E</th><th>RICE 分</th><th>操作</th></tr></thead><tbody id="rice-body"></tbody></table>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("rice-root");if(!r)return;
+  var items=[
+    {name:"修复支付失败提示",reach:800,impact:3,conf:100,effort:0.5},
+    {name:"首页暗黑模式切换",reach:1000,impact:1,conf:80,effort:1},
+    {name:"后台定制炫酷 3D 动效",reach:100,impact:0.25,conf:50,effort:3}
+  ];
+  var body=r.querySelector("#rice-body");
+  function score(x){return (x.reach*x.impact*(x.conf/100))/Math.max(0.1,x.effort);}
+  function draw(){
+    items.sort(function(a,b){return score(b)-score(a);});
+    body.innerHTML="";
+    items.forEach(function(x,i){
+      var tr=document.createElement("tr");
+      var td0=document.createElement("td");td0.innerHTML="<strong>P"+Math.min(i,3)+"</strong>";
+      var td1=document.createElement("td");td1.textContent=x.name;
+      var td2=document.createElement("td");td2.textContent=x.reach+" / "+x.impact+" / "+x.conf+"% / "+x.effort;
+      var td3=document.createElement("td");td3.innerHTML="<strong>"+score(x).toFixed(0)+"</strong>";
+      var td4=document.createElement("td");var del=document.createElement("button");del.type="button";del.className="rice-del";del.textContent="删";
+      del.addEventListener("click",function(){items.splice(i,1);draw();});
+      td4.appendChild(del);tr.appendChild(td0);tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);
+      body.appendChild(tr);
+    });
+  }
+  r.querySelector("#rice-add").addEventListener("click",function(){
+    var n=r.querySelector("#rice-name").value.trim();if(!n)return;
+    items.push({name:n,reach:+r.querySelector("#rice-r").value||100,impact:+r.querySelector("#rice-i").value||1,conf:+r.querySelector("#rice-c").value||80,effort:Math.max(0.1,+r.querySelector("#rice-e").value||1)});
+    r.querySelector("#rice-name").value="";draw();
+  });
+  draw();
+})();
+</script>

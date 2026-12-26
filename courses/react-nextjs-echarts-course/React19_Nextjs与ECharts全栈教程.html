@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>React 19 + Next.js 全栈与 ECharts 数据可视化教程（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">React 19 + Next.js + ECharts（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：现代 React 19 核心思维（第 1–8 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：React 与 Vue 哲学差异（一张表秒懂，不站队吵架）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：JSX / TSX 规则与组件拆分</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：useState 与不可变更新铁律</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：告别滥用 useEffect！（React 面试第一坑）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：useRef、useMemo 与 useCallback（克制使用）</span></a></li><li data-toc-id="lesson-6" data-tag="plus"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：React 19 新亮点速览（useActionState / 表单 / 乐观更新）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：全局状态选型（Context / Zustand / TanStack Query）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：表单与校验（React Hook Form + Zod）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Next.js App Router 全栈实战（第 9–17 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：为什么 React 生态要套一层 Next.js？</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：App Router 文件约定（layout / page / loading / error）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：RSC 服务端组件 vs &quot;use client&quot; 客户端组件</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：数据获取、缓存策略与 Server Actions</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：Route Handlers（写 REST API 与 AI 流式 SSE）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：SEO 元数据、sitemap 与性能优化（next/image）</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：连接数据库（Prisma / Drizzle ORM + PostgreSQL）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：鉴权与中间件安全（注意别只靠 middleware！）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：部署上线（Vercel / Docker standalone + Nginx）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：ECharts 数据可视化与看板实战（第 18–22 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：ECharts 核心架构与在 React 中的正确挂载</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：选对图表类型（别乱用 3D 炫酷饼图！）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：交互联动、按需引入瘦身与空态兜底</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：响应式数据大屏与暗黑主题切换</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：AI 协作画 ECharts 与审查检查点</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：性能、生态与求职（第 23–24 课）</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：React / Next.js 高频面试 8 问</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：毕业实战：个人学习/业务数据全栈看板</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：Vue 3 ↔ React 19 概念速查对照</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：ECharts 与 React 避坑 Checklist</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">现代 React Hooks 与状态管理 → Next.js App Router / RSC 服务端组件 → 全栈 API 与部署 → ECharts 数据大屏与性能调优</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学 React 19 核心编程与基础 JavaScript / Node.js · React 19 · Next.js</span></div><div class="pr-links"><a class="pr-link" href="../react-core-course/React19核心编程零基础到精通教程.html">先学：React 19 核心 →</a><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a><a class="pr-link" href="../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html">先学：Node.js →</a></div></div>
+    
+    <h1 id="top" class="book-title">React 19 + Next.js 全栈与 ECharts 数据可视化教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>React 19 · Next.js</code> · 核验 <code>2026-12</code>）：<a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js 官网</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a> · <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>国内中小型后台常用 <strong>Vue 3</strong>（见 <strong><a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">TypeScript + Vue 3</a></strong>），而<strong>大厂前端、海外远程岗、AI 产品独立开发者</strong>最主流的是 <strong>React + Next.js</strong>，再搭上做数据大屏与看板的 <strong>ECharts</strong>！学完本课，你就打通了前端生态另一半江山。</p>
+<blockquote class="callout"><strong>前置建议</strong>：建议先熟悉 ES6 / Fetch / Promise（<strong><a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">HTML/CSS/JS 前端底座</a></strong>）与基础 TS（<strong><a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">TypeScript + Vue 3</a></strong> 前 7 课）。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：现代 React 19 核心思维（第 1–8 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：React 与 Vue 哲学差异（一张表秒懂，不站队吵架）"><div class="lesson-head"><h3 class="lesson-title">第 1 课：React 与 Vue 哲学差异（一张表秒懂，不站队吵架）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Vue 3</strong>：模板语法优雅、开箱即用全家桶（Router/Pinia），靠响应式 Proxy 自动追踪改哪块 DOM；</li><li><strong>React</strong>：<strong>“UI 就是状态的函数：<code>UI = f(state)</code>”</strong>，一切皆 JSX/TSX（JS 里写界面），不可变数据驱动重新渲染，生态最大（Next.js / React Native / AI SDK 原生优先！）。</li></ul>
+<p><strong>5 分钟练习</strong>：用一句话说出你认为 JSX 把 HTML 写进 JS 里最爽的 1 个点（组件条件分支/类型提示极强）。</p>
+<details class="qa-box">
+<summary>自测：React 函数组件里能像写 Vue <code>reactive</code> 一样直接改 <code>user.name = &quot;新名字&quot;</code> 触发页面更新吗？</summary><div class='qa-body'>
+<p>不能！必须调用 <code>setUser({ ...user, name: &quot;新名字&quot; })</code> 传入新对象引用，触发 React 重渲染。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：JSX / TSX 规则与组件拆分"><div class="lesson-head"><h3 class="lesson-title">第 2 课：JSX / TSX 规则与组件拆分<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住 4 个和 HTML 不一样的小细节：① <code>class</code> 改写 <strong><code>className</code></strong>；② <code>for</code> 改写 <code>htmlFor</code>；③ 所有标签必须闭合（<code>&lt;img /&gt;</code>）；④ JS 表达式用单花括号 <code>{title}</code>，返回多个同级元素用 <code>&lt;&gt;...&lt;/&gt;</code> 包裹。</p>
+<p><strong>5 分钟练习</strong>：写一个接收 <code>{ title: string; count?: number }</code> props 的 <code>&lt;StatCard /&gt;</code> 函数组件。</p>
+<details class="qa-box">
+<summary>自测：在 JSX 里写 <code>{items.length &amp;&amp; &lt;List /&gt;}</code> 有什么著名的渲染坑？</summary><div class='qa-body'>
+<p>当 <code>items.length</code> 为 <code>0</code> 时，页面会尴尬地渲染出一个数字 <code>0</code>！应写成 <code>{items.length &gt; 0 &amp;&amp; &lt;List /&gt;}</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：useState 与不可变更新铁律"><div class="lesson-head"><h3 class="lesson-title">第 3 课：<code>useState</code> 与不可变更新铁律<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-tsx">const [items, setItems] = useState&lt;string[]&gt;([]);
+// 添加：setItems(prev =&gt; [...prev, &quot;新任务&quot;]);
+// 删除：setItems(prev =&gt; prev.filter((_, i) =&gt; i !== idx));</code></pre></div>
+<p><strong>记住函数式更新</strong>：连续更新两次必须写 <strong><code>setCount(c =&gt; c + 1)</code></strong>，别写两次 <code>setCount(count + 1)</code>（闭包里拿的是旧快照！）。</p>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>items.push(&quot;x&quot;); setItems(items);</code> 画面不会刷新。</p>
+<details class="qa-box">
+<summary>自测：React 靠什么快速判断 <code>useState</code> 的值到底变没变？</summary><div class='qa-body'>
+<p>浅比较（<code>Object.is</code>）；传入同一个数组引用时，React 认为“没变”直接跳过重渲染。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：告别滥用 useEffect！（React 面试第一坑）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：告别滥用 <code>useEffect</code>！（React 面试第一坑）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新手最爱把一切全塞进 <code>useEffect</code>！<strong>官方核心原则</strong>：</p>
+<ul><li><strong>能从 props/state 直接算出来的值（如过滤后列表、总价）→ 直接在渲染函数里算（或 <code>useMemo</code>），绝不要开新 state + <code>useEffect</code> 同步！</strong></li><li><strong><code>useEffect</code> 只用来跟外部系统同步</strong>：订阅事件、定时器、WebSocket、手动操作 DOM、外部库（如 <strong>ECharts</strong>！），且<strong>必须返回清理函数 <code>return () =&gt; ...</code>！</strong></li></ul>
+<blockquote class="callout">⚠️ <strong>严格模式双执行提醒</strong>：开发期 <code>&lt;StrictMode&gt;</code> 会故意执行 2 次 <code>useEffect</code> 帮你抓漏写清理函数的 Bug，别慌——那是保护你！</blockquote>
+<p><strong>5 分钟练习</strong>：找出“用户选了筛选项后在 <code>useEffect</code> 里 <code>setFilteredList</code>”哪里多余。</p>
+<details class="qa-box">
+<summary>自测：<code>useEffect</code> 漏写依赖数组 <code>[]</code> 且内部调了 <code>setState</code> 会发生什么？</summary><div class='qa-body'>
+<p>无限渲染死循环，瞬间卡死浏览器标签页！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：useRef、useMemo 与 useCallback（克制使用）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：<code>useRef</code>、<code>useMemo</code> 与 <code>useCallback</code>（克制使用）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>useRef</code></strong>：① 拿真实 DOM 节点（如 ECharts 容器 <code>div</code>、聚焦输入框）；② 存“改了不需要重渲染”的跨渲染变量（如定时器 ID）；</li><li><strong><code>useMemo</code> / <code>useCallback</code></strong>：只在<strong>真的存在昂贵计算</strong>或<strong>传给 <code>React.memo</code> 子组件防无效重绘</strong>时才加，别满篇无脑套！（React 19 生态的 React Compiler 也正在逐步自动化这一步。）</li></ul>
+<p><strong>5 分钟练习</strong>：区分 <code>useState</code> 和 <code>useRef</code> 各自改值时会不会触发页面重渲染。</p>
+<details class="qa-box">
+<summary>自测：在 React 组件里挂载 ECharts 实例的 DOM 容器引用该用 <code>useState</code> 还是 <code>useRef</code>？</summary><div class='qa-body'>
+<p><code>useRef&lt;HTMLDivElement&gt;(null)</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="plus" data-title="第 6 课：React 19 新亮点速览（useActionState / 表单 / 乐观更新）"><div class="lesson-head"><h3 class="lesson-title">第 6 课：React 19 新亮点速览（<code>useActionState</code> / 表单 / 乐观更新）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>React 19 大幅简化了以前繁琐的表单提交与异步状态：<code>useActionState</code>（一键管理提交中/结果/错误）、<code>useOptimistic</code>（先秒改 UI 再等后端确认，失败自动回滚！）、<code>&lt;title&gt;</code>/<code>&lt;meta&gt;</code> 原生提升到 <code>&lt;head&gt;</code>、无需再手动写 <code>forwardRef</code>！<em>(注：具体 API 签名以 React 官方最新文档为准。)</em></p>
+<p><strong>5 分钟练习</strong>：用“点赞按钮先变红再等接口返回”解释什么是“乐观更新（Optimistic UI）”。</p>
+<details class="qa-box">
+<summary>自测：使用 <code>useOptimistic</code> 时如果后端接口意外返回 500 失败了，界面应该怎样？</summary><div class='qa-body'>
+<p>自动回滚恢复到操作前的真实服务端状态并给出友好错误提示。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：全局状态选型（Context / Zustand / TanStack Query）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：全局状态选型（Context / Zustand / TanStack Query）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>黄金现代分工（别再上来啃晦涩老 Redux！）：</strong></p>
+<ul><li><strong>服务端异步缓存数据</strong>（接口列表/详情/自动重试/分页/去重）→ <strong><code>TanStack Query</code>（React Query）</strong>！</li><li><strong>极简纯客户端全局状态</strong>（主题/侧边栏/登录态 UI）→ <strong><code>Zustand</code></strong>（10 行代码搞定，吊打旧样板！）</li><li><strong>极低频配置</strong>（语言/主题）→ <code>React Context</code>。</li></ul>
+<p><strong>5 分钟练习</strong>：判断“后端商品列表数据”应该手塞进 Zustand/Redux 还是交给 TanStack Query 管理缓存。</p>
+<details class="qa-box">
+<summary>自测：为什么不建议把所有高频变化的状态都塞进同一个巨大的 React Context 里？</summary><div class='qa-body'>
+<p>Context 值一变，所有消费它的子组件都会整体触发重渲染，易引发性能卡顿。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：表单与校验（React Hook Form + Zod）"><div class="lesson-head"><h3 class="lesson-title">第 8 课：表单与校验（React Hook Form + Zod）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <strong>Zod</strong> 写一份 Schema 同时生成 <strong>TS 静态类型 + 运行时前后端共用校验规则</strong>，配 React Hook Form 实现非受控高性能表单校验！</p>
+<p><strong>5 分钟练习</strong>：列出把 Zod Schema 同时给前端表单和后端 API 校验复用的好处。</p>
+<details class="qa-box">
+<summary>自测：为什么 TS 编译期类型不能替代 Zod 运行时表单/接口校验？</summary><div class='qa-body'>
+<p>TS 类型打包进浏览器后会被彻底擦除，拦不住用户输入错误或后端脏数据。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Next.js App Router 全栈实战（第 9–17 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：为什么 React 生态要套一层 Next.js？"><div class="lesson-head"><h3 class="lesson-title">第 9 课：为什么 React 生态要套一层 Next.js？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>纯 React SPA 只有一份空 <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code>——<strong>SEO 差、首屏白屏慢、还得自己搭后端 API</strong>。<strong>Next.js</strong>（App Router）给你补齐：<strong>服务端渲染 SSR / 静态生成 SSG、文件即路由、API Route Handlers、图片/字体优化与 SEO 友好！</strong></p>
+<p><strong>5 分钟练习</strong>：对比“内部管理后台”和“面向谷歌/百度搜索的博客电商官网”哪个更需要 SSR/SSG。</p>
+<details class="qa-box">
+<summary>自测：纯客户端渲染 SPA 网页的 HTML 源码刚返回时里边往往只有什么？</summary><div class='qa-body'>
+<p>几乎只有空壳挂载节点和 <code>&lt;script&gt;</code> 标签，要等 JS 下载执行完才画出正文。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：App Router 文件约定（layout / page / loading / error）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：App Router 文件约定（<code>layout</code> / <code>page</code> / <code>loading</code> / <code>error</code>）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>目录即路由：<code>app/courses/[slug]/page.tsx</code> 就是 <code>/courses/:slug</code>！内置 4 件套：<code>layout.tsx</code>（共享顶栏侧栏不销毁！）、<code>page.tsx</code>（正文）、<code>loading.tsx</code>（自动骨架屏）、<code>error.tsx</code>（局部错误兜底边界）。</p>
+<p><strong>5 分钟练习</strong>：设计一个含首页、课程详情页、仪表盘页面的 <code>app/</code> 目录树。</p>
+<details class="qa-box">
+<summary>自测：切换同一 <code>layout.tsx</code> 下的两个子页面时，导航栏状态会被销毁重建吗？</summary><div class='qa-body'>
+<p>不会，<code>layout</code> 在导航间保持挂载，只替换子页面区域。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：RSC 服务端组件 vs &quot;use client&quot; 客户端组件"><div class="lesson-head"><h3 class="lesson-title">第 11 课：RSC 服务端组件 vs <code>&quot;use client&quot;</code> 客户端组件<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>Next.js 最容易把新手绕晕的黄金边界</strong>：</p>
+<ul><li><strong>默认全都是 Server Component（服务端组件）</strong>：在服务器上跑，<strong>可直接安全查数据库/读服务端密钥，且零 JS 发到浏览器！</strong>（不能用 <code>useState</code>、<code>onClick</code>、<code>window</code>）；</li><li><strong>只有需要交互事件、状态、浏览器 API 或 ECharts 时</strong>，才在<strong>最叶子组件</strong>顶部加 <strong><code>&quot;use client&quot;</code></strong>！</li></ul>
+<blockquote class="callout callout-warning">⚠️ <strong>安全铁律</strong>：永远别在顶层 <code>layout.tsx</code> 乱加 <code>&quot;use client&quot;</code>——那会把整页变成客户端包且丧失 RSC 性能优势；<strong>密钥变量绝不加 <code>NEXT_PUBLIC_</code> 前缀！</strong></blockquote>
+<p><strong>5 分钟练习</strong>：判断“读取 DB 课程列表”与“点击点赞按钮”各自该放 Server 还是 Client 组件。</p>
+<details class="qa-box">
+<summary>自测：在组件里直接调用 <code>window.localStorage</code> 或 <code>echarts.init</code> 时忘了加 <code>&quot;use client&quot;</code> 会报什么错？</summary><div class='qa-body'>
+<p>服务端渲染阶段找不到 <code>window</code> 或报错“Hooks/浏览器 API 只能在客户端组件中使用”。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：数据获取、缓存策略与 Server Actions"><div class="lesson-head"><h3 class="lesson-title">第 12 课：数据获取、缓存策略与 Server Actions<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Server Component 直接 <code>await fetch(...)</code> 或直接调 ORM；写表单提交可用 <strong>Server Actions</strong>（<code>&quot;use server&quot;</code> 函数，本质是自动暴露的 HTTP POST 端点！）。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>安全红线</strong>：每个 Server Action 都可以被外部直接构造请求调用！<strong>内部必须重新校验当前用户登录态、资源归属权和 Zod 入参！</strong></blockquote>
+<p><strong>5 分钟练习</strong>：牢记——<code>&quot;use server&quot;</code> 不是魔法私密函数，必须当作公开 API 端点做鉴权与校验！</p>
+<details class="qa-box">
+<summary>自测：Next.js 的 <code>Server Action</code> 执行前最易被新手遗漏的安全动作是什么？</summary><div class='qa-body'>
+<p>用户身份鉴权、权限归属检查与入参运行时校验（如 Zod）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：Route Handlers（写 REST API 与 AI 流式 SSE）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：Route Handlers（写 REST API 与 AI 流式 SSE）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 <code>app/api/chat/route.ts</code> 导出 <code>export async function POST(req: Request)</code> 即可编写标准后端接口，还能直接用 <code>ReadableStream</code> 返回 <strong>AI 大模型打字机流式 SSE 响应</strong>（安全保管 <code>OPENAI_API_KEY</code> 在服务端！）。</p>
+<p><strong>5 分钟练习</strong>：画出“浏览器 → Next.js <code>/api/chat</code> → 读服务端环境变量 → 调大模型 → 流式吐回浏览器”的链路。</p>
+<details class="qa-box">
+<summary>自测：为什么调用付费大模型 API 应该走 Next.js <code>/api/chat</code> 而不是在客户端组件里直接 <code>fetch</code> 官方接口？</summary><div class='qa-body'>
+<p>避免 API Key 暴露在浏览器 Network 面板被别人一键偷走刷爆账单。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：SEO 元数据、sitemap 与性能优化（next/image）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：SEO 元数据、<code>sitemap</code> 与性能优化（<code>next/image</code>）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>导出 <code>export const metadata</code>（或动态 <code>generateMetadata</code>）自动生成 <code>&lt;title&gt;</code>、Open Graph 分享图；用 <code>&lt;Image /&gt;</code> 自动转 WebP、懒加载与防页面抖动（CLS）；用 <code>dynamic(..., { ssr: false })</code> 懒加载重型图表或富文本编辑器。</p>
+<p><strong>5 分钟练习</strong>：检查一张不写宽高比例的大图加载时为什么会让下面的文字突然往下“跳”一截（CLS 布局偏移）。</p>
+<details class="qa-box">
+<summary>自测：把重型 ECharts 图表或只跑浏览器的组件做按需引入时常用哪种选项？</summary><div class='qa-body'>
+<p><code>next/dynamic</code> 并设置 <code>{ ssr: false }</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课：连接数据库（Prisma / Drizzle ORM + PostgreSQL）"><div class="lesson-head"><h3 class="lesson-title">第 15 课：连接数据库（Prisma / Drizzle ORM + PostgreSQL）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代全栈黄金搭档：<strong>Drizzle ORM / Prisma + PostgreSQL</strong>（衔接 <strong><a href="../postgresql-course/postgresql_complete_course.html">PostgreSQL 70 课</a></strong>），配合连接池防止 Serverless 环境打爆数据库最大连接数！</p>
+<p><strong>5 分钟练习</strong>：了解 Serverless/Edge 函数高频冷启动为什么需要数据库池化器（如 PgBouncer）。</p>
+<details class="qa-box">
+<summary>自测：直接把 Prisma/Drizzle 实例放进组件每次请求都 <code>new PrismaClient()</code> 会有什么灾难？</summary><div class='qa-body'>
+<p>开发期热重载和并发下迅速耗尽数据库最大连接数报错。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：鉴权与中间件安全（注意别只靠 middleware！）"><div class="lesson-head"><h3 class="lesson-title">第 16 课：鉴权与中间件安全（注意别只靠 <code>middleware</code>！）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代安全铁律：Cookie 设 <code>HttpOnly</code> + <code>Secure</code> + <code>SameSite=Lax</code>；<strong><code>middleware</code> 只做粗粒度跳转优化，真安全鉴权必须在每个敏感 Server Action / Route Handler / DB 查询处二次校验！</strong>（防绕过漏洞！）</p>
+<p><strong>5 分钟练习</strong>：回想 JavaWeb / Vue 课里的同一条金律——<strong>“永远不要只依赖前端/入口跳转层做唯一权限门锁！”</strong></p>
+<details class="qa-box">
+<summary>自测：在 Next.js 里把加密密钥写进 <code>NEXT_PUBLIC_SECRET</code> 会发生什么？</summary><div class='qa-body'>
+<p>打包时会明文内联进客户端公开 JS，所有人打开 F12 都能看见！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：部署上线（Vercel / Docker standalone + Nginx）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：部署上线（Vercel / Docker <code>standalone</code> + Nginx）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>快速上线：Vercel 托管（注意免费/商业条款与海外节点延迟）；</li><li>自托管/国内服务器：在 <code>next.config</code> 开 <strong><code>output: &#x27;standalone&#x27;</code></strong>，配合多阶段 Docker 镜像体积骤降，前端挂 Nginx 反向代理 HTTPS！</li></ul>
+<p><strong>5 分钟练习</strong>：记住开启 <code>output: &#x27;standalone&#x27;</code> 可以极大瘦身 Docker 部署镜像。</p>
+<details class="qa-box">
+<summary>自测：如果 Next.js 应用部署到自建 Linux Docker，需要把本地 <code>.env.local</code> 打包进镜像吗？</summary><div class='qa-body'>
+<p>绝对不要！环境变量应通过运行期 <code>docker compose</code> / K8s Secret 注入。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：ECharts 数据可视化与看板实战（第 18–22 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：ECharts 核心架构与在 React 中的正确挂载"><div class="lesson-head"><h3 class="lesson-title">第 18 课：ECharts 核心架构与在 React 中的正确挂载<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生命周期 4 步铁律（不漏内存泄漏！）</strong>：</p>
+<ol><li>在 <code>useRef</code> 容器上调用 <code>const chart = echarts.init(domRef.current)</code>；</li><li>监听窗口/容器尺寸变化（<strong>推荐 <code>ResizeObserver</code>！</strong>）调用 <code>chart.resize()</code>；</li><li>数据变化时调用 <strong><code>chart.setOption(option, { notMerge: false })</code></strong>；</li><li>组件卸载清理函数里<strong>必调 <code>observer.disconnect(); chart.dispose();</code>！</strong></li></ol>
+<p><strong>5 分钟练习</strong>：写出 React 挂载 ECharts 并防缩放变形和内存泄漏的 4 步生命周期。</p>
+<details class="qa-box">
+<summary>自测：组件反复切换路由卸载时忘了调用 <code>chart.dispose()</code> 会怎样？</summary><div class='qa-body'>
+<p>Canvas 与事件监听器持续泄漏，内存一路上涨且可能报错 DOM 已销毁。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：选对图表类型（别乱用 3D 炫酷饼图！）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：选对图表类型（别乱用 3D 炫酷饼图！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>看时间趋势</strong> → 折线图 / 面积图；</li><li><strong>比类别大小</strong> → 柱状图 / 条形图（<strong>超过 7 类改横排条形图！</strong>）；</li><li><strong>看占比</strong> → 饼图 / 环形图（<strong>分类超过 5 个别用饼图！</strong>）；</li><li><strong>看两变量相关性</strong> → 散点图；</li><li><strong>看转化流失</strong> → 漏斗图；</li><li><strong>看分布密度</strong> → 热力图。</li></ul>
+<p><strong>5 分钟练习</strong>：纠错——想对比 18 个省份的年度销售额，该用“18 块彩色的饼图”还是“按高低排序的水平条形图”？</p>
+<details class="qa-box">
+<summary>自测：为什么数据可视化专家强烈反对给普通业务汇报用“3D 倾斜饼图”？</summary><div class='qa-body'>
+<p>透视角度严重扭曲人眼对面积大小的判断，导致误导决策！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：交互联动、按需引入瘦身与空态兜底"><div class="lesson-head"><h3 class="lesson-title">第 20 课：交互联动、按需引入瘦身与空态兜底<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>别一把梭 <code>import * as echarts from &#x27;echarts&#x27;</code>（瞬间胖 1 MB！）：</strong> 使用 <strong><code>echarts/core</code> 按需引入</strong>只用用到的图表与渲染器（Canvas/SVG）！配 <code>tooltip</code> 格式化单位、图例筛选、点击事件下钻与“暂无数据”友好空态。</p>
+<p><strong>5 分钟练习</strong>：了解 <code>echarts</code> 按需引入通常能把首屏图表包体积缩减超过一半。</p>
+<details class="qa-box">
+<summary>自测：图表数据量高达 10 万个折线点导致浏览器卡死时，ECharts 有什么开箱优化参数？</summary><div class='qa-body'>
+<p>开启采样降频（<code>sampling: &#x27;lttb&#x27;</code>）或 <code>large: true</code> 大数据模式。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：响应式数据大屏与暗黑主题切换"><div class="lesson-head"><h3 class="lesson-title">第 21 课：响应式数据大屏与暗黑主题切换<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用统一语义色板切换 Light / Dark 主题（背景、坐标轴线、文字对比度、tooltip 配色同步！）；大屏适配优先结合 CSS Grid + <code>ResizeObserver</code>，少用粗暴写死 <code>transform: scale()</code> 导致文字模糊鼠标偏移。</p>
+<p><strong>5 分钟练习</strong>：检查深色大屏看板上的坐标轴辅助文字是否满足基础对比度可读要求。</p>
+<details class="qa-box">
+<summary>自测：同一个看板从浅色切到深色主题，只改网页背景色不改 ECharts 文字色会怎样？</summary><div class='qa-body'>
+<p>坐标轴标签黑字融进深色背景彻底看不见！必须同步更新 option 或重新应用 dark 主题。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课：AI 协作画 ECharts 与审查检查点"><div class="lesson-head"><h3 class="lesson-title">第 22 课：AI 协作画 ECharts 与审查检查点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 <strong>“字段名 + 样例 3 行 + 希望回答的业务问题 + 深浅色主题”</strong> 喂给 AI，让它吐 <code>option</code> JSON，你重点核查 3 处：① X/Y 轴单位与百分比是否除错（防 <code>0.15</code> 直接显示成 <code>0.15%</code>！）；② 是否按需引入和 <code>dispose()</code> 清理；③ 无数据时有没有友好占位。</p>
+<p><strong>5 分钟练习</strong>：检查一段模拟接口数据为 <code>[]</code> 空数组时，你的图表区域长什么样。</p>
+<details class="qa-box">
+<summary>自测：后端返回销售额数组里掺了 <code>null</code> 缺值，折线图应该怎么优雅处理？</summary><div class='qa-body'>
+<p>明确设置 <code>connectNulls</code> 行为并配 tooltip 说明“当日无数据”，切勿悄悄当 <code>0</code> 误导业务！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：性能、生态与求职（第 23–24 课）</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课：React / Next.js 高频面试 8 问"><div class="lesson-head"><h3 class="lesson-title">第 23 课：React / Next.js 高频面试 8 问<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点吃透：Virtual DOM 与 Fiber 调和思想、Key 的作用（<strong>别用 index!</strong>）、<code>useEffect</code> 依赖与清理、受控 vs 非受控表单、RSC 服务端组件 vs Client 组件边界、Next.js 缓存与 Server Action 安全、ECharts 内存泄漏与大数据优化、Vue 3 vs React 理性对比！</p>
+<p><strong>5 分钟练习</strong>：不看稿用 40 秒讲透 React 服务端组件（RSC）和传统 SSR 的差异。</p>
+<details class="qa-box">
+<summary>自测：React 的 <code>useState</code> 批处理更新（Automatic Batching）有什么好处？</summary><div class='qa-body'>
+<p>同一事件里连续调用多次 <code>setState</code> 会合并成 1 次统一重渲染，避免无意义性能浪费。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课：毕业实战：个人学习/业务数据全栈看板"><div class="lesson-head"><h3 class="lesson-title">第 24 课：毕业实战：个人学习/业务数据全栈看板<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <strong>Next.js App Router + TypeScript + Zustand/TanStack Query + ECharts + PostgreSQL</strong> 做出 <strong>《全栈任务与学习数据分析看板》</strong>：支持筛选下钻、浅深色切换、导出 CSV、Zod 校验、Server Action 鉴权与 <code>standalone</code> Docker 部署！（可先对照本仓库 <strong><a href="../../projects/taskhub-fullstack/README.md">TaskHub 全栈毕业项目</a></strong> 体验后端 + 前端 + 测试完整闭环！）</p>
+<p><strong>5 分钟练习</strong>：列出你看板上准备放的 3 张图表（如：趋势折线图 + 分类条形图 + 完成率环形图）。</p>
+<details class="qa-box">
+<summary>自测：作品集看板如果全是假死写的写死数组，怎么让它更有求职含金量？</summary><div class='qa-body'>
+<p>接上真实 SQLite/Postgres 数据库、CRUD 增删改后图表实时联动更新，并补上 E2E/接口校验测试！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：Vue 3 ↔ React 19 概念速查对照"><div class="lesson-head"><h3 class="lesson-title">附录 A：Vue 3 ↔ React 19 概念速查对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>概念</th><th>Vue 3</th><th>React 19</th></tr></thead><tbody><tr><td>组件状态</td><td><code>ref()</code></td><td><code>useState()</code></td></tr><tr><td>衍生缓存</td><td><code>computed()</code></td><td>直接算 / <code>useMemo()</code></td></tr><tr><td>副作用清理</td><td><code>watch</code> / <code>onUnmounted</code></td><td><code>useEffect</code> + 返回清理函数</td></tr><tr><td>DOM 引用</td><td><code>ref=&quot;el&quot;</code></td><td><code>useRef()</code></td></tr><tr><td>轻量全局状态</td><td>Pinia</td><td>Zustand / Context</td></tr><tr><td>全栈框架</td><td>Nuxt</td><td>Next.js</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：ECharts 与 React 避坑 Checklist"><div class="lesson-head"><h3 class="lesson-title">附录 B：ECharts 与 React 避坑 Checklist</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span>容器外层有明确高度（如 <code>height: 320px</code>），否则图表高 0 看不见！</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><code>useEffect</code> 返回清理函数调 <code>dispose()</code> + <code>ResizeObserver.disconnect()</code></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>大包生产启用 <code>echarts/core</code> 按需引入</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>切换深浅色主题同步更新坐标轴与 tooltip 文字色</span></label></li></ul>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-258" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>React <code>useEffect</code> 80% 都是滥用！<strong>能直接渲染期算出来的派生值别放 <code>useEffect + setState</code></strong>；发数据请求优先用 <strong>TanStack Query</strong> 管缓存/重试/竞争态取消！</li><li>Next.js App Router 最大安全坑：<strong>绝不要在 <code>&#x27;use client&#x27;</code> 组件或传给客户端的 Props 里泄露服务端数据库密钥/私密字段</strong>；务必在 Server Action 内重新校验用户权限！</li><li>ECharts 页面销毁/切换路由必调 <code>chart.dispose()</code> 并防抖监听 <code>ResizeObserver</code>，否则切 10 次页面内存暴涨且图表变形。</li></ol>
+<h3 id="sec-6-263" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：<code>useEffect</code> 漏依赖出旧闭包 Bug 或无限死循环发请求、Next.js 把服务端秘钥误写进 <code>&#x27;use client&#x27;</code> 组件泄露、ECharts 销毁不 <code>dispose()</code> 占满内存。救火顺序：① 严格遵守 ESLint hooks 规则不乱关警告；② 查浏览器 Network 与组件渲染次数定位死循环；③ 图表组件在清理函数里 <code>chart.dispose()</code> + <code>ResizeObserver</code> 断开。</blockquote>
+<h3 id="sec-6-266" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>React DevTools Profiler（高亮是谁引发了无意义整页重渲染）</li><li>TanStack Query Devtools（透视请求缓存新鲜度与后台刷新）</li><li>Next Bundle Analyzer（把巨型第三方包拆成按需动态导入）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：优先 Server Components 拉数据并保持秘钥仅在服务端 → React 19 <code>useEffect</code> 只干外部同步不派生状态 → 交互图表配空态/错误态/尺寸自适应。</blockquote>
+<h3 id="sec-6-273" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：写一个带窗口缩放监听和 <code>ResizeObserver</code> 的 ECharts 封装组件，反复切路由 5 次验证控制台零报错、容器不拉伸且实例已销毁。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_react_v1_done";
+  const LS_THEME = "ext_react_v1_theme";
+  const LS_FONT = "ext_react_v1_font";
+  const LS_LAST = "ext_react_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_react_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_react_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

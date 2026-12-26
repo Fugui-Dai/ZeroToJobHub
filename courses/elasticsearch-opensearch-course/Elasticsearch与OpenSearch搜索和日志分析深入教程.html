@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">ES / OpenSearch 深入（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：原理、Mapping 与中文分词（第 1–8 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么 LIKE &#x27;%手机%&#x27; 慢死，而 ES 毫秒级返回？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 Mapping 设计铁律：text（分词模糊搜）vs keyword（精确过滤/聚合/排序）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 已建字段类型改不了！必须用 Index Alias（别名）+ _reindex 零停机切索引</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 中文分词实战：IK（ik_max_word 建索引 / ik_smart 搜索词）+ 自定义业务词库热更新</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 查询核心：bool 四子句（filter 走缓存不算分！must 算相关性分！）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 BM25 相关性打分直觉与 multi_match 字段权重（title^3）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 聚合分析（Aggregations）：桶聚合 terms + 指标聚合 + 价格分档</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 向量混合检索：BM25 关键词 + kNN / dense_vector + RRF 融合重排（RAG 黄金搭档！）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：写入性能、分页与数据同步（第 9–15 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 近实时（NRT）真相：Refresh（1s 可搜）→ Flush（translog 落盘）→ Segment Merge</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 批量写入必用 _bulk API（每批 5–15 MB），绝不逐条 POST！</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 深度分页红线：告别 from: 50000，改用 search_after + PIT！</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 禁用野生通配符前导匹配 &#x27;*abc&#x27;（全词典扫描打爆 CPU！）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 MySQL/PG → ES 同步 3 方案（Outbox MQ / Canal・Debezium CDC / 双写补偿）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Nested 数组与避免字段爆炸（Mapping Explosion，关 dynamic 瞎建字段！）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 日志场景降本：Data Stream + ILM 热温冷自动滚动删除</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：分片规划、集群调优与防雪崩（第 16–24 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 交互计算器：分片数量与 JVM 堆内存规划</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 单个分片甜点大小：10 GB – 50 GB！（别建几千个 1MB 碎分片！）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ 31 GB（保 Compressed Oops 指针压缩！）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 集群红黄绿健康态与防脑裂（Master 节点奇数 3 台）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 头号安全事件：禁用公网无鉴权 9200（历史上无数企业库被勒索清空！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 Elasticsearch vs OpenSearch 许可协议与选型对照</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 灾备快照（Snapshot to S3/OSS）与定期恢复演练</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：建商品搜索索引（别名 + IK + 权重 + 过滤缓存 + 滚动重建）</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：避坑速查</a></div>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">倒排索引与 BKD 树 → Mapping 不可变铁律与 keyword/text → IK 中文分词与 BM25 → 深度分页 search_after → 混合向量检索与集群分片计算</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学消息队列/搜索通识与 SQL 基础 · Elasticsearch 8.x/9.x · OpenSearch</span></div><div class="pr-links"><a class="pr-link" href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">先学：消息队列与搜索引擎 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-es_shard_calc_lab">🛠 ES / OpenSearch 分片规模与 JVM 堆内存估算器</a></div>
+    <h1 id="top" class="book-title">Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合</h1>
+<blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x</code> · 核验 <code>2026-12</code>）：<a href="https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" target="_blank" rel="noopener noreferrer">Elasticsearch 官方文档</a> · <a href="https://opensearch.org/docs/latest/" target="_blank" rel="noopener noreferrer">OpenSearch 官方文档</a><br /><em>定位：对 <a href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">《消息队列与搜索引擎通识》</a> 的<strong>独立搜索引擎深挖版</strong>；切记 ES 是<strong>派生检索库</strong>，<strong>绝不能取代 MySQL/PG 当主账本！</strong></em></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：原理、Mapping 与中文分词（第 1–8 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么 LIKE &#x27;%手机%&#x27; 慢死，而 ES 毫秒级返回？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么 <code>LIKE &#x27;%手机%&#x27;</code> 慢死，而 ES 毫秒级返回？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>倒排索引</strong>（词 → 文档 ID 列表）+ <code>FST</code> 词典 + 数字/经纬度 <strong><code>BKD 树</code></strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Mapping 设计铁律：text（分词模糊搜）vs keyword（精确过滤/聚合/排序）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <strong>Mapping 设计铁律</strong>：<code>text</code>（分词模糊搜）vs <code>keyword</code>（精确过滤/聚合/排序）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 已建字段类型改不了！必须用 Index Alias（别名）+ _reindex 零停机切索引"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 已建字段类型改不了！必须用 <strong>Index Alias（别名）+ <code>_reindex</code></strong> 零停机切索引</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 中文分词实战：IK（ik_max_word 建索引 / ik_smart 搜索词）+ 自定义业务词库热更新"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 中文分词实战：<code>IK</code>（<code>ik_max_word</code> 建索引 / <code>ik_smart</code> 搜索词）+ 自定义业务词库热更新</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 查询核心：bool 四子句（filter 走缓存不算分！must 算相关性分！）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 查询核心：<strong><code>bool</code> 四子句</strong>（<code>filter</code> 走缓存不算分！<code>must</code> 算相关性分！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
+  &quot;query&quot;: {
+    &quot;bool&quot;: {
+      &quot;must&quot;: [{ &quot;match&quot;: { &quot;title&quot;: &quot;降噪 耳机&quot; } }],
+      &quot;filter&quot;: [
+        { &quot;term&quot;: { &quot;status&quot;: &quot;ON_SALE&quot; } },
+        { &quot;range&quot;: { &quot;price_cents&quot;: { &quot;lte&quot;: 100000 } } }
+      ]
+    }
+  }
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 BM25 相关性打分直觉与 multi_match 字段权重（title^3）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> <code>BM25</code> 相关性打分直觉与 <code>multi_match</code> 字段权重（<code>title^3</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 聚合分析（Aggregations）：桶聚合 terms + 指标聚合 + 价格分档"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 聚合分析（Aggregations）：桶聚合 <code>terms</code> + 指标聚合 + 价格分档</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 向量混合检索：BM25 关键词 + kNN / dense_vector + RRF 融合重排（RAG 黄金搭档！）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 向量混合检索：BM25 关键词 + <code>kNN / dense_vector</code> + <code>RRF</code> 融合重排（RAG 黄金搭档！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：写入性能、分页与数据同步（第 9–15 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 近实时（NRT）真相：Refresh（1s 可搜）→ Flush（translog 落盘）→ Segment Merge"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 近实时（NRT）真相：<code>Refresh</code>（1s 可搜）→ <code>Flush</code>（<code>translog</code> 落盘）→ <code>Segment Merge</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 批量写入必用 _bulk API（每批 5–15 MB），绝不逐条 POST！"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 批量写入必用 <strong><code>_bulk</code> API</strong>（每批 <code>5–15 MB</code>），绝不逐条 <code>POST</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 深度分页红线：告别 from: 50000，改用 search_after + PIT！"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <strong>深度分页红线</strong>：告别 <code>from: 50000</code>，改用 <strong><code>search_after</code> + <code>PIT</code></strong>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 禁用野生通配符前导匹配 &#x27;*abc&#x27;（全词典扫描打爆 CPU！）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 禁用野生通配符前导匹配 <code>&#x27;*abc&#x27;</code>（全词典扫描打爆 CPU！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 MySQL/PG → ES 同步 3 方案（Outbox MQ / Canal・Debezium CDC / 双写补偿）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> MySQL/PG → ES 同步 3 方案（Outbox MQ / Canal・Debezium CDC / 双写补偿）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Nested 数组与避免字段爆炸（Mapping Explosion，关 dynamic 瞎建字段！）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <code>Nested</code> 数组与避免字段爆炸（Mapping Explosion，关 <code>dynamic</code> 瞎建字段！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 日志场景降本：Data Stream + ILM 热温冷自动滚动删除"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 日志场景降本：<code>Data Stream</code> + <strong><code>ILM</code> 热温冷自动滚动删除</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：分片规划、集群调优与防雪崩（第 16–24 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 交互计算器：分片数量与 JVM 堆内存规划"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 交互计算器：分片数量与 JVM 堆内存规划</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-es_shard_calc_lab"><style>#widget-es_shard_calc_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0f9ff;color:#0c4a6e}
+#widget-es_shard_calc_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bae6fd;border-radius:14px;padding:16px}
+#widget-es_shard_calc_lab h3{margin:0 0 8px;font-size:16px}
+#widget-es_shard_calc_lab .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+#widget-es_shard_calc_lab label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+#widget-es_shard_calc_lab input{padding:6px 8px;border-radius:8px;border:1px solid #7dd3fc;font-size:13px}
+#widget-es_shard_calc_lab .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+#widget-es_shard_calc_lab .k{background:#e0f2fe;border-radius:10px;padding:10px}
+#widget-es_shard_calc_lab .k span{font-size:11.5px;color:#0369a1;display:block}
+#widget-es_shard_calc_lab .k b{font-size:17px;color:#0f172a}
+
+@media (prefers-color-scheme: dark){#widget-es_shard_calc_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-es_shard_calc_lab .wrap, #widget-es_shard_calc_lab .card, #widget-es_shard_calc_lab .panel, #widget-es_shard_calc_lab .box, #widget-es_shard_calc_lab .step, #widget-es_shard_calc_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-es_shard_calc_lab .res, #widget-es_shard_calc_lab .detail, #widget-es_shard_calc_lab .out, #widget-es_shard_calc_lab .note, #widget-es_shard_calc_lab .result, #widget-es_shard_calc_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-es_shard_calc_lab .sub, #widget-es_shard_calc_lab label, #widget-es_shard_calc_lab small, #widget-es_shard_calc_lab p{color:#cbd5e1!important}
+#widget-es_shard_calc_lab h3, #widget-es_shard_calc_lab h4, #widget-es_shard_calc_lab b, #widget-es_shard_calc_lab strong{color:#f1f5f9!important}
+#widget-es_shard_calc_lab input, #widget-es_shard_calc_lab select, #widget-es_shard_calc_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-es_shard_calc_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-es_shard_calc_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-es_shard_calc_lab table, #widget-es_shard_calc_lab th, #widget-es_shard_calc_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-es_shard_calc_lab th{background:#0f172a!important}
+
+}
+#widget-es_shard_calc_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-es_shard_calc_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-es_shard_calc_lab .wrap,html[data-theme='dark'] #widget-es_shard_calc_lab .card,html[data-theme='dark'] #widget-es_shard_calc_lab .panel,html[data-theme='dark'] #widget-es_shard_calc_lab .box,html[data-theme='dark'] #widget-es_shard_calc_lab .step,html[data-theme='dark'] #widget-es_shard_calc_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab .res,html[data-theme='dark'] #widget-es_shard_calc_lab .detail,html[data-theme='dark'] #widget-es_shard_calc_lab .out,html[data-theme='dark'] #widget-es_shard_calc_lab .note,html[data-theme='dark'] #widget-es_shard_calc_lab .result,html[data-theme='dark'] #widget-es_shard_calc_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab .sub,html[data-theme='dark'] #widget-es_shard_calc_lab label,html[data-theme='dark'] #widget-es_shard_calc_lab small,html[data-theme='dark'] #widget-es_shard_calc_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab h3,html[data-theme='dark'] #widget-es_shard_calc_lab h4,html[data-theme='dark'] #widget-es_shard_calc_lab b,html[data-theme='dark'] #widget-es_shard_calc_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab input,html[data-theme='dark'] #widget-es_shard_calc_lab select,html[data-theme='dark'] #widget-es_shard_calc_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab table,html[data-theme='dark'] #widget-es_shard_calc_lab th,html[data-theme='dark'] #widget-es_shard_calc_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-es_shard_calc_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>Elasticsearch / OpenSearch 主分片与 JVM 堆规划器</h3>
+  <div class="grid">
+    <label>单索引主数据量 (GB)<input id="gb" type="number" min="1" value="120"></label>
+    <label>目标单分片大小 (GB)<input id="sz" type="number" min="10" max="50" value="30"></label>
+    <label>数据节点数<input id="n" type="number" min="1" value="3"></label>
+    <label>单节点物理内存 (GB)<input id="ram" type="number" min="4" value="64"></label>
+  </div>
+  <div class="kpis" id="out"></div>
+</div>
+<script>
+function calc(){
+  const gb=+document.getElementById("gb").value||10, sz=+document.getElementById("sz").value||30;
+  const n=+document.getElementById("n").value||3, ram=+document.getElementById("ram").value||32;
+  const raw=Math.max(1,Math.ceil(gb/sz));
+  const aligned=raw<=n?n:Math.ceil(raw/n)*n;
+  const heap=Math.min(31,Math.max(1,Math.floor(ram/2)));
+  document.getElementById("out").innerHTML=
+    `<div class="k"><span>建议主分片数（按节点对齐）</span><b>${aligned} 个</b></div>`+
+    `<div class="k"><span>实际单分片约</span><b>${(gb/aligned).toFixed(1)} GB</b></div>`+
+    `<div class="k"><span>单节点推荐 JVM 堆</span><b>${heap} GB</b></div>`+
+    `<div class="k"><span>留给 OS Lucene 缓存</span><b>${ram-heap} GB</b></div>`;
+}
+["gb","sz","n","ram"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 单个分片甜点大小：10 GB – 50 GB！（别建几千个 1MB 碎分片！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <strong>单个分片甜点大小：<code>10 GB – 50 GB</code>！</strong>（别建几千个 1MB 碎分片！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ 31 GB（保 Compressed Oops 指针压缩！）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ <code>31 GB</code>（保 Compressed Oops 指针压缩！）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 集群红黄绿健康态与防脑裂（Master 节点奇数 3 台）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 集群红黄绿健康态与防脑裂（Master 节点奇数 3 台）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 头号安全事件：禁用公网无鉴权 9200（历史上无数企业库被勒索清空！）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> <strong>头号安全事件</strong>：禁用公网无鉴权 <code>9200</code>（历史上无数企业库被勒索清空！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 Elasticsearch vs OpenSearch 许可协议与选型对照"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> Elasticsearch vs OpenSearch 许可协议与选型对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 灾备快照（Snapshot to S3/OSS）与定期恢复演练"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 灾备快照（Snapshot to S3/OSS）与定期恢复演练</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：建商品搜索索引（别名 + IK + 权重 + 过滤缓存 + 滚动重建）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：建商品搜索索引（别名 + IK + 权重 + 过滤缓存 + 滚动重建）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测：为什么在 Elasticsearch 中，JVM 堆内存通常建议不超过 31GB（即便服务器有 128GB 内存）？</summary><div class='qa-body'>
+<p>超过约 31–32GB 后 JVM 无法再启用 Compressed Oops 指针压缩，对象指针体积翻倍反而大幅降低有效堆容量；剩余物理内存交给操作系统 Page Cache 缓存 Lucene 倒排索引文件，搜索反而快得多！</p>
+</div></details>
+<details class="qa-box">
+<summary>自测：查询“状态等于 ON_SALE 且价格 ≤ 1000 元”时，为什么放 bool.filter 比放 bool.must 更快？</summary><div class='qa-body'>
+<p>filter 上下文只判断“是否匹配（Yes/No）”而不计算相关性 _score，且 Elasticsearch 会自动缓存高频 filter 的 Bitset 位图供后续请求毫秒级复用。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录 A：避坑速查</h2></section>
+<ul><li>主分片数创建后<strong>不可直接原地改</strong>（须建新索引 + 别名切换）。</li><li>金额/订单号/状态码一律用 <code>keyword</code> 或整数，<strong>别用 <code>text</code> 分词</strong>！</li></ul>
+<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
+<ul><li>与关系库/向量库选型对比 → <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a></li></ul>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-68" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>ES 两大不可违背硬件铁律：<strong>① 单分片控制在 <code>10–50 GB</code>（拒绝几千个几 MB 碎分片）；② JVM 堆不超过物理内存 50% 且 ≤ <code>31 GB</code>（保指针压缩 + 留一半内存给 Lucene OS Cache！）</strong>。</li><li>建索引第 1 天一定加 <strong>Alias（别名）</strong> 并关闭无节制 <code>dynamic</code> 字段爆炸——将来改 Mapping 只需新建索引 <code>_reindex</code> 后原子切别名，零停机！</li><li>精确条件/状态/时间范围一律丢进 <strong><code>bool.filter</code></strong>（走 Bitset 缓存不算分！）；深度翻页用 <strong><code>search_after + PIT</code></strong> 别用 <code>from: 50000</code>！</li></ol>
+<h3 id="sec-6-73" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：放任 ES 默认 dynamic mapping 把字段全建歪、把 1 个节点硬分 50 个主分片导致堆内存炸裂、深翻页 <code>from=50000</code> 把节点 OOM。救火顺序：① 禁公网裸露（开 TLS/鉴权）并立刻关闭问题大查询；② 深翻页改用 <code>search_after</code> + <code>PIT</code>；③ 按「单分片 10–50GB」重规划索引并走 alias 切换。</blockquote>
+<h3 id="sec-6-76" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Elasticvue / Kibana Dev Tools（高效调试 DSL、<code>_analyze</code> 看 IK 分词结果）</li><li>Rally（官方 ES 基准压测工具）</li><li>_cat/shards &amp; _cat/nodes?v（命令行 1 秒查分片分布、红黄绿健康与堆水位）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：提前写死显式 Mapping（区分 <code>text</code> / <code>keyword</code> / 向量）→ 用 ILM 自动滚存冷热日志索引 → 查慢词必用 <code>_analyze</code> 与 <code>profile: true</code>。</blockquote>
+<h3 id="sec-6-83" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用 <code>_analyze</code> API 对比 <code>standard</code> 与中文分词器对同一句长文本的切词差异，并写出一条使用 <code>search_after</code> 而非 <code>from/size</code> 的翻页查询。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_es_v1_done";
+  const LS_THEME = "dev_es_v1_theme";
+  const LS_FONT = "dev_es_v1_font";
+  const LS_LAST = "dev_es_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_es_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_es_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

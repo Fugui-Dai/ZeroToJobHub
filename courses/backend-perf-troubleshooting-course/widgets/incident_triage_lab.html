@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>线上故障诊断树</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fff1f2;color:#881337}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fecdd3;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:13px;color:#be123c;margin:0 0 12px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  button{padding:7px 12px;border-radius:8px;border:1px solid #fda4af;background:#fff;color:#9f1239;font-weight:600;cursor:pointer;font-size:13px}
+  button.on{background:#e11d48;border-color:#e11d48;color:#fff}
+  ol{margin:8px 0 0;padding-left:20px;line-height:1.75;font-size:13.5px;color:#0f172a}
+  .box{background:#fff1f2;border-left:4px solid #e11d48;padding:12px 14px;border-radius:8px}
+  code{background:#ffe4e6;padding:1px 5px;border-radius:4px;font-size:12px}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>线上五大急诊故障诊断树</h3>
+  <p class="sub">发生报警别慌着重启！先按顺序止血与定位。</p>
+  <div class="btns" id="b"></div>
+  <div class="box" id="o"></div>
+</div>
+<script>
+const D = {
+  cpu:["CPU 飙高 100%",["先核对是否伴随发布/流量暴涨/定时批处理，必要时限流或扩容止血。","Java 用 <code>top -Hp</code> + <code>jstack</code> / <code>async-profiler</code> 抓火焰图；Go 抓 30s <code>pprof</code> CPU profile。","看顶部宽平顶山：重点排查死循环、正则 ReDoS、频繁 GC 抖动、海量 JSON 序列化。"]],
+  oom:["频繁 OOM / Exit 137",["先看 <code>dmesg</code> 与退出码：137 多为容器 cgroup 强杀，而非单纯 Java 堆满！","保留现场：抓取 Heap Dump / Go 两次 <code>inuse_space</code> 对比。","检查：堆外 DirectBuffer 泄漏、大 Excel 全量加载、无限增长本地缓存、Goroutine 泄漏。"]],
+  p99:["CPU 正常但 P99 飙升",["查 OpenTelemetry 分布式追踪，看时间花在“自己代码”还是“等 DB/Redis/外部 HTTP”。","查线程池/连接池是否打满排队（队列积压导致长尾延迟！）。","查 DB 慢 SQL、未提交长事务锁等待、或 Redis 大 Key 阻塞单线程。"]],
+  502:["突然大量 502 / 504",["<code>502</code> 先查上游进程存活、监听端口与 Nginx upstream 配置；<code>504</code> 查下游超时！","对照刚发布的变更时间点——先一键回滚止血，恢复后再慢查。","检查发布滚动期间是否缺失 <code>SIGTERM</code> 优雅停机导致中断存量请求。"]],
+  db:["数据库 CPU 打满",["立刻查活跃会话与慢日志（<code>SHOW PROCESSLIST</code> / <code>pg_stat_activity</code>）。","识别全表扫描 SQL、N+1 循环查询或缓存雪崩击穿导致的洪峰。","止血：临时 Kill 异常慢查询、打开接口降级/限流、热点读切缓存/从库；根治：补索引+改 SQL。"]]
+};
+const b=document.getElementById("b"), o=document.getElementById("o"); let k="cpu";
+function r(){
+  b.innerHTML=Object.entries(D).map(([id,v])=>`<button class="${id===k?'on':''}" data-id="${id}">${v[0]}</button>`).join("");
+  const d=D[k];
+  o.innerHTML=`<strong>${d[0]} · 排查顺序：</strong><ol>${d[1].map(x=>`<li>${x}</li>`).join("")}</ol>`;
+}
+b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}}; r();
+</script></body></html>

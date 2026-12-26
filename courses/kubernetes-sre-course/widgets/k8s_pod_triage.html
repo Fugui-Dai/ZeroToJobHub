@@ -1,0 +1,35 @@
+<div class="widget-box" id="k8sTriageWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">K8s Pod 异常状态秒查器（100% 离线）</strong>
+    <select id="k8sStateSel" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+      <option value="pending">Pending（一直等待调度）</option>
+      <option value="img">ImagePullBackOff（镜像拉取失败）</option>
+      <option value="crash">CrashLoopBackOff（反复崩溃重启）</option>
+      <option value="oom">OOMKilled（内存超限被杀）</option>
+      <option value="svc">Service 502 / 访问不通</option>
+    </select>
+  </div>
+  <div id="k8sTriageOut" style="font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("k8sTriageWidget");
+  if (!root) return;
+  const db = {
+    pending: ["先看调度器为什么放不下", "kubectl describe pod <pod> -n <ns>", "常见根因：CPU/内存 requests 超过节点余量、nodeSelector/污点不匹配、PVC 存储卷未绑定。"],
+    img: ["镜仓库地址、标签或凭据有误", "kubectl describe pod <pod> -n <ns>", "常见根因：镜像名/tag 拼错、私有仓库缺 imagePullSecrets、节点外网超时或架构不匹配(arm64/amd64)。"],
+    crash: ["容器启动后立刻退出", "kubectl logs <pod> --previous -n <ns>", "常见根因：环境变量/Secret 缺失、端口被占、数据库连不上、启动命令写错或 livenessProbe 超时误杀！"],
+    oom: ["容器内存撞破 limits 上限（退出码 137）", "kubectl describe pod <pod> | grep -A 6 'Last State'", "常见根因：JVM/Node 没对齐容器内存上限、存在内存泄漏或 limits 设得过小。"],
+    svc: ["流量没正确落到就绪容器", "kubectl get endpoints <svc> -n <ns>", "常见根因：Service selector 标签与 Pod labels 拼写不一致、targetPort 填错、readinessProbe 未通过。"]
+  };
+  function upd(){
+    const [why, cmd, fix] = db[document.getElementById("k8sStateSel").value];
+    document.getElementById("k8sTriageOut").innerHTML =
+      `<div><b>核心判断：</b>${why}</div>` +
+      `<div style="margin:6px 0;"><b>第一条命令：</b><code style="background:rgba(37,99,235,.09);padding:2px 6px;border-radius:5px;">${cmd.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</code></div>` +
+      `<div><b>高频根因：</b>${fix}</div>`;
+  }
+  document.getElementById("k8sStateSel").addEventListener("change", upd);
+  upd();
+})();
+</script>

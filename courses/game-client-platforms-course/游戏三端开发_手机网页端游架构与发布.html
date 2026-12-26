@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>游戏三端开发（手机 / 网页 / 端游）架构、适配与发布教程（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0d9488;
+  --accent-soft: #ccfbf1;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">游戏三端架构与发布（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：三端全景与引擎选型（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：手游、网页/小游戏、PC 端游核心差异一张表</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：跨端引擎怎么选（Cocos / Unity / Godot / Unreal）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：输入抽象层（一套代码通吃触控 / 键鼠 / 手柄）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：分辨率、全面屏刘海与多端 UI 适配</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：帧率、固定逻辑步长（Fixed Timestep）与手感一致性</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：手机端专项（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：手机发热降频、DrawCall 与内存预算</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：贴图压缩格式（ASTC / ETC2）与包体瘦身</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：分包下载、热更新架构与合规边界</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：手游弱网、切后台中断与断点重连</span></a></li><li data-toc-id="lesson-10" data-tag="career"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：Android / iOS 打包签名与上架要点</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：网页 / 小游戏专项（第 11–14 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：首屏秒开哲学（加载漏斗决定生死！）</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：WebGL / WebGPU 渲染与浏览器沙箱限制</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：微信/抖音小游戏平台适配要点</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：Web 版性能优化与跨浏览器兼容</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：PC 端游专项与联机/反外挂（第 15–20 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：PC 画质档位矩阵与窗口模式</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：PC 启动器、自动补丁与崩溃日志（Crash Dump）</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：联机同步两大家族：状态同步 vs 帧同步</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：防外挂与存档防篡改底线</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：本地化（i18n）、多语言字体与 Steam 上架概览</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：三端真机测试矩阵与性能分析器（Profiler）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：职业路线与作品集（第 21–22 课）</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：游戏客户端求职方向与面试高频点</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：跨端作品集路线</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：三端发布前 8 项必检清单</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：性能指标应急调优表</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">衔接 Cocos 与 Unity：手游触控/包体/热更 → 网页/小游戏首屏与 WebGL/WebGPU → PC 端游画质/输入/反外挂 → 三端提审与求职</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握任一游戏引擎（Cocos 或 Unity） · Mobile / WebGL / PC</span></div><div class="pr-links"><a class="pr-link" href="../cocos-creator-38/CocosCreator3.8零基础到精通完整教程（2D+3D全38课）.html">先学：cocos-creator-38 →</a><a class="pr-link" href="../unity-3d-course/Unity3D_零基础到求职完整教程.html">先学：unity-3d-course →</a></div></div>
+    
+    <h1 id="top" class="book-title">游戏三端开发（手机 / 网页 / 端游）架构、适配与发布教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>Mobile / WebGL / PC</code> · 核验 <code>2026-12</code>）：<a href="https://unity.com/download" target="_blank" rel="noopener noreferrer">Unity Hub / 引擎官网</a> · <a href="https://www.cocos.com/en/creator" target="_blank" rel="noopener noreferrer">Cocos Creator 官网</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<blockquote class="callout"><strong>先看项目查重说明（不重复造轮子！）</strong>：<br />- <strong>2D / 3D 与微信小游戏引擎操作</strong> → 项目内 <strong><a href="../cocos-creator-38/CocosCreator3.8零基础到精通完整教程（2D+3D全38课）.html">Cocos Creator 3.8（38 课）</a></strong> <strong>已完整覆盖</strong>！<br />- <strong>跨平台 3D 引擎、C#、物理、动画、UGUI、Shader</strong> → 项目内 <strong><a href="../unity-3d-course/Unity3D_零基础到求职完整教程.html">Unity 3D（52 课）</a></strong> <strong>已完整覆盖</strong>！<br />- <strong>本课聚焦引擎之上的“三端差异化实战”</strong>：同一个游戏要上 <strong>手机（iOS/Android）、网页/小游戏、PC 端游</strong>，到底该怎么设计输入、性能预算、包体分包、网络同步、热更新、防外挂与商店提审？</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：三端全景与引擎选型（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：手游、网页/小游戏、PC 端游核心差异一张表"><div class="lesson-head"><h3 class="lesson-title">第 1 课：手游、网页/小游戏、PC 端游核心差异一张表<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>手机端（iOS/Android）</th><th>网页 / 小游戏（H5 / 微信 / 抖音）</th><th>PC 端游（Steam / 独立客户端）</th></tr></thead><tbody><tr><td>硬件约束</td><td>发热降频、续航、碎片内存</td><td>首包极严（几 MB～几十 MB）、单核/GC 敏感</td><td>算力最宽裕，但需适配低配集显到高配独显</td></tr><tr><td>输入交互</td><td>触控虚拟摇杆、手势、安全区刘海</td><td>触控 + 键鼠混合</td><td>键鼠精准瞄准 + 手柄支持</td></tr><tr><td>分发审核</td><td>App Store / Google Play / 国内渠道</td><td>即点即玩、平台包体与合规审核</td><td>Steam / Epic / 独立官网启动器</td></tr><tr><td>变现模式</td><td>内购 / 混合广告</td><td>IAA 广告 / 轻量内购</td><td>买断制 / 赛季通行证 / DLC</td></tr></tbody></table></div>
+<p><strong>5 分钟练习</strong>：为“轻度三消”“3D 联机射击”“复古像素肉鸽”分别选择首发第一平台并说明理由。</p>
+<details class="qa-box">
+<summary>自测：为什么独立小团队不建议第一天就强行“手游+页游+端游三端同步首发”？</summary><div class='qa-body'>
+<p>测试矩阵、UI 适配、输入调优与提审合规成本会瞬间翻 3 倍；应先打穿 1 个主平台验证好玩再移植。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：跨端引擎怎么选（Cocos / Unity / Godot / Unreal）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：跨端引擎怎么选（Cocos / Unity / Godot / Unreal）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>网页/小游戏主力</strong>：首选 <strong>Cocos Creator 3.8</strong>（包体极轻、加载快）；</li><li><strong>手游 + PC 独立全能王</strong>：首选 <strong>Unity 3D</strong>（生态最大、招聘岗位多）；</li><li><strong>重度 3A 写实 PC/主机</strong>：<strong>Unreal Engine</strong>（学习与硬件门槛最高）；</li><li><strong>轻量开源 2D/独立游戏</strong>：<strong>Godot</strong>。</li></ul>
+<p><strong>5 分钟练习</strong>：说出 Cocos Creator 相比 Unity 在微信小游戏端的核心优势。</p>
+<details class="qa-box">
+<summary>自测：包体严格限制几 MB～几十 MB 的小游戏首屏场景，优先评估哪款引擎？</summary><div class='qa-body'>
+<p>Cocos Creator 等轻量 Web 原生引擎。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：输入抽象层（一套代码通吃触控 / 键鼠 / 手柄）"><div class="lesson-head"><h3 class="lesson-title">第 3 课：输入抽象层（一套代码通吃触控 / 键鼠 / 手柄）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>千万别在角色移动代码里写死 <code>if (Input.GetKey(KeyCode.W))</code>！建一层 <strong><code>InputAdapter</code> 抽象</strong>：把键盘 WASD、手机虚拟摇杆、手柄左摇杆统一翻译成语义动作 <strong><code>MoveAxis(Vector2)</code> / <code>JumpPressed()</code></strong>，跨端移植零痛苦！</p>
+<p><strong>5 分钟练习</strong>：列出你的游戏需要抽象的 4 个语义动作（如移动、跳跃、交互、打开背包）。</p>
+<details class="qa-box">
+<summary>自测：把逻辑直接绑死在“点击鼠标左键”上，移植到手机端最大的痛点是什么？</summary><div class='qa-body'>
+<p>难以区分“拖动旋转视角”和“点击开火”，需要大改业务脚本。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：分辨率、全面屏刘海与多端 UI 适配"><div class="lesson-head"><h3 class="lesson-title">第 4 课：分辨率、全面屏刘海与多端 UI 适配<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手机有 <code>19.5:9</code> 刘海屏/挖孔屏/折叠屏，PC 有 <code>16:9</code> / <code>21:9</code> 带鱼屏 / <code>4:3</code> 老屏！掌握锚点（Anchor）九宫格、<code>SafeArea</code> 安全区组件（<strong>别把返回按钮贴死在灵动岛下面！</strong>）、文字自动缩放与 PC 端可调 UI 缩放。</p>
+<p><strong>5 分钟练习</strong>：列出上线前必测的 4 个典型宽高比（<code>9:19.5</code>、<code>16:9</code>、<code>21:9</code>、<code>4:3</code>）。</p>
+<details class="qa-box">
+<summary>自测：如果只用固定背景图宽度 <code>1920px</code> 且不加锚点适配，在 <code>21:9</code> 带鱼屏上会出现什么？</summary><div class='qa-body'>
+<p>左右出现难看黑边或 UI 按钮漂移重叠。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：帧率、固定逻辑步长（Fixed Timestep）与手感一致性"><div class="lesson-head"><h3 class="lesson-title">第 5 课：帧率、固定逻辑步长（Fixed Timestep）与手感一致性<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>PC 玩家可能跑 144Hz，老手机只跑 30fps！<strong>核心铁律</strong>：物理计算与移动距离必须乘以 <code>dt</code>（<code>deltaTime</code>），关键碰撞/联网采用固定步长（如 <code>1/60s</code>），<strong>绝不要写成 <code>player.x += 5;</code>（高刷屏直接变瞬移外挂！）</strong>。</p>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>pos += speed * dt</code> 能保证 30fps 和 120fps 跑完同样距离。</p>
+<details class="qa-box">
+<summary>自测：如果游戏切到后台 10 秒再切回来导致 <code>dt</code> 突然变成 <code>10.0s</code>，会发生什么？</summary><div class='qa-body'>
+<p>角色可能瞬间穿墙飞出地图！必须给 <code>dt</code> 做上限钳制（如 <code>min(dt, 0.05s)</code>）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：手机端专项（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：手机发热降频、DrawCall 与内存预算"><div class="lesson-head"><h3 class="lesson-title">第 6 课：手机发热降频、DrawCall 与内存预算<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手机没有主动散热风扇！控制发热三板斧：<strong>① 合批降 DrawCall</strong>（图集 Atlas、静态/动态合批）；<strong>② 控阴影与实时后处理</strong>（低端机关闭实时柔影和 Bloom）；<strong>③ 对象池复用</strong>（子弹/伤害飘字别不停 <code>Instantiate</code>/<code>Destroy</code> 引发 GC 卡顿！）。</p>
+<p><strong>5 分钟练习</strong>：说出“对象池（Object Pool）”为什么能同时拯救掉帧和内存抖动。</p>
+<details class="qa-box">
+<summary>自测：手机端中低端机跑 60fps 玩 15 分钟突然掉到 20fps，最常见的物理原因是什么？</summary><div class='qa-body'>
+<p>机身发热触发芯片温控降频（Thermal Throttling）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：贴图压缩格式（ASTC / ETC2）与包体瘦身"><div class="lesson-head"><h3 class="lesson-title">第 7 课：贴图压缩格式（ASTC / ETC2）与包体瘦身<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>PNG/JPG 进显卡前会解压成<strong>巨占显存的原始像素</strong>！Android/iOS 现代统一优先 <strong>ASTC</strong> 硬件纹理压缩；音频背景音乐用流式解码压缩（如 OGG/Vorbis/AAC），清理没引用的废资源。</p>
+<p><strong>5 分钟练习</strong>：把“缩小贴图下载体积”和“缩小运行时显存占用”区分开。</p>
+<details class="qa-box">
+<summary>自测：一张 2048×2048 未压缩 RGBA 贴图进显存约占多少 MB？</summary><div class='qa-body'>
+<p>约 <code>16 MB</code>（<code>2048 × 2048 × 4 bytes</code>），几张大图就能撑爆老手机！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课：分包下载、热更新架构与合规边界"><div class="lesson-head"><h3 class="lesson-title">第 8 课：分包下载、热更新架构与合规边界<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大型手游采用“<strong>小包体安装 + 进游戏按需下载资源包（Addressables / AssetBundle）+ 热更新脚本</strong>”。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>平台红线</strong>：iOS App Store 与 Google Play 严禁绕过商店机制热更<strong>违背审核内容或原生可执行代码</strong>；仅在官方许可范围内更新资源与合规脚本（以平台最新审核政策为准）。</blockquote>
+<p><strong>5 分钟练习</strong>：画出“启动检查版本清单 Manifest → 对比 MD5 → 仅下差异包 → 原子切换”的 4 步更新流。</p>
+<details class="qa-box">
+<summary>自测：热更新资源下载到一半用户强退杀进程，下次启动怎么防读到半截损坏文件？</summary><div class='qa-body'>
+<p>先下载到临时文件 <code>.tmp</code> 并校验哈希通过后再原子重命名替换正式文件。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：手游弱网、切后台中断与断点重连"><div class="lesson-head"><h3 class="lesson-title">第 9 课：手游弱网、切后台中断与断点重连<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>玩家坐地铁进电梯瞬间断网、接个电话切后台 2 分钟，回来不能直接卡死闪退！必做：心跳检测、指数退避重连、本地暂存操作序列、切回后台 <code>OnApplicationPause</code> 自动静音与暂停计时。</p>
+<p><strong>5 分钟练习</strong>：列出玩家切去回微信 30 秒再回到单机游戏时应该发生什么。</p>
+<details class="qa-box">
+<summary>自测：为什么手游重连必须加“随机抖动（Jitter）”？</summary><div class='qa-body'>
+<p>避免服务器短暂重启时所有掉线玩家在同一毫秒涌入打垮网关（惊群效应）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="career" data-title="第 10 课：Android / iOS 打包签名与上架要点"><div class="lesson-head"><h3 class="lesson-title">第 10 课：Android / iOS 打包签名与上架要点<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Android</strong>：<code>AAB</code> 格式上架 Google Play；国内渠道 APK 需管理好签名密钥 <strong>Keystore（丢了就永远不能更新老包！）</strong>；注意 64 位架构与隐私弹窗合规。</li><li><strong>iOS</strong>：Xcode 证书与 Provisioning Profile、TestFlight 内测、App Privacy 标签与内购规则。</li></ul>
+<p><strong>5 分钟练习</strong>：记住一条救命铁律——签名 Keystore 必须多重离线备份且绝不提交进公开 Git 仓库！</p>
+<details class="qa-box">
+<summary>自测：如果 Android 正式版签名 Keystore 彻底丢失了，后果是什么？</summary><div class='qa-body'>
+<p>无法再向同一个包名发布覆盖更新版，老玩家无法无缝升级。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：网页 / 小游戏专项（第 11–14 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：首屏秒开哲学（加载漏斗决定生死！）"><div class="lesson-head"><h3 class="lesson-title">第 11 课：首屏秒开哲学（加载漏斗决定生死！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>网页/小游戏每多等 3 秒加载就流失大批玩家！<strong>黄金法则</strong>：首屏只放“Logo + 进第 1 关必需资源”（几 MB 内），后面的关卡、皮肤、BGM 全部<strong>异步懒加载 + 预加载下一关</strong>！</p>
+<p><strong>5 分钟练习</strong>：设计一个从点开链接到进入可操作画面 ≤ 3 秒的资源优先级清单。</p>
+<details class="qa-box">
+<summary>自测：为什么网页端游戏不能一上来就加载第 10 关的 Boss 模型和 30MB 过场视频？</summary><div class='qa-body'>
+<p>首屏白屏加载极慢，用户还没看到画面就直接叉掉了。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课：WebGL / WebGPU 渲染与浏览器沙箱限制"><div class="lesson-head"><h3 class="lesson-title">第 12 课：WebGL / WebGPU 渲染与浏览器沙箱限制<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>浏览器对内存、多线程（<code>SharedArrayBuffer</code> 需特定 COOP/COEP 响应头）和声音自动播放有限制：<strong>背景音乐/音效必须等用户首次点击或触摸屏幕后才能播放</strong>（Autoplay Policy）！</p>
+<p><strong>5 分钟练习</strong>：记住为什么很多网页游戏一打开是静音的、点“开始游戏”后才响起音乐。</p>
+<details class="qa-box">
+<summary>自测：现代浏览器阻止网页刚加载就自动放声音的原因是什么？</summary><div class='qa-body'>
+<p>防止弹窗网页噪音骚扰用户，要求由用户手势交互解锁 AudioContext。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：微信/抖音小游戏平台适配要点"><div class="lesson-head"><h3 class="lesson-title">第 13 课：微信/抖音小游戏平台适配要点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>注意分包大小上限、文件系统缓存清理策略、开放数据域（好友排行榜隔离渲染）、激励视频广告回调异常兜底（<strong>绝不要因为广告没加载成功卡死领奖按钮！</strong>）。</p>
+<p><strong>5 分钟练习</strong>：为“看广告复活一次”设计 3 种状态（广告就绪 / 加载中 / 无广告兜底）。</p>
+<details class="qa-box">
+<summary>自测：为什么小游戏要把资源缓存到本地并控制 LRU 淘汰？</summary><div class='qa-body'>
+<p>用户下次秒进省 CDN 流量，同时防止占满平台分配的本地缓存配额报错。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：Web 版性能优化与跨浏览器兼容"><div class="lesson-head"><h3 class="lesson-title">第 14 课：Web 版性能优化与跨浏览器兼容<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点测 Safari（iOS WebKit 对内存和音频尤为苛刻！）、Chrome、微信内置 WebView；避免低端 WebView 上使用过于激进的 Shader 精度（如 <code>highp</code> 改 <code>mediump</code>）。</p>
+<p><strong>5 分钟练习</strong>：列出网页游戏上线前最该重点真机测试的 2 个“踩坑王”内核（iOS Safari / 微信 WebView）。</p>
+<details class="qa-box">
+<summary>自测：在开发机 Chrome 60fps 跑得很爽，为什么还必须测 iOS Safari 真机？</summary><div class='qa-body'>
+<p>iOS Safari 内存配额更紧、WebGL/Audio 行为与桌面 Chrome 存在显著差异。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：PC 端游专项与联机/反外挂（第 15–20 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：PC 画质档位矩阵与窗口模式"><div class="lesson-head"><h3 class="lesson-title">第 15 课：PC 画质档位矩阵与窗口模式<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>标配设置页：全屏 / 无边框窗口 / 窗口化、分辨率切换、垂直同步 VSync、帧率上限（<strong>别让菜单界面狂跑 999 fps 把显卡风扇吹成直升机！</strong>）、阴影/抗锯齿/视距档位。</p>
+<p><strong>5 分钟练习</strong>：解释“无边框窗口化”为什么特别受双屏 PC 玩家欢迎。</p>
+<details class="qa-box">
+<summary>自测：主菜单界面如果不限制帧率或开 VSync 会有什么不良体验？</summary><div class='qa-body'>
+<p>GPU 满载功耗飙升、啸叫发热白耗电。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：PC 启动器、自动补丁与崩溃日志（Crash Dump）"><div class="lesson-head"><h3 class="lesson-title">第 16 课：PC 启动器、自动补丁与崩溃日志（Crash Dump）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>端游常见由轻量 Launcher 负责更新差异补丁（Patch）、校验文件完整性与收集崩溃转储日志（如 minidump），配独立报错上报让线上闪退可定位。</p>
+<p><strong>5 分钟练习</strong>：列出 Steam / 独立客户端发版时玩家电脑缺 <code>vcruntime140.dll</code> 的常见解法（随安装包带上对应运行库依赖）。</p>
+<details class="qa-box">
+<summary>自测：玩家电脑上闪退无报错弹窗时，开发者最依赖什么来定位崩溃行？</summary><div class='qa-body'>
+<p>带版本号与符号表匹配的崩溃转储文件（Crash Dump / 堆栈日志）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：联机同步两大家族：状态同步 vs 帧同步"><div class="lesson-head"><h3 class="lesson-title">第 17 课：联机同步两大家族：状态同步 vs 帧同步<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>帧同步（Lockstep）</strong>：所有客户端只互传“玩家按键指令”，各自跑完全相同的确定性逻辑（带宽省，MOBA/RTS 常用，但严防浮点差异与掉线重放）；</li><li><strong>状态同步（State Sync）</strong>：<strong>服务端权威演算</strong>，只把位置/血量状态发回客户端（FPS/MMO 常用，防外挂强得多）。</li></ul>
+<p><strong>5 分钟练习</strong>：判断“公平竞技 5v5 格斗”和“大型多人开放世界 MMO”各自偏重哪种同步。</p>
+<details class="qa-box">
+<summary>自测：状态同步里为什么“客户端说我打中了、掉了 500 血”绝不能直接信？</summary><div class='qa-body'>
+<p>外挂可伪造数据包直接秒杀全服；必须在服务端重验距离、冷却与伤害。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：防外挂与存档防篡改底线"><div class="lesson-head"><h3 class="lesson-title">第 18 课：防外挂与存档防篡改底线<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>游戏安全第一定律：永远不要信任客户端（Never Trust the Client）！</strong></p>
+<ul><li>联机竞技：权威服务端校验（位置速度合法性、CD、伤害、交易原子事务）；</li><li>单机存档：适当混淆校验只是防小白手改记事本，真正防破解靠核心结算放云端（<strong>但也别把单机离线玩家体验搞崩</strong>）。</li></ul>
+<p><strong>5 分钟练习</strong>：指出“前端扣金币 + 前端算抽卡概率”两个致命漏洞。</p>
+<details class="qa-box">
+<summary>自测：抽卡概率和扣费操作应该放在哪一端执行？</summary><div class='qa-body'>
+<p>必须放在受控的权威服务端原子事务内执行。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课：本地化（i18n）、多语言字体与 Steam 上架概览"><div class="lesson-head"><h3 class="lesson-title">第 19 课：本地化（i18n）、多语言字体与 Steam 上架概览<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>所有界面文本走 key 表（别硬编码中文进代码），德语等语言通常比英文长 30%～50%（按钮留余量！），中文字体注意按常用字做动态/子集字库防包体爆炸；Steam 发布关注商店页、成就/云存档、试玩版 Demo 与控制器支持。</p>
+<p><strong>5 分钟练习</strong>：思考为什么把“确定”两个字写成 32px 窄死按钮在英文 <code>Confirm</code> 下会直接换行溢框。</p>
+<details class="qa-box">
+<summary>自测：把几万字完整中文字库整包塞进小游戏会带来什么问题？</summary><div class='qa-body'>
+<p>单字体文件就占 10–20 MB，直接撑爆首包体积上限。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：三端真机测试矩阵与性能分析器（Profiler）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：三端真机测试矩阵与性能分析器（Profiler）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>别用开发者自己的 32G 旗舰机幻想所有玩家都流畅！用引擎内置 <strong>Profiler</strong> 盯 4 条曲线：<strong>FPS / 帧耗时（CPU vs GPU 瓶颈）、DrawCall、内存峰值、GC 分配</strong>。</p>
+<p><strong>5 分钟练习</strong>：区分“CPU 瓶颈”和“GPU 瓶颈”各 1 个常见优化手段（CPU 降逻辑/合批/GC；GPU 降分辨率/阴影/透明叠层）。</p>
+<details class="qa-box">
+<summary>自测：优化性能第一步应该先靠直觉乱改代码还是先抓 Profiler 数据？</summary><div class='qa-body'>
+<p>先用 Profiler 定位真正的耗时热点（“过早和盲目优化是万恶之源”）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：职业路线与作品集（第 21–22 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：游戏客户端求职方向与面试高频点"><div class="lesson-head"><h3 class="lesson-title">第 21 课：游戏客户端求职方向与面试高频点<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点吃透：渲染管线概念、DrawCall/合批、对象池、资源管理与卸载、状态/帧同步概念、UI 适配与 GC 优化，加上 <strong><a href="../csharp-dotnet-course/CSharp_dotnet_零基础到求职全套教程.html">C#</a></strong> 或 <strong><a href="../cpp-zero-to-job/cpp_full_course.html">C++</a></strong> 编程底子。</p>
+<p><strong>5 分钟练习</strong>：写一段 30 秒口述：“我如何把一个跑 25fps 的 demo 优化到稳定 60fps”。</p>
+<details class="qa-box">
+<summary>自测：面试官最爱追问的“性能优化”回答需要带什么才可信？</summary><div class='qa-body'>
+<p>优化前后的实测数据对比（Profiler 耗时/DrawCall/内存）+ 根因分析。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：跨端作品集路线"><div class="lesson-head"><h3 class="lesson-title">第 22 课：跨端作品集路线<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选 1 个可玩闭环小游戏（例如用 Cocos 出<strong>微信小游戏/网页可直玩版</strong>，或用 Unity 出<strong>PC 可下载 + 录像 Demo</strong>），附带 <strong>输入抽象 + 对象池 + UI 适配 + 性能对比截图</strong>，就是极具竞争力的客户端作品集。</p>
+<p><strong>5 分钟练习</strong>：确定你的首发验证平台（网页 / 手机 / PC）并列出 3 个核心可玩验收点。</p>
+<details class="qa-box">
+<summary>自测：做作品集时“一个美术普通但完整可玩、有打包链接的游戏”和“五个只有半截主角跑动的 3D 大场景”哪个更打动面试官？</summary><div class='qa-body'>
+<p>前者！完整闭环与工程收尾能力最稀缺。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：三端发布前 8 项必检清单"><div class="lesson-head"><h3 class="lesson-title">附录 A：三端发布前 8 项必检清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>输入抽象与安全区适配齐全（无刘海遮挡/无 21:9 穿帮）</li><li>所有物理/移动已乘以限幅 <code>dt</code></li><li>背景音乐遵循手势解锁（网页端）且支持切后台静音</li><li>纹理压缩（ASTC/ETC2）与未引用废资源已清理</li><li>签名 Keystore / API 密钥已离线备份且不在 Git 内</li><li>弱网/断网/广告失败均有友好兜底不卡死</li><li>联机数据与付费/抽卡逻辑全走权威服务端校验</li><li>至少在 1 台低端目标设备上完成 15 分钟稳定性实测</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：性能指标应急调优表"><div class="lesson-head"><h3 class="lesson-title">附录 B：性能指标应急调优表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>瓶颈症状</th><th>优先检查</th></tr></thead><tbody><tr><td>画面一多模型就卡</td><td>DrawCall / 实时阴影 / 透明粒子过绘 Overdraw</td></tr><tr><td>每隔几秒规律性卡顿一下</td><td>GC 垃圾回收尖峰（查每帧 <code>new</code>/拼字符串）</td></tr><tr><td>越玩内存越涨最后闪退</td><td>贴图/AB 包/事件监听/协程卸载泄漏</td></tr><tr><td>首屏加载超 10 秒</td><td>首包塞入过多非必需资源与未压缩大图</td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-231" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>多端（手游/Web/PC 端游）架构别写三套业务！核心逻辑层尽量保持纯数据与状态机，输入/渲染/支付/登录抽成统一平台适配接口（Platform Adapter）。</li><li>跨端存档与联网防作弊铁律：<strong>核心结算、掉落概率与货币增减永远放权威服务端</strong>，客户端只是表演层（发给客户端的内存迟早被修改器改穿！）。</li><li>打包发布前先过低端目标机测试（如 4G 内存安卓老机 / 集显笔记本），重点查首包体积、冷启动加载与发热降频。</li></ol>
+<h3 id="sec-7-236" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：一套游戏强行照搬 PC 重键鼠和操作逻辑往手机/Web 上塞导致没人玩、WebGL 首包 100MB 玩家 loading 阶段全跑光、端游热更缺签名校验被劫持。救火顺序：① 按端制定包体与帧率预算（小游戏首包严控几 MB）；② 抽象输入层解耦触屏/手柄/键鼠；③ 热更包必验哈希签名。</blockquote>
+<h3 id="sec-7-239" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>RenderDoc / PIX（跨平台 GPU 帧调试）</li><li>Steamworks / TapTap SDK 沙箱（提前联调成就/云存档/登录合规）</li><li>ASTC / Basis Universal（跨平台纹理通用压缩）</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：开立项先画三端平台红线表（包体/内存/渲染管线/过审）→ 资源按平台压缩纹理（ASTC/ETC2/BCn）→ 上线前过弱网断线重连与存档损坏测试。</blockquote>
+<h3 id="sec-7-246" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：为你自己的一个小 demo 列出面向「手机 / Web / PC 端游」各 3 项差异化适配参数（首包上限、纹理格式、最低帧率与输入方式）。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_game3p_v1_done";
+  const LS_THEME = "ext_game3p_v1_theme";
+  const LS_FONT = "ext_game3p_v1_font";
+  const LS_LAST = "ext_game3p_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_game3p_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_game3p_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

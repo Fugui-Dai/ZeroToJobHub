@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>微信小程序与微信云开发零基础到上线教程（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #16a34a;
+  --accent-soft: #dcfce7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">微信小程序与云开发（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 25</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">25 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：小程序核心概念与界面开发（第 1–9 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：小程序 vs 网页 H5 vs 原生 App 怎么选？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：注册 AppID 与微信开发者工具上手</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：看懂四文件结构与全局配置 app.json</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：WXML 模板语法：数据绑定、条件与列表渲染</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：WXSS 与自适应神单位 rpx</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：事件绑定（bindtap vs catchtap）与传参 data-*</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：this.setData() 性能铁律（新手卡顿头号元凶）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：应用/页面生命周期与 4 种路由跳转</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：自定义组件封装与本地缓存 wx.setStorageSync</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：微信云开发全栈零服务器（第 10–17 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：微信云开发（CloudBase）是什么？省掉了什么？</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：云数据库增删改查与索引</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：云数据库权限与安全规则铁律</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：云函数（Node.js）编写、调试与上传部署</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：云存储（上传图片/压缩/防爆流量）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：用户登录态、头像昵称合规获取</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：订阅消息与定时云函数提醒</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：传统自建后端方案对比（对接 Spring Boot / Node / Go）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：性能、审核上线与商业化（第 18–22 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：主包体积限制与分包加载</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：内容安全校验与隐私协议合规</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：真机调试、体验版测试与发布上线流程</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：小程序商业变现路径与红线</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：毕业实战：个人打卡与习惯统计小程序</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：小程序 vs 网页常用语法对照</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：高频踩坑急救卡</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：微信云函数安全下单校验（绝不信前端传来的金额！）</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">微信开发者工具 → WXML / WXSS / JS 与生命周期 → 组件/路由/缓存 → 云函数/云数据库/云存储 → 登录支付与合规提审</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握 HTML/CSS/JavaScript 基础语法 · 微信稳定版开发者工具</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a></div></div>
+    
+    <h1 id="top" class="book-title">微信小程序与微信云开发零基础到上线教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>微信稳定版开发者工具</code> · 核验 <code>2026-12</code>）：<a href="https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html" target="_blank" rel="noopener noreferrer">微信开发者工具</a> · <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js 官网</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>想做出一个<strong>不用下载 App、微信扫码即用、个人开发者不用自己买服务器配域名备案就能跑后台</strong>的小工具或商业产品？<strong>微信小程序 + 微信云开发（CloudBase）</strong> 就是国内门槛最低、落地最快的一条路。</p>
+<blockquote class="callout"><strong>与项目内已有课程的衔接</strong>：前端基础看 <strong><a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">HTML/CSS/JS 前端底座</a></strong>；做微信<strong>小游戏</strong>看 <strong><a href="../cocos-creator-38/CocosCreator3.8零基础到精通完整教程（2D+3D全38课）.html">Cocos Creator 3.8</a></strong>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：小程序核心概念与界面开发（第 1–9 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：小程序 vs 网页 H5 vs 原生 App 怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：小程序 vs 网页 H5 vs 原生 App 怎么选？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用“餐厅”比喻：原生 App ＝ 自己盖整栋酒楼（体验最强但开发贵、获客难）；H5 网页 ＝ 发传单（打开快但调不了多少手机硬件）；小程序 ＝ 入驻商场美食广场（免安装、微信自带扫码分享生态，但必须遵守商场规矩与审核条款）。</p>
+<p><strong>5 分钟练习</strong>：思考你的第一个小产品（如记账/预约/清单），写出为什么它更适合小程序而不是先做 App。</p>
+<details class="qa-box">
+<summary>自测：小程序运行在普通浏览器里还是微信双线程宿主环境里？</summary><div class='qa-body'>
+<p>微信客户端的双线程宿主环境（逻辑层与渲染层分离），没有传统浏览器的 <code>window</code>/<code>document</code> DOM API。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：注册 AppID 与微信开发者工具上手"><div class="lesson-head"><h3 class="lesson-title">第 2 课：注册 AppID 与微信开发者工具上手<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>前往微信公众平台（<code>mp.weixin.qq.com</code>）注册小程序账号（个人/企业主体权限不同，<strong>涉及在线支付与部分敏感类目通常要求企业/个体户主体，以微信官方最新规则为准</strong>）。下载官方 <strong>微信开发者工具</strong>，先用“测试号”也能零成本跑通全部练习。</p>
+<blockquote class="callout">⚠️ <strong>防踩坑</strong>：个人主体上线前务必先看《小程序服务类目与运营规范》，别花一个月写完外卖点单/医疗/社交软件才发现个人号过不了审！</blockquote>
+<p><strong>5 分钟练习</strong>：装好开发者工具，用测试号创建最小模板项目并点“预览”扫到手机看效果。</p>
+<details class="qa-box">
+<summary>自测：为什么代码里不能用 <code>document.getElementById</code> 改文字？</summary><div class='qa-body'>
+<p>小程序逻辑层无 DOM，必须通过 <code>this.setData({ ... })</code> 驱动视图更新。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：看懂四文件结构与全局配置 app.json"><div class="lesson-head"><h3 class="lesson-title">第 3 课：看懂四文件结构与全局配置 <code>app.json</code><span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每个页面由 4 个同名文件组成：<code>.wxml</code>（骨架 ≈ HTML）、<code>.wxss</code>（样式 ≈ CSS）、<code>.js</code>（逻辑）、<code>.json</code>（页面配置）。全局 <strong><code>app.json</code></strong> 管理所有页面路径 <code>pages</code>、顶部导航栏 <code>window</code> 和底部菜单 <code>tabBar</code>。</p>
+<p><strong>5 分钟练习</strong>：在 <code>app.json</code> 里新增一个 <code>pages/about/about</code> 路径并保存，看开发者工具是否自动生成 4 件套。</p>
+<details class="qa-box">
+<summary>自测：新建页面如果忘了登记进 <code>app.json</code> 的 <code>pages</code> 数组，跳转时会怎样？</summary><div class='qa-body'>
+<p>页面无法打开并报错页面不存在。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：WXML 模板语法：数据绑定、条件与列表渲染"><div class="lesson-head"><h3 class="lesson-title">第 4 课：WXML 模板语法：数据绑定、条件与列表渲染<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>插值：<code>{{title}}</code>；</li><li>条件：<code>wx:if</code> / <code>wx:elif</code> / <code>wx:else</code>（vs <code>hidden</code>）；</li><li>列表：<code>wx:for=&quot;{{list}}&quot; wx:key=&quot;id&quot;</code>（<strong>必写唯一 <code>wx:key</code>！</strong>）。</li></ul>
+<p><strong>5 分钟练习</strong>：用 <code>wx:for</code> 渲染一个 3 条学习任务清单并标记完成状态。</p>
+<details class="qa-box">
+<summary>自测：<code>wx:if</code> 和 <code>hidden</code> 的区别（对应 Vue 哪两个指令）？</summary><div class='qa-body'>
+<p><code>wx:if</code> 真销毁重建（类 <code>v-if</code>）；<code>hidden</code> 只隐藏显示（类 <code>v-show</code>）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：WXSS 与自适应神单位 rpx"><div class="lesson-head"><h3 class="lesson-title">第 5 课：WXSS 与自适应神单位 <code>rpx</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>WXSS 把任何手机屏幕宽度统一规定为 <strong><code>750rpx</code></strong>！在 375px 屏上 <code>1px = 2rpx</code>，写 <code>width: 300rpx</code> 在大小屏上自动等比缩放，彻底省心！</p>
+<p><strong>5 分钟练习</strong>：把设计稿 750 宽里一个 180px 宽的卡片标题换算成 <code>rpx</code>（答案就是 <code>180rpx</code>！）。</p>
+<details class="qa-box">
+<summary>自测：如果某段文字希望在不同屏幕保持固定物理易读字号，可以混用 <code>px</code> 吗？</summary><div class='qa-body'>
+<p>可以，正文字号常用 <code>14px</code>–<code>16px</code> 或 <code>28rpx</code>–<code>32rpx</code>，注意在大屏/平板避免字变得巨大。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：事件绑定（bindtap vs catchtap）与传参 data-*"><div class="lesson-head"><h3 class="lesson-title">第 6 课：事件绑定（<code>bindtap</code> vs <code>catchtap</code>）与传参 <code>data-*</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>点击用 <code>bindtap=&quot;onTap&quot;</code>；若不想触发父容器点击（阻止冒泡），用 <code>catchtap</code>。给事件传 ID 一律通过 <code>data-id=&quot;{{item._id}}&quot;</code>，在 JS 里从 <code>e.currentTarget.dataset.id</code> 取出！</p>
+<p><strong>5 分钟练习</strong>：解释为什么不能写成 <code>bindtap=&quot;onDelete(item.id)&quot;</code>（小程序不支持这种内联传参！）。</p>
+<details class="qa-box">
+<summary>自测：<code>e.target.dataset</code> 和 <code>e.currentTarget.dataset</code> 哪个拿的是绑定事件那个元素的数据？</summary><div class='qa-body'>
+<p><code>e.currentTarget.dataset</code>（更稳妥，避免点到内部图标子元素取不到值）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：this.setData() 性能铁律（新手卡顿头号元凶）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：<code>this.setData()</code> 性能铁律（新手卡顿头号元凶）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>因为逻辑层和渲染层通过桥接通信，每次 <code>setData</code> 都会序列化数据！</p>
+<ul><li><strong>铁律 1</strong>：只传<strong>真正改变的局部字段</strong>（如 <code>this.setData({ &quot;list[0].done&quot;: true })</code>），别每次把 500 条整表重传！</li><li><strong>铁律 2</strong>：不参与界面渲染的临时变量（如定时器 ID），直接挂 <code>this.timer = ...</code>，<strong>绝不塞进 <code>data</code>！</strong></li><li><strong>铁律 3</strong>：禁止在高频 <code>onPageScroll</code> 循环里疯狂调 <code>setData</code>。</li></ul>
+<p><strong>5 分钟练习</strong>：优化一段“改列表第 3 项标题却把整条数组塞回 <code>setData</code>”的代码。</p>
+<details class="qa-box">
+<summary>自测：为什么单次 <code>setData</code> 数据过大（接近/超过官方限制）会导致手机发热卡顿或报错？</summary><div class='qa-body'>
+<p>跨线程 JSON 传输与 Diff 开销剧增。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：应用/页面生命周期与 4 种路由跳转"><div class="lesson-head"><h3 class="lesson-title">第 8 课：应用/页面生命周期与 4 种路由跳转<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>常用页面钩子：<code>onLoad</code>（收 URL 参数、发首屏请求）、<code>onShow</code>（每次切回页面刷新）、<code>onPullDownRefresh</code>（下拉刷新）、<code>onReachBottom</code>（上拉加载更多）、<code>onShareAppMessage</code>（分享卡片）。 路由区分：<code>navigateTo</code>（入栈可返回，注意层数上限）、<code>redirectTo</code>（替换当前页）、<code>switchTab</code>（<strong>跳底部 Tab 页只能用它！</strong>）、<code>navigateBack</code>。</p>
+<p><strong>5 分钟练习</strong>：区分“进详情页”和“点底部首页图标”各用哪个 API。</p>
+<details class="qa-box">
+<summary>自测：用 <code>wx.navigateTo</code> 跳向 <code>app.json</code> 里配置的 <code>tabBar</code> 页面会怎样？</summary><div class='qa-body'>
+<p>跳转失败报错；必须改用 <code>wx.switchTab</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：自定义组件封装与本地缓存 wx.setStorageSync"><div class="lesson-head"><h3 class="lesson-title">第 9 课：自定义组件封装与本地缓存 <code>wx.setStorageSync</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把重复的评分条、空态页、商品卡拆进 <code>components/</code>，用 <code>properties</code>（收外部参数）、<code>observers</code> 与 <code>this.triggerEvent(&quot;change&quot;, val)</code>（向外通知）。</p>
+<p><strong>5 分钟练习</strong>：列出自定义组件与页面 <code>js</code> 文件构造器名称的区别（<code>Component({})</code> vs <code>Page({})</code>）。</p>
+<details class="qa-box">
+<summary>自测：用户本地缓存 <code>Storage</code> 适合存登录敏感明文密码吗？</summary><div class='qa-body'>
+<p>绝对不适合，只存非敏感草稿或偏好设置。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：微信云开发全栈零服务器（第 10–17 课）</h2></section>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：微信云开发（CloudBase）是什么？省掉了什么？"><div class="lesson-head"><h3 class="lesson-title">第 10 课：微信云开发（CloudBase）是什么？省掉了什么？<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>大白话类比</strong>：传统后端得自己买云服务器、配 Linux、买域名、ICP 备案、配 HTTPS、写登录鉴权接口；<strong>微信云开发</strong>直接给你送好一套“带微信天然登录态的云端公寓”：<strong>云函数（后端 JS）+ 云数据库（JSON 文档库）+ 云存储（文件图床）</strong>！（注：免费/套餐配额以微信云开发最新官方资费为准。）</p>
+<p><strong>5 分钟练习</strong>：开通云开发环境并在 <code>app.js</code> 写下 <code>wx.cloud.init({ env: &quot;你的环境ID&quot; })</code>。</p>
+<details class="qa-box">
+<summary>自测：在云函数里拿当前微信用户的 <code>OPENID</code> 需要自己折腾 OAuth code2Session 换吗？</summary><div class='qa-body'>
+<p>通常不需要！微信私有协议自动在云函数里通过 <code>cloud.getWXContext()</code> 注入可信的 <code>OPENID</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：云数据库增删改查与索引"><div class="lesson-head"><h3 class="lesson-title">第 11 课：云数据库增删改查与索引<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>文档型 JSON 集合：客户端或云函数通过 <code>db.collection(&quot;todos&quot;).where(...).get()</code> 读写。<strong>注意</strong>：小程序端单次 <code>get()</code> 默认返回条数有上限（常见 20 条，云函数 100 条），分页要配合 <code>.skip()</code> / <code>.limit()</code>！</p>
+<p><strong>5 分钟练习</strong>：设计一个“打卡记录集合”的 4 个字段（<code>_openid</code>、<code>title</code>、<code>date</code>、<code>done</code>）。</p>
+<details class="qa-box">
+<summary>自测：为什么绝不能把“谁都可以读写所有用户数据”设为云数据库权限？</summary><div class='qa-body'>
+<p>极高数据泄露与被清空风险！至少设成“仅创建者可读写”或全走云函数鉴权。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：云数据库权限与安全规则铁律"><div class="lesson-head"><h3 class="lesson-title">第 12 课：云数据库权限与安全规则铁律<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住 4 档权限中最稳的默认：<strong>“所有用户可读，仅创建者可写”</strong>（适合公开帖子）或 <strong>“仅创建者可读写”</strong>（适合私密笔记/账单）。涉及余额、库存、积分修改的操作，<strong>严禁放小程序端直改，必须放云函数里用事务处理！</strong></p>
+<p><strong>5 分钟练习</strong>：判断“扣减用户积分兑换礼品”应该放在小程序端还是云函数端执行。</p>
+<details class="qa-box">
+<summary>自测：用户端能篡改小程序 JS 发来的参数吗？</summary><div class='qa-body'>
+<p>能！任何来自前端的价格、角色、积分数字都不可信，必须由云函数查数据库重新核算。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：云函数（Node.js）编写、调试与上传部署"><div class="lesson-head"><h3 class="lesson-title">第 13 课：云函数（Node.js）编写、调试与上传部署<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 <code>cloudfunctions/login/index.js</code> 编写 <code>exports.main = async (event, context) =&gt; { ... }</code>，右键“上传并部署：云端安装依赖”。云函数适合：<strong>敏感逻辑、定时触发器（Cron）、调用第三方 AI/天气 API（安全藏 Key 在云端环境变量！）</strong>。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>安全红线</strong>：调用大模型 API Key、短信密钥等，一律放<strong>云函数环境变量</strong>里，绝不写进小程序前端 JS！</blockquote>
+<p><strong>5 分钟练习</strong>：画一张“小程序 → 调云函数 → 读环境变量 Key → 调第三方 API → 返回脱敏结果”的链路图。</p>
+<details class="qa-box">
+<summary>自测：每次改完云函数代码只点保存不重新上传部署，线上生效吗？</summary><div class='qa-body'>
+<p>不生效，云端运行的仍是旧版本，必须重新部署。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：云存储（上传图片/压缩/防爆流量）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：云存储（上传图片/压缩/防爆流量）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>wx.chooseMedia</code> 选图（<strong>记得开启压缩 <code>sizeType: [&#x27;compressed&#x27;]</code></strong> 省流量钱！）→ <code>wx.cloud.uploadFile</code> 上传拿 <code>fileID</code> 存进数据库，绝不要把几 MB 的原图直接塞进数据库字段里！</p>
+<p><strong>5 分钟练习</strong>：计算“1000 个用户每人传 10 张 5MB 原图”和“压缩到 300KB”之间的存储成本差。</p>
+<details class="qa-box">
+<summary>自测：云存储上传时 <code>cloudPath</code> 如果全写死成 <code>&quot;avatar.png&quot;</code> 会怎样？</summary><div class='qa-body'>
+<p>后一个用户上传的头像会把前一个用户的直接覆盖！必须拼入用户唯一标识与时间戳/随机串。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：用户登录态、头像昵称合规获取"><div class="lesson-head"><h3 class="lesson-title">第 15 课：用户登录态、头像昵称合规获取<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>旧教程爱教 <code>wx.getUserInfo()</code> 一键弹窗拿真头像昵称——<strong>已废弃！</strong> 现代规范使用 <code>button open-type=&quot;chooseAvatar&quot;</code> 与 <code>input type=&quot;nickname&quot;</code> 让用户<strong>主动选择填写</strong>，并以 <code>OPENID</code> 作为用户唯一业务主键（多端打通用 <code>UNIONID</code>）。</p>
+<p><strong>5 分钟练习</strong>：说出 <code>OPENID</code> 和 <code>UNIONID</code> 的区别。</p>
+<details class="qa-box">
+<summary>自测：同一微信用户在不同小程序里的 <code>OPENID</code> 是一样的吗？</summary><div class='qa-body'>
+<p>不一样；同一个开放平台主体下的不同应用里 <code>UNIONID</code> 才一致。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：订阅消息与定时云函数提醒"><div class="lesson-head"><h3 class="lesson-title">第 16 课：订阅消息与定时云函数提醒<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>微信严打骚扰推送。必须由用户<strong>主动点击按钮</strong>触发 <code>wx.requestSubscribeMessage</code> 授权后，后端/定时云函数才能在约定场景发模板通知。</p>
+<p><strong>5 分钟练习</strong>：设计一个“每日跑步提醒”的订阅触发入口与定时云函数执行时间。</p>
+<details class="qa-box">
+<summary>自测：可以在页面 <code>onLoad</code> 里不经用户点击直接弹出订阅消息请求吗？</summary><div class='qa-body'>
+<p>不行，微信强制要求由用户主动交互（如点击）触发。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：传统自建后端方案对比（对接 Spring Boot / Node / Go）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：传统自建后端方案对比（对接 Spring Boot / Node / Go）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>什么时候从云开发迁往自建服务器？高并发复杂事务、需要复用公司现有 MySQL/Java 系统、或需要极精细控本时，用 <code>wx.request</code> 对接 <strong><a href="../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html">Node.js</a> / <a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot</a> / <a href="../go-backend-course/Go语言_高并发后端零基础到求职教程.html">Go</a></strong>（记得在后台配置合法 HTTPS 域名并完成备案！）。</p>
+<p><strong>5 分钟练习</strong>：列出云开发和自建服务器各自适合的发展阶段。</p>
+<details class="qa-box">
+<summary>自测：小程序正式版调用自建 <code>wx.request</code> 接口能用 <code>http://127.0.0.1</code> 或裸 IP 吗？</summary><div class='qa-body'>
+<p>不能！线上正式版必须使用<strong>已备案的 HTTPS 域名</strong>并在后台登记白名单。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：性能、审核上线与商业化（第 18–22 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：主包体积限制与分包加载"><div class="lesson-head"><h3 class="lesson-title">第 18 课：主包体积限制与分包加载<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>小程序有严格的主包与总包体积限制（主包通常 ≤ 2 MB，以官方最新标准为准）。大图片放云存储/CDN，非首屏页面全拆进 <strong><code>subpackages</code></strong> 分包并开启按需注入，首屏秒开！</p>
+<p><strong>5 分钟练习</strong>：在 <code>app.json</code> 脑补配置 <code>subpackages: [{ &quot;root&quot;: &quot;pkgAdmin&quot;, &quot;pages&quot;: [&quot;index&quot;] }]</code>。</p>
+<details class="qa-box">
+<summary>自测：超过主包体积限制会怎样？</summary><div class='qa-body'>
+<p>无法上传预览和提交审核。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：内容安全校验与隐私协议合规"><div class="lesson-head"><h3 class="lesson-title">第 19 课：内容安全校验与隐私协议合规<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>凡是允许用户<strong>发帖、评论、改昵称、传头像</strong>的小程序，必须接入官方内容安全检测（防涉黄涉暴违规被封号！）并完整填写<strong>用户隐私保护指引</strong>，按最小必要原则申请定位/相册/摄像头权限。</p>
+<p><strong>5 分钟练习</strong>：检查你设计的工具是否真的需要“定位权限”，不需要就果断砍掉。</p>
+<details class="qa-box">
+<summary>自测：开发一个纯文字待办清单却强制一打开就索要手机号和定位，提审大概率什么结果？</summary><div class='qa-body'>
+<p>会被微信审核以“违规收集非必要隐私信息”驳回。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：真机调试、体验版测试与发布上线流程"><div class="lesson-head"><h3 class="lesson-title">第 20 课：真机调试、体验版测试与发布上线流程<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完整 5 步：开发者工具“上传” → 登录 <code>mp.weixin.qq.com</code> 设为“体验版”发给朋友 iOS + Android 双机实测 → 提交审核（如实填测试账号与演示说明）→ 审核通过 → 点“发布”！</p>
+<p><strong>5 分钟练习</strong>：列出上线前必查的 4 项（真机 Android/iOS、弱网报错兜底、空数据态、隐私协议）。</p>
+<details class="qa-box">
+<summary>自测：为什么提审时如果页面需要登录，最好附上免审或测试说明账号？</summary><div class='qa-body'>
+<p>避免审核员卡在登录页无法体验核心功能而被驳回。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：小程序商业变现路径与红线"><div class="lesson-head"><h3 class="lesson-title">第 21 课：小程序商业变现路径与红线<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>常见合规路径：① 流量主广告（达官方粉丝/UV 门槛后开通）；② 企业主体合规接微信支付（工具会员/预约/电商）；③ 给本地门店/朋友接外包定制开发。<strong>注意：iOS 虚拟支付等规则以平台最新政策为准！</strong></p>
+<p><strong>5 分钟练习</strong>：给一个个人轻量工具想 1 种不伤体验的变现方式。</p>
+<details class="qa-box">
+<summary>自测：个人主体小程序能随便接自营电商微信支付收款吗？</summary><div class='qa-body'>
+<p>通常不能，需个体工商户或企业主体并开通合规商户号，以微信最新规范为准。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：毕业实战：个人打卡与习惯统计小程序"><div class="lesson-head"><h3 class="lesson-title">第 22 课：毕业实战：个人打卡与习惯统计小程序<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>使用 <strong>小程序 + 云开发</strong> 做出：<strong>登录 + 云数据库增删改查（仅创建者可读写）+ 每日打卡 + 历史统计 + 分享卡片 + 云端导出摘要</strong>。零买服务器费用，直接扫码发到简历里给面试官真机点着玩！</p>
+<p><strong>5 分钟练习</strong>：写出该项目的 3 个云集合名称与 2 个云函数名字。</p>
+<details class="qa-box">
+<summary>自测：为什么把真实可扫码体验的小程序放进简历特别加分？</summary><div class='qa-body'>
+<p>面试官掏出手机 3 秒就能验证你的工程审美、交互完整度和闭环能力。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：小程序 vs 网页常用语法对照"><div class="lesson-head"><h3 class="lesson-title">附录 A：小程序 vs 网页常用语法对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>网页 HTML/CSS/JS</th><th>小程序</th><th>说明</th></tr></thead><tbody><tr><td><code>&lt;div&gt;</code> / <code>&lt;span&gt;</code></td><td><code>&lt;view&gt;</code> / <code>&lt;text&gt;</code></td><td>基础容器与可选中文本</td></tr><tr><td><code>&lt;img&gt;</code> / <code>&lt;a href&gt;</code></td><td><code>&lt;image&gt;</code> / <code>&lt;navigator&gt;</code></td><td>图片（默认有固定宽高！）/ 跳转</td></tr><tr><td><code>px</code> / <code>vw</code></td><td><code>rpx</code></td><td>750rpx = 屏宽</td></tr><tr><td><code>onclick</code></td><td><code>bindtap</code> / <code>catchtap</code></td><td>点击与防冒泡</td></tr><tr><td><code>localStorage</code></td><td><code>wx.setStorageSync</code></td><td>本地存储</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：高频踩坑急救卡"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频踩坑急救卡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>image</code> 显示变形或空白</td><td>忘了设尺寸或路径错</td><td>明确宽高或配 <code>mode=&quot;widthFix&quot;</code></td></tr><tr><td><code>switchTab</code> 参数传不过去</td><td><code>switchTab</code> 不支持 URL query</td><td>用全局 <code>app.globalData</code> 或本地存储中转</td></tr><tr><td>云数据库查不到新增数据</td><td>权限设错或忘了传环境 ID</td><td>核对 <code>wx.cloud.init({ env })</code> 与集合权限</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 C：微信云函数安全下单校验（绝不信前端传来的金额！）"><div class="lesson-head"><h3 class="lesson-title">附录 C：微信云函数安全下单校验（绝不信前端传来的金额！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// cloudfunctions/createOrder/index.js
+const cloud = require(&#x27;wx-server-sdk&#x27;);
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+
+exports.main = async (event) =&gt; {
+  const { OPENID } = cloud.getWXContext();
+  const { productId, qty } = event;
+  const count = Number.parseInt(qty, 10);
+  if (!OPENID || !productId || !Number.isInteger(count) || count &lt;= 0 || count &gt; 20) {
+    return { ok: false, code: &#x27;INVALID_INPUT&#x27; };
+  }
+
+  // 从服务端数据库读取真实单价，绝不信任前端传入的 price / total
+  const prod = await db.collection(&#x27;products&#x27;).doc(productId).get();
+  const unitCents = prod.data.priceCents;
+  const totalCents = unitCents * count;
+
+  const res = await db.collection(&#x27;orders&#x27;).add({
+    data: {
+      _openid: OPENID,
+      productId,
+      qty: count,
+      totalCents,
+      status: &#x27;PENDING&#x27;,
+      createdAt: db.serverDate(),
+    },
+  });
+  return { ok: true, orderId: res._id, totalCents };
+};</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-5-256" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>小程序主包硬上限 <strong><code>2MB</code></strong>（分包后总限额内），图片/视频大图一律丢 <strong>云存储/COS + CDN</strong>，别往本地包目录塞 PNG！</li><li>性能铁律：别在循环里高频调 <code>this.setData()</code> 或一次性塞几十 KB 大数组；合并一次更新并善用局部路径更新 <code>setData({ &#x27;list[2].done&#x27;: true })</code>！</li><li>微信云开发数据库默认权限要锁死！<strong>绝对禁止“所有人可读可写”</strong>；涉及余额/价格/VIP 的修改一律放在<strong>云函数</strong>服务端鉴权后执行（以 <code>wxContext.OPENID</code> 为准！）。</li></ol>
+<h3 id="sec-5-261" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：云数据库权限设成“所有用户可读写”导致别人直接篡改订单金额、把 <code>setData</code> 塞进高频循环一次传几 MB 卡死真机、主包超 <code>2MB</code> 无法上传。救火顺序：① 云数据库改“仅创建者读写”或全走云函数校验；② <code>setData</code> 只传变化字段与路径语法；③ 静态大图放云存储/CDN 并拆分包。</blockquote>
+<h3 id="sec-5-264" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>微信开发者工具（体验评分 + Auditis 性能体检 + 真机调试 2.0）</li><li>vConsole（手机预览版实时看请求报错与日志）</li><li>Skyline / 分包异步化分析器（排查首屏白屏慢）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：业务敏感算账/权限全放云函数 → 分包加载控主包 <code>&lt;1.5MB</code> → 提审前过一遍真机调试（非仅模拟器）与隐私协议弹窗清单。</blockquote>
+<h3 id="sec-5-271" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：检查你的云开发集合权限，演示在前端直接改别人记录被拒绝，而经过云函数核验 <code>OPENID</code> 与价格后才正常落库。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_wxmp_v1_done";
+  const LS_THEME = "ext_wxmp_v1_theme";
+  const LS_FONT = "ext_wxmp_v1_font";
+  const LS_LAST = "ext_wxmp_v1_last";
+  const TOTAL = 25;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_wxmp_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_wxmp_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

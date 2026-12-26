@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>业务存储引擎选型矩阵</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0fdfa;color:#134e4a}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #99f6e4;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:13px;color:#0f766e;margin:0 0 12px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  button{padding:7px 11px;border-radius:8px;border:1px solid #5eead4;background:#fff;color:#0f766e;cursor:pointer;font-size:13px;font-weight:600}
+  button.on{background:#0d9488;border-color:#0d9488;color:#fff}
+  .box{background:#f0fdfa;border-left:4px solid #0d9488;padding:12px 14px;border-radius:8px;font-size:13.5px;line-height:1.6}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>业务场景 → 最佳存储引擎选型矩阵</h3>
+  <p class="sub">点选数据特征，避免“一把锤子砸所有钉子”。</p>
+  <div class="btns" id="b"></div>
+  <div class="box" id="o"></div>
+</div>
+<script>
+const M = {
+  tx:["订单 / 账本 / 强事务","PostgreSQL / MySQL（InnoDB）","强 ACID 事务、约束完备、生态成熟；金额用 BIGINT 分或 DECIMAL。","勿直接塞大文件或高频日志进来！"],
+  cache:["热点缓存 / Session / 分布式计数","Redis / Valkey","内存极快，自带 TTL、数据结构丰富；注意雪崩/击穿/大 Key。","别拿纯缓存当唯一主账本！"],
+  doc:["动态表单 / 异构商品 SKU 属性","PostgreSQL JSONB 或 MongoDB","少量扩展字段用 PG JSONB；海量高并发文档/嵌套聚合选 MongoDB。","Mongo 单文档 ≤16MB，切忌无限塞数组！"],
+  blob:["图片 / 视频 / PDF / 备份包","对象存储 S3 / OSS / MinIO","低成本无限扩容 + 预签名直传 + CDN 加速。","DB 只存元数据 URL/Key，绝不存 BLOB 本体！"],
+  ts:["IoT 传感 / 监控指标 / 行情 K 线","TimescaleDB / ClickHouse / VictoriaMetrics","高压缩、时间窗降采样极快、自动淘汰过期分区。","禁止对海量时序行做高频随机 UPDATE！"],
+  vec:["AI 知识库 RAG / 语义检索","pgvector（百万级） / Qdrant・Milvus（亿级）","ANN 近似向量检索 + 租户权限预过滤 + BM25 混合召回。","务必先做权限过滤再取 Top-K！"],
+  search:["多条件全文搜索 / 运营大宽表","Elasticsearch / OpenSearch","分词高亮、多维度模糊过滤；从主库 via CDC 同步重建。","别拿 ES 当主事务数据库！"]
+};
+const b=document.getElementById("b"), o=document.getElementById("o"); let k="tx";
+function r(){
+  b.innerHTML=Object.entries(M).map(([id,v])=>`<button class="${id===k?'on':''}" data-id="${id}">${v[0]}</button>`).join("");
+  const d=M[k];
+  o.innerHTML=`<strong>首选引擎：</strong>${d[1]}<br><strong>核心理由：</strong>${d[2]}<br><span style="color:#b45309"><strong>⚠️ 避坑：</strong>${d[3]}</span>`;
+}
+b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}};
+r();
+</script></body></html>

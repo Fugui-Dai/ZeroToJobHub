@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""
+Builds data/catalog.js, data/catalog.json, and data/search-index.js
+from data/courses.manifest.json + mirrored courses in E:\\ZeroToJobHub\\courses\\.
+Works cleanly under both file:// (script globals) and http://localhost.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+
+HUB_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = HUB_ROOT / "data"
+MANIFEST_PATH = DATA_DIR / "courses.manifest.json"
+
+
+def strip_tags(s: str) -> str:
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def extract_headings(course_html_path: Path, slug: str) -> list[str]:
+    text = course_html_path.read_text(encoding="utf-8", errors="ignore")
+    found: list[str] = []
+    seen: set[str] = set()
+
+    def push(raw: str) -> None:
+        clean = strip_tags(raw)
+        clean = re.sub(r"`([^`]+)`", r"\1", clean)
+        clean = clean.replace("已学完", "").strip(" -·|")
+        if not clean or len(clean) < 3 or len(clean) > 90:
+            return
+        if clean.lower() in {"目录", "搜索", "附录", "本课目标", "核心原理"}:
+            return
+        if clean not in seen:
+            seen.add(clean)
+            found.append(clean)
+
+    # Special case: apple-dev-course embeds Markdown JSON inside <script id="course-data">
+    if slug == "apple-dev-course":
+        m = re.search(r'<script[^>]+id=["\']course-data["\'][^>]*>(.*?)</script>', text, re.S)
+        if m:
+            try:
+                md_str = json.loads(m.group(1).strip())
+                for line in md_str.splitlines():
+                    hm = re.match(r"^#{2,3}\s+(.+)$", line.strip())
+                    if hm:
+                        push(hm.group(1))
+            except Exception:
+                pass
+
+    # Extract standard h2/h3 headings (excluding scripts/styles)
+    cleaned = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", text)
+    for m in re.finditer(r"(?is)<h[23]\b[^>]*>(.*?)</h[23]>", cleaned):
+        push(m.group(1))
+
+    # Fallback: TOC links if HTML renders lessons dynamically from JS data
+    if len(found) < 8:
+        for m in re.finditer(r'["\']title["\']\s*:\s*["\']([^"\']{4,80})["\']', text):
+            push(m.group(1))
+
+    # Keep index compact & snappy (up to 130 distinct titles per course)
+    return found[:130]
+
+
+def extract_terms(course_html_path: Path, slug: str) -> str:
+    """Extract compact high-signal body terms (inline code, protocols, error codes, steel grades) for deep search."""
+    text = course_html_path.read_text(encoding="utf-8", errors="ignore")
+    body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
+    tokens: list[str] = []
+    seen: set[str] = set()
+    skip = {"true", "false", "null", "none", "http", "https", "html", "css", "div", "span", "class", "code", "utf-8", "px", "rem", "em", "br", "hr"}
+
+    def add(tok: str) -> None:
+        t = tok.strip(".,;:()[]{}\"'`/\\")
+        if len(t) < 2 or len(t) > 36:
+            return
+        low = t.lower()
+        if low in skip or low in seen or low.isdigit():
+            return
+        seen.add(low)
+        tokens.append(t)
+
+    for m in re.finditer(r"(?is)<code\b[^>]*>(.*?)</code>", body):
+        raw = strip_tags(m.group(1))
+        for part in re.findall(r"[A-Za-z][A-Za-z0-9_./:+=-]{1,28}", raw):
+            add(part)
+        if len(tokens) >= 120:
+            break
+    # Also grab prominent technical tokens (ALL_CAPS, mixed case like Argon2id/FluxGuidance, H7/g6, S136)
+    if len(tokens) < 120:
+        plain = strip_tags(body)
+        for part in re.findall(r"\b(?:[A-Z]{2,}[0-9A-Z_/-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|[A-Z]\d+[A-Za-z0-9/]*)\b", plain):
+            add(part)
+            if len(tokens) >= 120:
+                break
+    return " ".join(tokens[:120])
+
+
+def dir_size_bytes(path: Path) -> int:
+    total = 0
+    for f in path.rglob("*"):
+        if f.is_file():
+            total += f.stat().st_size
+    return total
+
+
+def main() -> None:
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    courses_root = Path(manifest["courses_root"]).resolve()
+
+    catalog_courses = []
+    search_index = []
+    total_lessons = 0
+    it_count = 0
+    hobby_count = 0
+    domain_counts: dict[str, int] = {}
+    total_bytes = 0
+
+    for c in sorted(manifest["courses"], key=lambda x: x.get("order", 999)):
+        cdir = courses_root / c["slug"]
+        main_path = cdir / c["main_html"]
+        if not main_path.exists():
+            raise FileNotFoundError(f"Main HTML missing: {main_path}")
+
+        # Verify extras exist
+        valid_extras = []
+        for ex in c.get("extras", []):
+            ep = cdir / ex["path"]
+            if not ep.exists():
+                raise FileNotFoundError(f"Extra HTML missing: {ep}")
+            valid_extras.append({
+                "label": ex["label"],
+                "href": f"courses/{c['slug']}/{ex['path']}",
+            })
+
+        # Verify hobby widgets listed in course.json (for display tags)
+        widgets_meta = []
+        cfg_file = cdir / "course.json"
+        if cfg_file.exists():
+            ccfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+            for w in ccfg.get("widgets", []):
+                widgets_meta.append(w["label"])
+
+        c_bytes = dir_size_bytes(cdir)
+        main_kb = round(main_path.stat().st_size / 1024, 1)
+        total_bytes += c_bytes
+        total_lessons += int(c["lessons"])
+        g = c["group"]
+        domain_counts[g] = domain_counts.get(g, 0) + 1
+        if g in ("dev", "client", "ai", "hw"):
+            it_count += 1
+        else:
+            hobby_count += 1
+
+        entry = {
+            "slug": c["slug"],
+            "group": c["group"],
+            "track": c["track"],
+            "title": c["title"],
+            "shortTitle": c["short_title"],
+            "summary": c["summary"],
+            "lessons": int(c["lessons"]),
+            "metaTag": c["meta_tag"],
+            "href": f"courses/{c['slug']}/{c['main_html']}",
+            "mainFile": c["main_html"],
+            "mainKB": main_kb,
+            "dirMB": round(c_bytes / (1024 * 1024), 2),
+            "extras": valid_extras,
+            "officialLinks": c.get("official_links", []),
+            "versionBaseline": c.get("version_baseline", ""),
+            "verifiedDate": c.get("verified_date", ""),
+            "prereqLevel": c.get("prereq_level", "零基础"),
+            "prereqNote": c.get("prereq_note", "无需先修基础"),
+            "prerequisites": c.get("prerequisites", []),
+            "masterTips": c.get("master_tips", []),
+            "masterTools": c.get("master_tools", []),
+            "masterPitfall": c.get("master_pitfall", ""),
+            "masterWorkflow": c.get("master_workflow", ""),
+            "masterCheck": c.get("master_check", ""),
+            "companions": c.get("companions", []),
+            "localFolder": str(cdir),
+            "widgets": widgets_meta,
+            "accent": c.get("accent", "#0f766e"),
+            "doneKey": c.get("done_key"),
+            "allKeys": c.get("all_keys", []),
+            "themeAdapter": c.get("theme_adapter", "data-theme"),
+            "updatedAt": datetime.fromtimestamp(main_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M"),
+            "isStateObj": c["slug"] == "apple-dev-course",
+        }
+        catalog_courses.append(entry)
+
+        headings = extract_headings(main_path, c["slug"])
+        search_index.append({
+            "slug": c["slug"],
+            "titles": headings,
+            "terms": extract_terms(main_path, c["slug"]),
+        })
+
+    catalog_obj = {
+        "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "stats": {
+            "totalCourses": len(catalog_courses),
+            "itCourses": it_count,
+            "hobbyCourses": hobby_count,
+            "domainCounts": domain_counts,
+            "totalLessons": total_lessons,
+            "totalMB": round(total_bytes / (1024 * 1024), 2),
+        },
+        "domains": manifest.get("domains", []),
+        "tracks": manifest["tracks"],
+        "roadmaps": manifest["roadmaps"],
+        "courses": catalog_courses,
+    }
+
+    (DATA_DIR / "catalog.json").write_text(
+        json.dumps(catalog_obj, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (DATA_DIR / "catalog.js").write_text(
+        "window.HUB_CATALOG = " + json.dumps(catalog_obj, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+    (DATA_DIR / "search-index.js").write_text(
+        "window.HUB_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+
+    total_headings = sum(len(x["titles"]) for x in search_index)
+    idx_kb = (DATA_DIR / "search-index.js").stat().st_size / 1024
+    cat_kb = (DATA_DIR / "catalog.js").stat().st_size / 1024
+    print(
+        f"[OK] courses={len(catalog_courses)} (IT={it_count}, hobby={hobby_count}), "
+        f"lessons={total_lessons}, total_size={catalog_obj['stats']['totalMB']}MB, "
+        f"catalog.js={cat_kb:.1f}KB, search-index.js={idx_kb:.1f}KB ({total_headings} headings)"
+    )
+
+
+if __name__ == "__main__":
+    main()

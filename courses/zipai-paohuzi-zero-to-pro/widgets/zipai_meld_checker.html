@@ -1,0 +1,48 @@
+<style>
+.zp-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.zp-box h4{margin:0 0 6px;font-size:15px}
+.zp-sub{font-size:12.5px;color:var(--muted,#64748b);margin:0 0 10px}
+.zp-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.zp-btn{padding:6px 10px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12.2px;font-weight:600}
+.zp-btn.red{border-color:#dc2626;color:#dc2626}
+.zp-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:30px}
+.zp-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--bg,#f1f5f9);border:1px solid var(--border,#cbd5e1);font-size:12.2px;font-weight:600}
+.zp-chip button{border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:800;padding:0 2px}
+.zp-out{border-left:4px solid #991b1b;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13.2px;line-height:1.65}
+</style>
+<div class="zp-box">
+  <h4>字牌（跑胡子）胡息实时计算器（标准常用分值）</h4>
+  <p class="zp-sub">点击下方牌组添加到手牌/桌面，实时算出总胡息（地方起胡息常见 10 胡或 15 胡，开局前先统一）。</p>
+  <div class="zp-btns" id="zpBtns"></div>
+  <div class="zp-list" id="zpList"></div>
+  <div class="zp-out" id="zpOut"></div>
+</div>
+<script>
+(function(){
+  const MELDS=[
+    ["大字 提（4张暗）",12,true],["小字 提（4张暗）",9,false],
+    ["大字 跑（4张明）",9,true],["小字 跑（4张明）",6,false],
+    ["大字 偎（3张暗）",6,true],["小字 偎（3张暗）",3,false],
+    ["大字 碰（3张明）",3,true],["小字 碰（3张明）",1,false],
+    ["大字 壹贰叁",6,true],["小字 一二三",3,false],
+    ["大字 贰柒拾",6,true],["小字 二七十",3,false],
+    ["普通顺子/绞牌",0,false],["将牌（一对）",0,false]
+  ];
+  const added=[];
+  const btns=document.getElementById('zpBtns'), list=document.getElementById('zpList'), out=document.getElementById('zpOut');
+  btns.innerHTML=MELDS.map((m,i)=>`<button type="button" class="zp-btn ${m[2]?'red':''}" data-mi="${i}">+${m[0]}（${m[1]}胡）</button>`).join('')+'<button type="button" class="zp-btn" id="zpClear">清空</button>';
+  function render(){
+    list.innerHTML=added.length?added.map((m,idx)=>`<span class="zp-chip">${m[0]} ${m[1]}胡 <button type="button" data-del="${idx}" title="移除">✕</button></span>`).join(''):'<span style="font-size:12.5px;color:var(--muted,#64748b)">尚未添加牌组…</span>';
+    const tot=added.reduce((s,m)=>s+m[1],0);
+    const st15=tot>=15?'✅ 已达到 15 胡起胡线（如常见湖南/常德规则）':(tot>=10?'⚠️ 已满 10 胡（部分地区如桂林/大贰可胡），差 '+(15-tot)+' 胡到 15 胡':'还差 '+(15-tot)+' 胡到 15 胡（还差 '+(10-tot)+' 胡到 10 胡）');
+    out.innerHTML=`<b>当前总胡息：${tot} 胡息</b>（已选 ${added.length} 组）<br>${st15}<br><small>提示：一般满 7 组（或配好一对将牌+门子）且无犯规才可正式胡牌；各地对“一五十 / 红胡 / 臭偎 / 屯数换算”略有差异。</small>`;
+  }
+  btns.addEventListener('click',e=>{
+    if(e.target.id==='zpClear'){added.length=0;render();return;}
+    const b=e.target.closest('[data-mi]');if(!b)return;
+    added.push(MELDS[+b.dataset.mi]);render();
+  });
+  list.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;added.splice(+d.dataset.del,1);render();});
+  render();
+})();
+</script>

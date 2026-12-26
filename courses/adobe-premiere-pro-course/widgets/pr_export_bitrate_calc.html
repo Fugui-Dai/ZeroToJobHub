@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PR 导出码率与体积估算器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f5f3ff;color:#2e1065}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:12.5px;color:#5b21b6;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+  input,select{padding:7px 9px;border-radius:8px;border:1px solid #c4b5fd;font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+  .k{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px}
+  .k span{font-size:11.5px;color:#5b21b6;display:block} .k b{font-size:18px;color:#0f172a}
+  .tip{background:#f8fafc;border-left:4px solid #6d28d9;padding:10px 12px;border-radius:8px;font-size:13px}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>PR 视频导出码率与文件体积估算器</h3>
+  <p class="sub">按平台规格快速确定最合理的目标码率，告别“导出 5GB 传不动”或“1080p 糊成马赛克”。</p>
+  <div class="grid">
+    <label>视频时长 (分钟)<input id="min" type="number" min="0.5" max="300" step="0.5" value="5"></label>
+    <label>分辨率与帧率
+      <select id="res">
+        <option value="12">1080p 30fps（推荐 12 Mbps）</option>
+        <option value="20" selected>1080p 60fps（推荐 20 Mbps）</option>
+        <option value="45">4K 30fps（推荐 45 Mbps）</option>
+        <option value="68">4K 60fps（推荐 68 Mbps）</option>
+        <option value="147">1080p ProRes 422 母版 (~147 Mbps)</option>
+      </select>
+    </label>
+    <label>音频码率 (kbps)<input id="aud" type="number" min="128" max="1536" value="320"></label>
+  </div>
+  <div class="kpis" id="out"></div>
+  <div class="tip" id="tip"></div>
+</div>
+<script>
+function calc(){
+  const m=+document.getElementById("min").value||1, v=+document.getElementById("res").value, a=(+document.getElementById("aud").value||320)/1000;
+  const sec=m*60, totalMB=(v+a)*sec/8;
+  document.getElementById("out").innerHTML=
+    `<div class="k"><span>总码率 (视频+音频)</span><b>${(v+a).toFixed(2)} Mbps</b></div>`+
+    `<div class="k"><span>预计成片大小</span><b>${totalMB>=1024?(totalMB/1024).toFixed(2)+" GB":totalMB.toFixed(0)+" MB"}</b></div>`+
+    `<div class="k"><span>建议编码封装</span><b>${v>100?'ProRes 422 (.mov)':'H.264 VBR 2-Pass (.mp4)'}</b></div>`;
+  document.getElementById("tip").textContent = v>100
+    ? "ProRes 422 体积巨大但画质几乎无损，适合作为存档母版或交接给下游调色/电视台；发微信或网站请再转码一份 H.264！"
+    : "抖音/B站/YouTube 上传推荐 H.264 (.mp4) + AAC 48kHz 320kbps + VBR 2 次编码（运动画面多的片子可再上浮 20% 码率）。";
+}
+["min","res","aud"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></body></html>

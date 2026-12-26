@@ -1,0 +1,49 @@
+<div class="widget-box" id="rxLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;">
+    <strong style="font-size:15px;">离线正则表达式实时测试器（安全防卡死限制）</strong>
+    <div style="display:flex;gap:8px;font-size:12px;">
+      <label><input type="checkbox" id="rxG" checked /> g</label>
+      <label><input type="checkbox" id="rxI" /> i</label>
+    </div>
+  </div>
+  <input id="rxPat" type="text" value="(\d{4})-(\d{2})-(\d{2})" placeholder="输入正则表达式…" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:13px;margin-bottom:8px;box-sizing:border-box;" />
+  <textarea id="rxTxt" rows="3" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:12.5px;margin-bottom:8px;box-sizing:border-box;">发布日期：2026-12-26，下次复盘：2027-01-15，错误写法：26/12/26。</textarea>
+  <div id="rxOut" style="font-size:12.5px;line-height:1.6;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("rxLabWidget");
+  if (!root) return;
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function upd(){
+    const pat = document.getElementById("rxPat").value;
+    const txt = document.getElementById("rxTxt").value;
+    const flags = (document.getElementById("rxG").checked ? "g" : "") + (document.getElementById("rxI").checked ? "i" : "");
+    const out = document.getElementById("rxOut");
+    if (!pat) { out.innerHTML = `<span style="opacity:.7;">请输入正则表达式</span>`; return; }
+    if (pat.length > 160 || txt.length > 2000) { out.innerHTML = `<span style="color:#b45309;">为防 ReDoS 卡死浏览器，请限制正则 ≤ 160 字符、文本 ≤ 2000 字符。</span>`; return; }
+    try {
+      const re = new RegExp(pat, flags);
+      const matches = [];
+      let m, guard = 0;
+      if (flags.includes("g")) {
+        while ((m = re.exec(txt)) !== null && guard++ < 50) {
+          matches.push({full: m[0], groups: m.slice(1), idx: m.index});
+          if (m[0] === "") re.lastIndex++;
+        }
+      } else {
+        m = re.exec(txt);
+        if (m) matches.push({full: m[0], groups: m.slice(1), idx: m.index});
+      }
+      if (!matches.length) { out.innerHTML = `未匹配到任何结果。`; return; }
+      out.innerHTML = `<b>共命中 ${matches.length} 处：</b><ul style="margin:6px 0 0;padding-left:18px;">` +
+        matches.map(x => `<li><code>${esc(x.full)}</code>（位置 ${x.idx}）${x.groups.length ? ` · 分组：[${x.groups.map(g => `<code>${esc(String(g ?? ""))}</code>`).join(", ")}]` : ""}</li>`).join("") + `</ul>`;
+    } catch (e) {
+      out.innerHTML = `<span style="color:#b91c1c;">正则语法错误：${esc(e.message)}</span>`;
+    }
+  }
+  ["rxPat","rxTxt","rxG","rxI"].forEach(id => document.getElementById(id).addEventListener("input", upd));
+  ["rxG","rxI"].forEach(id => document.getElementById(id).addEventListener("change", upd));
+  upd();
+})();
+</script>

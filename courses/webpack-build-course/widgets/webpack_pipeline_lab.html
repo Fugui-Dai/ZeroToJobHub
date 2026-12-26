@@ -1,0 +1,54 @@
+<style>
+.wp-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.wp-box h4{margin:0 0 8px;font-size:15px}
+.wp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:10px}
+.wp-box label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.wp-box select{padding:7px 9px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.wp-pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.wp-node{padding:6px 10px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);font-size:12.2px;font-weight:600}
+.wp-node.hi{border-color:#1c78c0;background:rgba(28,120,192,.14);color:#1c78c0}
+.wp-out{border-left:4px solid #1c78c0;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.65}
+</style>
+<div class="wp-box">
+  <h4>Webpack 5 构建流水线 &amp; Loader 执行顺序模拟器</h4>
+  <div class="wp-grid">
+    <label>输入资源类型
+      <select id="wpType">
+        <option value="scss">style.scss（样式文件）</option>
+        <option value="ts">App.tsx（TypeScript + React）</option>
+        <option value="img">hero.png（图片资源）</option>
+      </select>
+    </label>
+    <label>构建模式（mode）
+      <select id="wpMode">
+        <option value="development">development（本地热更新开发）</option>
+        <option value="production">production（线上压缩优化）</option>
+      </select>
+    </label>
+  </div>
+  <div class="wp-pipe" id="wpPipe"></div>
+  <div class="wp-out" id="wpOut"></div>
+</div>
+<script>
+(function(){
+  const tEl=document.getElementById('wpType'), mEl=document.getElementById('wpMode');
+  const pipe=document.getElementById('wpPipe'), out=document.getElementById('wpOut');
+  function render(){
+    const t=tEl.value, dev=mEl.value==='development';
+    let steps=[], tip='';
+    if(t==='scss'){
+      steps=['源文件 style.scss','sass-loader（SCSS→CSS）','postcss-loader（自动前缀）','css-loader（解析 @import/url）',dev?'style-loader（注入 <style> 热更新）':'MiniCssExtractPlugin.loader（抽离独立 .css）'];
+      tip='⚠️ <b>高频巨坑：</b>配置数组里 <code>use: [style, css, postcss, sass]</code> 必须<b>从右到左 / 从下到上</b>倒序执行！写反直接报语法错。';
+    }else if(t==='ts'){
+      steps=['源文件 App.tsx','babel-loader / ts-loader（转 JS）','Dependency Graph（解析 import）','Chunk 拆分（splitChunks）',dev?'Eval SourceMap + HMR':'Terser 压缩 + Tree Shaking + [contenthash]'];
+      tip='<b>性能技巧：</b><code>exclude: /node_modules/</code> 必写！若只做转译可上 <code>swc-loader</code> / <code>esbuild-loader</code> 提速数倍。';
+    }else{
+      steps=['源文件 hero.png','Asset Modules（type: "asset"）',dev?'内联 DataURL 或直接输出':'按 8KB 阈值自动决定：小图 Base64 / 大图 hash 文件'];
+      tip='<b>Webpack 5 省心点：</b>内置 Asset Modules，<b>不再需要装旧的 file-loader / url-loader！</b>';
+    }
+    pipe.innerHTML=steps.map((s,i)=>`${i>0?'<span style="opacity:.55">→</span>':''}<span class="wp-node ${i===steps.length-1?'hi':''}">${s}</span>`).join('');
+    out.innerHTML=`<b>当前模式：</b>${dev?'development（优先构建速度与精准报错行号）':'production（开启 Tree Shaking、作用域提升与压缩）'}<br>${tip}`;
+  }
+  tEl.onchange=render; mEl.onchange=render; render();
+})();
+</script>

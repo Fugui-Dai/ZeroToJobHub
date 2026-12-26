@@ -1,0 +1,23 @@
+<style>
+.obs-wrap{color:var(--text);font-size:.92rem}.obs-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.obs-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.obs-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.obs-select{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.obs-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:.88rem;line-height:1.6}
+</style>
+<div class="obs-wrap" id="obs-root">
+  <div class="obs-head"><h3 class="obs-title">OBS 直播推流码率与宽带估算器</h3><span style="font-size:.78rem;color:var(--muted)">参考建议值，以各平台最新官方规范为准</span></div>
+  <div class="obs-row">
+    <select id="obs-res" class="obs-select"><option value="720p30">720p · 30fps（入门/网速一般）</option><option value="1080p30" selected>1080p · 30fps（带货/知识口播推荐）</option><option value="1080p60">1080p · 60fps（游戏/舞蹈高动态）</option></select>
+    <select id="obs-up" class="obs-select"><option value="5">当前上行 5 Mbps</option><option value="10" selected>当前上行 10 Mbps</option><option value="20">当前上行 20+ Mbps</option></select>
+  </div>
+  <div class="obs-box" id="obs-out"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("obs-root");if(!r)return;
+  var res=r.querySelector("#obs-res"),up=r.querySelector("#obs-up"),out=r.querySelector("#obs-out");
+  var MAP={"720p30":{v:3000,a:128,need:5,k:"2s"},"1080p30":{v:4500,a:160,need:8,k:"2s"},"1080p60":{v:6000,a:160,need:10,k:"2s"}};
+  function upd(){
+    var m=MAP[res.value],bw=+up.value,mbps=((m.v+m.a)/1000).toFixed(2),warn=bw<m.need?"<br><span style='color:#dc2626;font-weight:700'>⚠️ 当前上行偏紧，建议降一档到 720p30 或插网线关闭后台下载！</span>":"<br><span style='color:#16a34a;font-weight:700'>✓ 上行余量充足，建议仍插有线网防抖动。</span>";
+    out.innerHTML="<strong>推荐视频码率</strong>：<code>"+m.v+" Kbps</code>（CBR 恒定码率）<br><strong>音频码率</strong>：<code>"+m.a+" Kbps</code> · 48 kHz · 双声道<br><strong>关键帧间隔</strong>：<code>"+m.k+"</code><br><strong>理论所需上行</strong>：约 <code>"+mbps+" Mbps</code>（实际建议至少留 1.5 倍余量）"+warn;
+  }
+  res.addEventListener("change",upd);up.addEventListener("change",upd);upd();
+})();
+</script>

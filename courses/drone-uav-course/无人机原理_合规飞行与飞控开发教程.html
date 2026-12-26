@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>无人机原理、合规飞行、航拍与开源飞控教程（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">无人机与开源飞控（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：飞行物理与合规安全第一课（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：四旋翼为什么能悬停、前后飞和原地转圈？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：无人机分类与主要用途（消费级 / 穿越机 / 行业机）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：法规红线：实名登记、空域、限高与禁飞区</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：认识无人机传感器全家桶（飞控为什么这么稳？）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：LiPo 锂电池保养、防鼓包与防火防爆铁律</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：气象、KP 磁暴指数与起飞前 10 项体检 Checklist</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：操控基本功与航拍运镜（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：遥控器摇杆模式（美国手 Mode 2 vs 日本手）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：顺滑航拍运镜 5 招（告别“生硬打杆猛甩头”）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：航拍构图与俯拍上帝视角</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：无线图传与失联应急（FailSafe 返航逻辑）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：低电量与“逆风返航”死亡陷阱</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：航拍后期与隐私打码合规</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：开源飞控、MAVLink 与行业工程（第 13–20 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：开源飞控双雄（PX4 vs ArduPilot）怎么选？</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：飞控内部级联 PID 环（姿态环 → 角速度环）</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：MAVLink 协议与地面站航点规划</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：PX4 + ROS 2 自主飞行概念闭环</span></a></li><li data-toc-id="lesson-17" data-tag="opt"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：行业应用 4 大方向（航测/巡检/植保/物流）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：无人机软件/硬件常见故障排查</span></a></li><li data-toc-id="lesson-19" data-tag="career"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：从爱好者到职业路线（航拍 / 行业飞手 / 研发）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：低空经济趋势清醒认知（反盲目跟风）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：进阶演练与安全自查（第 21–22 课）</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：编写一份专业《任务飞行计划书》</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：毕业实战：在 SITL 仿真里完成 1 次自动航点巡检任务</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：每次起飞前 60 秒保命 Checklist</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：LiPo 电池健康参考表（以各品牌官方规格为准）</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">四旋翼飞行物理 → 实名/限高/禁飞区法规红线 → LiPo 锂电池防爆保养 → 航拍运镜 → PX4/ArduPilot/MAVLink 与行业巡检</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>原理/合规可入门；飞控进阶需电路与嵌入式基础 · PX4 / ArduPilot / QGC</span></div><div class="pr-links"><a class="pr-link" href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">先学：低压电子电路 →</a><a class="pr-link" href="../embedded-course/embedded_course.html">先学：嵌入式基础 →</a></div></div>
+    
+    <h1 id="top" class="book-title">无人机原理、合规飞行、航拍与开源飞控教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>PX4 / ArduPilot / QGC</code> · 核验 <code>2026-12</code>）：<a href="https://docs.px4.io/" target="_blank" rel="noopener noreferrer">PX4 飞控文档</a> · <a href="https://ardupilot.org/" target="_blank" rel="noopener noreferrer">ArduPilot 官网</a> · <a href="https://qgroundcontrol.com/" target="_blank" rel="noopener noreferrer">QGroundControl 地面站</a> · <a href="https://ubuntu.com/" target="_blank" rel="noopener noreferrer">Ubuntu 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>无人机（UAV）把 <strong>空气动力学、飞控嵌入式、传感器融合、无线图传、航拍美学与航空法规</strong> 融为一体。玩好它，既能拍出震撼航拍大片、做行业测绘巡检，也能深入 <strong>PX4 / ArduPilot 开源飞控与自主飞行研发</strong>！</p>
+<blockquote class="callout callout-warning">⚠️ <strong>最高优先级航空法规与安全红线（每次起飞前必查！）</strong>：<br />- 在中国大陆飞无人机必须严格遵守 <strong>《无人驾驶航空器飞行管理暂行条例》及中国民航局（CAAC）最新法规</strong>（如实名登记、分类适飞空域与限高要求、管制空域报批、禁飞区/机场净空区、操控员执照适用范围等）——<strong>具体条款与禁飞区随时动态调整，起飞前一律以官方最新平台（如 UOM 等）与当地公告为准！</strong><br />- <strong>绝不“黑飞”、绝不破解限高/禁飞电子围栏、绝不在人群密集处/高速/铁路/机场净空/敏感涉密区域违规起飞！</strong><br />- <strong>LiPo 锂聚合物电池极易爆燃</strong>——严防穿刺、过充、鼓包、暴晒，充电必须有人值守并使用防火防爆袋！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：飞行物理与合规安全第一课（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：四旋翼为什么能悬停、前后飞和原地转圈？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：四旋翼为什么能悬停、前后飞和原地转圈？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>大白话物理</strong>：四个螺旋桨两两反向旋转（<strong>2 个顺时针 CW + 2 个逆时针 CCW</strong>，互相抵消反扭力矩，不然机身会像电钻一样疯狂打转！）：</p>
+<ul><li><strong>油门（Throttle / 上下）</strong>：4 桨同时加速上升、减速下降；</li><li><strong>俯仰（Pitch / 前后）</strong>：后两桨加速 → 机头低头往前冲；</li><li><strong>横滚（Roll / 左右）</strong>：左两桨加速 → 机身右倾往右平移；</li><li><strong>偏航（Yaw / 原地转向）</strong>：两个 CW 桨加速 + 两个 CCW 桨减速 → 利用反扭差原地旋转！</li></ul>
+<p><strong>5 分钟练习</strong>：拿张纸画个“X”型四旋翼，标出对角线两桨同向旋转、相邻两桨反向旋转。</p>
+<details class="qa-box">
+<summary>自测：四旋翼如果装错了一片螺旋桨（该装 CW 装成 CCW），起飞时会怎样？</summary><div class='qa-body'>
+<p>升力与反扭失衡，解锁推油门瞬间就会原地翻滚炸机！务必核对桨叶标记与电机转向。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：无人机分类与主要用途（消费级 / 穿越机 / 行业机）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：无人机分类与主要用途（消费级 / 穿越机 / 行业机）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>消费级航拍机</strong>（如多旋翼 GPS 稳飞）：自带云台防抖、避障、一键返航，零基础最好上手；</li><li><strong>FPV 穿越机</strong>：纯手动无自稳特技高速飞行，需先在电脑模拟器练几十小时！</li><li><strong>固定翼 / 垂起 VTOL</strong>：航时极长（适合大面积测绘、巡线）；</li><li><strong>行业多旋翼</strong>：挂载热成像、激光雷达、农业植保喷洒、高空清洁与巡检！</li></ul>
+<p><strong>5 分钟练习</strong>：对比“多旋翼”和“固定翼”在“定点悬停”与“长航时巡线”上的各自优势。</p>
+<details class="qa-box">
+<summary>自测：想从零学习 FPV 穿越机手动特技飞行（Acro 模式），第一步该买真机还是先练电脑模拟器？</summary><div class='qa-body'>
+<p>先用真实遥控器接电脑模拟器练熟基础油门和姿态肌肉记忆，能省下好几千块炸机维修费！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：法规红线：实名登记、空域、限高与禁飞区"><div class="lesson-head"><h3 class="lesson-title">第 3 课：法规红线：实名登记、空域、限高与禁飞区<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>记住 4 个起飞前必查动作（具体以官方最新法规为准！）</strong>：</p>
+<ol><li>按规定在官方渠道完成<strong>实名登记</strong>并粘贴登记二维码标志；</li><li>提前在官方空域查询工具核对是否处于<strong>适飞空域</strong>（管制空域/机场净空/军事及涉密区/重要活动临时禁飞区严禁擅飞！）；</li><li>核查你的机型重量与用途是否要求考取对应 <strong>CAAC 民用无人驾驶航空器操控员执照</strong>；</li><li><strong>隐私与安全</strong>：不偷拍他人住宅内部隐私，避免在人群正上方低空悬停。</li></ol>
+<p><strong>5 分钟练习</strong>：在自己常用位置查询一次官方合规空域提示，养成“<strong>查完再飞，绝不靠猜</strong>”习惯。</p>
+<details class="qa-box">
+<summary>自测：网上有人卖“解除限高/屏蔽禁飞区破解补丁”，能不能买来刷？</summary><div class='qa-body'>
+<p>&lt;strong&gt;绝对禁止！&lt;/strong&gt; 严重违法违规并威胁民航客机与地面人员生命安全，可能面临罚款、拘留甚至刑事责任！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：认识无人机传感器全家桶（飞控为什么这么稳？）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：认识无人机传感器全家桶（飞控为什么这么稳？）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>IMU（陀螺仪 + 加速度计）</strong>：每秒几百次感知倾角与抖动，<strong>稳住不翻车的核心！</strong></li><li><strong>气压计</strong>：靠大气压变化估相对高度（室内怕空调吹风飘！）；</li><li><strong>视觉光流 / 红外 ToF</strong>：无 GPS 室内低空稳稳悬停；</li><li><strong>GPS / 北斗（RTK 厘米级高精度！）</strong>：户外定点悬停与自动返航；</li><li><strong>磁力计（电子罗盘）</strong>：指明南北（<strong>极怕旁边高压电线、钢筋水泥楼顶和汽车铁皮干扰！</strong>）。</li></ul>
+<p><strong>5 分钟练习</strong>：记住铁律——<strong>起飞点避开井盖钢筋、大型变压器、汽车铁皮车顶</strong>防磁罗盘乱飘！</p>
+<details class="qa-box">
+<summary>自测：为什么无人机在室内或高楼峡谷突然失去 GPS 信号时会“随风漂移”？</summary><div class='qa-body'>
+<p>失去了卫星绝对位置锁定，若下方光流纹理也不够（如纯白地砖或水面），飞控只能靠姿态稳住但无法锁死水平位置。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：LiPo 锂电池保养、防鼓包与防火防爆铁律"><div class="lesson-head"><h3 class="lesson-title">第 5 课：LiPo 锂电池保养、防鼓包与防火防爆铁律<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>满电存放＝加速报废鼓包！</strong> 长期（超过 3–7 天）不飞务必放电至 <strong>存储电压（约 3.8–3.85V/节，40%–60%）</strong>；</li><li><strong>绝不过放</strong>（飞到电压报警立刻落，别硬撑榨干最后 5%）；</li><li><strong>充电必人守 + 防火袋</strong>，别睡着通宵充、别放床头或暴晒车内；</li><li><strong>发现鼓包、漏液、刺破、异常发烫 → 立即移至开阔防火处停用，按规范回收处置！</strong></li></ul>
+<p><strong>5 分钟练习</strong>：检查你手里电池（含手机充电宝/穿越机电池）是否存放在阴凉干燥、远离易燃物的位置。</p>
+<details class="qa-box">
+<summary>自测：无人机飞完回到家后电池滚烫，应该立刻插上充电器还是等凉透？</summary><div class='qa-body'>
+<p>必须静置冷却至室温后再充电！高温直接充电极大加速老化并增加热失控起火风险。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：气象、KP 磁暴指数与起飞前 10 项体检 Checklist"><div class="lesson-head"><h3 class="lesson-title">第 6 课：气象、KP 磁暴指数与起飞前 10 项体检 Checklist<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>起飞前看天：<strong>风速/阵风</strong>（小心高空风比地面大一倍！）、降雨雷暴大雾、<strong>低温缩短电池续航甚至骤降电压！</strong> <strong>体检</strong>：① 空域合规；② 桨叶无缺口裂纹锁紧；③ 机身/云台罩摘掉；④ 电池扣紧电量足；⑤ 存储卡已插且空间够；⑥ 卫星数与返航点已刷新；⑦ <strong>设好合理“自动返航高度”（高于周围最高树和楼！）</strong>；⑧ 周边无电线飞鸟人群。</p>
+<p><strong>5 分钟练习</strong>：记住起飞前必查 <strong>“返航高度 RTH”</strong>——周围有 60 米高楼你设返航高度 30 米，一失联飞机就直直撞进大楼！</p>
+<details class="qa-box">
+<summary>自测：高空环境温度降到 0°C 以下时，无人机锂电池常见什么危险现象？</summary><div class='qa-body'>
+<p>内阻增大导致可用容量骤降、大油门下电压瞬间掉坑触发紧急迫降；需提前保温预热并缩短单架次时间。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：操控基本功与航拍运镜（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：遥控器摇杆模式（美国手 Mode 2 vs 日本手）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：遥控器摇杆模式（美国手 Mode 2 vs 日本手）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>全球 90% 消费机默认 <strong>美国手（Mode 2）</strong>：<strong>左手</strong>＝油门上下 + 偏航左右旋转；<strong>右手</strong>＝前后俯仰 + 左右横滚平移。 <strong>新手第一关练“刷锅 / 八字 / 对头悬停”</strong>：记住<strong>机头朝向你自己时，左右方向是反的</strong>（切记别慌，松开摇杆让 GPS 稳停！）。</p>
+<p><strong>5 分钟练习</strong>：口诀——“<strong>慌了就松手，无人机自己刹车悬停！</strong>”（限 GPS 稳飞模式！）</p>
+<details class="qa-box">
+<summary>自测：美国手（Mode 2）中控制无人机前后左右平移的是哪一只手摇杆？</summary><div class='qa-body'>
+<p>右手摇杆。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：顺滑航拍运镜 5 招（告别“生硬打杆猛甩头”）"><div class="lesson-head"><h3 class="lesson-title">第 8 课：顺滑航拍运镜 5 招（告别“生硬打杆猛甩头”）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>推/拉（Push/Pull）</strong>：匀速直飞靠近/远离主体（“拉远揭示大环境”开场超震撼！）；</li><li><strong>横移（Truck）</strong>：平行跟着马路/建筑侧移；</li><li><strong>刷锅环绕（Orbit）</strong>：左手轻旋偏航 + 右手反方向平移（<strong>双杆联动是灵魂！</strong>）；</li><li><strong>升空抬头（Reveal）</strong>：垂直上升同时慢抬云台露出天际线；</li><li><strong>跟拍主体</strong>。</li></ol>
+<p><em>(秘诀：航拍机切 <strong><code>C 档（平稳/电影档）</code></strong>，动作放慢 2 倍更显高级！)</em></p>
+<p><strong>5 分钟练习</strong>：回看 <strong><a href="../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html">摄影剪辑课</a></strong> 的 180° 快门法则（30fps 配 <code>1/60s</code>，阳光刺眼加 <strong>ND 减光镜</strong>！）。</p>
+<details class="qa-box">
+<summary>自测：晴天正午航拍想按电影感把快门降到 <code>1/60s</code>，结果画面白成一片过曝怎么办？</summary><div class='qa-body'>
+<p>给镜头加装对应档位的 &lt;strong&gt;ND 减光镜&lt;/strong&gt;（相当于给无人机戴墨镜）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：航拍构图与俯拍上帝视角"><div class="lesson-head"><h3 class="lesson-title">第 9 课：航拍构图与俯拍上帝视角<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>无人机最迷人的视角是 <strong>90° 垂直俯拍（Top-down）</strong>：把沙滩海浪、公路弯道、城市几何屋顶拍成抽象画！注意太阳角度，找<strong>斜侧光拉开立体阴影</strong>，避免正午干扁一片。</p>
+<p><strong>5 分钟练习</strong>：规划 1 组 3 镜航拍开场：垂直俯拍起飞 → 慢升抬头露远山 → 慢拉远收尾。</p>
+<details class="qa-box">
+<summary>自测：用无人机飞近高压输电线或信号铁塔拍全景有什么双重风险？</summary><div class='qa-body'>
+<p>物理撞线炸机风险 + 强电磁干扰导致磁罗盘异常与遥控图传中断失联！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：无线图传与失联应急（FailSafe 返航逻辑）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：无线图传与失联应急（FailSafe 返航逻辑）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>图传怕<strong>建筑物遮挡、山体挡信号（LOS 视距飞行！）与强 Wi-Fi 同频干扰</strong>。飞到一半突然图传黑屏：<strong>① 立刻停止瞎打杆！② 确认天线方向对准飞机、抬高遥控器位置；③ 等待预设的安全失联返航（RTH）触发</strong>（同时抬头目视观察飞机！）。</p>
+<p><strong>5 分钟练习</strong>：记住一条救命常识——<strong>尽量保持“目视视距内飞行（VLOS）”</strong>，别往高楼后面瞎钻遮挡图传！</p>
+<details class="qa-box">
+<summary>自测：室内或密集树林下失联时，把自动返航行为盲目设成“原地拉高 100 米飞回家”会怎样？</summary><div class='qa-body'>
+<p>直接撞上头顶天花板或树冠炸机！室内/遮挡环境应设为&lt;strong&gt;悬停&lt;/strong&gt;。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：低电量与“逆风返航”死亡陷阱"><div class="lesson-head"><h3 class="lesson-title">第 11 课：低电量与“逆风返航”死亡陷阱<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>史上最惨新手炸机</strong>：去的时候顺风 5 分钟飞出 2 公里只耗 20% 电，返航时<strong>顶着大逆风怎么飞都要 15 分钟、耗电 70%，直接半路迫降进江里！</strong> <strong>铁律：永远先迎风飞出去、顺风轻松飞回来！</strong> 且预留 <strong>≥ 25%–30% 安全电量</strong> 返航落地！</p>
+<p><strong>5 分钟练习</strong>：记住飞行黄金原则——“<strong>出去顶风，回家顺风！</strong>”</p>
+<details class="qa-box">
+<summary>自测：为什么顺风飞出去 2 公里只用了 25% 电量，绝对不能再继续往远飞？</summary><div class='qa-body'>
+<p>返航时逆风阻力倍增，耗时与耗电远超去程，极易半路没电迫降丢机！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：航拍后期与隐私打码合规"><div class="lesson-head"><h3 class="lesson-title">第 12 课：航拍后期与隐私打码合规<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>高空拍摄素材进剪辑软件先做一级校色（衔接 <strong><a href="../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html">摄影剪辑课</a></strong>），发布前检查是否无意拍到了车牌、他人阳台隐私或敏感设施并及时裁切/打码。</p>
+<p><strong>5 分钟练习</strong>：梳理自己剪一段 30 秒航拍短片时，最该搭配的 2 类音效（微风/海浪环境音 + 柔和节奏音乐）。</p>
+<details class="qa-box">
+<summary>自测：商业航拍视频里出现清晰陌生人近景正脸或住宅内部画面，发布前应该注意什么？</summary><div class='qa-body'>
+<p>尊重肖像与隐私权，避开私密区域拍摄并做好必要模糊/裁切或取得授权。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：开源飞控、MAVLink 与行业工程（第 13–20 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课：开源飞控双雄（PX4 vs ArduPilot）怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 13 课：开源飞控双雄（PX4 vs ArduPilot）怎么选？<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想做科研、自主避障、群飞和自定义算法 → <strong>PX4</strong>（现代模块化、与 <strong>ROS 2</strong> 深度集成！）； 想做成熟行业巡检、长航时固定翼/无人车/无人船、稳定性极高 → <strong>ArduPilot</strong>！两者均开源，配套地面站 <strong>QGroundControl / Mission Planner</strong>。</p>
+<p><strong>5 分钟练习</strong>：说出 PX4 与 ArduPilot 各自最擅长的应用场景。</p>
+<details class="qa-box">
+<summary>自测：如果你打算结合 ROS 2 做高校/研发级自主飞行避障仿真，通常优先选哪套开源飞控？</summary><div class='qa-body'>
+<p>&lt;strong&gt;PX4&lt;/strong&gt;（与 ROS 2 / Gazebo / Micro XRCE-DDS 生态集成最为紧密）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课：飞控内部级联 PID 环（姿态环 → 角速度环）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：飞控内部级联 PID 环（姿态环 → 角速度环）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>飞机稳如老狗靠<strong>内外双环高速控制</strong>：外环算“现在歪了 5 度，我期望以每秒 20° 掰回来”；内环（数百 Hz！）算“要达到 20°/s 得给右边电机加多少 PWM 油门”！（电机调速靠 <strong>ESC 电调</strong>！）</p>
+<p><strong>5 分钟练习</strong>：了解为什么“飞控开发必先做零桨叶台架测试 + 传感器校准”。</p>
+<details class="qa-box">
+<summary>自测：在调试多旋翼开源飞控程序或更换电机转向测试时，必须先拆掉什么保命部件？</summary><div class='qa-body'>
+<p>&lt;strong&gt;必须拆掉全部螺旋桨！&lt;/strong&gt;（高速桨叶锋利足以割伤皮肉致残！）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课：MAVLink 协议与地面站航点规划"><div class="lesson-head"><h3 class="lesson-title">第 15 课：MAVLink 协议与地面站航点规划<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>MAVLink</strong> 是开源无人机世界的“通用语言”（极轻量二进制消息帧：心跳 <code>HEARTBEAT</code>、姿态、位置、起降/航点任务命令）。用 QGroundControl 可规划 <strong>自动巡检航线（Survey 网格扫测）</strong> 并结合 <strong>Python <code>pymavlink</code> / <code>MAVSDK</code></strong> 编程控制仿真飞机！</p>
+<p><strong>5 分钟练习</strong>：记住用 <strong>SITL（软件在环仿真）</strong> 就能在电脑上免费跑起完整 PX4/ArduPilot 虚拟飞机写 Python 控制脚本！</p>
+<details class="qa-box">
+<summary>自测：什么是开源飞控开发中的 SITL（Software-In-The-Loop）仿真？</summary><div class='qa-body'>
+<p>直接在普通电脑 CPU 上运行真实飞控固件代码并与虚拟物理世界交互，零炸机成本调试航线与控制逻辑。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：PX4 + ROS 2 自主飞行概念闭环"><div class="lesson-head"><h3 class="lesson-title">第 16 课：PX4 + ROS 2 自主飞行概念闭环<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>串联 <strong><a href="../robotics-ros2-course/机器人与ROS2_具身智能实战教程.html">机器人 ROS 2 课</a></strong>：<code>ROS 2 Offboard 控制节点</code> 发期望位置/速度 → 经桥接进 PX4 飞控 → 飞控内环保稳执行。<strong>安全铁律</strong>：时刻保留<strong>一键切换回手动/定点/降落模式的物理遥控器接管权（Kill/Override）</strong>！</p>
+<p><strong>5 分钟练习</strong>：解释为什么自主飞行测试时安全员手里必须始终拿着物理接管遥控器。</p>
+<details class="qa-box">
+<summary>自测：自主 Offboard 控制节点突然程序崩溃不再发指令时，飞控安全机制应该怎么动作？</summary><div class='qa-body'>
+<p>立刻触发保护逻辑（自动切回悬停/定点 Hold 或安全降落/返航），绝不能带着旧速度一路撞墙。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="opt" data-title="第 17 课：行业应用 4 大方向（航测/巡检/植保/物流）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：行业应用 4 大方向（航测/巡检/植保/物流）<span class="badge badge-opt">【看方向选学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>摄影测量航测</strong>：拍几百张高重叠率照片（旁向 70%/航向 80%）重建 <strong>3D 实景三维模型 / 正射影像图</strong>；</li><li><strong>电力/光伏/风电巡检</strong>：挂载热成像相机自动发现发热故障组件；</li><li><strong>农业植保</strong>：按田块边界自动变流量喷洒；</li><li><strong>应急救援 / 物流配送</strong>：灾区通信中继、搜索定位与山区配送。</li></ul>
+<p><strong>5 分钟练习</strong>：思考“行业测绘无人机”为什么普遍要求搭配 <strong>RTK 厘米级定位</strong>。</p>
+<details class="qa-box">
+<summary>自测：做三维建模航拍时如果相邻照片重叠率太低（比如只有 15%），后期拼图会怎样？</summary><div class='qa-body'>
+<p>特征点匹配失败，模型破洞错位甚至无法生成完整三维实景。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：无人机软件/硬件常见故障排查"><div class="lesson-head"><h3 class="lesson-title">第 18 课：无人机软件/硬件常见故障排查<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点关注：果冻效应（<strong>桨叶不平衡或减震球老化共振</strong>导致画面波浪抖动）、射桨（桨没锁紧）、指南针校准失败（远离金属干扰重校）、电调同步异常与图传卡顿。</p>
+<p><strong>5 分钟练习</strong>：识别“画面出现明显水平波浪果冻纹”最该先查哪两处（桨叶动平衡/裂纹 + 云台/飞控减震）。</p>
+<details class="qa-box">
+<summary>自测：飞前原地校准指南针时，口袋里装着大串金属钥匙或站在停满汽车的地下车库出口可以吗？</summary><div class='qa-body'>
+<p>绝对不行！强磁场干扰会导致校准数据错误，起飞后极易触发“画圈失控/乱飘”。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课：从爱好者到职业路线（航拍 / 行业飞手 / 研发）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：从爱好者到职业路线（航拍 / 行业飞手 / 研发）<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>三条主流合法赛道：① <strong>商业航拍与剪辑接单</strong>（配合摄影剪辑课）；② <strong>行业持证飞手/巡检测绘工程师</strong>（电力/测绘/文旅，关注官方 CAAC 执照分类考试）；③ <strong>飞控/导航/视觉研发工程师</strong>（C++/PX4/ROS 2/嵌入式）。</p>
+<p><strong>5 分钟练习</strong>：对照你的兴趣和背景，圈定最感兴趣的一条路线并查看当地官方正规培训考核机构（<strong>警惕假证包过骗局！</strong>）。</p>
+<details class="qa-box">
+<summary>自测：想合法承接商业航拍或进入专业行业巡检单位，通常最该先核查哪项官方资质要求？</summary><div class='qa-body'>
+<p>按最新民航局规定核实对应机型与运行场景所需的操控员执照、空域审批与行业资质。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：低空经济趋势清醒认知（反盲目跟风）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：低空经济趋势清醒认知（反盲目跟风）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>低空经济确有真实行业需求，但别被“花 2 万学个证躺赚月入 3 万”焦虑广告收割！先搞清本地招聘需求是偏<strong>测量数据处理、电力巡检、航拍剪辑还是嵌入式研发</strong>，证书只是<strong>准入门槛</strong>，核心还是真本事 + 安全零事故记录！</p>
+<p><strong>5 分钟练习</strong>：用一句话概括“证书＝入场券，安全和行业技能＝饭碗”。</p>
+<details class="qa-box">
+<summary>自测：面对“零基础交高价包推荐高薪飞手岗”的营销宣传应该保持什么态度？</summary><div class='qa-body'>
+<p>高度警惕，核查官方考证标准、合同条款与本地真实岗位薪资要求，拒绝盲目贷款培训。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：进阶演练与安全自查（第 21–22 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：编写一份专业《任务飞行计划书》"><div class="lesson-head"><h3 class="lesson-title">第 21 课：编写一份专业《任务飞行计划书》<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>正规商业/研发飞行每次出勤都要有 1 页计划书：<strong>时间地点与空域核查 → 备降点与应急预案 → 气象与风速窗口 → 机型电池桨叶检查表 → 人员分工（飞手 + 观察员！）→ 预计航时与返航电量红线</strong>。</p>
+<p><strong>5 分钟练习</strong>：记住复杂环境商业飞行最好配一名<strong>观察员（Spotter）</strong>盯周围电线、鸟类与行人！</p>
+<details class="qa-box">
+<summary>自测：为什么专业航拍或行业飞行时强烈建议“主飞手 + 观察员”双人配合？</summary><div class='qa-body'>
+<p>飞手视线集中在图传屏幕时存在严重视野盲区，观察员负责盯紧机身周边电线、障碍物与突发闯入人员。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：毕业实战：在 SITL 仿真里完成 1 次自动航点巡检任务"><div class="lesson-head"><h3 class="lesson-title">第 22 课：毕业实战：在 SITL 仿真里完成 1 次自动航点巡检任务<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不花一分钱炸机费！安装开源 <strong>QGroundControl + PX4/ArduPilot SITL 仿真</strong>，在地图上画 4 个巡检航点并设好起降与安全高度 → 一键起飞观察飞机自主飞完并 <strong>RTL 自动返航降落</strong> → 导出并复盘飞行日志曲线（高度、电压、振动、GPS 卫星数）！</p>
+<p><strong>5 分钟练习</strong>：写下你在仿真飞行日志里最想观察的 3 条曲线（如高度跟踪误差、姿态角、电池压降）。</p>
+<details class="qa-box">
+<summary>自测：做完一次实飞或仿真任务后查看飞行日志（Flight Log）最核心的工程价值是什么？</summary><div class='qa-body'>
+<p>量化评估振动、风阻、PID 响应、电压骤降和传感器异常，在出大事故前发现隐患。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：每次起飞前 60 秒保命 Checklist"><div class="lesson-head"><h3 class="lesson-title">附录 A：每次起飞前 60 秒保命 Checklist</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>已查官方最新空域/禁飞区/限高要求与实名登记</strong></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>避开人群、机场净空、高压线、汽车铁皮与涉密区域</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>桨叶无裂纹并锁紧、电池无鼓包温度正常且电量充足</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>已设合理<strong>自动返航高度（高于周围最高障碍物）</strong>与失联策略</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>风向确认：迎风飞出，顺风返航，留足 ≥25%–30% 返航电量</strong></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>（台架调试飞控/电机时）<strong>螺旋桨已全部拆下！</strong></span></label></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：LiPo 电池健康参考表（以各品牌官方规格为准）"><div class="lesson-head"><h3 class="lesson-title">附录 B：LiPo 电池健康参考表（以各品牌官方规格为准）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>状态</th><th>单节电压（参考）</th><th>提醒</th></tr></thead><tbody><tr><td>满电</td><td><code>4.20 V</code>（HV <code>4.35 V</code>）</td><td>别满电存放超过数天</td></tr><tr><td>存储电压</td><td><strong><code>3.80–3.85 V</code></strong></td><td>长期不飞最延寿区间</td></tr><tr><td>警戒返航</td><td><code>~3.50–3.60 V</code>（带载）</td><td>立刻返航着陆，禁硬榨</td></tr><tr><td>过放受损</td><td><code>&lt; 3.00 V</code></td><td>易损坏鼓包，谨慎排查停用</td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-244" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>飞行安全绝对红线：<strong>先查空域限飞与实名登记法规！</strong> 在室内/桌面做开源飞控调参时，<strong>必须先拆掉全部螺旋桨（Propellers Off）！</strong> 高速碳纤维桨能轻松切伤手指见骨。</li><li>飞控起飞乱翻/炸机第 1 眼查 4 件事：<strong>① 电机转向（CW/CCW）与浆叶配对；② 飞控箭头朝向；③ IMU 减震与加速度计/罗盘校准；④ 失控保护（RTL/降落）实测！</strong></li><li>锂电（LiPo）保命：绝不过放（单体 ≥ <code>3.5V</code>），长期不飞放到 <strong><code>3.8V–3.85V</code> 储存电压</strong>，放防火袋远离易燃物，鼓包电池立刻合规报废！</li></ol>
+<h3 id="sec-6-249" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：室内插电调参没拆螺旋桨误启动瞬间削伤手脸、没查禁飞区/高度法规盲目黑飞、锂电满电长期存放或过放到鼓包起火。救火顺序：① 室内通电调参铁律「必先拆桨」；② 飞行前核查空域法规、指南针校准、GPS 搜星与返航高度；③ 鼓包破损电池立刻移至屋外防火沙桶妥善回收，绝不带电入室。</blockquote>
+<h3 id="sec-6-252" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>QGroundControl / Mission Planner（开源飞控校准、航点规划与飞行日志下载）</li><li>PX4 Flight Review（上传 <code>.ulg</code> 日志一眼诊断振动、PID 震荡与电压跌落）</li><li>Betaflight / SITL 模拟器（真飞前零成本练手感与参数）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：每次起飞前走一遍 Preflight Checklist（桨/锁/电/星/风/空域/返航点）→ 飞行完锂电存至约 3.8V/节储存电压 → 定期导出黑匣子日志查振动与电耗。</blockquote>
+<h3 id="sec-6-259" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：默写出你起飞前必查的 7 项安全检查表，并对照当地民航最新空域法规查明你所在地是否允许轻小型无人机自由飞行及限高标准。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_drone_v1_done";
+  const LS_THEME = "ext_drone_v1_theme";
+  const LS_FONT = "ext_drone_v1_font";
+  const LS_LAST = "ext_drone_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_drone_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_drone_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

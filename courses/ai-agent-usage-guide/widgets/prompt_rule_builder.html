@@ -1,0 +1,416 @@
+<style>
+.prb-wrap {
+  color: var(--text);
+  font-size: 0.93rem;
+}
+.prb-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.prb-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.prb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.prb-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.prb-tab.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.prb-panel[hidden] { display: none; }
+.prb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.prb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.prb-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.prb-input, .prb-select, .prb-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88rem;
+  box-sizing: border-box;
+}
+.prb-textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+.prb-out {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  border: 1px solid #334155;
+}
+.prb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.prb-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.prb-btn-ghost {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.prb-score {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.prb-checks {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.prb-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+</style>
+
+<div class="prb-wrap" id="prb-root">
+  <div class="prb-head">
+    <h3 class="prb-title">互动工作台：提示词任务单生成器 &amp; 7 大工具配 Key / 规则速查</h3>
+    <span style="font-size:0.8rem;color:var(--muted);">纯离线本地生成，不上传任何数据（请勿在此粘贴真实 Key）</span>
+  </div>
+
+  <div class="prb-tabs">
+    <button type="button" class="prb-tab is-active" data-tab="prompt">① 高胜率任务提示词生成器</button>
+    <button type="button" class="prb-tab" data-tab="config">② 7 大工具手动配 Key &amp; /init 速查</button>
+  </div>
+
+  <div class="prb-panel" data-panel="prompt">
+    <div class="prb-grid">
+      <div>
+        <div class="prb-field">
+          <label for="prb-scene">任务场景模板</label>
+          <select id="prb-scene" class="prb-select">
+            <option value="feature">开发新功能（先规划后执行）</option>
+            <option value="bug">排查 Bug（根因定位 + 最小修复）</option>
+            <option value="subagent">派子代理做调研/审查（只读隔离）</option>
+            <option value="learn">零基础学习新概念（教授讲解法）</option>
+          </select>
+        </div>
+        <div class="prb-field">
+          <label for="prb-ctx">背景与相关文件（例：@src/auth.js + 当前报错）</label>
+          <textarea id="prb-ctx" class="prb-textarea">当前项目是静态网页门户，相关文件：@index.html、@assets/app.js。我想让小白用户一眼区分 AI 课程和游戏课程。</textarea>
+        </div>
+        <div class="prb-field">
+          <label for="prb-goal">明确目标（要做完什么？）</label>
+          <textarea id="prb-goal" class="prb-textarea">把“游戏开发与 AI”拆成两个独立分类，并检查筛选和路线图显示正常。</textarea>
+        </div>
+        <div class="prb-field">
+          <label for="prb-const">约束与红线（不准动什么？）</label>
+          <textarea id="prb-const" class="prb-textarea">不要修改原始 scratch 目录，不要删除任何现有课程，保持 100% 离线零外部 CDN。</textarea>
+        </div>
+        <div class="prb-field">
+          <label for="prb-verify">验收标准（怎么证明做对了？）</label>
+          <textarea id="prb-verify" class="prb-textarea">跑通校验脚本确认 0 报错，并在汇报中给出修改文件清单与验证输出。</textarea>
+        </div>
+      </div>
+
+      <div>
+        <div class="prb-out" id="prb-prompt-out"></div>
+        <div class="prb-bar">
+          <span class="prb-score" id="prb-score-text">完整度：--</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="prb-btn prb-btn-ghost" id="prb-reset-btn">填充场景示例</button>
+            <button type="button" class="prb-btn" id="prb-copy-prompt">复制提示词</button>
+          </div>
+        </div>
+        <ul class="prb-checks" id="prb-check-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="prb-panel" data-panel="config" hidden>
+    <div class="prb-grid">
+      <div>
+        <div class="prb-field">
+          <label for="prb-tool">选择 AI Agent 工具</label>
+          <select id="prb-tool" class="prb-select">
+            <option value="antigravity">Google Antigravity（App / agy CLI / IDE）</option>
+            <option value="claude">Claude Code（CLI / Desktop / IDE）</option>
+            <option value="codex">OpenAI Codex（CLI / Desktop）</option>
+            <option value="cursor">Cursor（IDE / CLI / Background Agent）</option>
+            <option value="dsh">DeepSeek Harness（dsh CLI / Web UI）</option>
+            <option value="hermes">Hermes Agent（NousResearch CLI / Gateway）</option>
+            <option value="grok">Grok Build（grok CLI / Desktop）</option>
+          </select>
+        </div>
+        <div class="prb-field">
+          <label for="prb-os">你的系统</label>
+          <select id="prb-os" class="prb-select">
+            <option value="win">Windows（PowerShell 5.1+）</option>
+            <option value="unix">macOS / Linux / WSL2</option>
+          </select>
+        </div>
+        <div class="prb-note" id="prb-tool-meta"></div>
+      </div>
+      <div>
+        <div class="prb-out" id="prb-config-out"></div>
+        <div class="prb-bar">
+          <span style="font-size:0.78rem;color:var(--muted);">占位符 &lt;YOUR_KEY&gt; 请在自己终端替换，勿发给聊天框！</span>
+          <button type="button" class="prb-btn" id="prb-copy-config">复制命令</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("prb-root");
+  if (!root) return;
+
+  var tabs = root.querySelectorAll(".prb-tab");
+  var panels = root.querySelectorAll(".prb-panel");
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var target = t.getAttribute("data-tab");
+      tabs.forEach(function (x) { x.classList.toggle("is-active", x === t); });
+      panels.forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== target; });
+    });
+  });
+
+  var PRESETS = {
+    feature: {
+      ctx: "当前项目是静态网页门户，相关文件：@index.html、@assets/app.js。我想让小白用户一眼区分 AI 课程和游戏课程。",
+      goal: "把“游戏开发与 AI”拆成两个独立分类，并检查筛选和路线图显示正常。",
+      cons: "不要修改原始 scratch 目录，不要删除任何现有课程，保持 100% 离线零外部 CDN。",
+      ver: "跑通校验脚本确认 0 报错，并在汇报中给出修改文件清单与验证输出。"
+    },
+    bug: {
+      ctx: "在 Windows PowerShell 运行某命令报错：[粘贴完整报错，注意先脱敏 API Key]。复现路径：打开某页面点击按钮。",
+      goal: "先定位根因并解释为什么出错，再用最小改动修复，不要顺手重构无关代码。",
+      cons: "修复前先保留回滚余地；不得绕过安全校验或关闭测试。",
+      ver: "重新运行复现步骤与对应自动化校验，确认报错消失且无新增警告。"
+    },
+    subagent: {
+      ctx: "派一个只读调研子代理检查当前仓库中所有提及旧路径或过期配置的文件。",
+      goal: "只输出命中文件列表、行号、原因和建议改动优先级，不修改任何文件。",
+      cons: "仅限只读检查；遇到不确定或需核对官网的参数请明确标注。",
+      ver: "返回不超过 15 行的精炼结论表格，方便主代理直接执行。"
+    },
+    learn: {
+      ctx: "我是零基础初学者，完全没用过 CLI 和环境变量，正在看 API Key 手动配置。",
+      goal: "用“大白话定义 + 生活类比 + 最小例子”带我一步步跑通第一次配置。",
+      cons: "不要一次堆几十个高级参数；遇到易踩坑或容易被误导的说法请提前插红旗提醒。",
+      ver: "结尾给我 1 个 5 分钟自检练习和 3 个最常见报错排查提示。"
+    }
+  };
+
+  var sceneEl = root.querySelector("#prb-scene");
+  var ctxEl = root.querySelector("#prb-ctx");
+  var goalEl = root.querySelector("#prb-goal");
+  var constEl = root.querySelector("#prb-const");
+  var verifyEl = root.querySelector("#prb-verify");
+  var outEl = root.querySelector("#prb-prompt-out");
+  var scoreEl = root.querySelector("#prb-score-text");
+  var checkEl = root.querySelector("#prb-check-list");
+
+  function buildPrompt() {
+    var mode = sceneEl.value;
+    var ctx = ctxEl.value.trim();
+    var goal = goalEl.value.trim();
+    var cons = constEl.value.trim();
+    var ver = verifyEl.value.trim();
+
+    var header = mode === "subagent"
+      ? "【子代理任务单 · 只读】"
+      : mode === "learn"
+      ? "【零基础学习提问】"
+      : mode === "bug"
+      ? "【排障修复任务单】"
+      : "【功能开发任务单 · 先规划后执行】";
+
+    var tail = mode === "feature"
+      ? "\n【协作方式】\n先列出改动计划和涉及文件，确认无歧义后再动手；遇到我描述不清或存在风险请先叫停询问。"
+      : mode === "bug"
+      ? "\n【协作方式】\n先给根因假设与检查命令，再实施最小修复；连续 3 轮未解决请停下总结卡点。"
+      : mode === "subagent"
+      ? "\n【返回格式】\n仅返回精炼结论（文件路径 + 行号 + 建议），避免把大量原始全文塞回主对话。"
+      : "\n【协作方式】\n如果我的理解有误请直接温和纠偏，不要顺着说。";
+
+    outEl.textContent =
+      header + "\n\n" +
+      "【背景与范围】\n" + (ctx || "（未填写：建议补充目录、相关 @文件 或报错）") + "\n\n" +
+      "【目标】\n" + (goal || "（未填写：请说清做完后长什么样）") + "\n\n" +
+      "【约束与红线】\n" + (cons || "（未填写：建议写明不准动的文件与安全要求）") + "\n\n" +
+      "【验收标准】\n" + (ver || "（未填写：请写明用什么测试/检查来证明成功）") + "\n" + tail;
+
+    var checks = [
+      { ok: ctx.length >= 12, text: "已提供背景 / 相关文件 / 报错范围" },
+      { ok: goal.length >= 8, text: "已写清可衡量的完成目标" },
+      { ok: cons.length >= 8, text: "已设定不能动的边界与安全红线" },
+      { ok: ver.length >= 8, text: "已约定验收方式（测试 / diff / 检查项）" },
+      { ok: !/sk-[a-zA-Z0-9]{12,}|AIza[0-9A-Za-z_-]{20,}/.test(outEl.textContent), text: "未检测到疑似明文 API Key（安全）" }
+    ];
+    var score = checks.filter(function (c) { return c.ok; }).length;
+    scoreEl.textContent = "完整度：" + score + " / 5" + (score === 5 ? "（可直接发送）" : "（建议补全缺项）");
+    checkEl.innerHTML = checks.map(function (c) {
+      return "<li style='color:" + (c.ok ? "#16a34a" : "#d97706") + "'>" + (c.ok ? "✓ " : "○ ") + c.text + "</li>";
+    }).join("");
+  }
+
+  [sceneEl, ctxEl, goalEl, constEl, verifyEl].forEach(function (el) {
+    el.addEventListener("input", buildPrompt);
+    el.addEventListener("change", buildPrompt);
+  });
+  root.querySelector("#prb-reset-btn").addEventListener("click", function () {
+    var p = PRESETS[sceneEl.value];
+    if (!p) return;
+    ctxEl.value = p.ctx;
+    goalEl.value = p.goal;
+    constEl.value = p.cons;
+    verifyEl.value = p.ver;
+    buildPrompt();
+  });
+
+  var TOOLS = {
+    antigravity: {
+      meta: "<strong>身份/规则文档</strong>：<code>AGENTS.md</code> / <code>GEMINI.md</code> / <code>.agents/rules/*.md</code>（单文件上限 24 KB）<br><strong>CLI 配置</strong>：<code>~/.gemini/antigravity-cli/settings.json</code><br><strong>手动 Key（BYOK）</strong>：App 中 <em>Settings → Models &amp; Usage / API Keys</em>（来自 AI Studio）；Windows/macOS 存入系统凭证库 <code>antigravity.byok</code>，Linux 存 <code>~/.config/antigravity/byok-secrets.json</code>。填 Key 后会优先走 API 计费，不自动回退套餐额度。<br><strong>常用斜杠命令</strong>：<code>/init</code>、<code>/plan</code>、<code>/compact</code>、<code>/learn</code>、<code>/teamwork</code>、<code>/usage</code>（以官方最新文档为准）。",
+      win: "# 1. 启动 Antigravity CLI（首次按提示登录 Google / 企业 SSO）\nagy\nagy --help\n\n# 2. 手动配置 Gemini BYOK Key（推荐直接在 App 设置页填写，写入系统凭证库 antigravity.byok）\n#    填完后务必彻底退出并重启 App 才会生效！\n\n# 3. 项目内常用斜杠命令（进入 agy 或 App 对话框输入）\n/init        # 初始化项目结构/规则上下文\n/plan        # 先研究并写方案，确认后再改代码\n/compact     # 长对话压缩上下文，省 Token\n/learn       # 把本次纠偏或经验沉淀为可复用规则/Skill\n/teamwork    # 大工程多智能体协作（取决于订阅方案）",
+      unix: "# 1. 启动 Antigravity CLI\nagy\nagy --help\n\n# 2. Linux 下 BYOK 密钥存放位置（仅当前用户可读，切勿上传仓库）\nls -la ~/.config/antigravity/byok-secrets.json\n\n# 3. 常用斜杠命令\n/init\n/plan\n/compact\n/learn\n/teamwork"
+    },
+    claude: {
+      meta: "<strong>身份/规则文档</strong>：<code>./CLAUDE.md</code>、<code>./CLAUDE.local.md</code>（本地覆盖）、<code>~/.claude/CLAUDE.md</code>（全局）<br><strong>扩展目录</strong>：<code>.claude/agents/</code>（子代理）、<code>.mcp.json</code>（MCP 服务器）<br><strong>初始化</strong>：进入项目执行 <code>/init</code> 自动生成 <code>CLAUDE.md</code> 草稿；设置 <code>CLAUDE_CODE_NEW_INIT=1</code> 可开启交互式初始化（以官方文档为准）。",
+      win: "# 1. 安装（二选一：WinGet 或官方原生脚本）\nwinget install Anthropic.ClaudeCode\n# 重启 PowerShell 后验证\nclaude --version\n\n# 2. 手动设置 API Key（当前窗口临时）\n$env:ANTHROPIC_API_KEY=\"<YOUR_KEY>\"\n\n# （可选）写入用户级永久环境变量（执行后需重开终端）\n[System.Environment]::SetEnvironmentVariable(\"ANTHROPIC_API_KEY\", \"<YOUR_KEY>\", \"User\")\n\n# 3. 进入项目启动并初始化\ncd C:\\path\\to\\your\\project\nclaude\n# 在交互界面输入：/init",
+      unix: "# 1. 安装（参考 Claude Code 官方最新安装脚本/包管理器）\nclaude --version\n\n# 2. 设置 API Key（仅当前终端）\nexport ANTHROPIC_API_KEY=\"<YOUR_KEY>\"\n\n# 3. 进入项目并初始化 CLAUDE.md\ncd /path/to/your/project\nclaude\n# 在交互界面输入：/init"
+    },
+    codex: {
+      meta: "<strong>身份/规则文档</strong>：<code>./AGENTS.md</code>、<code>~/.codex/AGENTS.md</code><br><strong>配置文件</strong>：<code>~/.codex/config.toml</code>（可设模型、推理强度、fallback 文档名与 MCP）<br><strong>常用命令</strong>：<code>/init</code>、<code>/status</code>、<code>/permissions</code>、<code>/model</code>、<code>/review</code>。",
+      win: "# 1. 需要 Node.js，全局安装 Codex CLI\nnode -v\nnpm install -g @openai/codex\ncodex --version\n\n# 2. 手动配置 OpenAI API Key（当前 PowerShell 会话）\n$env:OPENAI_API_KEY=\"<YOUR_KEY>\"\n\n# 3. 启动并生成 AGENTS.md\ncd C:\\path\\to\\your\\project\ncodex\n# 交互界面中输入：/init",
+      unix: "# 1. 安装 Codex CLI\nnpm install -g @openai/codex\ncodex --version\n\n# 2. 设置环境变量\nexport OPENAI_API_KEY=\"<YOUR_KEY>\"\n\n# 3. 启动并初始化\ncd /path/to/your/project\ncodex\n# 交互界面中输入：/init"
+    },
+    cursor: {
+      meta: "<strong>身份/规则文档</strong>：<code>.cursor/rules/*.mdc</code>（取代旧版单文件 <code>.cursorrules</code>）<br><strong>4 种触发模式</strong>：Always Apply / Apply Intelligently / Apply to Specific Files (<code>globs</code>) / Apply Manually (<code>@rule-name</code>)<br><strong>子代理</strong>：<code>.cursor/agents/</code>（独立上下文窗口返回结论）。",
+      win: "# 在项目根目录创建结构化规则目录\nNew-Item -ItemType Directory -Force -Path .cursor\\rules | Out-Null\n\n# 创建示例 .mdc 规则文件（带 YAML frontmatter）\n@'\n---\ndescription: 项目核心安全与离线规范\nglobs: \"**/*.{html,js,py}\"\nalwaysApply: false\n---\n- 不要硬编码任何 API Key\n- 修改前先确认最小改动范围\n'@ | Set-Content -Encoding UTF8 .cursor\\rules\\safety.mdc",
+      unix: "# 创建 Cursor 规则目录并写入 .mdc\nmkdir -p .cursor/rules\ncat << 'EOF' > .cursor/rules/safety.mdc\n---\ndescription: 项目核心安全与离线规范\nglobs: \"**/*.{html,js,py}\"\nalwaysApply: false\n---\n- 不要硬编码任何 API Key\n- 修改前先确认最小改动范围\nEOF"
+    },
+    dsh: {
+      meta: "<strong>定位</strong>：DeepSeek 开源插件化 Agent Harness（基于 Cordis），模型无关，支持 DeepSeek 及 OpenAI 兼容端点。<br><strong>默认本地 Web UI</strong>：<code>http://127.0.0.1:3080</code>（以 GitHub 仓库最新说明为准）。",
+      win: "# 1. 需要 Node.js，一键启动 Web UI\nnpx @deepseek-ai/dsh web\n\n# 2. 浏览器打开 http://127.0.0.1:3080\n#    在设置界面填入 DeepSeek API Key 或兼容端点（切勿提交到仓库）\n\n# 3. 开发者源码运行（可选）\n# git clone https://github.com/deepseek-ai/deepseek-harness.git\n# pnpm install && pnpm run build && pnpm dsh web",
+      unix: "# 1. 一键启动 Web UI\nnpx @deepseek-ai/dsh web\n\n# 2. 打开 http://127.0.0.1:3080 在设置中配置 API Key\n# 3. 或克隆源码本地开发插件（TypeScript / Cordis）"
+    },
+    hermes: {
+      meta: "<strong>定位</strong>：Nous Research 开源自进化 CLI Agent（MIT），支持跨会话记忆（<code>MEMORY.md</code> / <code>USER.md</code>）、技能沉淀、Ollama 本地模型与 Telegram/Discord/Slack 网关。",
+      win: "# Hermes 官方安装脚本面向 Linux / macOS / WSL2\n# Windows 推荐在 WSL2 (Ubuntu) 终端内执行：\ncurl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash\n\n# 配置模型与 API Key（Nous Portal / OpenRouter / 本地 Ollama）\nhermes setup\nhermes model\n\n# 启动交互 CLI 或消息网关\nhermes\nhermes gateway setup",
+      unix: "# 1. 安装（自动处理 Python / uv 依赖，无需 sudo）\ncurl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash\n\n# 2. 交互式向导配置 Provider 与 Key\nhermes setup\nhermes model\n\n# 3. 启动 CLI 或接入 Telegram / Discord 等网关\nhermes\nhermes gateway setup"
+    },
+    grok: {
+      meta: "<strong>定位</strong>：xAI 的 Grok Build（桌面端 + <code>grok</code> CLI），支持 BYOK 多厂商 Key 配置。<br><strong>获取 Key</strong>：前往 <code>https://console.x.ai/</code> 登录并创建 API Key（只显示一次，注意妥善保存）。",
+      win: "# 1. 前往 https://console.x.ai/ 创建 XAI_API_KEY\n# 2. 在 PowerShell 临时设置环境变量（当前会话）\n$env:XAI_API_KEY=\"<YOUR_KEY>\"\n\n# 3. （可选）写入项目本地 .env 并确认 .env 已加入 .gitignore\nAdd-Content -Path .gitignore -Value \".env\"\n# .env 内容示例：\n# XAI_API_KEY=<YOUR_KEY>",
+      unix: "# 1. 前往 https://console.x.ai/ 创建 XAI_API_KEY\n# 2. 在终端临时导出\nexport XAI_API_KEY=\"<YOUR_KEY>\"\n\n# 3. 使用 .env 时务必先检查 .gitignore\necho \".env\" >> .gitignore"
+    }
+  };
+
+  var toolEl = root.querySelector("#prb-tool");
+  var osEl = root.querySelector("#prb-os");
+  var metaEl = root.querySelector("#prb-tool-meta");
+  var cfgOutEl = root.querySelector("#prb-config-out");
+
+  function renderTool() {
+    var info = TOOLS[toolEl.value];
+    if (!info) return;
+    metaEl.innerHTML = info.meta;
+    cfgOutEl.textContent = info[osEl.value];
+  }
+  toolEl.addEventListener("change", renderTool);
+  osEl.addEventListener("change", renderTool);
+
+  function copyText(text, btn) {
+    var orig = btn.textContent;
+    function done() {
+      btn.textContent = "已复制 ✓";
+      setTimeout(function () { btn.textContent = orig; }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+
+  root.querySelector("#prb-copy-prompt").addEventListener("click", function () {
+    copyText(outEl.textContent, this);
+  });
+  root.querySelector("#prb-copy-config").addEventListener("click", function () {
+    copyText(cfgOutEl.textContent, this);
+  });
+
+  buildPrompt();
+  renderTool();
+})();
+</script>

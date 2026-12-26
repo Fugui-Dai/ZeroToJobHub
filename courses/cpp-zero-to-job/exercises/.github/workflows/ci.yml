@@ -1,0 +1,58 @@
+name: C++ Exercises CI (Win / Mac / Linux)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 2026-12 GitHub Actions defaults:
+        #   ubuntu-latest  -> Ubuntu 26.04 x64 (GCC / arm64: ubuntu-26.04-arm)
+        #   macos-latest   -> macOS 26 Tahoe arm64 + Xcode 27+ (Intel: macos-15-intel)
+        #   windows-latest -> Windows Server 2025 + Visual Studio 2026 (VS 2022: windows-2022)
+        include:
+          - os: ubuntu-latest
+            label: Ubuntu 26.04 GCC + ASan/UBSan
+            asan: "ON"
+            extra_flags: "-DENABLE_HTTP_STARTER=ON"
+          - os: macos-latest
+            label: macOS 26 Clang + ASan/UBSan
+            asan: "ON"
+            extra_flags: "-DENABLE_HTTP_STARTER=ON"
+          - os: windows-latest
+            label: Windows VS 2026 Debug
+            asan: "OFF"
+            extra_flags: ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install SQLite3 (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Configure CMake
+        shell: bash
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DENABLE_ASAN=${{ matrix.asan }}
+          -DENABLE_GTEST=ON
+          ${{ matrix.extra_flags }}
+
+      - name: Build all targets
+        shell: bash
+        run: cmake --build build --config Debug --parallel
+
+      - name: Run unit tests (ctest)
+        shell: bash
+        run: ctest --test-dir build -C Debug --output-on-failure

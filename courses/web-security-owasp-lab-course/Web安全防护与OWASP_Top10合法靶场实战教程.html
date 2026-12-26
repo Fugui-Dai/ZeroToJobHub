@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Web 安全防护与 OWASP Top 10 合法靶场实战（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #be123c;
+  --accent-soft: #ffe4e6;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Web 安全与 OWASP 防护（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：合法边界、安全思维与威胁建模（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 搭一个断网隔离的本地合法靶场（仅绑 127.0.0.1）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：最常被打穿的五大漏洞——原理与代码级修复（第 5–12 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 失效访问控制（IDOR 水平/垂直越权）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 SQL 注入：为什么字符串拼接是死罪？</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 文件上传漏洞：为什么只看 .jpg 后缀没用？</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 路径遍历（Path Traversal）与命令注入防护</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 密码学误用与认证加固</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：现代 API、供应链与配置加固（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 JWT 与 Session 安全坑（alg: none、短过期与吊销）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 安全响应头实战（Nginx / 后端一键加固）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 依赖供应链与密钥扫描（SBOM / gitleaks / pip-audit / npm audit）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 接口速率限制、防暴力破解与防枚举</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 报错信息脱敏与安全审计日志</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：上线前自检与应急响应闭环（第 19–22 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 交互自检：OWASP 上线前 8 条核心防线</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 给自己项目写安全回归测试</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 入侵/泄露应急处置 4 步</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业演练：给 projects/backend-auth-outbox-starter/ 做一次白盒安全审查</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：官方权威学习与标准入口</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">合法边界红线 → SQL 注入/XSS/CSRF/SSRF/IDOR 原理与修复 → 文件上传与反序列化防护 → 安全响应头与本地自建靶场演练</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先理解基础 HTTP 请求与后端 API CRUD（仅限自有/授权本地靶场） · OWASP Top 10 / Cheat Sheet（2026）</span></div><div class="pr-links"><a class="pr-link" href="../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html">先学：服务端零基础导论 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-owasp_risk_checklist">🛠 OWASP 上线前安全自检清单与修复速查器</a></div>
+    <h1 id="top" class="book-title">Web 安全防护与 OWASP Top 10 合法靶场实战</h1>
+<blockquote class="callout callout-warning"><strong>法律与道德红线（第一条）</strong>：本课程<strong>仅用于防护加固、代码审计与你本人拥有或获得书面授权的本地隔离靶场（如 <code>127.0.0.1</code> Docker 内的 OWASP Juice Shop / DVWA）</strong>。严禁未经授权扫描、测试或攻击任何第三方网站与服务器！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：合法边界、安全思维与威胁建模（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界"><div class="lesson-head"><h3 class="lesson-title">第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>只测两种目标：① 你自己写且跑在本地 <code>127.0.0.1</code> 的项目；② 有明确书面授权范围与时间窗的系统。</li><li>记住：《网络安全法》《刑法》对未授权侵入与破坏有明确刑事责任，绝不拿好奇心试探法律。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>核心风险主线：失效访问控制（越权）、加密失效、注入、不安全设计、安全配置错误、易受攻击组件、认证失效、软件与数据完整性、日志监控不足、SSRF。</li><li>参考官网：<code>https://owasp.org/www-project-top-ten/</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 搭一个断网隔离的本地合法靶场（仅绑 127.0.0.1）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 搭一个断网隔离的本地合法靶场（仅绑 <code>127.0.0.1</code>） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 仅绑定本机回环地址，绝不对局域网/公网开放靶场端口！
+docker run --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>CORS</code> 的 <code>Access-Control-Allow-Origin: *</code> 绝不能和 <code>Allow-Credentials: true</code> 随意混配；CORS 是浏览器保护机制，<strong>不是后端鉴权替代品</strong>。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：最常被打穿的五大漏洞——原理与代码级修复（第 5–12 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 失效访问控制（IDOR 水平/垂直越权）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 失效访问控制（IDOR 水平/垂直越权） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># ❌ 错：只验了用户登录，没验这张订单是不是他的！
+# SELECT * FROM orders WHERE id = ?
+
+# ✅ 对：强制带上 owner_id 归属约束（或统一策略引擎校验）
+row = conn.execute(
+    &quot;SELECT id, amount_cents, status FROM orders WHERE id = ? AND user_id = ?&quot;,
+    (order_id, current_user_id),
+).fetchone()
+if not row:
+    return 404, {&quot;error&quot;: &quot;not_found&quot;}  # 不暴露“别人有这条记录”</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 SQL 注入：为什么字符串拼接是死罪？"><div class="lesson-head"><h3 class="lesson-title">第 6 课 SQL 注入：为什么字符串拼接是死罪？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># ❌ 错：f&quot;SELECT * FROM users WHERE name = &#x27;{name}&#x27;&quot;
+# ✅ 对：参数化预编译，数据和指令彻底分离
+conn.execute(&quot;SELECT id, role FROM users WHERE name = ?&quot;, (name,))</code></pre></div>
+<ul><li>MyBatis 中 <code>#{}</code> 是预编译参数绑定，<code>${}</code> 是直接拼接（仅允许白名单枚举排序列名）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线"><div class="lesson-head"><h3 class="lesson-title">第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>输出到 HTML 文本一律用框架默认转义；必须渲染富文本时使用成熟净化库（如 DOMPurify 白名单）并配 <code>Content-Security-Policy</code> 响应头。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性"><div class="lesson-head"><h3 class="lesson-title">第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Cookie 默认加 <code>HttpOnly; Secure; SameSite=Lax</code>；敏感状态修改接口配合 CSRF Token 或核验 <code>Origin/Referer</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测"><div class="lesson-head"><h3 class="lesson-title">第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>凡允许用户输入 URL 由服务器抓取的功能（头像、Webhook、PDF 转换），必须：① 只放行 <code>http/https</code>；② 解析真实 IP 后拦截 <code>127.0.0.0/8</code>、<code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>、<code>169.254.169.254</code> 等内网与云元数据段；③ 禁自动跟随重定向跳进内网。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 文件上传漏洞：为什么只看 .jpg 后缀没用？"><div class="lesson-head"><h3 class="lesson-title">第 10 课 文件上传漏洞：为什么只看 <code>.jpg</code> 后缀没用？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>防御五步：大小上限 → 扩展名白名单 → 校验真实文件头魔数/二次重编码图片 → 服务端生成随机 UUID 新文件名 → 放私有对象存储/无执行权限目录并带 <code>Content-Disposition: attachment</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 路径遍历（Path Traversal）与命令注入防护"><div class="lesson-head"><h3 class="lesson-title">第 11 课 路径遍历（Path Traversal）与命令注入防护 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>下载文件绝不拼用户路径，使用 <code>Path.resolve()</code> 后校验目标仍在允许根目录之内；调用系统命令严禁 <code>shell=True</code> 拼用户输入，改传参数数组。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 密码学误用与认证加固"><div class="lesson-head"><h3 class="lesson-title">第 12 课 密码学误用与认证加固 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>密码只用 <code>Argon2id</code> / <code>bcrypt</code> / <code>scrypt</code> 慢哈希 + 随机盐；比较密钥或 HMAC 用 <code>hmac.compare_digest</code> 恒定时间比对防时序攻击。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：现代 API、供应链与配置加固（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 JWT 与 Session 安全坑（alg: none、短过期与吊销）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 JWT 与 Session 安全坑（<code>alg: none</code>、短过期与吊销） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>验签严格写死期望算法（如 <code>ES256</code>/<code>HS256</code>），严禁信任 Token 头部自带的 <code>alg</code>；不把敏感信息放进 Base64 可直接解码的 JWT Payload。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 安全响应头实战（Nginx / 后端一键加固）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 安全响应头实战（Nginx / 后端一键加固） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">nginx</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-nginx">add_header X-Content-Type-Options &quot;nosniff&quot; always;
+add_header X-Frame-Options &quot;DENY&quot; always;
+add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;
+add_header Content-Security-Policy &quot;default-src &#x27;self&#x27;&quot; always;
+# 全站 HTTPS 确认稳定后开启 HSTS：
+# add_header Strict-Transport-Security &quot;max-age=31536000; includeSubDomains&quot; always;</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 依赖供应链与密钥扫描（SBOM / gitleaks / pip-audit / npm audit）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 依赖供应链与密钥扫描（SBOM / <code>gitleaks</code> / <code>pip-audit</code> / <code>npm audit</code>） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>每次 PR 自动跑依赖 CVE 检查与密钥泄露扫描；发现真实密钥误入 Git 第一时间去控制台吊销轮换。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 接口速率限制、防暴力破解与防枚举"><div class="lesson-head"><h3 class="lesson-title">第 16 课 接口速率限制、防暴力破解与防枚举 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>登录、短信验证码、找回密码必须做“IP + 账号”双维度限流与失败退避；登录失败统一返回“账号或密码错误”，不泄露用户是否存在。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 报错信息脱敏与安全审计日志"><div class="lesson-head"><h3 class="lesson-title">第 17 课 报错信息脱敏与安全审计日志 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>生产绝不向前端吐堆栈追踪（Stack Trace）和 SQL 原文；关键安全事件（登录失败、越权尝试、改权限）记录谁/何时/IP/结果且脱敏密码 Token。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重"><div class="lesson-head"><h3 class="lesson-title">第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>AI 输出不可直接当可执行 SQL/Shell；模型权重只用 <code>.safetensors</code> 拒陌生 <code>.ckpt/.pkl</code>；外部 MCP/插件遵循最小权限审查。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：上线前自检与应急响应闭环（第 19–22 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 交互自检：OWASP 上线前 8 条核心防线"><div class="lesson-head"><h3 class="lesson-title">第 19 课 交互自检：OWASP 上线前 8 条核心防线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-owasp_risk_checklist"><style>
+.ow-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.ow-box h4{margin:0 0 8px;font-size:15px}
+.ow-list{display:grid;gap:7px;margin-bottom:10px}
+.ow-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.ow-res{border-left:4px solid #be123c;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6}
+</style>
+<div class="ow-box">
+  <h4>OWASP Top 10 上线前防御自检器（仅用于你自有系统）</h4>
+  <div class="ow-list" id="owList"></div>
+  <div class="ow-res" id="owRes"></div>
+</div>
+<script>
+(function(){
+  const ITEMS=[
+    "所有按 ID 读/改/删接口都校验了资源归属权（防 IDOR 越权）",
+    "所有 SQL 查询均使用参数化预编译，零用户输入字符串拼接",
+    "密码使用 Argon2id / bcrypt 慢哈希存储（非 MD5/SHA256 裸哈希）",
+    "前端渲染用户输入默认转义（禁用未净化 innerHTML / v-html / dangerouslySetInnerHTML）",
+    "Cookie 开启 HttpOnly + Secure + SameSite，且关键表单有 CSRF 防护",
+    "外部 URL 拉取功能已禁止内网 IP / 169.254.169.254 云元数据地址（防 SSRF）",
+    "文件上传校验扩展名白名单、真实 MIME/魔数、重命名并存非执行目录",
+    "仓库与前端包无硬编码密钥，并启用 gitleaks / 依赖漏洞扫描"
+  ];
+  const list=document.getElementById('owList'), res=document.getElementById('owRes');
+  list.innerHTML=ITEMS.map((t,i)=>`<label class="ow-item"><input type="checkbox" data-i="${i}"><span>${t}</span></label>`).join('');
+  function upd(){
+    const c=list.querySelectorAll('input:checked').length, tot=ITEMS.length;
+    const msg=c===tot?'✅ 8/8 核心防线已勾选（上线前仍建议做日志监控与依赖复检）。':(c>=5?`⚠️ 已勾选 ${c}/${tot}，上线前请把剩余缺口补齐并写对应回归测试。`:`🚨 仅勾选 ${c}/${tot}，存在高危暴露风险，请暂停外网发布！`);
+    res.innerHTML=`<b>自检结果：</b>${msg}`;
+  }
+  list.addEventListener('change',upd); upd();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 给自己项目写安全回归测试"><div class="lesson-head"><h3 class="lesson-title">第 20 课 给自己项目写安全回归测试 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>针对每修过的 1 个漏洞（如 IDOR、XSS、注入），必须固化 1 条自动化断言测试进 CI，防后续重构回退。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 入侵/泄露应急处置 4 步"><div class="lesson-head"><h3 class="lesson-title">第 21 课 入侵/泄露应急处置 4 步 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>隔离止血 → 留存证据（日志/进程/快照） → 吊销轮换全部相关凭据 → 溯源修根因与通知受影响方</strong>（涉及重大安全事件按法规向监管报备）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 毕业演练：给 projects/backend-auth-outbox-starter/ 做一次白盒安全审查"><div class="lesson-head"><h3 class="lesson-title">第 22 课 毕业演练：给 <code>projects/backend-auth-outbox-starter/</code> 做一次白盒安全审查 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>逐行检查它的密码哈希、HttpOnly Session、IDOR 校验、CSRF/参数校验与 SQL 参数化，写出至少 2 条加固建议。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：官方权威学习与标准入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威学习与标准入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>OWASP Top 10：<code>https://owasp.org/www-project-top-ten/</code></li><li>OWASP Cheat Sheet Series（开发最实用防护速查！）：<code>https://cheatsheetseries.owasp.org/</code></li><li>OWASP Juice Shop（本地合法靶场）：<code>https://owasp.org/www-project-juice-shop/</code></li><li>CWE 常见缺陷枚举：<code>https://cwe.mitre.org/</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：用了 ORM（如 MyBatis / SQLAlchemy），就 100% 不会有 SQL 注入了吗？</summary><div class='qa-body'>
+<p>不是！只要在动态 <code>ORDER BY</code>、<code>LIKE</code>、MyBatis <code>${}</code> 或原生 <code>execute(f&quot;...&quot;)</code> 中把用户输入拼进 SQL，一样会被注入。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么修复越权（IDOR）返回 <code>404</code> 往往比 <code>403</code> 更安全？</summary><div class='qa-body'>
+<p>返回 <code>403</code> 会变相告诉攻击者“这条 ID 真实存在，只是你不配看”；在按资源 ID 查找的场景下直接 <code>WHERE id=? AND owner_id=?</code> 未命中返 <code>404</code>，顺带防住了资源 ID 枚举。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-125" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>永远别相信客户端传来的任何字段</strong>——包括 <code>price</code>、<code>role</code>、<code>user_id</code>、<code>is_admin</code> 和文件扩展名，一切权限与价格算账全在服务端重查重算。</li><li>审查项目先花 5 分钟搜这 6 个高危词：<code>innerHTML</code>、<code>eval(</code>、<code>shell=True</code>、<code>${</code>、<code>SELECT .* \+</code>、<code>0.0.0.0</code>，80% 严重漏洞会自己跳出来。</li><li><strong>只测自己授权的本地系统</strong>；写完安全修复必须配套一条“以前能打通、现在稳拦住”的自动化回归测试，否则半年后新人重构照样改回来。</li></ol>
+<h3 id="sec-6-130" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：以为“前端藏起删除按钮/禁用输入框”就安全了，结果别人拿 <code>curl</code> 直接改 ID 把别人数据删光；或者在公网开测试靶场没绑 <code>127.0.0.1</code> 被扫描器当跳板利用。救火顺序：① 立刻下线暴露入口/收紧防火墙到 <code>127.0.0.1</code>；② 检查数据库与访问日志评估影响范围；③ 吊销轮换涉及凭据并把权限校验补回服务端底层查询。</blockquote>
+<h3 id="sec-6-133" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>OWASP Cheat Sheet Series（写代码前查标准防法的权威百科）</li><li><code>gitleaks</code> / <code>pip-audit</code> / <code>npm audit</code>（CI 自动拦截密钥泄露与已知 CVE）</li><li>浏览器 DevTools Network + 本地 Docker <code>127.0.0.1</code> 靶场（合法复现与验证修复）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先划清授权边界 → 代码评审搜高危函数与越权点 → 自动化扫密钥与依赖 → 用 <code>127.0.0.1</code> 回归测试把防线钉死在 CI。</blockquote>
+<h3 id="sec-6-140" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：对你自己写的任意两个测试账号 A 和 B 的本地接口，亲手用 A 的 Cookie/Token 发请求读改 B 的记录，并往输入框塞 <code>&lt;img src=x onerror=alert(1)&gt;</code>，验证全部被安全拦截（未弹窗、未泄数据、未拼进 SQL）。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "sec_owasp_v1_done";
+  const LS_THEME = "sec_owasp_v1_theme";
+  const LS_FONT = "sec_owasp_v1_font";
+  const LS_LAST = "sec_owasp_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "sec_owasp_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "sec_owasp_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

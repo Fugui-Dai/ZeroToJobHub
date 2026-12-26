@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PyTorch、RAG 工程化、测评与本地推理部署（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #ea580c;
+  --accent-soft: #ffedd5;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">PyTorch 与 AI 工程化（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：PyTorch 核心地基（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="plus"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 从会调 API 到真正理解深度学习</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 张量（Tensor）与 GPU / MPS 加速</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 自动求导 autograd 与梯度清零坑</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 Dataset、DataLoader 与标准训练/验证循环</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Transformer 与微调直觉（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="plus"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 Tokenizer（词元）与为什么中文有时更费 Token</span></a></li><li data-toc-id="lesson-7" data-tag="plus"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 自注意力机制（Self-Attention）白话直觉</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 LoRA / QLoRA 高效微调原理</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 安全权重格式：safetensors vs 高危 pickle</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：生产级 RAG 检索增强工程（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 文档解析与分块（Chunking）生死线</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Embedding 向量检索与混合检索（BM25 + 向量）</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Reranker 重排器：把 Top 20 精准洗成 Top 5</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 强制引用出处与拒答机制</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 RAG 权限隔离（多租户防越权泄密）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：AI 测评（Eval）与可观测性（第 16–19 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 没有 Eval 就没有工程：先建 50 题黄金测试集</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 RAG 关键指标：召回率、忠实度与相关性</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 LLM-as-a-Judge 自动化评审与人工抽检</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 成本、延迟（TTFT / TPS）与提示词版本管理</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：量化、本地推理与上线部署（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 量化原理与显存（VRAM）估算器</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 个人/内网极速本地部署：Ollama</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 高并发生产推理：vLLM 与 PagedAttention</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 AI 应用安全红线（防提示词注入、越狱与 PII 泄露）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A AI 工程高频缩写速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 6 大常见 AI 工程翻车清单</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 C：PyTorch 标准训练循环 5 步模板（防梯度累加与评估模式漏写！）</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">补齐 AI 底层缺口 → 张量/自动求导/训练循环 → Transformer 与 LoRA 微调 → RAG 检索调优 → Eval 测评 → Ollama/vLLM 量化部署</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需 Python 基础与基础数理/向量直觉 · PyTorch 2.x · vLLM · Ollama</span></div><div class="pr-links"><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">先学：数理与逻辑 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-llm_vram_estimator">🛠 大模型本地推理显存（VRAM）与量化估算器</a></div>
+    <h1 id="top" class="book-title">PyTorch、RAG 工程化、测评与本地推理部署（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>PyTorch 2.x · Transformers · vLLM · Ollama</code> · 核验 <code>2026-12</code>）：<a href="https://pytorch.org/" target="_blank" rel="noopener noreferrer">PyTorch 官网</a> · <a href="https://huggingface.co/docs" target="_blank" rel="noopener noreferrer">Hugging Face 文档</a> · <a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama 官网</a> · <a href="https://docs.vllm.ai/" target="_blank" rel="noopener noreferrer">vLLM 文档</a> · <a href="https://onnxruntime.ai/" target="_blank" rel="noopener noreferrer">ONNX Runtime</a><br /><em>安全与合规提示：下载开源模型权重优先认准官方可信仓库与 <code>safetensors</code> 格式（避免来历不明的 <code>.pkl</code> Pickle 文件可能夹带恶意代码！）；涉及用户隐私数据务必本地或合规私有化部署。</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 零基础》</a> 与 <a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a>。本课补齐了 <strong><code>ai-agent-usage-guide</code>（会用工具）</strong> 和 <strong>真正 AI 工程师（懂原理、会训练微调、会调 RAG、会做 Eval 测评、会量化部署）</strong> 之间的核心断层！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：PyTorch 核心地基（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="plus" data-title="第 1 课 从会调 API 到真正理解深度学习"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-plus">【进阶精通】</span> 从会调 API 到真正理解深度学习</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>调大模型 API 谁都会；AI 工程师的护城河在于：<strong>数据清洗质量、模型选型、RAG 召回精度、自动化测评（Eval）与推理成本控制</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 张量（Tensor）与 GPU / MPS 加速"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 张量（<code>Tensor</code>）与 GPU / MPS 加速</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>Tensor</code> 就是“能在 GPU 上并行算的多维数组”。三端环境：NVIDIA 显卡装 CUDA 版 PyTorch；Apple Silicon Mac 用 <code>mps</code>；没独显也可先用 <code>cpu</code> 或免费云笔记本学概念！</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 自动求导 autograd 与梯度清零坑"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 自动求导 <code>autograd</code> 与梯度清零坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住 PyTorch 训练循环三板斧：<strong><code>optimizer.zero_grad()</code>（不清空梯度会累加爆炸！） → <code>loss.backward()</code> → <code>optimizer.step()</code></strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Dataset、DataLoader 与标准训练/验证循环"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>Dataset</code>、<code>DataLoader</code> 与标准训练/验证循环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>永远切出 <strong>训练集 / 验证集 / 测试集</strong>（绝不能在测试集上调参自欺欺人！），关注 <code>model.train()</code> vs <code>model.eval()</code> 与 <code>with torch.no_grad():</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>训练 Loss 狂降但验证 Loss 反升 = <strong>过拟合（死记硬背）</strong>！解法：更多高质量数据、权重衰减、Dropout 与 Early Stopping。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Transformer 与微调直觉（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="plus" data-title="第 6 课 Tokenizer（词元）与为什么中文有时更费 Token"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-plus">【进阶精通】</span> Tokenizer（词元）与为什么中文有时更费 Token</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>LLM 看到的不是汉字或字母，而是切分后的数字 ID（Token）。计费、上下文长度与“数 strawberry 有几个 r”这类翻车，根源都在 Token 切分。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="plus" data-title="第 7 课 自注意力机制（Self-Attention）白话直觉"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-plus">【进阶精通】</span> 自注意力机制（Self-Attention）白话直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>Query / Key / Value</code> 想象“在图书馆查资料”：拿问题 <code>Q</code> 去和每段书签 <code>K</code> 算相似度（点积！），相似度高就多读一点它对应的内容 <code>V</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>黄金决策树</strong>：</p>
+<ul><li>知识经常更新、要带出处溯源 → <strong>首选 RAG</strong>；</li><li>改输出格式/语气/特定专业风格且有高质量样本 → <strong>微调（LoRA）</strong>；</li><li>通用任务 → <strong>先调 Prompt + Few-Shot + 强模型</strong>，最后才考虑微调！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 LoRA / QLoRA 高效微调原理"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> LoRA / QLoRA 高效微调原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>冻结大模型 99% 参数，只在关键层旁挂两个小低秩矩阵练少量参数，让消费级单卡也能微调开源 7B/8B 模型！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 安全权重格式：safetensors vs 高危 pickle"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 安全权重格式：<code>safetensors</code> vs 高危 <code>pickle</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Python 旧版 <code>.pt/.pkl</code> 反序列化可执行任意代码！<strong>只下载可信来源的 <code>safetensors</code> 或 <code>GGUF</code> 格式权重。</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：生产级 RAG 检索增强工程（第 11–15 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 文档解析与分块（Chunking）生死线"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 文档解析与分块（Chunking）生死线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>“垃圾进，垃圾出”</strong>：PDF 表格解析碎了、分块把一句话从中间劈成两半，换再贵的大模型也答不对！常用“按标题语义切块 + 适度重叠（Overlap）”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Embedding 向量检索与混合检索（BM25 + 向量）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Embedding 向量检索与混合检索（BM25 + 向量）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>纯向量检索擅长找同义词，但遇到精确错误码、合同编号常失灵；生产标准是 <strong>关键词 <code>BM25</code> + 向量语义混合检索（RRF 融合）</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 Reranker 重排器：把 Top 20 精准洗成 Top 5"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> Reranker 重排器：把 Top 20 精准洗成 Top 5</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先用快检索粗捞 20–50 段，再用精排 Cross-Encoder（Reranker）打分取前 5 段喂给模型，幻觉大幅下降！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 强制引用出处与拒答机制"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 强制引用出处与拒答机制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>系统提示要求模型“每条结论附带 <code>[来源文档-段落]</code>，文档里没写就坦白说<strong>不知道</strong>”，严禁瞎编政策数字！</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 RAG 权限隔离（多租户防越权泄密）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> RAG 权限隔离（多租户防越权泄密）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>必须在<strong>向量/关键词检索过滤层</strong>就按用户权限过滤文档，绝不能把老板薪资表召回进模型再指望提示词让它“保密”！</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：AI 测评（Eval）与可观测性（第 16–19 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 没有 Eval 就没有工程：先建 50 题黄金测试集"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 没有 Eval 就没有工程：先建 50 题黄金测试集</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>别靠“感觉新提示词变聪明了”！收集 50–200 条真实高频提问（含刁钻边界、诱惑幻觉与拒答题）组成回归集，每次改模型/分块/提示词都自动跑一遍打分。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 RAG 关键指标：召回率、忠实度与相关性"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> RAG 关键指标：召回率、忠实度与相关性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先查是 <strong>“没搜到”</strong>（检索 Recall 低）还是 <strong>“搜到了但模型瞎说”</strong>（Faithfulness 低）——病因不同，药方完全不同！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 LLM-as-a-Judge 自动化评审与人工抽检"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> LLM-as-a-Judge 自动化评审与人工抽检</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用更强模型按明确 rubric 打分只能辅助提速，<strong>上线前必须做人工抽样盲测校准</strong>，防评审模型自身偏见（如偏爱长回答）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 成本、延迟（TTFT / TPS）与提示词版本管理"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 成本、延迟（TTFT / TPS）与提示词版本管理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>盯紧首字延迟 <code>TTFT</code>（用户体感快慢）与生成速度 <code>TPS</code>，把 Prompt 当代码一样进 Git 做版本回归。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：量化、本地推理与上线部署（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 量化原理与显存（VRAM）估算器"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 量化原理与显存（VRAM）估算器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 16 位浮点参数压缩到 INT8 / INT4，显存砍到约 1/2–1/4，速度提升显著，轻微精度折损在多数任务中可接受：</p>
+<div class="widget-embed" id="widget-llm_vram_estimator"><div class="widget-box" id="vramWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">LLM 本地推理显存（VRAM）粗略估算器（100% 离线）</strong>
+    <span style="font-size:12px;opacity:.75;">不含极致 KV Cache 并发长文本开销</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;font-size:12.5px;margin-bottom:10px;">
+    <label>参数量（B = 十亿）
+      <select id="vrParams" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;">
+        <option value="3">3B（轻量端侧）</option>
+        <option value="7" selected>7B / 8B（入门主力）</option>
+        <option value="14">14B（进阶均衡）</option>
+        <option value="32">32B（强力单/双卡）</option>
+        <option value="70">70B（企业多卡）</option>
+      </select>
+    </label>
+    <label>量化精度
+      <select id="vrQuant" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;">
+        <option value="2">FP16 / BF16（2 Bytes/参数）</option>
+        <option value="1">INT8 / Q8（1 Byte/参数）</option>
+        <option value="0.55" selected>INT4 / Q4（~0.55 Bytes/参数）</option>
+      </select>
+    </label>
+    <label>上下文与系统余量（GB）
+      <input id="vrExtra" type="number" min="1" max="32" value="2" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;" />
+    </label>
+  </div>
+  <div id="vrOut" style="padding:10px 12px;border-radius:10px;background:rgba(234,88,12,.06);border:1px solid #ea580c44;font-size:13px;line-height:1.65;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("vramWidget");
+  if (!root) return;
+  function upd(){
+    const p = Number(document.getElementById("vrParams").value);
+    const q = Number(document.getElementById("vrQuant").value);
+    const extra = Math.max(0, Number(document.getElementById("vrExtra").value) || 0);
+    const weights = p * q;
+    const total = weights + extra;
+    const tier = total <= 6 ? "6–8GB 消费级显卡/统一内存可尝试" : total <= 12 ? "12–16GB 显卡较舒适" : total <= 24 ? "24GB 单卡（或 32GB+ 统一内存）" : total <= 48 ? "需双卡 24GB 或 48GB+ 专业卡" : "需多卡企业级算力节点";
+    document.getElementById("vrOut").innerHTML =
+      `权重约占 <b>${weights.toFixed(1)} GB</b> + 上下文/运行时余量 <b>${extra.toFixed(1)} GB</b> ≈ <b>${total.toFixed(1)} GB 显存</b><br>` +
+      `参考硬件档位：<b>${tier}</b>（真实长上下文/高并发 KV Cache 会更高）`;
+  }
+  ["vrParams","vrQuant","vrExtra"].forEach(id => document.getElementById(id).addEventListener("input", upd));
+  upd();
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 个人/内网极速本地部署：Ollama"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 个人/内网极速本地部署：<code>Ollama</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>装好 <a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama</a> 后一条命令拉起兼容 OpenAI 接口的本地推理服务，适合隐私文档总结与离线实验。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 高并发生产推理：vLLM 与 PagedAttention"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 高并发生产推理：<code>vLLM</code> 与 PagedAttention</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>团队/公网多用户并发请求别拿 <code>Ollama</code> 或原生 <code>transformers.generate()</code> 硬扛！<strong><code>vLLM</code></strong> 通过连续批处理与 PagedAttention 把 GPU 吞吐拉高数倍。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 AI 应用安全红线（防提示词注入、越狱与 PII 泄露）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> AI 应用安全红线（防提示词注入、越狱与 PII 泄露）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用户输入进日志前脱敏；工具调用强制参数校验与最小权限；对外暴露模型接口必加限流与配额防刷爆账单！</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用一份公开技术文档搭建混合检索 RAG → 写 30 道带标准答案测试题 → 对比“纯向量”vs“混合检索+重排”的命中率与拒答准确率，输出真实量化报告！</p>
+<details class="qa-box">
+<summary>自测：公司想让大模型回答最新内部制度并标出出处，应该优先上 LoRA 微调还是 RAG？</summary><div class='qa-body'>
+<p>首选 RAG！微调很难保证新规实时更新且无法天然精确溯源引用原文；RAG 更新文档只需重新切块入库，并可严格附带出处与权限过滤。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A AI 工程高频缩写速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A AI 工程高频缩写速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>缩写</th><th>全称 / 大白话</th></tr></thead><tbody><tr><td><code>RAG</code></td><td>检索增强生成（先查资料再作答）</td></tr><tr><td><code>LoRA / QLoRA</code></td><td>低秩/量化低秩轻量微调</td></tr><tr><td><code>Eval</code></td><td>自动化质量评估回归集</td></tr><tr><td><code>TTFT / TPS</code></td><td>首字延迟 / 每秒生成 Token 数</td></tr><tr><td><code>VRAM</code></td><td>显卡显存容量</td></tr><tr><td><code>KV Cache</code></td><td>注意力键值缓存（决定长上下文耗显存多少）</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 6 大常见 AI 工程翻车清单"><div class="lesson-head"><h3 class="lesson-title">附录 B 6 大常见 AI 工程翻车清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>知识库效果差就盲目砸钱微调（先修文档解析、分块和混合检索！）。</li><li>训练循环忘写 <code>optimizer.zero_grad()</code>。</li><li>下载来源不明 <code>.pkl</code> 模型权重。</li><li>不建黄金测试集，每次改动靠拍脑袋“感觉还行”。</li><li>在向量检索后才让提示词“保密”导致越权泄密。</li><li>忽略 GPU 并发 KV Cache 显存导致线上 OOM 崩盘。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>附录 C：PyTorch 标准训练循环 5 步模板（防梯度累加与评估模式漏写！）</h2></section>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch, torch.nn as nn
+
+model = nn.Sequential(nn.Linear(16, 32), nn.ReLU(), nn.Linear(32, 2))
+opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+loss_fn = nn.CrossEntropyLoss()
+
+model.train()
+for x, y in [(torch.randn(8, 16), torch.randint(0, 2, (8,)))]:
+    opt.zero_grad()          # 1. 清空旧梯度（忘记清会疯狂累加炸裂！）
+    logits = model(x)        # 2. 前向传播
+    loss = loss_fn(logits, y)# 3. 计算损失
+    loss.backward()          # 4. 反向传播
+    opt.step()               # 5. 更新参数
+
+model.eval()                 # 推理必切 eval()（关 Dropout、固定 BatchNorm！）
+with torch.inference_mode(): # 比 no_grad() 更省开销！
+    preds = model(torch.randn(4, 16)).argmax(dim=-1)</code></pre></div>
+<details class="qa-box">
+<summary>自测：为什么 PyTorch 做验证集测试或线上推理时，务必同时写 model.eval() 和 with torch.inference_mode():？</summary><div class='qa-body'>
+<p>model.eval() 会关闭 Dropout 随机丢弃并固定 BatchNorm 统计量以保证输出稳定；inference_mode() 会禁止构建计算图并省掉大量梯度显存，显著提速并防 OOM。</p>
+</div></details>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-121" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>新模型跑训练第 1 步先做 <strong>“单 Batch 过拟合测试”</strong>（10 条样本能否把 loss 砸到接近 0？）——砸不下去 100% 是你的标签、学习率、漏写 <code>zero_grad()</code> 或归一化写错！</li><li>推理和验证集必同时写 <strong><code>model.eval()</code> + <code>with torch.inference_mode():</code></strong>；用 RAG 遇到回答胡编时，<strong>先查召回出来的 Top-5 原文到底有没有答案（80% 锅在切片和检索，不在大模型！）</strong>。</li><li>固定随机种子、<code>torch.cuda.amp.autocast(dtype=torch.bfloat16)</code> 省显存防 NaN（比 <code>fp16</code> 稳太多！），记得存 Checkpoint 时顺手存优化器状态。</li></ol>
+<h3 id="sec-8-126" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：训练忘写 <code>optimizer.zero_grad()</code> 梯度越攒越炸、测试忘切 <code>model.eval()</code> + <code>torch.no_grad()</code> 显存爆炸且 BN/Dropout 乱跳、RAG 切块太碎搜不到答案。救火顺序：① 先用 1 个极小 batch 尝试过拟合到 loss≈0（不降必是代码/标签 Bug）；② 打印输入输出 shape 与 NaN/Inf 位置；③ RAG 分开测召回率与生成幻觉。</blockquote>
+<h3 id="sec-8-129" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Weights &amp; Biases / TensorBoard / MLflow（实时看 loss 曲线与对比实验）</li><li>Ragas / TruLens（量化测评 RAG 召回率与忠实度）</li><li>torch.profiler / nvidia-smi dmon（定位 DataLoader 喂饭慢还是显存真满）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：训练前锁随机种子并先过 1-batch 过拟合检查 → TensorBoard/W&amp;B 盯 loss/梯度范数/显存 → RAG 评测先查召回 Top-k 命中再调 Prompt。</blockquote>
+<h3 id="sec-8-136" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：写一段 15 行训练骨架，故意漏写 <code>zero_grad()</code> 对比有/无时的梯度数值差异，再验证切换到 <code>torch.no_grad()</code> 后推理显存明显下降。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ai_eng_v1_done";
+  const LS_THEME = "ai_eng_v1_theme";
+  const LS_FONT = "ai_eng_v1_font";
+  const LS_LAST = "ai_eng_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ai_eng_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ai_eng_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

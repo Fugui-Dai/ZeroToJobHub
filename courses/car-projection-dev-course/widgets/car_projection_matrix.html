@@ -1,0 +1,92 @@
+<style>
+.cp-wrap{color:var(--text);font-size:.88rem}
+.cp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.cp-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.cp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cp-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.78rem;font-weight:700}
+.cp-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+.cp-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.cp-box small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:3px}
+.cp-box strong{font-size:.88rem;line-height:1.4;display:block}
+.cp-note{padding:9px 12px;border-radius:9px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:.8rem;line-height:1.58}
+</style>
+<div class="cp-wrap" id="cp-root">
+  <div class="cp-head">
+    <h3 class="cp-title">四大车载互联平台开发对比与选型器</h3>
+    <span style="font-size:.74rem;color:var(--muted)">切换生态查看语言、准入资质、模拟器与安全边界</span>
+  </div>
+  <div class="cp-tabs" id="cp-tabs">
+    <button type="button" class="cp-tab active" data-k="aa">Android Auto</button>
+    <button type="button" class="cp-tab" data-k="cp">Apple CarPlay</button>
+    <button type="button" class="cp-tab" data-k="cl">百度 CarLife+</button>
+    <button type="button" class="cp-tab" data-k="hc">华为 HiCar</button>
+  </div>
+  <div class="cp-grid" id="cp-grid"></div>
+  <div class="cp-note" id="cp-note"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("cp-root");if(!r)return;
+  var DATA={
+    aa:{
+      os:"Android 手机投屏到车机",
+      lang:"Kotlin / Java（Android for Cars App Library）",
+      sim:"Desktop Head Unit (DHU) 电脑端车机仿真器",
+      gate:"Google Play 车载类别审核 + 严格受控模板",
+      conn:"USB 有线 / Wi-Fi + Bluetooth 无线（依车机支持）",
+      fit:"海外市场安卓用户、导航/音乐/有声/充电/停车/消息类 App",
+      note:"⚠️ <strong>常见误区：</strong>Android Auto（手机投屏）≠ Android Automotive OS（AAOS 原生车机系统），但两者可以共用大量 Car App Library 模板代码；行车场景禁止自由绘制复杂动画或播放视频。"
+    },
+    cp:{
+      os:"iPhone 投屏到车机（macOS + Xcode 必须）",
+      lang:"Swift / Objective-C（CarPlay Framework）",
+      sim:"Xcode 内置 CarPlay Simulator（选对外部显示器）",
+      gate:"必须先向 Apple 申请对应类别 CarPlay Entitlement 授权",
+      conn:"USB / 无线 Wi-Fi + 蓝牙（MFi 生态与车机支持）",
+      fit:"全球 iOS 生态，严格限定音频/导航/充电/停车/通信/快餐等授权品类",
+      note:"⚠️ <strong>关键门槛：</strong>没有获批 Apple 官方 CarPlay Entitlement 的 App 无法真机显示在 CarPlay 屏幕上；提交前务必核对 CarPlay App Programming Guide 最新授权品类清单。"
+    },
+    cl:{
+      os:"国内跨手机品牌（Android / iOS）车机互联",
+      lang:"官方合作 SDK（车机端 OEM/Tier-1 与 App 生态接入）",
+      sim:"按百度合作项目提供 SDK、测试套件与联调环境",
+      gate:"需面向车厂/Tier-1 或合作应用申请项目准入",
+      conn:"USB 有线 / 无线 Wi-Fi + 蓝牙（依车型方案）",
+      fit:"国内存量传统车机与合资车型适配项目、车载音频/导航生态",
+      note:"⚠️ <strong>重要提醒：</strong>CarLife+ 完整前装 SDK、协议规范与认证细节均属于合作准入范围，绝不可尝试逆向破解车机协议或安装来源不明的第三方破解包，一切以官方合作平台为准。"
+    },
+    hc:{
+      os:"华为 / HarmonyOS 生态手机与车机分布式互联",
+      lang:"ArkTS / Java / 官方 HiCar 生态接入能力",
+      sim:"DevEco Studio / 官方联调测试工具与认证车机",
+      gate:"需通过华为开发者联盟认证并按官方应用/车机类别准入",
+      conn:"无线 Wi-Fi/蓝牙近场无感连接 / USB 有线",
+      fit:"国内华为/鸿蒙生态用户、音频导航/卡片服务/车家互联场景",
+      note:"⚠️ <strong>生态特色：</strong>HiCar 强调手机与车机算力、麦克风、GPS 与屏幕的分布式协同；具体 SDK 版本、接口与认证周期以华为开发者联盟最新官方文档为准。"
+    }
+  };
+  var grid=r.querySelector("#cp-grid"),note=r.querySelector("#cp-note");
+  function draw(k){
+    var d=DATA[k];
+    var rows=[
+      ["形态与平台",d.os],
+      ["主力开发技术栈",d.lang],
+      ["调试与模拟器",d.sim],
+      ["上架与准入门槛",d.gate],
+      ["连接方式",d.conn],
+      ["典型适用场景",d.fit]
+    ];
+    grid.innerHTML=rows.map(function(x){return "<div class='cp-box'><small>"+x[0]+"</small><strong>"+x[1]+"</strong></div>";}).join("");
+    note.innerHTML=d.note;
+  }
+  r.querySelectorAll(".cp-tab").forEach(function(b){
+    b.addEventListener("click",function(){
+      r.querySelectorAll(".cp-tab").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      draw(b.dataset.k);
+    });
+  });
+  draw("aa");
+})();
+</script>

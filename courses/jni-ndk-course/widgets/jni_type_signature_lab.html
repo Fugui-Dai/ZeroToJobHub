@@ -1,0 +1,72 @@
+<div class="widget-box" id="jniSigWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">JNI 类型签名与方法描述符生成器（100% 离线）</strong>
+    <span style="font-size:12px;opacity:.75;">实时拼装 FindClass / RegisterNatives 签名</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;font-size:12.5px;">
+    <label>参数 1
+      <select id="jniP1" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="">（无）</option>
+        <option value="I" selected>int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="D">double (D)</option>
+        <option value="F">float (F)</option>
+        <option value="B">byte (B)</option>
+        <option value="Ljava/lang/String;">String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+        <option value="[I">int[] ([I)</option>
+      </select>
+    </label>
+    <label>参数 2
+      <select id="jniP2" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="">（无）</option>
+        <option value="I">int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+      </select>
+    </label>
+    <label>返回值
+      <select id="jniRet" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="V">void (V)</option>
+        <option value="I">int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="D">double (D)</option>
+        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+      </select>
+    </label>
+  </div>
+  <div id="jniSigOut" style="padding:12px;border-radius:10px;border:1px solid #be123c44;background:rgba(190,18,60,.05);font-family:monospace;font-size:13px;line-height:1.7;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("jniSigWidget");
+  if (!root) return;
+  const cTypeMap = {
+    "V": "void", "I": "jint", "J": "jlong", "Z": "jboolean", "D": "jdouble",
+    "F": "jfloat", "B": "jbyte", "Ljava/lang/String;": "jstring", "[B": "jbyteArray", "[I": "jintArray"
+  };
+  function upd(){
+    const p1 = document.getElementById("jniP1").value;
+    const p2 = document.getElementById("jniP2").value;
+    const ret = document.getElementById("jniRet").value;
+    const sig = "(" + p1 + p2 + ")" + ret;
+    const params = ["JNIEnv* env", "jobject thiz"];
+    if (p1) params.push((cTypeMap[p1] || "jobject") + " a1");
+    if (p2) params.push((cTypeMap[p2] || "jobject") + " a2");
+    const cRet = cTypeMap[ret] || "jobject";
+    const warn = (p1.startsWith("L") || p2.startsWith("L") || ret.startsWith("L"))
+      ? `<div style="font-family:sans-serif;font-size:12px;margin-top:6px;opacity:.85;">提醒：对象类型签名必须以 <b>L</b> 开头、用 <b>/</b> 分隔包名、且末尾<b>带分号 ;</b>！</div>`
+      : "";
+    document.getElementById("jniSigOut").innerHTML =
+      `JNI 方法签名：<b>"${sig}"</b><br>` +
+      `C/C++ 原型：<b>JNIEXPORT ${cRet} JNICALL nativeFunc(${params.join(", ")});</b>` + warn;
+  }
+  ["jniP1","jniP2","jniRet"].forEach(id => document.getElementById(id).addEventListener("change", upd));
+  upd();
+})();
+</script>

@@ -1,0 +1,60 @@
+<style>
+.al-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.al-box h4{margin:0 0 8px;font-size:15px}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:10px}
+.al-box label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.al-box select{padding:7px 9px;border-radius:8px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.al-out{border-left:4px solid #e11d48;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.65}
+</style>
+<div class="al-box">
+  <h4>AI 直播路线选型、延迟预算 &amp; 合规自检器</h4>
+  <div class="al-grid">
+    <label>目标直播形态
+      <select id="alMode">
+        <option value="copilot">真人出镜 + AI 实时提词/弹幕副驾</option>
+        <option value="vtuber">2D/3D 虚拟形象 + 真人/AI 互动</option>
+        <option value="avatar">写实数字人 + 知识库实时答疑</option>
+      </select>
+    </label>
+    <label>使用他人形象 / 声音？
+      <select id="alAuth">
+        <option value="self">原创虚构 / 本人授权</option>
+        <option value="signed">已签书面商用授权（含期限与范围）</option>
+        <option value="none">未取得本人授权（网上找的）</option>
+      </select>
+    </label>
+    <label>硬件预算 / GPU
+      <select id="alGpu">
+        <option value="cloud">无独显（用云端 API）</option>
+        <option value="mid">本地 RTX 3060/4060（8–12G）</option>
+        <option value="high">本地 16–24G+ 显卡</option>
+      </select>
+    </label>
+  </div>
+  <div class="al-out" id="alOut"></div>
+</div>
+<script>
+(function(){
+  const m=document.getElementById('alMode'), a=document.getElementById('alAuth'), g=document.getElementById('alGpu'), o=document.getElementById('alOut');
+  function calc(){
+    if(a.value==='none'){
+      o.innerHTML='<b>🚨 红色拦截（严禁开播！）：</b>未经本人书面授权克隆他人肖像或声音属于严重侵权及违规风险，请立即改用原创虚构角色或本人采集授权。';
+      return;
+    }
+    let rec='', lat='';
+    if(m.value==='copilot'){
+      rec='<b>推荐度最高（最稳、封号率最低）：</b>真人实拍 + OBS 推流 + 本地/云端 AI 实时总结弹幕并推提词器。';
+      lat='<b>目标端到端延迟：</b>弹幕抓取 + RAG 草稿 ≤ <b>1.5s</b>（真人自己把关复述，零口误零幻觉！）。';
+    }else if(m.value==='vtuber'){
+      rec='<b>合规且互动感强：</b>Live2D / VRM + VTube Studio / 面捕（或 AI 语音驱动），搭配 OBS 虚拟背景与弹幕问答。';
+      lat='<b>目标端到端延迟：</b>弹幕 → LLM 流式 → TTS 首包 → 嘴型驱动尽量压在 <b>1.5–3.0s</b> 内；必留“真人一键切麦接管”。';
+    }else{
+      rec='<b>高风控敏感赛道：</b>商业数字人必须<b>显式标注“AI 生成/数字人”</b>，严禁拿纯录播假装真人互动或夸大宣传，建议有人值守。';
+      lat='<b>目标端到端延迟：</b>口型同步渲染 + 推理总延迟 ≤ <b>2.5–4.0s</b>（'+ (g.value==='cloud'?'无独显建议走正规云端数字人平台':'本地部署务必预先压测显存与 2 小时温控稳定性') +'）。';
+    }
+    const hw=g.value==='cloud'?'无独显电脑负责 OBS 推流与音频混音，重推理放云端 API，避免掉帧。':(g.value==='mid'?'8–12G 显存建议用轻量量化模型 + 流式 TTS，避免本地同时塞大模型+视频驱动爆显存。':'16–24G+ 可本地串联量化 LLM + 快速 TTS + 轻量口型，开播前连跑 60 分钟看显存与发热。');
+    o.innerHTML=`${rec}<br>${lat}<br><b>硬件建议：</b>${hw}<br><b>必做合规动作：</b>开播勾选平台 AI 声明标识 · 挂违禁词拦截词库 · 留存授权凭证与值守接管按钮。`;
+  }
+  [m,a,g].forEach(el=>el.onchange=calc); calc();
+})();
+</script>

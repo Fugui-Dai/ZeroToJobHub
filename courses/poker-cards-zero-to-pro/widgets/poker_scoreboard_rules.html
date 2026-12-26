@@ -1,0 +1,52 @@
+<style>
+.pk-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.pk-box h4{margin:0 0 8px;font-size:15px}
+.pk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pk-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12.5px;font-weight:600}
+.pk-tab.active{background:#dc2626;border-color:#dc2626;color:#fff}
+.pk-panel{border-left:4px solid #dc2626;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.65;margin-bottom:12px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+.pk-player{border:1px solid var(--border,#cbd5e1);border-radius:10px;padding:9px;background:var(--bg,#f8fafc);text-align:center}
+.pk-player input{width:90%;text-align:center;font-weight:700;padding:3px 5px;border-radius:6px;border:1px solid var(--border,#94a3b8);background:var(--surface,#fff);color:var(--text,#0f172a);font-size:12.5px;margin-bottom:6px}
+.pk-score{font-size:22px;font-weight:800;margin:4px 0}
+.pk-btns{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.pk-btns button{padding:3px 8px;border-radius:6px;border:1px solid var(--border,#94a3b8);background:var(--surface,#fff);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:700}
+</style>
+<div class="pk-box">
+  <h4>主流扑克牌型大小速查 &amp; 聚会纯娱乐积分板（不玩钱）</h4>
+  <div class="pk-tabs" id="pkTabs">
+    <button type="button" class="pk-tab active" data-g="ddz">斗地主</button>
+    <button type="button" class="pk-tab" data-g="gd">掼蛋</button>
+    <button type="button" class="pk-tab" data-g="pdk">跑得快</button>
+    <button type="button" class="pk-tab" data-g="sj">升级/拖拉机</button>
+  </div>
+  <div class="pk-panel" id="pkRules"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <strong style="font-size:13px">家庭积分板（彩头建议：贴纸/水果/洗碗/唱歌，严禁赌钱）</strong>
+    <button type="button" class="pk-tab" id="pkReset">清空归零</button>
+  </div>
+  <div class="pk-grid" id="pkBoard"></div>
+</div>
+<script>
+(function(){
+  const RULES={
+    ddz:"<b>人数：</b>3 人 1 副牌（54 张），底牌 3 张归地主。<br><b>牌力：</b>王炸 &gt; 四张炸弹 &gt; 单/对/三带/顺子(≥5张,不含2和王)/连对(≥3对)/飞机。<br><b>口诀：</b>农民先记“下家顺、上家顶”，别各自抢跑把队友卡死！",
+    gd:"<b>人数：</b>4 人 2 副牌（108 张），对家为队友，从打 2 升到打 A。<br><b>牌力：</b>四大天王(4王) &gt; ≥6张炸 &gt; 同花顺(5张) &gt; 5张炸 &gt; 4张炸 &gt; 普通牌型。<br><b>特色：</b>红桃级牌是<b>逢人配</b>（百搭，不能配王），顺子/钢板/三连对是核心武器！",
+    pdk:"<b>人数：</b>3 人去大小王和部分 2/A（各地不同，常见 48 或 45 张）。<br><b>核心铁律：</b><b>有大必出（或按约定放行）、报单必须顶最大、黑桃 3 先手</b>，节奏极快别贪留单张。",
+    sj:"<b>人数：</b>4 人 2 副牌对家配合，有<b>主牌（级牌+指定花色+王）</b>与副牌。<br><b>分牌：</b>5=5 分，10/K=10 分，抓分够升级（常见 80 分上台），核心是<b>抠底与甩牌防毙</b>。"
+  };
+  const rEl=document.getElementById('pkRules'), tabs=document.getElementById('pkTabs');
+  function showRule(g){ rEl.innerHTML=RULES[g]; }
+  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;tabs.querySelectorAll('.pk-tab').forEach(x=>x.classList.toggle('active',x===b));showRule(b.dataset.g);});
+  showRule('ddz');
+  const names=['爸爸','妈妈','我','亲戚'], scores=[0,0,0,0];
+  const board=document.getElementById('pkBoard');
+  function renderBoard(){
+    board.innerHTML=names.map((n,i)=>`<div class="pk-player"><input data-ni="${i}" value="${n}" aria-label="玩家名"><div class="pk-score">${scores[i]}</div><div class="pk-btns"><button type="button" data-i="${i}" data-d="-5">-5</button><button type="button" data-i="${i}" data-d="-1">-1</button><button type="button" data-i="${i}" data-d="1">+1</button><button type="button" data-i="${i}" data-d="5">+5</button></div></div>`).join('');
+  }
+  board.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;scores[+b.dataset.i]+=+b.dataset.d;renderBoard();});
+  board.addEventListener('input',e=>{const ni=e.target.dataset.ni;if(ni!==undefined)names[+ni]=e.target.value;});
+  document.getElementById('pkReset').onclick=()=>{for(let i=0;i<scores.length;i++)scores[i]=0;renderBoard();};
+  renderBoard();
+})();
+</script>

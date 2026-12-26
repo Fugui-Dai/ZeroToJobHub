@@ -1,0 +1,43 @@
+<div class="widget-box" id="attnLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">自注意力 Softmax(Q·Kᵀ / √d) 权重演示器（100% 离线）</strong>
+    <label style="font-size:12.5px;">温度缩放 √d：<input id="atScale" type="range" min="0.5" max="4" step="0.1" value="1.4" /> <b id="atScaleVal">1.4</b></label>
+  </div>
+  <div style="font-size:12.5px;margin-bottom:8px;opacity:.85;">示例句子：<b>"猫"</b>（当前 Query）正在看 3 个词：<b>[猫, 抓住了, 老鼠]</b>，请拖动滑块感受缩放系数如何让注意力变“尖锐聚焦”或“平滑分散”：</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;font-size:12px;">
+    <label>与「猫」相似度：<input id="atS1" type="number" step="0.2" value="1.2" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+    <label>与「抓住了」相似度：<input id="atS2" type="number" step="0.2" value="2.8" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+    <label>与「老鼠」相似度：<input id="atS3" type="number" step="0.2" value="1.8" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+  </div>
+  <div id="atOut" style="display:grid;gap:6px;font-size:13px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("attnLabWidget");
+  if (!root) return;
+  const words = ["猫", "抓住了", "老鼠"];
+  function upd(){
+    const sc = Number(document.getElementById("atScale").value);
+    document.getElementById("atScaleVal").textContent = sc.toFixed(1);
+    const raw = [
+      Number(document.getElementById("atS1").value) || 0,
+      Number(document.getElementById("atS2").value) || 0,
+      Number(document.getElementById("atS3").value) || 0
+    ].map(x => x / sc);
+    const mx = Math.max(...raw);
+    const exps = raw.map(x => Math.exp(x - mx));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    const probs = exps.map(x => x / sum);
+    document.getElementById("atOut").innerHTML = probs.map((p, i) => `
+      <div style="display:grid;grid-template-columns:64px 1fr 56px;gap:8px;align-items:center;">
+        <span><b>${words[i]}</b></span>
+        <div style="height:12px;border-radius:999px;background:rgba(124,58,237,.12);overflow:hidden;">
+          <div style="height:100%;width:${(p*100).toFixed(1)}%;background:#7c3aed;border-radius:999px;"></div>
+        </div>
+        <span style="font-family:monospace;text-align:right;">${(p*100).toFixed(1)}%</span>
+      </div>`).join("") + `<div style="font-size:12px;opacity:.8;margin-top:4px;">三项概率之和恒等于 <b>100%</b>。√d 越大分布越平滑，防止 Softmax 饱和梯度消失！</div>`;
+  }
+  ["atScale","atS1","atS2","atS3"].forEach(id => document.getElementById(id).addEventListener("input", upd));
+  upd();
+})();
+</script>

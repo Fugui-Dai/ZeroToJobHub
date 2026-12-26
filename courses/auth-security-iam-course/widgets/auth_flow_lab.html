@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>认证授权方案选型器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f5f3ff;color:#1e1b4b}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:13px;color:#5b21b6;margin:0 0 12px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  button{padding:7px 12px;border-radius:8px;border:1px solid #c4b5fd;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:#4c1d95}
+  button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+  .card{border:1px solid #ddd6fe;background:#faf5ff;border-radius:10px;padding:12px 14px;line-height:1.65;font-size:13.5px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;margin-right:6px;background:#ede9fe;color:#5b21b6}
+  .warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:12.5px}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>认证授权架构选型与避坑器</h3>
+  <p class="sub">选择你的真实业务形态，立即给出推荐协议、存储方式与高危红线。</p>
+  <div class="btns" id="btns"></div>
+  <div class="card" id="out"></div>
+</div>
+<script>
+const DATA = {
+  web: ["普通 Web / 管理后台", "HttpOnly Cookie + Redis Session", "最简单、秒级踢人下线、零 XSS 偷 Token 风险；配合 SameSite=Lax + CSRF Token。", "绝不要把后台长效 Token 放 localStorage！"],
+  app: ["App / 小程序 + 前后端分离 API", "短命 JWT Access (15m) + 可吊销 Refresh 轮换", "Refresh Token 存服务端哈希，每次刷新换新并检测重放家族。", "JWT Payload 绝不放敏感字段，验签强制 alg 白名单！"],
+  third: ["接入微信 / Google / GitHub 登录", "OAuth 2.1 Authorization Code + PKCE + state", "精确校验 redirect_uri，用 (provider, provider_uid) 绑定账号表。", "已彻底废弃 Implicit 与密码模式，勿照抄 2016 年旧博客！"],
+  sso: ["企业多系统统一登录（SSO）", "OIDC (Keycloak / Authentik) + MFA/Passkey", "一套身份中心管所有内部应用，离职一键全局停用。", "高危管理后台务必强制 MFA 或 Passkey！"],
+  m2m: ["服务器到服务器 / 开放 API", "API Key 哈希存储 或 OAuth Client Credentials / mTLS", "Key 加前缀（sk_live_...）只展示一次，支持 Scope 与过期轮换。", "绝不要让客户把生产 Key 塞进前端 JS 或公开仓库！"],
+  rbac: ["多角色 / SaaS 权限隔离", "RBAC 五表 + SQL 强制 tenant_id/user_id 校验", "后端按权限点校验；复杂规则叠加 Casbin/OPA，共享文档看 ReBAC。", "前端隐藏按钮不是安全！务必写 IDOR 水平越权自动化测试。"]
+};
+const btns = document.getElementById("btns"), out = document.getElementById("out");
+let cur = "web";
+function render(){
+  btns.innerHTML = Object.entries(DATA).map(([k,v])=>`<button class="${k===cur?'on':''}" data-k="${k}">${v[0]}</button>`).join("");
+  const d = DATA[cur];
+  out.innerHTML = `<span class="pill">推荐方案</span><b>${d[1]}</b><p style="margin:8px 0">${d[2]}</p><div class="warn">⚠️ 红线避坑：${d[3]}</div>`;
+}
+btns.onclick = e => { const b = e.target.closest("[data-k]"); if(b){ cur = b.dataset.k; render(); } };
+render();
+</script></body></html>

@@ -1,0 +1,37 @@
+<style>
+.cap-wrap{color:var(--text);font-size:.9rem}.cap-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.cap-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}.cap-grid label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:700}.cap-grid input{padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.cap-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.cap-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}.cap-kpi small{display:block;font-size:.74rem;color:var(--muted)}.cap-kpi strong{font-size:1.08rem;color:var(--accent)}
+</style>
+<div class="cap-wrap" id="cap-root">
+  <div class="cap-head"><h3 class="cap-title">系统设计 QPS / 带宽 / 存储容量快速估算器</h3><span style="font-size:.78rem;color:var(--muted)">面试“估一下需要几台机器、多少硬盘”专用</span></div>
+  <div class="cap-grid">
+    <label>日活用户 DAU<input type="number" id="cap-dau" min="100" value="100000"></label>
+    <label>人均每日请求数<input type="number" id="cap-req" min="1" value="20"></label>
+    <label>峰值系数（通常 3–10）<input type="number" id="cap-peak" min="1" step="0.5" value="5"></label>
+    <label>单次写入/响应 KB<input type="number" id="cap-kb" min="0.1" step="0.5" value="4"></label>
+  </div>
+  <div class="cap-kpis" id="cap-out"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("cap-root");if(!r)return;
+  var dau=r.querySelector("#cap-dau"),req=r.querySelector("#cap-req"),peak=r.querySelector("#cap-peak"),kb=r.querySelector("#cap-kb"),out=r.querySelector("#cap-out");
+  function fmtSize(gb){return gb>=1024?(gb/1024).toFixed(2)+" TB":gb.toFixed(2)+" GB";}
+  function draw(){
+    var totalReq=(+dau.value||0)*(+req.value||0);
+    var avgQps=totalReq/86400;
+    var peakQps=avgQps*(+peak.value||1);
+    var peakMbps=(peakQps*(+kb.value||0)*8)/1024;
+    var dayGb=(totalReq*(+kb.value||0))/(1024*1024);
+    var yearGb=dayGb*365;
+    var cacheGb=Math.max(0.1,dayGb*0.2);
+    out.innerHTML=
+      "<div class='cap-kpi'><small>平均 QPS</small><strong>"+avgQps.toFixed(1)+"</strong></div>"+
+      "<div class='cap-kpi'><small>峰值 QPS</small><strong>"+peakQps.toFixed(0)+"</strong></div>"+
+      "<div class='cap-kpi'><small>峰值出口带宽</small><strong>"+peakMbps.toFixed(1)+" Mbps</strong></div>"+
+      "<div class='cap-kpi'><small>日新增数据</small><strong>"+fmtSize(dayGb)+"</strong></div>"+
+      "<div class='cap-kpi'><small>1 年数据（未含副本）</small><strong>"+fmtSize(yearGb)+"</strong></div>"+
+      "<div class='cap-kpi'><small>热缓存(20%二八)</small><strong>"+fmtSize(cacheGb)+"</strong></div>";
+  }
+  [dau,req,peak,kb].forEach(function(x){x.addEventListener("input",draw);});draw();
+})();
+</script>

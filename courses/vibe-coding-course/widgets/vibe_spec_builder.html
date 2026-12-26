@@ -1,0 +1,123 @@
+<style>
+.vb-wrap{color:var(--text);font-size:.9rem}
+.vb-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.vb-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.vb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.vb-grid label{display:flex;flex-direction:column;gap:4px;font-size:.76rem;color:var(--muted);font-weight:700}
+.vb-grid input,.vb-grid select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.83rem}
+.vb-checks{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px;font-size:.8rem}
+.vb-checks label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.vb-out-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.8rem;color:var(--muted);font-weight:700}
+.vb-btn{padding:5px 11px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);cursor:pointer;font-size:.78rem;font-weight:700}
+.vb-btn:hover{opacity:.88}
+.vb-pre{margin:0;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.58;white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto}
+</style>
+<div class="vb-wrap" id="vb-root">
+  <div class="vb-head">
+    <h3 class="vb-title">Vibe Coding 需求规格 &amp; 提示词生成器</h3>
+    <span style="font-size:.76rem;color:var(--muted)">把一句模糊想法，转成 AI 能一次做对且带验收边界的提示词</span>
+  </div>
+  <div class="vb-grid">
+    <label>我要做什么产品
+      <input type="text" id="vb-idea" value="个人记账与月度预算看板" placeholder="例如：番茄钟学习计时器">
+    </label>
+    <label>目标形态 / 技术栈
+      <select id="vb-stack">
+        <option value="纯静态 HTML + CSS + JS（零依赖离线即开）">纯静态网页（零依赖离线）</option>
+        <option value="React 19 / Vue 3 + TypeScript + Vite">现代前端（Vue/React + TS）</option>
+        <option value="Python FastAPI + SQLite + 轻量前端">全栈小工具（FastAPI + SQLite）</option>
+        <option value="微信小程序 + 微信云开发">微信小程序（云开发）</option>
+      </select>
+    </label>
+    <label>风险档位（决定严谨度）
+      <select id="vb-tier">
+        <option value="proto">纯原型 / 个人玩具（快跑通）</option>
+        <option value="mvp" selected>公开 MVP / 作品集（重质量）</option>
+        <option value="prod">含账号数据 / 商业上线（严审查）</option>
+      </select>
+    </label>
+    <label>视觉风格关键词
+      <select id="vb-style">
+        <option value="清爽极简、支持浅色/深色切换、移动端适配">清爽极简 + 深浅色</option>
+        <option value="卡片式仪表盘、信息密度适中、重点指标突出">数据看板风</option>
+        <option value="温暖柔和、大字号易读、适合新手教程">温柔易读风</option>
+      </select>
+    </label>
+  </div>
+  <div class="vb-checks">
+    <label><input type="checkbox" id="vb-c-plan" checked> 先出方案再写代码</label>
+    <label><input type="checkbox" id="vb-c-test" checked> 附带自测/验证步骤</label>
+    <label><input type="checkbox" id="vb-c-sec" checked> 加安全与密钥红线</label>
+    <label><input type="checkbox" id="vb-c-git" checked> 提醒小步 Git 提交</label>
+  </div>
+  <div class="vb-out-head">
+    <span>生成结果（可直接复制发给 Cursor / Claude Code / Codex / Antigravity）</span>
+    <button type="button" class="vb-btn" id="vb-copy">📋 复制提示词</button>
+  </div>
+  <pre class="vb-pre" id="vb-out"></pre>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("vb-root");if(!r)return;
+  var out=r.querySelector("#vb-out");
+  var copyBtn=r.querySelector("#vb-copy");
+  function build(){
+    var idea=(r.querySelector("#vb-idea").value||"个人效率小工具").trim();
+    var stack=r.querySelector("#vb-stack").value;
+    var tier=r.querySelector("#vb-tier").value;
+    var style=r.querySelector("#vb-style").value;
+    var cPlan=r.querySelector("#vb-c-plan").checked;
+    var cTest=r.querySelector("#vb-c-test").checked;
+    var cSec=r.querySelector("#vb-c-sec").checked;
+    var cGit=r.querySelector("#vb-c-git").checked;
+    var tierNote=tier==="proto"
+      ?"只实现最小可用闭环（MVP 1 个核心流程），不要过度工程化。"
+      :tier==="mvp"
+      ?"包含清晰目录结构、空状态/错误提示、输入校验与移动端适配。"
+      :"按生产级标准设计：严控权限/越权校验、密码哈希、参数化 SQL、限流与异常日志，禁止把密钥硬编码到前端或 Git。";
+    var lines=[
+      "## 任务目标",
+      "请帮我实现：【"+idea+"】。",
+      "",
+      "## 技术栈与界面",
+      "- 技术栈："+stack,
+      "- 界面风格："+style,
+      "- 质量档位："+tierNote,
+      "",
+      "## 约束与不要做的事（Non-goals）",
+      "- 不要擅自引入不必要的重型框架或外部 CDN 依赖（优先离线/简洁）。",
+      "- 每次只改动完成本任务所必需的文件，不要顺手重构无关代码。",
+      "- 遇到不确定的需求或潜在坑，先问我确认再动手，不要瞎猜。"
+    ];
+    if(cSec){
+      lines.push("- 安全红线：API Key/密码一律走环境变量或配置文件（加入 .gitignore），严禁写死在代码或前端 JS 中；所有用户输入必须校验防注入/XSS。");
+    }
+    if(cPlan){
+      lines.push("","## 执行顺序（重要！）","1. 先输出简短实现计划（文件清单、数据结构、核心流程与风险点），等我确认后再开始写代码。");
+    }
+    if(cTest){
+      lines.push("","## 验收标准与自测","完成编码后，请给出明确的启动命令、3 个核心功能的手动/自动验证步骤，并自己先跑一遍检查语法与边界报错（如空输入、刷新页面、窄屏显示）。");
+    }
+    if(cGit){
+      lines.push("","## 存档提示","每个可运行里程碑完成后，提醒我查看 git diff 并做一次小步 commit，方便随时回滚。");
+    }
+    out.textContent=lines.join("\n");
+  }
+  r.querySelectorAll("input,select").forEach(function(el){
+    el.addEventListener("input",build);
+    el.addEventListener("change",build);
+  });
+  copyBtn.addEventListener("click",function(){
+    var txt=out.textContent;
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(txt).then(function(){
+        copyBtn.textContent="✅ 已复制！";
+        setTimeout(function(){copyBtn.textContent="📋 复制提示词";},1600);
+      });
+    }else{
+      prompt("请手动复制以下提示词：",txt);
+    }
+  });
+  build();
+})();
+</script>

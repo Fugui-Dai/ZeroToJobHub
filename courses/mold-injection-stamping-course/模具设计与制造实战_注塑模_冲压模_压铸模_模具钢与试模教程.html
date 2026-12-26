@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>模具设计与制造实战：注塑模 / 冲压模 / 压铸模 / 模具钢与试模排障（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #475569;
+  --accent-soft: #e2e8f0;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">模具设计与制造（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：什么是模具？市面上 4 大主流模具全景（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 一句话秒懂“模具”和“开模成本”</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 市面主流 4 大模具类型一次分清</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 塑胶件常见 6 大工程材料特性（选错料开好模也白搭！）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 收缩率真相：模具型腔永远要做得“比产品大一点点”！</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 工厂主流模具设计软件生态</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：注塑模具结构核心拆解（第 6–12 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 动模（后模）vs 定模（前模）与 分型面（PL）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 注塑模八大核心系统速览</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 浇口（Gate）怎么选：潜伏式、点浇口、侧浇口与牛角浇口</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 拔模斜度（Draft Angle） 与 倒扣（Undercut）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 冷却水路设计：为什么周期慢 5 秒，一年少赚几十万？</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 DFM（可制造性设计） 避坑 5 铁律（产品工程师必看！）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 互动工具：注塑试模 8 大常见缺陷速查与调机排障</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：五金冲压模与压铸模核心知识（第 13–17 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 五金冲压四大基本工序：冲裁、弯曲、拉深、成形</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 单工程模 vs 连续级进模（Progressive Die）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 压铸模特点：高温高压与模具寿命极限</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 一体化压铸与现代热成型工艺简介</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 常见塑料模具寿命分级（SPI 参考）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：市面主流模具钢材与热处理硬度（第 18–21 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 注塑模具钢“常用五虎将”速查</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 热处理入门：淬火、回火、渗氮与 PVD 涂层（DLC/TiN）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 模具表面处理：省模抛光（SPI A1–D3）、咬花晒纹与电火花纹</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 模具加工全工序链（为什么开一套模要 30–45 天？）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：试模验收、量产维护与成本核算（第 22–24 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 试模阶段术语（T0 / T1 / T2 / 封样签板）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 模具日常保养与防生锈管理</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 模具报价单怎么看懂不挨宰？</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：模具厂高频术语速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">三大主流模具全景 → 注塑模八大结构与滑块斜顶/热流道 → 冲压级进模与压铸模 → 主流钢材热处理 → DFM 避坑与试模缺陷排障</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可读；搭配《五金制图与表面处理》更易看懂图纸 · GB/T · HASCO/DME/MISUMI · UG NX / SolidWorks</span></div><div class="pr-links"><a class="pr-link" href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">顺手看：五金制图与表面处理 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-mold_defect_troubleshooter">🛠 注塑试模 8 大常见缺陷速查与调机排障器</a></div>
+    <h1 id="top" class="book-title">模具设计与制造实战：注塑模 / 冲压模 / 压铸模 / 模具钢与试模排障</h1>
+<blockquote class="callout"><strong>权威行业标准与主流工具直链</strong>（适配基线：<code>GB/T · HASCO/DME/MISUMI 标准件 · UG NX / SolidWorks / AutoCAD</code> · 核验 <code>2026-12</code>）：<a href="https://openstd.samr.gov.cn/" target="_blank" rel="noopener noreferrer">国家标准全文公开系统</a> · <a href="https://www.misumi.com.cn/" target="_blank" rel="noopener noreferrer">MISUMI 米思米标准件库</a> · <a href="https://www.freecad.org/" target="_blank" rel="noopener noreferrer">FreeCAD 开源免费三维 CAD</a> · <a href="https://www.autodesk.com/products/moldflow/overview" target="_blank" rel="noopener noreferrer">Autodesk Moldflow 官网</a><br /><em>安全红线：<strong>冲压模/注塑机作业严禁屏蔽双手按钮或安全光栅！</strong> 清料、修模、取卡件必须<strong>彻底停机并挂牌上锁（LOTO）</strong>，严禁将手伸入模具闭合区域；吊装重型模架必须确认天车吊环与钢丝绳额定载荷！</em></blockquote>
+<blockquote class="callout"><strong>前置知识与本课定位</strong>：零基础可读（若先看 <a href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">《五金、机械制图与表面处理》</a> 会更容易读懂图纸！）。市面上小到一个瓶盖、手机壳、充电器外壳，大到汽车保险杠、家电钣金件，几乎全部靠 <strong>“模具”</strong> 一秒钟压出几百个一模一样的零件——懂模具，就摸到了实体制造业的“工业之母”！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：什么是模具？市面上 4 大主流模具全景（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 一句话秒懂“模具”和“开模成本”"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 一句话秒懂“模具”和“开模成本”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把模具想成 <strong>“超大号高强度钢材月饼印章”</strong>。模具本身加工极贵（几千到几百万元），但<strong>一旦开好模，每个塑料壳的边际成本只要几毛钱</strong>！所以：</p>
+<ul><li><strong>打样 / 几百件小批量</strong>：用 <strong>3D 打印 / CNC 手板 / 硅胶复模</strong>；</li><li><strong>几万到几百万件大批量</strong>：才花钱<strong>开硬钢模具</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 市面主流 4 大模具类型一次分清"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 市面主流 4 大模具类型一次分清</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>模具类型</th><th>成型材料</th><th>典型产品</th><th>关键设备</th></tr></thead><tbody><tr><td><strong>塑胶注塑模</strong></td><td>ABS/PP/PC/PA/POM/硅胶</td><td>手机壳、键盘、玩具、家电壳、医疗件</td><td>注塑机</td></tr><tr><td><strong>五金冲压模</strong></td><td>钢板、不锈钢、铝板、铜片</td><td>手机中框、电脑支架、端子弹片、汽车覆盖件</td><td>冲床/压力机</td></tr><tr><td><strong>压铸模</strong></td><td>铝合金、锌合金、镁合金</td><td>电动工具壳、汽车一体压铸件、笔记本外壳</td><td>压铸机</td></tr><tr><td><strong>吹塑 / 挤出模</strong></td><td>PE/PET/PVC</td><td>矿泉水瓶、塑料管材、门窗型材</td><td>吹塑/挤出机</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 塑胶件常见 6 大工程材料特性（选错料开好模也白搭！）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 塑胶件常见 6 大工程材料特性（选错料开好模也白搭！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>ABS</code></strong>：好成型、好喷油电镀（外壳最常用，怕晒紫外线发黄）；</li><li><strong><code>PP</code></strong>：便宜韧性极好、食品级耐折（饭盒、瓶盖、活动铰链）；</li><li><strong><code>PC</code></strong>：抗摔透明耐高温（灯罩、护目镜、PC+ABS 合金做数码壳）；</li><li><strong><code>PA（尼龙，常加玻纤 GF30）</code></strong>：高强度耐磨（齿轮、电动工具骨架，<strong>容易吸水变尺寸！</strong>）；</li><li><strong><code>POM（赛钢）</code></strong>：自润滑超耐磨（拉链、滑轮、卡扣齿轮）；</li><li><strong><code>TPU / TPE</code></strong>：弹性软胶（手机防摔壳、手柄包胶）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 收缩率真相：模具型腔永远要做得“比产品大一点点”！"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 收缩率真相：模具型腔永远要做得“比产品大一点点”！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>塑料从 250℃ 冷却到室温会收缩！不同材料缩水率不同（如 ABS 约 <code>0.4%–0.7%</code>，PP 可达 <code>1.5%–2.2%</code>），设计模具时必须按材料精确放缩水率，否则注塑出来全装不上！</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 工厂主流模具设计软件生态"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 工厂主流模具设计软件生态</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>2D 出图 / 排模 / 冲压模</strong>：<strong><code>AutoCAD</code></strong>（国内工厂普及率绝对第一）；</li><li><strong>3D 全参数塑胶分模</strong>：<strong><code>UG NX</code>（珠三角/汽车/手机最主流）</strong>、<code>Creo (Pro/E)</code>（家电/传统工厂常用）、<code>SolidWorks</code>（中小企业/非标设备主流）；</li><li><strong>模流仿真分析</strong>：<strong><code>Moldflow</code></strong>（提前预测缩水、熔接痕、困气与翘曲，少改模省几万块！）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：注塑模具结构核心拆解（第 6–12 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 动模（后模）vs 定模（前模）与 分型面（PL）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 动模（后模）vs 定模（前模）与 <strong>分型面（PL）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>模具打开的那条缝叫<strong>分型面（Parting Line）</strong>：前模（定模）通常贴着注塑机喷嘴不动，开模时产品靠摩擦力<strong>刻意留在后模（动模）</strong>，然后被顶针顶出来！</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 注塑模八大核心系统速览"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 注塑模八大核心系统速览</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>① 成型零部件（模仁/镶件）；② 浇注系统（主流道/分流道/浇口）；③ 导向定位（导柱导套/精定位）；④ 顶出系统（顶针/司筒/推板）；⑤ 冷却水路（决定注塑周期快慢！）；⑥ 排气槽（深约 <code>0.01–0.03mm</code>，没排气会烧焦！）；⑦ 侧向抽芯（滑块/斜顶）；⑧ 模架与标准件（如龙记 LKM / 米思米）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 浇口（Gate）怎么选：潜伏式、点浇口、侧浇口与牛角浇口"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 浇口（Gate）怎么选：潜伏式、点浇口、侧浇口与牛角浇口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>外观要求高的手机壳/家电多用<strong>点浇口/潜伏浇口（自动断水口，省人工剪！）</strong>；大件厚壁用<strong>侧浇口/扇形浇口</strong>；大批量高单价外壳常上<strong>热流道（Hot Runner）</strong>省掉冷料水口浪费！</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 拔模斜度（Draft Angle） 与 倒扣（Undercut）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <strong>拔模斜度（Draft Angle）</strong> 与 <strong>倒扣（Undercut）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>产品侧壁完全 <code>90°</code> 垂直会拉伤脱不了模！光面一般给 <strong><code>1°–1.5°</code></strong> 拔模角，晒纹/咬花面给 <strong><code>2°–5°</code></strong>。如果产品侧面有卡扣/侧孔阻挡直线脱模（倒扣），必须上昂贵的 <strong>滑块（Slider，外侧倒扣）</strong> 或 <strong>斜顶（Lifter，内侧倒扣）</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 冷却水路设计：为什么周期慢 5 秒，一年少赚几十万？"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 冷却水路设计：为什么周期慢 5 秒，一年少赚几十万？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>注塑周期里 <strong>60%–70% 时间都在等冷却</strong>！水路要均匀靠近型腔、避开顶针与螺丝（钻穿就报废漏水！）；前沿高精密模已开始用 <strong>金属 3D 打印随形水路（Conformal Cooling）</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 DFM（可制造性设计） 避坑 5 铁律（产品工程师必看！）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <strong>DFM（可制造性设计）</strong> 避坑 5 铁律（产品工程师必看！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>① <strong>壁厚均匀</strong>（常用 <code>1.5–3.0mm</code>，厚薄突变必缩水！）；② 加强筋厚度 ≤ 主壁厚 <strong><code>0.5–0.6</code> 倍</strong>；③ 拐角必须加 <strong>R 圆角</strong>（直角应力集中易开裂且 CNC 铣刀铣不出死直角！）；④ 能用碰穿/插穿解决的孔尽量别开滑块（省钱！）；⑤ 预留合理的顶针痕与分型线隐蔽位置。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 互动工具：注塑试模 8 大常见缺陷速查与调机排障"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 互动工具：注塑试模 8 大常见缺陷速查与调机排障</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-mold_defect_troubleshooter"><style>#widget-mold_defect_troubleshooter{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f8fafc;color:#1e293b}
+#widget-mold_defect_troubleshooter .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:16px}
+#widget-mold_defect_troubleshooter h3{margin:0 0 6px;font-size:16px}
+#widget-mold_defect_troubleshooter .sub{font-size:12.5px;color:#475569;margin:0 0 12px}
+#widget-mold_defect_troubleshooter .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#widget-mold_defect_troubleshooter button{padding:7px 11px;border-radius:8px;border:1px solid #94a3b8;background:#fff;color:#334155;font-weight:600;cursor:pointer;font-size:13px}
+#widget-mold_defect_troubleshooter button.on{background:#334155;color:#fff;border-color:#334155}
+#widget-mold_defect_troubleshooter .box{background:#f1f5f9;border-left:4px solid #334155;padding:12px 14px;border-radius:8px;font-size:13.5px;line-height:1.65}
+
+@media (prefers-color-scheme: dark){#widget-mold_defect_troubleshooter{background:#0f172a!important;color:#e2e8f0!important}
+#widget-mold_defect_troubleshooter .wrap, #widget-mold_defect_troubleshooter .card, #widget-mold_defect_troubleshooter .panel, #widget-mold_defect_troubleshooter .box, #widget-mold_defect_troubleshooter .step, #widget-mold_defect_troubleshooter .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-mold_defect_troubleshooter .res, #widget-mold_defect_troubleshooter .detail, #widget-mold_defect_troubleshooter .out, #widget-mold_defect_troubleshooter .note, #widget-mold_defect_troubleshooter .result, #widget-mold_defect_troubleshooter .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-mold_defect_troubleshooter .sub, #widget-mold_defect_troubleshooter label, #widget-mold_defect_troubleshooter small, #widget-mold_defect_troubleshooter p{color:#cbd5e1!important}
+#widget-mold_defect_troubleshooter h3, #widget-mold_defect_troubleshooter h4, #widget-mold_defect_troubleshooter b, #widget-mold_defect_troubleshooter strong{color:#f1f5f9!important}
+#widget-mold_defect_troubleshooter input, #widget-mold_defect_troubleshooter select, #widget-mold_defect_troubleshooter textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-mold_defect_troubleshooter button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-mold_defect_troubleshooter code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-mold_defect_troubleshooter table, #widget-mold_defect_troubleshooter th, #widget-mold_defect_troubleshooter td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-mold_defect_troubleshooter th{background:#0f172a!important}
+
+}
+#widget-mold_defect_troubleshooter html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-mold_defect_troubleshooter{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter .wrap,html[data-theme='dark'] #widget-mold_defect_troubleshooter .card,html[data-theme='dark'] #widget-mold_defect_troubleshooter .panel,html[data-theme='dark'] #widget-mold_defect_troubleshooter .box,html[data-theme='dark'] #widget-mold_defect_troubleshooter .step,html[data-theme='dark'] #widget-mold_defect_troubleshooter .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter .res,html[data-theme='dark'] #widget-mold_defect_troubleshooter .detail,html[data-theme='dark'] #widget-mold_defect_troubleshooter .out,html[data-theme='dark'] #widget-mold_defect_troubleshooter .note,html[data-theme='dark'] #widget-mold_defect_troubleshooter .result,html[data-theme='dark'] #widget-mold_defect_troubleshooter .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter .sub,html[data-theme='dark'] #widget-mold_defect_troubleshooter label,html[data-theme='dark'] #widget-mold_defect_troubleshooter small,html[data-theme='dark'] #widget-mold_defect_troubleshooter p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter h3,html[data-theme='dark'] #widget-mold_defect_troubleshooter h4,html[data-theme='dark'] #widget-mold_defect_troubleshooter b,html[data-theme='dark'] #widget-mold_defect_troubleshooter strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter input,html[data-theme='dark'] #widget-mold_defect_troubleshooter select,html[data-theme='dark'] #widget-mold_defect_troubleshooter textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter table,html[data-theme='dark'] #widget-mold_defect_troubleshooter th,html[data-theme='dark'] #widget-mold_defect_troubleshooter td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-mold_defect_troubleshooter th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>注塑试模 8 大常见缺陷速查与调机排障器</h3>
+  <p class="sub">点选试模打出来的瑕疵现象，立即查看核心成因与先调机还是先改模。</p>
+  <div class="btns" id="b"></div>
+  <div class="box" id="o"></div>
+</div>
+<script>
+const D = {
+  flash:["飞边 / 披锋（毛刺）","锁模力不足、注射压力过高、料温太高变稀、或分型面未贴合/磨损有间隙。","先排查锁模力与降低保压/料温；若固定位置出毛刺，则用红丹查分型面并配模补焊研配！"],
+  sink:["缩水 / 凹痕","产品局部壁厚过厚或筋位太粗、保压压力/时间不足、冷却不均。","先提高保压压力与延长时间、适当降料温；设计根治：挖空偷胶、加强筋 ≤ 0.5–0.6 倍主壁厚。"],
+  short:["缺胶 / 打不满","注射量/压力/速度不够、模温料温太低、排气不畅被空气顶住、浇口太小。","检查射出位置与增压；若末端固定缺胶伴发黑，优先加开排气槽！"],
+  burn:["烧焦 / 困气发黑","熔体高速冲入末端时空气来不及排出，被压缩绝热升温烧黑塑料！","降低末端注射速度；**根治：在困气点增设 0.01–0.03mm 深排气槽或改镶件透气！**"],
+  weld:["熔接痕（结合线）","两股熔体绕过孔/障碍物汇合时温度已下降，融合不牢形成可见细线。","提高料温/模温、加快射速、改善浇口位置或排气；外观面尽量调整进胶让熔接痕藏到背面。"],
+  warp:["翘曲 / 变形","冷却不均匀、玻纤取向收缩不一致、残余内应力大、顶出不平衡。","平衡前后模水路温差、延长冷却时间；严重时需做 Moldflow 分析并做“反变形”预补偿！"],
+  drag:["拉伤 / 顶白","拔模斜度不足（尤其咬花面）、模面粗糙或倒扣未处理、脱模太早太软。","先轻微降模温/打脱模剂应急（勿依赖）；**根治：抛光顺脱模方向、加大拔模角、平衡顶针分布！**"],
+  silver:["银纹 / 料花","材料烘干不够（ABS/PC/PA 含水汽！）、料温过高热分解或螺杆剪切卷气。","**头号排查：先按规格充分烘干原料！（如 PC 120℃ 烘 4 小时）**，并降背压与料温。"]
+};
+const b=document.getElementById("b"), o=document.getElementById("o"); let k="flash";
+function r(){
+  b.innerHTML=Object.entries(D).map(([id,v])=>`<button class="${id===k?'on':''}" data-id="${id}">${v[0]}</button>`).join("");
+  const d=D[k];
+  o.innerHTML=`<strong>常见成因：</strong>${d[1]}<br><strong>解决顺序（调机 → 改模）：</strong>${d[2]}`;
+}
+b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}}; r();
+</script></div>
+<details class="qa-box">
+<summary>自测：为什么一个塑胶零件表面如果要求做粗颗粒“晒纹（咬花）”，设计师必须加大拔模斜度？</summary><div class='qa-body'>
+<p>晒纹会在侧壁形成无数微小凹凸纹理，增大脱模摩擦力。若拔模斜度仍只有 0.5°，开模强行顶出时极易把表面纹理拉毛发白（拉伤），通常每深 0.025mm 纹深需额外增加约 1° 拔模角。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：五金冲压模与压铸模核心知识（第 13–17 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 五金冲压四大基本工序：冲裁、弯曲、拉深、成形"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 五金冲压四大基本工序：冲裁、弯曲、拉深、成形</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>冲裁</strong>（落料/冲孔，注意<strong>单边合理间隙</strong>约料厚的 <code>5%–10%</code>）；</li><li><strong>弯曲</strong>（金属有<strong>回弹 Springback</strong>，折 90° 模具可能要做到 88° 才行！）；</li><li><strong>拉深</strong>（平板拉成不锈钢杯/外壳，防起皱与拉裂靠压边圈与多步过渡！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 单工程模 vs 连续级进模（Progressive Die）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 单工程模 vs <strong>连续级进模（Progressive Die）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>小批量多工序用多套单工程模（便宜但人工慢）；手机端子、连接器、汽车冲压件用 <strong>级进模</strong>（料带一步步自动送进，每冲一下就完成冲孔→切舌→折弯→落料，每分钟能打上百件！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 压铸模特点：高温高压与模具寿命极限"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 压铸模特点：高温高压与模具寿命极限</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>压铸铝水约 <code>650–700℃</code>、高速高压射入模腔！模具承受极强热疲劳（龟裂），所以<strong>压铸模寿命远低于冷冲/塑胶模</strong>（通常几万到十几万模次），且需喷涂脱模剂与严控排气防止产品内部气孔（气孔导致不能高温烤漆起泡！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 一体化压铸与现代热成型工艺简介"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 一体化压铸与现代热成型工艺简介</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新能源汽车常见 <strong>6000T–9000T 超大压铸机</strong> 把原来 70 个焊接冲压件一次压成 1 个大后地板，极大减重降本，但也对模具维修与车身碰撞更换成本提出新挑战。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 常见塑料模具寿命分级（SPI 参考）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 常见塑料模具寿命分级（SPI 参考）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从百件验证用的铝模/软模，到 10 万次预硬钢模（P20/718），再到 50 万–100 万次以上全淬硬钢高精密模（S136/H13 淬火 + 高精度慢走丝）——<strong>报价差 5 倍不是坑你，是钢材、热处理与精度差 5 倍！</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：市面主流模具钢材与热处理硬度（第 18–21 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 注塑模具钢“常用五虎将”速查"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 注塑模具钢“常用五虎将”速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>钢号</th><th>典型硬度</th><th>核心优势</th><th>常见用途</th></tr></thead><tbody><tr><td><strong><code>P20</code> / <code>718 (1.2738)</code></strong></td><td><code>HRC 30–36</code>（预硬免淬）</td><td>好加工、价格亲民、少变形</td><td>家电壳、一般工业件中大批量模</td></tr><tr><td><strong><code>NAK80</code></strong></td><td><code>HRC 37–41</code>（预硬镜面）</td><td>抛光极好、加工变形极小</td><td>数码外观件、高光外壳</td></tr><tr><td><strong><code>S136 (420SS 改进)</code></strong></td><td>淬火 <code>HRC 48–52</code></td><td><strong>防锈耐腐蚀 + 镜面抛光王！</strong></td><td>透明光学镜片、PVC、医疗食品模</td></tr><tr><td><strong><code>H13 (SKD61)</code></strong></td><td>淬火 <code>HRC 44–50</code></td><td>耐高温抗热疲劳</td><td>压铸模、高温工程塑料模</td></tr><tr><td><strong><code>SKD11 / D2 / Cr12MoV</code></strong></td><td>淬火 <code>HRC 58–62</code></td><td><strong>超硬超耐磨！</strong></td><td><strong>五金冲压模具刃口镶块</strong></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 热处理入门：淬火、回火、渗氮与 PVD 涂层（DLC/TiN）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 热处理入门：淬火、回火、渗氮与 PVD 涂层（DLC/TiN）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>淬火变硬但会脆，必须跟<strong>回火</strong>去内应力；表面<strong>氮化/TiN/DLC 涂层</strong>让滑块导柱与冲头又滑又耐磨不拉伤！</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 模具表面处理：省模抛光（SPI A1–D3）、咬花晒纹与电火花纹"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 模具表面处理：省模抛光（SPI A1–D3）、咬花晒纹与电火花纹</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>透明件要镜面抛光（<code>A1/A2</code>）；磨砂手感的充电头外壳来自<strong>化学蚀刻晒纹</strong>或 <strong>EDM 火花纹</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 模具加工全工序链（为什么开一套模要 30–45 天？）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 模具加工全工序链（为什么开一套模要 30–45 天？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DFM 评审 → 备料订模架 → CNC 粗铣/热处理 → 精铣/CNC 高速机 → <strong>电火花（EDM）清死角</strong> → <strong>线切割（WEDM）割滑块/镶件</strong> → 省模抛光/咬花 → 钳工配模合模（红丹查碰穿面！）→ <strong>T0 / T1 试模送样</strong>。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：试模验收、量产维护与成本核算（第 22–24 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 试模阶段术语（T0 / T1 / T2 / 封样签板）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 试模阶段术语（<code>T0 / T1 / T2 / 封样签板</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>T0</code> 厂内内部试模看通不通顺；<code>T1</code> 第一次给客户送样并出 <strong>尺寸全测报告（FAI / CPK）</strong>；改模后再 <code>T2</code>，直到外观、装配、跌落全过才签 <strong>“金样（Golden Sample）”</strong> 锁定量产标准！</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 模具日常保养与防生锈管理"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 模具日常保养与防生锈管理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每次下机停产务必<strong>清理胶屑残渣、吹干水路水汽、模面喷防锈油（尤其非不锈钢 P20/718 梅雨季一夜就锈！）</strong>，并建立“打多少模次保养一次”的履历卡。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 模具报价单怎么看懂不挨宰？"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 模具报价单怎么看懂不挨宰？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>拆开看五大块：<strong>材料费（模架+钢材+热流道品牌）+ 加工工时费（CNC/EDM/慢走丝）+ 标准件与表面处理 + 试模改模风险预留 + 管理利润与税费</strong>。务必在合同写清：<strong>穴数、钢材牌号材质单、承诺模次寿命、归属权（客户付款后模具归谁！）与售后维修条款</strong>。</p>
+<details class="qa-box">
+<summary>自测：做透明亚克力/PC 光学透镜或医疗件注塑模，为什么更推荐 S136 而非普通 718 钢材？</summary><div class='qa-body'>
+<p>718 预硬钢防锈性与高光镜面抛光性能有限，长期遇水汽或 PVC 腐蚀气体容易起麻点；S136 属于高纯净耐蚀镜面模具钢，淬火后可达 HRC 48–52 并能抛至极高透明镜面级，且不易生锈。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：模具厂高频术语速查</h2></section>
+<ul><li><strong>一模几穴（<code>1+1</code> / <code>1×4</code>）</strong>：开一次模同时成型几个零件；穴数越多模具越贵但单件成本越低。</li><li><strong>走水 / 披锋（飞边）</strong>：塑料从分型面缝隙挤出的多余薄片。</li><li><strong>顶白 / 顶高</strong>：顶针用力不均或脱模阻力大把塑料顶发白甚至顶鼓包。</li><li><strong>红丹合模</strong>：涂红色印泥合模再打开，检查前后模接触是否均匀贴合防飞边。</li></ul>
+<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
+<ul><li>五金图纸与公差基础 → <a href="../hardware-fasteners-metal-course/五金与机械制图实战_紧固件_公差_钣金与表面处理教程.html">《五金、机械制图与表面处理》</a></li><li>模具加工装备 → <a href="../cnc-machining-cad-cam-course/CNC数控加工_CAD_CAM与现代智造工艺教程.html">《CNC 数控加工与现代智造》</a></li></ul>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-133" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>试模打出来飞边/缩水/烧焦时，老模具师傅第一招永远是 <strong>“先核锁模力、料温烘干、模温和保压，再动钢料改模！”</strong>（钢材割错了补焊痕很难看且费钱！）。</li><li>发模具报价单务必写死：<strong>模腔穴数、钢材牌号材质证明单（防拿普通碳钢冒充 718/S136！）、承诺寿命模次、热流道品牌与模具最终产权归属！</strong></li><li>做外观面咬花/晒纹一定多留拔模角（<code>2°–5°</code>），非光滑角一律加 R 圆角；每次停产下模立刻吹干水路喷防锈油，梅雨季一夜生锈就能报废镜面模仁！</li></ol>
+<h3 id="sec-8-138" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：开模前没做拔模斜度和壁厚均匀检查导致注塑件死卡黏模拉白、只盯着模具便宜买劣质软钢结果 5 万模次飞边报废、试模时手伸进合模区险出重大事故。救火顺序：① 严禁屏蔽安全光栅或手伸合模区；② 试模缺陷先分清「材料烘干/工艺参数」还是「模具排气/浇口/冷却」；③ 按 T0/T1/T2 表单闭环改模。</blockquote>
+<h3 id="sec-8-141" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>MISUMI 米思米 / 龙记 LKM 标准件目录（省掉重画导柱顶针弹簧）</li><li>Moldflow / Moldex3D（开钢前预测缩水、困气与熔接痕位置）</li><li>红丹粉 + 塞尺（钳工合模检测分型面贴合与防飞边黄金老工具）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：开模前必过 DFM 报告（分型面/拔模/壁厚/缩水率/顶出）→ 按产量选模具钢（如 P20/718/S136/H13）→ 每次试模拍照存参建履历表。</blockquote>
+<h3 id="sec-8-148" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：拿身边任意一个塑料外壳（如充电器或遥控器），用游标卡尺找出它的分型线、浇口痕迹、顶针印和壁厚差异，判断至少 2 个 DFM 注意点。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "hw_mold_v1_done";
+  const LS_THEME = "hw_mold_v1_theme";
+  const LS_FONT = "hw_mold_v1_font";
+  const LS_LAST = "hw_mold_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "hw_mold_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "hw_mold_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #be123c;
+  --accent-soft: #ffe4e6;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">JNI 与 Android NDK（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：全景认知与三端构建环境（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 JNI 到底是什么？什么时候该用、什么时候别用？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 桌面三端动态库差异（Windows / macOS / Linux）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 你的第一个 JNI Hello World（从 Java/Kotlin 到 C）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 C vs C++ 里 JNIEnv* 调用写法区别</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：注册机制与类型签名通关（第 5–9 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 静态注册 vs 动态注册（JNI_OnLoad）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 基础类型与对象引用映射表</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 离线 JNI 方法签名生成器</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 字符串操作与编码陷阱（UTF-8 vs Modified UTF-8）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 数组操作与零拷贝 Direct ByteBuffer</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：回调 Java/Kotlin、引用表与防内存泄漏（第 10–14 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 在 C/C++ 里反向调用 Java/Kotlin 字段与方法</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 致命隐形杀手：三大引用表与局部引用溢出</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 C++ 对象寿命托管（jlong 句柄封装模式）</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 异常处理：JNI 抛了异常并不会自动 return！</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 多线程与 JavaVM* / AttachCurrentThread</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：Android NDK、CMake 与工程发布（第 15–19 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 CMakeLists.txt 实战结构解析</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 ABI 架构选型（arm64-v8a / armeabi-v7a / x86_64）</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 16 KB 内存页对齐要求（新 Android 必看！）</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 原生日志、R8/ProGuard 混淆防坑</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 JNI Crash 排查（tombstone 与 addr2line / ndk-stack）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：性能基准、安全红线与通关实战（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 JNI 性能优化与避坑清单</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 C++ / JNI 安全编码红线（防崩溃与漏洞）</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 现代替代思路：Project Panama (FFM) 与 Kotlin/Native</span></a></li><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 JNI / NDK 面试高频 5 连问</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 毕业小项目：用 C++ 实现图像灰度/字节校验器并由 Kotlin 调用</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A JNI 方法签名符号与 javap 速查</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B JNI 6 大高频崩溃报错排错速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">纠偏何时该用 JNI → 静态/动态注册 JNI_OnLoad → 类型签名与引用表防泄漏 → 异常与多线程 → CMake/ABI/16KB 页对齐与崩溃排查</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>JNI 不是独立语言，需先掌握 Java/Kotlin 与 C/C++ 指针内存基础 · JDK 21 JNI · Android NDK · CMake</span></div><div class="pr-links"><a class="pr-link" href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">先学：Kotlin 零基础到精通 →</a><a class="pr-link" href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">先学：Java 与 MyBatis →</a><a class="pr-link" href="../c-zero-to-job/index.html">先学：C 语言 →</a><a class="pr-link" href="../cpp-zero-to-job/cpp_full_course.html">先学：C++ 基础 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-jni_type_signature_lab">🛠 JNI 类型签名与方法描述符实时生成器</a></div>
+    <h1 id="top" class="book-title">JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方下载、规范与权威文档直链</strong>（适配基线：<code>JDK 21 JNI Spec · Android NDK · CMake</code> · 核验 <code>2026-12</code>）：<a href="https://docs.oracle.com/en/java/javase/21/docs/specs/jni/index.html" target="_blank" rel="noopener noreferrer">Oracle JNI 官方规范（JDK 21）</a> · <a href="https://developer.android.com/ndk" target="_blank" rel="noopener noreferrer">Android NDK 官方文档</a> · <a href="https://developer.android.com/ndk/guides/cmake" target="_blank" rel="noopener noreferrer">NDK CMake 构建指南</a> · <a href="https://developer.android.com/studio" target="_blank" rel="noopener noreferrer">Android Studio 官网</a> · <a href="https://cmake.org/documentation/" target="_blank" rel="noopener noreferrer">CMake 官方文档</a><br /><em>安全与合规红线：本课程聚焦<strong>合法自研跨语言工程、性能优化与跨平台 C/C++ 库复用</strong>（如音视频编解码、图像处理、物理仿真），严禁用于任何软件破解、非法 Hook、反作弊绕过、盗取签名或未授权逆向他方 <code>.so</code> 库。</em></blockquote>
+<blockquote class="callout"><strong>前置知识与诚实提醒（非常重要！）</strong>：<strong>JNI 不是独立编程语言，也不适合纯零基础直接硬啃！</strong> 学本课前请务必先具备：<br />1. <strong>Java 或 Kotlin 基础</strong>（<a href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">《Kotlin 零基础到精通》</a> 或 <a href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">《Java 与 MyBatis》</a>）；<br />2. <strong>C 或 C++ 基础</strong>（指针、数组、内存分配与释放：<a href="../c-zero-to-job/index.html">《C 语言》</a> / <a href="../cpp-zero-to-job/cpp_full_course.html">《C++》</a>）；<br />3. <strong>命令行基础</strong>（<a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">《命令行与环境基础》</a>）。<br />如果你现在还没学过以上语言，请先点上面链接补完入门再回来！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：全景认知与三端构建环境（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 JNI 到底是什么？什么时候该用、什么时候别用？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> JNI 到底是什么？什么时候该用、什么时候别用？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>生活类比</strong>：JVM（Java / Kotlin）像住在安全写字楼里的现代白领（自带垃圾回收 GC、越界保护）；C / C++ 像拥有重型挖掘机的底层施工队（速度极快、直控硬件与内存，但<strong>操作失误当场塌楼崩整个进程！</strong>）。<strong>JNI（Java Native Interface）</strong> 就是两者之间唯一的官方对讲机与货运通道。</p>
+<p><strong>纠偏盲目崇拜</strong>：</p>
+<ul><li><strong>适合用 JNI 的真场景</strong>：① 复用成熟跨平台 C/C++ 库（如 FFmpeg、OpenCV、SQLite、自研音频/推理引擎）；② 极重计算热点（大批量像素/DSP/矩阵运算）；③ Android NDK 特定底层能力（AAudio / Vulkan / 传感器）。</li><li><strong>绝不该滥用 JNI 的场景</strong>：普通业务逻辑、拼字符串、发 HTTP 请求！<strong>跨 JNI 边界调用本身是有开销的</strong>，高频来回小调用反而比纯 Java/Kotlin 更慢，还白白增加崩溃率和维护地狱！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 桌面三端动态库差异（Windows / macOS / Linux）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 桌面三端动态库差异（Windows / macOS / Linux）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>同一份 C 代码编译成 JVM 能加载的动态库，在三端后缀与参数不同：</p>
+<div class="table-wrap"><table><thead><tr><th>平台</th><th>产出动态库后缀</th><th>文件名前缀</th><th>加载 <code>System.loadLibrary(&quot;hello&quot;)</code> 实际查找</th></tr></thead><tbody><tr><td><strong>Windows</strong></td><td><code>.dll</code></td><td>无</td><td><code>hello.dll</code></td></tr><tr><td><strong>macOS</strong></td><td><code>.dylib</code></td><td><code>lib</code></td><td><code>libhello.dylib</code></td></tr><tr><td><strong>Linux / Android</strong></td><td><code>.so</code></td><td><code>lib</code></td><td><code>libhello.so</code></td></tr></tbody></table></div>
+<p><strong>环境检查</strong>：确认 <code>javac -version</code> 与 <code>cmake --version</code> 可用；Android 开发者在 <strong>Android Studio → SDK Manager → SDK Tools</strong> 中勾选安装 <strong>NDK (Side by side)</strong> 与 <strong>CMake</strong>（安装路径绝不要带中文或空格！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 你的第一个 JNI Hello World（从 Java/Kotlin 到 C）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 你的第一个 JNI Hello World（从 Java/Kotlin 到 C）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Kotlin 侧声明 <code>external fun</code>（Java 侧用 <code>native</code> 关键字）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">class NativeBridge {
+    companion object {
+        init { System.loadLibrary(&quot;hello&quot;) }
+    }
+    external fun greet(name: String): String
+}</code></pre></div>
+<p>用 JDK 工具一键生成精确头文件（不用手猜函数名！）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">javac -h ./native NativeBridge.java</code></pre></div>
+<p>C 侧最小实现（务必成对释放字符串内存！）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;jni.h&gt;
+
+JNIEXPORT jstring JNICALL
+Java_com_example_NativeBridge_greet(JNIEnv* env, jobject thiz, jstring name) {
+    const char* c_name = (*env)-&gt;GetStringUTFChars(env, name, NULL);
+    if (c_name == NULL) return NULL;
+    // 这里演示安全读取后立即释放，再返回新字符串
+    (*env)-&gt;ReleaseStringUTFChars(env, name, c_name);
+    return (*env)-&gt;NewStringUTF(env, &quot;Hello from JNI!&quot;);
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 C vs C++ 里 JNIEnv* 调用写法区别"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> C vs C++ 里 <code>JNIEnv*</code> 调用写法区别</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>这是新手抄错代码排名第 1 的小坑：</p>
+<ul><li><strong>在纯 C（<code>.c</code>）里</strong>：<code>JNIEnv</code> 是二级指针，必须写 <strong><code>(*env)-&gt;NewStringUTF(env, &quot;hi&quot;)</code></strong>；</li><li><strong>在 C++（<code>.cpp</code>）里</strong>：官方头文件做了封装，直接写 <strong><code>env-&gt;NewStringUTF(&quot;hi&quot;)</code></strong>（简洁不易错，实际 Android NDK 项目多用 C++！）。</li></ul>
+<details class="qa-box">
+<summary>自测：为什么绝不能把整个 App 的普通业务都塞进 JNI？</summary><div class='qa-body'>
+<ol><li>C/C++ 无 GC 和数组越界保护，一个小 Bug 就能触发 SIGSEGV 闪退整个进程；2) JNI 跨边界调用与字符串/数组拷贝有开销；3) 调试、打包多 ABI 体积与跨平台维护成本大幅增加。</li></ol>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：注册机制与类型签名通关（第 5–9 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 静态注册 vs 动态注册（JNI_OnLoad）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 静态注册 vs 动态注册（<code>JNI_OnLoad</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>静态注册</strong>：靠又臭又长的函数名规则 <code>Java_包名_类名_方法名</code> 自动匹配（改个包名或遇到混淆/下划线就容易炸！）；</li><li><strong>动态注册（工程推荐！）</strong>：库被加载时 JVM 自动回调 <strong><code>JNI_OnLoad</code></strong>，我们在里面调用 <code>RegisterNatives</code> 显式把 Java/Kotlin 方法名与 C/C++ 函数指针绑定起来——<strong>加载更快、函数名干净、还能藏住内部符号！</strong></li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">static const JNINativeMethod kMethods[] = {
+    {&quot;add&quot;, &quot;(II)I&quot;, reinterpret_cast&lt;void*&gt;(nativeAdd)},
+};
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
+    JNIEnv* env = nullptr;
+    if (vm-&gt;GetEnv(reinterpret_cast&lt;void**&gt;(&amp;env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    jclass cls = env-&gt;FindClass(&quot;com/example/NativeBridge&quot;);
+    if (!cls) return JNI_ERR;
+    if (env-&gt;RegisterNatives(cls, kMethods, sizeof(kMethods)/sizeof(kMethods[0])) != 0) return JNI_ERR;
+    return JNI_VERSION_1_6;
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 基础类型与对象引用映射表"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 基础类型与对象引用映射表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>Java / Kotlin</th><th>JNI C/C++ 类型</th><th>签名描述符</th><th>位宽/说明</th></tr></thead><tbody><tr><td><code>boolean</code></td><td><code>jboolean</code></td><td><code>Z</code></td><td>8 位无符号（<code>JNI_TRUE</code>/<code>JNI_FALSE</code>）</td></tr><tr><td><code>byte</code></td><td><code>jbyte</code></td><td><code>B</code></td><td>8 位有符号</td></tr><tr><td><code>int</code></td><td><code>jint</code></td><td><code>I</code></td><td>32 位有符号</td></tr><tr><td><code>long</code></td><td><code>jlong</code></td><td><code>J</code></td><td><strong>64 位！记住是 <code>J</code> 不是 <code>L</code>！</strong></td></tr><tr><td><code>float</code> / <code>double</code></td><td><code>jfloat</code> / <code>jdouble</code></td><td><code>F</code> / <code>D</code></td><td>32 / 64 位浮点</td></tr><tr><td><code>void</code></td><td><code>void</code></td><td><code>V</code></td><td>无返回值</td></tr><tr><td><code>String</code></td><td><code>jstring</code></td><td><code>Ljava/lang/String;</code></td><td>必须 <code>/</code> 分隔且结尾带 <code>;</code></td></tr><tr><td><code>byte[]</code></td><td><code>jbyteArray</code></td><td><code>[B</code></td><td>数组前加 <code>[</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 离线 JNI 方法签名生成器"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 离线 JNI 方法签名生成器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-jni_type_signature_lab"><div class="widget-box" id="jniSigWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">JNI 类型签名与方法描述符生成器（100% 离线）</strong>
+    <span style="font-size:12px;opacity:.75;">实时拼装 FindClass / RegisterNatives 签名</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;font-size:12.5px;">
+    <label>参数 1
+      <select id="jniP1" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="">（无）</option>
+        <option value="I" selected>int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="D">double (D)</option>
+        <option value="F">float (F)</option>
+        <option value="B">byte (B)</option>
+        <option value="Ljava/lang/String;">String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+        <option value="[I">int[] ([I)</option>
+      </select>
+    </label>
+    <label>参数 2
+      <select id="jniP2" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="">（无）</option>
+        <option value="I">int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+      </select>
+    </label>
+    <label>返回值
+      <select id="jniRet" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
+        <option value="V">void (V)</option>
+        <option value="I">int (I)</option>
+        <option value="J">long (J)</option>
+        <option value="Z">boolean (Z)</option>
+        <option value="D">double (D)</option>
+        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
+        <option value="[B">byte[] ([B)</option>
+      </select>
+    </label>
+  </div>
+  <div id="jniSigOut" style="padding:12px;border-radius:10px;border:1px solid #be123c44;background:rgba(190,18,60,.05);font-family:monospace;font-size:13px;line-height:1.7;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("jniSigWidget");
+  if (!root) return;
+  const cTypeMap = {
+    "V": "void", "I": "jint", "J": "jlong", "Z": "jboolean", "D": "jdouble",
+    "F": "jfloat", "B": "jbyte", "Ljava/lang/String;": "jstring", "[B": "jbyteArray", "[I": "jintArray"
+  };
+  function upd(){
+    const p1 = document.getElementById("jniP1").value;
+    const p2 = document.getElementById("jniP2").value;
+    const ret = document.getElementById("jniRet").value;
+    const sig = "(" + p1 + p2 + ")" + ret;
+    const params = ["JNIEnv* env", "jobject thiz"];
+    if (p1) params.push((cTypeMap[p1] || "jobject") + " a1");
+    if (p2) params.push((cTypeMap[p2] || "jobject") + " a2");
+    const cRet = cTypeMap[ret] || "jobject";
+    const warn = (p1.startsWith("L") || p2.startsWith("L") || ret.startsWith("L"))
+      ? `<div style="font-family:sans-serif;font-size:12px;margin-top:6px;opacity:.85;">提醒：对象类型签名必须以 <b>L</b> 开头、用 <b>/</b> 分隔包名、且末尾<b>带分号 ;</b>！</div>`
+      : "";
+    document.getElementById("jniSigOut").innerHTML =
+      `JNI 方法签名：<b>"${sig}"</b><br>` +
+      `C/C++ 原型：<b>JNIEXPORT ${cRet} JNICALL nativeFunc(${params.join(", ")});</b>` + warn;
+  }
+  ["jniP1","jniP2","jniRet"].forEach(id => document.getElementById(id).addEventListener("change", upd));
+  upd();
+})();
+</script>
+</div>
+<p><strong>快捷校验技巧</strong>：用 JDK 自带的 <code>javap -s -p 目标类名.class</code> 可以直接打印每个字段和方法的官方精准签名，永远比肉眼数分号靠谱！</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 字符串操作与编码陷阱（UTF-8 vs Modified UTF-8）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 字符串操作与编码陷阱（UTF-8 vs Modified UTF-8）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>必配对</strong>：调 <code>GetStringUTFChars</code> 拿到 <code>const char*</code>，用完 <strong>务必调 <code>ReleaseStringUTFChars</code></strong>（否则泄漏内存或锁死堆对象！）；</li><li><strong>隐藏大坑</strong>：JNI 的 <code>GetStringUTFChars</code> / <code>NewStringUTF</code> 用的是 <strong>Modified UTF-8</strong>——碰到 <strong>Emoji 等 4 字节 UTF-8 字符</strong>（代理对）或中间含 <code>\0</code> 时可能乱码甚至直接触发 <code>CheckJNI abort</code>！生产环境处理任意用户文本，推荐在 Java/Kotlin 侧转成 <strong><code>ByteArray</code>（标准 UTF-8）</strong> 再传给 C++！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 数组操作与零拷贝 Direct ByteBuffer"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 数组操作与零拷贝 <code>Direct ByteBuffer</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>常规数组：<code>GetByteArrayElements</code> + <code>ReleaseByteArrayElements</code>（<code>mode=0</code> 回写并释放，<code>JNI_ABORT</code> 仅释放不回写），或小数组直接 <code>GetByteArrayRegion</code>；</li><li><strong>高性能音视频/图像处理秘诀</strong>：用 Java/Kotlin <code>ByteBuffer.allocateDirect(size)</code> 分配堆外内存，C++ 侧直接 <code>env-&gt;GetDirectBufferAddress(buf)</code> 拿到裸指针实现 <strong>零拷贝共享！</strong>（<strong>注意边界长度校验，绝不越界写！</strong>）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：回调 Java/Kotlin、引用表与防内存泄漏（第 10–14 课）</h2></section>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 在 C/C++ 里反向调用 Java/Kotlin 字段与方法"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 在 C/C++ 里反向调用 Java/Kotlin 字段与方法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>标准 4 步曲（务必每步检查返回值是否为 <code>nullptr</code>！）：</p>
+<ol><li><code>GetObjectClass(obj)</code> 或 <code>FindClass(&quot;com/example/Foo&quot;)</code>；</li><li><code>GetMethodID(cls, &quot;onProgress&quot;, &quot;(I)V&quot;)</code>（或 <code>GetFieldID</code>）；</li><li><code>CallVoidMethod(obj, methodId, 50)</code>；</li><li><strong>高频性能窍门</strong>：不要在每秒 1000 次的循环里反复 <code>FindClass</code> 和 <code>GetMethodID</code>——在 <code>JNI_OnLoad</code> 里提前缓存好 <code>jmethodID</code> / <code>jfieldID</code>！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 致命隐形杀手：三大引用表与局部引用溢出"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 致命隐形杀手：三大引用表与局部引用溢出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>JVM 的垃圾回收器（GC）不会自动替你猜 C++ 变量里还存着哪个对象。JNI 分 3 种引用：</p>
+<ul><li><strong>Local Reference（局部引用）</strong>：默认每次 <code>FindClass</code>/<code>NewObject</code>/<code>NewStringUTF</code> 都往局部引用表塞 1 条；<strong>函数返回后自动清理</strong>，但在 <strong><code>for</code> 循环 10,000 次</strong>里不手动 <code>env-&gt;DeleteLocalRef(ref)</code>，会当场触发 <strong>Local Reference Table Overflow（常见上限 512 条直接崩！）</strong>；</li><li><strong>Global Reference（全局引用）</strong>：想<strong>跨函数、跨线程</strong>长久保存 <code>jclass</code> 或回调监听器 <code>jobject</code>，<strong>必须</strong>用 <code>env-&gt;NewGlobalRef(obj)</code>！并且不用时务必 <code>env-&gt;DeleteGlobalRef(ref)</code>（否则永久内存泄漏！）；</li><li><strong>Weak Global Reference（弱全局引用）</strong>：不阻止 GC 回收，使用前必须先转成强引用并判空检查是否已被回收！</li></ul>
+<details class="qa-box">
+<summary>自测：为什么绝不能把 JNI 回调参数 jobject callback 直接存成 C++ 全局指针留给后台线程用？</summary><div class='qa-body'>
+<p>callback 是局部引用，当前 JNI 函数一返回它就立刻失效变野指针！必须先用 env-&gt;NewGlobalRef(callback) 转成全局引用，且在销毁时配对调用 DeleteGlobalRef。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 C++ 对象寿命托管（jlong 句柄封装模式）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> C++ 对象寿命托管（<code>jlong</code> 句柄封装模式）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做真实引擎（如音频播放器/图像滤镜）时，常用标准模式：</p>
+<ul><li>在 C++ <code>new</code> 出核心对象 <code>Engine*</code>，转成 <code>reinterpret_cast&lt;jlong&gt;(engine)</code> 返回给 Kotlin/Java 保存；</li><li>每次调用把 <code>jlong handle</code> 传回 C++ 还原指针执行；</li><li><strong>最关键</strong>：实现 <strong><code>AutoCloseable</code> / <code>close()</code> / <code>release()</code></strong> 显式释放 C++ 对象并将 handle 置 <code>0</code>（防重复 <code>delete</code> 引发 Double Free！<strong>千万别指望已弃用的 <code>finalize()</code> 兜底！</strong>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 异常处理：JNI 抛了异常并不会自动 return！"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 异常处理：JNI 抛了异常并不会自动 <code>return</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>全网最易踩翻车点</strong>：在 C++ 里调了某个 Java 方法抛出异常后，<strong>C++ 代码不会像 Java 一样自动跳到 catch 块，它会挂着“待处理异常”继续往下跑！</strong> 然后你再调下一个 JNI 函数就会触发 <strong>CheckJNI 致命崩溃</strong>！</p>
+<p><strong>标准防守模板</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">if (env-&gt;ExceptionCheck()) {
+    env-&gt;ExceptionDescribe();  // 调试阶段打印栈
+    env-&gt;ExceptionClear();     // 先清掉才能安全调后续 JNI，或直接 return 给 Java 层！
+    return;
+}</code></pre></div>
+<p>想主动给 Java/Kotlin 抛异常，用 <code>env-&gt;ThrowNew(excClass, &quot;invalid input&quot;)</code> 然后 <strong><code>return</code> 退出</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 多线程与 JavaVM* / AttachCurrentThread"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 多线程与 <code>JavaVM*</code> / <code>AttachCurrentThread</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>铁律</strong>：</p>
+<ul><li><strong><code>JNIEnv*</code> 绝对不能跨线程共享使用！</strong>（每个线程有自己独立的 <code>JNIEnv*</code>）；</li><li><strong><code>JavaVM*</code> 全局唯一，可以安全跨线程保存！</strong>（通常在 <code>JNI_OnLoad</code> 里存下来）。</li></ul>
+<p>后台 C++ <code>std::thread</code> 回调 Java/Kotlin 的正确 4 步：</p>
+<ol><li><code>g_vm-&gt;AttachCurrentThread(&amp;env, nullptr)</code>（把当前原生线程临时接入 JVM）；</li><li>执行 <code>env-&gt;CallVoidMethod(g_callback, ...)</code>（<code>g_callback</code> 必须是 <strong>全局引用！</strong>）；</li><li>检查并处理可能出现的异常；</li><li><strong>线程退出前务必调 <code>g_vm-&gt;DetachCurrentThread()</code></strong>，否则导致线程资源泄漏甚至崩溃！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：Android NDK、CMake 与工程发布（第 15–19 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 CMakeLists.txt 实战结构解析"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <code>CMakeLists.txt</code> 实战结构解析</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代 Android NDK <strong>不再使用老旧 <code>ndk-build / Android.mk</code></strong>，一律推荐 <strong>CMake</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">cmake_minimum_required(VERSION 3.22.1)
+project(&quot;nativecore&quot;)
+
+add_library(nativecore SHARED native_bridge.cpp)
+find_library(log-lib log)
+target_link_libraries(nativecore ${log-lib})</code></pre></div>
+<p>在模块的 <code>build.gradle.kts</code> 里挂接 <code>externalNativeBuild { cmake { path = file(&quot;src/main/cpp/CMakeLists.txt&quot;) } }</code> 即可一键编译并打进 APK/AAB！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 ABI 架构选型（arm64-v8a / armeabi-v7a / x86_64）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> ABI 架构选型（<code>arm64-v8a</code> / <code>armeabi-v7a</code> / <code>x86_64</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>arm64-v8a</code></strong>：现代绝大部分真机必选（64 位 ARM，主流上架硬要求）；</li><li><strong><code>armeabi-v7a</code></strong>：仅需兼容非常老旧的 32 位安卓设备时附加；</li><li><strong><code>x86_64</code></strong>：主要用于电脑 Android 模拟器调试！</li><li>提示：使用 Android App Bundle (<code>.aab</code>) 发布时，商店会自动只下发用户手机对应 ABI 的 <code>.so</code>，显著瘦身安装包！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 16 KB 内存页对齐要求（新 Android 必看！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 16 KB 内存页对齐要求（新 Android 必看！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>近年 Android 15+ 与 Google Play 逐步推进支持 <strong>16 KB 内存页设备</strong>（传统为 4 KB）。打包自研或第三方 <code>.so</code> 时，务必使用新版 NDK / 链接选项确保 ELF LOAD 段按 <strong><code>16 KB</code></strong> 对齐，并在发布前用官方工具（如 <code>readelf -l</code> 或 Android Studio APK Analyzer）检查！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 原生日志、R8/ProGuard 混淆防坑"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 原生日志、R8/ProGuard 混淆防坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>用 <code>&lt;android/log.h&gt;</code> 的 <code>__android_log_print(ANDROID_LOG_INFO, &quot;NativeTag&quot;, ...)</code> 打印日志（<strong>Release 包务必收敛调试日志避免泄密！</strong>）；</li><li><strong>ProGuard / R8 灾难</strong>：开启代码混淆后，Java/Kotlin 的类和方法名会被改成 <code>a.b()</code>，直接导致 <strong><code>FindClass</code> / <code>RegisterNatives</code> 找不到符号瞬间闪退！</strong> 必须加 <code>@Keep</code> 注解或在 <code>proguard-rules.pro</code> 里保留含 <code>native/external</code> 方法的类和被回调的方法签名！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 JNI Crash 排查（tombstone 与 addr2line / ndk-stack）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> JNI Crash 排查（<code>tombstone</code> 与 <code>addr2line</code> / <code>ndk-stack</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>看到 <code>SIGSEGV (signal 11)</code>、<code>SIGABRT (signal 6)</code> 别慌：</p>
+<ol><li>开发期务必打开 Android <strong>CheckJNI</strong>（Debug 包默认开启，能第一时间揪出非法引用和脏签名！）；</li><li>用 <strong>AddressSanitizer（ASan） / HWASan</strong> 在真机测试环境提前抓越界读写和 Use-After-Free；</li><li>对线上带地址偏移的堆栈，用未 strip 符号表（<code>unstripped .so</code>——<strong>每次发版务必归档保存！</strong>）配合 <strong><code>ndk-stack</code> / <code>llvm-symbolizer</code></strong> 还原到精确的 <code>.cpp</code> 文件与行号！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：性能基准、安全红线与通关实战（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 JNI 性能优化与避坑清单"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> JNI 性能优化与避坑清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>批处理代替细碎调用</strong>：别循环调 10 万次 <code>nativeProcessOneByte(b)</code>，改成 <strong>1 次传递整个 <code>ByteArray</code> 或 Direct <code>ByteBuffer</code></strong>；</li><li>提前缓存 <code>jclass</code>（GlobalRef）与 <code>jmethodID</code>；</li><li>纯函数计算尽量在 C++ 内部闭环跑完再一次性返回结果。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 C++ / JNI 安全编码红线（防崩溃与漏洞）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> C++ / JNI 安全编码红线（防崩溃与漏洞）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>永远不信任外部长度参数</strong>（校验 <code>size &gt;= 0</code>、<code>offset + len &lt;= total</code> 防整数溢出与缓冲区溢出！）；</li><li>用 <code>std::unique_ptr</code> / RAII 包装局部引用与释放逻辑，避免提前 <code>return</code> 漏调 <code>Release...</code>；</li><li><strong>重要纠偏</strong>：把关键 API Key 简单“藏进 <code>.so</code> 里”<strong>并不能实现绝对保密！</strong> 高敏密钥永远应放在自己可控的后端服务器上，客户端只做短期授权调用。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 现代替代思路：Project Panama (FFM) 与 Kotlin/Native"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 现代替代思路：Project Panama (FFM) 与 Kotlin/Native</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>了解技术演进趋势：</p>
+<ul><li><strong>桌面/后端 JDK 22+</strong>：Java 官方推出了更现代安全的 <strong>FFM API（Foreign Function &amp; Memory API，Project Panama）</strong>，未来逐步减少手写繁琐 JNI 胶水层；</li><li><strong>跨平台 Kotlin</strong>：KMP / Kotlin/Native 可通过 <code>cinterop</code> 直接互调 C 库；</li><li>但在 <strong>Android 生态</strong>里，JNI + NDK 依然是当下最成熟核心的底座技能！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 JNI / NDK 面试高频 5 连问"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> JNI / NDK 面试高频 5 连问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>静态注册与动态注册 <code>JNI_OnLoad</code> 各自优缺点？</li><li>LocalRef / GlobalRef / WeakGlobalRef 区别与防溢出方案？</li><li>后台 C++ 线程如何安全回调 Java/Kotlin（必答 <code>JavaVM*</code>、<code>AttachCurrentThread</code>、<code>DetachCurrentThread</code>）？</li><li>Release 开混淆后 JNI 报 <code>NoSuchMethodError</code> / <code>ClassNotFoundException</code> 怎么修？</li><li>大数据高频传输如何减少 JNI 拷贝开销（Direct <code>ByteBuffer</code> / 批处理）？</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 毕业小项目：用 C++ 实现图像灰度/字节校验器并由 Kotlin 调用"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 毕业小项目：用 C++ 实现图像灰度/字节校验器并由 Kotlin 调用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>新建支持 Native C++ 的 Android（或桌面 JDK）工程；</li><li>设计 Kotlin <code>NativeProcessor</code>（实现 <code>AutoCloseable</code> 安全句柄，带 <code>ByteBuffer</code> 输入）；</li><li>用 <code>JNI_OnLoad</code> 动态注册 <code>computeChecksum</code> 与 <code>toGrayscale</code> 两个原生函数，做严格长度与空指针校验；</li><li>用 <code>kotlin.test</code> 对比纯 Kotlin 实现与 C++ 实现结果 <strong>分毫不差</strong>，并实测记录 <code>10MB</code> 数据耗时对比；</li><li>开启 Release 混淆 + <code>@Keep</code> 规则再次验证正常启动无闪退！</li></ol>
+<details class="qa-box">
+<summary>自测：为什么很多“看似本地跑得好好的” JNI App，一打 Release 正式包就立刻闪退？</summary><div class='qa-body'>
+<p>三大常见元凶：1) 开启了 R8/ProGuard 混淆改掉了类名或回调方法名，忘了加 @Keep；2) 没打包真机对应 ABI（如缺 arm64-v8a）；3) Debug 下未暴露的内存越界/未清异常或 16 KB 页对齐问题在正式环境触发。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A JNI 方法签名符号与 javap 速查"><div class="lesson-head"><h3 class="lesson-title">附录 A JNI 方法签名符号与 <code>javap</code> 速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>Java/Kotlin 类型</th><th>签名</th><th>Java/Kotlin 类型</th><th>签名</th></tr></thead><tbody><tr><td><code>boolean</code></td><td><code>Z</code></td><td><code>byte</code></td><td><code>B</code></td></tr><tr><td><code>char</code></td><td><code>C</code></td><td><code>short</code></td><td><code>S</code></td></tr><tr><td><code>int</code></td><td><code>I</code></td><td><code>long</code></td><td><code>J</code></td></tr><tr><td><code>float</code></td><td><code>F</code></td><td><code>double</code></td><td><code>D</code></td></tr><tr><td><code>void</code></td><td><code>V</code></td><td>数组 <code>T[]</code></td><td><code>[</code> + <code>T签名</code></td></tr><tr><td>类 <code>a.b.Foo</code></td><td><code>La/b/Foo;</code></td><td>方法举例</td><td><code>(ILjava/lang/String;)V</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B JNI 6 大高频崩溃报错排错速查"><div class="lesson-head"><h3 class="lesson-title">附录 B JNI 6 大高频崩溃报错排错速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong><code>UnsatisfiedLinkError: dlopen failed</code></strong>：库名拼错、少了对应 ABI 的 <code>.so</code>、或依赖的另一个 <code>.so</code> 没一起打进包。</li><li><strong><code>NoSuchMethodError</code> / <code>FindClass</code> 返回 null</strong>：签名少分号 <code>;</code>、包名写成了 <code>.</code> 而不是 <code>/</code>、<code>long</code> 错写成 <code>L</code>、或 Release 被混淆了！</li><li><strong><code>JNI ERROR: local reference table overflow</code></strong>：循环内创建大量对象/字符串未调用 <code>DeleteLocalRef</code>。</li><li><strong><code>JNI DETECTED ERROR: use of deleted global/local reference</code></strong>：跨函数/线程偷存了局部引用，或释放后继续访问（悬空指针）。</li><li><strong><code>pending exception</code> Abort</strong>：调用 Java 方法抛了异常未 <code>ExceptionCheck</code> + <code>ExceptionClear</code> / <code>return</code> 就继续调用其他 JNI 函数。</li><li><strong><code>accessed from thread that is not attached</code></strong>：后台原生线程直接拿别线程的 <code>JNIEnv*</code> 用，改用 <code>JavaVM-&gt;AttachCurrentThread</code>。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-290" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>JNI 性能头号杀手：<strong>在循环里逐像素频繁跨界调 <code>GetFieldID</code> / <code>CallMethod</code>！</strong> 提前缓存 <code>jclass/jmethodID</code> 全局引用，一次传整块 <code>DirectByteBuffer</code> 或数组！</li><li>C++ 层任何 <code>NewGlobalRef</code>、<code>GetByteArrayElements</code>、<code>GetStringUTFChars</code> 都必须成对 <code>Delete/Release</code>，且调完 Java 方法立即 <strong><code>ExceptionCheck()</code></strong>（带挂起异常继续调 JNI 会直接 native 崩掉！）。</li><li>排查线上 <code>.so</code> 崩溃 <code>SIGSEGV</code> 一定要归档保存<strong>未剥离符号的 <code>unstripped .so</code>（按 ABI 与版本！）</strong>，否则拿到的崩溃地址永远只是冷冰冰的 <code>0x0001a2f</code>。</li></ol>
+<h3 id="sec-7-295" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：JNI 局部引用在循环里攒破 512 上限直接崩、C++ 层漏调用 <code>ExceptionCheck()</code> 继续调 JNI 触发 abort、线程跨层忘 <code>AttachCurrentThread</code> / <code>Detach</code> 直接崩溃。救火顺序：① 立刻用 <code>ndk-stack</code> 解析 tombstone 崩溃符号；② 开启 CheckJNI + ASan 定位第一现场；③ 循环内高频局部引用及时 <code>DeleteLocalRef</code>。</blockquote>
+<h3 id="sec-7-298" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>ndk-stack / llvm-symbolizer（把线上 native 堆栈地址还原成精确行号！）</li><li>HWASan / ASan（Android 官方检出 C++ 越界与 UAF 神器）</li><li>CMake + Android Studio Native Debugger（无缝断点穿行 Kotlin ↔ C++）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：CMake 统一交叉编译四架构（重点 <code>arm64-v8a</code>）→ 把 JNI 边界做成薄薄一层少跨界传小对象 → 崩溃栈保留未 strip <code>.so</code> 符号表备查。</blockquote>
+<h3 id="sec-7-305" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：编写一段循环 2000 次从 C++ 创建 Java String 的代码，验证未释放局部引用会触发 CheckJNI 告警，再用 <code>DeleteLocalRef</code> 修复并零告警通过。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_jni_v1_done";
+  const LS_THEME = "dev_jni_v1_theme";
+  const LS_FONT = "dev_jni_v1_font";
+  const LS_LAST = "dev_jni_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_jni_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_jni_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>车载互联投屏开发：Android Auto / CarPlay / CarLife+ / HiCar（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0ea5e9;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">车载投屏：Auto/CarPlay/HiCar（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：全景认知与纠偏（告别“镜像投屏”幻想）（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 车载投屏的真相：为什么不能把手机屏幕随便镜上去？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 必分清：手机投屏互联 vs 原生车机操作系统</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 车载互联底层架构：手机端 + 车机端 + 传输通道</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 驾驶防分心 UX 黄金法则（为什么只给你“死板模板”？）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Google Android Auto 开发通关（第 5–8 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 Android Auto 支持哪些品类与架构选择</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 CarAppService + Session + Screen + 模板体系</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 不用买车！用 DHU（Desktop Head Unit）桌面仿真器联调</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 车载清单 automotive_app_desc.xml 与上架审核避坑</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Apple CarPlay 开发通关（第 9–12 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 CarPlay 开发第一道门：申请官方 Entitlement 授权</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 CarPlay Framework 核心对象与模板编程</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Xcode CarPlay 模拟器调试与双屏生命周期坑</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 音频 Session 与 Siri 语音协同</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：国内两大生态：百度 CarLife+ 与华为 HiCar（第 13–16 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 百度 CarLife+ 生态定位与官方合作接入流程</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 华为 HiCar 生态全景：分布式无感互联</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 华为 HiCar 接入思路、卡片与应用适配要点</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 同时适配四大平台：怎么设计“一套核心 + 四层薄壳”？</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：车载通用工程攻坚、测试与安全合规（第 17–22 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 音频焦点（Audio Focus）四大状态机</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 USB / 无线连接稳定性与断线重连防死锁</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 车机千奇百怪的分辨率、圆角与异形屏适配</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 实车路测与台架测试规范（安全第一！）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 隐私合规与汽车数据安全底线</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 车载互联工程师技能树与求职路线</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A 四大车载互联核心维度对照表</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B 车载互联常见高频排错速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">纠偏原生车机 vs 投屏互联 → 驾驶防分心 UX 与模板化架构 → Android Auto + DHU → Apple CarPlay 权限与模板 → 百度 CarLife+ → 华为 HiCar → 音频焦点、连接保活与安全红线</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需了解 Android/iOS、无线蓝牙/Wi-Fi 握手与车载安全理念 · Car App / CarPlay / CarLife+ / HiCar</span></div><div class="pr-links"><a class="pr-link" href="../android-framework-course/android_framework_course.html">先学：Android 基础 →</a><a class="pr-link" href="../apple-dev-course/apple_dev_course.html">先学：Apple/iOS 基础 →</a><a class="pr-link" href="../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html">先学：蓝牙与 Wi-Fi 开发 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-car_projection_matrix">🛠 四大车载互联生态对比与开发选型器</a></div>
+    <h1 id="top" class="book-title">车载互联投屏开发：Android Auto / CarPlay / CarLife+ / HiCar（22 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方开发者平台与权威文档直链</strong>（适配基线：<code>Car App Library / CarPlay / CarLife+ / HiCar</code> · 核验 <code>2026-12</code>）：<a href="https://developer.android.com/training/cars" target="_blank" rel="noopener noreferrer">Android for Cars 文档</a> · <a href="https://developer.android.com/training/cars/testing" target="_blank" rel="noopener noreferrer">DHU 模拟器测试</a> · <a href="https://developer.apple.com/carplay" target="_blank" rel="noopener noreferrer">Apple CarPlay 开发者</a> · <a href="https://developer.apple.com/documentation/carplay" target="_blank" rel="noopener noreferrer">CarPlay Framework</a> · <a href="https://developer.huawei.com/consumer/en/doc/" target="_blank" rel="noopener noreferrer">华为开发者文档中心</a> · <a href="https://developer.baidu.com/" target="_blank" rel="noopener noreferrer">百度开发者中心</a><br /><em>合规与行车安全红线：车载开发受极其严格的<strong>驾驶防分心法规、官方授权准入（Entitlement / 合作认证）与隐私规范</strong>约束；<strong>严禁逆向破解车机协议、绕过行驶中视频播放限制或非法入侵/修改车辆 CAN 总线与安全网关！</strong> 具体 API、授权品类与认证流程以四大平台最新官方文档为准。</em></blockquote>
+<blockquote class="callout"><strong>配套前置课</strong>：建议先打通 <a href="../android-framework-course/android_framework_course.html">Android 与 Framework</a> 或 <a href="../apple-dev-course/apple_dev_course.html">Apple / iOS 开发</a> 基础。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：全景认知与纠偏（告别“镜像投屏”幻想）（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 车载投屏的真相：为什么不能把手机屏幕随便镜上去？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 车载投屏的真相：为什么不能把手机屏幕随便镜上去？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>核心本质</strong>：四大主流车载互联都不是简单的“把手机画面录屏丢给车机”，而是<strong>手机负责算力和联网 + 车机负责显示、触控/旋钮/方向盘按键、麦克风与音响输出，并且由平台严控 UI 模板防驾驶员分心！</strong></p>
+<div class="widget-embed" id="widget-car_projection_matrix"><style>
+.cp-wrap{color:var(--text);font-size:.88rem}
+.cp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.cp-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.cp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cp-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.78rem;font-weight:700}
+.cp-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+.cp-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.cp-box small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:3px}
+.cp-box strong{font-size:.88rem;line-height:1.4;display:block}
+.cp-note{padding:9px 12px;border-radius:9px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:.8rem;line-height:1.58}
+</style>
+<div class="cp-wrap" id="cp-root">
+  <div class="cp-head">
+    <h3 class="cp-title">四大车载互联平台开发对比与选型器</h3>
+    <span style="font-size:.74rem;color:var(--muted)">切换生态查看语言、准入资质、模拟器与安全边界</span>
+  </div>
+  <div class="cp-tabs" id="cp-tabs">
+    <button type="button" class="cp-tab active" data-k="aa">Android Auto</button>
+    <button type="button" class="cp-tab" data-k="cp">Apple CarPlay</button>
+    <button type="button" class="cp-tab" data-k="cl">百度 CarLife+</button>
+    <button type="button" class="cp-tab" data-k="hc">华为 HiCar</button>
+  </div>
+  <div class="cp-grid" id="cp-grid"></div>
+  <div class="cp-note" id="cp-note"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("cp-root");if(!r)return;
+  var DATA={
+    aa:{
+      os:"Android 手机投屏到车机",
+      lang:"Kotlin / Java（Android for Cars App Library）",
+      sim:"Desktop Head Unit (DHU) 电脑端车机仿真器",
+      gate:"Google Play 车载类别审核 + 严格受控模板",
+      conn:"USB 有线 / Wi-Fi + Bluetooth 无线（依车机支持）",
+      fit:"海外市场安卓用户、导航/音乐/有声/充电/停车/消息类 App",
+      note:"⚠️ <strong>常见误区：</strong>Android Auto（手机投屏）≠ Android Automotive OS（AAOS 原生车机系统），但两者可以共用大量 Car App Library 模板代码；行车场景禁止自由绘制复杂动画或播放视频。"
+    },
+    cp:{
+      os:"iPhone 投屏到车机（macOS + Xcode 必须）",
+      lang:"Swift / Objective-C（CarPlay Framework）",
+      sim:"Xcode 内置 CarPlay Simulator（选对外部显示器）",
+      gate:"必须先向 Apple 申请对应类别 CarPlay Entitlement 授权",
+      conn:"USB / 无线 Wi-Fi + 蓝牙（MFi 生态与车机支持）",
+      fit:"全球 iOS 生态，严格限定音频/导航/充电/停车/通信/快餐等授权品类",
+      note:"⚠️ <strong>关键门槛：</strong>没有获批 Apple 官方 CarPlay Entitlement 的 App 无法真机显示在 CarPlay 屏幕上；提交前务必核对 CarPlay App Programming Guide 最新授权品类清单。"
+    },
+    cl:{
+      os:"国内跨手机品牌（Android / iOS）车机互联",
+      lang:"官方合作 SDK（车机端 OEM/Tier-1 与 App 生态接入）",
+      sim:"按百度合作项目提供 SDK、测试套件与联调环境",
+      gate:"需面向车厂/Tier-1 或合作应用申请项目准入",
+      conn:"USB 有线 / 无线 Wi-Fi + 蓝牙（依车型方案）",
+      fit:"国内存量传统车机与合资车型适配项目、车载音频/导航生态",
+      note:"⚠️ <strong>重要提醒：</strong>CarLife+ 完整前装 SDK、协议规范与认证细节均属于合作准入范围，绝不可尝试逆向破解车机协议或安装来源不明的第三方破解包，一切以官方合作平台为准。"
+    },
+    hc:{
+      os:"华为 / HarmonyOS 生态手机与车机分布式互联",
+      lang:"ArkTS / Java / 官方 HiCar 生态接入能力",
+      sim:"DevEco Studio / 官方联调测试工具与认证车机",
+      gate:"需通过华为开发者联盟认证并按官方应用/车机类别准入",
+      conn:"无线 Wi-Fi/蓝牙近场无感连接 / USB 有线",
+      fit:"国内华为/鸿蒙生态用户、音频导航/卡片服务/车家互联场景",
+      note:"⚠️ <strong>生态特色：</strong>HiCar 强调手机与车机算力、麦克风、GPS 与屏幕的分布式协同；具体 SDK 版本、接口与认证周期以华为开发者联盟最新官方文档为准。"
+    }
+  };
+  var grid=r.querySelector("#cp-grid"),note=r.querySelector("#cp-note");
+  function draw(k){
+    var d=DATA[k];
+    var rows=[
+      ["形态与平台",d.os],
+      ["主力开发技术栈",d.lang],
+      ["调试与模拟器",d.sim],
+      ["上架与准入门槛",d.gate],
+      ["连接方式",d.conn],
+      ["典型适用场景",d.fit]
+    ];
+    grid.innerHTML=rows.map(function(x){return "<div class='cp-box'><small>"+x[0]+"</small><strong>"+x[1]+"</strong></div>";}).join("");
+    note.innerHTML=d.note;
+  }
+  r.querySelectorAll(".cp-tab").forEach(function(b){
+    b.addEventListener("click",function(){
+      r.querySelectorAll(".cp-tab").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      draw(b.dataset.k);
+    });
+  });
+  draw("aa");
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 必分清：手机投屏互联 vs 原生车机操作系统"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 必分清：手机投屏互联 vs 原生车机操作系统</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>手机投屏（Projection）</strong>：<code>Android Auto</code>、<code>Apple CarPlay</code>、<code>百度 CarLife+</code>、<code>华为 HiCar</code>——核心 App 跑在用户<strong>手机</strong>里，拔掉手机/断开蓝牙车机上就没有你的数据；</li><li><strong>原生车机系统（Embedded OS）</strong>：<code>Android Automotive OS (AAOS)</code>、原生鸿蒙车机座舱、车厂定制 Linux/QNX——App 直接装在<strong>车机主板</strong>里独立运行。</li></ul>
+<details class="qa-box">
+<summary>自测：做导航或音乐 App 的团队，同时要支持 Android Auto 和原生车机 AAOS，通常要完全重写两套 UI 吗？</summary><div class='qa-body'>
+<p>不需要全部重写！使用 Google 推荐的 <strong>Android for Cars App Library</strong> 模板体系，可以在 Android Auto 和 AAOS 之间复用大量界面与业务逻辑代码。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 车载互联底层架构：手机端 + 车机端 + 传输通道"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 车载互联底层架构：手机端 + 车机端 + 传输通道</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一次完整的投屏连接至少包含 5 条逻辑通道：</p>
+<ol><li><strong>视频显示流</strong>（手机编码画面 → 车机解码渲染，低延迟要求极高！）；</li><li><strong>音频流</strong>（导航播报、媒体音乐、通话语音独立通道 + 音量混音）；</li><li><strong>输入控制流</strong>（车机触控坐标、物理旋钮旋转/按压、方向盘切歌/语音键 → 回传手机）；</li><li><strong>传感器/车辆状态流</strong>（GPS、日夜灯光模式、车速/档位 <code>P/D</code> 状态 → 通知手机切深色模式或锁键盘！）；</li><li><strong>会话心跳与重连通道</strong>（USB 拔插抖动 / 蓝牙 Wi-Fi 切换不断裂）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 驾驶防分心 UX 黄金法则（为什么只给你“死板模板”？）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 驾驶防分心 UX 黄金法则（为什么只给你“死板模板”？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>开车时视线离开路面超过 <strong>2 秒</strong> 事故风险就会飙升！因此车载 UI 必须遵守：</p>
+<ul><li><strong>大字号、高对比度、日夜自动切换</strong>（过隧道自动切深色不刺眼）；</li><li><strong>单屏信息极简</strong>：列表项数量受限（通常 6 条左右或按限速动态收起）、菜单层级尽量 ≤ 3–4 层；</li><li><strong>行车禁用自由打字键盘与视频娱乐</strong>：优先用 <strong>语音指令</strong> 与大按钮预设；</li><li><strong>兼顾触控与旋钮（Rotary）焦点</strong>：很多豪华车靠扶手旋钮操作，按钮必须有清晰焦点高亮框。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Google Android Auto 开发通关（第 5–8 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Android Auto 支持哪些品类与架构选择"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> Android Auto 支持哪些品类与架构选择</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>官方 <a href="https://developer.android.com/training/cars" target="_blank" rel="noopener noreferrer">Android for Cars</a> 主要围绕这几类受控服务：</p>
+<ul><li><strong>媒体音频（Media）</strong>：音乐、播客、有声书（依托 <code>MediaBrowserService</code> / <code>MediaSession</code> / Media3，甚至无需自己画 UI！）；</li><li><strong>导航、停车、充电（POI / Navigation）</strong>：基于 <code>CarAppService</code> + 模板库构建；</li><li><strong>即时通讯（Messaging）</strong>：注重语音播报与快捷语音回复；</li><li><strong>IoT / 天气等官方新增合规品类</strong>（以 Google 最新开放政策为准）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 CarAppService + Session + Screen + 模板体系"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> <code>CarAppService</code> + <code>Session</code> + <code>Screen</code> + 模板体系</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Android Auto <strong>模板化开发</strong>的核心骨架（Kotlin/Java 概念）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">// 概念骨架：具体依赖版本与 API 以 developer.android.com 最新文档为准
+class MyCarAppService : CarAppService() {
+    override fun createHostValidator(): HostValidator =
+        HostValidator.ALLOW_ALL_HOSTS_DEBUG // 正式上线必须换成白名单校验！
+
+    override fun onCreateSession(): Session = object : Session() {
+        override fun onCreateScreen(intent: Intent): Screen = HomeScreen(carContext)
+    }
+}</code></pre></div>
+<p>常用官方模板：<code>ListTemplate</code>（列表）、<code>GridTemplate</code>（宫格）、<code>MessageTemplate</code>（提示确认）、<code>PaneTemplate</code>（详情卡片）、<code>NavigationTemplate</code>（导航叠加地图 Surface）。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>安全红线</strong>：<code>ALLOW_ALL_HOSTS_DEBUG</code> <strong>只允许在调试构建使用</strong>！上线正式包必须使用官方安全的 Host 白名单校验（<code>HostValidator</code>），否则可能被恶意宿主伪装连接！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 不用买车！用 DHU（Desktop Head Unit）桌面仿真器联调"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 不用买车！用 DHU（Desktop Head Unit）桌面仿真器联调</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>按 <a href="https://developer.android.com/training/cars/testing" target="_blank" rel="noopener noreferrer">官方测试指南</a> 在电脑上跑通闭环：</p>
+<ol><li>在 Android Studio SDK Manager 下载安装 <strong><code>Android Auto Desktop Head Unit Emulator</code></strong>；</li><li>手机开启开发者模式并安装你的调试 App，USB 连电脑；</li><li>执行端口转发：<code>adb forward tcp:5277 tcp:5277</code>；</li><li>启动 <code>desktop-head-unit</code>，就能在电脑上模拟 <strong>触控屏、旋钮、白天/黑夜切换、行车限速状态</strong>！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 车载清单 automotive_app_desc.xml 与上架审核避坑"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 车载清单 <code>automotive_app_desc.xml</code> 与上架审核避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>在 <code>AndroidManifest.xml</code> 声明车载元数据、应用图标与最小支持级别；</li><li>常见拒审雷区：空列表无提示、点击按钮无即时反馈、行车状态违规开放复杂输入、音频抢占后不恢复、缺乏日夜模式对比度。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Apple CarPlay 开发通关（第 9–12 课）</h2></section>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 CarPlay 开发第一道门：申请官方 Entitlement 授权"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> CarPlay 开发第一道门：申请官方 Entitlement 授权</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不同于普通 iOS App，<strong>CarPlay 强制要求向 Apple 官方提交授权申请（Entitlement）</strong>（入口：<a href="https://developer.apple.com/carplay" target="_blank" rel="noopener noreferrer">developer.apple.com/carplay</a>）。</p>
+<ul><li>申请时需说明 App 所属官方允许品类（如音频、导航、EV 充电、停车、通信、快餐等）；</li><li>审批通过后，必须在 Xcode 项目 Signing &amp; Capabilities 及 Provisioning Profile 中正确勾选对应 CarPlay Entitlement——<strong>没获批前只能在 Xcode Simulator 测试，真机上绝不会出现图标！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 CarPlay Framework 核心对象与模板编程"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> CarPlay Framework 核心对象与模板编程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>按 <a href="https://developer.apple.com/documentation/carplay" target="_blank" rel="noopener noreferrer">CarPlay Framework 文档</a>（Swift）：</p>
+<ul><li><strong><code>CPTemplateApplicationSceneDelegate</code></strong>：管理 CarPlay 场景连接（<code>didConnect</code>）与断开（<code>didDisconnect</code>）；</li><li><strong><code>CPInterfaceController</code></strong>：负责 <code>setRootTemplate</code> / <code>pushTemplate</code> / <code>popTemplate</code> 管理页面栈（控制栈深防驾驶迷路！）；</li><li>常用模板：<code>CPListTemplate</code>、<code>CPGridTemplate</code>、<code>CPTabBarTemplate</code>、<code>CPNowPlayingTemplate</code>、<code>CPMapTemplate</code>、<code>CPAlertTemplate</code>。</li></ul>
+<details class="qa-box">
+<summary>自测：iOS 开发者还没拿到 Apple CarPlay 真机 Entitlement 授权，能先开始写代码和测试吗？</summary><div class='qa-body'>
+<p>可以！在 macOS + Xcode 中，可先用内置的 <strong>CarPlay Simulator</strong>（<code>I/O → External Displays → CarPlay</code>）开发和测试界面与交互，但要发布到真实车辆和 App Store 必须获批对应 Entitlement。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Xcode CarPlay 模拟器调试与双屏生命周期坑"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Xcode CarPlay 模拟器调试与双屏生命周期坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>常见崩溃/体验坑</strong>：手机锁屏、来电打断、用户直接把手机屏幕切到桌面、拔掉数据线重插——必须保证 <strong>手机 App 退后台时 CarPlay 仍能稳定保持音频/导航状态</strong>，且断开时及时释放视频/地图 Surface 防内存泄漏！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 音频 Session 与 Siri 语音协同"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> 音频 Session 与 Siri 语音协同</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 iOS 里用 <code>AVAudioSession</code> 正确配置 <code>.playback</code> 类别与中断通知（<code>interruptionNotification</code>）：当导航播报或电话切入时，媒体自动压低音量（Ducking）或暂停，结束后平滑恢复。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：国内两大生态：百度 CarLife+ 与华为 HiCar（第 13–16 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 百度 CarLife+ 生态定位与官方合作接入流程"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 百度 CarLife+ 生态定位与官方合作接入流程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>为什么国内项目常遇到 CarLife+</strong>：它曾广泛覆盖大量国内合资与自主存量车机，同时支持 Android 与 iOS 手机互联（官方入口参考 <a href="https://developer.baidu.com/" target="_blank" rel="noopener noreferrer">百度开发者中心</a> 及车机合作平台）。</li><li><strong>接入现实认知</strong>：CarLife+ 完整前装 SDK、车机端移植和认证测试属于<strong>企业级 B2B 合作准入</strong>（多面向车厂 OEM、Tier-1 供应商及合作内容方），与开源随意 <code>npm install</code> 不同。开发者重点需掌握：<strong>音频焦点、横竖屏适配、H.264/硬编解码延迟意识、USB 协议兼容与异常重连</strong>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 华为 HiCar 生态全景：分布式无感互联"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 华为 HiCar 生态全景：分布式无感互联</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>华为 HiCar（见 <a href="https://developer.huawei.com/consumer/en/doc/" target="_blank" rel="noopener noreferrer">华为开发者文档中心</a>）不只是投屏，更强调 <strong>分布式硬件池化</strong>——上车靠近自动无感连接，手机直接借用车机的大屏、高保真音响、定向麦克风和车载外置 GPS 天线。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 华为 HiCar 接入思路、卡片与应用适配要点"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 华为 HiCar 接入思路、卡片与应用适配要点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>按官方文档确认是 <strong>应用生态接入</strong>（音乐/有声/导航/快应用或 HarmonyOS 服务卡片适配）还是 <strong>车机/硬件端合作接入</strong>；</li><li>关注：HiCar 横竖宽屏自适应、浅深色主题跟随车机、驾驶模式安全提示、声音焦点与语音助手联动。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 同时适配四大平台：怎么设计“一套核心 + 四层薄壳”？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 同时适配四大平台：怎么设计“一套核心 + 四层薄壳”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做产品时千万不要写 4 份完全独立的业务逻辑！推荐分层架构：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[ 共享核心层 ]  登录鉴权 · 业务数据 · 播放器/导航引擎 · 状态机 · 埋点
+       ↓
+[ 统一车载抽象接口 ]  CarUiState / AudioFocusController / ConnectionMonitor
+       ↓
+[ 平台薄适配层 ]  Android Auto  |  CarPlay  |  CarLife+  |  HiCar</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：车载通用工程攻坚、测试与安全合规（第 17–22 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 音频焦点（Audio Focus）四大状态机"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 音频焦点（Audio Focus）四大状态机</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>车里同时有 <strong>广播 / 音乐 / 导航提示 / 电话 / 语音助手</strong> 抢喇叭！必须处理好：</p>
+<ul><li><code>GAIN</code>（永久获得 → 正常播）；</li><li><code>LOSS</code>（永久失去 → 停止并释放）；</li><li><code>LOSS_TRANSIENT</code>（临时打断如来电 → 暂停，完事恢复）；</li><li><code>LOSS_TRANSIENT_CAN_DUCK</code>（临时闪避如导航播报 → 音量降到 20% 继续播！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 USB / 无线连接稳定性与断线重连防死锁"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> USB / 无线连接稳定性与断线重连防死锁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>真实车机恶劣环境</strong>：点火瞬间供电电压跌落导致 USB 重启、地下车库手机信号秒断、蓝牙和 Wi-Fi 频段干扰、车机熄火休眠再唤醒；</li><li><strong>工程对策</strong>：状态机带 <strong>指数退避重连 + 超时兜底 + 幂等初始化</strong>，避免连不上就卡死黑屏或疯狂弹窗。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 车机千奇百怪的分辨率、圆角与异形屏适配"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 车机千奇百怪的分辨率、圆角与异形屏适配</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从 <code>800×480</code> 老款横屏、超宽带鱼屏 <code>1920×720</code> 到特斯拉式竖屏，加上车机边框物理裁切区（Safe Area），一切自定义地图 Surface 都必须动态读取宿主上报的 <strong>可见安全区域（Visible Area / Stable Area）</strong>，绝不能把转弯箭头画在被物理边框挡住的角落！</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 实车路测与台架测试规范（安全第一！）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 实车路测与台架测试规范（安全第一！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>实验室台架优先</strong>：绝大多数协议/断开/性能/音频压力测试在桌面台架完成；</li><li><strong>严禁程序员自己一边开车一边看 Log / 抓包 / 点调试按钮！</strong> 实车测试必须配 <strong>专职驾驶员 + 副驾测试工程师</strong>，严格遵守交通法规。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 隐私合规与汽车数据安全底线"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 隐私合规与汽车数据安全底线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>车内定位轨迹、蓝牙通讯录、麦克风录音、车辆状态均属<strong>高度敏感个人/汽车数据</strong>；</li><li>遵循 <strong>最小必要授权 + 明确告知同意 + 脱敏日志（严禁明文打印用户手机号/精确家庭住址/Token！）</strong>，并遵守所在国家/地区数据安全与汽车数据管理法规。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 车载互联工程师技能树与求职路线"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-career">【求职考证】</span> 车载互联工程师技能树与求职路线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>先扎牢 <strong>Android（Kotlin + Media3 + Binder/IPC）</strong> 或 <strong>iOS（Swift + AVAudioSession）</strong> 本科/基础功底；</li><li>跑通 <strong>DHU（Android Auto）或 Xcode CarPlay Simulator</strong>，做 1 个能展示的“音频/POI 列表 + 音频焦点切换 + 日夜模式”Demo 作品集；</li><li>进阶了解 <strong>音视频编解码（H.264/H.265/AAC）、Socket/TCP/USB AOAP、Wi-Fi Direct/蓝牙协议与车机 Linux/QNX/AAOS</strong>，即可切入车厂座舱、Tier-1 供应商或头部音频/导航公司！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A 四大车载互联核心维度对照表"><div class="lesson-head"><h3 class="lesson-title">附录 A 四大车载互联核心维度对照表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Android Auto</th><th>Apple CarPlay</th><th>百度 CarLife+</th><th>华为 HiCar</th></tr></thead><tbody><tr><td>本质</td><td>手机投屏</td><td>手机投屏</td><td>手机投屏</td><td>分布式互联</td></tr><tr><td>主要开发生态</td><td>Android / Car App Library</td><td>iOS / CarPlay Framework</td><td>合作 SDK</td><td>HarmonyOS / HiCar</td></tr><tr><td>桌面仿真测试</td><td>DHU</td><td>Xcode CarPlay Simulator</td><td>官方合作联调工具</td><td>官方开发/测试工具</td></tr><tr><td>上架/准入</td><td>Google Play 车载审核</td><td>Apple Entitlement 授权</td><td>B2B 合作项目准入</td><td>华为开发者认证准入</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B 车载互联常见高频排错速查"><div class="lesson-head"><h3 class="lesson-title">附录 B 车载互联常见高频排错速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>故障现象</th><th>常见根因</th><th>优先排查</th></tr></thead><tbody><tr><td>真机连车机看不到自己 App 图标</td><td>未获批正式授权 / 清单元数据缺失</td><td>核对 CarPlay Entitlement / Android Manifest 声明</td></tr><tr><td>导航播报时音乐不降音</td><td>音频焦点类型或 Ducking 未正确响应</td><td>检查 <code>AudioFocus</code> / <code>AVAudioSession</code> 回调</td></tr><tr><td>过隧道屏幕白花花刺眼</td><td>未跟随宿主深浅色状态切换</td><td>监听车机日夜主题配置并重绘 Surface</td></tr><tr><td>拔插数据线后界面卡死或黑屏</td><td>Session/Surface 未在断开时清理</td><td>完善连接断开状态机与重连幂等逻辑</td></tr><tr><td>边角文字被车机黑边裁切</td><td>未按可见安全区绘制</td><td>动态读取 <code>visibleArea</code> / <code>safeAreaInsets</code></td></tr></tbody></table></div>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-196" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>车载投屏开发第 1 铁律：<strong>严格遵守行车安全模板限制（防分心：限列表项数、限键盘输入、禁视频播放！）</strong>，否则 Android Auto / CarPlay / HiCar 认证直接打回！</li><li>中控横竖屏/方屏/带鱼屏分辨率千奇百怪，加上<strong>车机触控手套/白天强光/隧道黑夜自动切换</strong>，UI 字体点击热区务必大于手机标准！</li><li>音频焦点（Audio Focus）要与车机原生导航/倒车雷达/电话完美抢占与鸭子压低（Ducking），实测一定要上真实车机而非只靠手机模拟器。</li></ol>
+<h3 id="sec-7-201" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：真机投屏在车机上黑屏无响应、违反驾驶分心规范（行车中弹大段文字/视频/软键盘）审核直接打回、音频焦点抢死车机导航声音。救火顺序：① 对照四大平台官方模板规范核查驾驶受限项；② 用 <code>AudioFocus</code> 区分 <code>TRANSIENT_MAY_DUCK</code> 降音而非硬停；③ 必用真实车机或官方 DHU/CarPlay Simulator 实测。</blockquote>
+<h3 id="sec-7-204" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Desktop Head Unit (DHU)（Android Auto 官方桌面车机模拟器）</li><li>Xcode CarPlay Simulator（苹果 CarPlay 官方测试仿真）</li><li>adb logcat + 蓝牙 HCI Snoop（抓真车断连与音频路由问题）</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：严守行车安全合规红线（零自定义危险交互）→ 优先使用官方标准模版库而非自绘 → 联调必测“来电/导航播报/切后台/插拔线”四大断连场景。</blockquote>
+<h3 id="sec-7-211" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：列出你的投屏方案在“车辆行驶中”必须禁止的 3 项操作，并跑通官方模拟器一次导航播报压低音乐音量的音频焦点切换。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "dev_car_v1_done";
+  const LS_THEME = "dev_car_v1_theme";
+  const LS_FONT = "dev_car_v1_font";
+  const LS_LAST = "dev_car_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "dev_car_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "dev_car_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

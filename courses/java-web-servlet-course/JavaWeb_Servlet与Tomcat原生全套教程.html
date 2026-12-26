@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JavaWeb 原生底层与工程衔接完整教程（22 课 + 2 附录 · Win/macOS/Linux）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #c2410c;
+  --accent-soft: #ffedd5;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">JavaWeb 原生底座（22 课 · 三端）</div>
+  <span class="progress-pill" id="progPill">0 / 25</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">25 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：HTTP 与 Tomcat 三端部署（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：HTTP 请求/响应全景（方法、状态码、请求头、Body）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：Windows / macOS / Linux 三端安装 Tomcat 与 JAVA_HOME</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：WAR 包、目录结构与 WEB-INF/web.xml</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：Servlet 是什么？生命周期与单例线程安全铁律</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：HttpServletRequest 与 HttpServletResponse 实战</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：会话状态、过滤器与 MVC（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：转发（Forward）vs 重定向（Redirect）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：Cookie（浏览器小纸条）与安全属性</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：Session（服务端储物柜）与分布式集群痛点</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：Filter（过滤器）全链路拦截（编码、日志、登录校验）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：Listener（监听器）与应用生命周期</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：JSP 历史地位与为什么现代企业已告别它</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：MVC 分层架构（Controller / Service / DAO）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：前后端交互、安全与过渡 Spring Boot（第 14–22 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：AJAX / Fetch 前后端异步通信与 JSON 交互</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：跨域（CORS）真相与 3 种正规解法</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：文件上传与下载（Multipart 安全红线）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：连接池（HikariCP / Druid）与优雅关闭</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：从原生 Servlet 手搓 mini-MVC 到看懂 Spring MVC</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：JavaWeb 高频面试题速查</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：无缝衔接路线：接下来直通哪 3 门课？</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：原生 JavaWeb 与 Spring Boot 概念对照表</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：三端 Tomcat 排障急救卡</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：无状态 UTF-8 编码 + TraceId Filter 最小模板</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">衔接 Java/MyBatis 与 Spring Boot：HTTP 协议 → Tomcat 三端部署 → Servlet / Filter / Listener → Cookie / Session → MVC / AJAX</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需 Java 核心语法与基础 HTML/HTTP 认知 · JDK 17/21 · Tomcat 10+</span></div><div class="pr-links"><a class="pr-link" href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">先学：Java 与 MyBatis →</a><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a></div></div>
+    
+    <h1 id="top" class="book-title">JavaWeb 原生底层与工程衔接完整教程（Win / macOS / Linux 三端）</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>JDK 17/21 · Tomcat 10+</code> · 核验 <code>2026-12</code>）：<a href="https://adoptium.net/" target="_blank" rel="noopener noreferrer">Eclipse Temurin JDK</a> · <a href="https://tomcat.apache.org/" target="_blank" rel="noopener noreferrer">Apache Tomcat 官网</a> · <a href="https://www.jetbrains.com/idea/download/" target="_blank" rel="noopener noreferrer">IntelliJ IDEA 官网</a> · <a href="https://maven.apache.org/download.cgi" target="_blank" rel="noopener noreferrer">Apache Maven 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<blockquote class="callout"><strong>先看项目查重说明（不重复造轮子！）</strong>：<br />- <strong>Java 核心语法 + OOP + 集合并发 + JVM + JDBC + MyBatis + 三端 JDK</strong> → 项目内 <strong><a href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">Java 与 MyBatis（100 课）</a></strong> <strong>已经完整覆盖</strong>！<br />- <strong>企业级 Spring Boot 框架、安全鉴权、统一异常与项目实战</strong> → 项目内 <strong><a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot（49 课）</a></strong> <strong>已经完整覆盖</strong>！<br />- <strong>本课补齐中间那块最容易缺失的“原理解剖桥”</strong>：搞懂 <strong>HTTP → Tomcat → Servlet → Filter → Cookie/Session → MVC → AJAX → 为什么 Spring Boot 能省那么多事！</strong></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：HTTP 与 Tomcat 三端部署（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用“自动驾驶”比喻：Spring Boot 像自动驾驶汽车，帮你在底层自动配好了 <code>DispatcherServlet</code>、内置 Tomcat、拦截器、过滤器。不懂原生的后果是——一旦线上报 <code>405 Method Not Allowed</code>、中文乱码、Cookie 跨站丢了、<code>Filter</code> 和 <code>Interceptor</code> 执行顺序乱了，你只能干瞪眼。</p>
+<p><strong>5 分钟练习</strong>：画一条请求链：<code>浏览器 → HTTP → Tomcat → Filter → Servlet → Service → DAO → 数据库</code>。</p>
+<details class="qa-box">
+<summary>自测：Spring Boot 的 <code>DispatcherServlet</code> 本质上是什么？</summary><div class='qa-body'>
+<p>一个继承自原生 <code>HttpServlet</code> 的超级“总前台分发员”。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：HTTP 请求/响应全景（方法、状态码、请求头、Body）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：HTTP 请求/响应全景（方法、状态码、请求头、Body）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>记住高频 4 方法：<code>GET</code>（查，幂等）、<code>POST</code>（增/提交）、<code>PUT</code>（全量改）、<code>DELETE</code>（删）。高频状态码：<code>200</code> 成功、<code>301/302</code> 重定向、<code>400</code> 参数错、<code>401</code> 未登录、<code>403</code> 无权限、<code>404</code> 找不到、<code>405</code> 方法不对、<code>500</code> 服务端炸了。</p>
+<blockquote class="callout">⚠️ <strong>常见坑</strong>：敏感密码绝不能用 <code>GET</code> 拼在 URL <code>?pwd=123</code> 里！会被浏览器历史、Nginx 日志全盘记录。</blockquote>
+<p><strong>5 分钟练习</strong>：打开浏览器 F12 → Network，刷新任意网页查看一条请求的 Status、Method 与 Headers。</p>
+<details class="qa-box">
+<summary>自测：<code>401</code> 和 <code>403</code> 有什么本质区别？</summary><div class='qa-body'>
+<p><code>401</code> 是“你是谁？请先登录”；<code>403</code> 是“我知道你是谁，但你没权碰这个资源”。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：Windows / macOS / Linux 三端安装 Tomcat 与 JAVA_HOME"><div class="lesson-head"><h3 class="lesson-title">第 3 课：Windows / macOS / Linux 三端安装 Tomcat 与 <code>JAVA_HOME</code><span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Tomcat 是“接待 HTTP 并转交给 Java 类处理的服务员”。选 <strong>Tomcat 10.1 / 11（对应 Jakarta EE <code>jakarta.servlet.*</code> 包名）</strong>！</p>
+<ul><li><strong>Windows</strong>：下载官网 <code>.zip</code> 解压到纯英文无空格路径（如 <code>D:\dev\tomcat10</code>）；设环境变量 <code>JAVA_HOME</code>；启动 <code>bin\startup.bat</code>。</li><li><strong>macOS</strong>：<code>brew install tomcat</code> 或解压 <code>.tar.gz</code>；执行 <code>chmod +x bin/*.sh</code> 后运行 <code>./bin/startup.sh</code>。</li><li><strong>Linux</strong>：解压到 <code>/opt/tomcat</code>，配 <code>JAVA_HOME</code>，<code>./bin/startup.sh</code>（注意 <code>8080</code> 端口防火墙放行）。</li></ul>
+<blockquote class="callout">⚠️ <strong>致命大坑（老教程重灾区）</strong>：Tomcat 9 用的是 <code>javax.servlet.*</code>；Tomcat 10/11 和 Spring Boot 3+ 全部切到了 <strong><code>jakarta.servlet.*</code></strong>！包名导错一运行就 <code>ClassNotFoundException</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：确认本地 <code>JAVA_HOME</code> 指向正确 JDK，访问 <code>http://localhost:8080</code> 看到小猫欢迎页（或报错页排查原因）。</p>
+<details class="qa-box">
+<summary>自测：Windows 控制台跑 Tomcat 日志中文变乱码怎么办？</summary><div class='qa-body'>
+<p>检查 <code>conf/logging.properties</code> 与终端代码页（UTF-8 <code>chcp 65001</code>）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：WAR 包、目录结构与 WEB-INF/web.xml"><div class="lesson-head"><h3 class="lesson-title">第 4 课：WAR 包、目录结构与 <code>WEB-INF/web.xml</code><span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>JavaWeb 规范目录：<code>webapp/</code> 下放静态 HTML/CSS，而 <strong><code>WEB-INF/</code> 目录是保险柜</strong>（浏览器不能直接 URL 访问里面任何文件！），存放 <code>web.xml</code>、<code>classes/</code> 与 <code>lib/</code>。</p>
+<p><strong>5 分钟练习</strong>：说出 <code>WEB-INF/</code> 为什么不能放公开图片 <code>logo.png</code>。</p>
+<details class="qa-box">
+<summary>自测：直接访问 <code>http://localhost:8080/app/WEB-INF/web.xml</code> 会返回什么？</summary><div class='qa-body'>
+<p><code>404</code>（容器强制保护 <code>WEB-INF</code> 禁止外部直访）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：Servlet 是什么？生命周期与单例线程安全铁律"><div class="lesson-head"><h3 class="lesson-title">第 5 课：Servlet 是什么？生命周期与单例线程安全铁律<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>继承 <code>HttpServlet</code>，重写 <code>doGet</code>/<code>doPost</code> 并贴 <code>@WebServlet(&quot;/hello&quot;)</code>。生命周期：<code>init()</code>（只跑 1 次）→ <code>service()</code>（每个请求都跑）→ <code>destroy()</code>（停机跑 1 次）。</p>
+<blockquote class="callout">⚠️ <strong>史上最经典 JavaWeb 炸雷</strong>：<strong>Tomcat 默认对每个 Servlet 只建 1 个实例（单例多线程共享）！</strong> 如果你在 Servlet 类里写成员字段 <code>private String currentUser;</code>，A 和 B 同时访问就会<strong>串号泄露彼此隐私</strong>！业务变量一律放方法局部变量里！</blockquote>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>Servlet</code> 里不能用成员变量存当前登录用户。</p>
+<details class="qa-box">
+<summary>自测：<code>init()</code> 和 <code>doGet()</code> 分别执行几次？</summary><div class='qa-body'>
+<p><code>init()</code> 默认只执行 1 次；每来一次 GET 请求 <code>doGet()</code> 就执行 1 次。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：HttpServletRequest 与 HttpServletResponse 实战"><div class="lesson-head"><h3 class="lesson-title">第 6 课：<code>HttpServletRequest</code> 与 <code>HttpServletResponse</code> 实战<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>掌握获取参数（<code>getParameter</code> / 读取 JSON Body 流）、获取请求头、设置响应类型 <strong><code>resp.setContentType(&quot;application/json;charset=UTF-8&quot;)</code></strong> 和输出中文。</p>
+<p><strong>5 分钟练习</strong>：画出读取 JSON 请求体并用 Jackson/Gson 转成 Java 对象的 3 步流程。</p>
+<details class="qa-box">
+<summary>自测：响应返回中文乱码时最该先检查哪一行代码？</summary><div class='qa-body'>
+<p>在获取 Writer <strong>之前</strong>调用 <code>resp.setContentType(&quot;text/html;charset=UTF-8&quot;)</code>（或 <code>application/json;charset=UTF-8</code>）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：会话状态、过滤器与 MVC（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：转发（Forward）vs 重定向（Redirect）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：转发（Forward）vs 重定向（Redirect）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>请求转发 <code>forward</code></strong>：餐厅里前台内部把菜单递给后厨——<strong>1 次请求</strong>、地址栏不变、共享 <code>request</code> 域数据、只能跳站内；</li><li><strong>重定向 <code>sendRedirect</code></strong>：前台告诉客人“请去隔壁窗口重新排队”——<strong>2 次请求</strong>、地址栏改变、可跳外站（防表单重复提交神器 PRG 模式！）。</li></ul>
+<p><strong>5 分钟练习</strong>：用“提交订单成功后防按 F5 重复扣款”说明该选转发还是重定向。</p>
+<details class="qa-box">
+<summary>自测：哪种跳转会保留原本存在 <code>request.setAttribute(...)</code> 里的参数？</summary><div class='qa-body'>
+<p>请求转发（Forward）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：Cookie（浏览器小纸条）与安全属性"><div class="lesson-head"><h3 class="lesson-title">第 8 课：Cookie（浏览器小纸条）与安全属性<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>HTTP 天生失忆。Cookie 是服务器发给浏览器的小纸条，下次请求自动带上。<strong>安全三属性必会</strong>：<code>HttpOnly</code>（防 JS XSS 窃取）、<code>Secure</code>（仅 HTTPS 传）、<code>SameSite=Lax/Strict</code>（防 CSRF 跨站伪造）。</p>
+<p><strong>5 分钟练习</strong>：在浏览器 F12 → Application → Cookies 查看任意网站的 <code>HttpOnly</code> 与 <code>SameSite</code> 勾选状态。</p>
+<details class="qa-box">
+<summary>自测：给登录凭证 Cookie 加上 <code>HttpOnly</code> 属性主要是防什么攻击？</summary><div class='qa-body'>
+<p>防止 XSS 恶意脚本通过 <code>document.cookie</code> 偷走登录态。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Session（服务端储物柜）与分布式集群痛点"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Session（服务端储物柜）与分布式集群痛点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Session 把隐私数据存在服务器内存，只把一把钥匙编号 <code>JSESSIONID</code> 放到浏览器 Cookie 里。<strong>痛点</strong>：多台服务器做负载均衡时，A 机器存了 Session，下次请求落到 B 机器就不认识了！解法：<strong>Redis 集中存 Session</strong> 或无状态 <strong>JWT</strong>（见现有 Redis 与 Spring Boot 课）。</p>
+<p><strong>5 分钟练习</strong>：画一张“浏览器带 <code>JSESSIONID</code> → 查服务器 Session → 识别登录用户”的图。</p>
+<details class="qa-box">
+<summary>自测：用户关掉浏览器但没清服务器内存，Session 会立刻消失吗？</summary><div class='qa-body'>
+<p>不会，需等待超时过期（默认常见 30 分钟）或代码显式调用 <code>session.invalidate()</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：Filter（过滤器）全链路拦截（编码、日志、登录校验）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：Filter（过滤器）全链路拦截（编码、日志、登录校验）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Filter 像大楼门口的连续安检门：请求进 Servlet 前先过 <code>Filter 1 → Filter 2</code>；响应出来时倒着再过 <code>Filter 2 → Filter 1</code>！<strong>关键行</strong>：放行必须调用 <strong><code>chain.doFilter(req, resp)</code></strong>，忘了写页面永远一片白！</p>
+<p><strong>5 分钟练习</strong>：画出未登录请求访问 <code>/api/profile</code> 时被 AuthFilter 直接返回 <code>401</code> 的分支。</p>
+<details class="qa-box">
+<summary>自测：<code>Filter</code> 中如果不调用 <code>chain.doFilter</code>，后面的 Servlet 还会执行吗？</summary><div class='qa-body'>
+<p>不会，请求直接在该过滤器被拦截返回。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Listener（监听器）与应用生命周期"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Listener（监听器）与应用生命周期<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>监听应用启动/销毁（<code>ServletContextListener</code>）、Session 创建/销毁（统计在线人数等），是初始化全局配置或优雅清理资源的钩子。</p>
+<p><strong>5 分钟练习</strong>：区分 <code>Filter</code>（拦请求）和 <code>Listener</code>（听事件）各自职责。</p>
+<details class="qa-box">
+<summary>自测：想在 Web 应用启动完毕时初始化一份只读字典缓存，适合用哪个监听器？</summary><div class='qa-body'>
+<p><code>ServletContextListener</code> 的 <code>contextInitialized</code> 方法。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：JSP 历史地位与为什么现代企业已告别它"><div class="lesson-head"><h3 class="lesson-title">第 12 课：JSP 历史地位与为什么现代企业已告别它<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>老教程爱教 20 课 JSP + JSTL + EL 表达式。诚实告诉你：<strong>今天的互联网新项目 95%+ 都是前后端分离（Vue/React + JSON API），JSP 只需“能看懂老系统维护代码、知道它本质会被 Tomcat 编译成 Servlet”即可，绝不要把宝贵时间全耗在 JSP 语法上！</strong></p>
+<p><strong>5 分钟练习</strong>：对比“服务端拼 HTML（JSP）”和“前后端分离返回 JSON”各自适合什么场景。</p>
+<details class="qa-box">
+<summary>自测：JSP 文件第一次被访问时，Tomcat 底层把它转成了什么？</summary><div class='qa-body'>
+<p>一个 Java Servlet 源码并编译执行。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：MVC 分层架构（Controller / Service / DAO）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：MVC 分层架构（Controller / Service / DAO）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Controller（Servlet）</strong>：收参数、校验、调 Service、回 JSON；</li><li><strong>Service</strong>：核心业务规则与事务边界；</li><li><strong>DAO / Mapper（MyBatis）</strong>：专心读写数据库。</li></ul>
+<p>绝不要把 SQL 写进 Servlet，也绝不要把 HTTP <code>HttpServletResponse</code> 塞进 DAO！</p>
+<p><strong>5 分钟练习</strong>：把“用户下单扣库存”拆进 Controller / Service / DAO 三层各自的职责里。</p>
+<details class="qa-box">
+<summary>自测：把 <code>try/catch</code> 数据库事务控制放在三层中的哪一层最合理？</summary><div class='qa-body'>
+<p>Service 业务逻辑层（因为一个业务可能包含多次跨表 DAO 操作）。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：前后端交互、安全与过渡 Spring Boot（第 14–22 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：AJAX / Fetch 前后端异步通信与 JSON 交互"><div class="lesson-head"><h3 class="lesson-title">第 14 课：AJAX / Fetch 前后端异步通信与 JSON 交互<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代网页不再整页刷新，而是用 JS <code>fetch(&#x27;/api/items&#x27;)</code> 偷偷向 Servlet 要 JSON 数据再局部更新页面（衔接 <strong><a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">HTML/CSS/JS 前端底座</a></strong>）。</p>
+<p><strong>5 分钟练习</strong>：写一段接收 <code>POST</code> JSON 的返回体规范：<code>{ &quot;code&quot;: 0, &quot;msg&quot;: &quot;ok&quot;, &quot;data&quot;: ... }</code>。</p>
+<details class="qa-box">
+<summary>自测：前端用 <code>fetch</code> 传 JSON 时请求头应该设置什么？</summary><div class='qa-body'>
+<p><code>Content-Type: application/json</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：跨域（CORS）真相与 3 种正规解法"><div class="lesson-head"><h3 class="lesson-title">第 15 课：跨域（CORS）真相与 3 种正规解法<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>浏览器同源策略规定：<code>协议 + 域名 + 端口</code> 任一不同就算跨域（例如 <code>localhost:5173</code> 调 <code>localhost:8080</code>）。<strong>注意：CORS 是浏览器拦的，不是后端没收到！</strong> 解法：① 后端 Filter 正确回 <code>Access-Control-Allow-Origin</code> 与预检 <code>OPTIONS</code>；② 开发期 Vite 代理；③ 生产期 Nginx 同域反代。</p>
+<blockquote class="callout callout-warning">⚠️ <strong>安全红线</strong>：允许携带 Cookie（<code>Allow-Credentials: true</code>）时，绝不能把 <code>Allow-Origin</code> 设成通配符 <code>*</code>！</blockquote>
+<p><strong>5 分钟练习</strong>：判断 <code>http://localhost:8080</code> 与 <code>http://localhost:5173</code> 是否同源。</p>
+<details class="qa-box">
+<summary>自测：用 <code>curl</code> 或 Postman 调同一个后端接口为什么从来不报跨域错？</summary><div class='qa-body'>
+<p>同源策略是<strong>浏览器</strong>保护用户的安全机制，非浏览器工具不强制拦截。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：文件上传与下载（Multipart 安全红线）"><div class="lesson-head"><h3 class="lesson-title">第 16 课：文件上传与下载（<code>Multipart</code> 安全红线）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>上传文件必须做到 4 防：① 限制大小；② 校验扩展名与真实文件头 MIME；③ <strong>用 UUID 随机重命名</strong>（防 <code>../../</code> 路径穿越覆盖系统文件！）；④ 存到非可执行静态目录并关闭脚本解析。</p>
+<p><strong>5 分钟练习</strong>：解释为什么直接用用户传上来的文件名 <code>req.getPart().getSubmittedFileName()</code> 保存非常危险。</p>
+<details class="qa-box">
+<summary>自测：恶意文件名 <code>../../etc/passwd</code> 属于什么漏洞？</summary><div class='qa-body'>
+<p>路径穿越（Path Traversal）漏洞。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>SQL 注入</strong>：用预编译 <code>?</code> / MyBatis <code>#{}</code>（禁用 <code>${}</code> 拼用户输入）；</li><li><strong>XSS</strong>：前端渲染用户内容优先转义文本（别无脑 <code>innerHTML</code>）；</li><li><strong>CSRF</strong>：<code>SameSite</code> Cookie 或 Header 传递 Bearer Token；</li><li><strong>越权（IDOR）</strong>：后端查数据时必带 <code>AND user_id = ?</code> 校验归属。</li></ul>
+<p><strong>5 分钟练习</strong>：自查自己写过的 Demo 接口有没有哪一处只校验了“已登录”没校验“资源是不是他的”。</p>
+<details class="qa-box">
+<summary>自测：MyBatis 里 <code>#{id}</code> 和 <code>${id}</code> 哪个防 SQL 注入？</summary><div class='qa-body'>
+<p><code>#{id}</code>（预编译占位符）；<code>${id}</code> 是直接字符串拼接，有极高注入风险。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：连接池（HikariCP / Druid）与优雅关闭"><div class="lesson-head"><h3 class="lesson-title">第 18 课：连接池（HikariCP / Druid）与优雅关闭<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每次请求现建 TCP+MySQL 认证连接要几十毫秒，并发一高就崩。<strong>数据库连接池</strong>就像车队提前发动好 20 辆车随时待命，用完归还！</p>
+<p><strong>5 分钟练习</strong>：对比“每次 <code>DriverManager.getConnection</code>”与连接池复用的差别。</p>
+<details class="qa-box">
+<summary>自测：用完从连接池借出的连接调用 <code>conn.close()</code> 时发生了什么？</summary><div class='qa-body'>
+<p>并没有真的断开物理 TCP，而是把连接安全归还回池子里给别人复用。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课：从原生 Servlet 手搓 mini-MVC 到看懂 Spring MVC"><div class="lesson-head"><h3 class="lesson-title">第 19 课：从原生 Servlet 手搓 mini-MVC 到看懂 Spring MVC<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果你用 1 个中心 <code>DispatcherServlet</code> 读取路径 → 反射调方法 → 自动转 JSON，你就<strong>亲手发明了简化版 Spring MVC</strong>！再回头看 <strong><a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot（49 课）</a></strong> 的 <code>@RestController</code> 和 <code>@RequestMapping</code>，一切魔法瞬间透明！</p>
+<p><strong>5 分钟练习</strong>：把 <code>@WebServlet</code>、<code>Filter</code>、<code>web.xml</code> 各自对应到 Spring Boot 里的哪个概念。</p>
+<details class="qa-box">
+<summary>自测：原生 <code>Filter</code> 和 Spring MVC <code>Interceptor</code> 哪个执行得更靠外层（更早）？</summary><div class='qa-body'>
+<p><code>Filter</code>（属于 Servlet 容器层，比 Spring 的 <code>Interceptor</code> 更靠外）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar"><div class="lesson-head"><h3 class="lesson-title">第 20 课：三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>传统做法：打成 <code>.war</code> 丢进外部 Tomcat 的 <code>webapps/</code> 目录启动；现代主流（Spring Boot）：直接内嵌 Tomcat 打成 <code>app.jar</code>，<code>java -jar app.jar</code> 三端秒起（或塞进 Docker）。</p>
+<p><strong>5 分钟练习</strong>：对比 WAR 外置部署与可执行 Fat JAR 部署的 2 个差异。</p>
+<details class="qa-box">
+<summary>自测：现代微服务/Docker 场景普遍采用哪种打包形态？</summary><div class='qa-body'>
+<p>内嵌 Servlet 容器的可执行 JAR 包。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：JavaWeb 高频面试题速查"><div class="lesson-head"><h3 class="lesson-title">第 21 课：JavaWeb 高频面试题速查<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重点吃透：GET vs POST、Forward vs Redirect、Cookie vs Session vs JWT、Servlet 生命周期与线程安全、<code>Filter</code> vs <code>Interceptor</code>、<code>javax</code> vs <code>jakarta</code>、CORS 预检请求 <code>OPTIONS</code>、常见安全漏洞防线。</p>
+<p><strong>5 分钟练习</strong>：一口气不看稿说出 Cookie 和 Session 的 3 个区别。</p>
+<details class="qa-box">
+<summary>自测：为什么跨域 <code>POST</code> JSON 请求时浏览器会先发一次 <code>OPTIONS</code> 请求？</summary><div class='qa-body'>
+<p>这叫 CORS 预检（Preflight）请求，先询问服务器是否允许该来源、方法与自定义头。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：无缝衔接路线：接下来直通哪 3 门课？"><div class="lesson-head"><h3 class="lesson-title">第 22 课：无缝衔接路线：接下来直通哪 3 门课？<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>还没写完 Java 基础 &amp; MyBatis → 回去啃 <strong><a href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">Java 与 MyBatis（100 课）</a></strong>；</li><li>补构建协作 → <strong><a href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">Git / Maven / Gradle（22 课）</a></strong>；</li><li>直奔企业级项目求职 → <strong><a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot（49 课）</a></strong> + <strong><a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">MySQL</a></strong> + <strong><a href="../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html">Redis</a></strong>！</li></ol>
+<p><strong>5 分钟练习</strong>：对照你的目标岗位，在 3 门后续课里勾出本周主攻的第 1 门。</p>
+<details class="qa-box">
+<summary>自测：现代新项目里还需要花两周精学 JSP 标签库吗？</summary><div class='qa-body'>
+<p>不需要，了解原理即可，把精力投向 REST API + Vue/React + Spring Boot。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：原生 JavaWeb 与 Spring Boot 概念对照表"><div class="lesson-head"><h3 class="lesson-title">附录 A：原生 JavaWeb 与 Spring Boot 概念对照表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>原生 JavaWeb</th><th>Spring Boot / Spring MVC</th><th>作用</th></tr></thead><tbody><tr><td><code>HttpServlet</code></td><td><code>@RestController</code></td><td>处理 HTTP 请求</td></tr><tr><td><code>@WebServlet(&quot;/a&quot;)</code></td><td><code>@GetMapping(&quot;/a&quot;)</code></td><td>路由映射</td></tr><tr><td><code>Filter</code></td><td><code>Filter</code> + <code>HandlerInterceptor</code></td><td>拦截日志/鉴权</td></tr><tr><td><code>web.xml</code></td><td><code>application.yml</code> / 自动装配</td><td>配置与启停</td></tr><tr><td><code>WAR</code> + 外置 Tomcat</td><td>Fat <code>JAR</code> + 内嵌 Tomcat</td><td>打包运行</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：三端 Tomcat 排障急救卡"><div class="lesson-head"><h3 class="lesson-title">附录 B：三端 Tomcat 排障急救卡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>问题</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>javax.servlet</code> 报错</td><td>Tomcat 10+ 切到了 Jakarta 命名空间</td><td>改导 <code>jakarta.servlet.*</code></td></tr><tr><td><code>Address already in use: 8080</code></td><td>旧 Tomcat 未停</td><td>运行 <code>shutdown.bat</code>/<code>.sh</code> 或改 <code>conf/server.xml</code> 端口</td></tr><tr><td><code>404</code> 静态或 Servlet 找不到</td><td>上下文路径错或映射拼错</td><td>检查 URL 是否漏了 <code>/项目名</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 C：无状态 UTF-8 编码 + TraceId Filter 最小模板"><div class="lesson-head"><h3 class="lesson-title">附录 C：无状态 UTF-8 编码 + TraceId Filter 最小模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">import jakarta.servlet.*;
+import jakarta.servlet.annotation.WebFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.UUID;
+
+// 铁律：Filter / Servlet 实例严禁保存请求级可变字段（线程共享会串号）
+@WebFilter(&quot;/*&quot;)
+public class EncodingAndTraceFilter implements Filter {
+    @Override
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
+        req.setCharacterEncoding(&quot;UTF-8&quot;);
+        res.setCharacterEncoding(&quot;UTF-8&quot;);
+        String traceId = UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 12);
+        if (res instanceof HttpServletResponse httpRes) {
+            httpRes.setHeader(&quot;X-Trace-Id&quot;, traceId);
+        }
+        chain.doFilter(req, res); // 漏写这句会导致整站白屏！
+    }
+}</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-5-258" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>学 Servlet 的核心不是以后手写 <code>doGet</code>，而是亲眼看清 <strong>Filter 链、Cookie/Session、请求转发 Forward（服务端内跳 URL 不变）vs 重定向 Redirect（302 浏览器再发一次请求）</strong>——看懂了这些，Spring MVC 报错就不神秘了。</li><li>中文乱码 100% 是请求/响应编码不一致：统一在入口 Filter 设 <code>UTF-8</code>，Tomcat <code>server.xml</code> 检查 URIEncoding，控制台也切 UTF-8。</li><li>Jakarta EE 9+ 包名已从 <code>javax.servlet.*</code> 迁至 <strong><code>jakarta.servlet.*</code></strong>！导错 Tomcat 10+ 依赖包会报 <code>ClassNotFoundException</code>。</li></ol>
+<h3 id="sec-5-263" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：Servlet 成员变量存了用户状态造成线程串号（A 看到 B 的订单）、POST 中文乱码、Filter 没调 <code>chain.doFilter()</code> 页面白屏。救火顺序：① 立刻清查 Servlet 类字段（必须无状态！）；② 最前置 Filter 统一设 UTF-8；③ 核查 <code>Filter/Interceptor</code> 执行顺序与异常透传。</blockquote>
+<h3 id="sec-5-266" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Apache Tomcat（日志必看 <code>catalina.out</code> 与 <code>localhost.*.log</code>）</li><li>curl -i / Postman（直看原始 HTTP 请求头、Set-Cookie 与 302 Location）</li><li>IntelliJ IDEA（单步跟踪 <code>DispatcherServlet</code> → Filter 调用栈）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：调试 HTTP 请求先开浏览器 Network 看原报文 → 查 Tomcat <code>catalina.out</code> 异常首行 → 用 <code>curl -v</code> 脱离页面单独验接口与 Cookie/Header。</blockquote>
+<h3 id="sec-5-273" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：画出一次请求从浏览器出发经过 <code>Filter → DispatcherServlet → Controller → Filter</code> 的完整进出顺序，并解释为何不能在 Servlet 实例变量里存登录用户 ID。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_javaweb_v1_done";
+  const LS_THEME = "ext_javaweb_v1_theme";
+  const LS_FONT = "ext_javaweb_v1_font";
+  const LS_LAST = "ext_javaweb_v1_last";
+  const TOTAL = 25;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_javaweb_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_javaweb_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

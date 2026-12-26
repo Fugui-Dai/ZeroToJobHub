@@ -1,0 +1,277 @@
+<style>
+.aag-wrap {
+  color: var(--text);
+  font-size: 0.94rem;
+}
+.aag-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.aag-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.aag-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.aag-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aag-tab.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.aag-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+@media (max-width: 780px) {
+  .aag-stage { grid-template-columns: 1fr; }
+}
+.aag-svg-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  overflow-x: auto;
+}
+.aag-info {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aag-info h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--accent);
+}
+.aag-info p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+.aag-tag {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  width: fit-content;
+}
+.aag-node {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.aag-node:hover rect {
+  stroke-width: 2.5;
+}
+.aag-hint {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+</style>
+
+<div class="aag-wrap" id="aag-arch-root">
+  <div class="aag-head">
+    <h3 class="aag-title">互动架构图：普通对话 vs AI Coding Agent vs 多子代理团队</h3>
+    <span style="font-size:0.8rem;color:var(--muted);">点上方模式切换，再点图中任意模块看大白话说明</span>
+  </div>
+
+  <div class="aag-tabs" role="tablist">
+    <button type="button" class="aag-tab is-active" data-mode="chat">1. 普通聊天（一问一答）</button>
+    <button type="button" class="aag-tab" data-mode="agent">2. 单体 Agent（工具闭环）</button>
+    <button type="button" class="aag-tab" data-mode="multi">3. 多子代理团队（上下文隔离）</button>
+  </div>
+
+  <div class="aag-stage">
+    <div class="aag-svg-box">
+      <svg id="aag-arch-svg" viewBox="0 0 640 310" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI Agent 架构分层图">
+        <defs>
+          <marker id="aag-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9"/>
+          </marker>
+        </defs>
+        <g id="aag-svg-layer"></g>
+      </svg>
+      <div class="aag-hint">提示：颜色越深代表越靠近系统执行权限；涉及改文件、跑命令、联网时务必有审批或测试验收。</div>
+    </div>
+
+    <div class="aag-info" id="aag-info-panel">
+      <span class="aag-tag" id="aag-info-tag">当前模式</span>
+      <h4 id="aag-info-title">普通聊天（一问一答）</h4>
+      <p id="aag-info-desc">你问一句，模型答一句；它看不见你电脑里的项目目录，也不能替你运行命令或修改文件。所有复制粘贴、查报错、跑测试都得靠你自己手工完成。</p>
+      <p id="aag-info-tip" style="color:var(--muted);font-size:0.83rem;"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("aag-arch-root");
+  if (!root) return;
+  var layer = root.querySelector("#aag-svg-layer");
+  var infoTag = root.querySelector("#aag-info-tag");
+  var infoTitle = root.querySelector("#aag-info-title");
+  var infoDesc = root.querySelector("#aag-info-desc");
+  var infoTip = root.querySelector("#aag-info-tip");
+  var tabs = root.querySelectorAll(".aag-tab");
+
+  var MODES = {
+    chat: {
+      summary: {
+        tag: "模式 1 · 入门对话",
+        title: "普通聊天（一问一答）",
+        desc: "你复制一段代码或问题发给网页聊天框，大模型根据训练记忆生成文本回答。它没有手脚，碰不到你的文件系统、终端和 git。",
+        tip: "适合：概念扫盲、头脑风暴、润色文案。不适合：直接改造几十个文件的真实工程。"
+      },
+      nodes: [
+        { id: "u", x: 30, y: 115, w: 145, h: 72, fill: "#ede9fe", stroke: "#6d28d9", title: "你（人工搬运）", sub: "复制问题 / 粘贴代码", desc: "你既是提问者，也是执行器：必须自己挑文件、贴代码、跑命令，再把报错贴回来。", tip: "常见痛点：贴少了它瞎猜，贴多了又爆上下文。" },
+        { id: "m", x: 245, y: 115, w: 175, h: 72, fill: "#dbeafe", stroke: "#2563eb", title: "大模型（大脑）", sub: "只做文本推理与生成", desc: "大模型本质上只在读你的上下文文字并预测下一步最合理的文字；没有工具外壳它无法核验事实。", tip: "记住：它“自信地胡说”是因为没有亲手运行测试。" },
+        { id: "o", x: 480, y: 115, w: 135, h: 72, fill: "#dcfce7", stroke: "#16a34a", title: "文本建议", sub: "你人工核验并执行", desc: "输出的是一段建议代码或文字。是否真能跑通，要你自己放进编辑器运行才知道。", tip: "升级方向：把大脑装进带工具的“躯干（Harness）”。" }
+      ],
+      edges: [
+        { x1: 175, y1: 142, x2: 242, y2: 142 },
+        { x1: 420, y1: 151, x2: 477, y2: 151 }
+      ]
+    },
+    agent: {
+      summary: {
+        tag: "模式 2 · 实战主力",
+        title: "单体 Coding Agent（带外壳的闭环）",
+        desc: "在 Claude Code / Codex / Antigravity / Cursor 等 Harness（外壳）里，大脑被赋予了“读文件、改代码、跑命令、看报错再修”的闭环能力。",
+        tip: "关键护栏：规则文件（AGENTS.md/CLAUDE.md）、权限审批与终端沙箱、git diff + 测试验收。"
+      },
+      nodes: [
+        { id: "r", x: 24, y: 20, w: 590, h: 52, fill: "#fef3c7", stroke: "#d97706", title: "身份与规则层：AGENTS.md / CLAUDE.md / GEMINI.md / .cursor/rules/*.mdc", sub: "每次启动自动读入，约束风格、构建命令、安全红线与禁区", desc: "相当于给新同事发的《员工手册》。写得越短越准（别塞百科全书），Agent 越不容易跑偏。", tip: "可配合 /init 快速生成初稿，再人工删掉废话、补上项目硬红线。" },
+        { id: "p", x: 24, y: 108, w: 135, h: 80, fill: "#ede9fe", stroke: "#6d28d9", title: "你 + 提示词", sub: "目标 / 约束 / 验收", desc: "你不再只当搬运工，而是当“项目经理”：把需求、范围、禁止改动项和验收标准说清楚。", tip: "大活先切 /plan 让它先出方案，你拍板后再动文件。" },
+        { id: "llm", x: 196, y: 108, w: 170, h: 80, fill: "#dbeafe", stroke: "#2563eb", title: "Harness + 大脑", sub: "规划 → 调工具 → 看结果", desc: "Agent 会循环执行：读代码 → 想方案 → 改文件 → 跑测试 → 看报错 → 自修复，直到满足目标或遇阻暂停。", tip: "长对话容易“上下文腐烂”，适时用 /compact 或新开会话。" },
+        { id: "t", x: 405, y: 108, w: 209, h: 80, fill: "#dcfce7", stroke: "#16a34a", title: "工具与外部接口", sub: "读写文件 / 终端 / Skills / MCP", desc: "Skills 是按需打开的操作手册（省 Token）；MCP 是外接数据库、文档、浏览器的标准接口（类似 USB-C）。", tip: "用不到的 MCP 别全开着，以免白白占满上下文窗口。" },
+        { id: "s", x: 24, y: 222, w: 590, h: 62, fill: "#fee2e2", stroke: "#dc2626", title: "安全与验收闸门：权限审批（allow/ask/deny） · 终端沙箱 · Hooks · git diff / 测试", sub: "没有这一层就等于把系统钥匙盲目交给实习生——危险命令拦截与结果复核缺一不可", desc: "Hooks 可以在每次工具执行前拦住危险操作，或执行后自动跑 formatter/linter；最终务必由你或自动化测试验收。", tip: "记住：永远先提交 Git 快照再让 Agent 大改代码，翻车 1 秒回滚。" }
+      ],
+      edges: [
+        { x1: 159, y1: 148, x2: 193, y2: 148 },
+        { x1: 366, y1: 136, x2: 402, y2: 136 },
+        { x1: 402, y1: 162, x2: 366, y2: 162 },
+        { x1: 281, y1: 72, x2: 281, y2: 105 },
+        { x1: 281, y1: 188, x2: 281, y2: 219 },
+        { x1: 509, y1: 188, x2: 509, y2: 219 }
+      ]
+    },
+    multi: {
+      summary: {
+        tag: "模式 3 · 进阶编排",
+        title: "多子代理团队（上下文隔离与并行）",
+        desc: "当任务涉及大量检索、多模块并行改写或独立审查时，主代理（Coordinator）把子任务拆给多个拥有独立上下文窗口的子代理（Subagents），只回收精炼结论。",
+        tip: "最大好处：主对话不爆 Token，且“写代码的人”和“验收挑刺的人”分开更客观。"
+      },
+      nodes: [
+        { id: "coord", x: 205, y: 20, w: 230, h: 66, fill: "#ede9fe", stroke: "#6d28d9", title: "主协调代理（Coordinator）", sub: "拆解任务 · 汇总结论 · 对你汇报", desc: "像技术负责人，不亲自把几十个文件的全文塞进自己脑子，而是分派边界清晰的小任务，最后整合结果。", tip: "派活时必须写清：归属文件、完成标准、要返回什么格式。" },
+        { id: "sub1", x: 24, y: 126, w: 180, h: 78, fill: "#dbeafe", stroke: "#2563eb", title: "子代理 A · 只读调研", sub: "独立上下文 · 搜索/读文件", desc: "专门翻遍代码库找调用链、查官方资料，最后只吐回 10 行结论，不污染主代理上下文。", tip: "只读任务给最小权限，绝不乱给写权限。" },
+        { id: "sub2", x: 230, y: 126, w: 180, h: 78, fill: "#dcfce7", stroke: "#16a34a", title: "子代理 B · 独立执行", sub: "改指定模块 / 分支隔离", desc: "多个执行子代理如果要同时改代码，应按模块划界或使用隔离分支/工作区（worktree/branch），避免互相覆盖。", tip: "严禁两个子代理同时写同一个文件！" },
+        { id: "sub3", x: 436, y: 126, w: 180, h: 78, fill: "#fef3c7", stroke: "#d97706", title: "子代理 C · 审查/验证", sub: "浏览器实测 / 跑测试挑刺", desc: "独立审查者只看产物和测试结果，挑出回归 bug、安全漏洞或视觉错位，防止主代理“自己夸自己”。", tip: "浏览器验证、静态审计和写代码拆开效果最好。" },
+        { id: "gate", x: 24, y: 238, w: 592, h: 52, fill: "#fee2e2", stroke: "#dc2626", title: "人工最终拍板 + Git 提交 + 账单监控", sub: "多代理并行会倍增 Token 消耗：只在任务足够独立、收益大于协调成本时启用", desc: "别为了改 3 行 CSS 开 5 个子代理——那是杀鸡用牛刀还烧钱。小任务单体秒完，大任务才并行。", tip: "记住：先跑通单体闭环，再上并行团队。" }
+      ],
+      edges: [
+        { x1: 260, y1: 86, x2: 114, y2: 123 },
+        { x1: 320, y1: 86, x2: 320, y2: 123 },
+        { x1: 380, y1: 86, x2: 526, y2: 123 },
+        { x1: 114, y1: 204, x2: 200, y2: 235 },
+        { x1: 320, y1: 204, x2: 320, y2: 235 },
+        { x1: 526, y1: 204, x2: 440, y2: 235 }
+      ]
+    }
+  };
+
+  function el(tag, attrs) {
+    var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+
+  function showInfo(tag, title, desc, tip) {
+    infoTag.textContent = tag;
+    infoTitle.textContent = title;
+    infoDesc.textContent = desc;
+    infoTip.textContent = tip ? "实战提示：" + tip : "";
+  }
+
+  function render(mode) {
+    var data = MODES[mode];
+    if (!data) return;
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+    showInfo(data.summary.tag, data.summary.title, data.summary.desc, data.summary.tip);
+
+    data.edges.forEach(function (e) {
+      layer.appendChild(el("line", {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: "#6d28d9", "stroke-width": 2, "marker-end": "url(#aag-arrow)"
+      }));
+    });
+
+    data.nodes.forEach(function (n) {
+      var g = el("g", { "class": "aag-node", "data-id": n.id });
+      g.appendChild(el("rect", {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: 10,
+        fill: n.fill, stroke: n.stroke, "stroke-width": 1.6
+      }));
+      var t1 = el("text", {
+        x: n.x + n.w / 2, y: n.y + (n.h > 60 ? 30 : 22),
+        "text-anchor": "middle", fill: "#1e1b4b",
+        "font-size": 12.5, "font-weight": 700
+      });
+      t1.textContent = n.title;
+      g.appendChild(t1);
+      var t2 = el("text", {
+        x: n.x + n.w / 2, y: n.y + (n.h > 60 ? 50 : 39),
+        "text-anchor": "middle", fill: "#475569",
+        "font-size": 10.6
+      });
+      t2.textContent = n.sub;
+      g.appendChild(t2);
+      g.addEventListener("click", function () {
+        showInfo("模块详情", n.title, n.desc, n.tip);
+      });
+      layer.appendChild(g);
+    });
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      tabs.forEach(function (b) { b.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      render(btn.getAttribute("data-mode"));
+    });
+  });
+
+  render("chat");
+})();
+</script>

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #d97706;
+  --accent-soft: #fef3c7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">业务后端核心实战（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：资金、订单状态机与防超卖（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 金钱存储铁律：永远别用 float / double 算钱！</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 订单状态机设计（杜绝“已取消订单突然变已支付”！）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 防止库存超卖与“下单扣还是支付扣”</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 互动演练：支付回调乱序、重复与掉单补偿</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 退款、部分退款与不可变财务流水（双录记账思维）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：异步任务、延迟队列与定时调度（第 7–11 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 什么时候必须异步？（别让用户转圈等 30 秒！）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 优雅处理任务重试：指数退避 + 抖动 + 死信队列（DLQ）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 分布式定时任务：为什么多实例部署不能直接开本地 Cron？</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 优雅处理外部依赖超时、限流与邮件/短信模板防轰炸</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Webhook 设计、投递与接收双视角（第 12–15 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 当你是 Webhook 发送方：签名 + 重试 + 事件 ID</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 回调安全防护：防 SSRF、防重放与密钥无缝轮换</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：大文件导入导出、报表与搜索体验（第 16–19 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 导出 50 万行 Excel 为什么把后端 OOM 崩了？</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 大批量 Excel/CSV 导入：校验报告与分批事务</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 深度分页性能优化：告别 LIMIT 1000000, 20！</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 软删除（deleted_at）与唯一索引冲突巨坑</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：时间、国际化、审计与多端兼容（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 时区与时间铁律：数据库永远存 UTC！</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 操作审计日志与数据变更追溯</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 API 版本演进与灰度发布兼容原则</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 业务后端上线前 CheckList（20 条防赔钱自检）</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见业务事故根因速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">防超卖与状态机 → 微信/支付宝/Stripe 支付回调验签与对账掉单补偿 → 延迟队列/定时任务 → Webhook 幂等投递 → 流式导出与国际化时区</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握任意后端语言、SQL 与基础认证授权 · WeChat Pay v3 · Stripe Webhooks · IANA TZ</span></div><div class="pr-links"><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a><a class="pr-link" href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">先学：MySQL 数据库 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-payment_webhook_lab">🛠 支付状态机与 Webhook 掉单补偿交互演示器</a></div>
+    <h1 id="top" class="book-title">业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户</h1>
+<blockquote class="callout callout-warning"><strong>官方权威文档直链</strong>（适配基线：<code>WeChat Pay API v3 · Stripe Webhooks · Cron/Queue · IANA TZ</code> · 核验 <code>2026-12</code>）：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012062524" target="_blank" rel="noopener noreferrer">微信支付 API v3 文档</a> · <a href="https://docs.stripe.com/webhooks/best-practices" target="_blank" rel="noopener noreferrer">Stripe Webhooks 最佳实践</a> · <a href="https://opendocs.alipay.com/" target="_blank" rel="noopener noreferrer">支付宝开放平台文档</a> · <a href="https://www.iana.org/time-zones" target="_blank" rel="noopener noreferrer">IANA 时区数据库</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP 文件上传安全</a><br /><em>合规提示：涉及真实资金的系统严禁跳过<strong>服务端金额复算、签名验真、沙箱测试与每日对账</strong>；前端传来的价格、折扣、支付成功状态<strong>一律不可信</strong>！</em></blockquote>
+<blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：请先掌握任意一门后端语言、SQL 与 <a href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">《认证授权》</a>。学校与基础课只教 CRUD，而公司真正每天让你写、写错就要赔钱的，正是本课这些 <strong>“教科书不教但上线必用”的业务工程模式</strong>！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：资金、订单状态机与防超卖（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 金钱存储铁律：永远别用 float / double 算钱！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> <strong>金钱存储铁律：永远别用 <code>float / double</code> 算钱！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在计算机二进制里 <code>0.1 + 0.2 = 0.30000000000000004</code>！</p>
+<ul><li><strong>正道</strong>：数据库用 <strong>最小货币单位整数 <code>BIGINT</code>（如分 cents）</strong> 或 <strong>定点数 <code>DECIMAL(18, 4)</code></strong>，并<strong>同时记录币种 <code>currency</code>（如 <code>CNY</code>/<code>USD</code>）</strong>（注意日元无小数位！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 订单状态机设计（杜绝“已取消订单突然变已支付”！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 订单状态机设计（杜绝“已取消订单突然变已支付”！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>画清允许的状态转移图，数据库更新必须带<strong>前置状态 CAS 条件</strong>（乐观防并发乱序）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">UPDATE orders
+SET status = &#x27;PAID&#x27;, paid_at = NOW(), version = version + 1
+WHERE order_no = ? AND status = &#x27;PENDING_PAY&#x27;;
+-- 检查 affected_rows == 1 才继续发货/加会员！否则直接幂等返回成功！</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 防止库存超卖与“下单扣还是支付扣”"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 防止库存超卖与“下单扣还是支付扣”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>方案 A（预占 + 超时释放，电商主流）</strong>：<code>UPDATE sku SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code>（DB 行锁原子扣减，检查受影响行数 = 1）；15 分钟未支付自动关单回滚库存。</li><li><strong>方案 B（高并发秒杀）</strong>：Redis Lua 原子预扣 + MQ 异步建单 + 数据库最终兜底（详见 <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 互动演练：支付回调乱序、重复与掉单补偿"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 互动演练：支付回调乱序、重复与掉单补偿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-payment_webhook_lab"><style>#widget-payment_webhook_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fffbeb;color:#451a03}
+#widget-payment_webhook_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fde68a;border-radius:14px;padding:16px}
+#widget-payment_webhook_lab h3{margin:0 0 6px;font-size:16px}
+#widget-payment_webhook_lab .sub{font-size:13px;color:#92400e;margin:0 0 12px}
+#widget-payment_webhook_lab .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#widget-payment_webhook_lab button{padding:7px 12px;border-radius:8px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-weight:600;cursor:pointer;font-size:13px}
+#widget-payment_webhook_lab button:hover{background:#fef3c7}
+#widget-payment_webhook_lab .state{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 12px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;margin-bottom:10px;font-size:13.5px}
+#widget-payment_webhook_lab .badge{padding:3px 10px;border-radius:999px;font-weight:700;background:#d97706;color:#fff;font-size:12px}
+#widget-payment_webhook_lab .log{background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:10px 12px;border-radius:10px;min-height:110px;white-space:pre-wrap;line-height:1.55}
+
+@media (prefers-color-scheme: dark){#widget-payment_webhook_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-payment_webhook_lab .wrap, #widget-payment_webhook_lab .card, #widget-payment_webhook_lab .panel, #widget-payment_webhook_lab .box, #widget-payment_webhook_lab .step, #widget-payment_webhook_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-payment_webhook_lab .res, #widget-payment_webhook_lab .detail, #widget-payment_webhook_lab .out, #widget-payment_webhook_lab .note, #widget-payment_webhook_lab .result, #widget-payment_webhook_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-payment_webhook_lab .sub, #widget-payment_webhook_lab label, #widget-payment_webhook_lab small, #widget-payment_webhook_lab p{color:#cbd5e1!important}
+#widget-payment_webhook_lab h3, #widget-payment_webhook_lab h4, #widget-payment_webhook_lab b, #widget-payment_webhook_lab strong{color:#f1f5f9!important}
+#widget-payment_webhook_lab input, #widget-payment_webhook_lab select, #widget-payment_webhook_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-payment_webhook_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-payment_webhook_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-payment_webhook_lab table, #widget-payment_webhook_lab th, #widget-payment_webhook_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-payment_webhook_lab th{background:#0f172a!important}
+
+}
+#widget-payment_webhook_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-payment_webhook_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-payment_webhook_lab .wrap,html[data-theme='dark'] #widget-payment_webhook_lab .card,html[data-theme='dark'] #widget-payment_webhook_lab .panel,html[data-theme='dark'] #widget-payment_webhook_lab .box,html[data-theme='dark'] #widget-payment_webhook_lab .step,html[data-theme='dark'] #widget-payment_webhook_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-payment_webhook_lab .res,html[data-theme='dark'] #widget-payment_webhook_lab .detail,html[data-theme='dark'] #widget-payment_webhook_lab .out,html[data-theme='dark'] #widget-payment_webhook_lab .note,html[data-theme='dark'] #widget-payment_webhook_lab .result,html[data-theme='dark'] #widget-payment_webhook_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-payment_webhook_lab .sub,html[data-theme='dark'] #widget-payment_webhook_lab label,html[data-theme='dark'] #widget-payment_webhook_lab small,html[data-theme='dark'] #widget-payment_webhook_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-payment_webhook_lab h3,html[data-theme='dark'] #widget-payment_webhook_lab h4,html[data-theme='dark'] #widget-payment_webhook_lab b,html[data-theme='dark'] #widget-payment_webhook_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-payment_webhook_lab input,html[data-theme='dark'] #widget-payment_webhook_lab select,html[data-theme='dark'] #widget-payment_webhook_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-payment_webhook_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-payment_webhook_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-payment_webhook_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-payment_webhook_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-payment_webhook_lab table,html[data-theme='dark'] #widget-payment_webhook_lab th,html[data-theme='dark'] #widget-payment_webhook_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-payment_webhook_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>支付订单状态机 &amp; 回调幂等模拟器</h3>
+  <p class="sub">亲手点“重复回调 / 篡改金额 / 掉单主动查单 / 取消后才来支付通知”，看后端 CAS 怎么护住钱袋子。</p>
+  <div class="state">
+    <span>订单：<b>ORD_20261226_01</b></span>
+    <span>应付：<b>¥99.00 (9900 分)</b></span>
+    <span>状态：<span class="badge" id="st">PENDING_PAY</span></span>
+    <span>发货次数：<b id="ship">0</b></span>
+  </div>
+  <div class="row">
+    <button onclick="ev('ok')">① 正常支付回调(9900分)</button>
+    <button onclick="ev('dup')">② 重复回调(再发一次)</button>
+    <button onclick="ev('fake')">③ 伪造回调(1分钱/假签名)</button>
+    <button onclick="ev('cancel')">④ 超时关单</button>
+    <button onclick="ev('poll')">⑤ 定时主动查单补偿</button>
+    <button onclick="ev('reset')">重置</button>
+  </div>
+  <div class="log" id="log">等待事件...</div>
+</div>
+<script>
+let st = "PENDING_PAY", ship = 0, logs = [];
+function show(msg){ logs.unshift(msg); logs = logs.slice(0,8); document.getElementById("st").textContent=st; document.getElementById("ship").textContent=ship; document.getElementById("log").textContent=logs.join("\n"); }
+function ev(t){
+  if(t==="reset"){ st="PENDING_PAY"; ship=0; logs=[]; show("[RESET] 订单回到 PENDING_PAY，发货 0 次。"); return; }
+  if(t==="fake"){ show("[REJECT 400] 验签失败或实付 1 != 应付 9900！记录风控告警，不改库。"); return; }
+  if(t==="ok"){
+    if(st==="PENDING_PAY"){ st="PAID"; ship++; show("[OK 200] 验签+金额通过；CAS WHERE status='PENDING_PAY' affected=1 -> PAID，发货+1。"); }
+    else if(st==="CLOSED"){ st="REFUND_PENDING"; show("[ALERT!] 关单后收到真实扣款 -> 转入人工/自动原路退款队列 REFUND_PENDING（绝不丢钱！）"); }
+    else { show("[IDEMPOTENT 200] 当前已是 "+st+"，affected=0，直接返回 200 不重复发货！"); }
+    return;
+  }
+  if(t==="dup"){
+    if(st==="PAID"){ show("[IDEMPOTENT 200] 重复通知命中幂等键，affected=0，发货次数仍为 "+ship+"！"); }
+    else ev("ok");
+    return;
+  }
+  if(t==="cancel"){
+    if(st==="PENDING_PAY"){ st="CLOSED"; show("[CLOSED] 15 分钟未付，CAS -> CLOSED 并回滚预占库存。"); }
+    else show("[SKIP] 当前状态为 "+st+"，无法执行超时关单。");
+    return;
+  }
+  if(t==="poll"){
+    if(st==="PENDING_PAY"){ st="PAID"; ship++; show("[COMPENSATED] 回调丢了！定时任务调官方查单 API 确认已付 -> 补偿推进 PAID，发货+1。"); }
+    else show("[POLL SKIP] 状态已终结("+st+")，无需补偿。");
+  }
+}
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>价格永远服务端查表重算</strong>，绝不信前端传的 <code>amount=0.01</code>！</li><li><strong>回调必须验签</strong>（平台公钥验证请求签名 + 时间戳防重放），并核对 <code>out_trade_no</code> 与<strong>实付金额</strong>是否与订单分毫不差。</li><li><strong>回调接口必须幂等</strong>：支付平台会连续重试多次，重复通知绝不能重复发两次会员！</li><li><strong>主动查单补偿（兜底）</strong>：网络抖动可能永远收不到回调——定时任务扫描“超过 2 分钟仍 <code>PENDING_PAY</code>”的订单主动调平台查单 API！</li><li><strong>每日自动对账（T+1）</strong>：下载平台账单 CSV 与本地 <code>payment_tx</code> 逐笔比对（多单/漏单/金额不符立即告警）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 退款、部分退款与不可变财务流水（双录记账思维）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 退款、部分退款与不可变财务流水（双录记账思维）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>钱包余额不要只做 <code>UPDATE balance = balance - 100</code>，必须伴随一条<strong>只追加不可删改的流水表 <code>ledger_entries</code></strong>（变动前、变动额、变动后、唯一业务单号 <code>biz_no</code> 防重入）；每笔退款生成独立 <code>refund_no</code>！</p>
+<details class="qa-box">
+<summary>自测：支付回调接口收到微信/Stripe 通知时，先改订单状态还是先验签、核对金额？</summary><div class='qa-body'>
+<p>必须先验证平台签名与时间戳合法性 → 再比对回调订单号与实付金额是否完全等于库中应付金额 → 再在事务内用 WHERE status = 'PENDING_PAY' 做幂等 CAS 更新！顺序错一步就可能被伪造 1 分钱刷走万元商品。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：异步任务、延迟队列与定时调度（第 7–11 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 什么时候必须异步？（别让用户转圈等 30 秒！）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 什么时候必须异步？（别让用户转圈等 30 秒！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>发邮件、发短信、生成 PDF、转码视频、AI 调用、同步外部 CRM——全部<strong>先落库任务表/入队 → 立即返回 <code>202 Accepted</code> + <code>job_id</code> → Worker 异步执行 + 状态查询/推送</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 优雅处理任务重试：指数退避 + 抖动 + 死信队列（DLQ）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 优雅处理任务重试：指数退避 + 抖动 + 死信队列（DLQ）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>失败了绝不要死循环每秒疯狂重试把对方打挂！</p>
+<ul><li>间隔公式：<code>delay = min(max_delay, base * 2^attempt) + random_jitter</code>。</li><li>区分<strong>可重试错误</strong>（<code>429</code>、<code>503</code>、网络超时）与<strong>不可重试错误</strong>（参数错、账号不存在）。超过最大次数进 <strong>DLQ 死信队列</strong>并告警人工处理。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 分布式定时任务：为什么多实例部署不能直接开本地 Cron？"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 分布式定时任务：为什么多实例部署不能直接开本地 Cron？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>你有 3 台后端容器，各自跑一个 <code>@Scheduled</code> 每天 0 点发扣款短信，用户就会收到 <strong>3 条</strong>！ <strong>正道</strong>：使用带分布式锁/抢占语义的调度器（如 <strong>XXL-JOB / Temporal / BullMQ / Celery Beat 单实例 / PG <code>FOR UPDATE SKIP LOCKED</code></strong>）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>扫表轮询（中小体量超稳！）</strong>：<code>WHERE status=&#x27;PENDING&#x27; AND expire_at &lt;= NOW()</code> 走联合索引分批扫。</li><li><strong>Redis ZSet</strong>（score=到期时间戳）+ 消费锁。</li><li><strong>MQ 延迟消息</strong>（RocketMQ 定时/延迟、RabbitMQ 插件）。</li><li><strong>工作流引擎（Temporal）</strong>：超长周期（如“7 天后发回访邮件”、跨步骤补偿）王者！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 优雅处理外部依赖超时、限流与邮件/短信模板防轰炸"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 优雅处理外部依赖超时、限流与邮件/短信模板防轰炸</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>任何对外 HTTP 调用（短信/支付/AI）<strong>必须设连接超时 + 读取超时</strong>！短信验证码务必加<strong>60 秒冷却 + 单手机号日上限 + 图形验证码</strong>（防止被恶意刷爆几万块短信费！）。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Webhook 设计、投递与接收双视角（第 12–15 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 当你是 Webhook 发送方：签名 + 重试 + 事件 ID"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 当你是 <strong>Webhook 发送方</strong>：签名 + 重试 + 事件 ID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">http</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-http">POST https://customer.example.com/webhooks
+X-Event-Id: evt_01JXYZ...
+X-Timestamp: 1798288000
+X-Signature: sha256=HMAC_SHA256(secret, timestamp + &quot;.&quot; + raw_body)</code></pre></div>
+<p>为每个事件带全局唯一 <code>event_id</code>，要求客户端 <strong>5 秒内返回 <code>2xx</code></strong>；超时/失败按指数退避重试 24h，并在控制台提供<strong>投递历史与一键重发</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 当你是 <strong>Webhook 接收方</strong>：先验原始体 + 秒回 200 + 异步处理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>头号坑</strong>：验签必须用<strong>原始未解析字节流 <code>raw_body</code></strong>，不能先 <code>JSON.parse()</code> 再 <code>JSON.stringify()</code>（键顺序或空格一变签名全挂！）。接收端落库 <code>event_id</code> 唯一索引去重后立即回 <code>200</code>，业务交给 Worker 异步消费！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 回调安全防护：防 SSRF、防重放与密钥无缝轮换"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 回调安全防护：防 SSRF、防重放与密钥无缝轮换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>允许客户填写回调地址时必须屏蔽内网 IP 与元数据地址（防 SSRF）；校验 <code>|now - timestamp| &lt;= 5 分钟</code> 防重放；支持<strong>双密钥过渡窗口</strong>（新旧 Secret 同时有效 24h）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用独立 Adapter 层包住第三方 SDK，<strong>不要让微信/Stripe 的字段名污染你整个系统</strong>；留好 Mock / 沙箱切换开关。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：大文件导入导出、报表与搜索体验（第 16–19 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 导出 50 万行 Excel 为什么把后端 OOM 崩了？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <strong>导出 50 万行 Excel 为什么把后端 OOM 崩了？</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>因为你一次性 <code>SELECT *</code> 把 50 万行塞进内存并构建完整 DOM Excel！ <strong>正道</strong>：① 异步任务导出；② 游标/分页（<code>WHERE id &gt; last_id LIMIT 2000</code>）<strong>流式写入 CSV 或 Streaming XLSX</strong>；③ 上传对象存储，发预签名下载链接（有效期 24h）；④ <strong>防 CSV 公式注入</strong>：以 <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> 开头的单元格前置单引号或转义！</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 大批量 Excel/CSV 导入：校验报告与分批事务"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 大批量 Excel/CSV 导入：校验报告与分批事务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先传对象存储 → 逐行流式校验 → 明确返回“成功 9,980 条，失败 20 条（附可下载错误明细 CSV：第几行、哪一列、什么原因）”，避免错 1 行导致用户重传 100 次！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 深度分页性能优化：告别 LIMIT 1000000, 20！"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>深度分页性能优化</strong>：告别 <code>LIMIT 1000000, 20</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>OFFSET 1000000</code> 会让 MySQL/PG 扫描并丢弃前面 100 万行！<strong>正道：游标/键集分页（Keyset Pagination）</strong> <code>WHERE (created_at, id) &lt; (?, ?) ORDER BY created_at DESC, id DESC LIMIT 20</code>，每页永远 <strong>1–5ms</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 软删除（deleted_at）与唯一索引冲突巨坑"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 软删除（<code>deleted_at</code>）与唯一索引冲突巨坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>软删除后“用户注销了邮箱，新用户再注册同邮箱却报唯一键冲突”！解决：PG 用<strong>部分唯一索引</strong> <code>CREATE UNIQUE INDEX ... ON users(email) WHERE deleted_at IS NULL</code>；MySQL 8 用生成列或把 <code>deleted_at</code> 设为 <code>0/时间戳</code>（推荐专用 <code>active_email</code> / 归档表！）。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：时间、国际化、审计与多端兼容（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 时区与时间铁律：数据库永远存 UTC！"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> <strong>时区与时间铁律</strong>：数据库永远存 <code>UTC</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>服务器 OS、容器、数据库全部设 <strong><code>UTC</code></strong>，列类型优先用 <strong><code>TIMESTAMPTZ</code></strong>（PG）或存 UTC <code>DATETIME</code>/Unix 毫秒时间戳；</li><li>只有展示给用户时才按用户所在 <strong>IANA 时区名</strong>（如 <code>Asia/Shanghai</code>、<code>America/New_York</code>）转换——<strong>绝不要硬编码 <code>+08:00</code> 或算夏令时加减 3600 秒！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>MySQL 务必用 <strong><code>utf8mb4</code></strong>（老 <code>utf8</code> 只有 3 字节，存一个 😂 Emoji 直接报错！）；后端错误返回稳定机器码（如 <code>ERR_INSUFFICIENT_BALANCE</code>）而非中文硬编码，前端按语言包渲染。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 操作审计日志与数据变更追溯"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 操作审计日志与数据变更追溯</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>敏感操作（改价、退款、导出、授权）记录：<code>actor_id</code>、<code>actor_ip</code>、<code>action</code>、<code>target_type/id</code>、<code>before_json</code>、<code>after_json</code>（脱敏密码/证件！）、<code>request_id</code>、<code>created_at</code>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 API 版本演进与灰度发布兼容原则"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> API 版本演进与灰度发布兼容原则</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>接口升级遵循 <strong>“只增不删、向后兼容”</strong>：新增可选字段安全，<strong>禁止</strong>直接改字段类型/删字段/改语义；重大破坏升级走 <code>/api/v2/</code> 或版本头并给出弃用公告周期。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 业务后端上线前 CheckList（20 条防赔钱自检）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 业务后端上线前 CheckList（20 条防赔钱自检）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>包含：金额用整数分、订单 CAS 状态机、支付验签核对金额 + 主动查单 + 每日对账、Webhook <code>raw_body</code> + 幂等、短信防刷、分布式定时任务、流式导出防 OOM/CSV 注入、UTC <code>TIMESTAMPTZ</code>、游标分页、<code>utf8mb4</code>、操作审计与敏感字段脱敏。</p>
+<details class="qa-box">
+<summary>自测：为什么用 WHERE id &gt; last_id LIMIT 20 远快于 OFFSET 1000000 LIMIT 20？</summary><div class='qa-body'>
+<p>OFFSET 1000000 需要数据库先扫描并排序前 1000020 条记录再把前 100 万条扔掉；而键集游标分页直接利用主键/联合索引定位到 last_id 后顺序读取 20 条，耗时恒定为 O(log N)。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：常见业务事故根因速查</h2></section>
+<div class="table-wrap"><table><thead><tr><th>事故</th><th>常见根因</th><th>根治方案</th></tr></thead><tbody><tr><td><strong>资损 0.01 元</strong></td><td>信任前端传价 / 漏验回调金额</td><td>服务端重算 + 验签 + 核对金额分毫</td></tr><tr><td><strong>重复发券/发货</strong></td><td>支付/MQ 重复投递无幂等</td><td>状态机 CAS + 唯一业务键约束</td></tr><tr><td><strong>短信费一夜几万</strong></td><td>验证码接口无限流/无图形码</td><td>IP/手机号双限流 + 冷却 + 日配额告警</td></tr><tr><td><strong>导出拖垮全站</strong></td><td>内存全量构建大 Excel</td><td>异步 Worker + 游标流式写 CSV + OSS</td></tr><tr><td><strong>跨国用户差 8 小时</strong></td><td>存本地时间/写死 <code>+8</code></td><td>全栈 UTC 存储 + IANA 时区按需转换</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
+<ul><li>分布式锁与事务深入见 <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a>；</li><li>财务报表与发票对账逻辑见 <a href="../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html">《公司财务与创业财税》</a>。</li></ul>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-140" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>任何涉及钱的代码：<strong>数据库存最小货币单位整数 <code>BIGINT</code> 分 + 币种</strong>，价格一律服务端重算；支付回调遵循「先验签 + 再比金额分毫 + CAS <code>WHERE status=&#x27;PENDING_PAY&#x27;</code> + 定时主动查单 + 每日 T+1 对账」。</li><li>Webhook 验签务必使用<strong>原始未解析字节流 <code>raw_body</code></strong>（先 JSON 解析再 stringify 会导致键顺序变化验签必挂！），先落库去重秒回 200 再异步干活。</li><li>大表导出 50 万行绝不能全量塞内存！用<strong>游标分页流式写 CSV/XLSX 上传对象存储</strong>，并对 <code>= + - @</code> 开头单元格转义防 Excel 公式注入；数据库时间一律存 <strong>UTC</strong>！</li></ol>
+<h3 id="sec-8-145" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：支付回调没验签且没防重入导致被人伪造回调或重复发券、本地时间存 DB 遇到跨时区账期全乱、十万行 Excel 全放内存把服务 OOM。救火顺序：① 支付回调立刻加「验签 → 查金额 → 幂等锁 → 记流水」四重保险；② 时间一律存 UTC，展示时转时区；③ 导入导出改流式读写 + 异步任务。</blockquote>
+<h3 id="sec-8-148" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Stripe CLI / 微信支付沙箱（本地转发回调事件与签名重放联调）</li><li>Temporal / BullMQ / XXL-JOB（可靠分布式延迟任务与工作流编排）</li><li>dbmate / Flyway（版本化管理财务与订单状态机 Schema 迁移）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：凡涉及钱和权益必有独立流水表与每日对账脚本 → Webhook 必先快速返回 <code>200</code> 再异步处理 → 多租户查询统一框架级强隔离 <code>tenant_id</code>。</blockquote>
+<h3 id="sec-8-155" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：模拟同一笔支付 Webhook 连续重放 3 次 + 篡改 1 分钱金额的伪造请求，验证你的代码全部正确拦截且最终余额/订单状态分毫不差。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "be_biz_v1_done";
+  const LS_THEME = "be_biz_v1_theme";
+  const LS_FONT = "be_biz_v1_font";
+  const LS_LAST = "be_biz_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "be_biz_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "be_biz_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

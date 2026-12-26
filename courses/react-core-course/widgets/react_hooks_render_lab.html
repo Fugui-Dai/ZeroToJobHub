@@ -1,0 +1,36 @@
+<style>
+.rc-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.rc-box h4{margin:0 0 8px;font-size:15px}
+.rc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.rc-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12.2px;font-weight:600}
+.rc-tab.active{background:#0891b2;border-color:#0891b2;color:#fff}
+.rc-out{border-left:4px solid #0891b2;background:var(--bg,#f8fafc);padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.65}
+</style>
+<div class="rc-box">
+  <h4>React 19 常用场景 → 该用哪个 Hook / 方案？（防滥用速查）</h4>
+  <div class="rc-tabs" id="rcTabs">
+    <button type="button" class="rc-tab active" data-k="derive">由现有 state 算出来的值</button>
+    <button type="button" class="rc-tab" data-k="fetch">请求外部接口数据</button>
+    <button type="button" class="rc-tab" data-k="dom">操作 DOM / 存定时器 ID</button>
+    <button type="button" class="rc-tab" data-k="form">提交表单 + 加载/报错态</button>
+    <button type="button" class="rc-tab" data-k="stale">定时器/回调里读到旧值</button>
+    <button type="button" class="rc-tab" data-k="global">跨多层共享状态</button>
+  </div>
+  <div class="rc-out" id="rcOut"></div>
+</div>
+<script>
+(function(){
+  const MAP={
+    derive:"<b>答案：直接渲染期计算！不要用 <code>useEffect + setState</code>！</b><br>例如 <code>const total = items.reduce(...)</code>。用 Effect 多余同步会造成双次渲染甚至状态不同步 Bug（仅计算极重时才套 <code>useMemo</code>）。",
+    fetch:"<b>答案：优先成熟数据库（TanStack Query / SWR）或框架 Server Component！</b><br>若手写 <code>useEffect</code>，必须配套 <code>AbortController</code> / 竞态忽略标志（<code>let ignore = false</code>）防快速切 tab 覆盖新数据。",
+    dom:"<b>答案：<code>useRef</code>！</b><br>修改 <code>ref.current</code> <b>不会触发重新渲染</b>，适合存 DOM 节点、<code>setInterval</code> ID、上一次滚动位置等非视图状态。",
+    form:"<b>答案：React 19 原生推荐 <code>useActionState</code> + <code>useFormStatus</code>！</b><br>自动管理 pending 状态与表单错误返回，告别手写一堆 <code>loading/error/submitted</code> 布尔地狱。",
+    stale:"<b>答案：函数式更新 <code>setCount(c => c + 1)</code> + 检查依赖数组！</b><br>闭包陷阱本质是旧渲染帧锁死了当时的变量；绝不要靠关闭 ESLint <code>exhaustive-deps</code> 掩耳盗铃。",
+    global:"<b>答案：小范围用 <code>Context</code>（或先做组件组合下传 children）；高频更新用 <code>Zustand</code> / <code>Redux Toolkit</code>！</b><br>把高频变化（如输入框/每秒计时）塞进顶层 Context 会连累所有消费组件全量重渲染。"
+  };
+  const tabs=document.getElementById('rcTabs'), out=document.getElementById('rcOut');
+  function show(k){ out.innerHTML=MAP[k]; }
+  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;tabs.querySelectorAll('.rc-tab').forEach(x=>x.classList.toggle('active',x===b));show(b.dataset.k);});
+  show('derive');
+})();
+</script>

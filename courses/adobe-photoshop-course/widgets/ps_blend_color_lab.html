@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PS 混合模式与分辨率计算器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0f9ff;color:#0c4a6e}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bae6fd;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:12.5px;color:#0369a1;margin:0 0 12px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:650px){.cols{grid-template-columns:1fr}}
+  .panel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px}
+  .stage{position:relative;height:130px;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;background:linear-gradient(135deg,#f8fafc 0%,#38bdf8 50%,#0f172a 100%);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+  .blob{width:170px;height:86px;border-radius:18px;background:radial-gradient(circle,#ffffff 0%,#f43f5e 60%,#1e293b 100%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+  select,input{padding:6px 8px;border-radius:8px;border:1px solid #93c5fd;font-size:13px;width:100%;box-sizing:border-box}
+  label{display:block;font-size:12px;font-weight:600;margin:6px 0 3px}
+  .res{margin-top:8px;background:#e0f2fe;padding:9px 10px;border-radius:8px;font-size:13px;line-height:1.55}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>PS 混合模式实时演示 &amp; 印刷分辨率计算器</h3>
+  <div class="cols">
+    <div class="panel">
+      <p class="sub" style="margin-bottom:6px"><b>① 混合模式效果预览</b>（实时 CSS 混合）</p>
+      <div class="stage"><div class="blob" id="blob">上层素材</div></div>
+      <label>选择混合模式</label>
+      <select id="bm">
+        <option value="normal">正常 (Normal)</option>
+        <option value="multiply">正片叠底 (Multiply) — 去白留黑</option>
+        <option value="screen">滤色 (Screen) — 去黑留白</option>
+        <option value="overlay">叠加 (Overlay) — 增强反差</option>
+        <option value="soft-light">柔光 (Soft Light) — 柔和上色</option>
+        <option value="difference">差值 (Difference) — 对齐检查</option>
+      </select>
+      <div class="res" id="bdesc">默认覆盖下层像素。</div>
+    </div>
+    <div class="panel">
+      <p class="sub" style="margin-bottom:6px"><b>② 印刷尺寸 ↔ 像素计算</b>（300 PPI 标准）</p>
+      <label>印刷成品宽 (cm)</label><input id="wcm" type="number" min="1" max="500" value="21">
+      <label>印刷成品高 (cm)</label><input id="hcm" type="number" min="1" max="500" value="29.7">
+      <label>分辨率 (PPI)</label>
+      <select id="ppi"><option value="300">300 PPI（画册/名片/近看）</option><option value="150">150 PPI（海报/展架）</option><option value="72">72 PPI（屏幕/网页）</option></select>
+      <div class="res" id="pres"></div>
+    </div>
+  </div>
+</div>
+<script>
+const DESC = {
+  normal:"默认直接覆盖下层像素。",
+  multiply:"去白留黑！适合把白底签名、线稿、阴影叠加到海报背景上。",
+  screen:"去黑留白！适合把黑底光斑、烟雾、星空叠加到夜景照片上。",
+  overlay:"亮部更亮、暗部更暗，快速提升通透反差与材质纹理融合。",
+  "soft-light":"柔和版叠加，适合给照片局部润色或高低频质感叠加。",
+  difference:"像素颜色完全一致时变纯黑，用来肉眼精准对齐两张相似图层！"
+};
+document.getElementById("bm").onchange=e=>{
+  document.getElementById("blob").style.mixBlendMode=e.target.value;
+  document.getElementById("bdesc").textContent=DESC[e.target.value];
+};
+function calc(){
+  const w=+document.getElementById("wcm").value||0, h=+document.getElementById("hcm").value||0, p=+document.getElementById("ppi").value||300;
+  const pxW=Math.round(w/2.54*p), pxH=Math.round(h/2.54*p);
+  const bpxW=Math.round((w+0.6)/2.54*p), bpxH=Math.round((h+0.6)/2.54*p);
+  document.getElementById("pres").innerHTML=`成品像素：<b>${pxW} × ${pxH} px</b><br>含四周 3mm 出血：<b>${bpxW} × ${bpxH} px</b><br>建议颜色模式：<b>${p>=150?'CMYK（印刷）':'RGB（屏幕）'}</b>`;
+}
+["wcm","hcm","ppi"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></body></html>

@@ -1,0 +1,34 @@
+<style>
+.ow-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.ow-box h4{margin:0 0 8px;font-size:15px}
+.ow-list{display:grid;gap:7px;margin-bottom:10px}
+.ow-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.ow-res{border-left:4px solid #be123c;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6}
+</style>
+<div class="ow-box">
+  <h4>OWASP Top 10 上线前防御自检器（仅用于你自有系统）</h4>
+  <div class="ow-list" id="owList"></div>
+  <div class="ow-res" id="owRes"></div>
+</div>
+<script>
+(function(){
+  const ITEMS=[
+    "所有按 ID 读/改/删接口都校验了资源归属权（防 IDOR 越权）",
+    "所有 SQL 查询均使用参数化预编译，零用户输入字符串拼接",
+    "密码使用 Argon2id / bcrypt 慢哈希存储（非 MD5/SHA256 裸哈希）",
+    "前端渲染用户输入默认转义（禁用未净化 innerHTML / v-html / dangerouslySetInnerHTML）",
+    "Cookie 开启 HttpOnly + Secure + SameSite，且关键表单有 CSRF 防护",
+    "外部 URL 拉取功能已禁止内网 IP / 169.254.169.254 云元数据地址（防 SSRF）",
+    "文件上传校验扩展名白名单、真实 MIME/魔数、重命名并存非执行目录",
+    "仓库与前端包无硬编码密钥，并启用 gitleaks / 依赖漏洞扫描"
+  ];
+  const list=document.getElementById('owList'), res=document.getElementById('owRes');
+  list.innerHTML=ITEMS.map((t,i)=>`<label class="ow-item"><input type="checkbox" data-i="${i}"><span>${t}</span></label>`).join('');
+  function upd(){
+    const c=list.querySelectorAll('input:checked').length, tot=ITEMS.length;
+    const msg=c===tot?'✅ 8/8 核心防线已勾选（上线前仍建议做日志监控与依赖复检）。':(c>=5?`⚠️ 已勾选 ${c}/${tot}，上线前请把剩余缺口补齐并写对应回归测试。`:`🚨 仅勾选 ${c}/${tot}，存在高危暴露风险，请暂停外网发布！`);
+    res.innerHTML=`<b>自检结果：</b>${msg}`;
+  }
+  list.addEventListener('change',upd); upd();
+})();
+</script>

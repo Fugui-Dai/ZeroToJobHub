@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 视频角色一致性、换装与动作复刻实战（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #db2777;
+  --accent-soft: #fce7f3;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">AI 视频一致性与换装（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 22</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：破除误区——先建立工业 4 步流水线（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么“一句提示词出 60 秒”一定会穿帮崩脸？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 云端傻瓜流 vs 本地 ComfyUI 进阶流怎么选？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 交互生成器：一键拼出干净的锁脸锁穿搭分镜提示词</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 建立“角色资产卡”（防 10 个分镜写跑偏！）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：彻底锁住“人物 + 上衣 + 裤子 + 鞋子”（第 5–10 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 生成正面全身 + 侧面 + 背面三视图（白底/浅灰底无干扰！）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 锁死衣服与裤子的 3 个提示词关键细节</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 本地进阶 A：IP-Adapter / Redux 零训练参考锁脸锁衣</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 本地进阶 B：专属角色/服装 LoRA 什么时候该练？</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 想固定人物但“自由换衣服/裤子”：Mask 局部重绘与虚拟试穿</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 避坑：商标 Logo、包装小字、胸前印花绝不直接重绘！</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：精准控制“动作 / 走位 / 运镜 / 口型”（第 11–16 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 图生视频（I2V） 首帧质量检查 5 项清单</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 首尾帧控制（First &amp; Last Frame）：动作起点终点全由你定！</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 1:1 动作复刻：用手机拍 5 秒自己，喂 DWPose / Depth</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 运镜克制铁律：一个镜头只干一件事！</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 口型同步（Lip-Sync）与多角色不串脸秘诀</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 如果我就想“不固定”（抽盲盒找灵感）怎么做？</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：去“AI 塑料感”与电影级剪辑收尾（第 17–20 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 废片率真相：把 3–5 抽 1 当正常成本</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 声音是拯救 AI 视频的作弊器！</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 切掉首尾“僵硬停顿帧” + 统一调色与胶片颗粒</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 商业交付前自查 6 条线</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：实战脚本模板（第 21–22 课）</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 3 镜 10 秒穿搭展示分镜脚本范例</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业实战：做出一条 10–15 秒、3 个镜头完全不穿帮的成片</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见翻车 3 秒急救表</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">定妆三视图锁脸 → 衣服/裤子/配饰锁定与局部换装 → I2V 首尾帧与姿态动作复刻 → 单一运镜分镜 → 剪辑音效去塑料感与合规</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可读，搭配《AI 生成视频》或《ComfyUI》实操更顺手 · I2V · IP-Adapter / ControlNet / LoRA</span></div><div class="pr-links"><a class="pr-link" href="../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html">顺手看：AI 生成视频 →</a><a class="pr-link" href="../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html">顺手看：ComfyUI 节点工作流 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-storyboard_prompt_builder">🛠 AI 视频分镜提示词生成器（锁脸/锁穿搭/单一运镜）&amp; 抽卡自检器</a></div>
+    <h1 id="top" class="book-title">AI 视频角色一致性、换装与动作复刻实战</h1>
+<blockquote class="callout"><strong>官方工具与文档直链</strong>（适配基线：<code>2026 I2V · ComfyUI / IP-Adapter / ControlNet / LoRA</code> · 核验 <code>2026-12</code>）：<a href="https://docs.comfy.org/" target="_blank" rel="noopener noreferrer">ComfyUI 官方文档</a> · <a href="https://huggingface.co/" target="_blank" rel="noopener noreferrer">Hugging Face 模型库</a> · <a href="https://www.capcut.cn/" target="_blank" rel="noopener noreferrer">剪映官网</a> · <a href="https://www.blackmagicdesign.com/cn/products/davinciresolve" target="_blank" rel="noopener noreferrer">DaVinci Resolve 官网</a><br /><em>⚠️ <strong>合规与肖像权红线</strong>：<strong>未经本人书面授权，严禁使用真实明星、同事或他人照片做换脸、仿声或商业带货！</strong> 商业成片务必核查所用平台与开源权重商用协议，并按平台规则标注 <strong>“AI 生成内容”</strong>！</em></blockquote>
+<blockquote class="callout"><strong>定位</strong>：紧接 <a href="../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html">《AI 生成视频》</a> 与 <a href="../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html">《ComfyUI 节点工作流》</a>，专攻最让人抓狂的实际难题：<strong>怎么做到镜头切 10 次，人物脸不变、上衣裤子不乱换、动作听指挥，同时想换装也能只换衣服不动脸？</strong></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：破除误区——先建立工业 4 步流水线（第 1–4 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么“一句提示词出 60 秒”一定会穿帮崩脸？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么“一句提示词出 60 秒”一定会穿帮崩脸？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>文字对五官、版型、纽扣与光影的描述极其模糊，模型每生成新镜头都在“重新猜一个人”。<strong>正确流水线</strong>： <code>① 角色定妆三视图 → ② 分镜首帧静图（修到手/衣服/文字 100% 正确）→ ③ 图生视频 I2V（每段 3–5 秒）→ ④ 剪辑软件拼接 + 音效 + 统一调色</code>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 云端傻瓜流 vs 本地 ComfyUI 进阶流怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 云端傻瓜流 vs 本地 ComfyUI 进阶流怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>没独显 / 第 1 周练手 / 快速出样片</strong>：用云端视频平台自带的 <strong>“主体参考 / 多图参考 / 首尾帧”</strong>；</li><li><strong>固定 IP 连载 / 电商服装精细控图 / 批量生产</strong>：上本地 <strong>ComfyUI</strong>（<code>16–24GB+</code> 显存起步，可锁 <code>seed</code>、<code>IP-Adapter</code>、<code>LoRA</code>、<code>DWPose</code>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 交互生成器：一键拼出干净的锁脸锁穿搭分镜提示词"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 交互生成器：一键拼出干净的锁脸锁穿搭分镜提示词</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-storyboard_prompt_builder"><style>#widget-storyboard_prompt_builder{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fdf2f8;color:#831843}
+#widget-storyboard_prompt_builder .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fbcfe8;border-radius:14px;padding:16px}
+#widget-storyboard_prompt_builder h3{margin:0 0 8px;font-size:16px}
+#widget-storyboard_prompt_builder .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+#widget-storyboard_prompt_builder label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600}
+#widget-storyboard_prompt_builder input, #widget-storyboard_prompt_builder select{padding:6px 8px;border-radius:8px;border:1px solid #f9a8d4;font-size:13px}
+#widget-storyboard_prompt_builder pre{background:#0f172a;color:#e2e8f0;padding:11px;border-radius:10px;font-size:12.5px;white-space:pre-wrap;line-height:1.55;margin:8px 0}
+#widget-storyboard_prompt_builder .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#widget-storyboard_prompt_builder button{padding:6px 12px;border-radius:8px;border:none;background:#db2777;color:#fff;font-weight:700;cursor:pointer;font-size:13px}
+#widget-storyboard_prompt_builder .chk{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12.5px;color:#0f172a}
+
+@media (prefers-color-scheme: dark){#widget-storyboard_prompt_builder{background:#0f172a!important;color:#e2e8f0!important}
+#widget-storyboard_prompt_builder .wrap, #widget-storyboard_prompt_builder .card, #widget-storyboard_prompt_builder .panel, #widget-storyboard_prompt_builder .box, #widget-storyboard_prompt_builder .step, #widget-storyboard_prompt_builder .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-storyboard_prompt_builder .res, #widget-storyboard_prompt_builder .detail, #widget-storyboard_prompt_builder .out, #widget-storyboard_prompt_builder .note, #widget-storyboard_prompt_builder .result, #widget-storyboard_prompt_builder .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-storyboard_prompt_builder .sub, #widget-storyboard_prompt_builder label, #widget-storyboard_prompt_builder small, #widget-storyboard_prompt_builder p{color:#cbd5e1!important}
+#widget-storyboard_prompt_builder h3, #widget-storyboard_prompt_builder h4, #widget-storyboard_prompt_builder b, #widget-storyboard_prompt_builder strong{color:#f1f5f9!important}
+#widget-storyboard_prompt_builder input, #widget-storyboard_prompt_builder select, #widget-storyboard_prompt_builder textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-storyboard_prompt_builder button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-storyboard_prompt_builder code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-storyboard_prompt_builder table, #widget-storyboard_prompt_builder th, #widget-storyboard_prompt_builder td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-storyboard_prompt_builder th{background:#0f172a!important}
+
+}
+#widget-storyboard_prompt_builder html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-storyboard_prompt_builder{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-storyboard_prompt_builder .wrap,html[data-theme='dark'] #widget-storyboard_prompt_builder .card,html[data-theme='dark'] #widget-storyboard_prompt_builder .panel,html[data-theme='dark'] #widget-storyboard_prompt_builder .box,html[data-theme='dark'] #widget-storyboard_prompt_builder .step,html[data-theme='dark'] #widget-storyboard_prompt_builder .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder .res,html[data-theme='dark'] #widget-storyboard_prompt_builder .detail,html[data-theme='dark'] #widget-storyboard_prompt_builder .out,html[data-theme='dark'] #widget-storyboard_prompt_builder .note,html[data-theme='dark'] #widget-storyboard_prompt_builder .result,html[data-theme='dark'] #widget-storyboard_prompt_builder .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder .sub,html[data-theme='dark'] #widget-storyboard_prompt_builder label,html[data-theme='dark'] #widget-storyboard_prompt_builder small,html[data-theme='dark'] #widget-storyboard_prompt_builder p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder h3,html[data-theme='dark'] #widget-storyboard_prompt_builder h4,html[data-theme='dark'] #widget-storyboard_prompt_builder b,html[data-theme='dark'] #widget-storyboard_prompt_builder strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder input,html[data-theme='dark'] #widget-storyboard_prompt_builder select,html[data-theme='dark'] #widget-storyboard_prompt_builder textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder table,html[data-theme='dark'] #widget-storyboard_prompt_builder th,html[data-theme='dark'] #widget-storyboard_prompt_builder td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-storyboard_prompt_builder th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>AI 视频锁脸/锁穿搭/单一运镜分镜提示词生成器</h3>
+  <div class="grid">
+    <label>角色锚点（保持不变）<input id="who" value="25岁东亚女性，齐肩黑直发，淡妆"></label>
+    <label>上衣（色+版+材）<input id="outfitTop" value="米白色宽松纯棉圆领针织衫"></label>
+    <label>裤子（色+版+长+材）<input id="bot" value="水洗浅蓝高腰直筒牛仔裤"></label>
+    <label>鞋/配饰<input id="acc" value="白色帆布鞋，棕色小方包"></label>
+    <label>场景与光线<input id="sc" value="清晨阳光柔和的城市林荫街角"></label>
+    <label>单个动作<input id="act" value="自然微笑缓慢向前走两步"></label>
+    <label>景别<select id="shot"><option>全身景</option><option selected>中景</option><option>近景特写</option></select></label>
+    <label>单一运镜<select id="cam"><option>固定机位</option><option selected>慢速前推 (slow dolly in)</option><option>平行侧跟 (smooth tracking shot)</option><option>缓慢右摇 (slow pan right)</option></select></label>
+  </div>
+  <pre id="out"></pre>
+  <div class="row">
+    <button onclick="cp()">复制分镜提示词</button>
+    <span id="msg" style="font-size:12.5px;color:#be185d"></span>
+  </div>
+  <div class="chk">
+    <label><input type="checkbox"> 已传定妆三视图</label>
+    <label><input type="checkbox"> 首帧手指/鞋/包带无畸变</label>
+    <label><input type="checkbox"> 无品牌文字强重绘</label>
+    <label><input type="checkbox"> 已标注 AI 生成标识</label>
+  </div>
+</div>
+<script>
+function gen(){
+  const g=id=>document.getElementById(id).value.trim();
+  const txt=`【角色锁定】${g("who")}，身穿${g("outfitTop")}，下搭${g("bot")}，${g("acc")}（严格保持参考图五官与穿搭一致，不变色不换款）。\n【画面与镜头】${g("shot")}，${g("sc")}，电影感自然肤质与真实织物纹理，柔和阴影。\n【动作与运镜】${g("act")}；${g("cam")}，动作自然稳定不突变。`;
+  document.getElementById("out").textContent=txt;
+}
+function cp(){ navigator.clipboard?.writeText(document.getElementById("out").textContent); document.getElementById("msg").textContent="已复制"; }
+["who","outfitTop","bot","acc","sc","act","shot","cam"].forEach(id=>document.getElementById(id).oninput=gen);
+gen();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 建立“角色资产卡”（防 10 个分镜写跑偏！）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 建立“角色资产卡”（防 10 个分镜写跑偏！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在任何文档里先写死一段<strong>不可更改的角色核心词（Character Anchor）</strong>，以后每个镜头<strong>原封不动复制它</strong>，只改后面的“场景 + 动作 + 运镜”：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[角色锚点 · 禁止改动]
+25岁东亚女性，齐肩黑色直发微内扣，杏眼自然淡妆，身穿米白色宽松圆领针织衫、浅蓝色高腰直筒牛仔裤、白色帆布运动鞋，斜挎棕色小方皮包。</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：彻底锁住“人物 + 上衣 + 裤子 + 鞋子”（第 5–10 课）</h2></section>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 生成正面全身 + 侧面 + 背面三视图（白底/浅灰底无干扰！）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 生成<strong>正面全身 + 侧面 + 背面三视图</strong>（白底/浅灰底无干扰！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先出干净浅灰底全身正面照（写明 <code>full body, standing straight, plain light gray background</code>），避免复杂背景干扰后续参考提取；确认脸、手指、裤长和鞋款式满意后，再补侧面与背面图。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 锁死衣服与裤子的 3 个提示词关键细节"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 锁死<strong>衣服与裤子</strong>的 3 个提示词关键细节</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>光写“穿裤子”模型会一会儿变短裤一会儿变裙子！必须同时钉死：<strong>① 颜色 + 明暗</strong>（炭黑 / 燕麦白 / 水洗浅蓝）；<strong>② 版型与长度</strong>（九分直筒 / 宽松工装 / 修身西裤）；<strong>③ 材质纹理</strong>（哑光纯棉 / 垂感西装料 / 重磅针织 / 牛仔斜纹）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 本地进阶 A：IP-Adapter / Redux 零训练参考锁脸锁衣"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 本地进阶 A：<code>IP-Adapter / Redux</code> 零训练参考锁脸锁衣</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不用练模型！直接把定妆照喂给图像参考节点，权重从 <strong><code>0.6–0.8</code></strong> 起调（拉满 <code>1.0</code> 容易变成“死板贴图不肯换动作”！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 本地进阶 B：专属角色/服装 LoRA 什么时候该练？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 本地进阶 B：专属角色/服装 <strong>LoRA</strong> 什么时候该练？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>同一个虚拟博主/品牌模特打算出 <strong>20 条以上视频</strong>？收集 <strong>15–30 张</strong> 同角色多角度/多光线清晰图（<strong>严禁拿未授权真人图！</strong>）→ 练一个专属 LoRA，彻底告别“每镜换一张脸”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 想固定人物但“自由换衣服/裤子”：Mask 局部重绘与虚拟试穿"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <strong>想固定人物但“自由换衣服/裤子”</strong>：Mask 局部重绘与虚拟试穿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>在原图上用画笔只涂抹<strong>上衣或裤子区域</strong>（避开脸部、头发与手部边缘！）；</li><li>开启 <strong>Inpainting / 虚拟试穿</strong>，输入目标新衣服参考图或文字描述；</li><li><code>denoise</code> 控制在 <strong><code>0.55–0.80</code></strong>，保持原人脸与背景光影 100% 不动！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 避坑：商标 Logo、包装小字、胸前印花绝不直接重绘！"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <strong>避坑：商标 Logo、包装小字、胸前印花绝不直接重绘！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>AI 生成小字必成鬼画符乱码！先出无字纯衣/空背景，再用 <a href="../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html">《Adobe PS》</a> 贴回精确高清 Logo 与印花！</p>
+<details class="qa-box">
+<summary>自测：为什么做连续剧情短片时，建议先在干净纯浅灰背景上生成“全身正面 + 侧面 + 背面”三视图角色卡？</summary><div class='qa-body'>
+<p>纯色无干扰背景能让后续参考图节点/主体参考功能只提取人物五官、发型、上衣与裤子特征，不会被杂乱背景色和光影污染；侧面与背面参考则能防止角色一转身就衣服颜色突变或发型穿帮。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：精准控制“动作 / 走位 / 运镜 / 口型”（第 11–16 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 图生视频（I2V） 首帧质量检查 5 项清单"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <strong>图生视频（I2V）</strong> 首帧质量检查 5 项清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>送进视频模型前先瞪大眼睛检查静图：① <strong>手指数量与弯曲自然</strong>；② <strong>两只鞋/裤脚是否对称</strong>；③ <strong>包包肩带/拉链是否逻辑贯通</strong>；④ <strong>眼睛高光方向一致</strong>；⑤ <strong>光线自然</strong>——<strong>静图有畸变，视频动起来会放大 10 倍丑！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 首尾帧控制（First &amp; Last Frame）：动作起点终点全由你定！"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <strong>首尾帧控制（First &amp; Last Frame）</strong>：动作起点终点全由你定！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想让主角“从低头看手机 → 抬头微笑看镜头”？提前修好第 1 帧和最后 1 帧，AI 只负责中间丝滑过渡，彻底消灭“动作飞出宇宙”！</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 1:1 动作复刻：用手机拍 5 秒自己，喂 DWPose / Depth"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <strong>1:1 动作复刻</strong>：用手机拍 5 秒自己，喂 <strong><code>DWPose</code> / <code>Depth</code></strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想做特定舞蹈、挥手、拿杯子喝水、走秀转身？ <code>手机实拍 5 秒参考视频（背景干净、全身入镜！） → 提取 DWPose 骨骼/深度图序列 → 绑定你的 AI 角色定妆图 → 动作复刻出片！</code></p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 运镜克制铁律：一个镜头只干一件事！"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <strong>运镜克制铁律</strong>：一个镜头只干一件事！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>✅ 正确：<code>固定人物走过街头，镜头慢速向前跟拍（slow tracking shot forward）</code>；</li><li>❌ 灾难：<code>边跑边跳边转身挥手喝咖啡，同时镜头 360° 环绕拉远再推近特写</code>——必变外星生物！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 口型同步（Lip-Sync）与多角色不串脸秘诀"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 口型同步（Lip-Sync）与多角色不串脸秘诀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>说话镜头：先录干净人声干音（或自然 TTS 配音）→ 进专用口型驱动工具生成对嘴型镜头（正面微斜视角效果最好，避免用手挡嘴！）；</li><li><strong>双人同框防串脸</strong>：<strong>绝不靠一句话让模型同时生成两个清晰说话主角！</strong> 最稳方法：<strong>拆成正反打单人近景剪辑切换</strong>（电影工业标准拍法！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 如果我就想“不固定”（抽盲盒找灵感）怎么做？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 如果我就想“不固定”（抽盲盒找灵感）怎么做？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不传参考图、不固定 <code>seed</code>、只写氛围词与核心题材，用纯文生图/文生视频一次出 4 版快速探索视觉方向；选定满意造型后再切回“锁定流程”！</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：去“AI 塑料感”与电影级剪辑收尾（第 17–20 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 废片率真相：把 3–5 抽 1 当正常成本"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 废片率真相：把 <strong><code>3–5 抽 1</code></strong> 当正常成本</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不要因为第 1 次手歪就怀疑自己不会用！先用低分辨率/草稿档快速抽构图与动作（省钱省时间！），确认顺滑后再开高清精出。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 声音是拯救 AI 视频的作弊器！"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>声音是拯救 AI 视频的作弊器！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>纯无声 AI 画面一眼假；拖进 <a href="../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html">《剪映》</a> 或 <a href="../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html">《PR》</a> 后，加上 <strong>脚步声、衣料摩擦、风声、街道底噪、咖啡杯碰桌声</strong> + 压低到 <code>-24dB</code> 的音乐，真实感立刻飙升！</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 切掉首尾“僵硬停顿帧” + 统一调色与胶片颗粒"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 切掉首尾“僵硬停顿帧” + 统一调色与胶片颗粒</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>AI 视频前 <code>0.3s</code> 和末尾常发呆或微变形——大胆剪掉只留中段精华！进 <a href="../davinci-lightroom-color-course/DaVinci_Resolve达芬奇与Lightroom_Classic专业调色教程.html">《达芬奇调色》</a> 拉齐各镜头白平衡/反差，叠一层 <strong><code>2%–4%</code> 轻微颗粒</strong>，瞬间摆脱“油腻蜡像 AI 味”。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 商业交付前自查 6 条线"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 商业交付前自查 6 条线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>角色/穿搭一致 · 无多指断肢穿模 · 商品字标无错乱 · 音乐/字体无侵权 · 无未授权真人肖像 · 已标注 AI 生成标识！</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：实战脚本模板（第 21–22 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 3 镜 10 秒穿搭展示分镜脚本范例"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 3 镜 10 秒穿搭展示分镜脚本范例</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>镜号</th><th>时长</th><th>景别与运镜</th><th>固定锚点 + 动作</th><th>音效</th></tr></thead><tbody><tr><td>1</td><td><code>3s</code></td><td>中景，慢速前推</td><td><code>[锚点]</code> + 清晨阳光街角微笑抬头整理衣领</td><td>轻快城市风声</td></tr><tr><td>2</td><td><code>4s</code></td><td>全身，平行横移跟拍</td><td><code>[锚点]</code> + 自然迈步向前走展示裤型垂感</td><td>脚步声 + BGM 入拍</td></tr><tr><td>3</td><td><code>3s</code></td><td>近景，微定格轻摇</td><td><code>[锚点]</code> + 侧身回眸停步微笑</td><td>快门轻响收尾</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 毕业实战：做出一条 10–15 秒、3 个镜头完全不穿帮的成片"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：做出一条 10–15 秒、3 个镜头完全不穿帮的成片</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>检验标准：给没看过程的朋友看，问他“是不是同一个人、同一套衣服裤子”，他点头就算通关！</p>
+<details class="qa-box">
+<summary>自测：做双人对话 AI 短片时，为什么老手宁愿拆成“A 单人镜头 → B 单人镜头”剪辑切换，也不爱直接强行让两个主角长期同框说话？</summary><div class='qa-body'>
+<p>双人同框时扩散/视频模型极易把 A 的五官、衣服颜色或口型错误“串染”到 B 身上（属性泄漏），并且手势交互容易穿模；拆成电影工业标准的正反打单人镜头不仅稳定可控得多，还能极大提升叙事节奏感。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测：为什么拿静图去生成图生视频（I2V）之前，必须先肉眼放大检查“手指、鞋、衣服文字和背带连贯性”？</summary><div class='qa-body'>
+<p>视频模型是以首帧静图作为物理与外观锚点继续推演的；首帧已经存在的多指、错字、悬空包带在运动中几乎不可能自我修复，反而会被放大成更显眼的恐怖谷穿帮。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：常见翻车 3 秒急救表</h2></section>
+<div class="table-wrap"><table><thead><tr><th>翻车现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>第 2 镜脸变了</td><td>没传同一张定妆照 / 描述词漂移</td><td>粘贴<strong>原封不动锚点词</strong> + 主体参考/<code>IP-Adapter</code></td></tr><tr><td>裤子变裙子/换颜色</td><td>提示词只写了“休闲裤”</td><td>写全 <strong>颜色 + 版型 + 长度 + 材质</strong></td></tr><tr><td>动作扭曲像橡皮人</td><td>单镜堆太多动作或运镜</td><td>拆成 2 个 3 秒短镜 + <strong>首尾帧或 DWPose</strong></td></tr><tr><td>胸前 Logo 变乱码</td><td>让 AI 直接重绘文字</td><td>保留无字衣面，PS 后期贴回高清矢量标</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
+<ul><li>云端全流程 → <a href="../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html">《AI 生成视频》</a></li><li>节点精细控制 → <a href="../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html">《ComfyUI 工作流》</a></li><li>剪辑与调色 → <a href="../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html">《剪映》</a> · <a href="../davinci-lightroom-color-course/DaVinci_Resolve达芬奇与Lightroom_Classic专业调色教程.html">《达芬奇调色》</a></li></ul>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-128" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>想让 10 个镜头“同一张脸 + 同一件上衣和裤子”：<strong>先出纯浅灰背景全身三视图 + 写死一段不变的「角色锚点词（色/版型/长度/材质）」原封不动复用</strong>；双人对话拆成正反打单镜，别强行同框防串脸！</li><li>送进图生视频（I2V）之前务必<strong>放大检查首帧手指、两只鞋、包带连贯与胸前文字</strong>（静图畸变动起来放大 10 倍！）；单镜只给 <strong>1 个动作 + 1 个克制运镜</strong>。</li><li>成片“去 AI 塑料感”绝招：<strong>剪掉前 0.3s 发呆帧 + 叠真实环境音效（脚步/风声/衣料摩擦）+ 统一调色 + <code>2%–4%</code> 轻微胶片颗粒！</strong></li></ol>
+<h3 id="sec-8-133" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：抽卡 100 次每次换脸换衣服换裤子、双人同框串脸像双胞胎、动作复杂手臂长出第三只手、未经授权拿明星/熟人照片换脸带货踩法律红线。救火顺序：① 立刻退回先做静态「正/侧/背定妆三视图 + 衣服色板/版型/鞋锚点」；② 换装改局部 Mask 重绘而非整图重抽；③ 复杂镜头拆成 3–5 秒单一运镜短镜再剪辑。</blockquote>
+<h3 id="sec-8-136" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>ComfyUI + DWPose/IP-Adapter（本地精细锁脸/复刻真实手机拍摄动作）</li><li>剪映 / DaVinci Resolve（卡点拼接、音效铺层与统一电影色调）</li><li>Photoshop（无字底图精确贴回品牌高清 Logo，杜绝乱码）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先锁人物定妆图与服装文字锚点 → 首尾帧 + DWPose 控制动作 → 后期 PR/剪映统一调色、加微颗粒胶片感与自然环境音去塑料味（严禁未经授权真人换脸）。</blockquote>
+<h3 id="sec-8-143" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：为同一个虚构原创角色生成 2 张不同场景（室内坐姿 + 街头步行）却保持同脸、同款外套/裤子/鞋的定妆关键帧，并标清 AI 生成标识。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ai_vidcons_v1_done";
+  const LS_THEME = "ai_vidcons_v1_theme";
+  const LS_FONT = "ai_vidcons_v1_font";
+  const LS_LAST = "ai_vidcons_v1_last";
+  const TOTAL = 22;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ai_vidcons_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ai_vidcons_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

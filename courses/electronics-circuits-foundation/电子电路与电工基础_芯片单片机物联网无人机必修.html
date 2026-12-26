@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>低压电子电路基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #d97706;
+  --accent-soft: #fef3c7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">低压电子电路基础（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：用水管彻底听懂电学 4 大基石（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 电压（V）、电流（I）、电阻（R）与功率（P）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 欧姆定律：全宇宙最实用的一行公式</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 串联、并联与分压器（电平转换救命招）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 回路（Closed Loop）、短路与 GND 共地</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 直流电（DC）vs 交流电（AC）与信号直觉</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：认识 8 个最核心的基础元器件（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 电阻：标称阻值、色环与功率选型</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 电容：“微型蓄水池”与去耦滤波</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 二极管、LED 与防反接/续流保护</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 电感、磁珠与开关电源（DC-DC）直觉</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 三极管与 MOSFET：用小电流控制大负载</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：数字电平、按键与面包板实操（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 3.3V vs 5V 电平兼容生死线</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 上拉电阻、下拉电阻与“浮空乱跳”</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 机械按键抖动与硬件/软件消抖</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 看懂面包板内部导通规律（不插短路！）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 读懂电子原理图的 5 个快捷技巧</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：工具测量与常见硬件通信接口（第 16–20 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 万用表新手通关 4 档位（防烧表！）</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 示波器与逻辑分析仪直觉</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 GPIO、PWM 与 ADC 三剑客</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 UART、I2C、SPI、CAN 一张表分清</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 供电预算、线径与电机干扰隔离</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：PCB 认知、电池安全与防烧板清单（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 从面包板到洞洞板与 KiCad PCB</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 锂电池（LiPo / 18650）安全铁律（无人机/机器人必修！）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 上电前“防冒烟”黄金 5 步检查</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 在线仿真无成本跑通你的第一个分压 + LED 电路</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A 常见单位换算与标称值速查</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 硬件新手 6 大高危踩坑清单</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">电压电流电阻生活类比 → 欧姆定律与串并联分压 → 元器件与MOS管 → 面包板/万用表/接口协议 → 防烧板与强电安全红线</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>纯零基础可学，仅限 3.3V–24V 安全低压直流教学 · 3.3V–24V DC / 基础元器件 / 接口</span></div><div class="pr-links"><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">顺手看：数理与逻辑 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-ohms_law_resistor_lab">🛠 欧姆定律、LED 限流电阻与分压计算器</a></div>
+    <h1 id="top" class="book-title">电子电路与电工基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>权威学习与仿真参考</strong>：<a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener noreferrer">Falstad 在线电路仿真</a> · <a href="https://docs.arduino.cc/" target="_blank" rel="noopener noreferrer">Arduino 官方基础文档</a> · <a href="https://www.kicad.org/" target="_blank" rel="noopener noreferrer">KiCad 开源原理图/PCB</a> · <a href="https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html" target="_blank" rel="noopener noreferrer">STM32 官方文档</a> · <a href="https://docs.espressif.com/" target="_blank" rel="noopener noreferrer">ESP-IDF 官方文档</a><br /><strong>最高安全红线</strong>：本课程<strong>仅针对 <code>3.3V–24V</code> 安全低压直流实验板教学</strong>！<strong>220V/380V 家庭与工业交流市电有致命触电风险</strong>，严禁无持证电工资质人员拆装带电插座、开关箱或裸露电源适配器高压端！涉及锂电池（无人机/机器人）务必防短路、防穿刺、防过充。</blockquote>
+<blockquote class="callout callout-tip"><strong>前置知识与本课定位</strong>：学硬件开发的人常跳过这一关，直接买 STM32 / ESP32 / FPGA / 无人机飞控，结果<strong>插错电源 1 秒烧板、接 LED 忘加电阻冒烟、不懂共地导致串口全是乱码</strong>。本课用最生活化的类比帮你补齐进军 <a href="../embedded-course/embedded_course.html">《嵌入式》</a>、<a href="../semiconductor-chip-dev-course/半导体芯片开发_FPGA与主流开发板教程.html">《半导体芯片与开发板》</a>、<a href="../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html">《物联网》</a>、<a href="../robotics-ros2-course/机器人与ROS2_具身智能实战教程.html">《机器人》</a> 与 <a href="../drone-uav-course/无人机原理_合规飞行与飞控开发教程.html">《无人机》</a> 的必修电学地基。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：用水管彻底听懂电学 4 大基石（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 电压（V）、电流（I）、电阻（R）与功率（P）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 电压（V）、电流（I）、电阻（R）与功率（P）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>忘掉枯燥公式，把电线想象成<strong>装满水的水管</strong>：</p>
+<ul><li><strong>电压 <code>V</code>（伏特）= 水压差</strong>：推着电子跑的力量有多大（常见：<code>1.5V</code> 干电池、<code>3.3V</code> ESP32/STM32、<code>5V</code> USB、<code>12V</code> 电机/车机电源）；</li><li><strong>电流 <code>I</code>（安培 <code>A</code> / 毫安 <code>mA</code>）= 水流速度</strong>：每秒钟真正流过多少电量（决定线会不会发热、电机有没有劲）；</li><li><strong>电阻 <code>R</code>（欧姆 <code>Ω</code>）= 水管粗细/阀门阻力</strong>：阻挡电流通过的能力；</li><li><strong>功率 <code>P = V × I</code>（瓦特 <code>W</code>）= 做功/发热速率</strong>：<code>5V × 2A = 10W</code> 充电头，同理一颗 <code>1/4W</code> 小电阻如果硬扛 <code>1W</code> 发热就会焦糊冒烟！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 欧姆定律：全宇宙最实用的一行公式"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 欧姆定律：全宇宙最实用的一行公式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>$$I = \frac{V}{R} \quad \Longleftrightarrow \quad V = I \times R \quad \Longleftrightarrow \quad R = \frac{V}{I}$$</p>
+<p><strong>为什么 LED 灯必须串联限流电阻？</strong> LED 一旦导通内部电阻几乎为零！如果把 <code>5V</code> 电源直接怼在一颗 <code>2V</code> 红灯珠两脚，电流会瞬间飙高烧毁灯珠甚至烧坏单片机引脚。用下面计算器自己算一颗 <code>330 Ω</code> 电阻试试：</p>
+<div class="widget-embed" id="widget-ohms_law_resistor_lab"><div class="widget-box" id="elecLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">欧姆定律、LED 限流电阻与分压计算器（100% 离线）</strong>
+    <span style="font-size:12px;color:#b45309;font-weight:600;">仅限 3.3V–24V 低压直流教学参考</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">1) LED 限流电阻计算</div>
+      <div style="display:grid;gap:6px;font-size:12.5px;">
+        <label>电源电压 Vs (V)<input id="elVs" type="number" step="0.1" value="5" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>LED 压降 Vf (V，红≈2.0 蓝/白≈3.0)<input id="elVf" type="number" step="0.1" value="2.0" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>目标电流 If (mA，常用 5–15)<input id="elIf" type="number" step="1" value="10" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+      </div>
+      <div id="elLedOut" style="margin-top:8px;font-family:monospace;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">2) 电阻分压器 (Vout = Vin × R2/(R1+R2))</div>
+      <div style="display:grid;gap:6px;font-size:12.5px;">
+        <label>输入电压 Vin (V)<input id="elVin" type="number" step="0.1" value="5" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>上拉电阻 R1 (Ω)<input id="elR1" type="number" step="100" value="10000" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>下拉电阻 R2 (Ω)<input id="elR2" type="number" step="100" value="20000" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+      </div>
+      <div id="elDivOut" style="margin-top:8px;font-family:monospace;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("elecLabWidget");
+  if (!root) return;
+  const e12 = [10,12,15,18,22,27,33,39,47,56,68,82,100,120,150,180,220,270,330,390,470,560,680,820,1000,1200,1500,2200,3300,4700,10000];
+  function updLed(){
+    const vs = Number(document.getElementById("elVs").value) || 0;
+    const vf = Number(document.getElementById("elVf").value) || 0;
+    const im = Number(document.getElementById("elIf").value) || 0;
+    const out = document.getElementById("elLedOut");
+    if (im <= 0 || vs <= vf) {
+      out.innerHTML = `<span style="color:#b91c1c;">Vs 必须大于 Vf 且电流大于 0！</span>`;
+      return;
+    }
+    const r = (vs - vf) / (im / 1000);
+    const p = (vs - vf) * (im / 1000) * 1000;
+    const std = e12.find(v => v >= r) || Math.ceil(r);
+    const tip = p > 250 ? "注意：超过 1/4W 电阻功率，需换大功率电阻！" : "1/4W (0.25W) 普通色环电阻可安全承受";
+    out.innerHTML = `理论电阻 R = <b>${r.toFixed(1)} Ω</b><br>建议选标称值 ≥ <b>${std} Ω</b><br>电阻发热功率 = <b>${p.toFixed(1)} mW</b><br>${tip}`;
+  }
+  function updDiv(){
+    const vin = Number(document.getElementById("elVin").value) || 0;
+    const r1 = Number(document.getElementById("elR1").value) || 0;
+    const r2 = Number(document.getElementById("elR2").value) || 0;
+    const out = document.getElementById("elDivOut");
+    if (r1 + r2 <= 0 || r1 < 0 || r2 < 0) {
+      out.innerHTML = `<span style="color:#b91c1c;">电阻值必须为正数</span>`;
+      return;
+    }
+    const vout = vin * (r2 / (r1 + r2));
+    const iMa = (vin / (r1 + r2)) * 1000;
+    const warn = vout > 3.4 ? `<br><span style="color:#b45309;">提示：高于 3.3V，直连 ESP32/STM32 非 5V 容忍脚会烧口！</span>` : "";
+    out.innerHTML = `输出电压 Vout = <b>${vout.toFixed(2)} V</b><br>静态电流 ≈ <b>${iMa.toFixed(3)} mA</b>${warn}`;
+  }
+  ["elVs","elVf","elIf"].forEach(id => document.getElementById(id).addEventListener("input", updLed));
+  ["elVin","elR1","elR2"].forEach(id => document.getElementById(id).addEventListener("input", updDiv));
+  updLed(); updDiv();
+})();
+</script>
+</div>
+<details class="qa-box">
+<summary>自测：一个 5V 电源带一颗压降 2.0V、想跑 10mA 的红灯，需要多大电阻？</summary><div class='qa-body'>
+<p>R = (5.0 - 2.0) / 0.01A = 300 Ω；选最接近且偏大的常见标称电阻 330 Ω，电阻功率 = 3V × 0.01A = 0.03W（远小于 0.25W，非常安全）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 串联、并联与分压器（电平转换救命招）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 串联、并联与分压器（电平转换救命招）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>串联（头尾相接）</strong>：电流处处相等，总电阻相加 <code>R = R1 + R2</code>，<strong>各处分电压</strong>（把 <code>5V</code> 传感器信号安全降到 <code>3.3V</code> 给 ESP32 读，经典就用 <code>10kΩ + 20kΩ</code> 分压！）；</li><li><strong>并联（并排挂在两根线之间）</strong>：电压处处相等，总电流相加（家里的灯和插座、开发板上的多个芯片供电都是并联）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 回路（Closed Loop）、短路与 GND 共地"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 回路（Closed Loop）、短路与 <code>GND</code> 共地</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>新手第 1 常见误解</strong>：“我把电池正极接上灯珠怎么不亮？” → 电流必须从正极出发，经过用电器，再<strong>回到负极形成完整闭环</strong>才会流动！</p>
+<ul><li><strong>短路</strong>：正负极中间没有任何用电器直接连在一起（电阻 ≈ 0 → 电流瞬间爆表 → 烧线、冒烟、电池起火！）；</li><li><strong>共地（Common GND）</strong>：两块板子（如 <code>5V</code> 驱动板 + <code>3.3V</code> 单片机）互相传信号时，<strong>必须把两者的 <code>GND</code>（负极参考点）连在一起</strong>，否则彼此根本不知道“高低电平”的基准在哪，症状就是信号乱跳或串口全是乱码！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 直流电（DC）vs 交流电（AC）与信号直觉"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 直流电（DC）vs 交流电（AC）与信号直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>直流（DC）</strong>：电流方向永远不变（电池、USB、绝大多数单片机芯片供电）；</li><li><strong>交流（AC）</strong>：电流方向周期性正负交替（墙上插座 <code>220V/50Hz</code> 交流电，<strong>仅作认知，绝不擅自操作强电！</strong>）。</li><li><strong>数字信号 vs 模拟信号</strong>：数字只有“高/低”（<code>1/0</code>）；模拟是连续变化的电压（如温度传感器输出 <code>1.23V → 1.48V</code>）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：认识 8 个最核心的基础元器件（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 电阻：标称阻值、色环与功率选型"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 电阻：标称阻值、色环与功率选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>常见贴片/插件电阻除了看阻值（<code>220Ω</code>、<code>1kΩ</code>、<code>10kΩ</code>），一定要看 <strong>功率（如 <code>1/4W = 0.25W</code>）</strong> 和 <strong>精度（<code>1%</code> 金属膜 vs <code>5%</code> 碳膜）</strong>。别用普通小电阻去给大功率发热丝或电机限流。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 电容：“微型蓄水池”与去耦滤波"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 电容：“微型蓄水池”与去耦滤波</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>电容像个充放电飞快的小水杯：</p>
+<ul><li><strong>去耦电容（常用 <code>0.1µF / 100nF</code> 瓷片电容）</strong>：<strong>紧贴芯片 <code>VCC</code> 和 <code>GND</code> 引脚放</strong>，专门吸掉芯片开关瞬间的高频毛刺；</li><li><strong>储能/滤波电容（常用 <code>10µF–470µF</code> 电解电容）</strong>：稳住电机/Wi-Fi 模块突然拉大电流时的电压跌落；<strong>注意电解电容有正负极（长脚正、白边负），反接可能会鼓包甚至爆浆！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 二极管、LED 与防反接/续流保护"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 二极管、LED 与防反接/续流保护</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>二极管就是 <strong>“单向止回阀”</strong>：电流只能顺着箭头方向流（正极阳极 → 负极阴极）。</p>
+<ul><li><strong>LED 发光二极管</strong>：<strong>长脚正极，扁平缺口侧/短脚负极</strong>；</li><li><strong>防反接保护</strong>：在电源入口串一颗肖特基二极管（如 <code>SS14</code>），插反电源不烧板；</li><li><strong>续流二极管（飞轮二极管）</strong>：控制继电器/直流电机等感性负载时，断电瞬间会产生高压反电动势击穿芯片，必须在负载两端<strong>反向并联</strong>一颗续流二极管泄放能量！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 电感、磁珠与开关电源（DC-DC）直觉"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 电感、磁珠与开关电源（DC-DC）直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>电感反对电流突然变化（“电的惯性”）。线性稳压器（如 <code>AMS1117</code>）把 <code>12V</code> 降到 <code>3.3V</code> 是靠“<strong>白白发热烧掉多余电压</strong>”，电流稍大就烫手；<strong>DC-DC 降压模块（Buck）</strong> 靠高速开关 + 电感储能，效率常达 <code>85%–95%</code>，无人机、机器人与车载供电全部首选它！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 三极管与 MOSFET：用小电流控制大负载"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 三极管与 MOSFET：用小电流控制大负载</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>铁律</strong>：单片机单个 GPIO 引脚最多只能输出约 <code>8–20mA</code> 电流——点亮一颗小 LED 够了，<strong>想直接驱动电机、蜂鸣器或灯带必烧芯片！</strong> 正确做法是用 <strong>N 沟道逻辑电平 MOSFET</strong>（如低压教学常见 <code>AO3400</code> / <code>IRLZ44N</code>）或三极管当“电子继电器”：单片机小电流只管拨动栅极（Gate）开关，大电流从独立电源经负载走 MOSFET 回到 <code>GND</code>。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：数字电平、按键与面包板实操（第 11–15 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 3.3V vs 5V 电平兼容生死线"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <code>3.3V</code> vs <code>5V</code> 电平兼容生死线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>旧款 Arduino Uno 是 <strong><code>5V</code></strong> 逻辑；</li><li>现代 <strong>ESP32、RP2040、绝大多数 STM32、树莓派 GPIO</strong> 都是 <strong><code>3.3V</code></strong> 逻辑！</li><li><strong>致命错误</strong>：把 <code>5V</code> 模块输出直插非 <code>5V</code> 容忍的 <code>3.3V</code> 引脚（如树莓派），会永久损坏引脚！必须用电阻分压或双向电平转换模块。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 上拉电阻、下拉电阻与“浮空乱跳”"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 上拉电阻、下拉电阻与“浮空乱跳”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当你把按键接在单片机引脚上，<strong>没按下时引脚悬空（既不接 3.3V 也不接 GND）</strong>，它就像一根天线疯狂接收周围静电和电磁干扰，读数 <code>0/1/0/1</code> 乱飞！</p>
+<ul><li><strong>解决方法</strong>：接一颗 <code>10kΩ</code> <strong>上拉电阻</strong>到 <code>VCC</code>（平时稳稳为 <code>1</code>，按下接地变 <code>0</code>），或开启芯片内部上拉/下拉（如 <code>INPUT_PULLUP</code>）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 机械按键抖动与硬件/软件消抖"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 机械按键抖动与硬件/软件消抖</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>人手按一下金属弹片，它其实在 <code>5–20ms</code> 内像弹簧一样来回弹跳十几次，单片机太快会误以为你按了 10 下！最简单用 <strong>软件消抖</strong>（检测到变化延时 <code>20ms</code> 再读一次确认，尽量用非阻塞时间戳而非死等 <code>delay</code>）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 看懂面包板内部导通规律（不插短路！）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【零基础必修】</span> 看懂面包板内部导通规律（不插短路！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>初学者插面包板 80% 错在没看懂背面的隐藏铜片：</p>
+<ul><li><strong>上下两排电源轨（红 <code>+</code> 蓝 <code>-</code>）</strong>：<strong>横向</strong>整条连通（注意部分长面包板正中间会断开！）；</li><li><strong>中间插孔区（A–E 与 F–J）</strong>：<strong>竖向 5 孔为一组连通</strong>，中间那条凹槽沟壑把上下隔开（芯片就骑跨在中间沟槽上，避免左右引脚互相短路！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 读懂电子原理图的 5 个快捷技巧"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 读懂电子原理图的 5 个快捷技巧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>认清电源符号（<code>VCC</code>/<code>3V3</code>/<code>5V</code>）与接地符号（<code>GND</code>）；</li><li><strong>网络标号（Net Label）</strong>：写着相同名字（如 <code>I2C_SDA</code>）的两根线哪怕没画连线，也是<strong>电气导通的</strong>；</li><li>从左到右看信号流向：供电输入 → 主控芯片 → 外设/传感器/接口；</li><li>遇到芯片型号直接搜官方 <strong><code>Datasheet</code>（数据手册）</strong> 的 <code>Pinout</code> 和 <code>Absolute Maximum Ratings</code>（极限耐压！）。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：工具测量与常见硬件通信接口（第 16–20 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 万用表新手通关 4 档位（防烧表！）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【零基础必修】</span> 万用表新手通关 4 档位（防烧表！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>直流电压档（<code>V⎓</code>）</strong>：黑表笔插 <code>COM</code>，红表笔插 <code>VΩ</code>，<strong>并联</strong>搭在 <code>VCC</code> 和 <code>GND</code> 上测供电正常否；</li><li><strong>通断蜂鸣档（<code>•)))</code>）</strong>：<strong>必须断电测！</strong> 听到“哔”一声说明两头连着——排查虚焊、断线和电源是否短路的神器！</li><li><strong>电阻档（<code>Ω</code>）</strong>：同样<strong>断电测</strong>，别用手同时捏两端金属笔尖（人体电阻会干扰高阻测量！）；</li><li><strong>电流档（<code>A</code>/<code>mA</code>）</strong>：<strong>务必串联</strong>且先估计电流大小！<strong>极高危错法</strong>：千万别把插在 <code>A</code> 档的万用表直接并联怼到电源或插座正负极，会瞬间短路烧表丝甚至炸表！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 示波器与逻辑分析仪直觉"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 示波器与逻辑分析仪直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>万用表</strong>看的是“慢变化平均值”；</li><li><strong>逻辑分析仪</strong>（入门几十元 USB 逻辑分析仪即可玩低压数字信号！）能抓出 <code>I2C</code>/<code>SPI</code>/<code>UART</code> 上每一毫秒的 <code>0/1</code> 波形，看清“到底谁没回话”；</li><li><strong>示波器</strong>能看见真实的电压毛刺、过冲、晶振正弦波与电源纹波。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 GPIO、PWM 与 ADC 三剑客"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <code>GPIO</code>、<code>PWM</code> 与 <code>ADC</code> 三剑客</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>GPIO</code></strong>：数字开关（读按键、亮灭灯）；</li><li><strong><code>PWM</code>（脉宽调制）</strong>：飞快地开/关电源，通过调整“高电平占空比”模拟出 LED 调光、电机调速、舵机角度控制；</li><li><strong><code>ADC</code>（模数转换）</strong>：把连续电压（如 <code>0–3.3V</code>）切分成数字刻度（如 12 位 <code>0–4095</code>），读光敏/电位器/电池电压。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 UART、I2C、SPI、CAN 一张表分清"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> <code>UART</code>、<code>I2C</code>、<code>SPI</code>、<code>CAN</code> 一张表分清</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>协议</th><th>关键线数</th><th>特点与典型用途</th><th>新手头号坑点</th></tr></thead><tbody><tr><td><code>UART</code>（串口）</td><td><code>TX / RX / GND</code></td><td>点对点，调日志、GPS、蓝牙模块</td><td><code>TX</code> 必须交叉接对方 <code>RX</code>！波特率一致！</td></tr><tr><td><code>I2C</code></td><td><code>SDA / SCL / GND</code></td><td>两根线挂一堆传感器（OLED/温湿度）</td><td>必须有上拉电阻（常 4.7kΩ），查 7 位地址！</td></tr><tr><td><code>SPI</code></td><td><code>SCLK / MOSI / MISO / CS / GND</code></td><td>速度快，彩屏/SD卡/Flash</td><td>每多 1 个设备多 1 根 <code>CS</code> 片选线</td></tr><tr><td><code>CAN</code>（汽车/机器人）</td><td><code>CAN_H / CAN_L</code> 差分双绞</td><td>抗干扰极强，车内与机器人总线</td><td>总线两端常需 <code>120Ω</code> 终端电阻</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 供电预算、线径与电机干扰隔离"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 供电预算、线径与电机干扰隔离</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>给单片机接电机或舵机时，<strong>绝对别把大电流舵机直接挂在电脑 USB 供电的 <code>5V</code> 引脚上！</strong> 电机启动瞬间电流飙高会把单片机电压拉塌导致不断重启（Brownout Reset），严重时还会倒灌烧电脑 USB 口！<strong>正确做法</strong>：逻辑与动力分开供电，但两者 <strong><code>GND</code> 共地</strong>，动力侧加滤波电容。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：PCB 认知、电池安全与防烧板清单（第 21–24 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 从面包板到洞洞板与 KiCad PCB"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 从面包板到洞洞板与 KiCad PCB</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>面包板只适合验证思路（接触电阻大、易松动、不能过太大电流）。验证稳定后，小批量项目用 <a href="https://www.kicad.org/" target="_blank" rel="noopener noreferrer">KiCad</a> 画原理图与 2 层 PCB（电源走线加宽、去耦电容紧贴引脚、地平面尽量完整、标注丝印正负极）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 锂电池（LiPo / 18650）安全铁律（无人机/机器人必修！）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 锂电池（LiPo / 18650）安全铁律（无人机/机器人必修！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>无人机和机器人常用的锂电池<strong>能量密度极高</strong>：</p>
+<ul><li><strong>绝不短路、绝不挤压穿刺、绝不无人看管快充</strong>；</li><li>必须使用带保护板（BMS）的电池包和匹配节数的专用平衡充电器；</li><li>发现<strong>鼓包、异味、异常发烫</strong>，立刻停用并移至远离易燃物的开阔安全处按废旧危险电池规范处置。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 上电前“防冒烟”黄金 5 步检查"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【零基础必修】</span> 上电前“防冒烟”黄金 5 步检查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>先不接电</strong>，万用表蜂鸣档测 <code>VCC</code> 与 <code>GND</code> 是否短路（哔长响 = 立即排查，<strong>绝不通电！</strong>）；</li><li>核对电源电压与正负极（是不是把 <code>12V</code> 误插进 <code>3.3V/5V</code> 口？）；</li><li>核对电解电容、二极管、LED 和芯片第 1 脚圆点方向；</li><li>初次上电尽量用 <strong>限流电源</strong> 或先空载测电压；</li><li>通电瞬间留意鼻子（焦糊味）和手指轻触芯片是否发烫异常，不对<strong>立刻断电！</strong></li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 在线仿真无成本跑通你的第一个分压 + LED 电路"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 在线仿真无成本跑通你的第一个分压 + LED 电路</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>即使还没买硬件开发板，今天也能零成本完成：</p>
+<ol><li>打开 <a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener noreferrer">Falstad 在线电路仿真</a>；</li><li>搭一个 <code>5V</code> 直流电源 + <code>330Ω</code> 电阻 + 红灯 LED 回路，亲眼观察电流约为 <code>9mA</code>；</li><li>再搭一个 <code>5V → 10kΩ → 节点A → 20kΩ → GND</code> 分压器，确认节点 A 电压约为 <code>3.33V</code>；</li><li>完成后即可无痛进入 <a href="../semiconductor-chip-dev-course/半导体芯片开发_FPGA与主流开发板教程.html">《半导体芯片开发与开发板》</a> 或 <a href="../embedded-course/embedded_course.html">《嵌入式》</a>！</li></ol>
+<details class="qa-box">
+<summary>自测：为什么绝不能在带电状态下用万用表电阻档测电路板？以及两块不同电压板子互联必做什么？</summary><div class='qa-body'>
+<ol><li>电阻档自己会输出微小测试电压来算阻值，带电测不仅数值全错，还会损坏万用表；2) 两块不同电压的板子通信时，必须共地（GND 相连），并且高电平（如 5V）连向 3.3V 非容忍口时必须做电平转换或分压。</li></ol>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A 常见单位换算与标称值速查"><div class="lesson-head"><h3 class="lesson-title">附录 A 常见单位换算与标称值速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>物理量</th><th>常用单位换算</th><th>开发板常见数值</th></tr></thead><tbody><tr><td>电压 <code>V</code></td><td><code>1V = 1000mV</code></td><td><code>1.8V / 3.3V / 5V / 12V / 24V</code></td></tr><tr><td>电流 <code>I</code></td><td><code>1A = 1000mA = 1,000,000µA</code></td><td>LED <code>5–15mA</code>，ESP32 峰值 <code>240–500mA</code></td></tr><tr><td>电阻 <code>R</code></td><td><code>1MΩ = 1000kΩ = 1,000,000Ω</code></td><td>限流 <code>220–470Ω</code>，上拉 <code>4.7k–10kΩ</code></td></tr><tr><td>电容 <code>C</code></td><td><code>1F = 1000mF = 10^6 µF = 10^9 nF = 10^12 pF</code></td><td>去耦 <code>100nF (0.1µF)</code>，储能 <code>10–470µF</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 硬件新手 6 大高危踩坑清单"><div class="lesson-head"><h3 class="lesson-title">附录 B 硬件新手 6 大高危踩坑清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>带电拔插排线/模块</strong>：极易打火反接烧毁引脚，接线务必先断电！</li><li><strong>忘记共地 <code>GND</code></strong>：现象是传感器读数乱飞、串口乱码、舵机抽搐。</li><li><strong>直连感性负载/电机</strong>：没有 MOSFET/驱动芯片和续流二极管会直接击穿单片机。</li><li><strong><code>5V</code> 直怼 <code>3.3V</code> 芯片引脚</strong>：尤其是树莓派、ESP32、多数 FPGA IO。</li><li><strong>用万用表电流档去并联测电压</strong>：直接造成低阻短路，烧保险丝甚至伤人。</li><li><strong>越界触碰交流市电 <code>220V</code></strong>：业余 DIY 严禁裸线玩强电，需要控制家用电器请使用具备安全认证的成品智能插座或请持证电工操作！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-195" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>拿到任何一块不认识的新板子，<strong>断电先用万用表蜂鸣档测 <code>VCC</code> 对 <code>GND</code> 是否短路</strong>，再接带限流电源上电！</li><li>选型留足降额余量：<strong>电容耐压至少选工作电压的 <code>1.5–2 倍</code></strong>（12V 轨至少用 25V 电容，绝别紧贴 16V），电阻功率同样留 2 倍！</li><li>别忘了给每个芯片电源脚紧贴着加一颗 <strong><code>100nF (0.1µF)</code> 去耦电容</strong>，不加它芯片莫名重启跑飞能让你查到怀疑人生。</li></ol>
+<h3 id="sec-7-200" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：万用表表笔插在电流孔直接去测电源电压直接烧保险丝甚至炸火花、电解电容/二极管正负极焊反通电冒烟、信号地没共地波形乱飞。救火顺序：① 测前口诀「先看档位再看孔，电压并联电流串，测阻必断电」；② 首次上电串限流电阻或用可调电源限流试机；③ 发现焦味发烫立刻断总电别伸手摸。</blockquote>
+<h3 id="sec-7-203" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>数字万用表（测通断/电压/阻值，桌面第一必买）</li><li>Falstad Circuit / LTspice（免费直观仿真 RC 滤波、运放与开关电源波形）</li><li>KiCad（完全开源免费无尺寸限制的 PCB 设计王者）</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：焊板前先画清楚功率与地线回路 → 上电前万用表蜂鸣档查电源-地是否短路 → 常用可调稳压电源设限流值安全点亮新板。</blockquote>
+<h3 id="sec-7-210" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：在不通电状态下，用万用表依次量出 1 个电阻阻值、1 颗 LED 正负极方向，并检查一块开发板的 <code>VCC/3V3</code> 与 <code>GND</code> 是否存在短路。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "hw_elec_v1_done";
+  const LS_THEME = "hw_elec_v1_theme";
+  const LS_FONT = "hw_elec_v1_font";
+  const LS_LAST = "hw_elec_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "hw_elec_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "hw_elec_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>强电电流与线径空开参考器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fef2f2;color:#7f1d1d}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;padding:16px}
+  h3{margin:0 0 6px;font-size:16px} .sub{font-size:12.5px;color:#991b1b;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+  input,select{padding:7px 9px;border-radius:8px;border:1px solid #fca5a5;font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+  .k{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px}
+  .k span{font-size:11.5px;color:#991b1b;display:block} .k b{font-size:18px;color:#0f172a}
+  .warn{background:#fef3c7;color:#92400e;border-left:4px solid #dc2626;padding:9px 12px;border-radius:8px;font-size:12.5px;line-height:1.55}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>220V / 380V 电流计算与铜芯线径/空开选型参考器</h3>
+  <p class="sub">理论学习估算工具（仅限铜芯常规短距离明敷/穿管常识对比）。</p>
+  <div class="grid">
+    <label>供电制式
+      <select id="ph"><option value="1">单相 220V（家用/小设备）</option><option value="3">三相 380V（工业电机/大设备）</option></select>
+    </label>
+    <label>设备额定功率 (kW)<input id="kw" type="number" min="0.1" max="200" step="0.1" value="3"></label>
+    <label>功率因数 cosφ<input id="pf" type="number" min="0.6" max="1" step="0.05" value="0.85"></label>
+  </div>
+  <div class="kpis" id="out"></div>
+  <div class="warn">⚠️ <b>生命安全声明：</b>本工具<b>仅供原理学习估算</b>！实际工程选型必须由持证电气工程师综合敷设方式、环境温度、线长压降、多根并行降容与启动方式核定，严格遵守 GB/T 50054 并由<b>持有效特种作业操作证人员断电操作</b>！</div>
+</div>
+<script>
+const TABLE = [[10,"1.5"],[16,"2.5"],[20,"4"],[25,"4"],[32,"6"],[40,"10"],[50,"10"],[63,"16"],[80,"25"],[100,"35"],[125,"50"],[160,"70"],[200,"95"],[250,"120"],[400,"185"]];
+function calc(){
+  const ph=+document.getElementById("ph").value, kw=+document.getElementById("kw").value||1, pf=+document.getElementById("pf").value||0.85;
+  const amp = ph===1 ? (kw*1000)/(220*pf) : (kw*1000)/(Math.sqrt(3)*380*pf);
+  const pick = TABLE.find(x=>x[0]>=amp*1.2) || TABLE[TABLE.length-1];
+  document.getElementById("out").innerHTML=
+    `<div class="k"><span>估算工作电流 I</span><b>${amp.toFixed(1)} A</b></div>`+
+    `<div class="k"><span>参考断路器额定值（约 1.2×）</span><b>${ph===1?'C':'D/C '}${pick[0]} A</b></div>`+
+    `<div class="k"><span>参考国标铜芯截面积</span><b>≥ ${pick[1]} mm²</b></div>`;
+}
+["ph","kw","pf"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></body></html>

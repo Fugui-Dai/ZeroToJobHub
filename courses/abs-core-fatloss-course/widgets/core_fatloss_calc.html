@@ -1,0 +1,102 @@
+<style>
+.cf-wrap{color:var(--text);font-size:.9rem}
+.cf-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.cf-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.cf-sub{font-size:.76rem;color:var(--muted)}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.cf-grid label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--muted);font-weight:700}
+.cf-grid input,.cf-grid select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}
+.cf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:10px}
+.cf-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.cf-kpi small{display:block;font-size:.73rem;color:var(--muted);margin-bottom:3px}
+.cf-kpi strong{font-size:1.06rem}
+.cf-note{padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-size:.8rem;line-height:1.55}
+.cf-warn{border-left:4px solid #dc2626}
+.cf-ok{border-left:4px solid #0f766e}
+</style>
+<div class="cf-wrap" id="cf-root">
+  <div class="cf-head">
+    <h3 class="cf-title">腰高比 (WHtR) 参考 &amp; 安全减脂周期估算器</h3>
+    <span class="cf-sub">拒绝极速断食 · 仅作科普参考，不替代医疗与临床营养建议</span>
+  </div>
+  <div class="cf-grid">
+    <label>生理性别
+      <select id="cf-sex">
+        <option value="m">男</option>
+        <option value="f">女</option>
+      </select>
+    </label>
+    <label>年龄 (岁)<input type="number" id="cf-age" min="18" max="85" value="26"></label>
+    <label>身高 (cm)<input type="number" id="cf-h" min="130" max="220" value="172"></label>
+    <label>当前体重 (kg)<input type="number" id="cf-w" min="35" max="200" step="0.5" value="72"></label>
+    <label>自然腰围 (cm)<input type="number" id="cf-waist" min="50" max="160" step="0.5" value="84"></label>
+    <label>日常活动量
+      <select id="cf-act">
+        <option value="1.2">久坐办公（几乎不运动）</option>
+        <option value="1.375" selected>轻度活动（每周运动1-3次）</option>
+        <option value="1.55">中度活动（每周运动3-5次）</option>
+        <option value="1.725">高频训练（每周6-7次）</option>
+      </select>
+    </label>
+    <label>每日热量缺口 (kcal)
+      <select id="cf-def">
+        <option value="300">温和稳妥（-300 kcal/天）</option>
+        <option value="450" selected>推荐区间（-450 kcal/天）</option>
+        <option value="500">常规上限（-500 kcal/天）</option>
+        <option value="800">不推荐测试（-800 极端缺口）</option>
+      </select>
+    </label>
+    <label>目标减重 (kg)<input type="number" id="cf-loss" min="1" max="30" step="0.5" value="5"></label>
+  </div>
+  <div class="cf-kpis" id="cf-kpis"></div>
+  <div class="cf-note" id="cf-note"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("cf-root");if(!r)return;
+  var ids=["cf-sex","cf-age","cf-h","cf-w","cf-waist","cf-act","cf-def","cf-loss"];
+  var kpis=r.querySelector("#cf-kpis");
+  var note=r.querySelector("#cf-note");
+  function val(id){return r.querySelector("#"+id).value;}
+  function num(id){return parseFloat(val(id))||0;}
+  function draw(){
+    var sex=val("cf-sex");
+    var age=Math.min(85,Math.max(18,num("cf-age")));
+    var h=Math.min(220,Math.max(130,num("cf-h")));
+    var w=Math.min(200,Math.max(35,num("cf-w")));
+    var waist=Math.min(160,Math.max(50,num("cf-waist")));
+    var act=num("cf-act")||1.375;
+    var def=num("cf-def")||450;
+    var loss=Math.min(30,Math.max(1,num("cf-loss")));
+    var whtr=waist/h;
+    var whtrLabel=whtr<0.4?"偏低（注意营养充足）":whtr<0.5?"健康参考区间":whtr<0.6?"中心脂肪偏高（建议温和管理）":"明显偏高（建议关注代谢健康）";
+    var whtrColor=whtr<0.4?"#d97706":whtr<0.5?"#0f766e":whtr<0.6?"#d97706":"#dc2626";
+    // Mifflin-St Jeor BMR
+    var bmr=(10*w)+(6.25*h)-(5*age)+(sex==="m"?5:-161);
+    var tdee=bmr*act;
+    var rawTarget=tdee-def;
+    var floorKcal=sex==="m"?1500:1200;
+    var target=Math.max(floorKcal,rawTarget);
+    var effectiveDef=Math.max(100,tdee-target);
+    var weeks=(loss*7700)/(effectiveDef*7);
+    var protMin=Math.round(w*1.4),protMax=Math.round(w*1.8);
+    kpis.innerHTML=
+      "<div class='cf-kpi'><small>腰高比 WHtR（腰围÷身高）</small><strong style='color:"+whtrColor+"'>"+whtr.toFixed(2)+"</strong><small>"+whtrLabel+"</small></div>"+
+      "<div class='cf-kpi'><small>估算维持热量 TDEE</small><strong>"+Math.round(tdee)+" kcal</strong><small>BMR 约 "+Math.round(bmr)+" kcal</small></div>"+
+      "<div class='cf-kpi'><small>建议日摄入（含底线保护）</small><strong style='color:var(--accent)'>"+Math.round(target)+" kcal</strong><small>蛋白建议 "+protMin+"–"+protMax+" g/天</small></div>"+
+      "<div class='cf-kpi'><small>预计稳步周期（≈ "+loss.toFixed(1)+" kg）</small><strong>约 "+weeks.toFixed(1)+" 周</strong><small>折合 "+Math.round((loss/weeks)*100)/100+" kg/周</small></div>";
+    var msgs=[];
+    if(def>=700||rawTarget<floorKcal){
+      note.className="cf-note cf-warn";
+      msgs.push("⚠️ <strong>已触发安全下限提醒：</strong>你选的缺口较大或低于常见安全摄入底线（男 ~1500 / 女 ~1200 kcal）。长期过低易导致掉肌肉、乏力、脱发、内分泌紊乱与暴食反弹。本工具已自动抬升至保护值并重新估算周期。");
+    }else{
+      note.className="cf-note cf-ok";
+      msgs.push("✅ <strong>节奏参考：</strong>按估算缺口约 "+Math.round(effectiveDef)+" kcal/天，属于相对可持续的减脂速度。注意体重受水分、钠摄入和生理期波动影响，建议看“每周 7 天均值”和“自然腰围趋势”。");
+    }
+    msgs.push("📌 <strong>腹肌提醒：</strong>腹部线条主要取决于体脂分布 + 肌肉厚度 + 光线；本公式为群体统计估算（±10–20% 误差），未成年人、孕产期、有进食障碍或慢性病者请勿自行执行热量缺口，先咨询正规医院医生或注册营养师。");
+    note.innerHTML=msgs.join("<br>");
+  }
+  ids.forEach(function(id){r.querySelector("#"+id).addEventListener("input",draw);r.querySelector("#"+id).addEventListener("change",draw);});
+  draw();
+})();
+</script>

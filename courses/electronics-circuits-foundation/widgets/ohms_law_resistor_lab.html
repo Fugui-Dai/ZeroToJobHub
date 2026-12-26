@@ -1,0 +1,65 @@
+<div class="widget-box" id="elecLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">欧姆定律、LED 限流电阻与分压计算器（100% 离线）</strong>
+    <span style="font-size:12px;color:#b45309;font-weight:600;">仅限 3.3V–24V 低压直流教学参考</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">1) LED 限流电阻计算</div>
+      <div style="display:grid;gap:6px;font-size:12.5px;">
+        <label>电源电压 Vs (V)<input id="elVs" type="number" step="0.1" value="5" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>LED 压降 Vf (V，红≈2.0 蓝/白≈3.0)<input id="elVf" type="number" step="0.1" value="2.0" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>目标电流 If (mA，常用 5–15)<input id="elIf" type="number" step="1" value="10" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+      </div>
+      <div id="elLedOut" style="margin-top:8px;font-family:monospace;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+    <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+      <div style="font-weight:600;margin-bottom:8px;font-size:13px;">2) 电阻分压器 (Vout = Vin × R2/(R1+R2))</div>
+      <div style="display:grid;gap:6px;font-size:12.5px;">
+        <label>输入电压 Vin (V)<input id="elVin" type="number" step="0.1" value="5" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>上拉电阻 R1 (Ω)<input id="elR1" type="number" step="100" value="10000" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+        <label>下拉电阻 R2 (Ω)<input id="elR2" type="number" step="100" value="20000" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" /></label>
+      </div>
+      <div id="elDivOut" style="margin-top:8px;font-family:monospace;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("elecLabWidget");
+  if (!root) return;
+  const e12 = [10,12,15,18,22,27,33,39,47,56,68,82,100,120,150,180,220,270,330,390,470,560,680,820,1000,1200,1500,2200,3300,4700,10000];
+  function updLed(){
+    const vs = Number(document.getElementById("elVs").value) || 0;
+    const vf = Number(document.getElementById("elVf").value) || 0;
+    const im = Number(document.getElementById("elIf").value) || 0;
+    const out = document.getElementById("elLedOut");
+    if (im <= 0 || vs <= vf) {
+      out.innerHTML = `<span style="color:#b91c1c;">Vs 必须大于 Vf 且电流大于 0！</span>`;
+      return;
+    }
+    const r = (vs - vf) / (im / 1000);
+    const p = (vs - vf) * (im / 1000) * 1000;
+    const std = e12.find(v => v >= r) || Math.ceil(r);
+    const tip = p > 250 ? "注意：超过 1/4W 电阻功率，需换大功率电阻！" : "1/4W (0.25W) 普通色环电阻可安全承受";
+    out.innerHTML = `理论电阻 R = <b>${r.toFixed(1)} Ω</b><br>建议选标称值 ≥ <b>${std} Ω</b><br>电阻发热功率 = <b>${p.toFixed(1)} mW</b><br>${tip}`;
+  }
+  function updDiv(){
+    const vin = Number(document.getElementById("elVin").value) || 0;
+    const r1 = Number(document.getElementById("elR1").value) || 0;
+    const r2 = Number(document.getElementById("elR2").value) || 0;
+    const out = document.getElementById("elDivOut");
+    if (r1 + r2 <= 0 || r1 < 0 || r2 < 0) {
+      out.innerHTML = `<span style="color:#b91c1c;">电阻值必须为正数</span>`;
+      return;
+    }
+    const vout = vin * (r2 / (r1 + r2));
+    const iMa = (vin / (r1 + r2)) * 1000;
+    const warn = vout > 3.4 ? `<br><span style="color:#b45309;">提示：高于 3.3V，直连 ESP32/STM32 非 5V 容忍脚会烧口！</span>` : "";
+    out.innerHTML = `输出电压 Vout = <b>${vout.toFixed(2)} V</b><br>静态电流 ≈ <b>${iMa.toFixed(3)} mA</b>${warn}`;
+  }
+  ["elVs","elVf","elIf"].forEach(id => document.getElementById(id).addEventListener("input", updLed));
+  ["elVin","elR1","elR2"].forEach(id => document.getElementById(id).addEventListener("input", updDiv));
+  updLed(); updDiv();
+})();
+</script>

@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Node.js 零基础到全栈就业完整教程手册（74 课全收录）</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f0f2f6;
+    --text: #1c2431;
+    --muted: #5a6679;
+    --border: #e2e7ef;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f1;
+    --accent-hover: #0d625c;
+    --code-bg: #1e2430;
+    --code-text: #e6edf3;
+    --warn-bg: #fff8e6;
+    --warn-border: #f0c14b;
+    --warn-text: #6a4d00;
+    --tag-core-bg: #e6f4f1;
+    --tag-core-fg: #0f766e;
+    --tag-fs-bg: #e8f0fe;
+    --tag-fs-fg: #1d4ed8;
+    --tag-adv-bg: #f3e8ff;
+    --tag-adv-fg: #7e22ce;
+    --tag-opt-bg: #eef1f5;
+    --tag-opt-fg: #4b5563;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    --sidebar-w: 300px;
+    --topbar-h: 60px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f141c;
+    --surface: #171e2a;
+    --surface-2: #1f2837;
+    --text: #e6ebf2;
+    --muted: #98a6b9;
+    --border: #2a3446;
+    --accent: #2dd4bf;
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --accent-hover: #5eead4;
+    --code-bg: #0b0f16;
+    --code-text: #e6edf3;
+    --warn-bg: rgba(245, 180, 60, 0.12);
+    --warn-border: #d99b26;
+    --warn-text: #f7d992;
+    --tag-core-bg: rgba(45, 212, 191, 0.14);
+    --tag-core-fg: #5eead4;
+    --tag-fs-bg: rgba(96, 165, 250, 0.16);
+    --tag-fs-fg: #93c5fd;
+    --tag-adv-bg: rgba(192, 132, 252, 0.16);
+    --tag-adv-fg: #d8b4fe;
+    --tag-opt-bg: rgba(148, 163, 184, 0.18);
+    --tag-opt-fg: #cbd5e1;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+
+  /* Topbar */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--topbar-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    z-index: 40;
+    box-shadow: var(--shadow);
+  }
+  .menu-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface-2);
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+  .search-wrap {
+    flex: 1;
+    max-width: 440px;
+    position: relative;
+  }
+  .search-wrap input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: var(--surface); }
+  .search-icon {
+    position: absolute;
+    left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .progress-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .progress-mini-bar {
+    width: 56px; height: 6px;
+    border-radius: 999px;
+    background: rgba(15, 118, 110, 0.2);
+    overflow: hidden;
+  }
+  [data-theme="dark"] .progress-mini-bar { background: rgba(45, 212, 191, 0.22); }
+  .progress-mini-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width .25s ease;
+  }
+  .icon-btn {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 4px;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { border-color: var(--accent); filter: brightness(0.97); }
+
+  /* Layout */
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 10px 40px;
+    z-index: 30;
+    transition: transform .22s ease;
+  }
+  .sidebar.collapsed { transform: translateX(-100%); }
+  .backdrop {
+    display: none;
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 25;
+  }
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .nav-tab {
+    padding: 7px 3px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--muted);
+    text-align: center;
+  }
+  .nav-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  [data-theme="dark"] .nav-tab.active { color: #0b1615; }
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 12px;
+    padding: 0 2px;
+  }
+  .chip {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .stage-group { margin-bottom: 10px; }
+  .stage-header {
+    width: 100%;
+    text-align: left;
+    padding: 7px 8px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .stage-header:hover { background: var(--surface-2); }
+  .stage-count {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .lesson-list { padding-left: 4px; margin-top: 2px; }
+  .lesson-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    text-align: left;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin-bottom: 2px;
+  }
+  .lesson-link:hover { background: var(--surface-2); color: var(--text); }
+  .lesson-link.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .check-dot {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #fff;
+  }
+  .lesson-link.done .check-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .lesson-link.done .lesson-link-title {
+    text-decoration: line-through;
+    opacity: 0.72;
+  }
+  .lesson-num {
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Main */
+  .main {
+    margin-top: var(--topbar-h);
+    margin-left: var(--sidebar-w);
+    padding: 28px 28px 80px;
+    transition: margin-left .22s ease;
+    min-height: calc(100vh - var(--topbar-h));
+  }
+  .main.expanded { margin-left: 0; }
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  /* Cards */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.3;
+  }
+  .hero p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .stat-box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat-box .num { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .stat-box .lbl { font-size: 12.5px; color: var(--muted); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 19px; }
+
+  /* Roadmap table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .tag-core { background: var(--tag-core-bg); color: var(--tag-core-fg); }
+  .tag-fs { background: var(--tag-fs-bg); color: var(--tag-fs-fg); }
+  .tag-adv { background: var(--tag-adv-bg); color: var(--tag-adv-fg); }
+  .tag-opt { background: var(--tag-opt-bg); color: var(--tag-opt-fg); }
+
+  /* Lesson detail */
+  .lesson-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .lesson-title {
+    margin: 4px 0 6px;
+    font-size: 26px;
+    line-height: 1.3;
+  }
+  .lesson-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 18px;
+  }
+  .callout-analogy {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    color: var(--warn-text);
+    padding: 14px 16px;
+    border-radius: 10px;
+    margin: 14px 0 18px;
+    font-size: 15px;
+  }
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    margin: 22px 0 8px;
+  }
+  .explain-text {
+    font-size: 15.5px;
+    margin: 0;
+  }
+  .terms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .term-item {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .term-item strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .term-item span { font-size: 13px; color: var(--muted); }
+
+  /* Code block */
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.06);
+    font-size: 12.5px;
+    color: #9fb0c7;
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.1);
+    color: #e6edf3;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); }
+  pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .task-box {
+    background: var(--accent-soft);
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 14.5px;
+  }
+  .quiz-box {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--surface-2);
+  }
+  .quiz-q { font-weight: 600; font-size: 14.5px; margin: 0 0 10px; }
+  .quiz-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .quiz-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .quiz-a {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 14.5px;
+    display: none;
+  }
+  .quiz-a.open { display: block; }
+
+  .lesson-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  [data-theme="dark"] .btn-primary { color: #091716; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary.done {
+    background: var(--surface-2);
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .btn-secondary:hover { filter: brightness(0.95); }
+  .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .stage-list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .stage-mini-card {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: border-color .15s, transform .15s;
+    text-align: left;
+  }
+  .stage-mini-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .stage-mini-card h4 { margin: 0 0 6px; font-size: 14.5px; color: var(--text); }
+  .stage-mini-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .stage-mini-meta { margin-top: 8px; font-size: 12px; color: var(--accent); font-weight: 600; }
+
+  .search-hit {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .search-hit:hover { border-color: var(--accent); }
+  .search-hit h4 { margin: 4px 0; font-size: 15.5px; }
+  .search-hit p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
+  }
+  .gloss-card {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 13px 15px;
+  }
+  .gloss-en { font-weight: 800; color: var(--accent); font-size: 14.5px; }
+  .gloss-zh { font-size: 12.5px; color: var(--muted); margin-left: 6px; }
+  .gloss-desc { font-size: 13.5px; margin-top: 5px; }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1c2431;
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .inline-code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .pitfall-item {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+  .pitfall-item:first-of-type { border-top: none; padding-top: 4px; margin-top: 8px; }
+  .pitfall-item h3 { margin: 0 0 8px; font-size: 16.5px; }
+  .pitfall-meta {
+    background: var(--warn-bg);
+    border-left: 3px solid var(--warn-border);
+    color: var(--warn-text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 14.5px;
+  }
+  .check-item:hover { background: var(--surface-2); }
+  .check-item input {
+    margin-top: 5px;
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .check-item.checked span {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .sub-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .sub-tab {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .sub-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  [data-theme="dark"] .sub-tab.active { color: #091716; }
+  .error-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13.5px;
+    background: rgba(220, 38, 38, 0.1);
+    color: #b91c1c;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border-left: 3px solid #dc2626;
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+  [data-theme="dark"] .error-title {
+    background: rgba(248, 113, 113, 0.14);
+    color: #fca5a5;
+    border-left-color: #f87171;
+  }
+  .fix-list { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; }
+  .fix-list li { margin-bottom: 4px; }
+  .qa-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: var(--surface);
+  }
+  .qa-follow {
+    margin-top: 8px;
+    padding: 8px 11px;
+    background: var(--accent-soft);
+    border-radius: 8px;
+    font-size: 13.5px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); box-shadow: 4px 0 24px rgba(0,0,0,0.2); }
+    .sidebar.open { transform: translateX(0); }
+    .backdrop.show { display: block; }
+    .main { margin-left: 0; padding: 18px 14px 70px; }
+    .brand-text { display: none; }
+    .progress-mini-bar { display: none; }
+    .lesson-title { font-size: 22px; }
+    .card, .hero { padding: 18px 16px; }
+  }
+
+  /* Print */
+  @media print {
+    .topbar, .sidebar, .backdrop, .lesson-footer, .quiz-toggle, .copy-btn, .toast { display: none !important; }
+    .main { margin: 0 !important; padding: 0 !important; }
+    .quiz-a { display: block !important; }
+    .card, .hero { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" title="展开/收起目录" aria-label="目录">☰</button>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span class="brand-text">Node.js 零基础手册</span>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="搜索课程、名词或代码（如 Redis、跨域、async）..." autocomplete="off" />
+  </div>
+  <div class="top-actions">
+    <div class="progress-pill" title="已学完进度">
+      <div class="progress-mini-bar"><div class="progress-mini-fill" id="progressMiniFill"></div></div>
+      <span id="progressText">0/74</span>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换明暗主题">🌙</button>
+  </div>
+</header>
+
+<div class="backdrop" id="backdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="overview">总览</button>
+    <button class="nav-tab" data-tab="lessons">74课</button>
+    <button class="nav-tab" data-tab="appendix">避坑</button>
+    <button class="nav-tab" data-tab="practice">实操</button>
+    <button class="nav-tab" data-tab="glossary">词典</button>
+  </div>
+  <div class="filter-row" id="filterRow">
+    <button class="chip active" data-tag="all">全部</button>
+    <button class="chip" data-tag="必学">必学</button>
+    <button class="chip" data-tag="全栈必学">全栈必学</button>
+    <button class="chip" data-tag="进阶加分">进阶加分</button>
+    <button class="chip" data-tag="工作后选修">选修</button>
+    <button class="chip" data-tag="undone">未学</button>
+  </div>
+  <div id="sidebarContent"></div>
+</aside>
+
+<main class="main" id="main">
+  <div class="container" id="content"></div>
+
+<!-- ZTJH_MASTER_END_START -->
+<style>.ztjh-me-wrap{box-sizing:border-box;width:100%;padding:0 20px 28px;margin-top:32px;clear:both;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}.ztjh-me-card{background:linear-gradient(180deg,#fffbf2 0%,#ffffff 100%);color:#1e293b;border:1px solid #f0d7a8;border-left:5px solid #d97706;border-radius:14px;padding:24px 26px;box-shadow:0 8px 26px rgba(15,23,42,.06);line-height:1.72;text-align:left}.ztjh-me-badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;margin-bottom:8px;letter-spacing:.02em}.ztjh-me-h2{margin:0 0 14px;font-size:21px;line-height:1.35;font-weight:800;color:#0f172a;border:none;padding:0}.ztjh-me-blk{margin-top:16px}.ztjh-me-h3{margin:0 0 8px;font-size:15.5px;font-weight:800;color:#92400e;border:none;padding:0}.ztjh-me-ol,.ztjh-me-ul{margin:0;padding-left:22px;font-size:14.5px}.ztjh-me-ol li,.ztjh-me-ul li{margin:6px 0}.ztjh-me-card code{background:#f1f5f9;color:#0f172a;padding:1px 6px;border-radius:5px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.ztjh-me-callout{margin-top:8px;padding:11px 14px;border-radius:10px;font-size:14.2px}.ztjh-me-warn{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}.ztjh-me-tip{background:#f0f9ff;border:1px solid #bae6fd;color:#0c4a6e}.ztjh-me-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#064e3b}html[data-theme='sepia'] .ztjh-me-card{background:#fbf5e6;border-color:#d8c398;color:#2e2518}html[data-theme='dark'] .ztjh-me-card,html.dark .ztjh-me-card,body.theme-dark .ztjh-me-card{background:linear-gradient(180deg,#1e1b16 0%,#111827 100%);color:#e2e8f0;border-color:#78350f;border-left-color:#f59e0b}html[data-theme='dark'] .ztjh-me-h2,html.dark .ztjh-me-h2,body.theme-dark .ztjh-me-h2{color:#fef3c7}html[data-theme='dark'] .ztjh-me-h3,html.dark .ztjh-me-h3,body.theme-dark .ztjh-me-h3{color:#fcd34d}html[data-theme='dark'] .ztjh-me-badge,html.dark .ztjh-me-badge,body.theme-dark .ztjh-me-badge{background:#451a03;color:#fde68a}html[data-theme='dark'] .ztjh-me-card code,html.dark .ztjh-me-card code,body.theme-dark .ztjh-me-card code{background:#1e293b;color:#93c5fd}html[data-theme='dark'] .ztjh-me-warn,html.dark .ztjh-me-warn,body.theme-dark .ztjh-me-warn{background:rgba(127,29,29,.28);border-color:#7f1d1d;color:#fecaca}html[data-theme='dark'] .ztjh-me-tip,html.dark .ztjh-me-tip,body.theme-dark .ztjh-me-tip{background:rgba(12,74,110,.32);border-color:#0369a1;color:#bae6fd}html[data-theme='dark'] .ztjh-me-ok,html.dark .ztjh-me-ok,body.theme-dark .ztjh-me-ok{background:rgba(6,78,59,.3);border-color:#047857;color:#a7f3d0}.ztjh-me-wrap{padding:0}.ztjh-me-inner{max-width:100%}@media print{.ztjh-me-wrap{padding:0!important;margin-top:18px;break-inside:avoid}.ztjh-me-card{box-shadow:none}}</style><section class="ztjh-me-wrap" id="ztjhMasterSection" aria-label="老师傅压箱底实战手册"><div class="ztjh-me-inner"><div class="ztjh-me-card"><span class="ztjh-me-badge">师父真传 · Node.js 全栈就业（74 课）</span><h2 class="ztjh-me-h2">老师傅压箱底：实战绝招与随身工具箱</h2><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">一、一线老师傅 3 条保命 / 提效绝招</h3><ol class="ztjh-me-ol"><li>永远用 <code>npm ci</code>（CI/生产）配合锁文件 <code>package-lock.json</code> 装依赖，防止“半夜某个次级包发了破坏性小版本直接炸服”。</li><li>记住 Node 主线程是单线程事件循环：别在请求处理里用 <code>readFileSync</code>、巨型 <code>JSON.parse</code> 或危险回溯正则（ReDoS），否则所有并发用户一起卡死！</li><li>异步 <code>Promise</code> 必加统一兜底错误捕获（别漏 <code>await</code> 导致 <code>unhandledRejection</code> 直接崩溃进程），且外部 <code>fetch</code> 一律配 <code>AbortSignal.timeout()</code>。</li></ol></div><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3><div class="ztjh-me-callout ztjh-me-warn">翻车现场：异步回调没 <code>try/catch</code> 导致 <code>unhandledRejection</code> 直接炸掉整个进程、大文件 <code>readFileSync</code> 堵死事件循环、忘了 <code>.env</code> 入库泄露密钥。救火顺序：① 用 <code>pm2 logs</code> / 进程输出抓第一条未捕获异常；② 加 <code>await</code> 和全局错误中间件兜底；③ 同步 IO 换流式 <code>createReadStream</code>。</div></div><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">三、随身工具箱与老手组合口诀</h3><ul class="ztjh-me-ul"><li>pnpm / fnm（飞快磁盘共享装包 + 无痛秒切 Node 版本）</li><li>clinic.js / node --inspect（揪出事件循环阻塞与内存泄漏）</li><li>Vitest + Zod（飞速单测 + 运行时外部入参 Schema 校验）</li></ul><div class="ztjh-me-callout ztjh-me-tip"><strong>组合用法口诀：</strong>锁死 <code>package-lock.json</code>/<code>pnpm-lock.yaml</code> → 开发用 <code>node --watch</code> + ESLint → 异步接口压测看 Event Loop 延迟与堆内存趋势。</div></div><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">四、「一招验真」带徒弟自检</h3><div class="ztjh-me-callout ztjh-me-ok"><strong>通关动作：</strong>故意写一个同步阻塞循环对比 <code>setImmediate</code> 调度顺序，并跑出带全局错误捕获且不会因单个接口报错而退出的最小 HTTP 服务。</div></div></div></div></section>
+<!-- ZTJH_MASTER_END_END -->
+</main>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json" style="display:none" />
+
+<script>
+const STAGES = [{"id": 0, "name": "阶段零：电脑、工具与上网启蒙", "subtitle": "零基础地基课 —— 先搞清程序员每天对着电脑到底在干嘛，把干活工具装好。", "goal": "能看懂文件与后缀名、会用终端和 VS Code、会用 Git 备份代码、懂网络通信和查报错。"}, {"id": 1, "name": "阶段一：JavaScript 编程语言核心", "subtitle": "Node.js 的“母语” —— 就像学做菜前先学会切菜和开火。", "goal": "掌握变量、循环、函数、对象数组、异步 Promise/async-await，能写命令行小工具。"}, {"id": 2, "name": "阶段二：Node.js 核心本领与底层原理", "subtitle": "正式把 JS 搬出浏览器，让它能在电脑和服务器上干实事。", "goal": "掌握安装、模块、npm/pnpm、文件与流、事件驱动、原生 HTTP 服务与事件循环。"}, {"id": 3, "name": "阶段三：TypeScript 防错护栏", "subtitle": "给 JS 加上“类型检查” —— 正规 Node.js 岗位几乎默认要求。", "goal": "能用类型、接口、泛型、工具类型写出运行前就能防错的严谨代码。"}, {"id": 4, "name": "阶段四：前端网页入门与现代全栈配套", "subtitle": "补上“看得见的界面”，让你能独立做出完整网站，应聘全栈岗位机会翻倍。", "goal": "能用 HTML/CSS/React/UI 组件库写出美观页面，并和后端联调、了解 Next.js 与 Monorepo。"}, {"id": 5, "name": "阶段五：后端核心、数据库深度、真实业务与企业级项目", "subtitle": "找工作的最核心基本盘 —— 做出接近真实公司标准的业务系统。", "goal": "掌握 API 规范、Express/NestJS、SQL/索引/锁/ORM、登录权限、安全、云存储、Redis、消息队列与第三方业务对接。"}, {"id": 6, "name": "阶段六：AI 应用开发工程师进阶", "subtitle": "Node.js/TS 是当下 AI 应用层最火语言之一，让你在面试里自带差异化亮点。", "goal": "能接入大模型 API、实现流式打字机输出、搭建 RAG 知识库问答与 Agent/MCP 工具调用。"}, {"id": 7, "name": "阶段七：工程化、测试、读老代码与上线部署", "subtitle": "告别“只能在我电脑跑”，把代码变成团队可维护、全世界可访问的正式服务。", "goal": "掌握协作规范、阅读陌生老项目、自动化测试、日志监控、Linux/Nginx 与 Docker/CI/CD 上线。"}, {"id": 8, "name": "阶段八：性能调优、压测与架构进阶", "subtitle": "从“功能做出来就行”升级为“扛得住并发、跑得快、有量化数据”。", "goal": "掌握多核并发、压力测试、性能剖析与内存排查、微服务/幂等性与高并发经典场景设计。"}, {"id": 9, "name": "阶段九：数据结构、算法与找工作冲刺", "subtitle": "补齐基本功，把你学到的所有本领翻译成面试官愿意发 Offer 的表现。", "goal": "掌握复杂度、常用数据结构、高频算法套路、职场软技能、简历包装与全真模拟面试。"}, {"id": 10, "name": "阶段十（选修）：云原生与大厂高阶拓展", "subtitle": "工作 1~3 年后再深入即可 —— 零基础找第一份工作阶段只需混个脸熟！", "goal": "了解 Kubernetes 容器编排、分布式事务方案、Kafka 消息流与多活高可用概念。"}];
+const LESSONS = [{"id": 1, "stage": 0, "tag": "必学", "time": "30 分钟", "title": "电脑里的世界是怎么运转的", "sub": "文件 · 后缀名 · 硬盘 · 内存 · 进程 · 前端/后端/服务器", "analogy": "把电脑想成一家餐厅：硬盘是断电也不丢东西的大仓库；内存是拿东西飞快但打烊就清空的厨师工作台；程序是静静的菜谱；进程是正在照菜谱炒菜的厨师。", "explain": "你以后写的 Node.js 代码，就是一个个以 `.js` 或 `.ts` 结尾的文本文件，平时存在硬盘里。双击或用命令运行它时，电脑会把它搬到内存里，变成一个正在工作的“进程”。网站分为用户能看到的“前端（大堂菜单）”和藏在 24 小时不关机的电脑（服务器，后厨）里算账存数据的“后端”。", "terms": [["文件 / 后缀名", "存东西的包和它末尾的类型标签（如 .jpg 图片、.js 代码）"], ["硬盘（Disk）", "长期仓库，容量大、关机不丢、速度较慢"], ["内存（RAM）", "临时工作台，容量较小、关机清空、速度极快"], ["程序 vs 进程", "菜谱（静态文件） vs 正在炒菜的厨师（运行中的程序）"], ["服务器（Server）", "放机房里 24 小时开机、专门给用户提供服务的强力电脑"]], "code_title": "常见文件后缀对照（了解即可）", "code_lang": "text", "code": "photo.jpg      -> 图片文件\nnotes.txt      -> 纯文本文件\nindex.html     -> 网页骨架文件\nstyle.css      -> 网页样式文件\napp.js         -> JavaScript 代码文件\napp.ts         -> TypeScript 代码文件\n.env           -> 存放密码/密钥等环境变量（别传到网上！）", "task": "打开电脑资源管理器，试着找出自己电脑的硬盘总容量（如 512GB）和内存大小（如 16GB），感受一下仓库和桌面的区别。", "quiz": ["你写完 app.js 并保存了，但还没运行它。此时它待在哪里？没点保存突然断电丢掉的字又在哪？", "保存好的 app.js 在硬盘里；没来得及保存的字还躺在内存里。"]}, {"id": 2, "stage": 0, "tag": "必学", "time": "45 分钟", "title": "和电脑用文字对话", "sub": "终端/命令行 · Windows/macOS/Linux · 显示后缀名 · VS Code", "analogy": "平时双击图标就像“用手指指着菜点单”；终端（Terminal）就像“直接写一张精确的条子递给后厨”，效率高得多，也是操控服务器唯一的方式。", "explain": "三端终端名称：Windows 用 **PowerShell**，macOS（Mac）用“**终端**”（默认 `zsh`），Linux 用 **Terminal**（默认 `bash`），基础命令几乎一模一样。同时安装 VS Code —— 它是全世界 Node.js 程序员最常用的免费代码记事本。文件后缀名设置：**Windows** 在资源管理器“查看 -> 显示 -> 文件扩展名”；**macOS** 在访达“设置 -> 高级 -> 显示所有文件扩展名”；**Linux** 一般默认显示（且严格区分大小写）。", "terms": [["终端 / CLI", "用敲文字命令直接让电脑干活的窗口（PowerShell / zsh / bash）"], ["路径（Path）", "Windows 如 C:\\Users\\demo\\app.js；macOS/Linux 如 /home/demo/app.js"], ["VS Code", "三端通用的免费代码编辑器，带高亮、自动补全和插件"]], "code_title": "Windows PowerShell / macOS / Linux 通用终端 5 条命令", "code_lang": "bash", "code": "pwd                 # 看我当前在哪个文件夹\nls                  # 列出当前文件夹里有什么\nmkdir my-project    # 新建一个叫 my-project 的文件夹\ncd my-project       # 进入这个文件夹（cd .. 是返回上一层）\ncode .              # 用 VS Code 打开当前文件夹（Mac 需先配置 PATH）", "task": "安装 VS Code（免费），打开你系统的终端（Windows PowerShell / Mac 终端 / Linux Terminal）用 `mkdir learn-node` 建一个学习文件夹，并 `cd learn-node` 进去。", "quiz": ["为什么不能用系统自带的 Word 写代码？", "Word 会塞进字体、加粗等隐藏排版符号，电脑读代码会直接报错；必须用 VS Code 这类纯文本编辑器。"]}, {"id": 3, "stage": 0, "tag": "必学", "time": "1 小时", "title": "代码的“后悔药”与网盘", "sub": "Git 版本控制 · 仓库 · 提交 · 分支 · GitHub", "analogy": "写毕业论文时很多人存过《论文终版》《最终版》《打死不改版》；Git 就是专业的“时间机器”，每次改完拍一张快照，随时能一键退回昨天，还能多人合作不覆盖。", "explain": "Git 是装在你电脑上的版本管理软件；GitHub 是一个放满全球程序员代码的网站（既是备份网盘，也是你未来找工作给面试官看的“作品展厅”）。零基础只要先会 4 步：初始化仓库、暂存改动、拍照存档（commit）、推送到 GitHub（push）。", "terms": [["仓库（Repo）", "被 Git 接管并记录历史的项目文件夹"], ["Commit（提交）", "给当前代码拍一张带备注的快照，方便以后回退"], ["Branch（分支）", "从主线分出的草稿线，改新功能不影响线上稳定代码"], ["GitHub", "全球最大的代码托管网站，简历加分利器"]], "code_title": "每天都会用的 Git 四步曲", "code_lang": "bash", "code": "git init                        # 让 Git 开始管理这个文件夹（只需一次）\ngit status                      # 看看哪些文件改过\ngit add .                       # 把改动放进“待拍照区”\ngit commit -m \"完成第1次练习\"     # 正式拍一张快照并写备注\ngit push                        # 上传备份到 GitHub（绑定远程仓库后）", "task": "安装 Git，注册一个 GitHub 账号，建一个名为 `my-learning-notes` 的公开仓库。", "quiz": ["Git 和 GitHub 是同一个东西吗？", "不是。Git 是你电脑上的本地工具（离线也能用）；GitHub 是网上用来存放、分享 Git 仓库的平台。"]}, {"id": 4, "stage": 0, "tag": "必学", "time": "45 分钟", "title": "网页和 App 是怎么连上网络的", "sub": "IP · 域名 · DNS · URL · HTTP · 状态码 · JSON", "analogy": "IP 像大楼精确门牌号（难记）；域名像店名（好记）；DNS 是查店名对应门牌号的通讯录；HTTP 是快递员按标准格式“寄信、回信”；JSON 是前后端最常用的打包表格格式。", "explain": "你在浏览器输入网址回车后，电脑会先通过 DNS 把域名翻译成服务器的 IP 地址，然后按 HTTP 规则发出一封“请求信”（Request）。服务器处理完，回一封带“状态码”的“回信”（Response）。看到 `200` 代表成功，`404` 代表找不到页面，`500` 代表服务器内部写出错了。", "terms": [["IP 与端口", "IP 找到哪台电脑（大楼），端口找到哪个程序（房间号，如 3000）"], ["DNS", "域名系统，把 baidu.com 翻译成真实 IP 地址"], ["HTTP 状态码", "三位数字暗号：2xx 成功、3xx 跳转、4xx 请求方问题、5xx 服务器问题"], ["JSON", "长得像文字卡片的数据格式，前后端沟通的“普通话”"]], "code_title": "一段典型的 JSON 数据（前后端最常见）", "code_lang": "json", "code": "{\n  \"code\": 200,\n  \"message\": \"获取成功\",\n  \"data\": {\n    \"username\": \"xiaoming\",\n    \"age\": 22,\n    \"skills\": [\"Node.js\", \"TypeScript\"]\n  }\n}", "task": "打开浏览器按 `F12` 切换到 `Network（网络）` 标签，刷新任意网页，点开第一条记录看看 Request URL 和 Status Code。", "quiz": ["如果你访问一个不存在的网址返回 404，而代码除零崩了返回 500，它们分别表示谁的问题？", "404 是客户端请求了不存在的资源（4xx）；500 是后端服务器程序出错了（5xx）。"]}, {"id": 5, "stage": 0, "tag": "必学", "time": "1 小时", "title": "网络与系统底层（面试高频）", "sub": "TCP/UDP · 三次握手 · HTTPS/TLS · HTTP/2 · 进程/线程 · epoll", "analogy": "TCP 像打电话：先确认“喂，听得到吗？”（三次握手），再稳稳说话、没听清就重说；UDP 像吼一嗓子：快但不管你收到没（直播、游戏常用）。", "explain": "这一课是中大厂面试最爱考的基础常识，零基础不用背细节，先理解为什么需要它们：TCP 保证网页和转账数据不丢不乱；HTTPS 在 HTTP 外面套了一层 TLS 加密信封（浏览器地址栏那把小锁），防止 Wi-Fi 旁人偷看密码；进程是独立房间，线程是房间里的多个工人；Linux 的 `epoll` 则是“一个管家只盯着真正响了门铃的门，而不是挨个敲 1 万扇门”——这就是 Node.js 能扛海量并发的底层秘密。", "terms": [["TCP 三次握手", "建立可靠连接前双方互相确认“我能发、你也能收”"], ["HTTPS / TLS", "加密后的 HTTP，防止密码和聊天记录被中途偷看或篡改"], ["HTTP/2", "比 HTTP/1.1 更快，支持同一条通道同时传多个文件（多路复用）"], ["进程 vs 线程", "进程互相隔离（崩溃不连累别人）；线程共享内存（协作快但要防打架）"], ["epoll / I/O 多路复用", "操作系统的高效监听机制，让单线程也能同时照顾成千上万个网络连接"]], "code_title": "HTTP 通信三部曲示意图", "code_lang": "text", "code": "1. TCP 三次握手（确认能通话）:  你 -> SYN -> 服务器 -> SYN+ACK -> 你 -> ACK -> 通了！\n2. TLS 加密握手（HTTPS 专用）:  验证证书是真网站，商量好只有双方懂的加密钥匙\n3. HTTP 收发数据:              加密传输请求与响应（密码不再裸奔）\n4. TCP 四次挥手:               聊完了，双方礼貌挂断电话", "task": "打开浏览器访问任意银行或大厂网站，点地址栏左侧图标查看“连接是安全的 / 证书信息”，认识 HTTPS 证书长什么样。", "quiz": ["为什么直播画面偶尔卡一下没关系，但银行转账绝对不能丢包？分别该用 UDP 还是 TCP？", "直播追求低延迟，适合 UDP；转账和网页加载必须准确无误，必须用 TCP。"]}, {"id": 6, "stage": 0, "tag": "必学", "time": "30 分钟", "title": "程序员最重要的隐藏技能", "sub": "读懂英文报错 · 查官方文档 · 正确把 AI 当老师", "analogy": "新手把报错当“红灯炸弹”，高手把报错当“医生化验单”——它其实正在用英文精确告诉你哪一行、因为什么坏掉了。", "explain": "做开发不用英语专八，只要学会抓报错里的 3 个关键信息：**错误类型**（如 `TypeError`）、**原因**、**文件名和行号**。查知识首选官方文档（如 MDN、Node.js Docs）。用 AI 时千万别直接说“帮我写完然后粘贴”，而是问：“这段报错为什么发生？用零基础能懂的话解释，并告诉我该怎么改。”", "terms": [["堆栈（Stack Trace）", "报错下面一串文件路径和行号，记录了出事前经过的所有位置"], ["MDN", "前端与 JavaScript 最权威、最友好的中文/英文百科全书"], ["最小复现", "把出问题的代码精简到最短几行，方便自己排查或提问"]], "code_title": "看懂一条报错的三步法", "code_lang": "text", "code": "ReferenceError: userName is not defined\n    at C:\\project\\app.js:12:13\n\n① 类型: ReferenceError（引用错误）\n② 原因: userName is not defined（你用了 userName，但根本没定义它，可能拼错了！）\n③ 位置: app.js 第 12 行第 13 列 -> 直接点过去修！", "task": "下次遇到报错时强迫自己先读第一行和文件名行号，试着自己猜原因，再问 AI 验证自己的猜想。", "quiz": ["报错信息里有几十行英文，新手最该先看哪两样东西？", "第一行的错误类型+原因，以及最靠近你自己项目文件的那个文件名和行号。"]}, {"id": 7, "stage": 1, "tag": "必学", "time": "1 小时", "title": "存东西的盒子与简单计算", "sub": "变量 let/const · 数据类型 · 运算符", "analogy": "变量就像贴了标签的储物盒：`const` 是封死口、不能换里面东西的盒子；`let` 是可以随时把里面的旧东西换成新东西的盒子。", "explain": "JS 里最常见的几种数据：字符串（文字，用引号包起来）、数字、布尔值（只有 `true` 真和 `false` 假）、`null`（刻意放空）和 `undefined`（还没赋值）。平时写代码**默认优先用 `const`**，确定后面要改值再用 `let`（几乎不再用老写法 `var`）。比较相等时**一定要用三个等号 `===`**，避免 JS 奇奇怪怪的隐式转换坑。", "terms": [["const / let", "声明常量（不可重新赋值）和变量（可以重新赋值）"], ["字符串 / 数字 / 布尔", "三种最基础数据类型：'你好'、100、true/false"], ["null vs undefined", "主动清空的盒子 vs 从来没往里放过东西的盒子"], ["===", "严格相等：既比值，也比类型（推荐永远用它）"]], "code_title": "声明变量与打印结果", "code_lang": "js", "code": "const name = \"小红\";        // 不会变的名字用 const\nlet score = 80;             // 会变的分数用 let\nscore = score + 15;         // 变成 95\n\nconst isPassed = score >= 60; // true（布尔值）\nconsole.log(`${name} 的分数是 ${score}，及格了吗：${isPassed}`);", "task": "试着写 5 行代码：保存你的昵称、出生年份，算出大概年龄并用模板字符串打印一句话。", "quiz": ["`1 === \"1\"` 的结果是 true 还是 false？", "false！因为一个是数字 1，一个是文字 \"1\"，严格相等要求类型和值都相同。"]}, {"id": 8, "stage": 1, "tag": "必学", "time": "1 小时", "title": "让电脑学会“做选择”和“重复干活”", "sub": "if/else 条件判断 · for / while 循环 · break/continue", "analogy": "`if/else` 就像十字路口红绿灯：红灯停、绿灯行；`for` 循环就像操场跑 5 圈，每跑完一圈计数加 1，跑够停下。", "explain": "程序之所以强大，核心就两件事：根据不同条件走不同分支（`if / else if / else`），以及不知疲倦地重复处理成千上万条数据（`for` / `for...of` / `while`）。写 `while` 循环时一定要确保条件最终会变成 `false`，不然程序会陷入“死循环”一直转圈。", "terms": [["if / else", "条件判断：满足就走这条路，否则走另一条"], ["&& / || / !", "并且（都真才真）/ 或者（一个真就真）/ 取反"], ["for...of", "挨个取出数组里的每一项，写法最清爽"]], "code_title": "判断余额与批量遍历", "code_lang": "js", "code": "const balance = 30;\nconst price = 25;\nif (balance >= price) {\n  console.log(\"购买成功！\");\n} else {\n  console.log(\"余额不足\");\n}\n\nconst foods = [\"拉面\", \"寿司\", \"汉堡\"];\nfor (const food of foods) {\n  console.log(\"今天吃：\" + food);\n}", "task": "用 `for` 循环算出 1 加到 100 的总和（提示：结果应该是 5050）。", "quiz": ["`const isOk = (age >= 18) && hasTicket;` 什么时候 isOk 为 true？", "只有年龄 >= 18 **并且**有票，两个条件同时成立时才为 true。"]}, {"id": 9, "stage": 1, "tag": "必学", "time": "1.5 小时", "title": "把常用操作打包成“小工具”", "sub": "函数 · 参数 · 返回值 · 箭头函数 · 作用域 · 闭包", "analogy": "函数就像一台榨汁机：放进去水果（参数），内部按固定步骤榨好，吐出一杯果汁（返回值）。以后想喝果汁直接按按钮，不用每次重新造一台机器。", "explain": "遇到会重复使用的逻辑就写成函数。现代 JS 经常用更简洁的“箭头函数” `() => {}`。**作用域**决定了变量“在哪个房间里能被看到”（函数里定义的变量，外面拿不到）。**闭包**则是“函数生出来时，会随身背着一个装满父级变量的小书包”，哪怕外层函数结束了，书包里的变量还能被它记住（面试高频！）。", "terms": [["参数 / 返回值", "喂给函数的原料 / 函数干完活吐出来的结果（用 return）"], ["箭头函数", "更简短的函数写法：const add = (a, b) => a + b"], ["作用域（Scope）", "变量的可见范围，防止不同地方的同名变量打架"], ["闭包（Closure）", "函数记住并继续访问它诞生时外层作用域变量的能力"]], "code_title": "普通函数、箭头函数与一个迷你闭包", "code_lang": "js", "code": "const calcTotal = (price, count = 1) => price * count;\nconsole.log(calcTotal(18, 3)); // 54\n\n// 闭包：每次调用都能记住上一次的 count\nfunction createCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = createCounter();\nconsole.log(next(), next()); // 1 2", "task": "写一个函数 `isEven(num)`，传入数字返回它是不是偶数（true / false）。", "quiz": ["函数里不写 `return`，调用它得到的值是什么？", "得到 `undefined`（没有返回值）。"]}, {"id": 10, "stage": 1, "tag": "必学", "time": "1.5 小时", "title": "管好一堆数据", "sub": "数组 · 对象 · map/filter/reduce · 解构赋值 · 展开运算符", "analogy": "数组像一排有编号（从 0 开始！）的储物柜；对象像一张带“属性名: 值”的身份证卡片。把很多张卡片放进一排储物柜里，就是后端最常见的数据结构！", "explain": "日常写后端，80% 的时间都在处理“数组里套对象”（比如用户列表、订单列表）。一定要练熟数组三大神器：`map`（把每一项变成新样子）、`filter`（筛出符合条件的项）、`reduce`（汇总成一个值，比如算总价）。解构赋值和 `...` 展开运算符会让代码清爽非常多。", "terms": [["下标从 0 开始", "数组第 1 个元素是 arr[0]，第 2 个是 arr[1]"], ["map / filter / reduce", "加工每一项 / 按条件筛选 / 全部汇总计算（都不破坏原数组）"], ["解构 / 展开 ...", "快速拆包取值，或复制合并数组/对象"]], "code_title": "订单汇总三连招", "code_lang": "js", "code": "const orders = [\n  { item: \"咖啡\", price: 25, paid: true },\n  { item: \"蛋糕\", price: 40, paid: false },\n  { item: \"三明治\", price: 30, paid: true },\n];\nconst paidTotal = orders\n  .filter(o => o.paid)                    // 只留已付款\n  .reduce((sum, o) => sum + o.price, 0);  // 求和 -> 55\nconst { item } = orders[0];               // 解构 -> \"咖啡\"\nconsole.log(item, \"已收款：\", paidTotal);", "task": "用 `map` 把上面 `orders` 里的商品名单独提取成 `[\"咖啡\", \"蛋糕\", \"三明治\"]`。", "quiz": ["`orders[1]` 取到的是第几个订单？", "第 2 个（蛋糕），因为数组下标永远从 0 开始计数！"]}, {"id": 11, "stage": 1, "tag": "必学", "time": "1 小时", "title": "用“图纸”批量造东西", "sub": "class 类 · 实例 · 继承 · 原型链 · this 指向", "analogy": "`class` 像汽车设计图纸，照着图纸造出来的每一辆真车叫“实例”；电动车“继承”了汽车的轮子和方向盘图纸，再多加一个“充电”功能。", "explain": "在 Node.js（尤其是后面的 NestJS）里，到处都是 `class`。`this` 代表“当前正在干活的那个实例对象”（注意：普通函数是谁调用它，`this` 就指向谁；箭头函数没有自己的 `this`，直接借用外层的）。JS 底层其实是通过“原型链”实现继承的——找不到某个属性时，就顺着家谱一层层往上找，直到 `null`。", "terms": [["class / constructor", "类图纸 / 创建实例时自动执行的初始化方法"], ["this", "指代当前调用方法的那个对象"], ["原型链（Prototype）", "JS 对象之间“查家谱找方法”的底层机制（面试常考）"]], "code_title": "定义一个用户类并继承出管理员类", "code_lang": "js", "code": "class User {\n  constructor(name) { this.name = name; }\n  sayHi() { console.log(`你好，我是 ${this.name}`); }\n}\nclass Admin extends User {\n  deletePost() { console.log(`${this.name} 删除了一条帖子`); }\n}\nconst a = new Admin(\"小王\");\na.sayHi();      // 你好，我是小王\na.deletePost(); // 小王 删除了一条帖子", "task": "写一个 `Product` 类，带 `name` 和 `price` 属性，再加一个 `discount(rate)` 方法返回打折价。", "quiz": ["如果在 `a` 实例本身找不到 `sayHi` 方法，JS 会怎么办？", "顺着原型链去 `Admin` 类、再往 `User` 类上找，找到就调用。"]}, {"id": 12, "stage": 1, "tag": "必学", "time": "45 分钟", "title": "程序出错了别慌", "sub": "try/catch/finally · throw · 断点调试", "analogy": "`try/catch` 就像走钢丝下面拉的安全网：平时正常走没感觉，万一脚滑掉下来，安全网接住你并优雅处理，不会让整个服务器当场崩盘。", "explain": "解析外部数据、连数据库、调接口都可能出错。用 `try` 包裹“有风险的代码”，在 `catch (err)` 里记录错误并给用户友好提示，在 `finally` 里做收尾（比如关闭文件）。别只会用 `console.log` 瞎猜 Bug，学会在 VS Code 行号左侧点个红点（断点），按 F5 一步步观察变量变化！", "terms": [["try / catch / finally", "试着跑 / 出错时接住 / 不管成败最后都执行"], ["throw new Error(...)", "主动抛出一张带原因的“异常警告牌”"], ["断点调试（Breakpoint）", "让代码停在指定那一行，像慢动作回放一样看变量"]], "code_title": "安全地解析一段可能写坏的 JSON", "code_lang": "js", "code": "function parseSafe(text) {\n  try {\n    return JSON.parse(text);\n  } catch (err) {\n    console.error(\"JSON 格式有误：\", err.message);\n    return null;\n  }\n}\nconsole.log(parseSafe('{bad json}')); // 不会崩，返回 null", "task": "把上面代码里的 `try/catch` 去掉再跑一次，亲眼看看“没拉安全网”时程序怎么报错终止。", "quiz": ["`try` 里的代码报错了，它后面同一段 `try` 块里的语句还会执行吗？", "不会，会立刻跳进 `catch` 块里执行。"]}, {"id": 13, "stage": 1, "tag": "必学", "time": "1.5 小时", "title": "JS 的灵魂——不用傻等（一）", "sub": "同步 vs 异步 · 回调函数 · 回调地狱 · Promise", "analogy": "同步像你去奶茶店点完单，死站柜台前一步不动等它做好；异步像拿了一张小票（`Promise`），先去旁边刷手机，奶茶好了叫号提醒你去拿！", "explain": "读写文件、查数据库、发网络请求都是“慢操作”。JS 和 Node.js 如果傻等它们完成，整个程序就卡死了。早期用“回调函数（等会干完叫我）”，但嵌套多了会变成层层缩进的“回调地狱”。现代 JS 用 **`Promise`（承诺对象）**，它只有三种状态：等待中（pending）、成功（fulfilled）、失败（rejected），状态一旦确定就不再改变。", "terms": [["同步 vs 异步", "排队干等一件做完再做下一件 vs 发起慢任务后先去干别的"], ["回调地狱", "回调函数一层套一层向右缩进，极其难读难维护"], ["Promise", "表示“未来某个时刻会出结果”的取餐小票"]], "code_title": "创建一个 1 秒后完成的 Promise", "code_lang": "js", "code": "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\nconsole.log(\"1. 下单了\");\nwait(1000).then(() => console.log(\"3. 1秒后奶茶做好了！\"));\nconsole.log(\"2. 等待期间先刷会儿手机\");\n// 输出顺序是：1 -> 2 -> 3！", "task": "把上面的 `1000` 改成 `0`，跑一下看看输出顺序是不是依然 `1 -> 2 -> 3`？", "quiz": ["一个 Promise 从 pending 变成 fulfilled（成功）之后，还能再变成 rejected（失败）吗？", "不能。Promise 的状态一旦落定就永远不可更改。"]}, {"id": 14, "stage": 1, "tag": "必学", "time": "1.5 小时", "title": "JS 的灵魂——不用傻等（二）", "sub": "async/await · Promise.all · Promise.allSettled · Promise.race", "analogy": "`async/await` 就像把 `.then()` 那堆链式写法，翻译成人类读起来最顺眼的“一步一步来”，但底层依然不卡死程序！`Promise.all` 则是让 3 件事同时开工，谁也别等谁。", "explain": "在函数前加上 `async`，里面就能用 `await` 等一个 Promise 出结果，搭配 `try/catch` 处理失败，清爽极了！但新手常犯一个性能错误：把**互相不依赖**的 3 个接口请求写三个 `await` 排队等；其实用 `Promise.all` 一起发出去，总耗时只等于最慢的那一个！", "terms": [["async / await", "异步代码最舒服的现代写法（await 必须放在 async 函数里）"], ["Promise.all", "同时跑多个任务，全部成功才返回；有一个失败就整体报错"], ["Promise.allSettled", "同时跑多个任务，不管成败都把每个结果完整汇报给你"]], "code_title": "串行等待 vs 并行加速（超重要！）", "code_lang": "js", "code": "const fetchMock = (name, ms) =>\n  new Promise(res => setTimeout(() => res(`${name}完成`), ms));\n\nasync function main() {\n  try {\n    // 并行：总耗时约 1 秒（如果写两次 await 串行要 2 秒！）\n    const [user, orders] = await Promise.all([\n      fetchMock(\"用户信息\", 1000),\n      fetchMock(\"订单列表\", 1000),\n    ]);\n    console.log(user, orders);\n  } catch (err) {\n    console.error(\"至少有一个失败了：\", err);\n  }\n}\nmain();", "task": "试着用 `Promise.allSettled` 模拟一个成功、一个 reject 失败的任务，看看它返回的数据结构长什么样。", "quiz": ["`async` 函数即使里面直接 `return 42`，外面拿到的是什么？", "是一个包裹着 42 的 Promise（需要 `await` 或 `.then()` 才能拆出来）。"]}, {"id": 15, "stage": 1, "tag": "必学", "time": "2 小时", "title": "【小实战】命令行记账本逻辑", "sub": "阶段一综合练手：增 · 删 · 查 · 统计", "analogy": "光看游泳教程永远学不会游泳，这是你下水的第一小池子水！", "explain": "把前面 8 节课学的变量、数组对象、`map/filter/reduce`、函数、`try/catch` 全串起来：实现记一笔账、按分类筛选、删除指定编号、计算总收入和总支出。这个小练习通了，你的 JavaScript 入门就已经稳了。", "terms": [["CRUD", "程序员高频黑话：增 Create、查 Read、改 Update、删 Delete"]], "code_title": "迷你记账本核心代码骨架", "code_lang": "js", "code": "let records = [];\nlet nextId = 1;\n\nfunction addRecord(type, amount, note) {\n  if (amount <= 0) throw new Error(\"金额必须大于 0\");\n  records.push({ id: nextId++, type, amount, note });\n}\nfunction getSummary() {\n  const income = records.filter(r => r.type === \"in\").reduce((s, r) => s + r.amount, 0);\n  const expense = records.filter(r => r.type === \"out\").reduce((s, r) => s + r.amount, 0);\n  return { income, expense, balance: income - expense };\n}\naddRecord(\"in\", 5000, \"工资\");\naddRecord(\"out\", 35, \"午饭\");\nconsole.log(getSummary()); // { income: 5000, expense: 35, balance: 4965 }", "task": "给这段代码自己补上两个函数：`removeById(id)`（按编号删除）和 `listByType(type)`（筛选收入或支出）。", "quiz": ["删除数组里 id 为 2 的记录，用 `filter` 怎么一行写出来？", "`records = records.filter(r => r.id !== 2);`"]}, {"id": 16, "stage": 2, "tag": "必学", "time": "1 小时", "title": "认识并安装 Node.js", "sub": "V8 引擎 · 运行时 · nvm · REPL · process · .env 环境变量", "analogy": "Node.js 就像把谷歌浏览器里跑得飞快的 V8 发动机拆出来，装上一台货车底盘（读写文件、收发网络），让 JS 能离开浏览器去服务器上拉大货！", "explain": "推荐安装 **LTS（长期支持版，最稳定）**。截至 2026 年 12 月，**Node.js 26（`Lithium`）**是 **Active LTS**，**Node.js 24（`Krypton`）**为 Maintenance LTS（从 Node 27 起改为每年 1 个大版本且全部转 LTS）。多版本管理推荐：**Windows** 用 `nvm-windows`（或跨平台的 `fnm`），**macOS / Linux** 用 `nvm`（或 `fnm`）。`process` 对象代表当前进程；密码和密钥**不要写死在代码里**，放进 `.env` 用 `process.env` 读取。", "terms": [["LTS", "Long Term Support，最稳定推荐给生产和新手的版本（如 Node 26 / 24）"], ["nvm / fnm", "Node 版本管家，一行命令自由切换 Node 22 / 24 / 26"], ["process.env", "读取当前程序环境变量的地方（放密钥、端口号等）"]], "code_title": "验证安装并读取环境变量", "code_lang": "bash", "code": "node -v                      # 查看 Node 版本（如 v24 / v26 LTS 即成功）\nnpm -v                       # 查看自带包管理器版本\nnode app.js                  # 运行你的 JS 文件\nnode --env-file=.env app.js  # 原生加载 .env 文件运行", "task": "在电脑上装好 Node.js LTS 版本，在终端跑 `node -v`，并用 `node hello.js` 打印出“我的第一个 Node 程序跑起来了！”。", "quiz": ["为什么不能把数据库密码直接写在 `app.js` 里提交到 GitHub？", "别人看到代码就直接拿到你数据库密码了；应该写进 `.env` 并把 `.env` 加进 `.gitignore`。"]}, {"id": 17, "stage": 2, "tag": "必学", "time": "45 分钟", "title": "像搭乐高一样拆分代码", "sub": "CommonJS (require) vs ES Modules (import/export)", "analogy": "把 5000 行代码全塞在一个文件里就像把所有衣服袜子全倒在床上；模块就是一个个带标签的抽屉，用哪件拉哪个抽屉。", "explain": "Node.js 历史上有两套导入导出语法：老语法 **CommonJS**（`require` / `module.exports`）和现代标准 **ES Modules**（`import` / `export`，和前端统一）。**新项目推荐用 ES Modules**：只需在 `package.json` 里加上 `\"type\": \"module\"` 即可。不过老项目和一些资料里还会见到 `require`，看懂就行。", "terms": [["CommonJS (CJS)", "Node 早期模块规范，用 require() 引入"], ["ES Modules (ESM)", "现代 JS 官方规范，用 import / export，前端后端通用"], ["内置模块", "Node 自带的工具，如 node:fs、node:path、node:http"]], "code_title": "ES Modules 拆分两个文件", "code_lang": "js", "code": "// math.js（导出工具）\nexport const add = (a, b) => a + b;\nexport default function greet(name) { return `你好，${name}`; }\n\n// index.js（引入使用）\nimport greet, { add } from \"./math.js\";\nconsole.log(greet(\"世界\"), add(2, 3));", "task": "把第 15 课记账本的数据函数拆成 `ledger.js` 和 `main.js` 两个文件，用 `import` 跑起来。", "quiz": ["在 Node.js 里直接写 `import` 报 SyntaxError 提示不能使用 import，最常见原因是什么？", "`package.json` 里没写 `\"type\": \"module\"`（或者文件后缀没改成 `.mjs`）。"]}, {"id": 18, "stage": 2, "tag": "必学", "time": "1 小时", "title": "用别人写好的“现成零件”", "sub": "npm / pnpm · package.json · lock 文件 · node_modules · scripts", "analogy": "造一辆车不用自己炼铁造螺丝；`npm` 就是全球最大的免费零件超市，`package.json` 是你的采购清单，`node_modules` 是堆满买回来零件的大仓库。", "explain": "推荐直接了解并使用 **`pnpm`**（比 `npm` 快很多、也更省硬盘空间，现代团队超爱用）。记住一条铁律：**永远不要把 `node_modules` 上传到 GitHub**，因为它动辄几百 MB；只要提交 `package.json` 和锁文件（lockfile），队友执行一次 `npm install` 或 `pnpm install` 就能一模一样装回来。", "terms": [["package.json", "项目身份证 + 依赖清单 + 快捷脚本命令"], ["dependencies / devDependencies", "上线运行也要用的包 vs 只在开发测试时用的包"], ["语义化版本 ^1.2.3", "主版本.次版本.修复版本（^ 允许自动升级小版本和补丁）"]], "code_title": "项目初始化与安装依赖", "code_lang": "bash", "code": "npm init -y                 # 快速生成 package.json\nnpm install express         # 安装运行依赖\nnpm install -D typescript   # 安装开发依赖（-D）\nnpm run dev                 # 运行 package.json scripts 里定义的 dev 命令", "task": "建一个测试文件夹，跑 `npm init -y`，安装一个有趣的小包（如 `picocolors`）把终端打印的文字变成彩色。", "quiz": ["把项目发给同事时，需要把 `node_modules` 文件夹一起打包发过去吗？", "不需要！只要保留 `package.json` 和锁文件，同事自己跑 `install` 就会下载完全一样的版本。"]}, {"id": 19, "stage": 2, "tag": "必学", "time": "1 小时", "title": "读写电脑里的文件和文件夹", "sub": "node:path · node:fs/promises", "analogy": "Windows 路径用反斜杠 `\\`，Mac/Linux 用正斜杠 `/`；`path.join` 就像自动帮你适配不同系统的“导航拼接器”。", "explain": "Node.js 突破浏览器限制的一大本领就是直接读写电脑硬盘。记住优先使用 **`node:fs/promises`**（现代 Promise 写法，搭配 `async/await` 不卡死主线程），而不是容易阻塞服务器的同步写法（`readFileSync`）。", "terms": [["node:path", "安全拼接路径、提取文件名和后缀的内置工具"], ["utf-8", "全世界通用的文字编码（读中文文件一定要指定它，否则会乱码变一堆数字）"]], "code_title": "异步写入并读取一个文本文件", "code_lang": "js", "code": "import { writeFile, readFile } from \"node:fs/promises\";\nimport path from \"node:path\";\n\nconst filePath = path.join(import.meta.dirname, \"note.txt\");\nawait writeFile(filePath, \"今天学会了 Node 读写文件！\", \"utf-8\");\nconst content = await readFile(filePath, \"utf-8\");\nconsole.log(\"读到的内容：\", content);", "task": "把你的记账本数据改成自动保存到 `data.json` 文件里，每次启动程序都能读回上次的账单。", "quiz": ["如果不传 `\"utf-8\"`，`readFile` 返回的会是什么？", "是一个 `Buffer`（一串原始二进制字节数据，看起来像 `<Buffer e4 bb ...>`）。"]}, {"id": 20, "stage": 2, "tag": "必学", "time": "1 小时", "title": "处理大文件的秘密武器", "sub": "Buffer 二进制 · Stream 流式处理 · pipeline", "analogy": "把 10GB 高清电影一口气搬到内存里（`readFile`）会瞬间把你的 8GB 内存撑爆！**Stream（流）**就像接一根水管：边从硬盘舀一小瓢读，边往用户那边送，内存永远只占几 MB。", "explain": "文件上传下载、日志分析、音视频转码、甚至后面 AI 一个字一个字往外吐，底层全靠 Stream！`Buffer` 则是专门在内存里装原始二进制字节（图片、音频、压缩包）的容器。", "terms": [["Buffer", "内存里存放原始二进制数据的“字节盒子”"], ["Stream（流）", "把大数据切成一小块一小块边读边传，省内存且响应快"], ["pipeline", "把读流、压缩流、写流安全串起来并自动处理报错"]], "code_title": "用流式管道复制一个大文件（内存稳如泰山）", "code_lang": "js", "code": "import { createReadStream, createWriteStream } from \"node:fs\";\nimport { pipeline } from \"node:stream/promises\";\n\nawait pipeline(\n  createReadStream(\"big-video.mp4\"),\n  createWriteStream(\"big-video-copy.mp4\")\n);\nconsole.log(\"大文件复制完成！\");", "task": "试着用 `createReadStream` 监听 `\"data\"` 事件读取一个文本文件，打印看看每次读出来多少字节。", "quiz": ["如果要把服务器上一个 5GB 的视频发给用户下载，应该用 `readFile` 还是 `createReadStream`？", "必须用 `createReadStream` 流式传输，否则几个人同时下载就会把服务器内存直接打爆！"]}, {"id": 21, "stage": 2, "tag": "必学", "time": "45 分钟", "title": "消息广播与监听", "sub": "EventEmitter · 事件驱动 · 发布订阅模式", "analogy": "就像关注微信公众号：你点了“关注”（`on`），以后只要它一发文（`emit`），所有关注者都会自动收到推送，公众号本身不用一个个记住你是谁。", "explain": "Node.js 的很多内置对象（包括 Stream、HTTP 服务器）底层都继承自 `EventEmitter`。发布订阅模式能让代码**解耦**——比如“用户注册成功”后，发出一个事件，发欢迎邮件的模块、送新客优惠券的模块各自监听处理，不用把逻辑全塞进注册函数里。", "terms": [["on / once", "持续监听事件 / 只监听一次后自动解绑"], ["emit", "触发某个事件，并可以附带传递参数"], ["解耦", "模块之间少直接绑死，改一个地方不容易牵连炸掉另一个地方"]], "code_title": "用 EventEmitter 模拟“下单成功通知”", "code_lang": "js", "code": "import { EventEmitter } from \"node:events\";\nconst bus = new EventEmitter();\n\nbus.on(\"order:created\", (order) => console.log(\"发短信通知：\", order.id));\nbus.on(\"order:created\", (order) => console.log(\"扣减库存：\", order.item));\n\nbus.emit(\"order:created\", { id: 1001, item: \"机械键盘\" });", "task": "给上面的例子再添加一个 `bus.once(\"order:created\", ...)`，然后连续 `emit` 两次，观察它触发了几次。", "quiz": ["监听了事件却一直不取消，在长期运行的服务器里可能引发什么问题？", "可能造成**内存泄漏**，因为监听器对象一直被引用着无法释放。"]}, {"id": 22, "stage": 2, "tag": "必学", "time": "1 小时", "title": "不靠框架手写一个小服务器", "sub": "原生 node:http · 端口 · req / res", "analogy": "你在自己电脑上开了一家迷你窗口店，`3000` 是窗口号；只要程序不关，任何人访问 `http://localhost:3000` 都能收到你的回信。", "explain": "虽然以后工作都用 Express/NestJS 框架，但亲手用原生 `http` 模块写一次，能让你彻底看穿框架的魔术：所谓 Web 服务器，本质就是监听一个端口，每来一个请求就执行一次回调函数，读 `req`（地址、方法、请求头），往 `res` 里写状态码、响应头和返回内容！", "terms": [["localhost / 127.0.0.1", "永远指“我自己的这台电脑”"], ["req / res", "请求对象（客人递进来的单子） / 响应对象（你递出去的餐）"], ["Content-Type", "告诉浏览器你返回的是网页 text/html 还是数据 application/json"]], "code_title": "10 行代码手写原生 Node.js 服务器", "code_lang": "js", "code": "import http from \"node:http\";\n\nconst server = http.createServer((req, res) => {\n  res.writeHead(200, { \"Content-Type\": \"application/json; charset=utf-8\" });\n  res.end(JSON.stringify({ message: \"你好！\", path: req.url }));\n});\n\nserver.listen(3000, () => console.log(\"服务已启动：http://localhost:3000\"));", "task": "运行这段代码，用浏览器依次打开 `http://localhost:3000/hello` 和 `/about`，看返回里的 `path` 怎么变化。按 `Ctrl+C` 停掉它。", "quiz": ["为什么同一个端口 `3000` 不能同时启动两个 Node.js 服务器？", "会报 `EADDRINUSE`（地址已被占用），就像一个窗口号不能同时站两家完全不同的店。"]}, {"id": 23, "stage": 2, "tag": "必学", "time": "1.5 小时", "title": "【面试核心】Node.js 为什么跑得快？", "sub": "事件循环 Event Loop · 宏任务/微任务 · libuv · 单线程高并发", "analogy": "传统多线程像“100 个客人配 100 个服务员”，工资和占地极大；Node.js 像“1 个手速极快的服务员 + 一群后厨帮手（libuv）”，接单后立刻丢给后厨，转身继续接下一桌，哪桌菜好了再端给哪桌！", "explain": "记住面试经典结论：**JS 执行代码是单线程的**，但 Node.js 底层的 `libuv`（C 语言写的引擎）负责把文件、网络等慢活交给操作系统/线程池异步干。等干完把回调放回队列，**事件循环（Event Loop）**一轮轮调度执行。其中“微任务”（`Promise.then`、`async/await` 后续代码）永远插队在下一个“宏任务”（`setTimeout`）之前跑完！正因为如此，Node.js **擅长 I/O 密集型**（大量查库、调接口），**不擅长 CPU 密集型**（死循环算大数、视频转码会卡死所有人）。", "terms": [["事件循环（Event Loop）", "不断检查任务队列并把就绪任务拿出来执行的调度器"], ["微任务 vs 宏任务", "微任务（Promise.then）优先级更高，当前同步代码一完立刻清空"], ["I/O 密集 vs CPU 密集", "等待网络/磁盘多 vs 疯狂消耗大脑计算多"]], "code_title": "面试必考输出顺序题！", "code_lang": "js", "code": "console.log(\"A\");                                   // 同步\nsetTimeout(() => console.log(\"B\"), 0);              // 宏任务\nPromise.resolve().then(() => console.log(\"C\"));     // 微任务\nconsole.log(\"D\");                                   // 同步\n// 答案一定是：A -> D -> C -> B", "task": "闭眼口述一遍上面 `A -> D -> C -> B` 的执行原因，并运行代码验证。", "quiz": ["如果某位用户在接口里写了一个耗时 10 秒的同步大循环，会影响其他同时访问网站的用户吗？", "会！因为 JS 主线程只有一个，被死循环堵住后，其他所有人的请求都得干等这 10 秒。"]}, {"id": 24, "stage": 3, "tag": "必学", "time": "1 小时", "title": "为什么大项目都用 TypeScript", "sub": "静态类型检查 · 基础类型 · interface · type", "analogy": "JS 像自由散漫的便利贴，写错了直到客人点菜才炸锅；TypeScript 像带防呆卡槽的电路板，**还没运行**，编辑器立刻就画红线告诉你“插头插反了”。", "explain": "TypeScript（简称 TS）是给 JS 加了一层“类型说明书”，浏览器和 Node 真正跑之前，它会先检查并去掉类型转成 JS。基本类型包括 `string`、`number`、`boolean`，对象结构通常用 `interface` 或 `type` 来描述。公司里 90% 的 Node.js 新项目都在用 TS，因为重构和多人协作太香了。", "terms": [["静态类型检查", "还没跑代码，编辑器就提前帮你发现拼错字段名、传错参数类型"], ["interface / type", "给一个对象的结构“立规矩”，写明它有哪些字段、各是什么类型"], ["any（慎用）", "相当于放弃类型检查，满屏 any 就白学 TS 了"]], "code_title": "给用户数据贴上清晰的类型标签", "code_lang": "ts", "code": "interface User {\n  id: number;\n  name: string;\n  email?: string; // ? 表示这个字段可以没有（可选）\n}\n\nfunction welcome(user: User): string {\n  return `欢迎你，${user.name}`;\n}\nwelcome({ id: 1, name: \"小李\" }); // ✅ 通过\n// welcome({ id: \"1\" });        // ❌ 编辑器立刻标红：类型错且缺 name！", "task": "给第 15 课记账本里的每条记录写一个 `interface LedgerRecord`（限制 `type` 只能是 `\"in\" | \"out\"`）。", "quiz": ["TS 文件里写的 `interface` 编译成 JS 后还会保留在最终代码里吗？", "不会！所有类型信息只在开发和编译检查阶段存在，运行时会被完全擦除。"]}, {"id": 25, "stage": 3, "tag": "必学", "time": "1 小时", "title": "写更聪明的可复用代码", "sub": "泛型 <T> · 联合类型 | · 交叉类型 & · 类型收窄", "analogy": "泛型 `<T>` 就像一个“万能透明保鲜盒”：你放进去苹果，它就给你贴“装的苹果”；放进去牛奶，就贴“装的牛奶”——不用给每种水果各买一套盒子。", "explain": "做后端经常写统一返回结构 `{ code, message, data }`，但 `data` 有时候是用户、有时候是订单数组。用泛型 `ApiResponse<T>` 既能复用结构，又保留完整的编辑器自动补全！联合类型（如 `\"admin\" | \"user\"`）则像单选菜单，防止你拼错单词。", "terms": [["泛型 <T>", "先用占位符 T 表示“某种类型”，调用时再决定它到底是什么"], ["联合类型 |", "可以是 A 或者 B 中的某一种（如 string | null）"], ["类型收窄", "通过 if 判断排除了 null 后，TS 就聪明地知道它一定是 string 了"]], "code_title": "后端最常用的泛型统一响应结构", "code_lang": "ts", "code": "interface ApiResponse<T> {\n  code: number;\n  message: string;\n  data: T;\n}\n\nconst userResp: ApiResponse<{ name: string }> = {\n  code: 200,\n  message: \"ok\",\n  data: { name: \"小王\" }, // 自动提示有 name 属性！\n};", "task": "写一个泛型函数 `firstItem<T>(list: T[]): T | undefined`，传入数字数组时它能自动推断返回数字。", "quiz": ["用 `\"in\" | \"out\"` 代替普通的 `string` 有什么好处？", "当你手滑打成 `\"inn\"` 时，编译器立刻红线报错，杜绝隐蔽的拼写 Bug。"]}, {"id": 26, "stage": 3, "tag": "必学", "time": "45 分钟", "title": "常用类型工具与配置文件", "sub": "Partial · Pick · Omit · Record · tsconfig.json", "analogy": "已经画好了“用户完整信息”表格，更新资料时每个字段都是可选的，没必要重画一张表——用 `Partial<User>` 一键改造！", "explain": "TS 自带很多“类型变形工具”：`Partial<T>`（全变可选）、`Pick<T, ...>`（挑几个字段）、`Omit<T, ...>`（剔除几个字段，比如返回给前端时剔除密码！）。项目根目录的 `tsconfig.json` 则是 TS 编译器的总开关。**2026 新变化**：**TypeScript 6.0** 起已默认开启 `strict: true` 和 `types: []`（不再盲目加载所有 `@types/*`），并内置 `Temporal` 日期 API 类型。", "terms": [["Omit<User, 'password'>", "复制 User 类型但拿掉 password 字段，超实用！"], ["Partial<User>", "把 User 所有字段变成可选（适合“修改资料”接口）"], ["strict: true", "最严格类型防错护栏（TS 6.0+ 默认已开启，老版本记得手开）"]], "code_title": "用工具类型快速派生接口 DTO", "code_lang": "ts", "code": "interface User {\n  id: number;\n  name: string;\n  password: string;\n}\ntype PublicUser = Omit<User, \"password\">;    // 不暴露密码给前端\ntype UpdateUserDto = Partial<Pick<User, \"name\">>; // 修改资料时可不传", "task": "运行 `npx tsc --init`，打开生成的 `tsconfig.json`，看看 `target`、`module` 和 `strict` 这些配置。", "quiz": ["想定义一个“键是字符串、值是数字”的对象类型，最简洁的内置工具类型叫什么？", "`Record<string, number>`。"]}, {"id": 27, "stage": 3, "tag": "必学", "time": "45 分钟", "title": "在 Node.js 里顺畅跑起 TS", "sub": "tsx · tsc 编译 · @types/* 类型声明文件", "analogy": "开发时我们不想每次改一行代码都手动编译一次，`tsx` 就像热启动开关，直接运行 `.ts` 文件并在保存时自动重启！", "explain": "用第三方库（如 `express`）时，如果它本身不是 TS 写的，就需要装对应的 `@types/express`（放到 `devDependencies`）。上线部署常用 `tsc` 把 TS 编译成纯 JS 放进 `dist/` 再跑 `node dist/index.js`（Node 24/26 已支持原生类型剥离直接运行标准 `.ts`，但 `enum` 等需转换语法除外）。**2026 新变化**：**TypeScript 7.0**（Go 原生多核编译器）已正式发布，编译检查提速约 8~12 倍；但部分依赖编程式 API 的老生态工具（如某些 ESLint 插件）可能仍需过渡兼容 TS 6.x。", "terms": [["tsx", "目前最快最顺手的 TS 直接运行/热监听工具"], ["@types/*", "DefinitelyTyped 社区给纯 JS 包补写的类型说明书"], ["dist/", "构建打包后生成的纯 JS 输出目录"]], "code_title": "最清爽的 Node + TS 开发启动流程", "code_lang": "bash", "code": "npm install -D typescript tsx @types/node\nnpx tsx watch src/index.ts   # 开发：修改保存自动重启！\nnpx tsc                      # 打包：检查所有类型并输出到 dist/\nnode dist/index.js           # 生产：稳定运行纯 JS", "task": "建一个 `src/index.ts` 文件，用 `npx tsx watch src/index.ts` 跑起来，改一行文字保存看看终端是不是自动重新打印了。", "quiz": ["`@types/express` 应该装在 `dependencies` 还是 `devDependencies`（-D）？", "`devDependencies`，因为它只在开发编译时检查类型用，上线跑纯 JS 时用不到。"]}, {"id": 28, "stage": 4, "tag": "全栈必学", "time": "1 小时", "title": "网页的骨架", "sub": "HTML 标签 · 表单 · 语义化", "analogy": "如果网页是一栋房子，**HTML 就是毛坯房的墙、门窗和房间格局**（先不管好不好看，先把内容放对位置）。", "explain": "后端想转全栈不用死背上百个 HTML 标签，掌握最常用的 15 个就够：`div`/`section`（盒子）、`h1~h6`（标题）、`p`（段落）、`a`（链接）、`img`（图片）、`ul/li`（列表）、`button`（按钮）、`form/input/label`（收集用户输入）、`table`（表格）。尽量用“语义化标签”（比如导航用 `<nav>`），对盲人读屏和搜索引擎都友好。", "terms": [["标签（Tag）", "成对出现的标记，如 <h1>标题<\/h1>"], ["form / input", "登录框、搜索框、提交表单的基础骨架"], ["语义化", "用名字最贴合含义的标签，而不是满屏全写 <div>"]], "code_title": "一个最小可运行的登录网页骨架", "code_lang": "html", "code": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head><meta charset=\"UTF-8\"><title>登录<\/title><\/head>\n<body>\n  <main>\n    <h1>欢迎登录<\/h1>\n    <form>\n      <input type=\"email\" placeholder=\"请输入邮箱\" required />\n      <input type=\"password\" placeholder=\"请输入密码\" required />\n      <button type=\"submit\">登录<\/button>\n    <\/form>\n  <\/main>\n<\/body>\n<\/html>", "task": "把上面的代码保存成 `index.html`，直接双击用浏览器打开看看效果。", "quiz": ["为什么密码输入框要写 `type=\"password\"` 而不是 `type=\"text\"`？", "浏览器会自动把你输入的密码显示成小圆点，防止旁边的人偷看。"]}, {"id": 29, "stage": 4, "tag": "全栈必学", "time": "1.5 小时", "title": "网页的穿搭与排版", "sub": "CSS 基础 · 盒模型 · Flex/Grid · Tailwind CSS · 响应式", "analogy": "HTML 是毛坯房，**CSS 就是装修、刷漆、摆家具**；**Tailwind CSS** 则像装好了现成色卡的“快捷搭配积木”，不用起一堆 CSS 类名就能快速排出干净界面。", "explain": "零基础学 CSS 最容易迷糊的就是“居中怎么这么难”——直接学 **Flexbox 弹性布局**（一行或一列排布神器）和 **Grid 网格**（卡片墙神器），再加上“盒模型”（内容 + 内边距 padding + 边框 border + 外边距 margin）。手机和电脑尺寸不同，靠“媒体查询”或 **Tailwind CSS v4**（Oxide 引擎，CSS-first `@theme` 配置，无需老式 JS 配置文件）自适应。", "terms": [["盒模型", "每个元素都是个盒子：content / padding / border / margin"], ["Flexbox", "一维排队布局神器，三行代码轻松实现水平垂直居中"], ["Tailwind CSS", "当下全栈/AI 项目最流行的原子化 CSS 工具库"]], "code_title": "Flexbox 轻松实现完美居中", "code_lang": "css", "code": ".card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;     /* 水平居中 */\n  justify-content: center; /* 垂直居中 */\n  padding: 24px;\n  border-radius: 12px;\n  background: #f5f7fa;\n}", "task": "给第 28 课的登录页加一段 `<style>`，让表单卡片居中并有好看的圆角和间距。", "quiz": ["想让文字离边框里面留点空隙，应该改 `padding` 还是 `margin`？", "`padding`（内边距）；`margin` 是控制盒子和外面其他盒子之间的距离。"]}, {"id": 30, "stage": 4, "tag": "全栈必学", "time": "1 小时", "title": "让网页“动”起来", "sub": "DOM 操作 · 事件监听 · fetch 发网络请求", "analogy": "DOM 就像把整张网页变成一棵能用 JS 随时修剪的树；`fetch` 则是网页派出去找 Node.js 后端要数据的快递员。", "explain": "前端的 JS 比后端多了操控页面的能力：选中按钮 → 监听点击 → 改文字/发 `fetch` 请求拿 JSON → 把数据渲染到页面上。理解这一步，你就能彻底明白后面 React 到底帮我们省了多少重复体力活！", "terms": [["DOM", "浏览器把 HTML 翻译成的对象树，JS 可以增删改它"], ["事件（Event）", "click 点击、input 输入、submit 提交表单等用户动作"], ["fetch", "浏览器和 Node.js 都自带的发 HTTP 请求工具"]], "code_title": "点按钮向你的 Node 后端发请求", "code_lang": "js", "code": "const btn = document.querySelector(\"#loadBtn\");\nbtn.addEventListener(\"click\", async () => {\n  const res = await fetch(\"http://localhost:3000/hello\");\n  const data = await res.json();\n  document.querySelector(\"#result\").textContent = data.message;\n});", "task": "配合第 22 课的原生服务器，在浏览器里点按钮打印出后端返回的文字。", "quiz": ["为什么 `fetch` 返回后还要再 `await res.json()` 一次？", "第一次 await 只拿到了响应头，响应体还在流式传输；`res.json()` 把正文收完并解析成 JS 对象。"]}, {"id": 31, "stage": 4, "tag": "全栈必学", "time": "2 小时", "title": "现代前端框架入门：React（对比 Vue）", "sub": "组件化 · Props · useState · useEffect · Vite", "analogy": "手写 DOM 像每次装修都一砖一瓦重砌；React 像乐高积木，而且只要**数据（State）一变，界面自动跟着重画**，你不用再手动去找某个标签改文字！", "explain": "国内和出海岗位里 **React 19（2026 最新 `19.3`）+ TypeScript + Vite 8（Rust Rolldown 引擎）**生态最庞大。Vue 同样优秀、模板语法更接近传统 HTML，但原理相通（组件化 + 数据驱动视图）。学透 **Props（父传子参数）、`useState`（触发界面更新的状态）、`useEffect`（副作用）** 就迈过 React 最大门槛了。", "terms": [["组件（Component）", "返回一段界面（JSX）的函数，可像积木一样到处复用"], ["Props vs State", "外面传进来的只读数据 vs 组件自己内部会变的数据"], ["useEffect", "处理副作用，比如组件一出现就调用后端接口"]], "code_title": "一个最小可运行的 React 计数器组件", "code_lang": "ts", "code": "import { useState } from \"react\";\n\nexport function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <button onClick={() => setCount(count + 1)}>\n      你点了 {count} 次\n    <\/button>\n  );\n}", "task": "用 `npm create vite@latest my-web -- --template react-ts` 建一个 React+TS 项目，把上面计数器放进去点点看。", "quiz": ["在 React 里直接写 `count = count + 1`（不调用 `setCount`），页面数字会更新吗？", "不会！必须调用 `setCount` 通知 React 状态变了，它才会重新渲染界面。"]}, {"id": 32, "stage": 4, "tag": "全栈必学", "time": "1.5 小时", "title": "现成 UI 组件库、状态与请求缓存", "sub": "Ant Design / shadcn/ui · Zustand · TanStack Query · 后台表格表单", "analogy": "做后台管理系统不用自己从零画按钮、日期选择器和翻页表格；**UI 组件库**就像宜家样板间，直接搬来拼起来又好看又专业！", "explain": "真实公司做全栈项目最常搭配这套黄金组合：**Ant Design**（国内后台管理系统绝对王者）或 **shadcn/ui**（出海与 AI 应用最火）；**Zustand** 管理跨页面共享的全局状态（如当前登录用户信息、主题）；**TanStack Query（React Query）** 自动帮你处理请求加载中状态、错误重试和缓存，告别一堆乱糟糟的 `useEffect`！", "terms": [["Ant Design / shadcn/ui", "开箱即用的高质量按钮、弹窗、表单、分页表格组件库"], ["Zustand", "极简轻量全局状态管家，比老牌 Redux 简单 10 倍"], ["TanStack Query", "专业管理“服务端数据请求、缓存、自动刷新”的神器"]], "code_title": "用 TanStack Query 优雅获取用户列表", "code_lang": "ts", "code": "import { useQuery } from \"@tanstack/react-query\";\n\nfunction UserList() {\n  const { data, isLoading, error } = useQuery({\n    queryKey: [\"users\"],\n    queryFn: () => fetch(\"/api/users\").then(r => r.json()),\n  });\n  if (isLoading) return <p>加载中...<\/p>;\n  if (error) return <p>出错了，请重试<\/p>;\n  return <ul>{data.map((u: any) => <li key={u.id}>{u.name}<\/li>)}<\/ul>;\n}", "task": "去 shadcn/ui 或 Ant Design 官网逛一圈，感受一下表格、表单和弹窗组件能帮你省多少时间。", "quiz": ["为什么现在不推荐用 `useEffect + useState` 手动管理所有接口请求？", "因为要重复写 loading、error、缓存、取消竞态请求、切屏自动刷新，TanStack Query 全替你做好了。"]}, {"id": 33, "stage": 4, "tag": "全栈必学", "time": "1.5 小时", "title": "多页面跳转与前后端联调", "sub": "React Router · Axios 拦截器 · 登录态携带 · 跨域 CORS 预检", "analogy": "**跨域（CORS）**就像小区门禁：前端住在 `localhost:5173`，后端住在 `localhost:3000`，浏览器怕陌生网页偷你数据，默认拦住！必须由后端贴个条子说“允许 5173 进来”。", "explain": "正式联调时你会遇到全栈新手第一大拦路虎——**CORS 跨域报错**！记住它不是代码崩了，是浏览器出于安全的保护；复杂请求（比如带了 Token 请求头）浏览器还会先发一个 **`OPTIONS` 预检请求**探路。解决办法是后端配置 CORS 响应头，或者开发环境配 Vite 代理。同时学会用 Axios/fetch 封装统一请求拦截器（自动带上 Token、遇到 401 跳转登录页）。", "terms": [["同源策略", "协议、域名、端口只要有一个不同，就算“跨域”"], ["OPTIONS 预检请求", "正式发 PUT/带自定义头请求前，浏览器先问一句“允许吗？”"], ["请求/响应拦截器", "发请求前统一贴上 Token，收到 401 统一弹回登录页"]], "code_title": "Vite 开发环境配置代理（轻松避开本地跨域）", "code_lang": "ts", "code": "// vite.config.ts\nexport default {\n  server: {\n    proxy: {\n      \"/api\": \"http://localhost:3000\", // 请求 /api/users 自动转发给后端 3000\n    },\n  },\n};", "task": "试着让你的 React 前端（5173 端口）请求 Node.js 后端（3000 端口），先亲眼触发一次跨域报错，再用代理或后端 CORS 头修好它！", "quiz": ["跨域报错时，后端的代码到底应该改谁？前端还是后端？", "生产环境由**后端**（或 Nginx）配置 `Access-Control-Allow-Origin` 等响应头放行；本地开发也可以用 Vite 代理。"]}, {"id": 34, "stage": 4, "tag": "进阶加分", "time": "2 小时", "title": "热门全栈框架与 Monorepo 工程", "sub": "Next.js · SSR/SEO · pnpm workspace · 前后端共享 TS 类型", "analogy": "**Monorepo** 就像一个大仓库里隔了三个房间：前端、后端、共用类型定义。改一个字段名字，前端和后端编辑器同时红线提醒，永远不会对不上接口！", "explain": "出海团队、独立开发者和 AI 应用公司特别喜欢 **Next.js（2026 Active LTS 为 v16）**，因为它把 React 19 前端、服务端渲染（SSR，方便搜到网页）和后端接口全整合在了一个项目里。另外学会 **`pnpm workspace`（Monorepo）**，把 `apps/web`、`apps/api` 和 `packages/shared` 放一起管理，是现代全栈工程师的强加分项！", "terms": [["SSR（服务端渲染）", "服务器先拼好带文字的 HTML 再发给浏览器，打开快且利于 SEO"], ["Monorepo", "用同一个 Git 仓库统一管理前端、后端与共享代码包"], ["pnpm workspace", "轻量好用的多包管理方案，自带共享类型和依赖提升"]], "code_title": "pnpm-workspace.yaml 最简配置", "code_lang": "yaml", "code": "packages:\n  - \"apps/*\"       # apps/web（前端）和 apps/api（NestJS 后端）\n  - \"packages/*\"   # packages/shared（前后端共用的 TS 类型与校验规则）", "task": "了解 Next.js 的 App Router 基本目录（`app/page.tsx`），并在纸上画出你未来毕业项目的前后端共享类型结构。", "quiz": ["为什么普通纯 React 单页应用（SPA）在搜索引擎 SEO 上不如 Next.js SSR？", "因为 SPA 首次返回的 HTML 几乎是空的，要等 JS 跑完才有文字；SSR 直接返回渲染好的完整网页内容。"]}, {"id": 35, "stage": 5, "tag": "必学", "time": "1 小时", "title": "前后端沟通的“通用规矩”", "sub": "RESTful API · HTTP 方法 · 统一响应 · Swagger/OpenAPI", "analogy": "就像去银行办业务：窗口按业务分类（`/users`、`/orders`），填不同颜色的单子代表“查、增、改、删”，再配一本《办理指南》（Swagger）让人一看就懂。", "explain": "RESTful 是行业最通用的接口命名风格：网址用**名词复数**表示资源，用 **HTTP 方法**表示动作（`GET` 查、`POST` 增、`PUT/PATCH` 改、`DELETE` 删）。所有接口最好返回统一的 JSON 结构（如 `{ code, message, data }`），并配一份自动生成的 Swagger 在线文档，以后联调不用天天微信问前端/后端字段名。", "terms": [["GET / POST / PATCH / DELETE", "查 / 新增 / 局部修改 / 删除 资源的标准 HTTP 动词"], ["Swagger / OpenAPI", "能直接在线查看和点按钮测试接口的自动文档"], ["分页参数", "page（第几页）+ pageSize（每页几条），防一次查出十万条卡死"]], "code_title": "标准 RESTful 接口命名对照", "code_lang": "text", "code": "GET    /api/v1/books?page=1&pageSize=10   -> 分页获取书籍列表\nGET    /api/v1/books/42                   -> 查看 id=42 的书\nPOST   /api/v1/books                      -> 新增一本书\nPATCH  /api/v1/books/42                   -> 修改 id=42 的书\nDELETE /api/v1/books/42                   -> 删除 id=42 的书", "task": "为你想做的毕业项目列出 8~10 条 RESTful 接口清单（含请求方法、路径和返回字段）。", "quiz": ["为什么“删除用户”不应该写成 `GET /api/deleteUser?id=1`？", "GET 按规范只做只读查询且可能被浏览器/爬虫预加载误触发；删除必须用 `DELETE /api/users/1`。"]}, {"id": 36, "stage": 5, "tag": "必学", "time": "1.5 小时", "title": "轻量后端框架入门", "sub": "Express / Fastify · 路由 · 中间件 Middleware 流水线", "analogy": "**中间件（Middleware）**就像机场安检流水线：旅客（请求）先量体温、再查身份证、再过行李机，哪一关没过直接拦下，全过了才进登机口（你的业务代码）！", "explain": "原生 `http` 模块写大项目太啰嗦，所以大家用 **Express 5**（npm 默认版本，已原生自动捕获 async 路由异常）或 **Fastify 5**（更现代、性能极快）。学懂框架的核心就是**中间件洋葱/流水线模型**：每个中间件收到 `(req, res, next)`，干完自己的活（比如记录日志、检查登录）就调用 `next()` 把接力棒传给下一站！", "terms": [["中间件", "夹在“请求进来”和“返回响应”之间，可插拔的一站站处理函数"], ["next()", "交接棒：告诉框架当前这站没问题，请进入下一站"], ["全局错误处理中间件", "流水线兜底安全网，统一把异常转成友好 JSON"]], "code_title": "Express 最小 API + 日志中间件", "code_lang": "ts", "code": "import express from \"express\";\nconst app = express();\napp.use(express.json()); // 自动解析 JSON 请求体\n\n// 自定义日志中间件\napp.use((req, _res, next) => {\n  console.log(`${req.method} ${req.url}`);\n  next(); // 别忘了放行，不然请求就卡死了！\n});\n\napp.get(\"/api/ping\", (_req, res) => res.json({ ok: true }));\napp.listen(3000);", "task": "用 Express 写一个带增删查的 `/api/todos` 迷你接口，并用 Postman / Apifox / 浏览器测试。", "quiz": ["如果在中间件里既没有 `res.send/json` 返回结果，又忘记调用 `next()`，前端会发生什么？", "前端会一直转圈等待直到超时，因为请求被死死卡在这一站了。"]}, {"id": 37, "stage": 5, "tag": "必学", "time": "2.5 小时", "title": "永久保存数据的“大仓库”", "sub": "关系型数据库 · SQL · MySQL / PostgreSQL · JOIN · 聚合", "analogy": "Excel 表格放几百行还行，几百万行且几千人同时改就会崩；**关系型数据库**就是为并发、安全和高速检索造出来的超级表格集群。", "explain": "国内老牌用 **MySQL** 多，现代出海、全栈和 AI 团队（如 Supabase、向量扩展 pgvector）越来越偏爱 **PostgreSQL（2026 最新稳定版已出到 17 / 18 / 19）**——两者 SQL 语法 90% 相通，选一个精学即可！重点掌握：建表与数据类型、主键/外键、`SELECT/INSERT/UPDATE/DELETE`、`WHERE/ORDER BY/LIMIT`、**`JOIN` 联表查询**和 `GROUP BY` 统计。", "terms": [["主键（Primary Key）", "每行数据独一无二的身份证号（如 id）"], ["外键（Foreign Key）", "订单表里的 user_id，关联指向用户表的 id"], ["JOIN 联表", "把多张有关系的表按共有编号横向拼在一起查询"]], "code_title": "查出“消费金额最高的前 5 位用户”", "code_lang": "sql", "code": "SELECT u.name, SUM(o.amount) AS total_spent\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid'\nGROUP BY u.id, u.name\nORDER BY total_spent DESC\nLIMIT 5;", "task": "用 Docker 或本地安装 PostgreSQL/MySQL，建 `users` 和 `orders` 两张表，插入几条数据跑通上面的 SQL。", "quiz": ["`UPDATE users SET name = '张三'` 如果忘了写 `WHERE id = 1` 会发生什么灾难？", "整张表几万个用户的名字全会被改成“张三”！写 UPDATE/DELETE 前永远检查 WHERE。"]}, {"id": 38, "stage": 5, "tag": "必学", "time": "2 小时", "title": "数据库深度（面试必考）", "sub": "B+ 树索引与最左前缀 · 隔离级别/MVCC · 锁与死锁 · 建表范式 · MongoDB", "analogy": "没有索引查数据像从头翻完 1000 页字典找一个词；**索引（B+ 树）**就是书前面的拼音目录，翻 3 次就能精准定位！", "explain": "这一课是后端面试的重头戏（常占 20%~30% 问题）！记住核心 4 点：① **索引原理**：联合索引 `(a, b, c)` 遵守“最左前缀原则”（查 `b` 用不上）；② **四大隔离级别**（解决脏读、不可重复读、幻读），底层靠 **MVCC（多版本快照）**让读写不互相堵死；③ **锁与死锁**：改同一行数据会加行锁，两人互相等待对方手里的锁就死锁；④ **范式与反范式**：建表少存重复冗余数据，但为了极速查询有时也会适度冗余。顺便了解 **MongoDB**（文档型 NoSQL，存灵活 JSON 结构，部分中小型 Node 团队会用）。", "terms": [["B+ 树索引", "数据库最常用的目录结构，查询快但会略微拖慢写入和占空间"], ["最左前缀原则", "联合索引 (a,b,c) 必须带上最左边的 a，索引才能高效生效"], ["MVCC", "给不同时间来的事务拍快照，读不加锁、写不挡读"], ["MongoDB", "不需要固定表结构的文档数据库，直接存类 JSON 数据"]], "code_title": "正确给高频查询字段建联合索引", "code_lang": "sql", "code": "-- 经常按“用户 + 状态 + 创建时间”查订单\nCREATE INDEX idx_orders_user_status_time\n  ON orders (user_id, status, created_at);\n\n-- 查法1: WHERE user_id = 1 AND status = 'paid'  -> ✅ 走索引！\n-- 查法2: WHERE status = 'paid'                  -> ❌ 跳过了 user_id，通常不走该联合索引！", "task": "试着用自己的话给朋友解释一遍：“为什么索引不是建得越多越好？”", "quiz": ["表里有 500 万条数据，给每个字段都加上索引好不好？", "不好！索引占硬盘空间，而且每次 INSERT/UPDATE/DELETE 都要同步维护所有索引树，写入会变慢很多。"]}, {"id": 39, "stage": 5, "tag": "必学", "time": "1.5 小时", "title": "防算错账与更顺手的写法", "sub": "ACID 事务 · ORM（Prisma / TypeORM）· 数据库迁移 Migration", "analogy": "**事务**就像转账“扣 A 100 块 + 给 B 加 100 块”打包成一个动作：要么全成功，要么断电出错时全退回原点（回滚），绝不会钱凭空消失！", "explain": "原生拼 SQL 字符串容易写错还可能引发注入。现代 Node.js/TS 开发常配合 **ORM（如 Prisma 8 纯 TS 引擎重构版、Drizzle 或 TypeORM）**：用带类型提示的 TS 代码操作数据库，并且用 **Migration（迁移文件）**像 Git 一样记录每一次表结构改动，方便团队同步和上线！", "terms": [["ACID 事务", "原子性（全成或全败）、一致性、隔离性、持久性"], ["ORM", "让你用熟悉的 TS 对象和方法来读写数据库，自带防注入和类型补全"], ["Migration（迁移）", "用版本化脚本安全地给表加字段、改索引"]], "code_title": "Prisma 事务完成“下单并扣库存”", "code_lang": "ts", "code": "await prisma.$transaction(async (tx) => {\n  // 原子条件更新：只有库存 >= 1 才能扣减，防超卖！\n  const updated = await tx.product.updateMany({\n    where: { id: productId, stock: { gte: 1 } },\n    data: { stock: { decrement: 1 } },\n  });\n  if (updated.count === 0) throw new Error(\"库存不足\");\n  await tx.order.create({ data: { userId, productId, status: \"pending\" } });\n});", "task": "用 Prisma 建一个简单 schema，跑 `npx prisma migrate dev` 自动在数据库里建好表。", "quiz": ["如果在 `tx.order.create` 那一步报错了，前面刚扣掉的库存会怎么样？", "会自动**回滚（Rollback）**恢复成没扣之前的数量，这就是事务的原子性！"]}, {"id": 40, "stage": 5, "tag": "必学", "time": "2 小时", "title": "识别“你是谁”和“你能干嘛”", "sub": "Cookie · Session · JWT · 双 Token 刷新 · bcrypt · RBAC 权限", "analogy": "**Session** 像游乐场给你一个手环号，名单存在保安亭里，查谁随时翻名单（可随时作废）；**JWT** 像盖了防伪章的纸质通行证，你自己揣着，保安验章就放行（不查名单，但发出去难立刻撤回）。", "explain": "做登录系统记住 3 条铁律：① **密码绝不能明文存数据库**，一定要用 `bcrypt` / `argon2` 单向加密哈希；② **双 Token 方案**：短命 `accessToken`（如 15 分钟）放在请求里，长命 `refreshToken`（如 7 天，存 HttpOnly Cookie + 数据库/Redis）负责无感续期，兼顾安全与体验；③ **RBAC 权限**：用户 → 角色（管理员/普通用户）→ 权限（删帖/看报表），清晰好扩展。", "terms": [["认证 vs 授权", "认证 = 你是谁（登录）；授权 = 你能干嘛（有没有权限删别人帖子）"], ["bcrypt", "专门加密密码的慢哈希算法，数据库被偷也反推不出原密码"], ["HttpOnly Cookie", "JS 读不到的安全小饼干，能防 XSS 偷走登录凭证"], ["RBAC", "基于角色的访问控制模型，公司后台 90% 用这套"]], "code_title": "密码加密与校验（绝不存明文！）", "code_lang": "ts", "code": "import bcrypt from \"bcrypt\";\n\n// 注册时加密存储\nconst passwordHash = await bcrypt.hash(\"mySecret123\", 10);\n// 登录时比对（无法解密，只能重新算一次比对）\nconst isMatch = await bcrypt.compare(\"mySecret123\", passwordHash);\nconsole.log(\"密码正确？\", isMatch); // true", "task": "实现完整的注册、登录、获取当前登录用户信息（`/api/me`）接口，确保没带 Token 访问返回 `401`。", "quiz": ["JWT 里的中间那段 Payload 是加密的吗？里面能放密码吗？", "不是加密！只是 Base64 编码，任何人都能直接解码看清。绝对不能在 JWT 里放密码或敏感隐私！"]}, {"id": 41, "stage": 5, "tag": "必学", "time": "1.5 小时", "title": "拦住坏数据、漏洞与泄露", "sub": "Zod 参数校验 · SQL注入/XSS/CSRF/SSRF · 限流 · npm audit · 密钥防泄露", "analogy": "后端安全第一法则：**永远不要相信前端传过来的任何东西！** 黑客可以跳过你的网页按钮，直接用工具发脏数据砸你的接口。", "explain": "新手最容易犯的安全问题：漏校验参数、直接拼 SQL 字符串（SQL 注入）、把用户输入原封不动渲染成 HTML（XSS 攻击）、让服务器替黑客访问内网网址（SSRF）、没有接口限流被刷爆短信费、以及不小心把 API Key 推到了公开 GitHub 仓库（几分钟内就会被脚本盗刷！）。开发时多用 **Zod 4** 校验、用 **`npm audit`** 查漏洞包、日志里绝对不打印密码和 Token。", "terms": [["Zod", "超流行的 TS 参数校验库：运行时检查数据格式 + 自动推导 TS 类型"], ["SQL 注入", "把恶意 SQL 片段混进输入框欺骗数据库；用 ORM/参数化查询可彻底防住"], ["XSS / CSRF / SSRF", "网页插恶意脚本 / 冒充用户发请求 / 骗服务器攻击内网"], ["限流（Rate Limit）", "限制同一 IP 一分钟最多请求 60 次，防暴力破解和刷接口"]], "code_title": "用 Zod 严密校验注册请求参数", "code_lang": "ts", "code": "import { z } from \"zod\";\n\nconst RegisterSchema = z.object({\n  email: z.string().email(\"邮箱格式不正确\"),\n  password: z.string().min(8, \"密码至少 8 位\"),\n});\nconst parsed = RegisterSchema.safeParse(req.body);\nif (!parsed.success) {\n  return res.status(400).json({ message: parsed.error.issues[0].message });\n}", "task": "在你的项目目录运行 `npm audit`，看看依赖包有没有已知安全漏洞；检查 `.gitignore` 确保包含 `.env`。", "quiz": ["前端已经写了“密码至少 8 位”的校验，后端还需要用 Zod 再校验一次吗？", "必须！黑客可以绕过前端页面，直接用 curl 或脚本向后端接口发 1 位密码。"]}, {"id": 42, "stage": 5, "tag": "必学", "time": "1 小时", "title": "云服务与文件上传", "sub": "对象存储 OSS / S3 · 预签名直传 · CDN 加速", "analogy": "大头像、PDF 和视频就像大件家具，塞进数据库（精密账本）会把库撑爆、塞自己服务器硬盘扩容又麻烦；**对象存储（OSS/S3）**就是便宜无限大的专业云仓库，**CDN** 则是开在全国各地的小驿站，让用户就近秒开图片。", "explain": "真实项目上传文件最推荐“**预签名 URL 直传**”流程：前端先找后端要一张“临时上传通行证”，然后前端直接把大文件传给阿里云 OSS / 腾讯云 COS / AWS S3 / Cloudflare R2，传完把文件地址告诉后端存数据库！这样完全不占你 Node.js 服务器的带宽和内存。", "terms": [["OSS / S3 / R2", "各大云厂商提供的海量便宜文件存储服务（协议基本兼容 S3）"], ["预签名 URL", "后端签发的有时效限制的临时上传/下载链接，安全不泄密"], ["CDN", "内容分发网络，把静态图片缓存到离用户最近的节点加速打开"]], "code_title": "上传流程示意（数据库只存 URL 字符串！）", "code_lang": "text", "code": "1. 前端 -> 后端: “我要上传一张 png 头像”\n2. 后端 -> 前端: 检查登录和大小限制后，返回临时上传凭证（预签名 URL）\n3. 前端 -> OSS/S3: 直接上传文件本体（不经过 Node.js 服务器带宽！）\n4. 前端 -> 后端: 上传成功，请把 https://cdn.xxx.com/avatar.png 存进用户表", "task": "记住上传安全要点：限制文件大小、校验真实文件后缀/MIME 类型、用随机 UUID 重命名防止覆盖。", "quiz": ["为什么不推荐把 10MB 的图片直接转成文字存进 MySQL 数据库字段里？", "会让数据库体积暴涨、备份极慢、内存缓存被挤爆且读取开销大；数据库里只该存文件路径/URL。"]}, {"id": 43, "stage": 5, "tag": "必学", "time": "2 小时", "title": "提速神器——缓存数据库 Redis", "sub": "5 大数据结构 · TTL · 穿透/击穿/雪崩 · 分布式锁 · 限流", "analogy": "MySQL 在硬盘里（像每次都去远郊仓库找货）；**Redis** 把常用热门货摆在纯内存里（像收银台伸手就拿），查询速度轻松快几十倍！", "explain": "Redis（开源已出到 **8.x**；留意 Redis 8 多许可协议 RSALv2/SSPLv1/AGPLv3）是后端面试必考题！除了做缓存，它还常用来存**短信验证码（设 5 分钟自动过期 TTL）**、**接口限流计数**、**排行榜**和**分布式锁**。面试必背缓存三兄弟：**穿透**（查不存在的 id → 缓存空值/布隆过滤器）、**击穿**（爆款 key 刚好过期 → 互斥锁/逻辑过期）、**雪崩**（大批 key 同时过期 → 随机过期时间）。", "terms": [["TTL", "过期时间，到期自动从 Redis 删除，防内存爆满"], ["穿透 / 击穿 / 雪崩", "缓存三大经典事故，面试高频必问"], ["分布式锁", "多个服务器进程同时抢资源时，发一把只有一个人能拿到的锁"]], "code_title": "最经典的 Cache-Aside 缓存读写套路（ioredis）", "code_lang": "ts", "code": "import Redis from \"ioredis\";\nconst redis = new Redis();\n\nasync function getUser(id: number) {\n  const key = `user:${id}`;\n  const cached = await redis.get(key);\n  if (cached) return JSON.parse(cached); // 命中缓存，秒回！\n\n  const user = await db.user.findUnique({ where: { id } });\n  // 随机 TTL 防止缓存雪崩；即使不存在也可以短暂存空值防穿透\n  await redis.set(key, JSON.stringify(user), \"EX\", 300 + Math.floor(Math.random() * 60));\n  return user;\n}", "task": "记住“更新用户信息时，一般先更新数据库，再删除缓存”的经典套路，想想为什么是“删”而不是“直接改缓存”。", "quiz": ["为什么大量缓存 key 设置过期时间时要加上一个随机数（比如 300s + 0~60s）？", "防止同一时间大面积过期引发**缓存雪崩**，让所有请求瞬间砸垮数据库。"]}, {"id": 44, "stage": 5, "tag": "必学", "time": "2.5 小时", "title": "【求职主力】企业级框架 NestJS", "sub": "Module / Controller / Service · IoC 依赖注入 · 管道/守卫/拦截器/过滤器", "analogy": "Express 像毛坯工地，你想怎么盖都行，但 20 个人各盖各的很快乱套；**NestJS** 像精装标准图纸，规定好哪放接待员（Controller）、哪放干活工人（Service）、哪放保安（Guard），大团队协作极其丝滑！", "explain": "目前国内和出海招聘的 **Node.js 中大型后端岗位，NestJS（2026 最新 v12：默认 ESM-only 且原生支持 Standard Schema 直连 Zod/Valibot）**是绝对主流！核心请求生命周期：**Middleware（中间件）→ Guard（守卫：查权限）→ Interceptor（拦截器：日志/统一包装）→ Pipe（管道：参数校验）→ Controller → Service → Exception Filter（异常过滤器）**。自带完善 TypeScript 与依赖注入（IoC）。", "terms": [["Controller vs Service", "接待员（只管收参数、回响应） vs 业务核心（真正算账查库）"], ["依赖注入（IoC）", "Service 要用数据库工具，只需在构造函数里声明，框架自动递给你"], ["Guard（守卫）", "专门做登录校验和角色权限检查的门神"]], "code_title": "NestJS 经典的 Controller + Service 分层写法", "code_lang": "ts", "code": "@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly usersService: UsersService) {} // 自动注入\n\n  @Get(\":id\")\n  findOne(@Param(\"id\", ParseIntPipe) id: number) {\n    return this.usersService.findById(id);\n  }\n}", "task": "用 `npx @nestjs/cli new demo-api` 创建一个 NestJS 项目，启动后对照目录认识 `module / controller / service` 三个文件。", "quiz": ["为什么 NestJS 不推荐把 SQL 查询和复杂计算全塞在 Controller 里？", "违背职责分离：Controller 只负责处理 HTTP 协议，核心业务放 Service 才方便复用和写单元测试。"]}, {"id": 45, "stage": 5, "tag": "必学", "time": "2 小时", "title": "实时推送、定时任务与消息队列", "sub": "WebSocket / Socket.io · Cron · BullMQ / RabbitMQ / Kafka · 死信队列", "analogy": "HTTP 像你不停问“餐好了吗？”；**WebSocket** 像拉通了一条一直开着的电话线，商家随时主动叫你。**消息队列**像后厨挂的出餐单夹子：点单瞬间先塞一张纸条进夹子立刻回“收到”，慢活（发邮件、导出大 Excel）让后厨慢慢消化！", "explain": "真实项目不可能所有事都在接口里同步等完。Node.js 生态里常用 **BullMQ（基于 Redis 的任务队列，超好用）** 做异步任务、延时任务（如“30 分钟未付款自动取消订单”）和失败自动重试；了解 **RabbitMQ**（可靠业务消息）和 **Kafka**（超大吞吐日志与数据流）的定位。重试多次仍失败的任务要进**死信队列（DLQ）**等待人工排查，绝不能静默丢失！", "terms": [["WebSocket", "双向长连接，适合聊天室、实时通知、协同编辑"], ["消息队列（MQ）", "削峰填谷、异步解耦、保证慢任务不卡住用户接口"], ["死信队列（DLQ）", "存放“连续重试好几次都彻底失败”的消息，方便告警排查"]], "code_title": "用 BullMQ 把“发邮件”丢进后台队列（瞬间响应用户！）", "code_lang": "ts", "code": "import { Queue } from \"bullmq\";\nconst mailQueue = new Queue(\"mail\", { connection: { host: \"127.0.0.1\", port: 6379 } });\n\n// 注册接口里只需 1 毫秒入队，不用干等 SMTP 发信 2 秒！\nawait mailQueue.add(\"sendWelcome\", { email: \"a@b.com\" }, {\n  attempts: 3, // 失败自动重试 3 次\n  backoff: { type: \"exponential\", delay: 2000 },\n});", "task": "画一张图：思考“电商下单后要发短信、扣积分、通知商家”，哪些必须同步完成，哪些适合丢进消息队列？", "quiz": ["消息队列里的任务如果因为网络抖动失败了一次，直接丢掉会怎样？", "会导致业务数据不一致（比如付了钱没发券）；必须配合自动重试 + 幂等处理 + 死信队列告警。"]}, {"id": 46, "stage": 5, "tag": "进阶加分", "time": "2 小时", "title": "真实业务对接实战", "sub": "OAuth2 第三方登录 · 支付与回调验签/对账 · 短信邮件 · Excel 导入导出", "analogy": "对接支付宝/微信/Stripe 支付，核心不是“调一下付款接口”，而是**收钱后对方发来的“官方回执单”——你必须验证防伪印章（验签），还要防止对方重发两遍让你发两次货（幂等）！**", "explain": "这是“培训班 Demo”和“真实上班干的活”最大的分水岭！重点吃透 4 个高频业务：① **OAuth2 第三方登录**（GitHub/微信/Google 登录的 `code -> token -> userInfo` 流程）；② **支付回调**（永远以前端之外的服务端异步回调为准 + 验签 + 查订单状态防重复处理 + 定时对账）；③ **短信/邮件验证码**（存 Redis 带过期和频次限制）；④ **Excel 流式导入导出**（用 `exceljs`，别把几万行一次塞爆内存）。", "terms": [["OAuth2", "借用微信/GitHub 身份登录的国际标准协议，无需用户再记新密码"], ["Webhook / 回调验签", "支付平台主动通知你的接口；用签名校验确保真的是官方发来的"], ["幂等性", "同一个“支付成功回调”不管收到 1 次还是 5 次，订单只变一次已付款"]], "code_title": "支付回调安全处理的黄金 4 步（伪代码）", "code_lang": "ts", "code": "app.post(\"/webhook/pay\", async (req, res) => {\n  // 1. 验证支付平台签名（防黑客伪造“已付款”请求！）\n  if (!verifySignature(req)) return res.status(400).send(\"invalid sig\");\n  // 2. 查本地订单 + 校验实付金额是否一致\n  const order = await findOrder(req.body.outTradeNo);\n  // 3. 幂等判断：已处理过直接返回 success，避免重复发货\n  if (order.status === \"paid\") return res.send(\"success\");\n  // 4. 在数据库事务里改状态为已付款，并发送后续通知\n  await markPaidInTransaction(order.id, req.body.tradeNo);\n  return res.send(\"success\");\n});", "task": "试着在 GitHub Developer Settings 里建一个 OAuth App，走通“点击 GitHub 登录获取自己头像和用户名”的流程（超有成就感！）。", "quiz": ["为什么支付成功后的发货逻辑绝对不能写在“前端跳回成功页时调的接口”里？", "因为用户付完钱可能直接关掉网页，也可能黑客伪造访问成功页！必须以服务端验签后的异步回调为准。"]}, {"id": 47, "stage": 5, "tag": "必学", "time": "2~3 周", "title": "【毕业级核心实战项目】完整全栈业务系统", "sub": "NestJS + TS + PostgreSQL/Prisma + Redis + BullMQ + OSS + React", "analogy": "这一课就是你进考场前真正打造出的“代表作”，以后面试官 70% 的问题都会围绕你亲手做的这个项目展开！", "explain": "挑一个你有兴趣的真实场景（例如：**团队知识库协作平台 / 轻量电商与订单后台 / 在线预约与工单系统**）。确保它包含：注册登录 + RBAC 权限、分页搜索筛选、Redis 缓存热门列表、对象存储传图片、BullMQ 异步任务（导出 Excel/发通知）、Swagger 接口文档、以及用 Ant Design / shadcn/ui 搭出的干净前端界面。每做完一个模块就提交一次 Git！", "terms": [["MVP（最小可行产品）", "先跑通核心流程，别一上来想做第二个淘宝而中途放弃"]], "code_title": "毕业项目推荐目录结构（Monorepo 风格）", "code_lang": "text", "code": "my-fullstack-app/\n  apps/\n    api/            # NestJS + Prisma + Redis + BullMQ 后端\n    web/            # React + TS + Tailwind + UI 组件库前端\n  packages/\n    shared/         # 前后端共用的 TS 类型与 Zod 校验规则\n  docker-compose.yml # 一键启动 PostgreSQL + Redis\n  README.md          # 清晰的项目说明、架构图、启动步骤、演示账号", "task": "写下你的项目需求清单（MVP 阶段控制在 5~6 个核心功能），建好 GitHub 仓库开始敲！", "quiz": ["怎么判断你的项目不再是“教程抄来的 Demo”？", "至少自己独立加了 2 个业务特色、处理了边界报错与并发问题、写了 README 和压测/部署结果。"]}, {"id": 48, "stage": 6, "tag": "进阶加分", "time": "1 小时", "title": "把大模型接进自己的后端", "sub": "LLM API · System Prompt · API Key 安全 · 超时重试与限额", "analogy": "接入大模型就像给你的软件雇了一个博学的超级实习生：**API Key 就是付费门禁卡**，绝不能放在前端浏览器里，必须藏在你的 Node.js 后端里替用户转发！", "explain": "当下 Node.js/TS 是 AI 应用开发最火的技术栈之一。调用主流大模型（OpenAI、Gemini、DeepSeek 等）记住两点：① OpenAI 新项目推荐 **`Responses API`（`client.responses.create`）**（`gpt-4o-mini` 将于 2027-01-14 下线，官方轻量替代为 **`gpt-6-luna`**；旧 Assistants API 已于 2026-08 停服；第三方兼容网关仍常用 Chat Completions）；② 务必设置超时、重试及**每用户调用额度限制**防刷爆账单！", "terms": [["Responses API", "OpenAI 新一代接口（/v1/responses），原生支持状态延续、推理与内置工具"], ["Instructions / Prompt", "给 AI 提前交代好“你是谁、用什么语气、必须遵守哪些规则”"], ["Token 计费", "大模型按“字词碎片”数双向计费，记得控制上下文长度"]], "code_title": "Node.js 后端用 OpenAI Responses API（2026 最新写法）", "code_lang": "ts", "code": "import OpenAI from \"openai\";\n// 自动从 .env / 环境变量读取 OPENAI_API_KEY（严禁放前端！）\nconst client = new OpenAI();\n\nconst reply = await client.responses.create({\n  model: \"gpt-6-luna\", // gpt-4o-mini 替代；也可用兼容模型或 Gemini/DeepSeek\n  instructions: \"你是耐心的编程助教，用大白话回答。\",\n  input: \"什么是 Redis？\",\n});\nconsole.log(reply.output_text);", "task": "申请一个有免费额度的大模型 API Key，放进 `.env` 里写一个命令行问答小脚本跑通。", "quiz": ["为什么绝对不能直接从前端 React 代码里带着 `API_KEY` 去调大模型接口？", "任何人按 F12 就能复制走你的 Key，几小时就能把你的账户余额刷干！必须走后端转发。"]}, {"id": 49, "stage": 6, "tag": "进阶加分", "time": "1 小时", "title": "像 ChatGPT 一样流式吐字", "sub": "SSE（Server-Sent Events）流式输出 · 结构化 JSON 输出", "analogy": "一次性等 AI 写完 1000 字再返回可能要等 12 秒，用户以为卡死了；**SSE 流式输出**就像边打字边往屏幕送，0.5 秒就看到第一个字蹦出来！", "explain": "SSE 是基于普通 HTTP 的单向持续推送协议（响应头 `Content-Type: text/event-stream`），比 WebSocket 更简单轻巧，是目前 AI 对话框的标配。另一个超实用技巧是**结构化输出（Structured Output）**：让大模型严格按 JSON/Zod 格式返回标签、摘要或表单数据，直接存数据库！", "terms": [["SSE", "服务器单向流式推数据给前端，每条消息以 `data: ...\\n\\n` 格式发送"], ["结构化输出", "强迫 AI 吐出符合 Zod/JSON Schema 的数据，而不是一段自由散文"]], "code_title": "Express / Node 极简 SSE 流式响应头", "code_lang": "ts", "code": "app.get(\"/api/chat/stream\", async (req, res) => {\n  res.setHeader(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n  res.setHeader(\"Cache-Control\", \"no-cache\");\n  res.setHeader(\"Connection\", \"keep-alive\");\n  for (const chunk of [\"你\", \"好\", \"，\", \"世界！\"]) {\n    res.write(`data: ${JSON.stringify({ text: chunk })}\\n\\n`);\n    await new Promise(r => setTimeout(r, 300));\n  }\n  res.end();\n});", "task": "用浏览器打开 `http://localhost:3000/api/chat/stream`，亲眼看看文字一段段蹦出来的效果。", "quiz": ["和 WebSocket 相比，为什么 AI 对话吐字更常用 SSE？", "AI 回答主要是“服务器往前端单向推文字”，SSE 直接跑在 HTTP 上、自带断线重连且经过 Nginx/CDN 更省心。"]}, {"id": 50, "stage": 6, "tag": "进阶加分", "time": "2 小时", "title": "让 AI 读懂你的私有文档", "sub": "Embedding 向量 · 向量数据库（pgvector）· RAG 检索增强生成", "analogy": "大模型像没看过你公司内部手册的学霸；**RAG** 就是“开卷考试”：用户提问前，先帮你翻手册找出最相关的 3 段贴在题目旁边，再让学霸照着回答，大幅减少胡说八道！", "explain": "核心流水线只有 4 步：① 把你的笔记/PDF 切成小段（Chunk）；② 用 Embedding 模型把每段话变成一串数字坐标（向量，意思相近的话距离很近）；③ 存进向量数据库（强烈推荐 PostgreSQL 插件 **`pgvector`**，不用多维护一台新数据库！）；④ 提问时先搜出最相关的几段，塞进 Prompt 让大模型总结回答并标出引用来源。", "terms": [["Embedding（向量）", "把文字的“语义”翻译成一串数字，方便电脑算两句话意思像不像"], ["RAG", "检索增强生成：先查你自己的资料，再让 AI 结合资料作答"], ["pgvector", "PostgreSQL 开源扩展，让你用同一个库同时存业务表和向量"]], "code_title": "RAG 问答 4 步极简流程", "code_lang": "text", "code": "离线入库:  文档 -> 切块(500字/块) -> 调 Embedding 转向量 -> 存入 pgvector\n在线问答:\n  1. 把用户问题转成向量\n  2. 在 pgvector 里搜“距离最近的 Top 3 文档块”\n  3. 拼 Prompt: “请只根据以下资料回答：{Top 3 资料}。问题：{用户问题}”\n  4. 流式输出答案 + 附上引用段落来源", "task": "试着用 3 条中文句子写一份思路草图：为什么“向量搜索”能搜到“退款政策”即使原文写的是“退货与返款规则”？", "quiz": ["为什么不把整本 500 页公司手册每次提问都全塞进 Prompt 里？", "又贵、又慢、还会超过上下文限制且干扰模型注意力；RAG 只挑最相关的几段，精准又省钱。"]}, {"id": 51, "stage": 6, "tag": "进阶加分", "time": "2 小时", "title": "让 AI 不只动嘴还会干活", "sub": "Function Calling 工具调用 · Agent 智能体 · MCP 协议入门", "analogy": "大模型本身没手没脚，算不了实时天气也查不到你的数据库。**Function Calling / MCP** 就像给它配了一套“万能工具箱”，它决定“这里我需要调一下查订单接口”，你的 Node.js 后端真的执行完再把结果递给它接着回答。", "explain": "做 Agent 最重要的安全原则：**大模型永远只是“提出调用申请”，真正执行权限和参数校验必须在你的 Node.js 后端里！** 删除数据、发邮件、扣钱这类高风险动作必须加“人工确认”。**MCP（Model Context Protocol）**像 USB 接口把工具封装成统一标准；2026 最新规范（2026-07 修订）已全面转向**无状态的 Streamable HTTP**（单一 `/mcp` 端点，POST 发请求、按需回 JSON 或 SSE 流），淘汰了早期双连接 HTTP+SSE 模式。", "terms": [["Function Calling", "让模型返回“我想调哪个工具 + 什么参数”，由你后端真正执行"], ["Agent（智能体）", "能“思考 -> 调工具 -> 看结果 -> 再决定下一步”循环工作的 AI 应用"], ["MCP / Streamable HTTP", "AI 连接外部工具的通用协议，最新采用无状态单一 /mcp 端点"]], "code_title": "声明一个给 AI 用的工具定义（示意）", "code_lang": "ts", "code": "const getOrderTool = {\n  name: \"getOrderStatus\",\n  description: \"根据订单号查询当前物流和付款状态\",\n  parameters: {\n    type: \"object\",\n    properties: { orderId: { type: \"string\", description: \"订单编号\" } },\n    required: [\"orderId\"],\n  },\n};\n// 注意：真正查库前必须校验当前登录用户是不是这个订单的主人！", "task": "给你的脑海里的 AI 客服列出 3 个安全只读工具（如查库存、查物流、搜帮助文档），并标出哪个工具绝对不能自动执行。", "quiz": ["AI 申请调用 `deleteOrder(orderId)` 时，后端可以直接盲目执行吗？", "绝对不能！必须验证用户身份、权限以及是否经过用户明确点击确认，防提示词注入风险。"]}, {"id": 52, "stage": 6, "tag": "进阶加分", "time": "1 周", "title": "【AI 实战】给你的毕业项目装上 AI 助手", "sub": "流式对话 + 知识库问答 + 引用溯源 + 限额保护", "analogy": "把普通全栈项目升级成“能看懂自家数据、能实时打字回复”的现代 AI 产品，面试官眼神都会不一样！", "explain": "在你的第 47 课毕业项目里增加一个 AI 助手侧边栏：支持流式吐字（SSE）、把项目里的帮助文档/用户笔记向量化（RAG）并展示引用来源，同时记录每次提问消耗的 Token 数和限流次数。哪怕只做得很精简，写进简历也极具竞争力。", "terms": [["引用溯源", "在回答底部展示参考了哪篇笔记/文档，大幅提升用户信任感"]], "code_title": "AI 模块验收清单", "code_lang": "text", "code": "[x] API Key 严格保存在后端 .env，前端不可见\n[x] 使用 SSE 实现流式打字机效果，支持“停止生成”按钮\n[x] 至少接入 1 组私有文档做 RAG 检索问答 + 显示来源\n[x] 加了每用户每分钟限流 + 异常兜底提示", "task": "完成 AI 助手功能，并录一段 30 秒 GIF 动图放进你 GitHub 仓库的 README 顶部！", "quiz": ["为什么在 README 里放一段 GIF 演示或在线地址这么重要？", "面试官看一份简历通常只有 15~30 秒，直观动图比一千字描述更能立刻证明你的实力。"]}, {"id": 53, "stage": 7, "tag": "必学", "time": "1 小时", "title": "像正规团队一样协作写代码", "sub": "ESLint · Prettier · Git 分支策略 · PR / Code Review · 解决冲突", "analogy": "1 个人写代码想怎么缩进都行；10 个人一起写必须用**统一校对机（ESLint）**和**统一排版机（Prettier）**，不然每次提交都在吵“加不加分号”。", "explain": "学会正规 Git 工作流：永远不要直接往 `main` 分支猛推代码，而是开新分支 `feat/login` → 开发提交 → 发起 Pull Request（PR）→ 请同事/自己 Review 没问题再合并。遇到代码冲突别慌，其实就是 Git 不确定保留 A 的修改还是 B 的修改，打开 VS Code 点选“保留当前/保留传入/二者皆留”，再 commit 即可！", "terms": [["ESLint / Prettier", "自动抓低级代码隐患 / 自动把代码排版整理得一模一样"], ["PR（Pull Request）", "申请把你的分支代码合入主分支，供团队检查讨论"], ["Merge Conflict", "两个人同时改了同一行代码，需要人工决定留哪个"]], "code_title": "标准的日常功能分支协作流", "code_lang": "bash", "code": "git checkout -b feat/user-profile   # 基于 main 新开一个功能分支\n# ...写代码、提交...\ngit add .\ngit commit -m \"feat: 新增个人资料修改接口\"\ngit push -u origin feat/user-profile\n# 然后去 GitHub 点 Compare & pull request 发起审查！", "task": "在你的仓库里故意制造一次两分支修改同一行的冲突，用 VS Code 可视化界面亲手解决它。", "quiz": ["提交信息写成 `update` 或 `111` 和写成 `fix: 修复空邮箱登录报错` 有什么区别？", "规范的 Commit 信息让几个月后排查 Bug 的人（包括未来的你）一眼看懂那次改动到底干了啥。"]}, {"id": 54, "stage": 7, "tag": "必学", "time": "1.5 小时", "title": "接手陌生老项目的实战方法", "sub": "阅读几万行代码的套路 · 画调用链 · 安全改小需求", "analogy": "入职第一天没人让你从零建新楼，都是把你丢进一栋住了十年的老大楼里让你“给 3 楼修根水管还不准漏到 2 楼”！", "explain": "读陌生代码最忌讳从第 1 个文件挨个看到最后！正确 5 步法：① 先看 **`README.md` 和 `package.json`**（知道怎么跑起来、用了哪些框架）；② 找入口文件（`main.ts` / `app.ts`）；③ 用**接口路径全局搜索**直接定位到你要改的那个 Controller；④ 顺着“跳转定义（Ctrl/Cmd + 点击）”只画出和本次需求相关的调用链，顺手看表结构；⑤ 改之前先看有没有测试，改完用 `git diff` 核对自己没有误伤别处！", "terms": [["入口文件", "整个程序最先启动的地方（如 src/main.ts）"], ["调用链", "请求从 Controller -> Service -> DB 一路走过的所有函数"], ["git diff", "提交前核对自己到底改了哪几行代码"]], "code_title": "面对陌生仓库的 10 分钟侦察清单", "code_lang": "text", "code": "1. 打开 package.json -> 看 scripts 和核心依赖（Express? NestJS? Prisma?）\n2. 找 .env.example / docker-compose.yml -> 在本地把项目跑起来\n3. 全局搜索你要改的 URL 关键词（例如 \"/orders/cancel\"）\n4. 跟着 F12（转到定义）顺藤摸瓜读懂这一条链路，忽略无关文件！\n5. 小步修改 -> 运行测试 -> git diff 自检", "task": "去 GitHub 找一个星数适中的开源 NestJS 或 Express 小项目，克隆到本地，用上面的 5 步找到它的登录接口并画一条 3 步调用链。", "quiz": ["接到需求要改一个老项目里的“退款逻辑”，第一步应该从哪个文件开始看？", "先在项目里全局搜索退款相关的接口路径或关键字，直接切入相关调用链，别从头通读全仓库。"]}, {"id": 55, "stage": 7, "tag": "必学", "time": "1.5 小时", "title": "用代码自动测代码", "sub": "Vitest / Jest 单元测试 · Supertest 接口集成测试 · Mock", "analogy": "每次改完老代码就手动点 20 次按钮太累还容易漏；**自动化测试**就像雇了一排机器人检验员，1 秒钟帮你把 50 个核心场景全测一遍！", "explain": "新手先写最划算的两种测试：**单元测试**（推荐 **Vitest 5** 或 Node 内置 `node:test`）测纯逻辑函数（金额计算、折扣规则）；**集成测试**用 `supertest` 模拟发 HTTP 请求测关键接口（登录成功/密码错误/没权限）。遇到发短信、扣银行卡等外部慢依赖，用 **Mock** 假装成功返回，快且不花真钱。", "terms": [["断言（expect）", "规定“结果应该等于什么”，不对就亮红灯报错"], ["Mock", "测试时用假替身代替真实的支付宝/短信接口"], ["回归测试", "每次修 Bug 或加功能后重跑测试，防改坏老功能"]], "code_title": "用 Vitest 写一个极简单元测试", "code_lang": "ts", "code": "import { describe, it, expect } from \"vitest\";\nconst calcDiscount = (price: number, off: number) => price * (1 - off);\n\ndescribe(\"折扣计算\", () => {\n  it(\"100 元打 8 折应该等于 80\", () => {\n    expect(calcDiscount(100, 0.2)).toBe(80);\n  });\n});", "task": "为你毕业项目里最容易算错钱或权限的 2 个函数补上 Vitest 单元测试并跑绿。", "quiz": ["在测试发短信验证码的函数时，应该真的每次测试都给手机发一条付费短信吗？", "不应该！应该 Mock 掉短信发送客户端，只验证它有没有按正确手机号和内容被调用。"]}, {"id": 56, "stage": 7, "tag": "必学", "time": "1 小时", "title": "上线后的“黑匣子”", "sub": "结构化日志 Pino/Winston · 健康检查 · Sentry · Prometheus/Grafana", "analogy": "飞机上天必须装黑匣子；网站上线后半夜报错，靠的不是盲猜，而是**结构化日志**（按时间/用户/请求号查案）和**报警平台**第一时间发微信叫你！", "explain": "生产环境不要满屏只写 `console.log`，而是用 **Pino** 或 **Winston** 输出带时间、级别（info/warn/error）和 `requestId` 的 JSON 日志（**注意对密码、身份证、Token 脱敏**）。加一个 `/health` 健康检查接口方便监控平台探测你是不是还活着；接 **Sentry** 自动收集异常堆栈；进阶了解 **Prometheus + Grafana** 监控 QPS、CPU、内存曲线图。", "terms": [["结构化日志", "每条日志都是标准 JSON，方便搜索“今天所有报错且 userId=12 的请求”"], ["requestId", "给每次请求发一个追踪号，把这次请求打印的所有日志串起来"], ["Sentry", "极好用的错误追踪服务，线上一报错立刻发报警通知并标出行号"]], "code_title": "健康检查接口（Docker 和云平台部署必备）", "code_lang": "ts", "code": "app.get(\"/health\", async (_req, res) => {\n  try {\n    await prisma.$queryRaw`SELECT 1`; // 顺便探测数据库是否连通\n    res.json({ status: \"ok\", uptime: process.uptime() });\n  } catch {\n    res.status(503).json({ status: \"error\" });\n  }\n});", "task": "给你的项目加上 `pino` 日志库，并确认登录接口的日志里不会打印用户的明文密码。", "quiz": ["为什么生产环境不能把用户传过来的 `req.body` 原封不动全部打进日志？", "因为登录/注册的 `req.body` 里包含明文密码和敏感隐私，打进日志会造成严重安全泄露！"]}, {"id": 57, "stage": 7, "tag": "必学", "time": "2 小时", "title": "操控远端服务器", "sub": "Linux 基础 · SSH · 权限 · 防火墙 · Nginx 反向代理 · 域名与 HTTPS", "analogy": "**Nginx** 像写字楼一楼前台大厅：访客只敲 `https://myapp.com`（标准 80/443 端口），前台帮你办好安全加密锁（HTTPS），再把 `/api` 转给后院 3000 端口的 Node.js、把网页静态文件直接秒发出去！", "explain": "绝大多数云服务器装的都是 **Linux（常见 Ubuntu）**，没有鼠标桌面，全靠 `ssh user@ip` 连上去敲命令。学会看目录、查进程、看端口占用（`ss -tulpn`）、开防火墙（只放行 22/80/443，**别把数据库 5432 / Redis 6379 直接暴露在公网！**）。配 **Nginx + Let's Encrypt（Certbot / Caddy）** 就能免费拿到浏览器绿色小锁 HTTPS 证书！", "terms": [["SSH", "安全远程登录 Linux 服务器的加密通道"], ["反向代理", "Nginx 替隐藏在后面的 Node.js 统一接收外部流量并转发"], ["防火墙安全组", "云平台的门禁开关，没用的端口一律关掉防止被黑客扫库"]], "code_title": "一段超清晰的 Nginx 反向代理配置", "code_lang": "nginx", "code": "server {\n    listen 80;\n    server_name api.yourdomain.com;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000; # 转发给本机 Node.js\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}", "task": "买一台入门测试云服务器（或用本地虚拟机/WSL），练习 `ssh` 登录和最常用的 10 条 Linux 命令（`ls`, `cd`, `cat`, `tail -f`, `ps`, `df -h`, `free -m`, `chmod`）。", "quiz": ["为什么绝不能把 Redis 的 6379 端口对公网 `0.0.0.0` 无密码放开？", "黑客脚本全网扫描 6379，几分钟内就能清空你的数据甚至植入挖矿木马！"]}, {"id": 58, "stage": 7, "tag": "必学", "time": "2 小时", "title": "告别“我电脑能跑”", "sub": "Docker · Dockerfile · Docker Compose · CI/CD · 现代轻量云概览", "analogy": "**Docker** 就像标准集装箱：把你的代码、Node 版本、依赖全封在一个箱子里，放 Windows、Mac 还是云服务器上都一模一样跑起来！**Docker Compose** 则是集装箱调度表，一条命令同时拉起 Node + PostgreSQL + Redis。", "explain": "再配个 **GitHub Actions（CI/CD）**：以后你每次把代码 `git push` 到 main 分支，服务器自动帮你跑测试、重新打包镜像、平滑重启！另外对于个人小项目和出海全栈岗，也可以顺手了解超省事的现代云平台：**Vercel**（托管 Next.js/前端秒上线）、**Cloudflare Workers**、**Supabase**（开箱即用 PostgreSQL + 登录 + 存储）。", "terms": [["镜像 vs 容器", "安装包光盘（静态模板） vs 正在运行的集装箱实例"], ["Docker Compose", "用一份 yaml 文件一键编排多个相互依赖的服务"], ["CI/CD", "持续集成（自动测和构建） / 持续部署（自动发布上线）"]], "code_title": "生产级多阶段精简 Dockerfile（Node 26 Active LTS + TS）", "code_lang": "dockerfile", "code": "FROM node:26-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:26-alpine\nWORKDIR /app\nCOPY --from=builder /app/dist ./dist\nCOPY --from=builder /app/node_modules ./node_modules\nEXPOSE 3000\nCMD [\"node\", \"dist/main.js\"]", "task": "给你的项目写一份 `docker-compose.yml` 启动 PostgreSQL 和 Redis，体验一条命令 `docker compose up -d` 的爽感！", "quiz": ["写 `Dockerfile` 时为什么要先把 `package*.json` 复制进去 `npm ci`，最后才 `COPY . .`？", "为了利用 Docker 构建缓存：以后只改业务代码没改依赖时，不用每次重新下载几百 MB 的包！"]}, {"id": 59, "stage": 7, "tag": "必学", "time": "2~3 天", "title": "【上线实战】把全栈+AI 项目正式部署到公网", "sub": "域名 · HTTPS · 数据库备份 · 一键 CI/CD", "analogy": "把作品从你的卧室搬到繁华大街的橱窗里——贴出真实可打开的网址，这一步就能刷掉一大半只有本地 Demo 的竞争者！", "explain": "完整走通一遍：买域名（或使用免费测试域名）→ 云服务器配 Docker Compose + Nginx + HTTPS → 前端与后端联调打通 → 设一个每天自动备份数据库到 OSS 的定时任务 → 配好 GitHub Actions 实现推送自动更新。上线后用手机 4G 流量打开亲测一遍！", "terms": [["演示账号", "在登录页放一个体验账号按钮（低权限），方便面试官 3 秒点进去看效果"]], "code_title": "上线前最后 5 项安全自检", "code_lang": "text", "code": "[x] 生产环境 NODE_ENV=production，关闭详细报错堆栈对外返回\n[x] 所有 API Key、JWT 密钥、数据库密码都用环境变量注入\n[x] HTTPS 生效，浏览器左上角有安全小锁\n[x] 数据库与 Redis 仅内网可访问，不暴露公网端口\n[x] 手机和电脑都能正常打开且配好体验演示账号", "task": "把上线后的公网地址发给 2 位朋友试用，收集他们发现的真实体验问题并修掉！", "quiz": ["服务器硬盘坏了或误删表怎么办？", "上线第一天就配好定期自动数据库备份并**存到异地/对象存储**，且偶尔演练一次恢复！"]}, {"id": 60, "stage": 8, "tag": "进阶加分", "time": "1.5 小时", "title": "多核并发与进程管理", "sub": "child_process · worker_threads · cluster · PM2 · 优雅停机", "analogy": "你的服务器有 8 个 CPU 核心，单跑一个 Node.js 进程就像只开了 1 个收银台让另外 7 个闲着；**cluster / PM2 集群模式**就是把 8 个收银台全开起来一起接客！", "explain": "遇到重计算（图像处理、加密、解析超大表格）可以甩给 `worker_threads` 工作线程，避免堵死主事件循环；平时部署单机多核用 **PM2**（或 Docker 多副本）自动守护重启。别忘了**优雅停机（Graceful Shutdown）**：重启发版收到 `SIGTERM` 信号时，先停止接新客、等手上正在处理的请求和数据库连接收尾完再退出，避免正在付款的用户报错。", "terms": [["worker_threads", "专门处理重度 CPU 计算的独立线程，不卡死主线程"], ["PM2", "老牌好用的 Node 进程守护、多核集群与日志管理工具"], ["优雅停机", "发版重启时不粗暴拔电源，等当前进行中的请求稳妥处理完再关机"]], "code_title": "监听 SIGTERM 实现优雅停机", "code_lang": "ts", "code": "const server = app.listen(3000);\n\nprocess.on(\"SIGTERM\", () => {\n  console.log(\"收到停机信号，停止接新请求...\");\n  server.close(async () => {\n    await prisma.$disconnect(); // 安全断开数据库连接\n    process.exit(0);\n  });\n});", "task": "试着用 `npx pm2 start dist/main.js -i max` 了解 PM2 怎么启动多核实例与看监控。", "quiz": ["同样是并发，为什么做大量图片压缩更适合 `worker_threads`，而不是在主线程里包一层 `async/await`？", "因为 `async/await` 不会创造新的 CPU 算力；同步重计算依然在同一个线程里执行，会堵死整个事件循环。"]}, {"id": 61, "stage": 8, "tag": "进阶加分", "time": "1.5 小时", "title": "压力测试与量化指标", "sub": "autocannon / k6 · QPS · P95 / P99 延迟 · 简历量化", "analogy": "开桥之前不能等塞满真车才试承重！**压测**就是派 500 个虚拟机器人同时狂点你的接口，提前找出先撑不住的那块短板。", "explain": "简历里写“优化了接口性能”没人信；写“**使用 k6 压测发现商品列表 P99 为 620ms，通过补充联合索引与 Redis 缓存后降至 38ms，QPS 从 120 提升至 1850**”，面试官立刻眼前一亮！看懂三个核心指标：**QPS/RPS**（每秒处理多少请求）、**错误率**、**P95/P99 延迟**（95%/99% 的用户都在多少毫秒内拿到响应，比平均值靠谱得多）。", "terms": [["QPS / RPS", "每秒能扛住的查询数 / 请求数（越高越强）"], ["P99 延迟", "100 个用户里最慢的那第 99 个人等多久（防止少数人卡到哭被平均值掩盖）"], ["k6 / autocannon", "Node 程序员最爱用的轻量级开源压测神器"]], "code_title": "一行命令用 autocannon 压测你的接口", "code_lang": "bash", "code": "# 模拟 100 个并发用户持续狂点 15 秒！\nnpx autocannon -c 100 -d 15 http://localhost:3000/api/books\n# （注意：只压测你自己有权测试的本地/测试环境，别打别人线上网站！）", "task": "给你的毕业项目里一个没加缓存的热门接口跑一次压测，截图记录数据；加上索引和缓存后再压一次对比！", "quiz": ["为什么看接口性能时“P99 延迟”比“平均响应时间”更有意义？", "假如 99 个人 10ms 返回、1 个人卡了 10 秒，平均值看着还行，但 P99 会立刻暴露出长尾卡顿问题。"]}, {"id": 62, "stage": 8, "tag": "进阶加分", "time": "2 小时", "title": "抓出卡顿和内存泄漏", "sub": "CPU Profile · Heap Snapshot · 背压 · SQL EXPLAIN 慢查询优化", "analogy": "服务器内存像水池，正常用完会放水（垃圾回收 GC）；如果有个破地方一直忘了拔塞子，水越涨越高最终彻底溢出崩盘（OOM），**堆快照（Heap Snapshot）**就是抓漏水点的透视眼！", "explain": "常见 Node.js 内存泄漏元凶：无限往全局数组/Map 里塞缓存不清理、忘了关闭的定时器和事件监听器、大闭包。用 `node --inspect` 配合 Chrome DevTools 的 **Memory 面板**对比两次堆快照即可抓出来！数据库变慢则用 **`EXPLAIN ANALYZE`** 查看执行计划：看到 `Seq Scan`（全表扫描）就要警惕是不是缺索引或查询条件写坏了。", "terms": [["GC（垃圾回收）", "JS 自动清理不再被引用的旧对象内存"], ["OOM", "Out Of Memory，内存耗尽被系统直接杀掉进程"], ["EXPLAIN ANALYZE", "让数据库告诉你它刚才那条 SQL 到底有没有走索引、耗在哪一步"]], "code_title": "开启诊断端口并分析慢 SQL", "code_lang": "sql", "code": "-- 终端启动诊断: node --inspect dist/main.js  (然后打开 Chrome 访问 chrome://inspect)\n\n-- PostgreSQL 诊断一条慢查询:\nEXPLAIN ANALYZE\nSELECT * FROM orders WHERE user_id = 123 ORDER BY created_at DESC LIMIT 20;", "task": "试着在你的数据库里跑一条 `EXPLAIN ANALYZE`，辨认输出里的 `Index Scan`（走索引）和 `Seq Scan`（全表扫）。", "quiz": ["为什么把一个不断增长的 `const cache = {}` 挂在全局用于存所有用户请求，早晚会把 Node 服务搞崩？", "因为它只进不出，垃圾回收永远清不掉这些数据，最终内存爆掉触发 OOM 崩溃；应改用带 TTL/LRU 的缓存或 Redis。"]}, {"id": 63, "stage": 8, "tag": "进阶加分", "time": "2 小时", "title": "大系统的拆分与协作", "sub": "分层/DDD 概念 · 微服务 · gRPC · API 网关 · 分布式 ID · 幂等性", "analogy": "小餐馆 1 个厨师包揽炒菜切菜最省事；开成连锁大酒楼才需要拆出“切配间、炒菜间、点心房”（微服务），中间加一个传菜总控（API 网关）。", "explain": "记住架构铁律：**前期能用“模块化单体”就别盲目拆微服务**！只有团队很大、不同模块流量差距悬殊时才拆。理解核心概念即可应对中高级面试：服务之间高速内部通话常用 **RPC / gRPC**；多台库表合起来不能靠自增 1,2,3，而用 **UUID / 雪花算法（Snowflake）**；跨网络重试必须设计**幂等键（Idempotency Key）**防止用户连点两次扣两次钱！", "terms": [["模块化单体", "一个仓库/服务部署，但内部按业务领域分得整整齐齐——中小团队最稳"], ["API 网关", "所有外部流量的统一大门，集中管鉴权、限流、转发"], ["幂等键", "前端带一个唯一请求编号，后端发现重复编号直接返回上次结果不再扣钱"]], "code_title": "用 Redis 做接口防重/幂等思路", "code_lang": "ts", "code": "// 前端点“提交支付”时生成一个唯一 idempotencyKey\nconst locked = await redis.set(`idem:${key}`, \"1\", \"EX\", 60, \"NX\");\nif (!locked) {\n  return res.status(409).json({ message: \"请勿重复提交，正在处理中\" });\n}\n// 后续放心执行下单扣款逻辑...", "task": "用自己的话总结 2 个“什么时候不该拆微服务”的理由（提示：运维成本、网络延迟、分布式事务）。", "quiz": ["`SET key value EX 60 NX` 里的 `NX` 参数代表什么含义？", "Not eXists：只有这个 key 目前不存在时才设置成功，利用原子性防并发重复提交或实现简单锁！"]}, {"id": 64, "stage": 8, "tag": "进阶加分", "time": "2 小时", "title": "高并发经典场景复盘", "sub": "秒杀抢购 · 短链接系统 · 实时聊天 · 系统设计表达法", "analogy": "这一课就是把前面学的“缓存、限流、队列、数据库事务、锁”全拼成一张完整的大作战图！", "explain": "系统设计面试不是考你画得多花哨，而是考你的**层层漏斗思维**。以**秒杀抢购**为例：前端防连点/答题 → 网关/Redis 限流拦掉 90% 无效流量 → Redis 原子扣库存（Lua 脚本预扣）→ 抢到的人丢进消息队列慢慢写数据库建订单 → 异步支付与超时释放库存！同样套路也能推出**短链接（哈希/Base62 编码 + Redis 缓存 + 302 重定向）**。", "terms": [["层层削峰", "越靠外越便宜越快地拦掉大部分无效流量，保护最脆弱的数据库"], ["Lua 脚本（Redis）", "把“查库存 + 扣库存”捆成一步原子操作，绝不超卖"]], "code_title": "秒杀系统流量漏斗图", "code_lang": "text", "code": "10 万用户同时点抢购\n   │  [前端] 按钮置灰 3 秒 + CDN 缓存活动静态页\n   ▼\n   │  [网关/限流] 拦掉脚本刷子、超过阈值的直接友好提示“火爆请重试”\n   ▼\n   │  [Redis 预扣] 原子检查库存 > 0 才减 1，只有 100 名真幸运儿通过！\n   ▼\n   │  [消息队列] 异步落库建订单（数据库只扛了 100 条写入，稳稳的！）", "task": "试着自己画一张“设计一个类似 bit.ly 的短链接生成器”流程图（想想怎么生成短码、怎么跳转、防刷）。", "quiz": ["为什么秒杀抢购绝对不能让 10 万个请求直接冲到 MySQL 上做 `UPDATE stock = stock - 1`？", "MySQL 同一行加锁瞬间会排队堵死，连接池耗尽导致整个网站直接雪崩宕机！"]}, {"id": 65, "stage": 9, "tag": "必学", "time": "1 小时", "title": "怎么衡量代码快不快", "sub": "时间复杂度 · 空间复杂度 · 大 O 表示法", "analogy": "查一本 100 页的书，一页页翻叫 **O(n)**（书厚十倍时间慢十倍）；按目录折半查叫 **O(log n)**（书厚十倍只要多翻 3 次）！", "explain": "刷题和写业务都要有“规模敏感度”：数据 10 条怎么写都快，但数据 10 万条时，两层 `for` 循环（**O(n²)** = 100 亿次运算！）会直接把 Node.js 主线程卡死。记住常见快慢排序：**O(1) < O(log n) < O(n) < O(n log n) < O(n²)**。", "terms": [["O(1)", "无论数据多少，一步搞定（如哈希表按 key 查值）"], ["O(n)", "数据量翻几倍，耗时大致翻几倍（一次循环）"], ["O(n²)", "两层嵌套循环，数据一上万就容易卡死"]], "code_title": "同样找两数之和：O(n²) 变 O(n)！", "code_lang": "js", "code": "// 用空间（Map）换时间：只需遍历一次，O(n)！\nfunction twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n}", "task": "想一想平时业务代码里，把 `for` 循环里面嵌套 `arr.find()` 改成先建一个 `Map`，能提速多少倍？", "quiz": ["`for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) { ... } }` 的时间复杂度是多少？", "O(n²)。"]}, {"id": 66, "stage": 9, "tag": "必学", "time": "2 小时", "title": "常用数据结构大白话", "sub": "数组 · 链表 · 栈 · 队列 · 哈希表（Map/Set） · 树 · 堆", "analogy": "做饭要用对锅：煎蛋用平底锅，炖汤用高压锅。每种数据结构都是为某类操作量身打造的容器。", "explain": "零基础先掌握 6 种核心结构的使用直觉：**数组**（按编号随机拿极快）、**链表**（头尾增删快）、**栈**（后进先出，像撤销操作和浏览器后退）、**队列**（先进先出，像排队买奶茶和任务队列）、**哈希表 `Map/Set`**（查重/按 key 找值 O(1) 神器）、**树/堆**（层级菜单、数据库 B+ 树索引、排行榜 TopK）。", "terms": [["栈（Stack）", "LIFO 后进先出：函数调用栈、括号匹配、Ctrl+Z 撤销"], ["队列（Queue）", "FIFO 先进先出：消息队列、广度优先搜索 BFS"], ["哈希表（Map / Set）", "前端后端刷题出镜率第一的加速神器"]], "code_title": "用 Set 一行给数组去重 & 用 Map 做高频统计", "code_lang": "js", "code": "const unique = [...new Set([1, 2, 2, 3, 3, 3])]; // [1, 2, 3]\n\nconst freq = new Map();\nfor (const ch of \"banana\") {\n  freq.set(ch, (freq.get(ch) ?? 0) + 1);\n}\nconsole.log(freq); // Map { 'b' => 1, 'a' => 3, 'n' => 2 }", "task": "用栈（数组 `push` / `pop`）写一个函数判断括号字符串 `\"({[]})\"` 是否有效匹配。", "quiz": ["要实现“谁先提交订单谁先被处理”，应该选栈还是队列？", "队列（FIFO，先进先出）。"]}, {"id": 67, "stage": 9, "tag": "必学", "time": "持续 1~2 个月", "title": "高频算法套路与刷题路线", "sub": "双指针 · 滑动窗口 · 二分 · DFS/BFS · 动态规划入门 · 高频 100 题", "analogy": "刷题不是靠背答案，而是认出题目背后的“题型模具”——练熟 6 个核心套路，面试 80% 的手撕题都有思路！", "explain": "别盲目刷几千题，先刷 **LeetCode Hot 100 / 剑指 Offer 精选**里的简单+中等题！每天 1~2 题，用 **JS 或 TS** 写：15 分钟没思路立刻看题解理解套路，合上答案自己重写一遍，三天后再复习一遍。重点攻克：哈希表、双指针、滑动窗口、二分查找、链表翻转、二叉树遍历（DFS/BFS）和基础动态规划。", "terms": [["双指针 / 滑动窗口", "在数组或字符串上维护一左一右两个下标，避免两层死循环"], ["DFS / BFS", "深度优先（一条路走到底再回头） / 广度优先（像水波纹一圈圈扩）"], ["动态规划（DP）", "把大问题拆成重叠小问题，用表格记住小结果避免重复算"]], "code_title": "刷题黄金节奏（不伤信心、效率最高）", "code_lang": "text", "code": "第 1~2 周: 哈希表 + 双指针 + 字符串（先建立手感与信心）\n第 3~4 周: 链表 + 栈与队列 + 二分查找\n第 5~6 周: 二叉树（递归/DFS/BFS） + 回溯入门\n第 7~8 周: 贪心 + 动态规划经典 10 题（爬楼梯、零钱兑换等）", "task": "打开力扣（LeetCode），用 JS/TS 完成第 1 题“两数之和”、第 20 题“有效的括号”和第 206 题“反转链表”。", "quiz": ["刷题时死磕 2 小时还是没想出来，是继续熬还是看题解？", "看题解！初期目的是学“招式套路”，15~20 分钟没思路就看懂思路，隔天不看答案默写出来才最有效。"]}, {"id": 68, "stage": 9, "tag": "必学", "time": "1 小时", "title": "职场软技能与课外 3 件事", "sub": "需求拆解 · 沟通排错 · 切入策略 · 学习笔记沉淀", "analogy": "技术决定你能不能干活，软技能和策略决定你**能不能顺利拿到第一份 Offer 并且稳稳度过试用期**！", "explain": "记住这 3 件“大纲外但决定能否上岸”的实事：① **切入策略**：零基础转行别一上来死磕大厂纯后端，优先瞄准 **中小厂全栈、AI 应用开发、实习/校招/外包跳板**，先上车攒 1 年真实经历；② **公开沉淀**：把踩过的坑写成简洁笔记留在 GitHub 或博客，面试官看得出你是真热爱且善于总结；③ **职场协作习惯**：接到模糊需求先确认边界与验收标准，遇到卡住超过 1 小时带着“我试过 A/B/C，结果分别是……”再去求助同事。", "terms": [["有效提问", "附上背景 + 报错原文 + 已尝试方案，别人 1 分钟就能帮到你"], ["技术债 / 排期", "赶工留下的待重构代码；评估工时永远记得留 20% 缓冲"]], "code_title": "向同事/导师求助的高效模板", "code_lang": "text", "code": "我想实现：登录后跳转首页并携带用户信息。\n实际遇到：刷新页面后用户态丢失，控制台无报错。\n我已排查：1) Network 看 cookie 已带回；2) 怀疑是同源/HttpOnly 配置问题。\n请问接下来优先检查哪一块？", "task": "挑选你这几个月学下来印象最深的 1 个 Bug，用上面模板风格的短文章写进你的 GitHub 笔记仓库。", "quiz": ["接到产品经理说“做个搜索功能”这种模糊需求，应该立刻埋头写代码吗？", "不应该！先问清：搜哪些字段？要模糊匹配还是精确匹配？需要分页排序吗？有没有敏感权限限制？"]}, {"id": 69, "stage": 9, "tag": "必学", "time": "2 小时", "title": "打造能拿到面试的简历与作品集", "sub": "STAR 法则 · 量化亮点 · GitHub 主页美化 · 在线演示", "analogy": "简历不是流水账说明书，而是**让你赢得 30 分钟面试入场券的“电影预告片”**——把最精彩、最有数据的 3 帧剪在最前面！", "explain": "简历严格控制在 **1 页 PDF**（零基础/初级），核心结构：联系方式+GitHub+公网演示地址 → 技能栈（只写**真懂、经得起追问**的词，别写“精通”）→ **2 个高质量项目**（用 **STAR 法则**：背景 → 任务 → 技术方案与难点 → **量化结果**）→ 教育/经历。告别“实现了登录和增删改查”的干瘪写法！", "terms": [["STAR 法则", "Situation 背景 / Task 任务 / Action 行动 / Result 量化结果"], ["“了解/熟悉/熟练”", "别随便写“精通”，写“熟练使用”意味着你要扛得住深度追问"]], "code_title": "同一功能的“普通写法” vs “拿到面试的写法”", "code_lang": "text", "code": "❌ 普通写法：\n   “负责后台商品和订单接口开发，实现了登录、缓存和文件上传。”\n\n✅ 进阶写法：\n   “基于 NestJS + PostgreSQL + Redis 构建多角色协作平台：引入双 Token 鉴权与\n    RBAC 权限隔离；针对高频列表页经 k6 压测定位慢 SQL，通过联合索引 + Redis\n    缓存将 P99 延迟从 620ms 降至 38ms（QPS 提升至 1850）；接入对象存储预签名\n    直传降低服务器带宽占用。”", "task": "按上面的对比模板，把自己第 47+52 课的项目改写成 4 条有数据、有技术决策的简历亮点，并导出 PDF。", "quiz": ["为什么简历上不要堆砌“熟悉 Kubernetes、Kafka、微服务”等你只在视频里听过名词的技术？", "面试官看到一定会顺着它深挖！答不上来会瞬间拉低你整份简历的可信度，甚至影响你真正会的加分项。"]}, {"id": 70, "stage": 9, "tag": "必学", "time": "持续复盘", "title": "高频八股文串联与全真模拟面试", "sub": "JS/TS/Node/网络/DB/Redis/架构串联 · 模拟问答 · 面试复盘", "analogy": "真正上场前先和我彩排 3 遍：把平时“心里懂但嘴上说不顺”的知识点练成张口就能讲清的逻辑链！", "explain": "面试常考主线：**JS 异步/闭包/原型链 → Event Loop 宏微任务 → TS 泛型与类型工具 → TCP/HTTPS/CORS → SQL 索引/事务/隔离级别/锁 → Redis 缓存三兄弟与持久化 → NestJS 生命周期/鉴权 → 你的项目难点与压测数据 → 1 道手撕算法题**。每次面试结束立刻用手机记下被问住的问题，补完它，你的成功率会以肉眼可见的速度暴涨！", "terms": [["八股文（正确打开方式）", "不是死背文字，而是借高频题检验底层逻辑是否真正串通"], ["面试复盘表", "记录公司、题目、没答好点、补课结论——越面越强"]], "code_title": "自我介绍 60 秒黄金公式", "code_lang": "text", "code": "1. 我是谁 + 目标岗位（10秒）：你好，我专注于 Node.js/TypeScript 全栈开发。\n2. 核心技术栈（15秒）：熟练掌握 TS、NestJS、PostgreSQL/Redis、React 及 Docker 部署。\n3. 最亮眼的项目+结果（25秒）：独立开发并上线了 XX 平台（含 AI RAG 助手/压测优化到 38ms）。\n4. 结束引导（10秒）：代码与在线演示都在 GitHub，非常期待接下来聊一下相关细节。", "task": "准备好以后直接对我说：“开始模拟面试，你来当面试官提问我！”——我们逐题实战演练！", "quiz": ["面试时遇到一个完全不会的问题，最好怎么回应？", "坦诚说“这块我目前还没深入实践过”，但可以结合相近原理说说自己的猜想和排查思路；绝不瞎编硬撑！"]}, {"id": 71, "stage": 10, "tag": "工作后选修", "time": "2 小时", "title": "容器编排之王：Kubernetes（K8s）入门概念", "sub": "Pod · Deployment · Service · 自动扩缩容 · 滚动更新", "analogy": "Docker 是一个集装箱，一台服务器上放十几个箱子还能管；如果公司有 500 台服务器、3000 个箱子，就得靠 **Kubernetes（K8s）** 这位“全自动港口总调度”，哪个箱子坏了自动重造、流量大了自动多开几个！", "explain": "零基础找第一份工作完全不用会搭 K8s 集群，只需听懂这 4 个词：**Pod**（最小运行单元，通常包着你的容器）、**Deployment**（声明“我要一直保持 3 个副本活着”，挂了自动拉起）、**Service**（给一组随时变化的 Pod 一个固定访问名字）、**Ingress**（类似总入口 Nginx）。", "terms": [["Pod", "K8s 里最小调度单位，里面跑着你的 Node.js 容器"], ["Deployment", "管副本数量和“滚动更新”的管家，发版不停服"], ["HPA 自动扩缩容", "CPU 高了自动多开副本扛流量，夜里闲了自动缩回去省钱"]], "code_title": "极简 Deployment 清单示意（只需看懂结构）", "code_lang": "yaml", "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: node-api\nspec:\n  replicas: 3              # 永远保持 3 个副本在线！\n  template:\n    spec:\n      containers:\n        - name: api\n          image: my-api:v1.0", "task": "先看懂概念即可！不要在零基础阶段死磕 K8s 运维，等入职接触到公司集群再按需上手。", "quiz": ["为什么有了 Docker 之后，大公司还需要 Kubernetes？", "Docker 只解决“打包和单机运行”；多台服务器集群的自动重启、负载均衡、弹性扩缩容和零停机发布要靠 K8s。"]}, {"id": 72, "stage": 10, "tag": "工作后选修", "time": "1.5 小时", "title": "跨服务数据一致：分布式事务入门", "sub": "CAP 定理 · 最终一致性 · Outbox 本地消息表 · Saga 补偿", "analogy": "在同一个数据库里转账很容易“要么全成要么全败”；但拆成“订单服务”和“库存服务”两个独立数据库后，就像两家不同的银行隔空配合——中途断网了一家扣了钱另一家没收到，就得靠**记账对账和补偿**来达成最终一致！", "explain": "面试里常听到 **CAP 定理**（网络分区时，强一致性和高可用只能偏向一头）。互联网业务很少用笨重的强锁方案（2PC），最常用的是**最终一致性**：比如 **Outbox 本地消息表**（改订单状态的同时在同库写一条“待发消息”记录，后台可靠投递给 MQ），或者 **Saga 模式**（步骤 3 失败了，依次执行步骤 2、1 的反向撤销/退款动作）。", "terms": [["CAP 定理", "一致性(C)、可用性(A)、分区容错(P)三者不能同时完美兼得"], ["本地消息表（Outbox）", "用单库事务保证业务数据和待发事件一起落盘，杜绝丢消息"], ["Saga 补偿", "每步操作配一个“撤回操作”，哪步挂了就按反顺序补偿回去"]], "code_title": "本地消息表（Outbox）核心 3 步流程", "code_lang": "text", "code": "1. [同一数据库事务] 插入订单表 + 插入 outbox_events 表（status='pending'）\n2. [后台扫描任务] 捞出 pending 事件可靠发送到消息队列并标为 'sent'\n3. [消费端幂等] 库存/积分服务收到事件后处理业务，重复收到也不会扣两次！", "task": "试着用大白话回答：为什么网购退款有时候显示“正在处理中，1~3 分钟到账”，而不是瞬间完事？", "quiz": ["分布式系统里为什么优先追求“最终一致性”而不是处处加全局强锁？", "全局强锁会让所有跨服务请求排队卡死、可用性极差；最终一致性兼顾高并发与最终账目准确。"]}, {"id": 73, "stage": 10, "tag": "工作后选修", "time": "1.5 小时", "title": "超大吞吐消息流：Kafka 核心概念与集群思路", "sub": "Topic · Partition 分区 · Consumer Group · Offset · 与 RabbitMQ 对比", "analogy": "RabbitMQ 像精密的快递分拣站，包裹送到就签收销毁；**Kafka** 像一本可以无限往后写、还能随时翻回昨天重读的“超高速巨型流水账本”！", "explain": "当公司每天有几亿条用户点击日志、埋点数据、实时大屏统计时，普通队列扛不住，就会上 **Kafka**。记住 4 个词：**Topic**（主题分类）、**Partition**（拆成多条并行流水线提高吞吐，每个分区内有序）、**Consumer Group**（一组消费者分工并行读不同分区）、**Offset**（记录你读到第几行了，随时能回溯重放）。Node.js 常用 `kafkajs` 对接。", "terms": [["Topic / Partition", "消息大类 / 拆分出来的并行通道，是 Kafka 超高吞吐的关键"], ["Consumer Group", "多个消费实例合作分担分区，提升处理速度"], ["Offset（偏移量）", "消费者读到的位置书签，挂了重启能接着读不丢数据"]], "code_title": "RabbitMQ vs BullMQ vs Kafka 怎么选？", "code_lang": "text", "code": "中小项目异步任务 / 延时取消订单   -> 首选 BullMQ（依托 Redis，最轻最省事！）\n企业级复杂业务路由 / 强可靠投递   -> 常用 RabbitMQ\n海量日志、埋点、实时数仓、高吞吐  -> 常用 Kafka", "task": "记住上面的选型一句话，面试官问“为什么你们项目用了 BullMQ 而不是 Kafka？”时能答到点子上。", "quiz": ["Kafka 消息被消费者读完之后会立刻被删除吗？", "不会！它会按保留策略（如 7 天）继续留在磁盘上，方便其他服务或回溯重放读取。"]}, {"id": 74, "stage": 10, "tag": "工作后选修", "time": "1.5 小时", "title": "高可用、容灾与可观测性全链路", "sub": "主从复制 · 读写分离 · 熔断降级 · 链路追踪 OpenTelemetry · 多活概念", "analogy": "真正的大平台就像医院急诊：**双电源**（主备数据库）、**分诊台**（读写分离）、**保险丝**（某个推荐服务挂了直接熔断关掉，别连累整个下单页打不开！）。", "explain": "这一课帮你建立高级后端工程师的全局视野：**主从复制/读写分离**（写主库、查从库，分摊压力）；**熔断降级**（下游挂了快速返回默认值，防雪崩传染）；**分布式链路追踪（OpenTelemetry）**（给请求贴一个 `traceId`，跨 5 个微服务也能画出“慢在哪一站”的瀑布图）；**蓝绿/金丝雀发布**（先放 5% 用户试用新版，没报错再全量切换）。", "terms": [["熔断与降级", "上游发现下游老报错就暂时断开保护自己，必要时返回兜底提示"], ["OpenTelemetry / TraceId", "跨服务串联一条请求的完整耗时轨迹，排错神器"], ["金丝雀（灰度）发布", "先让一小部分用户切到新版观察，出事瞬间回滚影响最小"]], "code_title": "全链路故障排查视角示意", "code_lang": "text", "code": "用户点击“下单” (生成全局 traceId=abc123)\n  ├─> API 网关       (12ms)\n  ├─> 订单服务       (45ms)\n  ├─> 库存服务       (850ms <-- 抓住元凶！)\n  └─> 推荐服务(降级) (超时跳过，不影响核心下单成功！)", "task": "回看第 1 课到第 74 课：试着用 2 分钟把“用户打开浏览器到收到一条 AI 回答或下单成功”背后经历的组件串讲一遍，你已经拥有完整的全栈+后端工程视野了！", "quiz": ["为什么电商大促时宁可把“猜你喜欢”暂时关闭（降级），也要确保“下单支付”正常？", "这就是保核心链路原则：非核心功能出故障或流量过载时主动降级，把服务器资源全留给最关键的交易。"]}];
+const GLOSSARY = [["API", "接口", "前后端或不同软件之间约好用来传数据的“办事窗口”"], ["Backend（后端）", "服务端", "运行在服务器上，负责算账、验身份、存取数据库的那一半程序"], ["Bug", "程序缺陷", "代码写出的逻辑错误或意外故障"], ["CLI / Terminal", "命令行/终端", "不用鼠标点图标，直接敲文字指令控制电脑的窗口"], ["CRUD", "增删改查", "Create / Read / Update / Delete，绝大多数业务的核心操作"], ["Cache（缓存）", "高速临时存储", "把热门数据放内存（如 Redis）里，下次直接秒回不用查硬盘"], ["CORS", "跨域资源共享", "浏览器安全限制：不同域名/端口互相请求需后端明确允许"], ["Deploy（部署）", "上线发布", "把写好的代码放到公网服务器跑起来，让大家打开网址就能用"], ["Docker", "容器技术", "把代码和环境打包成标准“集装箱”，放哪都能一致运行"], ["ENV（环境变量）", "配置开关", "存放密码、API Key、端口等不该写死进代码的配置（.env）"], ["Event Loop", "事件循环", "Node.js 调度异步任务的核心机制，让单线程也能扛高并发"], ["Frontend（前端）", "客户端界面", "用户眼睛看得到、手指点得到的那一半程序（网页/App）"], ["Git / GitHub", "版本管理与托管", "Git 是代码后悔药，GitHub 是存放代码的网上展厅"], ["HTTP / HTTPS", "网页通信协议", "电脑和服务器收发消息的标准格式，HTTPS 多了一层加密小锁"], ["JSON", "数据交换格式", "长得像文字卡片、前后端通用最广的数据打包方式"], ["JWT", "数字通行证", "登录后发给用户的防伪令牌，后续请求带上它证明“我是谁”"], ["Kafka", "高吞吐消息流", "像超高速巨型账本，适合海量日志/埋点和多组服务回溯消费"], ["Kubernetes (K8s)", "容器总调度", "帮大公司管理成百上千个 Docker 容器，自动重启和扩缩容"], ["Middleware", "中间件", "请求进入业务代码前依次经过的“安检流水线”"], ["Monorepo", "大仓库模式", "把前端、后端和共享类型放进同一个 Git 仓库协同开发"], ["Node.js", "JS 运行环境", "把 V8 引擎搬出浏览器，让 JS 也能写后端和工具的平台"], ["npm / pnpm", "包管理工具", "从全世界程序员免费工具超市里安装和管理依赖包的工具"], ["ORM", "对象关系映射", "用 TS/JS 代码而非手拼 SQL 来安全操作数据库的工具（如 Prisma）"], ["Promise", "承诺对象", "代表未来才会出结果的异步操作（好比奶茶取餐小票）"], ["RAG", "检索增强生成", "先从你自己的文档里查资料，再让 AI 照着资料回答减少胡说"], ["Redis", "内存缓存库", "读写极快的内存数据库，用来加速、验证码、限流、分布式锁"], ["Runtime", "运行时", "让某种编程语言的代码能真正跑起来的平台（如浏览器、Node.js）"], ["SQL", "数据库语言", "向 MySQL / PostgreSQL 仓库读写、统计数据的标准指令"], ["SSE", "流式事件推送", "服务器持续单向推数据给网页，AI 一个字一个字往外吐常用它"], ["TypeScript (TS)", "带类型的 JS", "给 JS 加上防错护栏，写错类型还没运行编辑器就报警"], ["V8", "JS 引擎", "谷歌 Chrome 和 Node.js 共用的高性能 JS 翻译执行发动机"], ["Webhook", "回调通知", "第三方（如支付平台）事情办完后主动通知你的后端接口"]];
+const ROADMAP = [["能看懂代码", "阶段零 ~ 阶段一（第 1~15 课）", "会用终端、Git、看报错，理解网络与 JS 异步，能写命令行小工具", "约 1~1.5 个月"], ["真正入门 Node.js", "阶段二 ~ 阶段三（第 16~27 课）", "懂 Node 核心原理、手写小服务器、能用 TS 写防错代码", "约 1~1.5 个月"], ["做出完整全栈项目", "阶段四 ~ 阶段五（第 28~47 课）", "做出带 UI、登录、数据库深度、Redis、队列、上传的完整系统", "约 2.5~3.5 个月"], ["AI 亮点 + 正式上线", "阶段六 ~ 阶段七（第 48~59 课）", "接入 AI 对话与 RAG 知识库，会读老代码、写测试并 Docker 上线", "约 1.5~2 个月"], ["具备求职竞争力", "阶段八(选学) + 阶段九（第 60~70 课）", "有 2 个公网项目 + 压测量化数据 + 刷完高频题 + 准备好面试表达", "累计约 7~10 个月"], ["迈向中高级/架构", "阶段十（第 71~74 课，选修）", "了解 K8s、分布式事务、Kafka 与高可用链路，结合真实工作持续深耕", "工作 1~3 年"]];
+const APPENDIX = [{"id": "pitfalls-data", "badge": "附篇 A", "title": "钱、时间、编码与正则 4 大翻车坑", "summary": "写 Demo 时很少报错，但一做电商、订单、登录或统计就必踩的真实问题。", "items": [{"name": "1. 金额精度坑（0.1 + 0.2 !== 0.3）", "analogy": "电脑用二进制记小数，就像十进制写不尽 1/3（0.3333...）一样，普通小数算钱一定会差出几毛几分！", "detail": "真实业务铁律：① 数据库存金额优先用**整数“分”**（比如 19.9 元存成 `1990`）或数据库 **`DECIMAL(10, 2)`** 类型；② JS 里涉及复杂汇率/折扣计算时，使用 `decimal.js` 或 `big.js` 库，绝不直接用浮点加减乘除算账。", "code_title": "在控制台跑一下就会吓一跳", "code_lang": "js", "code": "console.log(0.1 + 0.2);               // 0.30000000000000004 ❌\nconsole.log(0.1 + 0.2 === 0.3);       // false ❌\n\n// ✅ 推荐：统一按“分”做整数运算，最后展示时再除以 100\nconst priceCents = 10 + 20;           // 30 分\nconsole.log((priceCents / 100).toFixed(2)); // \"0.30\""}, {"name": "2. 时区与日期坑（为什么订单差了 8 小时）", "analogy": "你在北京晚上 8 点下单，云服务器如果放在美国或采用世界标准时间，服务器以为还是中午 12 点！", "detail": "行业黄金规矩：**后端和数据库一律用 UTC（世界协调时间，ISO 字符串末尾带 `Z`）存储**，返回给前端或导出报表时，再按用户所在时区（如 `Asia/Shanghai`）转成本地时间展示。推荐用轻量的 **`dayjs`**（加 `utc`/`timezone` 插件）或 `date-fns`，尽量少手拼日期字符串。", "code_title": "存 UTC，显示转本地时间", "code_lang": "js", "code": "const nowIso = new Date().toISOString(); // 例如 \"2026-12-26T08:15:00.000Z\"（UTC）\nconsole.log(new Date(nowIso).toLocaleString(\"zh-CN\", { timeZone: \"Asia/Shanghai\" }));\n// -> 2026/12/26 16:15:00"}, {"name": "3. 字符编码：UTF-8 · Base64 · URL 编码", "analogy": "**Base64 不是加密！** 它只是把图片或文字换了身衣服（字母数字），谁都能一秒脱掉还原；URL 编码则是防止网址里的中文/空格/问号把路径切坏。", "detail": "① 读写中文文件和连接数据库统一用 **`utf8mb4`**（MySQL 支持 Emoji 表情必须用 `utf8mb4` 而不是老的 `utf8`！）；② **Base64** 用来安全传二进制/图片片段，绝不能用来“保护密码”；③ 拼接带中文或 `&` 的网址查询参数，一定要用 `encodeURIComponent()` 或 `URLSearchParams`。", "code_title": "安全拼接带中文的网址参数", "code_lang": "js", "code": "const params = new URLSearchParams({ q: \"Node.js 入门 & 实战\", page: \"1\" });\nconsole.log(`/api/search?${params.toString()}`);\n// /api/search?q=Node.js+%E5%85%A5%E9%97%A8+%26+%E5%AE%9E%E6%88%98&page=1"}, {"name": "4. 正则表达式最小入门（Regex）", "analogy": "正则就是给电脑的一张“文字通缉令模板”，比如“以 1 开头、共 11 位数字”就抓手机号。", "detail": "新手不用死背天书般的复杂正则，记住 6 个常用符号就能看懂 80%：`^`（开头）、`$`（结尾）、`\\d`（数字 0-9）、`\\w`（字母数字下划线）、`+`（至少 1 次）、`{11}`（恰好 11 次）。复杂正则（如邮箱/密码）直接用 Zod 或让 AI 写并**亲自测边界样例**，警惕“灾难性回溯”把 Node 主线程卡死。", "code_title": "最常用的正则校验与提取示例", "code_lang": "js", "code": "const isCNPhone = /^1[3-9]\\d{9}$/;\nconsole.log(isCNPhone.test(\"13800138000\")); // true\nconsole.log(isCNPhone.test(\"12345\"));       // false\n\nconst nums = \"订单#1024，金额 99 元\".match(/\\d+/g);\nconsole.log(nums); // [\"1024\", \"99\"]"}]}, {"id": "mini-interview", "badge": "附篇 B", "title": "JS 与浏览器高频开胃面试题（速通卡）", "summary": "初级全栈和 JS 面试里最常随口问到的 4 组概念，看懂比死背管用。", "items": [{"name": "1. 防抖（Debounce） vs 节流（Throttle）", "analogy": "**防抖**像电梯关门：一直有人进来就重新计时，等 3 秒没人进了才关（适合**搜索框联想**，停手再发请求）；**节流**像技能冷却 CD：不管你狂点多少下，每 1 秒最多放一次技能（适合**滚动监听、防按钮狂点**）。", "detail": "两者的共同目的都是**减少高频触发带来的性能浪费和接口压力**。面试经常让你口述区别，甚至手写极简防抖函数。", "code_title": "5 行代码手写极简防抖函数", "code_lang": "js", "code": "function debounce(fn, delay = 300) {\n  let timer = null;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}"}, {"name": "2. 浅拷贝 vs 深拷贝（structuredClone）", "analogy": "浅拷贝像只复印了**房子钥匙**（改里面的家具，两家一起变）；深拷贝像**照着原样盖了一栋新房子**（彻底互不影响）。", "detail": "展开运算符 `{ ...obj }` 和 `Object.assign` 都是**浅拷贝**——嵌套对象还是共享同一个地址！现代 Node.js（v17+）和浏览器已经内置 **`structuredClone(obj)`** 做真正的深拷贝，比老土办法 `JSON.parse(JSON.stringify(obj))` 靠谱得多（支持 Date/RegExp/Map/Set 且不丢 undefined）。", "code_title": "亲眼验证浅拷贝的坑与深拷贝解法", "code_lang": "js", "code": "const a = { user: { name: \"小王\" } };\nconst shallow = { ...a };\nshallow.user.name = \"改掉了\";\nconsole.log(a.user.name); // \"改掉了\"！（连累了原对象）\n\nconst deep = structuredClone(a);\ndeep.user.name = \"完全独立\";\nconsole.log(a.user.name); // 依然是 \"改掉了\" ✅"}, {"name": "3. 事件冒泡、捕获与事件委托", "analogy": "点了一下电影院里的某个按钮（目标），通知会一层层往上传给父盒子、整张页面（**冒泡**）。**事件委托**就像不在 100 张桌子上各雇 1 个服务员，只在门口站 1 个总服务员统一听响声！", "detail": "事件流默认经历“捕获（外→内）→ 目标 → 冒泡（内→外）”。利用冒泡，给 `<ul>` 绑一个监听就能管理里面 1000 个动态新增的 `<li>`，省内存又省事；需要阻止通知继续往上冒时调用 `e.stopPropagation()`。", "code_title": "事件委托：一个监听器管 1000 个按钮", "code_lang": "js", "code": "document.querySelector(\"#todoList\").addEventListener(\"click\", (e) => {\n  if (e.target.matches(\"button.delete\")) {\n    console.log(\"删掉这条：\", e.target.dataset.id);\n  }\n});"}, {"name": "4. Map vs 普通 Object 怎么选？", "analogy": "普通对象像固定的“个人信息卡片”；`Map` 像专业的“高速哈希字典”。", "detail": "如果是**固定的字段结构**（如用户 `{ id, name }`），用 `Object` + TS `interface`；如果是**键会动态增删、键不是字符串、或需要频繁查个数 `.size`**（如算法计数、内存缓存），优先用 `Map`（性能更稳，也不会撞上 `toString`/`__proto__` 这些原型自带键名）。", "code_title": "Map 的 4 个常用操作", "code_lang": "js", "code": "const cache = new Map();\ncache.set(\"u:1\", { name: \"小李\" });\ncache.get(\"u:1\");   // { name: \"小李\" }\ncache.has(\"u:1\");   // true\ncache.size;         // 1（直接拿数量，不用 Object.keys）"}]}, {"id": "backend-pitfalls", "badge": "附篇 C", "title": "数据库与定时任务 4 个线上暗坑", "summary": "个人电脑只有 1 个用户根本测不出来，一上真实公司流量就会撞上的经典问题。", "items": [{"name": "1. 数据库连接池（Connection Pool）", "analogy": "每次来一个客人就临时去打一口井喝完填平，累死也慢死；**连接池**就是提前备好 10~20 条常驻水管，谁来借一条、用完放回池子给下一个人用！", "detail": "建立一次 TCP + 数据库鉴权连接可能耗时几十毫秒。无论用 Prisma 还是 `pg`/`mysql2`，**必须在项目启动时创建全局单例连接池**，绝不能在接口函数里每次 `new Client().connect()`！同时也要设好 `pool max` 上限，别把数据库的 `max_connections` 打爆。", "code_title": "pg 连接池正确姿势（全局只建一次）", "code_lang": "ts", "code": "import { Pool } from \"pg\";\n// ✅ 放在公共模块顶层，整个应用共享这一个池子\nexport const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 20 });"}, {"name": "2. 深分页性能陷阱（OFFSET vs 游标分页）", "analogy": "翻到第 5000 页时，`OFFSET 100000` 会逼数据库傻乎乎先数完前面 10 万行再扔掉；**游标分页**就像夹了书签，直接问“比我上次看的那条 id 更小的 20 条”！", "detail": "前几页用 `page / pageSize` 没啥问题；但遇到无限滚动信息流、导出大表、或后台几百万行日志时，务必改用**游标分页（Keyset / Cursor Pagination）**，走索引稳定几毫秒返回！", "code_title": "深分页改游标分页对比", "code_lang": "sql", "code": "-- ❌ 数据上百万时第 5000 页极慢：\nSELECT id, title FROM posts ORDER BY id DESC LIMIT 20 OFFSET 100000;\n\n-- ✅ 游标分页：永远走主键索引，快如闪电！\nSELECT id, title FROM posts WHERE id < 95270 ORDER BY id DESC LIMIT 20;"}, {"name": "3. 多实例定时任务（Cron）重复执行坑", "analogy": "你把服务扩成了 3 台副本一起扛流量，如果每台机器里都挂了 `node-cron`“每天 9 点发日报”，老板早上会连收 **3 封一模一样的邮件**！", "detail": "只要服务可能部署多份，就不要裸跑单机内存 `cron`。正确做法三选一：① 用 **BullMQ Repeatable Jobs**（依托 Redis，保证同一任务只消费一次）；② 抢到 **Redis 分布式锁** 的那台机器才执行；③ 把定时任务单独拆成一个单副本 Worker / 云端 Cron 调度。", "code_title": "抢锁防重执行思路（伪代码）", "code_lang": "ts", "code": "const ok = await redis.set(\"cron:daily-report:2026-12-26\", \"1\", \"EX\", 3600, \"NX\");\nif (!ok) return; // 别的实例已经抢着干了，我直接下班！\nawait sendDailyReport();"}, {"name": "4. 软删除（deleted_at）与防误删策略", "analogy": "电脑里的“回收站”——删文件不是立刻一把火烧掉，而是先贴个“已丢弃”标签，万一用户哭着找回来还能救！", "detail": "订单、用户、核心业务记录通常采用**软删除**（加一列 `deleted_at` 时间戳，空表示正常；查列表时默认加 `WHERE deleted_at IS NULL`）。注意：**唯一索引**遇到软删除要小心（比如删掉的邮箱还能不能重新注册），以及涉及GDPR/隐私法规“彻底注销账号”时需配合物理删除或脱敏。", "code_title": "软删除查询与唯一性提醒", "code_lang": "sql", "code": "-- 正常查询只看未删除数据\nSELECT * FROM users WHERE deleted_at IS NULL;\n-- 软删除本质是一次 UPDATE（记得先备份、涉及隐私注销需真正脱敏！）\nUPDATE users SET deleted_at = NOW() WHERE id = 42;"}]}, {"id": "modern-compliance", "badge": "附篇 D", "title": "上线合规、开源协议、Node 新特性与 AI 协同守则", "summary": "2026 年做全栈开发的真实工作常识，帮你少走弯路、不踩红线。", "items": [{"name": "1. 国内 ICP 备案与隐私合规", "analogy": "在国内开实体店得办营业执照；在中国大陆服务器上绑域名对外开网站，同样必须办理 **ICP 备案**。", "detail": "个人学习项目如果买的是大陆云服务器（如阿里云/腾讯云北京、上海、杭州节点），绑定自定义域名必须先走 ICP 备案流程（通常 1~3 周）；测试期想免备案快速展示作品，也可以选择中国香港/新加坡/美国等海外轻量云或 Vercel/Cloudflare。涉及真实用户时，注意只收集必要信息、隐私数据脱敏、严禁明文存储身份证号或密码。", "code_title": "个人项目快速展示方案参考", "code_lang": "text", "code": "大陆服务器 + 域名  -> 必须 ICP 备案（访问速度最快，正规国内产品必走）\n海外/香港服务器    -> 免备案即开即用（适合学习作品集、出海项目演示）\nVercel / CF Pages  -> 前端/Next.js 一键免运维上线（有免费额度）"}, {"name": "2. 开源协议扫盲（别乱抄 GPL！）", "analogy": "GitHub 上的代码虽然能看到，但就像图书馆的书，有的让你随便拿去商用，有的规定“你改了就必须把你的整本书也免费公开”。", "detail": "记住 3 个最常见协议：① **MIT / Apache-2.0 / ISC**（最宽松，保留作者版权声明即可放心用于公司闭源商用）；② **GPL / AGPL**（强传染性：一旦在公司闭源商业软件里引用或修改，可能有法律义务开源全部代码，上班前先问清！）；③ **无 License**（默认保留全部版权，其实不能随便商用复制）。", "code_title": "选开源包 3 秒判断表", "code_lang": "text", "code": "MIT / BSD / ISC / Apache-2.0  -> ✅ 商业项目基本放心用\nLGPL                          -> ⚠️ 动态链接通常可用，需留意条款\nGPL / AGPL                    -> 🛑 闭源公司项目慎用，先请示负责人/法务"}, {"name": "3. Node.js 24~26 原生内置神器（含 node:sqlite）& 新生态名词", "analogy": "以前跑 Node 项目要装 `dotenv`、`nodemon`、`node-fetch`、`better-sqlite3`、`jest` 一堆插件；现在新版 Node（26 为 Active LTS，24 为 Maintenance LTS）很多都直接自带了！", "detail": "常用原生能力：`fetch`、`node --watch`、`node --env-file=.env`、`node --test`、原生类型剥离运行标准 `.ts`，以及内置 **`node:sqlite`**（注意类名在 Node 22~24 叫 `DatabaseSync`，**Node 26 起改为 `Database`**）。顺便认识 **GraphQL**、**Hono**、**Bun / Deno** 这类高频新词。2026 年 12 月主流技术基线：Node 26 LTS / 24 LTS、TS 6/7（7.0 为 Go 原生编译器）、React 19.3、Next.js 16、Vite 8、Tailwind v4、Express 5、Fastify 5、NestJS 12、Prisma 8、Zod 4、Vitest 5、PostgreSQL 17~19、Redis 8。", "code_title": "零第三方包！用 Node 24/26 原生命令跑开发", "code_lang": "bash", "code": "node --watch --env-file=.env src/app.js   # 热重启 + 读取 .env（免装 dotenv/nodemon）\nnode --test                               # 运行内置 node:test 单元测试\nnode src/index.ts                         # 直接运行纯类型语法的 TS 文件\n# 内置 SQLite：Node 26 用 `import { Database } from 'node:sqlite'`（Node 24 为 DatabaseSync）"}, {"name": "4. 2026 必学：AI 协同编程（Vibe Coding）安全守则", "analogy": "把 AI 当成一个打字飞快但偶尔马虎的实习生：**你可以让他起草，但上线前你必须是签字负责的技术主管！**", "detail": "新手最危险的陷阱是让 AI 一键吐出 2000 行代码却完全看不懂——一改需求或线上报错直接抓瞎。记住 4 条守则：① **小步拆解**（一次只做一个小功能，每次看完 `git diff` 再提交）；② **强制追问原理**（看不懂的每一段让它用人话解释）；③ **安全审查**（重点盯 AI 有没有把密钥写死、漏了权限校验、直接拼 SQL、或者乱引陌生可疑 npm 包“幻觉包名”）；④ **用测试锁住行为**（关键业务先补自动化测试再让 AI 重构）。", "code_title": "每次让 AI 改完代码必做的 4 秒检查", "code_lang": "text", "code": "1. git diff           -> 它有没有顺手改坏别的文件？\n2. 权限与校验         -> 登录态、越权、Zod 校验还在不在？\n3. 依赖检查           -> 新增的 npm 包是不是真实、维护活跃的包？\n4. 我能口述一遍吗？   -> 如果面试官指着这段代码问你，你能不能讲出为什么这么写？"}]}];
+const RESOURCES = [["MDN Web Docs（中文）", "https://developer.mozilla.org/zh-CN/", "HTML / CSS / JS / HTTP 最权威百科，查概念和 API 首选。"], ["现代 JavaScript 教程", "https://zh.javascript.info/", "公认对新手最友好的免费 JS 体系教程，把异步和原型链讲透了。"], ["Node.js 官方文档", "https://nodejs.org/docs/latest/api/", "查内置模块（fs / stream / http / test）最准确的一手资料。"], ["TypeScript 官方手册", "https://www.typescriptlang.org/docs/", "学类型系统、泛型和 tsconfig 配置的标准参考书。"], ["React 官方中文文档", "https://zh-hans.react.dev/", "新版图文互动教程非常棒，零基础也能顺畅学会 Hooks。"], ["SQLBolt", "https://sqlbolt.com/", "边看边在网页里敲 SQL 的互动闯关网站，一晚上通入门。"], ["Learn Git Branching", "https://learngitbranching.js.org/?locale=zh_CN", "可视化闯关学 Git 分支、合并与变基，玩一遍彻底不慌。"], ["LeetCode 力扣（Hot 100）", "https://leetcode.cn/studyplan/top-100-liked/", "找工作面试高频 100 题路线，别盲目刷几千题。"], ["roadmap.sh", "https://roadmap.sh/nodejs", "全球开发者维护的 Node.js / Full-Stack 互动路线图对照。"], ["NestJS 官方文档", "https://docs.nestjs.com/", "企业级 Node.js 后端框架最全指南，结构清晰易查。"]];
+const CHECKLISTS = [{"title": "阶段自检 1：入门基本功（对应第 1~27 课）", "items": ["能用终端建目录、切目录、跑 `node` 和 `git add/commit/push`", "遇到英文报错不再慌，能定位报错类型、原因和文件行号", "能不看答案手写 `map/filter/reduce`、`async/await` 和 `Promise.all`", "能说出 Event Loop 同步 → 微任务 → 宏任务的执行顺序", "能用 TypeScript 写 `interface`、泛型 `ApiResponse<T>` 和 `Omit/Partial`"]}, {"title": "阶段自检 2：项目与后端硬实力（对应第 28~47 课）", "items": ["能独立搭起带登录、双 Token/Session、bcrypt 加密和 RBAC 权限的接口", "数据库表设计合理，知道联合索引最左前缀、事务防超卖和游标分页", "用过 Redis 做缓存/验证码/限流，能口述穿透、击穿、雪崩对策", "金额用整数“分”或 Decimal、时间统一存 UTC、敏感参数经过 Zod 校验", "至少完整做完 1 个前后端联调的全栈项目（建议 NestJS + PG + Redis + React）"]}, {"title": "阶段自检 3：差异化亮点与真正上线（对应第 48~64 课）", "items": ["接通过至少 1 个 AI 能力（SSE 流式吐字 / RAG 知识库问答 / Key 严守后端）", "核心业务有自动化测试（Vitest/Supertest），日志不打印密码与 Token", "项目通过 Docker Compose + Nginx + HTTPS 部署在公网，手机也能打开", "用 `autocannon`/`k6` 压测过优化前后数据，得到真实的 QPS / P99 对比", "能按 5 步法在陌生开源仓库里快速找到某个接口并画出调用链"]}, {"title": "阶段自检 4：投递与拿 Offer 准备（对应第 65~70 课）", "items": ["刷完 LeetCode 高频简单+中等核心套路题（至少 50~100 题）", "GitHub 仓库有清晰 README、架构图、演示 GIF、公网地址和体验账号", "1 页 PDF 简历用 STAR 法则写出了项目难点和量化指标，没有乱写“精通”", "能流畅口述 60 秒自我介绍 + 项目难点 + 高频八股文主线", "开始先投中小厂全栈 / AI 应用 / 实习岗练手，每次面试后认真复盘补漏"]}];
+const ERRORS = [{"code": "SyntaxError: Cannot use import statement outside a module", "scene": "运行包含 `import ... from` 的 `.js` 文件时", "cause": "Node.js 默认按旧规范（CommonJS `require`）解析 `.js` 文件，没开启 ES Modules。", "fix": ["在项目根目录的 `package.json` 里加上 `\"type\": \"module\"`（没有就先跑 `npm init -y`）。", "或者把文件后缀从 `.js` 改成 `.mjs` 直接运行。", "排查确认：如果项目确实是老 CommonJS 项目，改用 `const x = require('...')`。"]}, {"code": "Error: listen EADDRINUSE: address already in use :::3000", "scene": "启动 Express / NestJS / 原生 HTTP 服务器时", "cause": "端口 `3000` 已经被另一个没关掉的 Node 进程（或别的软件）占用了。", "fix": ["先检查别的终端窗口是不是还开着上次的 `node` 服务，按 `Ctrl + C` 关掉。", "Windows 查占用并结束：`netstat -ano | findstr :3000` 看末尾 PID，再 `taskkill /PID <PID> /F`。", "macOS / Linux 查占用：`lsof -i :3000`（部分 Linux 也可用 `ss -tulpn | grep :3000`）看 PID，再 `kill -9 <PID>`；或临时改端口如 `3001`。"]}, {"code": "Cannot find module 'xxx' / ERR_MODULE_NOT_FOUND", "scene": "引入第三方包或自己拆分的本地文件时", "cause": "要么没装这个 npm 包，要么本地相对路径拼错了（ESM 下还经常漏了 `.js` 后缀！）。", "fix": ["第三方包：先 `npm install xxx`（确认终端当前目录就在有 `package.json` 的文件夹里！）。", "本地文件：ES Modules 引入本地 JS 必须带扩展名，写成 `import { add } from './math.js'`。", "核对大小写：Mac/Windows 有时不敏感，但 Linux 服务器严格区分 `User.js` 和 `user.js`！"]}, {"code": "ReferenceError: xxx is not defined", "scene": "运行 JS / TS 代码时", "cause": "变量名拼错、还没声明就先用了、或者它定义在另一个函数作用域里外面摸不到。", "fix": ["看报错行号，逐字母核对拼写与大小写（`userName` ≠ `username`）。", "检查变量是不是写在了 `if`/`for`/函数内部（`let`/`const` 只在花括号块内有效）。", "如果是 Node/浏览器特有对象（如在 Node 里用了 `document`/`window`），确认代码运行环境是否正确。"]}, {"code": "TypeError: Cannot read properties of undefined (reading 'xxx')", "scene": "读 `user.profile.name` 或 `res.data.list` 时（JS 第一高频报错！）", "cause": "点号前面那个东西是 `undefined` 或 `null`（比如接口没查到数据、路径拼错、异步还没返回）。", "fix": ["在报错行前加 `console.log(变量)`，亲眼看点号左边到底是什么。", "用可选链 `?.` 安全访问（如 `user?.profile?.name`），并先做空值判断 `if (!user) return;`。", "如果是调异步函数漏写了 `await`，拿到的是 `Promise` 而不是结果，补上 `await`！"]}, {"code": "TypeError: xxx is not a function", "scene": "调用某个函数或数组方法时", "cause": "你当成函数调用的东西其实是 `undefined`、对象、数字或字符串（常见于导错 `export default` vs `{ named }`）。", "fix": ["检查 `import` 花括号：`export const fn` 必须用 `import { fn }`；`export default fn` 才不用花括号。", "确认对象类型：例如对非数组调用 `.map()` 也会报这个错，用 `Array.isArray(x)` 确认。", "检查是否忘了传参数导致 `callback` 为 `undefined`。"]}, {"code": "PowerShell: 无法加载文件 ... 因为在此系统上禁止运行脚本", "scene": "Windows 上首次运行 `npm` / `pnpm` / `npx` 时", "cause": "Windows PowerShell 默认安全策略阻止执行 `.ps1` 脚本文件。", "fix": ["推荐稳妥做法（只放开当前用户本地脚本）：以普通用户打开 PowerShell 执行 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，输入 `Y` 回车。", "不想改策略时，可在终端里改用 `cmd`（命令提示符）或 Git Bash，或者输入 `npm.cmd -v`。", "注意：不要随便关闭系统防病毒或改成 Unrestricted。"]}, {"code": "Error: connect ECONNREFUSED 127.0.0.1:5432 / 6379", "scene": "Node.js 连接 PostgreSQL、MySQL 或 Redis 时", "cause": "目标数据库/缓存服务压根没启动，或者端口号、IP 地址写错了。", "fix": ["确认 Docker 容器或本地数据库服务已经启动（`docker ps` 看是不是 `Up` 状态）。", "核对 `.env` 里的端口：PostgreSQL 默认 `5432`、MySQL `3306`、Redis `6379`。", "如果 Node 也在 Docker 容器里跑，连别的容器要用容器服务名（如 `postgres:5432`）而不是 `127.0.0.1`！"]}, {"code": "Access to fetch at '...' has been blocked by CORS policy", "scene": "浏览器前端（如 5173）请求后端（如 3000）时", "cause": "浏览器的同源安全策略拦住了跨协议/域名/端口请求，后端没明确返回放行响应头。", "fix": ["本地开发最省事：在 `vite.config.ts` 里配置 `server.proxy` 把 `/api` 转发到后端。", "后端放行：Express 装 `cors` 中间件（`app.use(cors({ origin: 'http://localhost:5173', credentials: true }))`）；NestJS 用 `app.enableCors(...)`。", "带 Cookie 时注意：`origin` 不能写通配符 `*`，必须写具体前端域名！"]}, {"code": "HTTP 401 Unauthorized vs 403 Forbidden", "scene": "调用需要登录或权限的后端接口时", "cause": "`401` 是“没登录/Token 过期或无效”；`403` 是“知道你是谁了，但你权限不够”。", "fix": ["401：打开 F12 Network 检查请求头有没有 `Authorization: Bearer <token>`，确认 Token 没过期、后端密钥前后一致。", "403：检查当前用户的 `role` 角色字段以及 Guard/中间件里的权限判断逻辑。", "前端拦截器约定：遇到 401 走无感刷新或跳转登录页，遇到 403 提示“无权限访问”。"]}, {"code": "UnhandledPromiseRejection / 异步报错没被 try/catch 接住", "scene": "异步数据库查询或 fetch 失败时", "cause": "调用 Promise 没写 `await` 或 `.catch()`，报错直接逃出 `try/catch` 甚至让进程崩溃。", "fix": ["确认函数前有 `async`、调用 Promise 前有 `await`。", "用 `Promise.all` 时外层一定包 `try/catch`；不希望一个失败拖垮全部就改用 `Promise.allSettled`。", "Express 4 老版本不会自动捕获 async 路由异常（升级 Express 5 或用包装函数传给 `next(err)`）。"]}, {"code": "git push 被拒绝（rejected - non-fast-forward / Permission denied）", "scene": "往 GitHub 推送代码时", "cause": "远程仓库有你本地没有的新提交（比如在网页改过 README），或者没配好 Token/SSH 密钥。", "fix": ["若提示 non-fast-forward：先执行 `git pull --rebase` 把远程新提交拉下来，解决完冲突再 `git push`。", "若提示 Permission denied (publickey)：检查 GitHub 是否已添加本机 SSH 公钥（详见环境配置指南）。", "若误把 `node_modules` 或 `.env` 提交进去了：立刻移出跟踪并加到 `.gitignore`（密钥已泄露要马上去平台作废重置！）。"]}, {"code": "npm ERR! code ERESOLVE unable to resolve dependency tree", "scene": "安装某个老包或 React 新版本配套插件时", "cause": "两个包对某个共同依赖（peerDependency，如 React 18 vs 19）要求版本冲突。", "fix": ["先读报错里写明的冲突双方版本号，优先升级老包或对齐框架版本。", "确认安全且急着测试时，可用 `npm install --legacy-peer-deps` 临时绕过（长期项目建议根治版本匹配）。", "避免混用 `npm`、`yarn`、`pnpm` 产生多个锁文件，一个项目只用一种包管理器！"]}, {"code": "中文变乱码（如 `浣犲ソ` 或 `<Buffer e4 bd a0>`）", "scene": "读写文件、HTTP 响应或 MySQL 存中文/Emoji 时", "cause": "读取时没指定 `utf-8` 编码，响应头漏写 `charset=utf-8`，或数据库用了旧编码。", "fix": ["`readFile(path, 'utf-8')` 显式传入编码参数。", "原生 HTTP 响应头加上 `Content-Type: application/json; charset=utf-8`（或 `text/plain; charset=utf-8`）。", "MySQL 建库建表统一指定 `CHARACTER SET utf8mb4`（支持中文与 Emoji）。"]}, {"code": "SyntaxError: Unexpected token '<' in JSON at position 0", "scene": "前端调用 `await res.json()` 时", "cause": "你以为后端回了 JSON，其实后端回了 HTML 报错页（比如 404/500 页面开头是 `<!DOCTYPE html>`）！", "fix": ["打开浏览器 F12 -> Network -> 点开失败的请求 -> 看 **Response** 标签里到底返回了什么。", "检查请求 URL 有没有拼错路径、少写 `/api` 前缀、或者后端代理没生效。", "先判断 `if (!res.ok)` 再 `res.json()`，避免把错误 HTML 硬当 JSON 解析。"]}, {"code": "Error: EACCES: permission denied / Permission denied (macOS / Linux)", "scene": "macOS 或 Linux 上运行 `npm install -g`、执行脚本或 `docker ps` 时", "cause": "普通用户对系统全局目录、脚本执行位或 Docker socket 没有权限。", "fix": ["`npm install -g` 报错：**不要盲目加 `sudo`！** 改用 `nvm` / `fnm` 安装 Node.js（装在自己家目录下，无需 root 权限）。", "自己写的 `.sh` 脚本报 Permission denied：先给可执行权限 `chmod +x script.sh` 再运行 `./script.sh`。", "Linux 跑 `docker ps` 报权限不足：执行 `sudo usermod -aG docker $USER`，重新登录终端即可免 `sudo`。"]}];
+const ENV_SETUP = [{"title": "1. 本机基础软件检查（Windows / macOS / Linux）", "desc": "先用 5 分钟把干活工具对齐，避免后面每一步都在环境上卡死。", "steps": ["**Node.js**：安装 **LTS 稳定版**；多版本切换推荐 **Windows** 用 `nvm-windows`（或 `fnm`），**macOS / Linux** 用 `nvm`（或 `fnm`）。（注：当前本机已装好 `v24.15.0`！）", "**VS Code**：三端均可从官网免费安装（Linux 可选 `.deb` / `.rpm` 或 Snap），扩展商店搜 **Chinese (Simplified)** 可切换中文界面。", "**Git**：**Windows** 用官方安装包一路默认勾选（含 Git Bash）；**macOS** 终端跑 `xcode-select --install` 或 `brew install git`；**Linux** 用 `sudo apt install git`（Ubuntu/Debian）或 `sudo dnf install git`（Fedora）。", "**Docker（阶段五以后再装）**：**Windows / macOS** 装 Docker Desktop（Windows 推荐开启 WSL2 后端）；**Linux** 直接装 **Docker Engine + Compose 插件**，无需桌面版更省内存！"], "code_title": "三端通用一键体检命令", "code_lang": "bash", "code": "node -v          # 应显示版本号，如 v24.15.0\nnpm -v           # 应显示 npm 版本\ngit --version    # 应显示 git 版本\ncode --version   # 能显示则说明 VS Code 命令行已就绪"}, {"title": "2. Windows 必做的 3 个避坑设置", "desc": "Windows 新手 50% 的莫名报错，其实都是这 3 个默认设置惹的祸！", "steps": ["**显示文件后缀名**：打开文件资源管理器 → 顶部“查看” → “显示” → 勾选 **文件扩展名**（防止误把 `app.js` 存成 `app.js.txt`）。", "**项目文件夹避开中文和空格**：建一个纯英文短路径，如 `D:\\code\\learn-node` 或 `C:\\dev\\learn-node`；不要放桌面、微信接收文件夹或含中文/括号的路径里。", "**PowerShell 脚本权限**（若跑 `npm`/`pnpm` 报“禁止运行脚本”）：运行下方命令仅对当前用户安全放开（进阶也推荐装 **WSL2 + Ubuntu** 贴近线上 Linux 环境）。"], "code_title": "Windows 安全放行 npm/pnpm 脚本 + 安装 pnpm", "code_lang": "powershell", "code": "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned\nnpm install -g pnpm\npnpm -v"}, {"title": "3. macOS（Mac）必做的 3 个避坑设置", "desc": "Apple Silicon（M1~M4）和 Intel Mac 通用，配置好后开发体验极丝滑。", "steps": ["**显示文件扩展名**：打开访达（Finder）→ 菜单栏“设置” → “高级” → 勾选 **显示所有文件扩展名**；在文件夹里按 `Cmd + Shift + .` 可显示/隐藏 `.env`、`.git` 等隐藏文件。", "**安装 Homebrew + `code` 命令**：Homebrew 是 Mac 必备包管家；在 VS Code 按 `Cmd + Shift + P`，搜 `Shell Command: Install 'code' command in PATH`，之后才能在终端敲 `code .`。", "**默认 `zsh` 与免 `sudo` 原则**：现代 Mac 默认终端是 `zsh`（环境变量配置文件是 `~/.zshrc`，改完执行 `source ~/.zshrc`）；用 **`nvm` 或 `fnm`** 装 Node，**不要用 `sudo npm install -g`** 以免引发权限混乱！"], "code_title": "macOS 常用初始化（Homebrew + nvm + pnpm）", "code_lang": "bash", "code": "# 1) 安装 Xcode 命令行工具（含 Git、编译器）\nxcode-select --install\n\n# 2) 安装 Homebrew 后安装 git（官方脚本见 https://brew.sh）\nbrew install git\n\n# 3) 安装 Node 版本管理工具 fnm（也可用 nvm）并装 LTS\nbrew install fnm\nfnm env --use-on-cd >> ~/.zshrc && source ~/.zshrc\nfnm install --lts && npm install -g pnpm"}, {"title": "4. Linux（Ubuntu / Debian / Fedora）必做的 3 个避坑设置", "desc": "Linux 桌面开发与云服务器环境完全一致，一次练熟还能顺带打通第 57 课部署！", "steps": ["**别用系统自带的老旧 Node**：Ubuntu/Debian 默认 `apt install nodejs` 版本往往很老（甚至 Node 12/18），强烈建议用 **`nvm` 或 `fnm`** 把 Node 装在当前用户家目录下，彻底告别版本过老和 `sudo npm -g` 的 `EACCES` 权限坑。", "**严格区分大小写**：Linux 文件系统把 `User.js` 和 `user.js` 当成两个完全不同的文件，`import` 路径大小写必须 100% 匹配。", "**Docker 免 `sudo` 与常见工具**：安装 `curl git build-essential`；若装 Docker Engine，把当前用户加进 `docker` 组即可免每次输密码；桌面/服务器记得用 `ufw` 防火墙（别把 5432/6379 对公网开放）。"], "code_title": "Ubuntu / Debian 快速初始化（Git + nvm + Node LTS + pnpm）", "code_lang": "bash", "code": "# 1) 安装基础工具\nsudo apt update && sudo apt install -y curl git build-essential unzip\n\n# 2) 安装 nvm（2026-12 最新 v0.42.0），重新打开终端后装 Node LTS\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash\nsource ~/.bashrc\nnvm install --lts && nvm alias default lts/*\nnpm install -g pnpm\n\n# 3) 装完 Docker Engine 后免 sudo（执行完需重新登录会话）\nsudo usermod -aG docker $USER"}, {"title": "5. VS Code 必装 6 款高效插件（三端通用）", "desc": "够用、轻量、新手最友好，不要一上来装 30 个插件把编辑器卡慢。", "steps": ["**Prettier - Code formatter**：保存时自动把代码排版对齐（设置里搜 `Format On Save` 勾上）。", "**ESLint**：写代码时实时画线提示潜在 Bug 和坏习惯。", "**Error Lens**：把隐藏的红色报错文字直接显示在代码行末尾，找错快 5 倍！", "**GitLens**：每行代码旁边淡淡显示是谁、什么时候改的（读老项目神器）。", "**REST Client** 或搭配独立桌面软件 **Apifox / Postman**：直接点按钮测试你的后端接口。", "**Tailwind CSS IntelliSense**：学到阶段四写样式时自动提示类名。"], "code_title": "建议放进 VS Code 的最小 user settings.json（含三端终端）", "code_lang": "json", "code": "{\n  \"editor.formatOnSave\": true,\n  \"editor.tabSize\": 2,\n  \"files.autoSave\": \"afterDelay\",\n  \"terminal.integrated.defaultProfile.windows\": \"PowerShell\",\n  \"terminal.integrated.defaultProfile.osx\": \"zsh\",\n  \"terminal.integrated.defaultProfile.linux\": \"bash\"\n}"}, {"title": "6. npm / pnpm 国内镜像加速（三端通用）", "desc": "如果 `npm install` 半天不动或超时，把仓库地址切到国内淘宝/npmmirror 镜像源即可飞快下载（需要发包到官方时再切回）。", "steps": ["切换镜像源是**全局只改一次**，不会影响代码本身。", "一个项目选定用 **`pnpm`**（推荐）或 **`npm`** 后，就别混用其他包管理器。", "可以用 `npm config get registry` 随时查看当前使用的是哪个源。"], "code_title": "配置镜像源与验证命令（Windows / macOS / Linux 通用）", "code_lang": "bash", "code": "# 切换 npm / pnpm 到国内高速镜像\nnpm config set registry https://registry.npmmirror.com\npnpm config set registry https://registry.npmmirror.com\n\n# 验证当前源\nnpm config get registry\n\n# 以后想切回官方源：\n# npm config set registry https://registry.npmjs.org"}, {"title": "7. Git 首次配置 + 绑定 GitHub SSH 免密推送（三端通用）", "desc": "配好一次之后，每次 `git push` 再也不用反复输密码了！", "steps": ["先设置你的 Git 用户名和邮箱（用注册 GitHub 时的邮箱）。", "生成 Ed25519 SSH 密钥（一路按回车用默认路径即可），把**公钥 `.pub` 文件内容**复制贴到 GitHub → Settings → SSH and GPG keys → New SSH key。", "**千万别分享私钥文件**（不带 `.pub` 后缀的那个）！macOS/Linux 若提示私钥权限过宽，运行 `chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519`。", "每个新项目第一时间建一个 `.gitignore` 文件，至少写上 `node_modules/`、`.env`、`dist/`。"], "code_title": "Git 身份 + SSH 公钥（附 Windows / macOS / Linux 复制命令）", "code_lang": "bash", "code": "git config --global user.name \"你的名字\"\ngit config --global user.email \"你的邮箱@example.com\"\ngit config --global init.defaultBranch main\n\n# 生成 SSH 密钥（三端通用，一路回车）\nssh-keygen -t ed25519 -C \"你的邮箱@example.com\"\n\n# 复制公钥内容去 GitHub 粘贴：\n# Windows PowerShell:  cat ~\\.ssh\\id_ed25519.pub | Set-Clipboard\n# macOS (Mac):         pbcopy < ~/.ssh/id_ed25519.pub\n# Linux:               cat ~/.ssh/id_ed25519.pub   （或 xclip -sel clip < ~/.ssh/id_ed25519.pub）\n\n# 测试是否连通 GitHub（三端通用）\nssh -T git@github.com"}];
+const PROJECTS = [{"lesson_ref": "对应第 15 课（阶段一）", "title": "完整参考实现 1：命令行记账本（纯 JS 零依赖）", "goal": "串起变量、数组对象、`map/filter/reduce`、函数、参数校验、`try/catch` 和 CRUD 全部核心语法。", "run_cmd": "node ledger.js", "lang": "js", "code": "// 保存为 ledger.js，运行：node ledger.js\nlet records = [];\nlet nextId = 1;\n\nfunction addRecord(type, amount, note = \"\") {\n  if (type !== \"in\" && type !== \"out\") {\n    throw new Error(\"type 只能是 'in'（收入）或 'out'（支出）\");\n  }\n  if (typeof amount !== \"number\" || amount <= 0) {\n    throw new Error(\"金额必须是大于 0 的数字\");\n  }\n  const item = { id: nextId++, type, amountCents: Math.round(amount * 100), note };\n  records.push(item);\n  return item;\n}\n\nfunction removeById(id) {\n  const before = records.length;\n  records = records.filter((r) => r.id !== id);\n  return records.length < before;\n}\n\nfunction listByType(type) {\n  return type ? records.filter((r) => r.type === type) : [...records];\n}\n\nfunction getSummary() {\n  const sum = (type) =>\n    records.filter((r) => r.type === type).reduce((acc, r) => acc + r.amountCents, 0);\n  const income = sum(\"in\");\n  const expense = sum(\"out\");\n  return {\n    income: (income / 100).toFixed(2),\n    expense: (expense / 100).toFixed(2),\n    balance: ((income - expense) / 100).toFixed(2),\n  };\n}\n\n// --- 测试演示 ---\ntry {\n  addRecord(\"in\", 5000, \"工资\");\n  addRecord(\"out\", 35.5, \"午饭\");\n  addRecord(\"out\", 19.9, \"咖啡\");\n  console.log(\"所有账单：\", listByType());\n  console.log(\"仅看支出：\", listByType(\"out\"));\n  console.log(\"汇总：\", getSummary());\n  console.log(\"删除 #2 成功？\", removeById(2));\n  console.log(\"删除后汇总：\", getSummary());\n} catch (err) {\n  console.error(\"操作失败：\", err.message);\n}"}, {"lesson_ref": "对应第 19 课（阶段二）", "title": "完整参考实现 2：支持硬盘永久保存的 JSON 记账工具", "goal": "用 ES Modules、`node:path`、`node:fs/promises` 实现“关掉程序再打开，上次的数据还在！”。", "run_cmd": "保存为 persist-ledger.mjs，运行：node persist-ledger.mjs add out 28 晚餐", "lang": "js", "code": "// 保存为 persist-ledger.mjs（.mjs 直接支持 import），运行示例：\n//   node persist-ledger.mjs add in 3000 兼职\n//   node persist-ledger.mjs add out 28 晚餐\n//   node persist-ledger.mjs list\nimport { readFile, writeFile } from \"node:fs/promises\";\nimport path from \"node:path\";\n\nconst DATA_FILE = path.join(import.meta.dirname, \"ledger-data.json\");\n\nasync function loadData() {\n  try {\n    const raw = await readFile(DATA_FILE, \"utf-8\");\n    return JSON.parse(raw);\n  } catch (err) {\n    if (err.code === \"ENOENT\") return []; // 首次运行文件不存在，返回空数组\n    throw err;\n  }\n}\n\nasync function saveData(list) {\n  await writeFile(DATA_FILE, JSON.stringify(list, null, 2), \"utf-8\");\n}\n\nconst [, , cmd, type, amountStr, ...noteParts] = process.argv;\nconst list = await loadData();\n\nif (cmd === \"add\") {\n  const amount = Number(amountStr);\n  if (![\"in\", \"out\"].includes(type) || !Number.isFinite(amount) || amount <= 0) {\n    console.error(\"用法：node persist-ledger.mjs add <in|out> <正数金额> [备注]\");\n    process.exit(1);\n  }\n  const item = {\n    id: (list.at(-1)?.id ?? 0) + 1,\n    type,\n    amountCents: Math.round(amount * 100),\n    note: noteParts.join(\" \"),\n    createdAt: new Date().toISOString(),\n  };\n  list.push(item);\n  await saveData(list);\n  console.log(\"已保存到硬盘：\", item);\n} else if (cmd === \"list\") {\n  console.table(list.map((x) => ({ ...x, amount: (x.amountCents / 100).toFixed(2) })));\n} else {\n  console.log(\"可用命令：add <in|out> <金额> [备注]  |  list\");\n}"}, {"lesson_ref": "对应第 22 课（阶段二）", "title": "完整参考实现 3：原生 Node.js 多路由迷你 HTTP 服务器", "goal": "不靠任何框架，亲手实现 GET / POST、JSON 响应、读取请求体和 404 处理。", "run_cmd": "保存为 server.mjs，运行：node server.mjs（访问 http://localhost:3000/api/health）", "lang": "js", "code": "// 保存为 server.mjs，运行：node server.mjs\nimport http from \"node:http\";\n\nconst todos = [{ id: 1, title: \"跑通第一个 Node 服务器\", done: false }];\n\nfunction sendJson(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json; charset=utf-8\" });\n  res.end(JSON.stringify(data));\n}\n\nasync function readJsonBody(req) {\n  const chunks = [];\n  for await (const chunk of req) chunks.push(chunk);\n  const text = Buffer.concat(chunks).toString(\"utf-8\");\n  return text ? JSON.parse(text) : {};\n}\n\nconst server = http.createServer(async (req, res) => {\n  const url = new URL(req.url || \"/\", `http://${req.headers.host}`);\n\n  if (req.method === \"GET\" && url.pathname === \"/api/health\") {\n    return sendJson(res, 200, { status: \"ok\", uptime: process.uptime() });\n  }\n  if (req.method === \"GET\" && url.pathname === \"/api/todos\") {\n    return sendJson(res, 200, { code: 200, data: todos });\n  }\n  if (req.method === \"POST\" && url.pathname === \"/api/todos\") {\n    try {\n      const body = await readJsonBody(req);\n      if (!body.title || typeof body.title !== \"string\") {\n        return sendJson(res, 400, { code: 400, message: \"title 不能为空\" });\n      }\n      const item = { id: Date.now(), title: body.title.trim(), done: false };\n      todos.push(item);\n      return sendJson(res, 201, { code: 201, data: item });\n    } catch {\n      return sendJson(res, 400, { code: 400, message: \"JSON 格式不正确\" });\n    }\n  }\n  return sendJson(res, 404, { code: 404, message: \"接口不存在\" });\n});\n\nserver.listen(3000, () => console.log(\"已启动：http://localhost:3000/api/todos\"));"}, {"lesson_ref": "对应第 36 / 41 课（阶段五）", "title": "完整参考实现 4：Express + Zod 规范 CRUD 接口骨架", "goal": "展示真实后端习惯：日志中间件、参数校验、统一响应结构、全局错误处理与优雅停机。", "run_cmd": "npm i express zod && npm i -D tsx @types/express @types/node && npx tsx watch app.ts", "lang": "ts", "code": "// 依赖：npm i express zod && npm i -D tsx @types/express @types/node\nimport express, { Request, Response, NextFunction } from \"express\";\nimport { z } from \"zod\";\n\nconst app = express();\napp.use(express.json());\n\n// 1. 简易日志中间件\napp.use((req, res, next) => {\n  const start = Date.now();\n  res.on(\"finish\", () => {\n    console.log(`${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`);\n  });\n  next();\n});\n\nconst CreateTodoSchema = z.object({ title: z.string().trim().min(1, \"标题不能为空\").max(100) });\nconst UpdateTodoSchema = z.object({ title: z.string().trim().min(1).max(100).optional(), done: z.boolean().optional() });\n\nconst todos: Array<{ id: number; title: string; done: boolean }> = [];\nlet seq = 1;\n\napp.get(\"/api/todos\", (_req, res) => res.json({ code: 200, data: todos }));\n\napp.post(\"/api/todos\", (req, res) => {\n  const parsed = CreateTodoSchema.safeParse(req.body);\n  if (!parsed.success) {\n    return res.status(400).json({ code: 400, message: parsed.error.issues[0].message });\n  }\n  const todo = { id: seq++, title: parsed.data.title, done: false };\n  todos.push(todo);\n  return res.status(201).json({ code: 201, data: todo });\n});\n\napp.patch(\"/api/todos/:id\", (req, res) => {\n  const todo = todos.find((t) => t.id === Number(req.params.id));\n  if (!todo) return res.status(404).json({ code: 404, message: \"任务不存在\" });\n  const parsed = UpdateTodoSchema.safeParse(req.body);\n  if (!parsed.success) return res.status(400).json({ code: 400, message: \"参数错误\" });\n  Object.assign(todo, parsed.data);\n  return res.json({ code: 200, data: todo });\n});\n\napp.delete(\"/api/todos/:id\", (req, res) => {\n  const idx = todos.findIndex((t) => t.id === Number(req.params.id));\n  if (idx === -1) return res.status(404).json({ code: 404, message: \"任务不存在\" });\n  todos.splice(idx, 1);\n  return res.json({ code: 200, message: \"已删除\" });\n});\n\n// 2. 全局兜底错误处理（必须是 4 个参数！）\napp.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {\n  console.error(\"未捕获异常：\", err.message);\n  res.status(500).json({ code: 500, message: \"服务器开小差了\" });\n});\n\nconst server = app.listen(3000, () => console.log(\"API 运行在 http://localhost:3000\"));\nprocess.on(\"SIGTERM\", () => server.close(() => process.exit(0)));"}, {"lesson_ref": "对应第 47 / 58 课（阶段五 / 七）", "title": "完整参考实现 5：本地开发一键启动 PostgreSQL（含 pgvector）+ Redis", "goal": "以后做全栈 + AI RAG 毕业项目，再也不用在本机分别安装折腾数据库了！", "run_cmd": "保存为 docker-compose.yml，运行：docker compose up -d", "lang": "yaml", "code": "# 保存为 docker-compose.yml（注意把密码改成 .env 注入，别提交真实密码到生产！）\nservices:\n  postgres:\n    image: pgvector/pgvector:pg17   # PostgreSQL 17 + pgvector（也可按需换 pg18；PG 19 已发布）\n    container_name: my_pg\n    restart: unless-stopped\n    environment:\n      POSTGRES_USER: dev\n      POSTGRES_PASSWORD: devpassword123\n      POSTGRES_DB: myapp\n    ports:\n      - \"127.0.0.1:5432:5432\"      # 只绑定本机回环地址，防局域网/公网暴露！\n    volumes:\n      - pg_data:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U dev -d myapp\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n\n  redis:\n    image: redis:8-alpine           # Redis 8 开源版（留意 RSALv2/SSPLv1/AGPLv3 多许可协议）\n    container_name: my_redis\n    restart: unless-stopped\n    command: [\"redis-server\", \"--appendonly\", \"yes\"]\n    ports:\n      - \"127.0.0.1:6379:6379\"\n    volumes:\n      - redis_data:/data\n\nvolumes:\n  pg_data:\n  redis_data:"}, {"lesson_ref": "对应第 66 / 67 课（阶段九）", "title": "完整参考实现 6：JS 面试必考 3 道手写基础题", "goal": "有效括号（栈）、反转链表、防抖函数——直接运行验证你的理解！", "run_cmd": "保存为 algo-starter.js，运行：node algo-starter.js", "lang": "js", "code": "// 1. 有效的括号（LeetCode #20 —— 栈的经典应用）\nfunction isValidBrackets(s) {\n  const stack = [];\n  const pairs = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.pop() !== pairs[ch]) return false;\n    } else {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}\n\n// 2. 反转链表（LeetCode #206 —— 指针移动经典题）\nfunction reverseList(head) {\n  let prev = null;\n  let curr = head;\n  while (curr) {\n    const next = curr.next; // 先存下一节点防断链\n    curr.next = prev;       // 掉头指向前一个\n    prev = curr;            // 双指针往前挪\n    curr = next;\n  }\n  return prev;\n}\n\n// 3. 限制并发数的 Promise 简易工具（Node.js 面试超爱考！）\nasync function runWithLimit(tasks, limit = 2) {\n  const results = [];\n  const executing = new Set();\n  for (const task of tasks) {\n    const p = Promise.resolve().then(task);\n    results.push(p);\n    executing.add(p);\n    const clean = () => executing.delete(p);\n    p.then(clean, clean);\n    if (executing.size >= limit) await Promise.race(executing);\n  }\n  return Promise.all(results);\n}\n\n// --- 快速验证 ---\nconsole.log(\"括号 ({[]})：\", isValidBrackets(\"({[]})\")); // true\nconsole.log(\"括号 ([)]：  \", isValidBrackets(\"([)]\"));   // false\nconst n = { val: 1, next: { val: 2, next: { val: 3, next: null } } };\nconsole.log(\"反转后头节点：\", reverseList(n).val);         // 3"}];
+const INTERVIEWS = [["JS / TS", "1. `let`、`const`、`var` 有什么区别？", "`var` 是老写法，存在变量提升和函数作用域，容易意外覆盖；`let`/`const` 是块级作用域且有“暂时性死区”（声明前不能用）。`const` 不能重新赋值，但**如果装的是对象/数组，里面的属性还能改**（只是不能换盒子本身）。", "追问：`const obj = { a: 1 }; obj.a = 2;` 会报错吗？答：不会，因为变量存的引用地址没变；要冻结才用 `Object.freeze()`。"], ["JS / TS", "2. 什么是闭包（Closure）？实际开发哪用到了？", "当内部函数引用了外层函数的变量，并且被返回或传出去长期保存时，它背着的那块外层作用域就叫闭包。常见用途：防抖/节流函数存 `timer`、计数器、私有变量、科里化、React Hooks 底层。", "追问：闭包一定会导致内存泄漏吗？答：不一定，只有外层变量被无意间长期挂在全局/未卸载事件里不释放时才会泄漏。"], ["JS / TS", "3. `this` 的指向怎么判断？箭头函数呢？", "普通函数看**调用时谁点了它**：`obj.fn()` 指向 `obj`，直接调用严格模式下是 `undefined`，`new` 调用指向新实例，`call/apply/bind` 可强改。**箭头函数没有自己的 `this`**，直接继承定义时外层作用域的 `this`。", "追问：`bind` 能连续绑定两次覆盖第一次吗？答：不能，首次 `bind` 就锁定了。"], ["JS / TS", "4. 说说原型链（Prototype Chain）。", "每个 JS 对象内部都有个隐藏指针指向它的原型对象。访问属性时，自己身上没有就顺着原型链一层层往上找，直到 `Object.prototype`，再往上是 `null` 返回 `undefined`。这就是 `class` 和 `extends` 的底层实现。", "追问：怎么判断属性是对象自己的而不是原型继承的？答：`Object.hasOwn(obj, 'key')`。"], ["JS / TS", "5. `Promise.all`、`allSettled`、`race`、`any` 区别？", "`all` 全成功才返回数组，**一个失败立刻整体失败**；`allSettled` 不管成败等全部结束汇报每个状态；`race` 谁最先落定（成或败）就用谁（常做超时控制）；`any` 谁最先**成功**就用谁，全败才报错。", "追问：多个不互相依赖的 DB 查询该串行 `await` 还是 `Promise.all`？答：并行 `Promise.all`，总耗时约等于最慢那一个。"], ["JS / TS", "6. TypeScript 里 `interface` 和 `type` 有啥区别？`unknown` 和 `any` 呢？", "`interface` 偏描述对象结构，支持合并声明和 `extends`；`type` 更万能，能写联合类型 `A | B`、元组、工具类型映射。`any` 会彻底关闭类型检查（危险）；`unknown` 是“安全版未知类型”，**必须先缩窄判断类型才能使用它的方法**。", "追问：TS 编译后有运行时类型校验吗？答：**没有！** 接口传来的外部 JSON 必须靠 Zod / class-validator 在运行时校验。"], ["JS / TS", "7. 深拷贝和浅拷贝怎么实现？`structuredClone` 有啥限制？", "浅拷贝（`{...a}`/`Object.assign`）只复制第一层，嵌套对象仍共享引用。深拷贝推荐原生 `structuredClone(a)`，但它不能克隆**函数、DOM 节点、Symbol 属性**；老方法 `JSON.parse(JSON.stringify())` 还会丢 `undefined`/函数并破坏 `Date`。", "追问：循环引用对象 `JSON.stringify` 会怎样？答：直接报错，`structuredClone` 能正确处理循环引用！"], ["Node.js", "8. Node.js 是单线程的，为什么还能扛高并发？", "JS 执行主线程确实只有一个，但 Node 依赖底层 **`libuv`（C 语言）和操作系统异步 I/O（如 Linux `epoll`）**处理网络、文件等慢操作。主线程发起后立刻去接下一批请求，等结果回来通过事件循环回调处理，极度适合 I/O 密集型业务。", "追问：Node 不适合做什么场景？答：CPU 密集型计算（如视频转码、同步加密、大循环），会把单线程堵死影响所有请求。"], ["Node.js", "9. 简述 Event Loop 与宏任务 / 微任务执行顺序。", "同步代码先跑完 → **立刻清空全部微任务**（`process.nextTick` 优先于 `Promise.then`/`async-await` 后续）→ 再取出一个宏任务阶段（timers `setTimeout` → poll 网络/I/O → check `setImmediate` 等）→ 每执行完回调再清微任务，如此循环。", "追问：`setTimeout(fn, 0)` 和 `Promise.resolve().then(fn2)` 谁先？答：`fn2` 先！因为微任务插队在宏任务之前。"], ["Node.js", "10. CommonJS 和 ES Modules 有什么核心区别？", "CJS 用 `require/module.exports`，是**运行时同步加载**，导出的是值的浅拷贝；ESM 用 `import/export`，是**编译期静态分析**（支持 Tree-shaking 瘦身和顶层 `await`），导出的是实时只读绑定。新项目推荐 ESM。", "追问：Node.js 里怎么让 `.js` 默认走 ESM？答：`package.json` 加 `\"type\": \"module\"`。"], ["Node.js", "11. 什么是 Stream（流）和背压（Backpressure）？", "流是把大文件/大数据切成小块边读边传，防止 `readFile` 一把塞爆内存。**背压**是指“读得飞快、写得太慢”（比如磁盘 500MB/s、用户网速 2MB/s），水管里越积越多会撑爆内存——用 `pipeline()` / `.pipe()` 会自动暂停读取等写入跟上！", "追问：`stream.pipe()` 和 `stream/promises` 的 `pipeline()` 选哪个？答：选 **`pipeline()`**，因为 `.pipe()` 不会自动转发错误和销毁流，容易漏内存。"], ["Node.js", "12. Node.js 线上遇到内存泄漏怎么排查？", "常见原因：全局数组/Map 无限塞缓存不清理、未移除的事件监听器、未关闭定时器、意外长生命周期闭包。排查步骤：先看监控确认内存单调上涨不回落 → 开 `node --inspect` 或 `heapdump` 拍**两次不同时间点的堆快照（Heap Snapshot）** → Chrome DevTools 用 Comparison 对比增长最快的 retained 对象和引用链。", "追问：Node.js 堆内存打满会报什么？答：`FATAL ERROR: JavaScript heap out of memory`（OOM）。"], ["Node.js", "13. `child_process`、`worker_threads`、`cluster` 怎么选？", "`child_process` 开独立外部进程（适合调 FFmpeg/Python 脚本）；`worker_threads` 开轻量工作线程共享内存（适合 CPU 密集型 JS 计算）；`cluster`/PM2 开多个 Node 进程共享同一端口，压榨多核 CPU 提升 HTTP 并发吞吐。", "追问：单机 8 核开 16 个 cluster 实例会更快吗？答：通常不会，过多反而增加上下文切换开销，一般等于 CPU 核数（或容器配额）即可。"], ["网络与安全", "14. 浏览器输入 URL 回车后，到底发生了什么？", "1) 解析 URL → 2) DNS 查域名对应 IP → 3) TCP 三次握手建立连接 → 4) 若是 HTTPS 进行 TLS 加密握手验证证书 → 5) 发 HTTP 请求（经过 Nginx 反向代理到 Node.js）→ 6) 查库/Redis 返回 JSON 或 HTML → 7) 浏览器解析渲染画面。", "追问：为什么 TCP 建立是三次握手而不是两次？答：为了确认“双方发送和接收能力都正常”，防止失效的旧连接请求突然到达服务器造成误建连浪费资源。"], ["网络与安全", "15. HTTP/1.1 和 HTTP/2 有什么主要区别？", "HTTP/1.1 存在队头阻塞，同一条连接同时只能等上一个响应回来；**HTTP/2** 采用二进制帧、**多路复用**（一条连接并行传几十个文件）、头部压缩（HPACK），加载现代网页快得多。", "追问：HTTPS 的数据是用非对称加密还是对称加密传输的？答：**握手协商钥匙时用非对称加密（安全），正式大量传数据时用对称加密（快）！**"], ["网络与安全", "16. 为什么会有 CORS 跨域？怎么彻底解决？", "浏览器出于同源安全策略（协议/域名/端口任一不同即跨域），防止恶意网站借用户 Cookie 偷调银行 API。**解决**：本地开发用 Vite 代理；上线最优雅是 **Nginx 同域反代**（如 `/` 给前端、`/api` 给后端），或由后端正确配置 `Access-Control-Allow-Origin` 等响应头。", "追问：用 Postman / `curl` 调接口会有跨域问题吗？答：**不会！** 跨域只是浏览器施加的限制。"], ["网络与安全", "17. Cookie、Session 和 JWT（双 Token）怎么选？", "Session 把登录状态存服务端/Redis，浏览器只存 `HttpOnly` Cookie 里的会话号（**可随时踢人下线**，多实例需共享 Redis）；JWT 把用户信息签章放客户端，无状态免查库但**发出去难立刻作废**。实际常结合**双 Token**：短命 `accessToken`（15min）+ 长命 `refreshToken`（存库/Redis + HttpOnly Cookie）无感续期。", "追问：JWT 被别人抓包偷走了怎么防？答：全程 HTTPS、accessToken 有效期短、refreshToken 放 `HttpOnly + Secure + SameSite` Cookie 并做轮换。"], ["网络与安全", "18. 常见 Web 安全漏洞（SQL 注入、XSS、CSRF）怎么防？", "SQL 注入：一律用参数化查询/ORM，**绝不字符串拼 SQL**。XSS：不把用户输入当裸 HTML 渲染（React 默认转义），富文本先消毒，Token 放 HttpOnly Cookie。CSRF：Cookie 设 `SameSite=Lax/Strict` 或带 CSRF Token 并校验 Origin。", "追问：密码存数据库能用 MD5 吗？答：**绝对不行！** MD5 太快容易被彩虹表爆破，必须用带盐慢哈希 `bcrypt` 或 `argon2`。"], ["数据库 / Redis", "19. 为什么数据库索引要用 B+ 树，而不是哈希表或二叉树？", "B+ 树矮胖（千万级数据一般只需 **3~4 次磁盘 I/O**），且**所有真实数据都在叶子节点并用双向链表串起来**，查范围（`BETWEEN` / `ORDER BY` / 分页）极其飞快！哈希表不支持范围查询，普通二叉树太深。", "追问：联合索引 `(a, b, c)`，条件写 `WHERE b = 1 AND a = 2` 走索引吗？答：优化器通常会自动重排走索引！但只写 `WHERE b = 1`（缺最左列 `a`）一般不走。"], ["数据库 / Redis", "20. SQL 事务的 ACID 和四大隔离级别是什么？", "ACID：原子性、一致性、隔离性、持久性。四大隔离级别（从弱到强）：读未提交 → 读已提交（RC，PostgreSQL 默认）→ 可重复读（RR，MySQL InnoDB 默认）→ 串行化。主要解决脏读、不可重复读、幻读；底层靠 **MVCC（快照读不加锁）+ 锁机制**。", "追问：做电商扣库存怎么防“超卖”？答：事务 + 原子条件更新 `UPDATE products SET stock = stock - 1 WHERE id = ? AND stock >= 1`，看受影响行数是不是 1（或高并发用 Redis Lua 预扣）。"], ["数据库 / Redis", "21. 什么是深分页问题？怎么优化？", "`OFFSET 100000 LIMIT 20` 会让数据库扫描前 100020 行再丢掉前 10 万行，越来越慢。优化：改成**游标分页**（`WHERE id < lastId ORDER BY id DESC LIMIT 20`），或必须跳页时用延迟关联（先走索引只查出 20 个 id 再回表）。", "追问：线上怀疑一条 SQL 慢怎么查？答：在 SQL 前加 **`EXPLAIN ANALYZE`**，看是否出现全表扫描（Seq Scan / type=ALL）和实际耗时行数。"], ["数据库 / Redis", "22. Redis 为什么快？主要有哪些数据结构和用途？", "快在：① **纯内存操作**；② 单线程执行命令避免了锁竞争和上下文切换；③ 多路复用 `epoll` 高效处理网络 I/O。常用结构：`String`（缓存/验证码/计数）、`Hash`（对象）、`List`（简单队列）、`Set`（去重/共同好友）、`ZSet`（**排行榜/延时队列**）。", "追问：更新数据库数据时，缓存应该“先删还是先更”？答：经典推荐 **Cache-Aside：先更新数据库，再删除缓存**（减少并发读写导致长时间脏数据），删除失败再配合消息队列重试。"], ["数据库 / Redis", "23. 缓存穿透、击穿、雪崩分别怎么解决？", "**穿透**（狂查不存在的 id）：缓存短暂空值 + 布隆过滤器 + 参数校验。**击穿**（单个爆款 key 瞬间过期）：互斥锁只放一人回源查库 / 热点数据永不过期异步刷新。**雪崩**（大批 key 同时过期或 Redis 宕机）：过期时间加随机抖动 + Redis 高可用集群 + 服务限流降级。", "追问：Redis 宕机了数据全丢吗？答：可配置 RDB 快照和 AOF 追加日志持久化（生产通常混合开启）。"], ["数据库 / Redis", "24. Redis 分布式锁怎么写才安全？", "加锁必须是一步原子操作：`SET lockKey uniqueValue PX 30000 NX`（带过期时间防死锁 + 唯一随机值防误删别人锁）。**解锁必须用 Lua 脚本**先比对 `uniqueValue` 是自己再 `DEL`，否则刚好超时别人拿了锁会被你误删！", "追问：业务跑了 40 秒但锁 30 秒过期了怎么办？答：引入“看门狗”自动续期机制，或把业务拆短/加数据库状态兜底。"], ["工程 / 架构", "25. NestJS 的请求生命周期顺序是怎样的？", "Middleware（中间件）→ **Guard（守卫：鉴权/角色）** → Interceptor 前置（日志/计时）→ **Pipe（管道：参数校验与类型转换）** → Controller → Service → Interceptor 后置（统一包装返回）→ 若抛错则进 Exception Filter（异常过滤器）。", "追问：校验 DTO 参数该放 Middleware 还是 Pipe？答：放 **`Pipe`**（NestJS 12 已默认 ESM-only，并原生支持 Standard Schema 直连 Zod 4 / Valibot！）。"], ["工程 / 架构", "26. 什么场景用消息队列（BullMQ / RabbitMQ / Kafka）？怎么防重复消费？", "三大用途：**异步解耦**（注册后后台发邮件）、**削峰填谷**（秒杀流量缓慢落库）、**延时任务**（30 分钟未付款自动关单）。消息队列通常保证“至少投递一次”，所以**消费者必须做到幂等**（靠唯一业务 ID/订单状态判断/数据库唯一索引）。", "追问：连续重试失败的任务怎么办？答：进**死信队列（DLQ）**并发出告警，由人工介入排查修复。"], ["工程 / 架构", "27. 支付回调怎么保证不被黑客伪造、也不重复发货？", "四步黄金法则：① 严格验证支付平台签名（防伪造）；② 校验订单号和实付金额是否与本地一致；③ 在**数据库事务**里做幂等状态判断（只有 `pending` 才能改成 `paid`，已付款直接回 success）；④ 定时跑对账任务核对差异账单。", "追问：能直接信前端跳回“支付成功页”时传过来的参数吗？答：绝对不行！必须以服务端验签后的异步回调或主动查单 API 为准。"], ["工程 / 架构", "28. 说说你们项目里最难的一个 Bug 或性能问题？（STAR 套路）", "准备 1 个真实故事按 **背景（S）→ 难题（T）→ 排查与行动（A）→ 量化结果（R）**讲：例如“列表页压测 P99 达 620ms，用 `EXPLAIN` 发现全表扫描且未做缓存 → 建联合索引 + Redis 缓存（加随机 TTL 防雪崩）→ 二次 `k6` 压测降至 38ms，QPS 提升至 1850”。", "追问：加完缓存如果数据刚改了用户看到旧数据怎么办？答：解释写库后立即删缓存 + 短 TTL 兜底，坦诚权衡最终一致性。"], ["AI 应用工程", "29. 说说 RAG 怎么搭建？怎么减少大模型“胡说八道”？", "离线：文档按语义切块（Chunk，适度重叠）→ Embedding 向量化 → 存进 `pgvector`。在线：问题向量化 → 检索最相关 Top-K（可混合关键词 BM25 + 重排 Rerank）→ 放进 Prompt 要求**仅依据资料作答并标出引用来源**、资料里没有就明确说“未找到”。", "追问：切块太大或太小有什么影响？答：太大杂音多且费 Token；太小上下文断句丢含义，通常结合标题层级切 300~800 字并保留 10%~15% 重叠。"], ["AI 应用工程", "30. 什么是 Function Calling / MCP？有什么安全风险？", "模型自身无法查实时库或发邮件，通过定义工具 schema，让模型返回“我想调哪个函数 + JSON 参数”，**实际执行在你的 Node.js 后端完成**；MCP 是把这套工具连接标准化的协议（2026 最新规范采用无状态 **Streamable HTTP** 单一 `/mcp` 端点）。风险是**提示词注入**——必须严控白名单权限、校验用户身份归属，涉及删改扣钱操作必须人工确认！", "追问：AI 对话为什么常用 SSE 而不是 WebSocket？答：AI 生成主要是服务器单向推文字，SSE 直接走标准 HTTP、简单轻量且自带重连。"]];
+
+const STORAGE_KEY = "nodejs_handbook_done_v1";
+const CHECK_KEY = "nodejs_handbook_checks_v1";
+const THEME_KEY = "nodejs_handbook_theme_v1";
+
+let doneSet = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (Array.isArray(saved)) doneSet = new Set(saved);
+} catch {}
+
+let checkSet = new Set();
+try {
+  const savedC = JSON.parse(localStorage.getItem(CHECK_KEY) || "[]");
+  if (Array.isArray(savedC)) checkSet = new Set(savedC);
+} catch {}
+
+function saveChecks() {
+  localStorage.setItem(CHECK_KEY, JSON.stringify([...checkSet]));
+}
+function fmtInline(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+}
+function copyText(text) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => toast("已复制到剪贴板！"));
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+    toast("已复制到剪贴板！");
+  }
+}
+
+let state = {
+  view: "overview", // overview | lesson | appendix | practice | glossary | search
+  activeLessonId: 1,
+  practiceTab: "errors", // errors | env | projects | interview
+  qaCat: "全部",
+  tagFilter: "all",
+  search: "",
+  openStages: new Set(STAGES.map(s => s.id)),
+};
+
+function saveDone() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSet]));
+  updateProgressUI();
+}
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function tagClass(tag) {
+  if (tag === "必学") return "tag-core";
+  if (tag === "全栈必学") return "tag-fs";
+  if (tag === "进阶加分") return "tag-adv";
+  return "tag-opt";
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+function updateProgressUI() {
+  const count = doneSet.size;
+  const total = LESSONS.length;
+  document.getElementById("progressText").textContent = `${count}/${total}`;
+  document.getElementById("progressMiniFill").style.width = `${Math.round((count / total) * 100)}%`;
+}
+
+function isMobile() { return window.innerWidth <= 900; }
+function closeMobileSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("backdrop").classList.remove("show");
+}
+
+function matchesFilter(l) {
+  if (state.tagFilter === "undone") return !doneSet.has(l.id);
+  if (state.tagFilter !== "all" && l.tag !== state.tagFilter) return false;
+  return true;
+}
+
+function renderSidebar() {
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    const t = btn.dataset.tab;
+    btn.classList.toggle("active", (t === "lessons" && state.view === "lesson") || t === state.view);
+  });
+  document.querySelectorAll(".chip").forEach(ch => {
+    ch.classList.toggle("active", ch.dataset.tag === state.tagFilter);
+  });
+
+  const wrap = document.getElementById("sidebarContent");
+  const filterRow = document.getElementById("filterRow");
+  filterRow.style.display = "flex";
+
+  let html = "";
+  for (const stage of STAGES) {
+    const allStageLessons = LESSONS.filter(l => l.stage === stage.id);
+    const visible = allStageLessons.filter(matchesFilter);
+    if (!visible.length) continue;
+    const doneInStage = allStageLessons.filter(l => doneSet.has(l.id)).length;
+    const isOpen = state.openStages.has(stage.id);
+    html += `<div class="stage-group">
+      <button class="stage-header" data-stage="${stage.id}">
+        <span>${isOpen ? "▾" : "▸"} 阶段 ${stage.id}：${esc(stage.name.split("：")[1])}</span>
+        <span class="stage-count">${doneInStage}/${allStageLessons.length}</span>
+      </button>`;
+    if (isOpen) {
+      html += `<div class="lesson-list">`;
+      for (const l of visible) {
+        const isDone = doneSet.has(l.id);
+        const isActive = state.view === "lesson" && state.activeLessonId === l.id;
+        html += `<button class="lesson-link ${isDone ? "done" : ""} ${isActive ? "active" : ""}" data-lesson="${l.id}">
+          <span class="check-dot">${isDone ? "✓" : ""}</span>
+          <span class="lesson-num">${String(l.id).padStart(2, "0")}</span>
+          <span class="lesson-link-title">${esc(l.title)}</span>
+        </button>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+  wrap.innerHTML = html || `<p style="padding:12px;color:var(--muted);font-size:13px;">当前筛选下没有课程啦 🎉</p>`;
+
+  wrap.querySelectorAll(".stage-header").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.stage);
+      if (state.openStages.has(id)) state.openStages.delete(id);
+      else state.openStages.add(id);
+      renderSidebar();
+    });
+  });
+  wrap.querySelectorAll(".lesson-link").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openLesson(Number(btn.dataset.lesson));
+      if (isMobile()) closeMobileSidebar();
+    });
+  });
+}
+
+function renderOverview() {
+  const doneCount = doneSet.size;
+  const pct = Math.round((doneCount / LESSONS.length) * 100);
+  const nextUndone = LESSONS.find(l => !doneSet.has(l.id)) || LESSONS[0];
+  const coreCount = LESSONS.filter(l => l.tag === "必学").length;
+  const fsCount = LESSONS.filter(l => l.tag === "全栈必学").length;
+  const advCount = LESSONS.filter(l => l.tag === "进阶加分").length;
+  const optCount = LESSONS.filter(l => l.tag === "工作后选修").length;
+
+  let stagesHtml = STAGES.map(s => {
+    const ls = LESSONS.filter(l => l.stage === s.id);
+    const d = ls.filter(l => doneSet.has(l.id)).length;
+    return `<button class="stage-mini-card" data-jump-stage="${s.id}">
+      <h4>${esc(s.name)}</h4>
+      <p>${esc(s.goal)}</p>
+      <div class="stage-mini-meta">第 ${ls[0].id}~${ls[ls.length-1].id} 课 · 已完成 ${d}/${ls.length}</div>
+    </button>`;
+  }).join("");
+
+  let roadRows = ROADMAP.map(r => `<tr>
+    <td><strong>${esc(r[0])}</strong></td>
+    <td>${esc(r[1])}</td>
+    <td>${esc(r[2])}</td>
+    <td style="white-space:nowrap">${esc(r[3])}</td>
+  </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    <div class="hero">
+      <h1>Node.js 零基础到全栈就业与进阶</h1>
+      <p>一份真正给<strong>完全没写过代码的新手</strong>看的离线互动手册。已完整收录前端、TypeScript、数据库深度、Redis、NestJS、消息队列、第三方登录/支付回调、云存储、AI/RAG/MCP、读老代码、自动化测试、Linux/Docker 部署、压测量化、架构进阶、算法求职，以及选修的 K8s/分布式事务/Kafka/高可用容灾。</p>
+      <div class="tools-row">
+        <button class="btn-primary" id="continueBtn">▶ ${doneCount === 0 ? "从第 1 课开始学习" : `继续第 ${nextUndone.id} 课：${esc(nextUndone.title)}`}</button>
+        <button class="btn-secondary" id="goErrorsBtn">🚨 报错急救卡</button>
+        <button class="btn-secondary" id="goEnvBtn">💻 环境配置</button>
+        <button class="btn-secondary" id="goProjectsBtn">🧩 完整参考代码</button>
+        <button class="btn-secondary" id="goInterviewBtn">🎯 面试 30 题</button>
+        <button class="btn-secondary" id="goAppendixBtn">🧯 避坑附篇</button>
+        <button class="btn-secondary" id="goGlossaryBtn">📖 名词词典</button>
+        <button class="btn-secondary" id="exportBtn">💾 导出进度</button>
+        <button class="btn-secondary" id="importBtn">📂 导入进度</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><div class="num">${doneCount} / ${LESSONS.length}</div><div class="lbl">学习进度（${pct}%）</div></div>
+        <div class="stat-box"><div class="num">${coreCount}</div><div class="lbl">核心必学课</div></div>
+        <div class="stat-box"><div class="num">${fsCount}</div><div class="lbl">全栈必学课</div></div>
+        <div class="stat-box"><div class="num">${advCount}</div><div class="lbl">进阶加分课</div></div>
+        <div class="stat-box"><div class="num">${optCount}</div><div class="lbl">工作后选修</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>学习里程碑与求职参考时间（每天 2~3 小时动手学）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>里程碑</th><th>对应阶段</th><th>你能做到什么</th><th>预计耗时</th></tr></thead>
+          <tbody>${roadRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>${STAGES.length} 个学习阶段地图（点击进入）</h2>
+      <div class="stage-list-grid">${stagesHtml}</div>
+    </div>
+
+    <div class="card">
+      <h2>零基础防踩坑 3 句大实话</h2>
+      <ul style="margin:0;padding-left:20px;font-size:14.5px;">
+        <li><strong>先上车再求完美</strong>：零基础转行第一份工作优先瞄准 <strong>中小厂全栈 / AI 应用开发 / 实习岗位</strong>，先攒 1 年真实项目经验。</li>
+        <li><strong>动手大于一切</strong>：每课代码哪怕只有 5 行，也请亲手敲一遍、故意改错看报错，别陷入“只看不敲的假会”。</li>
+        <li><strong>随时随地查看</strong>：这份 HTML 文件<strong>零外部依赖、完全离线可用</strong>，直接发到微信收藏/网盘/手机浏览器就能看，进度自动保存在当前设备浏览器里（换设备可用上方导出/导入）。</li>
+      </ul>
+    </div>
+  `;
+
+  document.getElementById("continueBtn").addEventListener("click", () => openLesson(nextUndone.id));
+  document.getElementById("goErrorsBtn").addEventListener("click", () => openPractice("errors"));
+  document.getElementById("goEnvBtn").addEventListener("click", () => openPractice("env"));
+  document.getElementById("goProjectsBtn").addEventListener("click", () => openPractice("projects"));
+  document.getElementById("goInterviewBtn").addEventListener("click", () => openPractice("interview"));
+  document.getElementById("goAppendixBtn").addEventListener("click", () => { state.view = "appendix"; location.hash = "appendix"; render(); window.scrollTo({ top: 0 }); });
+  document.getElementById("goGlossaryBtn").addEventListener("click", () => { state.view = "glossary"; location.hash = "glossary"; render(); window.scrollTo({ top: 0 }); });
+  document.getElementById("exportBtn").addEventListener("click", exportProgress);
+  document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+  document.querySelectorAll("[data-jump-stage]").forEach(el => {
+    el.addEventListener("click", () => {
+      const sid = Number(el.dataset.jumpStage);
+      state.openStages.add(sid);
+      const first = LESSONS.find(l => l.stage === sid);
+      if (first) openLesson(first.id);
+    });
+  });
+}
+
+function renderLesson(id) {
+  const l = LESSONS.find(x => x.id === id);
+  if (!l) return;
+  const stage = STAGES.find(s => s.id === l.stage);
+  const isDone = doneSet.has(l.id);
+  const prev = LESSONS.find(x => x.id === l.id - 1);
+  const next = LESSONS.find(x => x.id === l.id + 1);
+
+  const termsHtml = (l.terms || []).map(t =>
+    `<div class="term-item"><strong>${esc(t[0])}</strong><span>${esc(t[1])}</span></div>`
+  ).join("");
+
+  document.getElementById("content").innerHTML = `
+    <article class="card">
+      <div class="lesson-meta">
+        <span>${esc(stage.name)}</span>
+        <span>·</span>
+        <span class="tag ${tagClass(l.tag)}">${esc(l.tag)}</span>
+        <span>⏱ 建议用时：${esc(l.time)}</span>
+      </div>
+      <h1 class="lesson-title">第 ${l.id} 课：${esc(l.title)}</h1>
+      <p class="lesson-sub">关键词：${esc(l.sub)}</p>
+
+      <div class="callout-analogy">
+        <strong>💡 生活比喻（秒懂版）：</strong>${esc(l.analogy)}
+      </div>
+
+      <div class="section-label">人话精讲</div>
+      <p class="explain-text">${esc(l.explain)}</p>
+
+      ${termsHtml ? `<div class="section-label">本课新名词</div><div class="terms-grid">${termsHtml}</div>` : ""}
+
+      <div class="section-label">最小示例 / 示意图</div>
+      <div class="code-box">
+        <div class="code-head">
+          <span>${esc(l.code_title)}（${esc(l.code_lang)}）</span>
+          <button class="copy-btn" id="copyCodeBtn">复制代码</button>
+        </div>
+        <pre><code id="codeBlock">${esc(l.code)}</code></pre>
+      </div>
+
+      <div class="section-label">动手小任务</div>
+      <div class="task-box">${esc(l.task)}</div>
+
+      <div class="section-label">2 分钟自测</div>
+      <div class="quiz-box">
+        <p class="quiz-q">❓ ${esc(l.quiz[0])}</p>
+        <button class="quiz-toggle" id="quizToggle">点击查看参考答案</button>
+        <div class="quiz-a" id="quizAnswer"><strong>✅ 参考答案：</strong>${esc(l.quiz[1])}</div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn-secondary" id="prevBtn" ${prev ? "" : "disabled"}>← 上一课</button>
+        <button class="btn-primary ${isDone ? "done" : ""}" id="toggleDoneBtn">${isDone ? "✓ 已学完（点击取消）" : "标记本课已学完"}</button>
+        <button class="btn-secondary" id="nextBtn" ${next ? "" : "disabled"}>下一课 →</button>
+      </div>
+    </article>
+  `;
+
+  document.getElementById("copyCodeBtn").addEventListener("click", () => {
+    const text = l.code;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => toast("已复制到剪贴板！"));
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+      toast("已复制到剪贴板！");
+    }
+  });
+  document.getElementById("quizToggle").addEventListener("click", (e) => {
+    const ans = document.getElementById("quizAnswer");
+    const open = ans.classList.toggle("open");
+    e.target.textContent = open ? "隐藏答案" : "点击查看参考答案";
+  });
+  document.getElementById("toggleDoneBtn").addEventListener("click", () => {
+    if (doneSet.has(l.id)) {
+      doneSet.delete(l.id);
+      toast(`已取消第 ${l.id} 课完成标记`);
+    } else {
+      doneSet.add(l.id);
+      toast(`棒！第 ${l.id} 课已打卡完成 🎉`);
+    }
+    saveDone();
+    render();
+  });
+  if (prev) document.getElementById("prevBtn").addEventListener("click", () => openLesson(prev.id));
+  if (next) document.getElementById("nextBtn").addEventListener("click", () => openLesson(next.id));
+}
+
+function renderAppendix() {
+  const secHtml = APPENDIX.map((sec, si) => {
+    const itemsHtml = sec.items.map((it, ii) => `
+      <div class="pitfall-item">
+        <h3>${esc(it.name)}</h3>
+        <div class="pitfall-meta"><strong>💡 比喻：</strong>${fmtInline(it.analogy)}</div>
+        <p style="margin:0 0 10px;font-size:14.5px;">${fmtInline(it.detail)}</p>
+        ${it.code ? `<div class="code-box">
+          <div class="code-head">
+            <span>${esc(it.code_title)}（${esc(it.code_lang)}）</span>
+            <button class="copy-btn" data-copy-sec="${si}" data-copy-item="${ii}">复制代码</button>
+          </div>
+          <pre><code>${esc(it.code)}</code></pre>
+        </div>` : ""}
+      </div>`).join("");
+    return `<section class="card" id="${esc(sec.id)}">
+      <div class="lesson-meta"><span class="tag tag-core">${esc(sec.badge)}</span><span>${esc(sec.summary)}</span></div>
+      <h2 style="margin-top:4px;">${esc(sec.title)}</h2>
+      ${itemsHtml}
+    </section>`;
+  }).join("");
+
+  const resRows = RESOURCES.map(r => `<tr>
+    <td><strong>${esc(r[0])}</strong></td>
+    <td><a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[1])}</a></td>
+    <td>${esc(r[2])}</td>
+  </tr>`).join("");
+
+  let totalChecks = 0;
+  const checkHtml = CHECKLISTS.map((grp, gi) => {
+    const lis = grp.items.map((text, ci) => {
+      totalChecks++;
+      const key = `${gi}-${ci}`;
+      const checked = checkSet.has(key);
+      return `<label class="check-item ${checked ? "checked" : ""}">
+        <input type="checkbox" data-check="${key}" ${checked ? "checked" : ""} />
+        <span>${fmtInline(text)}</span>
+      </label>`;
+    }).join("");
+    return `<div style="margin-bottom:14px;"><h3 style="margin:0 0 6px;font-size:15.5px;color:var(--accent);">${esc(grp.title)}</h3>${lis}</div>`;
+  }).join("");
+
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <div class="lesson-meta"><span class="tag tag-adv">封版增补</span><span>面试避坑 · 现代工具 · 权威资源 · 通关自检</span></div>
+      <h1 class="lesson-title" style="font-size:23px;">附篇 A~F：真实开发与找工作避坑全集</h1>
+      <p style="color:var(--muted);margin:6px 0 12px;font-size:14.5px;">不硬凑新课号，把最容易踩的暗坑、高频开胃面试题、Node 24 原生能力、AI 协同编程守则、免费学习网站和通关自检表全部收在这里。</p>
+      <div class="tools-row">
+        ${APPENDIX.map(s => `<button class="btn-secondary" data-scroll="${esc(s.id)}">${esc(s.badge)}：${esc(s.title.slice(0, 6))}…</button>`).join("")}
+        <button class="btn-secondary" data-scroll="sec-resources">附篇 E：免费资源</button>
+        <button class="btn-secondary" id="checkJumpBtn" data-scroll="sec-checklist">附篇 F：通关自检（${checkSet.size}/${totalChecks}）</button>
+      </div>
+    </div>
+    ${secHtml}
+    <section class="card" id="sec-resources">
+      <div class="lesson-meta"><span class="tag tag-fs">附篇 E</span></div>
+      <h2>免费权威学习资源与练习平台清单</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>资源名称</th><th>官网地址</th><th>用途</th></tr></thead>
+          <tbody>${resRows}</tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card" id="sec-checklist">
+      <div class="lesson-meta"><span class="tag tag-core">附篇 F</span><span id="checkCountBadge">已勾选 ${checkSet.size} / ${totalChecks} 项（自动保存在当前浏览器）</span></div>
+      <h2>从零到拿 Offer 通关自检表</h2>
+      ${checkHtml}
+    </section>
+  `;
+
+  document.querySelectorAll("[data-scroll]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const el = document.getElementById(btn.dataset.scroll);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  document.querySelectorAll("[data-copy-sec]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const it = APPENDIX[Number(btn.dataset.copySec)].items[Number(btn.dataset.copyItem)];
+      if (it && it.code) copyText(it.code);
+    });
+  });
+  document.querySelectorAll("[data-check]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const k = inp.dataset.check;
+      if (inp.checked) checkSet.add(k);
+      else checkSet.delete(k);
+      saveChecks();
+      inp.closest(".check-item").classList.toggle("checked", inp.checked);
+      const badge = document.getElementById("checkCountBadge");
+      const jbtn = document.getElementById("checkJumpBtn");
+      if (badge) badge.textContent = `已勾选 ${checkSet.size} / ${totalChecks} 项（自动保存在当前浏览器）`;
+      if (jbtn) jbtn.textContent = `附篇 F：通关自检（${checkSet.size}/${totalChecks}）`;
+    });
+  });
+}
+
+function openPractice(tab) {
+  state.view = "practice";
+  state.practiceTab = tab || "errors";
+  location.hash = `practice-${state.practiceTab}`;
+  render();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function renderPractice() {
+  const pt = state.practiceTab;
+  const header = `
+    <div class="card">
+      <div class="lesson-meta"><span class="tag tag-adv">实操配套包</span><span>附篇 G ~ J · 零基础直接照着练</span></div>
+      <h1 class="lesson-title" style="font-size:23px;">报错急救 · 环境配置 · 完整参考代码 · 面试 30 题</h1>
+      <div class="sub-tabs">
+        <button class="sub-tab ${pt === "errors" ? "active" : ""}" data-pt="errors">🚨 报错急救卡 (${ERRORS.length})</button>
+        <button class="sub-tab ${pt === "env" ? "active" : ""}" data-pt="env">💻 环境配置避坑 (${ENV_SETUP.length})</button>
+        <button class="sub-tab ${pt === "projects" ? "active" : ""}" data-pt="projects">🧩 完整参考代码 (${PROJECTS.length})</button>
+        <button class="sub-tab ${pt === "interview" ? "active" : ""}" data-pt="interview">🎯 面试真题问答 (${INTERVIEWS.length})</button>
+      </div>
+    </div>
+  `;
+
+  let body = "";
+  if (pt === "errors") {
+    body = ERRORS.map((e, i) => `
+      <div class="card">
+        <div class="lesson-meta"><span class="tag tag-core">报错 #${i + 1}</span><span>常见场景：${fmtInline(e.scene)}</span></div>
+        <div class="error-title">${esc(e.code)}</div>
+        <p style="margin:0 0 8px;font-size:14.5px;"><strong>为什么发生：</strong>${fmtInline(e.cause)}</p>
+        <strong style="font-size:14px;">3 步修法：</strong>
+        <ol class="fix-list">${e.fix.map(f => `<li>${fmtInline(f)}</li>`).join("")}</ol>
+      </div>
+    `).join("");
+  } else if (pt === "env") {
+    body = ENV_SETUP.map((s, si) => `
+      <div class="card">
+        <h2>${esc(s.title)}</h2>
+        <p style="color:var(--muted);margin-top:0;font-size:14.5px;">${fmtInline(s.desc)}</p>
+        <ul style="padding-left:20px;font-size:14.5px;">${s.steps.map(x => `<li style="margin-bottom:5px;">${fmtInline(x)}</li>`).join("")}</ul>
+        ${s.code ? `<div class="code-box">
+          <div class="code-head">
+            <span>${esc(s.code_title)}（${esc(s.code_lang)}）</span>
+            <button class="copy-btn" data-copy-env="${si}">复制命令</button>
+          </div>
+          <pre><code>${esc(s.code)}</code></pre>
+        </div>` : ""}
+      </div>
+    `).join("");
+  } else if (pt === "projects") {
+    body = PROJECTS.map((p, pi) => `
+      <div class="card">
+        <div class="lesson-meta"><span class="tag tag-fs">${esc(p.lesson_ref)}</span><span>运行：${fmtInline(p.run_cmd)}</span></div>
+        <h2 style="margin-top:4px;">${esc(p.title)}</h2>
+        <p style="color:var(--muted);margin-top:0;font-size:14.5px;">${fmtInline(p.goal)}</p>
+        <div class="code-box">
+          <div class="code-head">
+            <span>完整参考代码（${esc(p.lang)}）</span>
+            <button class="copy-btn" data-copy-proj="${pi}">复制完整代码</button>
+          </div>
+          <pre><code>${esc(p.code)}</code></pre>
+        </div>
+      </div>
+    `).join("");
+  } else if (pt === "interview") {
+    const cats = ["全部", ...new Set(INTERVIEWS.map(q => q[0]))];
+    const filtered = state.qaCat === "全部" ? INTERVIEWS : INTERVIEWS.filter(q => q[0] === state.qaCat);
+    body = `
+      <div class="card">
+        <div class="filter-row" style="margin-bottom:0;">
+          ${cats.map(c => `<button class="chip ${state.qaCat === c ? "active" : ""}" data-qacat="${esc(c)}">${esc(c)}</button>`).join("")}
+          <button class="btn-secondary" id="expandAllQaBtn" style="margin-left:auto;padding:4px 12px;font-size:12.5px;">全部展开/收起</button>
+        </div>
+      </div>
+    ` + filtered.map((q, qi) => `
+      <div class="qa-card">
+        <div class="lesson-meta" style="margin-bottom:4px;"><span class="tag tag-adv">${esc(q[0])}</span></div>
+        <p class="quiz-q" style="margin-bottom:8px;">${fmtInline(q[1])}</p>
+        <button class="quiz-toggle" data-qa-toggle="${qi}">查看口述答法与面试官追问</button>
+        <div class="quiz-a" id="qa-ans-${qi}">
+          <div><strong>✅ 核心答法：</strong>${fmtInline(q[2])}</div>
+          <div class="qa-follow"><strong>🔥 ${fmtInline(q[3])}</strong></div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("content").innerHTML = header + body;
+
+  document.querySelectorAll("[data-pt]").forEach(btn => {
+    btn.addEventListener("click", () => openPractice(btn.dataset.pt));
+  });
+  document.querySelectorAll("[data-copy-env]").forEach(btn => {
+    btn.addEventListener("click", () => copyText(ENV_SETUP[Number(btn.dataset.copyEnv)].code));
+  });
+  document.querySelectorAll("[data-copy-proj]").forEach(btn => {
+    btn.addEventListener("click", () => copyText(PROJECTS[Number(btn.dataset.copyProj)].code));
+  });
+  document.querySelectorAll("[data-qacat]").forEach(btn => {
+    btn.addEventListener("click", () => { state.qaCat = btn.dataset.qacat; renderPractice(); });
+  });
+  document.querySelectorAll("[data-qa-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ans = document.getElementById(`qa-ans-${btn.dataset.qaToggle}`);
+      const open = ans.classList.toggle("open");
+      btn.textContent = open ? "收起答案" : "查看口述答法与面试官追问";
+    });
+  });
+  const expBtn = document.getElementById("expandAllQaBtn");
+  if (expBtn) {
+    expBtn.addEventListener("click", () => {
+      const all = [...document.querySelectorAll("[id^='qa-ans-']")];
+      const anyClosed = all.some(el => !el.classList.contains("open"));
+      all.forEach(el => el.classList.toggle("open", anyClosed));
+      document.querySelectorAll("[data-qa-toggle]").forEach(b => {
+        b.textContent = anyClosed ? "收起答案" : "查看口述答法与面试官追问";
+      });
+    });
+  }
+}
+
+function renderGlossary() {
+  const q = state.search.trim().toLowerCase();
+  const list = q
+    ? GLOSSARY.filter(g => (g[0] + " " + g[1] + " " + g[2]).toLowerCase().includes(q))
+    : GLOSSARY;
+  const cards = list.map(g => `<div class="gloss-card">
+    <div><span class="gloss-en">${esc(g[0])}</span><span class="gloss-zh">${esc(g[1])}</span></div>
+    <div class="gloss-desc">${esc(g[2])}</div>
+  </div>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <h2>零基础高频名词大白话速查表（${list.length} / ${GLOSSARY.length} 词）</h2>
+      <p style="color:var(--muted);margin-top:0;font-size:14px;">忘了哪个词是什么意思？直接用顶部搜索框过滤，秒懂不卡壳。</p>
+      <div class="glossary-grid">${cards || "<p>没有找到匹配的名词。</p>"}</div>
+    </div>
+  `;
+}
+
+function renderSearch() {
+  const q = state.search.trim().toLowerCase();
+  const hits = LESSONS.filter(l => {
+    const hay = [
+      l.id, l.title, l.sub, l.analogy, l.explain, l.code, l.task,
+      l.quiz[0], l.quiz[1], ...(l.terms || []).flat()
+    ].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  const glossHits = GLOSSARY.filter(g => (g[0] + " " + g[1] + " " + g[2]).toLowerCase().includes(q));
+  const appendixHits = [];
+  for (const sec of APPENDIX) {
+    for (const it of sec.items) {
+      const hay = [sec.badge, sec.title, it.name, it.analogy, it.detail, it.code || ""].join(" ").toLowerCase();
+      if (hay.includes(q)) appendixHits.push({ sec, it });
+    }
+  }
+  const errorHits = ERRORS.filter(e => [e.code, e.scene, e.cause, ...e.fix].join(" ").toLowerCase().includes(q));
+  const envHits = ENV_SETUP.filter(s => [s.title, s.desc, ...s.steps, s.code || ""].join(" ").toLowerCase().includes(q));
+  const projHits = PROJECTS.filter(p => [p.lesson_ref, p.title, p.goal, p.code].join(" ").toLowerCase().includes(q));
+  const qaHits = INTERVIEWS.filter(it => it.join(" ").toLowerCase().includes(q));
+
+  let html = `<div class="card"><h2>搜索 “${esc(state.search)}”：找到 ${hits.length} 节课、${errorHits.length} 条报错、${qaHits.length} 道面试题、${projHits.length} 个参考代码、${appendixHits.length + envHits.length} 条避坑/环境、${glossHits.length} 个名词</h2>`;
+  if (errorHits.length) {
+    html += `<div class="section-label">匹配报错急救</div>`;
+    for (const e of errorHits) {
+      html += `<button class="search-hit" data-open-practice="errors">
+        <span class="tag tag-core">🚨 报错急救</span>
+        <h4>${esc(e.code)}</h4>
+        <p>${esc(e.cause)}</p>
+      </button>`;
+    }
+  }
+  if (qaHits.length) {
+    html += `<div class="section-label">匹配面试真题</div>`;
+    for (const it of qaHits) {
+      html += `<button class="search-hit" data-open-practice="interview">
+        <span class="tag tag-adv">🎯 ${esc(it[0])}</span>
+        <h4>${esc(it[1].replace(/`/g, ""))}</h4>
+        <p>${esc(it[2].replace(/\*\*/g, "").slice(0, 88))}...</p>
+      </button>`;
+    }
+  }
+  if (projHits.length) {
+    html += `<div class="section-label">匹配里程碑参考代码</div>`;
+    for (const p of projHits) {
+      html += `<button class="search-hit" data-open-practice="projects">
+        <span class="tag tag-fs">🧩 ${esc(p.lesson_ref)}</span>
+        <h4>${esc(p.title)}</h4>
+        <p>${esc(p.goal)}</p>
+      </button>`;
+    }
+  }
+  if (envHits.length) {
+    html += `<div class="section-label">匹配环境配置</div>`;
+    for (const s of envHits) {
+      html += `<button class="search-hit" data-open-practice="env">
+        <span class="tag tag-core">💻 环境配置</span>
+        <h4>${esc(s.title)}</h4>
+        <p>${esc(s.desc)}</p>
+      </button>`;
+    }
+  }
+  if (appendixHits.length) {
+    html += `<div class="section-label">匹配避坑附篇</div>`;
+    for (const h of appendixHits) {
+      html += `<button class="search-hit" data-open-appendix="${esc(h.sec.id)}">
+        <span class="tag tag-adv">${esc(h.sec.badge)}</span>
+        <h4>${esc(h.it.name)}</h4>
+        <p>${esc(h.it.analogy.replace(/\*\*/g, "").slice(0, 88))}${h.it.analogy.length > 88 ? "..." : ""}</p>
+      </button>`;
+    }
+  }
+  if (glossHits.length) {
+    html += `<div class="section-label">匹配名词</div><div class="glossary-grid" style="margin-bottom:14px;">` +
+      glossHits.map(g => `<div class="gloss-card"><div><span class="gloss-en">${esc(g[0])}</span><span class="gloss-zh">${esc(g[1])}</span></div><div class="gloss-desc">${esc(g[2])}</div></div>`).join("") +
+      `</div>`;
+  }
+  if (hits.length) {
+    html += `<div class="section-label">匹配课程</div>`;
+    for (const l of hits) {
+      html += `<button class="search-hit" data-open="${l.id}">
+        <span class="tag ${tagClass(l.tag)}">${esc(l.tag)}</span>
+        <span style="font-size:12.5px;color:var(--muted);margin-left:6px;">第 ${l.id} 课</span>
+        <h4>${esc(l.title)}</h4>
+        <p>${esc(l.analogy.slice(0, 88))}${l.analogy.length > 88 ? "..." : ""}</p>
+      </button>`;
+    }
+  }
+  if (!hits.length && !glossHits.length && !appendixHits.length && !errorHits.length && !qaHits.length && !projHits.length && !envHits.length) {
+    html += `<p style="color:var(--muted);">换个关键词试试，例如：EADDRINUSE、EACCES、CORS、Redis、防抖、Homebrew、zsh、SSH、RAG。</p>`;
+  }
+  html += `</div>`;
+  document.getElementById("content").innerHTML = html;
+  document.querySelectorAll("[data-open-practice]").forEach(b => {
+    b.addEventListener("click", () => {
+      const pt = b.dataset.openPractice;
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      openPractice(pt);
+    });
+  });
+  document.querySelectorAll("[data-open-appendix]").forEach(b => {
+    b.addEventListener("click", () => {
+      const targetId = b.dataset.openAppendix;
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      state.view = "appendix";
+      location.hash = "appendix";
+      render();
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 30);
+    });
+  });
+  document.querySelectorAll("[data-open]").forEach(b => {
+    b.addEventListener("click", () => {
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      openLesson(Number(b.dataset.open));
+    });
+  });
+}
+
+function openLesson(id) {
+  state.view = "lesson";
+  state.activeLessonId = id;
+  const l = LESSONS.find(x => x.id === id);
+  if (l) state.openStages.add(l.stage);
+  location.hash = `lesson-${id}`;
+  render();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function exportProgress() {
+  const blob = new Blob([JSON.stringify({ done: [...doneSet], checks: [...checkSet], exportedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nodejs-handbook-progress.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("进度与自检清单已导出！");
+}
+
+function render() {
+  updateProgressUI();
+  renderSidebar();
+  if (state.search.trim() && state.view !== "glossary") {
+    renderSearch();
+  } else if (state.view === "overview") {
+    renderOverview();
+  } else if (state.view === "lesson") {
+    renderLesson(state.activeLessonId);
+  } else if (state.view === "appendix") {
+    renderAppendix();
+  } else if (state.view === "practice") {
+    renderPractice();
+  } else if (state.view === "glossary") {
+    renderGlossary();
+  }
+}
+
+// Theme init
+const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+  localStorage.setItem(THEME_KEY, t);
+}
+applyTheme(savedTheme);
+
+// Events
+document.getElementById("themeBtn").addEventListener("click", () => {
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+document.getElementById("menuBtn").addEventListener("click", () => {
+  if (isMobile()) {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("backdrop").classList.toggle("show");
+  } else {
+    document.getElementById("sidebar").classList.toggle("collapsed");
+    document.getElementById("main").classList.toggle("expanded");
+  }
+});
+document.getElementById("backdrop").addEventListener("click", closeMobileSidebar);
+
+document.querySelectorAll(".nav-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = btn.dataset.tab;
+    if (t === "overview") { state.view = "overview"; location.hash = ""; }
+    else if (t === "lessons") { state.view = "lesson"; location.hash = `lesson-${state.activeLessonId}`; }
+    else if (t === "appendix") { state.view = "appendix"; location.hash = "appendix"; }
+    else if (t === "practice") { state.view = "practice"; location.hash = `practice-${state.practiceTab}`; }
+    else if (t === "glossary") { state.view = "glossary"; location.hash = "glossary"; }
+    render();
+    if (isMobile() && t !== "lessons") closeMobileSidebar();
+    window.scrollTo({ top: 0 });
+  });
+});
+
+document.querySelectorAll(".chip").forEach(ch => {
+  ch.addEventListener("click", () => {
+    state.tagFilter = ch.dataset.tag;
+    renderSidebar();
+  });
+});
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  state.search = e.target.value;
+  render();
+});
+
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(String(reader.result));
+      if (Array.isArray(obj.done)) {
+        doneSet = new Set(obj.done.filter(n => Number.isInteger(n) && n >= 1 && n <= LESSONS.length));
+        saveDone();
+      }
+      if (Array.isArray(obj.checks)) {
+        checkSet = new Set(obj.checks.filter(k => typeof k === "string"));
+        saveChecks();
+      }
+      render();
+      toast(`成功导入 ${doneSet.size} 课进度 + ${checkSet.size} 项自检！`);
+    } catch {
+      toast("文件格式不正确");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// Keyboard shortcuts: Left/Right arrows on lesson view
+window.addEventListener("keydown", (e) => {
+  if (document.activeElement.tagName === "INPUT") return;
+  if (state.view === "lesson" && !state.search.trim()) {
+    if (e.key === "ArrowLeft" && state.activeLessonId > 1) openLesson(state.activeLessonId - 1);
+    if (e.key === "ArrowRight" && state.activeLessonId < LESSONS.length) openLesson(state.activeLessonId + 1);
+  }
+});
+
+// Deep link support
+const h = location.hash;
+if (h === "#glossary") state.view = "glossary";
+else if (h === "#appendix") state.view = "appendix";
+else if (/^#practice-(errors|env|projects|interview)$/.test(h)) {
+  state.view = "practice";
+  state.practiceTab = RegExp.$1;
+}
+else if (/^#lesson-(\d+)$/.test(h)) {
+  const id = Number(RegExp.$1);
+  if (id >= 1 && id <= LESSONS.length) {
+    state.view = "lesson";
+    state.activeLessonId = id;
+  }
+}
+
+render();
+</script>
+
+<!-- ZTJH_META_PANEL_START -->
+<style>.ztjh-meta-root{position:fixed;right:18px;bottom:74px;z-index:2147483000;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}.ztjh-meta-btn{border:1px solid rgba(15,23,42,.18);border-radius:999px;padding:9px 14px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.24);display:inline-flex;align-items:center;gap:6px}.ztjh-meta-btn:hover{filter:brightness(1.12)}.ztjh-meta-drawer{display:none;position:fixed;right:18px;bottom:120px;width:min(420px,calc(100vw - 32px));max-height:70dvh;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 18px 46px rgba(15,23,42,.26);padding:14px 16px;text-align:left;line-height:1.55}.ztjh-meta-root.open .ztjh-meta-drawer{display:block}.ztjh-hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:800}.ztjh-x{border:none;background:transparent;font-size:16px;cursor:pointer;color:inherit;padding:2px 6px}.ztjh-sec{margin-bottom:12px}.ztjh-sec:last-child{margin-bottom:0}.ztjh-lbl{font-size:12px;font-weight:800;color:#475569;margin-bottom:4px;letter-spacing:.02em}.ztjh-p{margin:0 0 6px;font-size:13px}.ztjh-ul{margin:0;padding-left:18px;font-size:12.8px}.ztjh-ul li{margin:4px 0}.ztjh-chips{display:flex;flex-wrap:wrap;gap:6px}.ztjh-chip{display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid #cbd5e1;background:#f8fafc;color:#0369a1}.ztjh-chip:hover{border-color:#0284c7}.ztjh-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700}.ztjh-zero{background:#dcfce7;color:#047857}.ztjh-req{background:#fef3c7;color:#b45309}.ztjh-adv{background:#ede9fe;color:#6d28d9}html[data-theme='dark'] .ztjh-meta-drawer,html.dark .ztjh-meta-drawer,body.theme-dark .ztjh-meta-drawer{background:#0f172a;color:#e2e8f0;border-color:#334155}html[data-theme='dark'] .ztjh-hd,html.dark .ztjh-hd,body.theme-dark .ztjh-hd{border-color:#334155}html[data-theme='dark'] .ztjh-lbl,html.dark .ztjh-lbl,body.theme-dark .ztjh-lbl{color:#94a3b8}html[data-theme='dark'] .ztjh-chip,html.dark .ztjh-chip,body.theme-dark .ztjh-chip{background:#1e293b;border-color:#475569;color:#7dd3fc}html[data-theme='dark'] .ztjh-meta-btn,html.dark .ztjh-meta-btn,body.theme-dark .ztjh-meta-btn{background:#2563eb;border-color:rgba(255,255,255,.2)}@media print{.ztjh-meta-root{display:none!important}}</style><div class="ztjh-meta-root" id="ztjhMetaRoot"><div class="ztjh-meta-drawer" role="dialog" aria-label="本课资料与老师傅绝招"><div class="ztjh-hd"><span>本课资料 · 老师傅绝招</span><button type="button" class="ztjh-x" id="ztjhMetaClose" aria-label="关闭">✕</button></div><div class="ztjh-sec"><div class="ztjh-lbl">前置基础</div><p class="ztjh-p"><span class="ztjh-badge ztjh-req">需先修</span> 需掌握 JavaScript 基础与命令行操作 · Node.js LTS</p><div class="ztjh-chips"><a class="ztjh-chip" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a><a class="ztjh-chip" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a></div></div><div class="ztjh-sec"><div class="ztjh-lbl">老师傅压箱底绝招</div><ul class="ztjh-ul"><li>永远用 <code>npm ci</code>（CI/生产）配合锁文件 <code>package-lock.json</code> 装依赖，防止“半夜某个次级包发了破坏性小版本直接炸服”。</li><li>记住 Node 主线程是单线程事件循环：别在请求处理里用 <code>readFileSync</code>、巨型 <code>JSON.parse</code> 或危险回溯正则（ReDoS），否则所有并发用户一起卡死！</li><li>异步 <code>Promise</code> 必加统一兜底错误捕获（别漏 <code>await</code> 导致 <code>unhandledRejection</code> 直接崩溃进程），且外部 <code>fetch</code> 一律配 <code>AbortSignal.timeout()</code>。</li></ul></div><div class="ztjh-sec"><div class="ztjh-lbl">翻车复盘 &amp; 救火顺序</div><p class="ztjh-p">翻车现场：异步回调没 <code>try/catch</code> 导致 <code>unhandledRejection</code> 直接炸掉整个进程、大文件 <code>readFileSync</code> 堵死事件循环、忘了 <code>.env</code> 入库泄露密钥。救火顺序：① 用 <code>pm2 logs</code> / 进程输出抓第一条未捕获异常；② 加 <code>await</code> 和全局错误中间件兜底；③ 同步 IO 换流式 <code>createReadStream</code>。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">随身工具箱</div><ul class="ztjh-ul"><li>pnpm / fnm（飞快磁盘共享装包 + 无痛秒切 Node 版本）</li><li>clinic.js / node --inspect（揪出事件循环阻塞与内存泄漏）</li><li>Vitest + Zod（飞速单测 + 运行时外部入参 Schema 校验）</li></ul><p class="ztjh-p" style="margin-top:6px"><strong>组合口诀：</strong>锁死 <code>package-lock.json</code>/<code>pnpm-lock.yaml</code> → 开发用 <code>node --watch</code> + ESLint → 异步接口压测看 Event Loop 延迟与堆内存趋势。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">一招验真自检</div><p class="ztjh-p">故意写一个同步阻塞循环对比 <code>setImmediate</code> 调度顺序，并跑出带全局错误捕获且不会因单个接口报错而退出的最小 HTTP 服务。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">官网与权威文档（核验 2026-12）</div><div class="ztjh-chips"><a class="ztjh-chip" href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js 官网 ↗</a><a class="ztjh-chip" href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网 ↗</a><a class="ztjh-chip" href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git 官网 ↗</a><a class="ztjh-chip" href="https://www.docker.com/products/docker-desktop" target="_blank" rel="noopener noreferrer">Docker Desktop 官网 ↗</a></div></div></div><button type="button" class="ztjh-meta-btn" id="ztjhMetaToggle">本课资料 · 老师傅</button></div><script>(function(){var r=document.getElementById('ztjhMetaRoot'),b=document.getElementById('ztjhMetaToggle'),x=document.getElementById('ztjhMetaClose');if(!r||!b)return;b.addEventListener('click',function(e){e.stopPropagation();r.classList.toggle('open');});if(x)x.addEventListener('click',function(){r.classList.remove('open');});document.addEventListener('click',function(e){if(!r.contains(e.target))r.classList.remove('open');});})();</script>
+<!-- ZTJH_META_PANEL_END -->
+</body>
+</html>

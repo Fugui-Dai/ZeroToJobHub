@@ -1,0 +1,41 @@
+<style>
+.exp-wrap{color:var(--text);font-size:.92rem}.exp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.exp-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.exp-ctrl{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:.82rem}.exp-ctrl input{width:100%}.exp-prev{border-radius:10px;border:1px solid var(--border);padding:14px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;transition:background .2s ease}.exp-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.76rem;font-weight:700;background:rgba(0,0,0,.55);color:#fff;width:fit-content}
+</style>
+<div class="exp-wrap" id="exp-root">
+  <div class="exp-head"><h3 class="exp-title">曝光三要素（光圈 / 快门 / ISO）互动模拟器</h3><span style="font-size:.78rem;color:var(--muted)">拖动滑块直观感受亮度、虚化、拖影与噪点</span></div>
+  <div class="exp-grid">
+    <div>
+      <label class="exp-ctrl">光圈 f/<strong id="exp-fv">2.8</strong>（越小进光越多、背景越虚）<input id="exp-f" type="range" min="0" max="6" step="1" value="2"></label>
+      <label class="exp-ctrl">快门 <strong id="exp-sv">1/125s</strong>（越慢越亮、运动越易糊）<input id="exp-s" type="range" min="0" max="6" step="1" value="3"></label>
+      <label class="exp-ctrl">感光度 ISO <strong id="exp-iv">400</strong>（越高越亮、噪点越多）<input id="exp-i" type="range" min="0" max="6" step="1" value="2"></label>
+    </div>
+    <div class="exp-prev" id="exp-prev">
+      <span class="exp-badge" id="exp-ev">EV 平衡</span>
+      <div style="background:rgba(0,0,0,.55);color:#fff;padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.5" id="exp-tips"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("exp-root");if(!r)return;
+  var F=[1.4,2.0,2.8,4.0,5.6,8.0,11.0];
+  var S=[{t:"1/15s",v:0},{t:"1/30s",v:1},{t:"1/60s",v:2},{t:"1/125s",v:3},{t:"1/250s",v:4},{t:"1/500s",v:5},{t:"1/1000s",v:6}];
+  var I=[100,200,400,800,1600,3200,6400];
+  var fi=r.querySelector("#exp-f"),si=r.querySelector("#exp-s"),ii=r.querySelector("#exp-i");
+  var fv=r.querySelector("#exp-fv"),sv=r.querySelector("#exp-sv"),iv=r.querySelector("#exp-iv");
+  var prev=r.querySelector("#exp-prev"),evEl=r.querySelector("#exp-ev"),tips=r.querySelector("#exp-tips");
+  function upd(){
+    var f=F[+fi.value],s=S[+si.value],iso=I[+ii.value];
+    fv.textContent=f.toFixed(1);sv.textContent=s.t;iv.textContent=iso;
+    var ev=(2-(+fi.value))+(3-(+si.value))+((+ii.value)-2);
+    var lum=Math.max(12,Math.min(92,50+ev*10));
+    prev.style.background="hsl(210, 28%, "+lum+"%)";
+    evEl.textContent=ev===0?"曝光刚好 (EV 0)":(ev>0?"偏亮 (+"+ev+" 档)":"偏暗 ("+ev+" 档)");
+    var t1=f<=2.8?"景深浅：适合人像/虚化杂乱背景":(f>=8?"景深深：适合风光/产品全景清晰":"中等景深：日常抓拍稳妥");
+    var t2=(+si.value)<=1?"快门偏慢：手持易抖、拍走路易拖影":((+si.value)>=5?"高速快门：定格跑跳水花":"常用安全快门：日常人像/街拍");
+    var t3=iso>=3200?"高 ISO：噪点明显增大，建议补光或开大光圈":"噪点控制干净";
+    tips.innerHTML="• "+t1+"<br>• "+t2+"<br>• "+t3;
+  }
+  [fi,si,ii].forEach(function(x){x.addEventListener("input",upd);});upd();
+})();
+</script>

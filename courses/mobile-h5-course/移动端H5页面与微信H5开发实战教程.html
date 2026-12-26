@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>移动端 H5 页面与微信 H5 开发实战教程（20 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #e11d48;
+  --accent-soft: #ffe4e6;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">移动端 H5 与微信 H5（20 课）</div>
+  <span class="progress-pill" id="progPill">0 / 22</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：搞懂 H5 概念与屏幕适配底层（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 中文职场里的“H5”到底指什么？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 灵魂第一行：viewport 与 viewport-fit=cover</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 物理像素、CSS 逻辑像素与 DPR（为什么图片发糊？）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 响应式 vs 等比适配：px / vw / rem / clamp() + 换算器</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 搞定高清屏“1px 细边框发粗”</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：全面屏、视口高度与真机“大坑”急救（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 刘海屏与底部横条避让：env(safe-area-inset-*)</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 告别 100vh 裁切坑：改用 100dvh 渐进增强</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 iOS 输入框自动放大、软键盘遮挡与 click 体验</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 滚动穿透、弹性回弹与横向滑动条</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 音视频自动播放与弱网兜底</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：触摸交互、海报生成与动效（第 11–14 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 触摸事件基础（pointer / touch）与手势防冲突</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 活动页灵魂：丝滑滚动视差与翻页动效</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 用 Canvas 生成高清“可长按保存”分享海报</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 移动端表单、短信倒计时与防重复提交</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：微信 H5、混合 App 与安全合规（第 15–17 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 微信内置浏览器 H5：JS-SDK 与自定义分享卡片</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 H5 与原生 App 混合开发（WebView JSBridge）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 H5 安全与隐私合规红线</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：性能优化、真机调试与毕业实战（第 18–20 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 让弱网手机“1 秒首屏秒开”的 5 个狠招</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 手机真机调试全流程（Windows / macOS）</span></a></li><li data-toc-id="lesson-20" data-tag="career"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 毕业实战：做一个满分移动端活动/个人名片 H5</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">附录 A 移动端 H5 上线前 10 大坑真机必检清单</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">附录 B 移动端 H5 常用 CSS 代码片段速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">与通用 HTML/CSS/JS 互补：Viewport 与 DPR → rem/vw 适配与 1px 细线 → 刘海屏安全区与 100dvh → iOS/Android/微信踩坑大全 → JS-SDK 分享、Canvas 海报与首屏秒开</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握基础 HTML / CSS 布局与 JavaScript 语法 · H5 / env() / dvh / JS-SDK</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-h5_rem_vw_calc">🛠 移动端 H5 设计稿 px ↔ vw ↔ rem 适配换算器</a></div>
+    <h1 id="top" class="book-title">移动端 H5 页面与微信 H5 开发实战教程（20 课 + 2 附录）</h1>
+<blockquote class="callout callout-warning"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>HTML5 / CSS env() / dvh / 微信 JS-SDK</code> · 核验 <code>2026-12</code>）：<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/length" target="_blank" rel="noopener noreferrer">MDN CSS 视口单位</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/env" target="_blank" rel="noopener noreferrer">MDN env() 安全区</a> · <a href="https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/JS-SDK.html" target="_blank" rel="noopener noreferrer">微信 JS-SDK 官方文档</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官方文档核对接口与参数；涉及微信授权/支付/签名私钥必须放后端，绝不写死在前端 JS。</em></blockquote>
+<blockquote class="callout"><strong>课程分工</strong>：通用 HTML5 语义、Flex/Grid 与 ES6+ 语法已在 <a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">HTML/CSS/JS 前端底座</a> 讲透；本课只专注 <strong>“手机端真机打开的 H5 活动页、微信内嵌页、混合 WebView 页面”</strong> 的适配、交互、踩坑与性能上线实战！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：搞懂 H5 概念与屏幕适配底层（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 中文职场里的“H5”到底指什么？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 中文职场里的“H5”到底指什么？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>大白话区分</strong>：</p>
+<ul><li>技术标准上的 <strong>HTML5</strong>：网页最新语言规范；</li><li>互联网工作里的 <strong>“做个 H5”</strong>：特指 <strong>跑在手机浏览器、微信、App 内嵌 WebView 里的轻量网页</strong>（如活动落地页、报名表、年终账单翻页、商品详情页、邀请海报页）。</li></ul>
+<p><strong>H5 vs 小程序 vs 原生 App 怎么选</strong>：</p>
+<ul><li><strong>H5</strong>：免安装、点开即看、跨平台发一条链接就能传播、随时热更新，但调用底层硬件能力弱；</li><li><strong>小程序</strong>：在微信/支付宝内体验更接近原生、留存入口强，但需审核发布；</li><li><strong>原生 App</strong>：性能与硬件权限最强，但开发成本与拉新门槛最高。</li></ul>
+<details class="qa-box">
+<summary>自测：老板让你明天做一个“双十一抽奖活动页，发朋友圈和微信群里转发”，最适合先用什么做？</summary><div class='qa-body'>
+<p>移动端 <strong>H5 页面</strong>！传播链路最短、不用等应用商店审核、发现文案错字改完部署立刻全网生效。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 灵魂第一行：viewport 与 viewport-fit=cover"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 灵魂第一行：<code>viewport</code> 与 <code>viewport-fit=cover</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不写 viewport Meta 的网页在手机上会被浏览器当成 980px 电脑网页缩成蚂蚁字！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-html">&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, viewport-fit=cover&quot; /&gt;
+&lt;meta name=&quot;format-detection&quot; content=&quot;telephone=no&quot; /&gt;</code></pre></div>
+<ul><li><code>width=device-width, initial-scale=1.0</code>：按手机逻辑宽度渲染，不乱缩放；</li><li><code>viewport-fit=cover</code>：让页面铺满刘海屏/灵动岛区域，配合后续 <code>env(safe-area-inset-*)</code> 避让；</li><li><code>format-detection=&quot;telephone=no&quot;</code>：防止 iOS 把订单号/日期误识别成可拨打电话的蓝色链接。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 物理像素、CSS 逻辑像素与 DPR（为什么图片发糊？）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 物理像素、CSS 逻辑像素与 DPR（为什么图片发糊？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>逻辑像素（CSS px）</strong>：如 iPhone 常见 <code>390px</code> 宽；</li><li><strong>物理像素</strong>：屏幕上真正的发光点（如 <code>1170px</code>）；</li><li><strong>DPR（设备像素比）= 物理像素 ÷ 逻辑像素</strong>（常见 <code>2x</code>、<code>3x</code>）。</li></ul>
+<p><strong>铁律</strong>：给 <code>100×100</code> CSS 区域放图，至少准备 <strong><code>200×200</code>（2x）或 <code>300×300</code>（3x）</strong> 的清晰图（优先 WebP/AVIF 压体积），否则在高分屏手机上像打了马赛克。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 响应式 vs 等比适配：px / vw / rem / clamp() + 换算器"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 响应式 vs 等比适配：<code>px</code> / <code>vw</code> / <code>rem</code> / <code>clamp()</code> + 换算器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-h5_rem_vw_calc"><style>
+.h5-wrap{color:var(--text);font-size:.88rem}
+.h5-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.h5-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
+.h5-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px}
+.h5-grid label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-weight:700}
+.h5-grid input,.h5-grid select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem}
+.h5-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:10px}
+.h5-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.h5-kpi small{display:block;font-size:.72rem;color:var(--muted)}
+.h5-kpi strong{font-size:1.04rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.h5-preview-bar{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.8rem}
+.h5-bar-track{height:18px;background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-top:6px}
+.h5-bar-fill{height:100%;background:var(--accent);transition:width .2s}
+</style>
+<div class="h5-wrap" id="h5-root">
+  <div class="h5-head">
+    <h3 class="h5-title">移动端 H5：设计稿 px ↔ vw ↔ rem 换算器</h3>
+    <span style="font-size:.75rem;color:var(--muted)">告别手算屏幕适配比例 · 实时模拟真机渲染宽度</span>
+  </div>
+  <div class="h5-grid">
+    <label>设计稿基准宽度 (px)
+      <select id="h5-design">
+        <option value="750" selected>750px (2x 经典移动端稿)</option>
+        <option value="375">375px (1x 现代设计稿)</option>
+        <option value="390">390px (iPhone 14/15 稿)</option>
+      </select>
+    </label>
+    <label>元素在设计稿上的尺寸 (px)<input type="number" id="h5-px" min="1" max="750" value="300"></label>
+    <label>rem 基准 root font-size (px)<input type="number" id="h5-rootpx" min="10" max="100" value="16"></label>
+    <label>目标真机视口宽度 (px)
+      <select id="h5-dev">
+        <option value="320">320px (老款小屏)</option>
+        <option value="360">360px (常见安卓)</option>
+        <option value="375" selected>375px (iPhone SE/mini)</option>
+        <option value="390">390px (主流 iPhone)</option>
+        <option value="430">430px (Pro Max 大屏)</option>
+      </select>
+    </label>
+  </div>
+  <div class="h5-kpis" id="h5-out"></div>
+  <div class="h5-preview-bar" id="h5-prev"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("h5-root");if(!r)return;
+  var out=r.querySelector("#h5-out"),prev=r.querySelector("#h5-prev");
+  function v(id){return parseFloat(r.querySelector("#"+id).value)||0;}
+  function draw(){
+    var dw=Math.max(1,v("h5-design")),px=Math.max(0,v("h5-px")),rf=Math.max(1,v("h5-rootpx")),dev=Math.max(200,v("h5-dev"));
+    var vw=(px/dw)*100;
+    var rem=(px/dw)*375/rf; // 基于 375px = 1x 逻辑像素估算
+    var rendered=(vw/100)*dev;
+    var pct=Math.min(100,vw);
+    out.innerHTML=
+      "<div class='h5-kpi'><small>CSS vw 值</small><strong style='color:var(--accent)'>"+vw.toFixed(3)+"vw</strong></div>"+
+      "<div class='h5-kpi'><small>等比 CSS rem（参考 375 基）</small><strong>"+rem.toFixed(3)+"rem</strong></div>"+
+      "<div class='h5-kpi'><small>在 "+dev+"px 手机实际占宽</small><strong>"+rendered.toFixed(1)+"px</strong></div>"+
+      "<div class='h5-kpi'><small>占屏幕宽度比例</small><strong>"+pct.toFixed(1)+"%</strong></div>";
+    prev.innerHTML="<strong>真机宽度占屏可视化（"+dev+"px 屏幕）：</strong>"+
+      "<div class='h5-bar-track'><div class='h5-bar-fill' style='width:"+pct+"%'></div></div>"+
+      "<div style='margin-top:5px;color:var(--muted)'>提示：正文与按钮在手机上不要无上限随大屏等比放大，通常给外层加 <code>max-width: 640px; margin: 0 auto;</code> 防止平板/桌面变“巨人版”。</div>";
+  }
+  ["h5-design","h5-px","h5-rootpx","h5-dev"].forEach(function(id){
+    r.querySelector("#"+id).addEventListener("input",draw);
+    r.querySelector("#"+id).addEventListener("change",draw);
+  });
+  draw();
+})();
+</script>
+</div>
+<p><strong>现代 H5 推荐搭配策略</strong>：</p>
+<ul><li><strong>局部全屏海报/视觉稿元素</strong>：用 <strong><code>vw</code></strong> 或 <code>postcss-px-to-viewport</code> 精准还原设计稿比例；</li><li><strong>正文阅读/卡片/工具型 H5</strong>：优先 <strong>Flex/Grid 流式布局 + <code>clamp()</code> 弹性字号 + <code>max-width: 640px</code></strong>，绝不要在 iPad 上把文字等比放大成老人机！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 搞定高清屏“1px 细边框发粗”"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 搞定高清屏“1px 细边框发粗”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 DPR=2/3 的手机上，<code>border: 1px solid #ddd</code> 会占 2–3 个物理像素，看起来又粗又笨。常用解法：<strong>伪元素 <code>::after</code> 画 <code>1px</code> 线再用 <code>transform: scaleY(0.5)</code> 缩小一半</strong>（或用 <code>0.5px</code> 在现代 iOS/新浏览器测试兼容性）。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：全面屏、视口高度与真机“大坑”急救（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 刘海屏与底部横条避让：env(safe-area-inset-*)"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 刘海屏与底部横条避让：<code>env(safe-area-inset-*)</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>吸底按钮直接写 <code>bottom: 0</code>，在全面屏 iPhone 上会被底部的 Home Indicator 白条死死挡住！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-css">.fixed-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}</code></pre></div>
+<blockquote class="callout">必须同时在 HTML <code>&lt;meta name=&quot;viewport&quot;&gt;</code> 中加上 <code>viewport-fit=cover</code>，<code>env()</code> 才会生效！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 告别 100vh 裁切坑：改用 100dvh 渐进增强"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 告别 <code>100vh</code> 裁切坑：改用 <code>100dvh</code> 渐进增强</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手机浏览器上下地址栏会随滚动收起/展开，老写法 <code>height: 100vh</code> 会导致页面底部按钮被浏览器工具栏遮挡。<strong>标准写法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-css">.fullscreen {
+  height: 100vh;   /* 老浏览器兜底 */
+  height: 100dvh;  /* 动态视口高度：完美避开工具栏 */
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 iOS 输入框自动放大、软键盘遮挡与 click 体验"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> iOS 输入框自动放大、软键盘遮挡与 <code>click</code> 体验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>输入框聚焦整个网页突然放大？</strong> → iOS Safari/微信在 <code>&lt;input&gt;</code> 字号 <strong><code>&lt; 16px</code></strong> 时会强行放大！给移动端输入框设为 <code>font-size: 16px</code> 立刻治好！</li><li><strong>点击按钮有灰色方块闪烁？</strong> → 全局加 <code>-webkit-tap-highlight-color: transparent;</code>；</li><li><strong>按钮连点反应慢或双击放大？</strong> → 加 <code>touch-action: manipulation;</code>；</li><li><strong>软键盘弹起挡住输入框</strong>：尽量让提交按钮放表单流内而非死贴 <code>fixed bottom</code>，聚焦时调用 <code>el.scrollIntoView({ block: &#x27;center&#x27;, behavior: &#x27;smooth&#x27; })</code>。</li></ul>
+<details class="qa-box">
+<summary>自测：为什么在手机上点输入框后，整个页面莫名其妙放大且要手动双指缩回去？</summary><div class='qa-body'>
+<p>iOS WebKit 认为字号小于 <code>16px</code> 的表单控件看不清，会自动触发页面缩放；把移动端 <code>&lt;input&gt;/&lt;textarea&gt;/&lt;select&gt;</code> 的 <code>font-size</code> 设成 <code>16px</code> 即可彻底解决。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 滚动穿透、弹性回弹与横向滑动条"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 滚动穿透、弹性回弹与横向滑动条</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>弹窗出现时背景跟着乱滚（<strong>滚动穿透</strong>）→ 弹窗开启时给 <code>body</code> 加 <code>overflow: hidden</code> 或在遮罩上使用 <code>overscroll-behavior: contain</code>；</li><li>分类标签横向滑动 → <code>display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;</code> 并隐藏丑陋滚动条；</li><li>页面莫名出现左右白边晃动 → 用 DevTools 查超出宽度的元素，并给容器设 <code>overflow-x: clip</code>（优于 <code>hidden</code>，不破坏 <code>position: sticky</code>！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 音视频自动播放与弱网兜底"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 音视频自动播放与弱网兜底</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代手机浏览器与微信<strong>禁止未经用户点击就直接有声自动播放视频/BGM</strong>！正确姿势：默认 <code>muted playsinline</code>（iOS 必加 <code>playsinline</code> 防止强制全屏弹黑框），或在用户点击“开启体验”按钮后触发 <code>.play()</code>。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：触摸交互、海报生成与动效（第 11–14 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 触摸事件基础（pointer / touch）与手势防冲突"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 触摸事件基础（<code>pointer</code> / <code>touch</code>）与手势防冲突</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代推荐优先用 <strong><code>Pointer Events</code></strong>（统一鼠标与触控），做横向滑卡/轮播时注意 <code>touch-action: pan-y</code>（允许浏览器纵向正常滚动页面，左右滑动留给你的轮播！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 活动页灵魂：丝滑滚动视差与翻页动效"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> 活动页灵魂：丝滑滚动视差与翻页动效</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>只动画 <code>transform</code> 和 <code>opacity</code></strong>（走 GPU 合成层，60fps 不掉帧！）；别动画 <code>width</code>/<code>height</code>/<code>top</code>/<code>left</code>；</li><li>善用 <code>IntersectionObserver</code> 监听元素滚入视野后再触发入场动画；</li><li>尊重无障碍设置 <code>@media (prefers-reduced-motion: reduce)</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 用 Canvas 生成高清“可长按保存”分享海报"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 用 Canvas 生成高清“可长按保存”分享海报</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>朋友圈传播神器！步骤：① 创建离屏 <code>&lt;canvas&gt;</code> 并把宽高乘以 <strong><code>2</code> 或 <code>3</code>（防糊！）</strong>；② 注意图片跨域需设 <code>crossOrigin = &quot;anonymous&quot;</code> 且服务端配 CORS；③ 画背景、文案与二维码后转 <code>canvas.toDataURL(&quot;image/png&quot;)</code> 渲染到真正的 <strong><code>&lt;img&gt;</code></strong> 标签上，手机用户才能<strong>长按保存相册</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 移动端表单、短信倒计时与防重复提交"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 移动端表单、短信倒计时与防重复提交</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>点击“获取验证码 / 提交”立刻禁用按钮（Loading 态），前端做基础格式校验 + <strong>后端必须再做严格校验与幂等防刷！</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：微信 H5、混合 App 与安全合规（第 15–17 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 微信内置浏览器 H5：JS-SDK 与自定义分享卡片"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 微信内置浏览器 H5：JS-SDK 与自定义分享卡片</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>按 <a href="https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/JS-SDK.html" target="_blank" rel="noopener noreferrer">微信 JS-SDK 官方文档</a> 流程：</p>
+<ol><li><strong>后端</strong>拿 <code>AppID + AppSecret</code> 换 <code>access_token</code> → <code>jsapi_ticket</code> → 结合<strong>当前完整 URL（不含 <code>#</code> 后部分）</strong>生成 <code>signature</code>（私钥严禁放前端！）；</li><li><strong>前端</strong>调用 <code>wx.config(...)</code> → 在 <code>wx.ready(...)</code> 里配置 <code>updateAppMessageShareData</code> / <code>updateTimelineShareData</code>；</li><li>提醒：微信近年对分享/诱导转发规范极严，<strong>严禁搞“强制转发 3 个群才能领奖”等违规诱导逻辑</strong>（极易被封域名！）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 H5 与原生 App 混合开发（WebView JSBridge）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> H5 与原生 App 混合开发（WebView JSBridge）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>知道原理就能轻松跟 Android/iOS 同事联调：App 往 WebView 注入桥接对象（或拦截自定义协议），H5 通过 Promise 封装调用原生扫码、定位、支付与返回关闭，并做好<strong>普通浏览器环境下的降级提示</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 H5 安全与隐私合规红线"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> H5 安全与隐私合规红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>活动页接口防刷（验证码/频率限制/后端计算抽奖概率，<strong>绝不能在前端 JS 里算中奖！</strong>）；</li><li>收集手机号/姓名必须给出清晰隐私说明并勾选同意；</li><li>严防 URL 参数 XSS（渲染 <code>?name=...</code> 一律用 <code>textContent</code> 而非 <code>innerHTML</code>！）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：性能优化、真机调试与毕业实战（第 18–20 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 让弱网手机“1 秒首屏秒开”的 5 个狠招"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 让弱网手机“1 秒首屏秒开”的 5 个狠招</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>图片瘦身</strong>：转 WebP/AVIF、按需尺寸裁剪、非首屏图加 <code>loading=&quot;lazy&quot;</code>；</li><li><strong>拆包与缓存</strong>：静态资源带内容哈希强缓存（<code>Cache-Control</code>），HTML 协商缓存；</li><li><strong>关键 CSS 内联/精简</strong>，别为一个活动弹窗引 3 个巨型 UI 框架；</li><li><strong>减少首屏阻塞 JS</strong>，脚本加 <code>defer</code>；</li><li><strong>用 <code>vConsole</code> / Chrome Remote Debugging / Safari 检查器</strong>真机测弱网加载速度，而不是只在电脑千兆光纤上自嗨！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 手机真机调试全流程（Windows / macOS）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 手机真机调试全流程（Windows / macOS）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>快速局域网预览</strong>：本机启动静态服务后，手机连同一 Wi-Fi 打开 <code>http://&lt;电脑局域网IP&gt;:端口</code> 实测触摸和软键盘（测试完记得关停）；</li><li><strong>Android Chrome</strong>：USB 连电脑 → 电脑打开 <code>chrome://inspect</code> 直接用 F12 调试手机页面！</li><li><strong>iOS Safari</strong>（需 macOS）：手机开启“网页检查器” → Mac Safari “开发”菜单直连真机调试！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="career" data-title="第 20 课 毕业实战：做一个满分移动端活动/个人名片 H5"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-career">【求职考证】</span> 毕业实战：做一个满分移动端活动/个人名片 H5</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完成一个同时通过 5 项真机体检的 H5 页面：① <code>viewport-fit=cover</code> + <code>100dvh</code> + 全面屏安全区；② <code>375px</code> 竖屏与 <code>768px</code> 平板无横向滚动条、无 16px 以下缩放框；③ 1 个流畅卡片切换/Canvas 分享图生成；④ 空态/弱网错误提示完整；⑤ 放进 GitHub Pages 或静态托管，扫码在微信/Safari/Chrome 均丝滑打开！</p>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录 A 移动端 H5 上线前 10 大坑真机必检清单"><div class="lesson-head"><h3 class="lesson-title">附录 A 移动端 H5 上线前 10 大坑真机必检清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>序号</th><th>检查项</th><th>通过标准</th></tr></thead><tbody><tr><td>1</td><td><code>viewport-fit=cover</code> + <code>safe-area</code></td><td>刘海屏/底部白条不遮挡吸顶吸底按钮</td></tr><tr><td>2</td><td><code>100dvh</code> 兜底</td><td>手机浏览器展开地址栏时不截断底栏</td></tr><tr><td>3</td><td>输入框 <code>font-size ≥ 16px</code></td><td>iOS 聚焦输入框不强行放大页面</td></tr><tr><td>4</td><td>无横向溢出</td><td><code>320px / 375px / 430px</code> 均不左右晃动</td></tr><tr><td>5</td><td>图片 <code>2x/3x</code> + WebP</td><td>高分屏不发糊、弱网加载快</td></tr><tr><td>6</td><td>视频 <code>muted playsinline</code></td><td>点击能正常播放，不强制黑屏全屏</td></tr><tr><td>7</td><td>弹窗防滚动穿透</td><td>打开遮罩后背后页面不乱滚</td></tr><tr><td>8</td><td>抽奖/鉴权/签名在后端</td><td>前端零私钥、零可篡改中奖逻辑</td></tr><tr><td>9</td><td>URL 参数 XSS 防护</td><td><code>?msg=&lt;script&gt;</code> 不触发弹窗执行</td></tr><tr><td>10</td><td>微信合规与真实分享</td><td>无诱导转发违规话术，链接正常预览</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="附录 B 移动端 H5 常用 CSS 代码片段速查"><div class="lesson-head"><h3 class="lesson-title">附录 B 移动端 H5 常用 CSS 代码片段速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-css">/* 1. 移动端全局舒适触控 */
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+
+/* 2. 全面屏安全区吸底 */
+.safe-bottom { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+/* 3. 动态视口高度 */
+.full-h { height: 100vh; height: 100dvh; }
+
+/* 4. 移动端横向滑动标签栏（无滚动条） */
+.h-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.h-tabs::-webkit-scrollbar { display: none; }
+
+/* 5. 高清 1px 底线 */
+.hairline-b { position: relative; }
+.hairline-b::after {
+  content: &quot;&quot;; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 1px; background: rgba(0,0,0,.12);
+  transform: scaleY(0.5); transform-origin: 0 100%;
+}</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-208" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>移动端 H5 三大经典真机噩梦：<strong>① <code>100vh</code> 在 iOS Safari 会被底部栏挡住</strong> → 改用 <strong><code>100dvh</code></strong>；<strong>② <code>&lt;input&gt;</code> 字号 <code>&lt;16px</code> 触发 iOS 自动强行放大页面</strong> → 输入框强制 <code>≥16px</code>；<strong>③ 全面屏底部小黑条遮挡按钮</strong> → 必加 <code>env(safe-area-inset-bottom)</code>！</li><li>微信内置浏览器调试别猜！务必用<strong>真机扫测试二维码</strong>核验长按存图、音频自动播放（必须由用户点击手势触发！）、软键盘顶起布局与返回刷新。</li><li>首屏加载速度决定 50% 跳出率：图片一律 WebP + 懒加载 + 明确写宽高防 CLS 页面抖动。</li></ol>
+<h3 id="sec-7-213" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：iOS 输入框字号 <code>&lt;16px</code> 点击页面自动放大回不去、<code>100vh</code> 在手机浏览器被地址栏挡住底部按钮、微信里 <code>history</code> 路由分享签名失效。救火顺序：① 输入框字号拉到 <code>&gt;=16px</code>；② <code>100vh</code> 改 <code>100dvh</code> + <code>env(safe-area-inset-bottom)</code>；③ 微信 JSSDK 签名按 iOS 首次进场 URL / Android 当前 URL 区分。</blockquote>
+<h3 id="sec-7-216" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>vConsole / Eruda（手机浏览器里直接调出控制台看报错与请求）</li><li>whistle / Charles（真机 HTTPS 抓包调试微信 H5 接口与 Header）</li><li>Lighthouse Mobile（量化 LCP/CLS/INP 性能瓶颈）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：Viewport 开 <code>viewport-fit=cover</code> → 真机连线远程调试（iOS Safari / Android Chrome DevTools）→ 一律真机验证软键盘弹起与刘海区遮挡。</blockquote>
+<h3 id="sec-7-223" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用手机真机或模拟器打开你做的 H5 表单页，检查底部悬浮按钮是否避开 Home 指示条、点输入框页面是否不放大、弹软键盘后提交键是否仍可点到。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_h5_v1_done";
+  const LS_THEME = "ext_h5_v1_theme";
+  const LS_FONT = "ext_h5_v1_font";
+  const LS_LAST = "ext_h5_v1_last";
+  const TOTAL = 22;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_h5_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_h5_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

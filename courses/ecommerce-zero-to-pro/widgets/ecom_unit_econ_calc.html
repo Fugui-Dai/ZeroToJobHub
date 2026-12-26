@@ -1,0 +1,42 @@
+<style>
+.eco-wrap{color:var(--text);font-size:.9rem}.eco-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.eco-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.eco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px}.eco-grid label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--muted);font-weight:700}.eco-grid input{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem}.eco-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.eco-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}.eco-kpi small{display:block;font-size:.74rem;color:var(--muted)}.eco-kpi strong{font-size:1.08rem}
+</style>
+<div class="eco-wrap" id="eco-root">
+  <div class="eco-head"><h3 class="eco-title">电商单品真实毛利 &amp; 保本 ROI 计算器</h3><span style="font-size:.78rem;color:var(--muted)">新手亏钱头号元凶：漏算退货率、佣金和运费损耗</span></div>
+  <div class="eco-grid">
+    <label>售价 (元)<input type="number" id="eco-price" min="1" step="1" value="99"></label>
+    <label>拿货成本 (元)<input type="number" id="eco-cost" min="0" step="1" value="32"></label>
+    <label>快递+包装 (元)<input type="number" id="eco-ship" min="0" step="0.5" value="6"></label>
+    <label>平台扣点/税费 (%)<input type="number" id="eco-fee" min="0" max="50" step="0.5" value="5"></label>
+    <label>预估退货率 (%)<input type="number" id="eco-ret" min="0" max="90" step="1" value="20"></label>
+    <label>推广花费占比/单 (元)<input type="number" id="eco-ad" min="0" step="1" value="18"></label>
+  </div>
+  <div class="eco-kpis" id="eco-out"></div>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("eco-root");if(!r)return;
+  var ids=["eco-price","eco-cost","eco-ship","eco-fee","eco-ret","eco-ad"];
+  var out=r.querySelector("#eco-out");
+  function v(id){return +r.querySelector("#"+id).value||0;}
+  function draw(){
+    var price=Math.max(0.01,v("eco-price")),cost=v("eco-cost"),ship=v("eco-ship"),feePct=v("eco-fee")/100,retPct=Math.min(0.95,Math.max(0,v("eco-ret")/100)),ad=v("eco-ad");
+    var validRate=1-retPct;
+    var fee=price*feePct;
+    // 每发出 1 单中，validRate 真正成交留下；退货单通常仍损快递与打包
+    var grossBeforeAd=validRate*(price-cost-fee)-ship;
+    var grossMargin=grossBeforeAd/price;
+    var net=grossBeforeAd-ad;
+    var beRoi=grossBeforeAd>0?(validRate*price)/grossBeforeAd:Infinity;
+    var netColor=net>=0?"#16a34a":"#dc2626";
+    var roiTxt=isFinite(beRoi)?beRoi.toFixed(2):"无法保本！";
+    out.innerHTML=
+      "<div class='eco-kpi'><small>广告前单均贡献毛利</small><strong style='color:var(--accent)'>¥"+grossBeforeAd.toFixed(2)+"</strong></div>"+
+      "<div class='eco-kpi'><small>真实贡献毛利率（含退货）</small><strong>"+(grossMargin*100).toFixed(1)+"%</strong></div>"+
+      "<div class='eco-kpi'><small>保本 ROI（低于即亏）</small><strong style='color:#d97706'>"+roiTxt+"</strong></div>"+
+      "<div class='eco-kpi'><small>扣推广后预估净利/单</small><strong style='color:"+netColor+"'>¥"+net.toFixed(2)+"</strong></div>";
+  }
+  ids.forEach(function(id){r.querySelector("#"+id).addEventListener("input",draw);});
+  draw();
+})();
+</script>

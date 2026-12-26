@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kafka 分区与积压估算器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f8fafc;color:#0f172a}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:16px}
+  h3{margin:0 0 8px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+  input{padding:6px 8px;border-radius:8px;border:1px solid #94a3b8;font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+  .k{background:#f1f5f9;border-radius:10px;padding:10px;border:1px solid #cbd5e1}
+  .k span{font-size:11.5px;color:#475569;display:block} .k b{font-size:17px}
+</style><style id="ztjh-widget-dark">
+@media (prefers-color-scheme: dark){
+  body{background:#0f172a!important;color:#e2e8f0!important}
+  .wrap,.card,.panel,.box,.step,.calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+  .res,.detail,.out,.note,.result,.summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+  .sub,label,small,p{color:#cbd5e1!important}
+  h3,h4,b,strong{color:#f1f5f9!important}
+  input,select,textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+  button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+  code{background:#0f172a!important;color:#7dd3fc!important}
+  table,th,td{border-color:#334155!important;color:#e2e8f0!important}
+  th{background:#0f172a!important}
+}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>Kafka 分区并行度 &amp; 消息积压排空估算器</h3>
+  <div class="grid">
+    <label>Topic 分区数<input id="p" type="number" min="1" value="6"></label>
+    <label>消费者实例数<input id="c" type="number" min="1" value="10"></label>
+    <label>单消费者吞吐 (条/s)<input id="r" type="number" min="10" value="500"></label>
+    <label>当前积压 (万条)<input id="lag" type="number" min="1" value="120"></label>
+    <label>新增写入 (条/s)<input id="in" type="number" min="0" value="1000"></label>
+  </div>
+  <div class="kpis" id="out"></div>
+</div>
+<script>
+function calc(){
+  const p=+document.getElementById("p").value||1, c=+document.getElementById("c").value||1;
+  const r=+document.getElementById("r").value||1, lag=(+document.getElementById("lag").value||0)*10000;
+  const inp=+document.getElementById("in").value||0;
+  const active=Math.min(p,c), cap=active*r, net=cap-inp;
+  const idle=Math.max(0,c-p);
+  const eta=net>0?`${(lag/net/60).toFixed(1)} 分钟`:`永远追不上！(缺口 ${-net} 条/s)`;
+  document.getElementById("out").innerHTML=
+    `<div class="k"><span>实际干活消费者</span><b>${active} 台（闲置 ${idle} 台）</b></div>`+
+    `<div class="k"><span>总消费能力</span><b>${cap.toLocaleString()} 条/s</b></div>`+
+    `<div class="k"><span>净排空速度</span><b>${net.toLocaleString()} 条/s</b></div>`+
+    `<div class="k"><span>预计追平时间</span><b style="font-size:14px">${eta}</b></div>`;
+}
+["p","c","r","lag","in"].forEach(id=>document.getElementById(id).oninput=calc); calc();
+</script></body></html>

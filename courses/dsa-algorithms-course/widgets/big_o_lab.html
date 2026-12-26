@@ -1,0 +1,49 @@
+<style>
+.bigo-wrap{color:var(--text);font-size:.92rem}.bigo-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.bigo-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.bigo-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}.bigo-ctrl input[type=range]{flex:1;min-width:180px}.bigo-tbl{width:100%;border-collapse:collapse;font-size:.86rem}.bigo-tbl th,.bigo-tbl td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}.bigo-bar-bg{height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden;min-width:100px}.bigo-bar-fill{height:100%;border-radius:999px;transition:width .2s ease}
+</style>
+<div class="bigo-wrap" id="bigo-root">
+  <div class="bigo-head"><h3 class="bigo-title">Big-O 复杂度与超时爆炸对比器</h3><span style="font-size:.78rem;color:var(--muted)">假设 CPU 每秒可做约 1 亿次（10^8）基础操作</span></div>
+  <div class="bigo-ctrl">
+    <label style="font-weight:700">数据规模 N = <strong id="bigo-n-val" style="color:var(--accent)">1,000</strong></label>
+    <input type="range" id="bigo-n" min="1" max="5" step="0.2" value="3">
+    <span style="font-size:.78rem;color:var(--muted)">（10 → 100,000）</span>
+  </div>
+  <table class="bigo-tbl">
+    <thead><tr><th>复杂度</th><th>典型算法</th><th>估算步骤数</th><th>相对增长条</th><th>体验判断</th></tr></thead>
+    <tbody id="bigo-body"></tbody>
+  </table>
+</div>
+<script>
+(function(){
+  var r=document.getElementById("bigo-root");if(!r)return;
+  var slider=r.querySelector("#bigo-n"),nv=r.querySelector("#bigo-n-val"),body=r.querySelector("#bigo-body");
+  function fmt(x){
+    if(!isFinite(x)||x>1e15)return "宇宙毁灭级 (>10¹⁵)";
+    if(x>=1e9)return (x/1e9).toFixed(1)+"B";
+    if(x>=1e6)return (x/1e6).toFixed(1)+"M";
+    if(x>=1e3)return (x/1e3).toFixed(1)+"K";
+    return Math.round(x).toString();
+  }
+  function draw(){
+    var n=Math.round(Math.pow(10,+slider.value));
+    nv.textContent=n.toLocaleString();
+    var items=[
+      {k:"O(1)",ex:"哈希查表 / 数组下标",v:1,c:"#16a34a"},
+      {k:"O(log n)",ex:"二分查找 / 平衡树",v:Math.max(1,Math.log2(n)),c:"#16a34a"},
+      {k:"O(n)",ex:"一次遍历 / 双指针",v:n,c:"#0284c7"},
+      {k:"O(n log n)",ex:"快排 / 归并排序",v:n*Math.max(1,Math.log2(n)),c:"#d97706"},
+      {k:"O(n²)",ex:"双层嵌套循环（小心！）",v:n*n,c:"#ea580c"},
+      {k:"O(2ⁿ)",ex:"无记忆化暴力递归",v:n<=50?Math.pow(2,n):Infinity,c:"#dc2626"}
+    ];
+    body.innerHTML="";
+    items.forEach(function(it){
+      var pct=!isFinite(it.v)?100:Math.min(100,Math.max(3,Math.log10(Math.max(1,it.v))/10*100));
+      var status=it.v<1e6?"瞬间完成":(it.v<1e8?"几十~几百 ms 可用":(it.v<1e10?"明显卡顿/可能超时":"必然超时 TLE！"));
+      var tr=document.createElement("tr");
+      tr.innerHTML="<td><code><strong>"+it.k+"</strong></code></td><td>"+it.ex+"</td><td>"+fmt(it.v)+"</td><td><div class='bigo-bar-bg'><div class='bigo-bar-fill' style='width:"+pct+"%;background:"+it.c+"'></div></div></td><td style='font-weight:700;color:"+it.c+"'>"+status+"</td>";
+      body.appendChild(tr);
+    });
+  }
+  slider.addEventListener("input",draw);draw();
+})();
+</script>

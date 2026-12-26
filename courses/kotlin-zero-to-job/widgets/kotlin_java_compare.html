@@ -1,0 +1,73 @@
+<div class="widget-box" id="ktCmpWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <strong style="font-size:15px;">Kotlin vs Java 核心语法对照器（100% 离线）</strong>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button type="button" data-kt-tab="null" class="kt-tab-btn" style="padding:5px 10px;border-radius:999px;border:1px solid #7c3aed;background:#7c3aed;color:#fff;cursor:pointer;font-size:12px;">空安全</button>
+      <button type="button" data-kt-tab="data" class="kt-tab-btn" style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">数据类</button>
+      <button type="button" data-kt-tab="func" class="kt-tab-btn" style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">集合与函数</button>
+      <button type="button" data-kt-tab="coro" class="kt-tab-btn" style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:transparent;color:inherit;cursor:pointer;font-size:12px;">异步协程</button>
+    </div>
+  </div>
+  <div id="ktCmpBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("ktCmpWidget");
+  if (!root) return;
+  const items = {
+    null: {
+      ktTitle: "Kotlin（编译期强制区分可空/非空）",
+      ktCode: `val name: String = "Ada"   // 绝不可能为 null\nval nick: String? = null   // 显式允许 null\nval len = nick?.length ?: 0 // 安全调用 + Elvis 默认值`,
+      jvTitle: "Java（传统引用默认可能为 null）",
+      jvCode: `String nick = null;\nint len = (nick != null) ? nick.length() : 0;\n// 忘了判空 -> 运行时 NullPointerException!`,
+      tip: "避免滥用强行解包 !! —— 除非你 100% 确定非空，否则优先用 ?. 与 ?: 或 requireNotNull()。"
+    },
+    data: {
+      ktTitle: "Kotlin data class（1 行自动生成全套）",
+      ktCode: `data class User(\n    val id: Long,\n    val name: String,\n    val role: String = "member"\n)\nval u2 = u1.copy(name = "Lin")`,
+      jvTitle: "Java 传统 POJO（Java 16+ 已有 record）",
+      jvCode: `// 传统类需手写 getter / equals / hashCode / toString\n// 现代 Java 16+ 可用 record User(long id, String name) {}\n// 但 Kotlin 还原生自带命名参数与默认值！`,
+      tip: "data class 自动生成 equals / hashCode / toString / copy / 解构 componentN()。"
+    },
+    func: {
+      ktTitle: "Kotlin 扩展函数 + 链式集合",
+      ktCode: `val top = scores\n    .filter { it >= 60 }\n    .sortedDescending()\n    .take(3)\nfun String.slug() = trim().lowercase().replace(" ", "-")`,
+      jvTitle: "Java Stream API（稍显啰嗦）",
+      jvCode: `List<Integer> top = scores.stream()\n    .filter(s -> s >= 60)\n    .sorted(Comparator.reverseOrder())\n    .limit(3)\n    .toList();`,
+      tip: "Kotlin 默认集合 List/Map/Set 是只读接口，想修改必须显式用 mutableListOf()。"
+    },
+    coro: {
+      ktTitle: "Kotlin 协程（顺序写异步，无回调地狱）",
+      ktCode: `suspend fun loadProfile(id: Long): Profile = coroutineScope {\n    val user = async { fetchUser(id) }\n    val posts = async { fetchPosts(id) }\n    Profile(user.await(), posts.await())\n}`,
+      jvTitle: "Java CompletableFuture / 回调",
+      jvCode: `CompletableFuture.supplyAsync(() -> fetchUser(id))\n    .thenCombine(\n        CompletableFuture.supplyAsync(() -> fetchPosts(id)),\n        Profile::new\n    );`,
+      tip: "suspend 不等于自动开新线程！IO 操作切到 Dispatchers.IO，Android 界面更新在 Dispatchers.Main。"
+    }
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function render(k){
+    const d = items[k];
+    document.getElementById("ktCmpBody").innerHTML = `
+      <div style="padding:12px;border:1px solid #7c3aed44;border-radius:10px;background:rgba(124,58,237,.05);">
+        <div style="font-size:12px;font-weight:700;color:#6d28d9;margin-bottom:6px;">${esc(d.ktTitle)}</div>
+        <pre style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.55;"><code>${esc(d.ktCode)}</code></pre>
+      </div>
+      <div style="padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;">
+        <div style="font-size:12px;font-weight:700;opacity:.8;margin-bottom:6px;">${esc(d.jvTitle)}</div>
+        <pre style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.55;"><code>${esc(d.jvCode)}</code></pre>
+      </div>
+      <div style="grid-column:1/-1;font-size:12.5px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,.08);color:inherit;"><b>导师提醒：</b>${esc(d.tip)}</div>
+    `;
+  }
+  root.querySelectorAll(".kt-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      root.querySelectorAll(".kt-tab-btn").forEach(b => {
+        b.style.background = "transparent"; b.style.color = "inherit"; b.style.borderColor = "#cbd5e1";
+      });
+      btn.style.background = "#7c3aed"; btn.style.color = "#fff"; btn.style.borderColor = "#7c3aed";
+      render(btn.getAttribute("data-kt-tab"));
+    });
+  });
+  render("null");
+})();
+</script>

@@ -1,0 +1,32 @@
+<div class="widget-box" id="secChkWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <strong style="font-size:15px;">上线前蓝队安全自检打分器（100% 离线）</strong>
+    <span id="secChkScore" style="font-weight:700;font-size:13px;color:#1e3a8a;">得分：0 / 8</span>
+  </div>
+  <div id="secChkList" style="display:grid;gap:6px;font-size:13px;"></div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById("secChkWidget");
+  if (!root) return;
+  const items = [
+    "已开启 HTTPS 并禁止明文传输密码/Token",
+    "所有接口均做了“身份认证 + 对象级越权校验”",
+    "SQL/命令全部使用参数化查询，无字符串拼接",
+    "仓库零硬编码密钥，生产密钥通过 KMS/环境变量注入",
+    "数据库与内部管理后台未裸露到公网 0.0.0.0",
+    "重要操作与登录失败均有脱敏审计日志与异常告警",
+    "依赖已做 CVE 漏洞扫描并锁死版本号",
+    "已准备离线备份并实际演练过恢复流程"
+  ];
+  const list = document.getElementById("secChkList");
+  list.innerHTML = items.map((t, i) => `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="sc-cb" data-i="${i}" style="margin-top:3px;" /><span>${t}</span></label>`).join("");
+  function upd(){
+    const n = root.querySelectorAll(".sc-cb:checked").length;
+    const tag = n === 8 ? "基线达标（仍需定期复测）" : n >= 5 ? "中等，上线前补齐缺项" : "高风险！请先止漏再发布";
+    document.getElementById("secChkScore").textContent = `得分：${n} / 8 · ${tag}`;
+  }
+  list.addEventListener("change", upd);
+  upd();
+})();
+</script>

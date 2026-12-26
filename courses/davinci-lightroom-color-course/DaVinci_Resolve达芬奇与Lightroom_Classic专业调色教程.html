@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DaVinci Resolve 达芬奇与 Lightroom Classic 专业调色实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #be123c;
+  --accent-soft: #ffe4e6;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">达芬奇与 LR 专业调色（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：色彩真相——为什么先“还原”再“风格”（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 调色 ≠ 套滤镜！ 一级校正 vs 二级风格化</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 RAW / Log / 8-bit vs 10-bit：能救回来多少细节？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 别被屏幕骗了！显示器色域、亮度与夜晚护眼模式陷阱</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 学会看四大示波器（波形 / 分量 / 矢量 / 直方图）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 交互体验：达芬奇 Lift / Gamma / Gain 一级色轮</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Lightroom Classic 摄影师批量调色流（第 6–12 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 目录（Catalog）哲学与防丢图铁律</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 5 分钟筛选 500 张废片：P 标旗 / X 剔除 / 1–5 打星</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 基础面板科学顺序</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 混色器 HSL（通透糖水/日系青绿/暗黑风全靠它）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 智能蒙版（主体 / 天空 / 背景） 与颜色分级三色轮</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 同步设置、创建预设（.xmp）与去噪/镜头校正</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 导出防发灰标准设置（sRGB + 长边 2048px + 适当锐化）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：DaVinci Resolve 达芬奇节点树调色流（第 13–20 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 认识达芬奇 7 大页面（媒体/剪辑/Fusion/调色/Fairlight/交付）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 节点（Nodes）彻底赢过图层的逻辑：串行 vs 并行</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 CST（色彩空间转换）：告别盲套劣质 LUT！</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Lift / Gamma / Gain / Offset 与暗部冷亮部暖</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 功率窗口（Power Window）+ 自动跟踪（做柔和视觉中心！）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 限定器（Qualifier）单独抠肤色与色相曲线</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 静帧画廊（Gallery）与镜头色彩匹配（Shot Match）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 高级质感：轻微胶片颗粒 + 光晕（Halation）防数码塑料感</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：交付、归档与避坑（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 达芬奇免费版 vs Studio 付费版差异（先白嫖免费版！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 PR ↔ 达芬奇往返 XML 避坑（先拍平嵌套与特效）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 交付页面标准输出（Rec.709-A 核验与码率）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：一套 10 张旅拍统一风格 + 一段 30 秒 Log 灰片还原调色</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 A：常用调色快捷键</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 B：配套衔接</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">色彩管理与 Rec.709/Log 真相 → Lightroom Classic 批量修图工作流 → 达芬奇节点树调色 → 示波器/肤色线/二级调色/降噪与胶片质感</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可读，搭配《摄影曝光与调色》体验更佳 · DaVinci Resolve 19/20 · Lightroom Classic</span></div><div class="pr-links"><a class="pr-link" href="../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html">顺手看：摄影曝光与调色 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-color_wheels_scopes_lab">🛠 达芬奇一级色轮（Lift/Gamma/Gain）实时体验器</a></div>
+    <h1 id="top" class="book-title">DaVinci Resolve 达芬奇与 Lightroom Classic 专业调色实战</h1>
+<blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>DaVinci Resolve 19/20 Free · Lightroom Classic</code> · 核验 <code>2026-12</code>）：<a href="https://www.blackmagicdesign.com/cn/products/davinciresolve" target="_blank" rel="noopener noreferrer">DaVinci Resolve 官网（免费版！）</a> · <a href="https://www.adobe.com/cn/products/photoshop-lightroom-classic.html" target="_blank" rel="noopener noreferrer">Adobe Lightroom 官网</a> · <a href="https://www.darktable.org/" target="_blank" rel="noopener noreferrer">开源替代 Darktable</a><br /><em>提示：达芬奇<strong>免费版几乎囊括 95% 调色与专业剪辑功能且无水印</strong>，对零基础学习极其友好！</em></blockquote>
+<blockquote class="callout"><strong>定位</strong>：补全 <a href="../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html">《PS》</a>、<a href="../adobe-illustrator-course/Adobe_Illustrator_AI_矢量绘图与Logo印刷教程.html">《AI》</a>、<a href="../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html">《PR》</a>、<a href="../adobe-after-effects-course/Adobe_After_Effects_AE_动效包装与表达式教程.html">《AE》</a>、<a href="../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html">《剪映》</a> 之后的最后一块 <strong>静态批量调色（LR）+ 电影级视频调色（达芬奇）</strong> 王冠！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：色彩真相——为什么先“还原”再“风格”（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 调色 ≠ 套滤镜！ 一级校正 vs 二级风格化"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> <strong>调色 ≠ 套滤镜！</strong> 一级校正 vs 二级风格化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>一级校正</strong>：修曝光、对比、白平衡、把 <code>Log</code> 灰片还原成正常通透肉眼颜色；</li><li><strong>二级风格化</strong>：在干净统一的底子上微调肤色、压暗背景、染一点青橙电影氛围。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 RAW / Log / 8-bit vs 10-bit：能救回来多少细节？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> RAW / Log / 8-bit vs 10-bit：能救回来多少细节？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>JPG / 8-bit</code> 一拉就断层出现彩虹色带；<code>RAW</code>（照片）与 <code>10-bit Log</code>（如 S-Log3 / Apple Log / D-Log M）留出巨量高光阴影宽容度。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 别被屏幕骗了！显示器色域、亮度与夜晚护眼模式陷阱"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 别被屏幕骗了！显示器色域、亮度与夜晚护眼模式陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>调色前关掉 Windows 夜间模式 / macOS 原彩显示！网页交付始终瞄准 <strong><code>sRGB / Rec.709</code></strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 学会看四大示波器（波形 / 分量 / 矢量 / 直方图）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 学会看四大示波器（波形 / 分量 / 矢量 / 直方图）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>波形图</strong>：<code>0</code> 死黑、<code>100</code> 过曝死白，中间扎实饱满；</li><li><strong>RGB 分量图</strong>：白墙三色对齐 = 没偏色！</li><li><strong>矢量示波器</strong>：主角肤色稳稳贴着 <strong>“肤色线（Skin Tone Line）”</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 交互体验：达芬奇 Lift / Gamma / Gain 一级色轮"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 交互体验：达芬奇 <code>Lift / Gamma / Gain</code> 一级色轮</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="widget-embed" id="widget-color_wheels_scopes_lab"><style>#widget-color_wheels_scopes_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fff1f2;color:#881337}
+#widget-color_wheels_scopes_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fecdd3;border-radius:14px;padding:16px}
+#widget-color_wheels_scopes_lab h3{margin:0 0 8px;font-size:16px}
+#widget-color_wheels_scopes_lab .preview{height:150px;border-radius:12px;background:linear-gradient(115deg,#0f172a 0%,#334155 32%,#e2b49a 62%,#fef3c7 100%);display:flex;align-items:flex-end;justify-content:space-between;padding:12px;color:#fff;font-weight:700;font-size:13px;margin-bottom:12px;border:1px solid #e2e8f0}
+#widget-color_wheels_scopes_lab .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;font-size:12.5px}
+#widget-color_wheels_scopes_lab label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+#widget-color_wheels_scopes_lab button{padding:6px 12px;border-radius:8px;border:1px solid #fda4af;background:#fff;color:#9f1239;font-weight:600;cursor:pointer;margin-top:8px}
+
+@media (prefers-color-scheme: dark){#widget-color_wheels_scopes_lab{background:#0f172a!important;color:#e2e8f0!important}
+#widget-color_wheels_scopes_lab .wrap, #widget-color_wheels_scopes_lab .card, #widget-color_wheels_scopes_lab .panel, #widget-color_wheels_scopes_lab .box, #widget-color_wheels_scopes_lab .step, #widget-color_wheels_scopes_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-color_wheels_scopes_lab .res, #widget-color_wheels_scopes_lab .detail, #widget-color_wheels_scopes_lab .out, #widget-color_wheels_scopes_lab .note, #widget-color_wheels_scopes_lab .result, #widget-color_wheels_scopes_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+#widget-color_wheels_scopes_lab .sub, #widget-color_wheels_scopes_lab label, #widget-color_wheels_scopes_lab small, #widget-color_wheels_scopes_lab p{color:#cbd5e1!important}
+#widget-color_wheels_scopes_lab h3, #widget-color_wheels_scopes_lab h4, #widget-color_wheels_scopes_lab b, #widget-color_wheels_scopes_lab strong{color:#f1f5f9!important}
+#widget-color_wheels_scopes_lab input, #widget-color_wheels_scopes_lab select, #widget-color_wheels_scopes_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-color_wheels_scopes_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+#widget-color_wheels_scopes_lab code{background:#0f172a!important;color:#7dd3fc!important}
+#widget-color_wheels_scopes_lab table, #widget-color_wheels_scopes_lab th, #widget-color_wheels_scopes_lab td{border-color:#334155!important;color:#e2e8f0!important}
+#widget-color_wheels_scopes_lab th{background:#0f172a!important}
+
+}
+#widget-color_wheels_scopes_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+
+
+#widget-color_wheels_scopes_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab .wrap,html[data-theme='dark'] #widget-color_wheels_scopes_lab .card,html[data-theme='dark'] #widget-color_wheels_scopes_lab .panel,html[data-theme='dark'] #widget-color_wheels_scopes_lab .box,html[data-theme='dark'] #widget-color_wheels_scopes_lab .step,html[data-theme='dark'] #widget-color_wheels_scopes_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab .res,html[data-theme='dark'] #widget-color_wheels_scopes_lab .detail,html[data-theme='dark'] #widget-color_wheels_scopes_lab .out,html[data-theme='dark'] #widget-color_wheels_scopes_lab .note,html[data-theme='dark'] #widget-color_wheels_scopes_lab .result,html[data-theme='dark'] #widget-color_wheels_scopes_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab .sub,html[data-theme='dark'] #widget-color_wheels_scopes_lab label,html[data-theme='dark'] #widget-color_wheels_scopes_lab small,html[data-theme='dark'] #widget-color_wheels_scopes_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab h3,html[data-theme='dark'] #widget-color_wheels_scopes_lab h4,html[data-theme='dark'] #widget-color_wheels_scopes_lab b,html[data-theme='dark'] #widget-color_wheels_scopes_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab input,html[data-theme='dark'] #widget-color_wheels_scopes_lab select,html[data-theme='dark'] #widget-color_wheels_scopes_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab table,html[data-theme='dark'] #widget-color_wheels_scopes_lab th,html[data-theme='dark'] #widget-color_wheels_scopes_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-color_wheels_scopes_lab th{background:#0f172a!important}</style>
+<div class="wrap">
+  <h3>达芬奇一级调节（对比 / 饱和 / 色温倾向）实时演示</h3>
+  <div class="preview" id="pv"><span>暗部 Lift</span><span>中间调 Gamma（肤色）</span><span>高光 Gain</span></div>
+  <div class="grid">
+    <label>曝光 Brightness<input id="br" type="range" min="60" max="140" value="100"></label>
+    <label>反差 Contrast<input id="co" type="range" min="60" max="150" value="100"></label>
+    <label>饱和度 Saturate<input id="sa" type="range" min="0" max="180" value="100"></label>
+    <label>暖/冷色温 Sepia-Hue<input id="wa" type="range" min="-25" max="25" value="0"></label>
+  </div>
+  <button onclick="preset('log')">模拟 Log 灰片</button>
+  <button onclick="preset('cine')">青橙电影还原感</button>
+  <button onclick="preset('reset')">还原默认</button>
+</div>
+<script>
+function upd(){
+  const br=document.getElementById("br").value, co=document.getElementById("co").value, sa=document.getElementById("sa").value, wa=+document.getElementById("wa").value;
+  document.getElementById("pv").style.filter=`brightness(${br}%) contrast(${co}%) saturate(${sa}%) sepia(${Math.max(0,wa*1.5)}%) hue-rotate(${wa<0?wa*1.2:0}deg)`;
+}
+function preset(k){
+  const set=(b,c,s,w)=>{document.getElementById("br").value=b;document.getElementById("co").value=c;document.getElementById("sa").value=s;document.getElementById("wa").value=w;upd();};
+  if(k==="log") set(105,68,45,0);
+  if(k==="cine") set(98,118,125,10);
+  if(k==="reset") set(100,100,100,0);
+}
+["br","co","sa","wa"].forEach(id=>document.getElementById(id).oninput=upd); upd();
+</script></div>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Lightroom Classic 摄影师批量调色流（第 6–12 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 目录（Catalog）哲学与防丢图铁律"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 目录（Catalog）哲学与防丢图铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>LR 不改写你原始 RAW 文件！所有操作只记在数据库里，所以<strong>移动照片必须在 LR 软件内部拖，不要去资源管理器乱移！</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 5 分钟筛选 500 张废片：P 标旗 / X 剔除 / 1–5 打星"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 5 分钟筛选 500 张废片：<code>P</code> 标旗 / <code>X</code> 剔除 / <code>1–5</code> 打星</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先筛片留 10% 精品再进修改照片模块，效率翻 10 倍！</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 基础面板科学顺序"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 基础面板科学顺序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>白平衡（色温/色调）→ 曝光 → 高光拉回/阴影提亮 → 白色/黑色色阶定锚 → 清晰度/去朦胧（极度克制！）→ <strong>自然饱和度 &gt; 饱和度</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 混色器 HSL（通透糖水/日系青绿/暗黑风全靠它）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 混色器 <code>HSL</code>（通透糖水/日系青绿/暗黑风全靠它）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>只降背景黄色绿色的饱和度与明度，主角皮肤立刻干净跳出来！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 智能蒙版（主体 / 天空 / 背景） 与颜色分级三色轮"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <strong>智能蒙版（主体 / 天空 / 背景）</strong> 与颜色分级三色轮</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选中人物只轻微提亮曝光 0.3 档，选中天空轻降高光加蓝，层次瞬间立体！</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 同步设置、创建预设（.xmp）与去噪/镜头校正"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 同步设置、创建预设（<code>.xmp</code>）与去噪/镜头校正</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>改好 1 张基准图 → <code>Ctrl+Shift+C</code> 复制参数 → 全选同光影照片一键同步！</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 导出防发灰标准设置（sRGB + 长边 2048px + 适当锐化）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 导出防发灰标准设置（<code>sRGB</code> + 长边 2048px + 适当锐化）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：DaVinci Resolve 达芬奇节点树调色流（第 13–20 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 认识达芬奇 7 大页面（媒体/剪辑/Fusion/调色/Fairlight/交付）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 认识达芬奇 7 大页面（媒体/剪辑/Fusion/调色/Fairlight/交付）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>哪怕继续在 PR 剪辑，也只需导 <code>XML</code> 进达芬奇做调色再回交！</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 节点（Nodes）彻底赢过图层的逻辑：串行 vs 并行"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <strong>节点（Nodes）彻底赢过图层的逻辑</strong>：串行 vs 并行</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>别在一个节点里乱堆 10 个操作！按经典 6 节点模板搭流水线：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[1 曝光对比] → [2 白平衡] → [3 CST 色彩空间转换] → [4 风格 Look] → [5 局部 Window/肤色] → [6 锐化/颗粒]</code></pre></div>
+<p>按 <strong><code>Ctrl+D</code> / <code>Cmd+D</code></strong> 可随时单独关掉任意节点 A/B 对比！</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 CST（色彩空间转换）：告别盲套劣质 LUT！"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <strong>CST（色彩空间转换）</strong>：告别盲套劣质 <code>LUT</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用官方 <strong><code>Color Space Transform</code></strong> 精准把 <code>Sony S-Log3</code> / <code>iPhone Apple Log</code> 转进 <strong><code>DaVinci Wide Gamut → Rec.709</code></strong>——<strong>先还原再加风格</strong>，颜色顺滑百倍！</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Lift / Gamma / Gain / Offset 与暗部冷亮部暖"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <strong><code>Lift / Gamma / Gain / Offset</code></strong> 与暗部冷亮部暖</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>Lift</code> 管暗部、<code>Gamma</code> 管中间调、<code>Gain</code> 管高光、<code>Offset</code> 全局平推。电影感常见：<strong>暗部微偏青蓝 + 肤色高光留暖金</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 功率窗口（Power Window）+ 自动跟踪（做柔和视觉中心！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 功率窗口（Power Window）+ 自动跟踪（做柔和视觉中心！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用大羽化椭圆提亮主体人脸 <code>0.25</code> 档、压暗四周背景，观众视线自然钉死主角！</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 限定器（Qualifier）单独抠肤色与色相曲线"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 限定器（Qualifier）单独抠肤色与色相曲线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>克制警告</strong>：抠色过度边缘会出现恶心像素锯齿，记得加柔化（Softness / Denoise）！</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 静帧画廊（Gallery）与镜头色彩匹配（Shot Match）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 静帧画廊（Gallery）与镜头色彩匹配（Shot Match）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>全片切镜不要一会儿黄一会儿绿！抓取基准静帧，开分屏对照统一下一个镜头。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 高级质感：轻微胶片颗粒 + 光晕（Halation）防数码塑料感"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 高级质感：轻微胶片颗粒 + 光晕（Halation）防数码塑料感</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：交付、归档与避坑（第 21–24 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 达芬奇免费版 vs Studio 付费版差异（先白嫖免费版！）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 达芬奇免费版 vs Studio 付费版差异（先白嫖免费版！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>4K 60fps、全套一级/二级调色、CST 全免费；降噪（NR）、Magic Mask、10-bit 部分硬件加速在 Studio。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 PR ↔ 达芬奇往返 XML 避坑（先拍平嵌套与特效）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> PR ↔ 达芬奇往返 <code>XML</code> 避坑（先拍平嵌套与特效）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 交付页面标准输出（Rec.709-A 核验与码率）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 交付页面标准输出（Rec.709-A 核验与码率）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：一套 10 张旅拍统一风格 + 一段 30 秒 Log 灰片还原调色"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：一套 10 张旅拍统一风格 + 一段 30 秒 Log 灰片还原调色</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测：为什么专业调色师在把 Sony S-Log3 灰片转成正常颜色时，优先使用 CST 色彩空间转换节点而不是直接套一个网红电影 LUT？</summary><div class='qa-body'>
+<p>CST 是基于精确数学矩阵把特定相机的色域与伽马曲线无损映射进标准工作空间与 Rec.709，不会截断高光阴影信息或强行带入偏色风格；网红 LUT 往往混合了不明转换假设，直接套容易过对比度断层发脏。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测：为什么在 Lightroom Classic 里不建议直接在 Windows 文件管理器里改名或移动已导入的照片？</summary><div class='qa-body'>
+<p>LR 的非破坏性编辑记录依赖内部 Catalog 数据库记录的原始文件路径；在软件外移动或改名会导致 LR 内显示问号“找不到文件”，必须重新逐一链接。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录 A：常用调色快捷键</h2></section>
+<ul><li>达芬奇：新建串行节点 <code>Alt+S</code> / <code>Opt+S</code>，开关当前节点 <code>Ctrl+D</code> / <code>Cmd+D</code>，全屏预览 <code>Ctrl+F</code> / <code>Cmd+F</code>。</li></ul>
+<section class="stage-banner" id="stage-6"><h2>附录 B：配套衔接</h2></section>
+<ul><li>剪辑主流程 → <a href="../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html">《Adobe PR》</a> · <a href="../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html">《剪映》</a></li></ul>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-83" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>调色前先干一件傻事：<strong>关掉 Windows 夜间模式 / macOS 原彩显示！</strong> 不然调一晚上觉得暖洋洋，第二天白平衡全偏成蓝精灵！</li><li>达芬奇把 <strong><code>Sony S-Log3 / Apple Log</code></strong> 还原成正常色彩时，<strong>优先用官方 <code>CST</code> 色彩空间转换节点（先还原再风格！）</strong>，别盲套来源不明的网红 LUT 把高光死切！</li><li>Lightroom 管理照片<strong>所有改名移动都在 LR 软件内做</strong>（别去 Windows 文件夹瞎挪导致找不到链接！），导出网页图务必选 <strong><code>sRGB</code></strong>！</li></ol>
+<h3 id="sec-7-88" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：直接在未校色偏蓝偏暗的笔记本屏幕上死命调偏色发给客户全翻车、Log 灰片直接套个风格 LUT 肤色变成橘红僵尸脸、对比度拉满黑位死黑高光死白。救火顺序：① 调色第一步先把波形图/示波器（Waveform &amp; Vectorscope）打开靠数据不靠肉眼猜；② 先做 CST 色彩空间转换/曝光白平衡还原，再套风格；③ 人像肤色线紧贴矢量示波器肤色线。</blockquote>
+<h3 id="sec-7-91" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>达芬奇免费版（4K/节点调色/CST 全免费无水印！）</li><li>矢量示波器肤色线 + RGB 分量图（客观对齐白平衡与健康肤色）</li><li>Lightroom 智能蒙版（主体/天空/背景分离提亮 1 秒完成）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：达芬奇坚持节点树秩序（曝光→平衡→反差→CST→局部美颜→风格→锐化降噪）→ Lightroom 先拉直裁剪/校色温曝光再动局部与 HSL → 定期导出前后对比帧检查。</blockquote>
+<h3 id="sec-7-98" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：拿一段灰片（或偏黄人像照片），在不凭感觉死拉饱和度的前提下，仅看波形图和矢量示波器把白平衡调正、高光/阴影拉开并保住肤色线准确。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "biz_color_v1_done";
+  const LS_THEME = "biz_color_v1_theme";
+  const LS_FONT = "biz_color_v1_font";
+  const LS_LAST = "biz_color_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "biz_color_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "biz_color_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>机器人与 ROS 2 具身智能零基础到实战教程（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">机器人与 ROS 2（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：机器人构成与核心直觉（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：机器人三件套：感知 → 决策 → 执行（Sense-Plan-Act）</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关！）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：PID 控制大白话（让机器人走稳、停准、不抽搐！）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：机器人常见传感器速查（LiDAR / IMU / 深度相机）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：正运动学（FK）vs 逆运动学（IK）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：环境准备与为什么选 ROS 2（告别老旧 ROS 1！）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：ROS 2 核心编程与仿真（第 7–15 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：ROS 2 计算图四大金刚（Node / Topic / Service / Action）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：QoS 服务质量（新手“话题发了却收不到”头号元凶！）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：工作空间、colcon build 与常用 CLI 体检命令</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：用 Python (rclpy) / C++ (rclcpp) 写最小节点</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：Launch 启动文件与 YAML 参数管理</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：URDF / Xacro 描述机器人身材与关节</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：RViz2（看懂机器人脑子里的世界）vs Gazebo（物理仿真）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：SLAM 建图与 AMCL 定位大白话（边走边画地图）</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：机械臂、视觉与具身智能前沿（第 16–22 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：MoveIt 2 机械臂运动规划入门</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）</span></a></li><li data-toc-id="lesson-19" data-tag="opt"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：具身智能与 VLA 大模型鸟瞰（VLM + 动作控制）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：硬件调试与现场安全 SOP（保命清单！）</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：机器人与具身智能求职方向全景</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：ROS 2 常用排障 CLI 速查</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：机器人真机联调安全 Checklist</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">衔接 C++/Python/嵌入式：机械/电机/传感器 → TF 坐标系与运动学 → ROS 2 节点通信/仿真 → PID / SLAM / Nav2 → 具身智能与急停安全</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 Linux、C++/Python 与低压电路基础 · ROS 2 LTS · Gazebo</span></div><div class="pr-links"><a class="pr-link" href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">先学：低压电子电路 →</a><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a></div></div>
+    
+    <h1 id="top" class="book-title">机器人与 ROS 2 具身智能零基础到实战教程</h1>
+<blockquote class="callout"><strong>官方下载、环境安装与权威文档直链</strong>（适配基线：<code>ROS 2 LTS · Gazebo</code> · 核验 <code>2026-12</code>）：<a href="https://docs.ros.org/" target="_blank" rel="noopener noreferrer">ROS 2 官方文档</a> · <a href="https://gazebosim.org/docs/latest/install/" target="_blank" rel="noopener noreferrer">Gazebo 仿真官网</a> · <a href="https://ubuntu.com/" target="_blank" rel="noopener noreferrer">Ubuntu 官网</a> · <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">VS Code 官网</a><br /><em>安全提示：一律从上方 <code>https://</code> 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。</em></blockquote>
+<p>你是不是看到人形机器人、四足机器狗、自动送餐车、机械臂觉得无比炫酷却不知从哪下手？其实现代机器人软件有一套全行业通用的“神经系统”——<strong>ROS 2（Robot Operating System 2）</strong>！</p>
+<blockquote class="callout"><strong>与项目内已有课程的衔接</strong>：底盘电机驱动与单片机电控 → <strong><a href="../embedded-course/embedded_course.html">嵌入式全套（100 课）</a></strong>；ROS 2 核心编程 → <strong><a href="../cpp-zero-to-job/cpp_full_course.html">C++（108 课）</a></strong> 与 <strong><a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">Python（26 课）</a></strong>；网络通信 → <strong><a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">网络与 OS 课</a></strong>。</blockquote>
+<blockquote class="callout callout-warning">⚠️ <strong>机械安全第一红线</strong>：凡是涉及真实大扭矩电机、机械臂、轮式底盘或激光雷达的实验，<strong>必须配备物理红色急停开关（E-Stop）</strong>、先架空轮子做软件测试、设定速度与力矩软限位、清场保持安全半径！<strong>零基础强烈建议先在仿真器（Gazebo / MuJoCo / Isaac）里零成本零风险跑通！</strong></blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：机器人构成与核心直觉（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：机器人三件套：感知 → 决策 → 执行（Sense-Plan-Act）"><div class="lesson-head"><h3 class="lesson-title">第 1 课：机器人三件套：感知 → 决策 → 执行（Sense-Plan-Act）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用人来打比方：</p>
+<ul><li><strong>感知（眼睛耳朵）</strong>：激光雷达 LiDAR、深度相机、IMU 惯性测量单元、轮速编码器；</li><li><strong>决策（大脑神经）</strong>：工控机 / Jetson / 树莓派跑 <strong>ROS 2</strong> 做建图、定位、避障、AI 视觉识别；</li><li><strong>执行（肌肉骨骼）</strong>：底盘电机/伺服舵机/机械臂关节 + 底层 MCU 闭环驱动。</li></ul>
+<p><strong>5 分钟练习</strong>：用“扫地机器人”为例，说出它的感知器、大脑和执行器分别是什么。</p>
+<details class="qa-box">
+<summary>自测：为什么“轮速计（编码器）”算出来的移动距离走久了一定会越偏越远？</summary><div class='qa-body'>
+<p>轮子在瓷砖/地毯上会打滑、气压胎变形导致累计误差越来越大，必须融合 IMU、激光雷达或视觉做校正。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>机器人身上挂满零件：底盘中心（<code>base_link</code>）、雷达（<code>laser_frame</code>）、相机（<code>camera_frame</code>）、地图原点（<code>map</code>）。<strong>ROS 约定右手定则：<code>X 向前、Y 向左、Z 向上</code>（REP-103）！</strong> 如果相机看到了前方 0.5 米有杯子，靠 <strong><code>TF2</code> 坐标变换树</strong> 瞬间算出“这个杯子相对于机械臂底座到底在哪个 <code>(x, y, z)</code>！”。</p>
+<p><strong>5 分钟练习</strong>：伸出右手，拇指向上（Z）、食指向前（X）、中指向左（Y），感受标准机器人坐标系！</p>
+<details class="qa-box">
+<summary>自测：为什么做机器人仿真时模型方向经常倒着走或雷达数据转了 90 度？</summary><div class='qa-body'>
+<p>绝大多数是因为传感器 <code>TF</code> 变换的平移/旋转欧拉角或单位（<strong>弧度 vs 角度！</strong>）写反写错了。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：PID 控制大白话（让机器人走稳、停准、不抽搐！）"><div class="lesson-head"><h3 class="lesson-title">第 3 课：PID 控制大白话（让机器人走稳、停准、不抽搐！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用“洗澡调水温”理解 PID 三兄弟：</p>
+<ul><li><strong>P（比例）</strong>：水温差得越多，旋钮拧得越猛（只有 P 会来回过冲忽冷忽热！）；</li><li><strong>I（积分）</strong>：长期差 1 度凑不够，慢慢累加推一把消除<strong>稳态误差</strong>（注意防积分饱和 Windup！）；</li><li><strong>D（微分）</strong>：看水温飙太快提前收手“踩刹车”，抑制震荡！</li></ul>
+<p><strong>5 分钟练习</strong>：记住调参口诀：“<strong>先调 P 起来 → 再微加 D 压震荡 → 最后视稳态差补一点 I！</strong>”</p>
+<details class="qa-box">
+<summary>自测：如果小车到达目标点后一直左右剧烈抖动停不下来，通常是 P 太大还是太小？</summary><div class='qa-body'>
+<p>通常是比例项 &lt;code&gt;P&lt;/code&gt; 过大（或缺乏阻尼 &lt;code&gt;D&lt;/code&gt;），反应过猛导致持续过冲震荡。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：机器人常见传感器速查（LiDAR / IMU / 深度相机）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：机器人常见传感器速查（LiDAR / IMU / 深度相机）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>2D/3D 激光雷达（LiDAR）</strong>：转圈打激光测距，黑暗环境照样稳（避障建图主力）；</li><li><strong>IMU（加速度计 + 陀螺仪）</strong>：测姿态倾角与角速度（无人机、平衡车、机器狗灵魂，<strong>防漂移须融合滤波！</strong>）；</li><li><strong>RGB-D 深度相机</strong>：既有彩色图像又带每像素距离（抓取识别、避开低矮悬空桌板！）。</li></ul>
+<p><strong>5 分钟练习</strong>：说出“纯 2D 平面激光雷达”扫不到什么障碍物（提示：高处悬空桌面、玻璃透明门！）。</p>
+<details class="qa-box">
+<summary>自测：为什么商场里干净明亮的落地玻璃门对普通激光雷达来说很危险？</summary><div class='qa-body'>
+<p>激光直接穿透透明玻璃测不到反射，必须辅以超声波、碰撞防撞条或视觉深度信息兜底！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：正运动学（FK）vs 逆运动学（IK）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：正运动学（FK）vs 逆运动学（IK）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>正运动学（FK）</strong>：我知道机械臂 6 个关节各转了多少度 → 算出夹爪尖端在哪（简单唯一！）；</li><li><strong>逆运动学（IK）</strong>：<strong>我想让夹爪去抓桌子上 <code>(x, y, z)</code> 的杯子 → 反推 6 个关节该各转几度</strong>（难！可能<strong>无解、多解、或撞到奇异点！</strong>）。</li></ul>
+<p><strong>5 分钟练习</strong>：试着把胳膊伸到桌上固定一个水杯位置，感受肘关节上下摆动其实有好几种姿态都能抓到（多解！）。</p>
+<details class="qa-box">
+<summary>自测：机械臂做轨迹规划时遇到“逆运动学无解”说明什么？</summary><div class='qa-body'>
+<p>目标点超出了机械臂物理臂展工作空间，或姿态受关节限位约束不可达。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：环境准备与为什么选 ROS 2（告别老旧 ROS 1！）"><div class="lesson-head"><h3 class="lesson-title">第 6 课：环境准备与为什么选 ROS 2（告别老旧 ROS 1！）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ROS 1 已正式停止维护（EOL），<strong>新项目一律学 ROS 2</strong>（通常在 <strong>Ubuntu Linux LTS</strong> 如 22.04/24.04 或 Docker/WSL2 中运行，底层换用工业级 <strong>DDS</strong> 通信，彻底去掉了易挂掉的单点 <code>roscore</code>！）。</p>
+<p><strong>5 分钟练习</strong>：确认自己想在电脑上用 Ubuntu 双系统、虚拟机还是 Docker 搭建 ROS 2 学习环境。</p>
+<details class="qa-box">
+<summary>自测：ROS 2 相比已停更的 ROS 1 最重大的底层通信架构升级是什么？</summary><div class='qa-body'>
+<p>去掉了单点中心 &lt;code&gt;roscore&lt;/code&gt;，采用分布式工业标准 &lt;strong&gt;DDS&lt;/strong&gt; 中间件并引入可配 QoS 策略。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：ROS 2 核心编程与仿真（第 7–15 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：ROS 2 计算图四大金刚（Node / Topic / Service / Action）"><div class="lesson-head"><h3 class="lesson-title">第 7 课：ROS 2 计算图四大金刚（Node / Topic / Service / Action）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>Node（节点）</strong>：最小功能小程序（雷达驱动节点、避障节点、控制节点）；</li><li><strong>Topic（话题，Pub/Sub）</strong>：<strong>持续高频数据流</strong>（如 30Hz 图像、10Hz 激光点云、速度指令 <code>/cmd_vel</code>）；</li><li><strong>Service（服务，Req/Resp）</strong>：<strong>瞬间完成的短请求</strong>（如“重置里程计”“开关灯光”）；</li><li><strong>Action（动作）</strong>：<strong>耗时久、需持续汇报进度且可半途取消的长任务！</strong>（如“导航去卧室，汇报还剩 2.3 米，随时可点取消！”）。</li></ul>
+<p><strong>5 分钟练习</strong>：判断“读取 IMU 陀螺仪 100Hz 数据”“查询电量”“让机器人去厨房拿水”分别用 Topic / Service / Action 哪一个。</p>
+<details class="qa-box">
+<summary>自测：让扫地机“去客厅清扫”，为什么用 Action 而不适合用普通 Service？</summary><div class='qa-body'>
+<p>清扫耗时几分钟且需要实时反馈进度与支持中途取消/抢占，Service 会长时间阻塞调用方。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：QoS 服务质量（新手“话题发了却收不到”头号元凶！）"><div class="lesson-head"><h3 class="lesson-title">第 8 课：QoS 服务质量（新手“话题发了却收不到”头号元凶！）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ROS 2 的 DDS 引入了 <strong>QoS 策略</strong>：比如 <code>Reliability</code>（<code>RELIABLE</code> 可靠重传 vs <code>BEST_EFFORT</code> 尽力丢包保实时）、<code>Durability</code>（新订阅者是否拿历史最后一条，如静态地图 <code>TRANSIENT_LOCAL</code>！）。</p>
+<blockquote class="callout">⚠️ <strong>经典抓狂坑</strong>：发布者用 <code>BEST_EFFORT</code>（雷达常见），订阅者默认 <code>RELIABLE</code> → <strong>两边协议不兼容，静默零报错、一条消息都收不到！</strong> 用 <code>ros2 topic info -v &lt;topic&gt;</code> 一眼查出！</blockquote>
+<p><strong>5 分钟练习</strong>：记住排障口诀：“<code>ros2 topic list</code> 看得见名字但 <code>echo</code> 没数据，第一秒加 <strong><code>-v</code></strong> 查 QoS！”</p>
+<details class="qa-box">
+<summary>自测：高频摄像头图像流在弱 Wi-Fi 下更适合配 <code>RELIABLE</code> 还是 <code>BEST_EFFORT</code>？</summary><div class='qa-body'>
+<p>&lt;code&gt;BEST_EFFORT&lt;/code&gt;（宁可丢 1 帧老图像，也不要等重传拖慢导致画面延迟几秒！）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：工作空间、colcon build 与常用 CLI 体检命令"><div class="lesson-head"><h3 class="lesson-title">第 9 课：工作空间、<code>colcon build</code> 与常用 CLI 体检命令<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>标准命令：建 <code>ros2_ws/src/</code> → 放功能包 → <strong><code>colcon build --symlink-install</code></strong>（改 Python 脚本免重编秒生效！）→ <strong><code>source install/setup.bash</code></strong>（忘了 source 报找不到包！）→ 用 <code>ros2 node list</code> / <code>ros2 topic echo</code> / <code>ros2 bag record</code> 排障与录包回放！</p>
+<p><strong>5 分钟练习</strong>：记住 <code>ros2 bag</code> 是机器人开发“黑匣子”——现场跑一次录包回家离线反复调算法，省去搬着机器折腾！</p>
+<details class="qa-box">
+<summary>自测：新建终端运行 <code>ros2 run my_pkg my_node</code> 提示 <code>Package not found</code> 最常见原因是什么？</summary><div class='qa-body'>
+<p>忘了在新终端执行 &lt;code&gt;source install/setup.bash&lt;/code&gt; 加载工作空间环境变量。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：用 Python (rclpy) / C++ (rclcpp) 写最小节点"><div class="lesson-head"><h3 class="lesson-title">第 10 课：用 Python (<code>rclpy</code>) / C++ (<code>rclcpp</code>) 写最小节点<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+class Talker(Node):
+    def __init__(self):
+        super().__init__(&quot;talker&quot;)
+        self.pub = self.create_publisher(String, &quot;chatter&quot;, 10)
+        self.create_timer(1.0, self.on_tick)
+    def on_tick(self):
+        m = String(); m.data = &quot;hello ros2&quot;
+        self.pub.publish(m)</code></pre></div>
+<p>工程分工规律：<strong>算法验证/AI 视觉节点常用 Python (<code>rclpy</code>)；高频低延迟控制/规划/驱动必用 C++ (<code>rclcpp</code>)！</strong></p>
+<p><strong>5 分钟练习</strong>：对照代码找出节点名、话题名、发布频率（<code>1.0s</code> = <code>1Hz</code>）。</p>
+<details class="qa-box">
+<summary>自测：为什么真实机器人的 500Hz 电机底层控制循环通常用 C++ / RTOS 而不用 Python？</summary><div class='qa-body'>
+<p>Python 受 GC 与解释器开销影响存在不可预测毫秒级抖动，满足不了硬实时控制需求。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Launch 启动文件与 YAML 参数管理"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Launch 启动文件与 YAML 参数管理<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>总不能每次开机开 12 个终端手敲 12 行 <code>ros2 run</code>！写一个 <code>*.launch.py</code> 一键拉起所有节点、加载独立 <code>params.yaml</code> 参数文件（如 PID、限速、雷达偏移，<strong>改参数免重编！</strong>）。</p>
+<p><strong>5 分钟练习</strong>：把“最大线速度 <code>max_vel: 0.5</code>”抽成 ROS 2 参数放 YAML 里管理。</p>
+<details class="qa-box">
+<summary>自测：把激光雷达安装偏移写死在 C++ 源码里 vs 放进 YAML 参数文件，哪个工程维护更稳？</summary><div class='qa-body'>
+<p>YAML 参数文件！换台新机械安装微调 1 厘米只需改配置重启，不必重新编译整套固件。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：URDF / Xacro 描述机器人身材与关节"><div class="lesson-head"><h3 class="lesson-title">第 12 课：URDF / Xacro 描述机器人身材与关节<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 XML 描述“底盘是个长方体、四个轮子挂哪、质量转动惯量多少、激光雷达架在头顶哪儿”，配 <strong><code>Xacro</code></strong> 支持变量和宏避免复制粘贴 1000 行！同时写清碰撞体（collision）与外观网格（visual）。</p>
+<p><strong>5 分钟练习</strong>：理解“碰撞体”通常简化为圆柱/长方体以大幅加速仿真碰撞计算！</p>
+<details class="qa-box">
+<summary>自测：URDF 里 <code>&lt;visual&gt;</code> 外观模型写得很漂亮但忘了填 <code>&lt;collision&gt;</code> 和 <code>&lt;inertial&gt;</code> 会怎样？</summary><div class='qa-body'>
+<p>放进物理仿真器（Gazebo）后会直接穿墙掉入虚空或物理计算崩溃。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：RViz2（看懂机器人脑子里的世界）vs Gazebo（物理仿真）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：RViz2（看懂机器人脑子里的世界）vs Gazebo（物理仿真）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>RViz2</strong>：<strong>可视化透视镜</strong>——显示机器人“以为”自己在哪、激光点云、规划路径、TF 树；</li><li><strong>Gazebo / Isaac Sim / MuJoCo</strong>：<strong>虚拟物理世界</strong>——自带重力、摩擦、墙体碰撞和虚拟相机雷达，零成本测算法不摔坏真机！</li></ul>
+<p><strong>5 分钟练习</strong>：分清“在 RViz2 里拖一个假盒子”不能产生物理碰撞，必须在 Gazebo 场景里放！</p>
+<details class="qa-box">
+<summary>自测：新写好的自动避障算法应该直接放真机满屋狂飙还是先在 Gazebo 仿真跑通？</summary><div class='qa-body'>
+<p>必须先在仿真环境验证边界与急停逻辑，确认安全后再降速架空测试真机！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：SLAM 建图与 AMCL 定位大白话（边走边画地图）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：SLAM 建图与 AMCL 定位大白话（边走边画地图）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>蒙眼摸屋子画地图</strong>：机器人一边推算自己走了几步（里程计），一边扫描墙面距离（雷达），把重叠特征拼成一张 2D <strong>栅格地图（白＝空地可走、黑＝墙、灰＝未知）</strong>，同时消除累积漂移（<strong>回环检测 Loop Closure</strong>：兜一圈回到门口认出“啊这儿我来过！”）。</p>
+<p><strong>5 分钟练习</strong>：了解常用开源建图栈（如 <code>slam_toolbox</code>）。</p>
+<details class="qa-box">
+<summary>自测：SLAM 里什么是“回环检测（Loop Closure）”？</summary><div class='qa-body'>
+<p>机器人绕大圈回到曾经经过的地方时认出历史特征，从而一次性修正整圈累积的定位漂移误差。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）"><div class="lesson-head"><h3 class="lesson-title">第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>全局规划器（Global Planner）</strong>：像高德地图算“从客厅到卧室的大致最优路线”（如 A* / Dijkstra / NavFn）；</li><li><strong>局部规划器（Controller）</strong>：像老司机看眼前动态行人/猫狗实时打方向绕行（DWB / MPPI）；</li><li><strong>代价地图（Costmap）</strong>：把障碍物周围往外扩一圈“安全缓冲膨胀层”，防止机身擦墙！</li></ul>
+<p><strong>5 分钟练习</strong>：解释为什么 <code>Costmap</code> 必须加上“机器人半径膨胀层”（防止规划出贴着墙皮摩擦过去的死路！）。</p>
+<details class="qa-box">
+<summary>自测：机器人导航途中突然面前走过一个人，应该重新算全局路线还是由局部规划器实时避让？</summary><div class='qa-body'>
+<p>优先由局部规划器（Controller）高频实时绕行；若被彻底堵死超时再触发恢复行为与全局重规划。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：机械臂、视觉与具身智能前沿（第 16–22 课）</h2></section>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课：MoveIt 2 机械臂运动规划入门"><div class="lesson-head"><h3 class="lesson-title">第 16 课：MoveIt 2 机械臂运动规划入门<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>给 6 轴机械臂做无碰撞轨迹规划的行业标配工具箱（基于 OMPL 等算法 + 自碰撞矩阵检测 + 逆运动学求解器）。</p>
+<p><strong>5 分钟练习</strong>：了解机械臂移动时必须同时检测“撞桌子”和“<strong>手臂自己撞自己（自碰撞）</strong>”。</p>
+<details class="qa-box">
+<summary>自测：控制真机械臂前为什么必须先限制关节最大速度与加速度百分比？</summary><div class='qa-body'>
+<p>防止规划路径出现奇异点跳变或甩臂撞人撞设备，保证可随时拍急停。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 OpenCV / YOLO / 深度相机认出杯子在图像第 <code>(320, 240)</code> 像素，必须通过 <strong>相机内参标定 + 手眼标定（Eye-in-Hand / Eye-to-Hand）</strong> 才能精确转成机械臂底座下的三维毫米坐标！</p>
+<p><strong>5 分钟练习</strong>：区分“Eye-in-Hand（相机装在夹爪上）”和“Eye-to-Hand（相机固定架在桌子旁）”。</p>
+<details class="qa-box">
+<summary>自测：机器人视觉抓取总是偏左 2 厘米，最可能该重新检查什么环节？</summary><div class='qa-body'>
+<p>相机与机械臂之间的&lt;strong&gt;手眼标定矩阵 / TF 外参&lt;/strong&gt;以及桌面深度测量偏移。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课：Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）"><div class="lesson-head"><h3 class="lesson-title">第 18 课：Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>仿真里地面永远平整、光照永远完美、电机零延迟；真机却有打滑、反光、线缆拉扯、通信抖动。经典破局：<strong>域随机化（Domain Randomization）</strong>——在仿真里故意随机变摩擦系数、噪声、延迟、光照，逼策略练出皮实抗干扰能力！</p>
+<p><strong>5 分钟练习</strong>：列出 3 个真机有但理想仿真里容易漏掉的现实干扰（地面打滑 / 传感器噪声 / 执行延迟）。</p>
+<details class="qa-box">
+<summary>自测：什么是强化学习机器人里的 “Domain Randomization（域随机化）”？</summary><div class='qa-body'>
+<p>训练时故意随机化仿真物理参数和视觉外观，提升策略迁移到真实世界的鲁棒性。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="opt" data-title="第 19 课：具身智能与 VLA 大模型鸟瞰（VLM + 动作控制）"><div class="lesson-head"><h3 class="lesson-title">第 19 课：具身智能与 VLA 大模型鸟瞰（VLM + 动作控制）<span class="badge badge-opt">【看方向选学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>前沿趋势：<strong>传统分层（感知 → 规则规划 → 控制）</strong> 正与 <strong>VLA（Vision-Language-Action，视觉-语言-动作端到端模型）</strong> 融合——你说“帮我把蓝杯子收进托盘”，模型结合画面理解输出动作序列；<strong>但底层依然离不开安全限位、力控保护与急停硬护栏！</strong></p>
+<p><strong>5 分钟练习</strong>：理解为什么目前工业产线和家庭安全场景仍然把“大模型当高层语义规划，传统控制+急停当底层安全兜底”。</p>
+<details class="qa-box">
+<summary>自测：为什么不能直接让一个会偶尔产生“幻觉”的纯端到端大模型绕过物理限位直连大功率机械臂电机？</summary><div class='qa-body'>
+<p>一次异常输出就可能引发高速甩臂撞人或毁坏设备；底层必须保留硬实时限幅、防碰与物理急停。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：硬件调试与现场安全 SOP（保命清单！）"><div class="lesson-head"><h3 class="lesson-title">第 20 课：硬件调试与现场安全 SOP（保命清单！）<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真机联调 5 步铁律：① <strong>检查急停按钮就在手边 1 秒拍到</strong>；② 底盘先<strong>架空轮子离地</strong>试正反转方向；③ 限速 <code>10%–20%</code> 起步；④ 线缆扎带固定防卷进轮子/关节；⑤ <strong>电池过充/鼓包/破皮立刻停用按危废规范处理！</strong></p>
+<p><strong>5 分钟练习</strong>：默念真机首测第一动作——“<strong>轮子架空 + 手按急停边 + 低速测试</strong>”。</p>
+<details class="qa-box">
+<summary>自测：第一次跑自己写的电机速度控制程序，最安全的测试摆放方式是什么？</summary><div class='qa-body'>
+<p>将驱动轮架空离地（或卸下桨叶/负载）并限低速测试方向与反馈，确认无误再落地。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课：机器人与具身智能求职方向全景"><div class="lesson-head"><h3 class="lesson-title">第 21 课：机器人与具身智能求职方向全景<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>热门岗位：<strong>ROS 2 / SLAM / Nav2 导航算法与工程（重 C++/数学/Linux）</strong>、<strong>运控/强化学习</strong>、<strong>机器人嵌入式电控（STM32/CAN/RTOS）</strong>、<strong>机器人仿真/测试工程师</strong>、<strong>机械臂视觉抓取</strong>。</p>
+<p><strong>5 分钟练习</strong>：结合你现有的基础（C++ / Python / 嵌入式），锁定 1 个切入点而不是同时追 5 个！</p>
+<details class="qa-box">
+<summary>自测：机器人导航岗面试作品集里，放一段录屏展示什么最能证明实力？</summary><div class='qa-body'>
+<p>在 Gazebo 或真机中完整展示建图、避障、动态障碍重规划与 TF/Costmap RViz 可视化及问题复盘！</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真"><div class="lesson-head"><h3 class="lesson-title">第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 Ubuntu / Docker 中拉起 <strong>TurtleBot3 仿真世界</strong> → 跑起 <code>slam_toolbox</code> 用键盘遥控扫出整间屋子地图并保存 → 切到 <strong>Nav2</strong> 在 RViz2 点目标点看它自主绕障开过去 → 用 <code>ros2 bag</code> 录下一次运行并写 1 页笔记总结 QoS、TF 与局部规划！</p>
+<p><strong>5 分钟练习</strong>：记录下你接下来搭 Ubuntu/ROS 2 仿真环境所需的磁盘空间（建议预留 ≥ 30 GB）。</p>
+<details class="qa-box">
+<summary>自测：没有花几千块买小车，怎么也能积累扎实的 ROS 2 实战经验？</summary><div class='qa-body'>
+<p>利用官方免费开源的 TurtleBot3 + Gazebo + RViz2 + Nav2 全套仿真生态零成本演练全链路。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：ROS 2 常用排障 CLI 速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：ROS 2 常用排障 CLI 速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><code>ros2 node list</code></td><td>看当前活着的节点</td></tr><tr><td><code>ros2 topic list -t</code></td><td>列所有话题及消息类型</td></tr><tr><td><code>ros2 topic info -v &lt;t&gt;</code></td><td><strong>查 QoS 不兼容神器</strong></td></tr><tr><td><code>ros2 topic hz &lt;t&gt;</code></td><td>测话题实际发布频率</td></tr><tr><td><code>ros2 run tf2_tools view_frames</code></td><td>导出整棵 TF 坐标树 PDF</td></tr><tr><td><code>ros2 bag record -a</code></td><td>录下黑匣子数据包</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：机器人真机联调安全 Checklist"><div class="lesson-head"><h3 class="lesson-title">附录 B：机器人真机联调安全 Checklist</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span>物理急停开关（E-Stop）测试可用且触手可及</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>首测架空轮子 / 限低速（10–20%）确认方向与编码器符号</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>线缆扎牢不蹭旋转件，急停区域无无关人员与易碎品</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>大模型/AI 决策与底层电机之间保留速度/力矩硬限幅</span></label></li></ul>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-5-244" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>ROS 2 联调收不到话题 80% 死在 3 件事：<strong>① <code>ROS_DOMAIN_ID</code> 不一致；② 局域网组播防火墙拦了 DDS；③ QoS 不匹配（<code>Reliable</code> 订阅者收不到 <code>BestEffort</code> 发布者，雷达数据最常见！）</strong>。</li><li>永远坚持 <strong><code>Simulation First</code>（Gazebo / Isaac Sim 仿通逻辑再上真机！）</strong>，真机第一次跑自主导航<strong>手必须死死悬在红色物理急停按钮上方！</strong></li><li>TF 坐标系（<code>map → odom → base_link → laser</code>）错一个正负号或时间戳不同步就会画图重影原地打转，先用 <code>view_frames</code> 核对整棵树全绿！</li></ol>
+<h3 id="sec-5-249" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：TF 坐标树父子方向接反或时间戳不同步导致雷达障碍物长到机器人身后、QoS（Reliable vs BestEffort）不匹配导致订阅死活收不到一帧话题、调试真机不挂急停绳乱撞。救火顺序：① 第一时间跑 <code>ros2 topic info -v</code> 核查 QoS 匹配；② 生成 <code>view_frames</code> 查断链与时钟源；③ 真机动作永远先限速且手不离物理急停。</blockquote>
+<h3 id="sec-5-252" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Foxglove Studio（新一代超丝滑 ROS 2 3D/曲线/录像可视化调试神器）</li><li>ros2 doctor / ros2 topic hz / rqt_tf_tree（排查通信与掉帧三板斧）</li><li>Gazebo / Isaac Sim（零撞毁成本验证算法与控制）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先 <code>ros2 topic list/echo/hz</code> 验数据流 → RViz2 核查 TF 树与单位（米/弧度，右手系）→ 仿真 Gazebo 通过再上真机低速空场试跑。</blockquote>
+<h3 id="sec-5-259" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：启动两个 ROS 2 节点，故意把发布/订阅设为不兼容的 QoS 验证收不到数据，再用 <code>ros2 topic info -v</code> 精准诊断并修复通流。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "ext_ros2_v1_done";
+  const LS_THEME = "ext_ros2_v1_theme";
+  const LS_FONT = "ext_ros2_v1_font";
+  const LS_LAST = "ext_ros2_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "ext_ros2_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "ext_ros2_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>
