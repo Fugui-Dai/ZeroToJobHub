@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,19 +334,20 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先浏览 <a href="../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html">《车载互联投屏开发》</a>（理解投屏 vs 原生车机差异）与 <a href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">《低压电子电路基础》</a>。这 22 课带你从“手机投屏”往上推开“整车电子电气架构与智驾”的大门。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：整车电子电气架构演进（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 一台现代汽车里藏着多少颗芯片与控制器（ECU）？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 一台现代汽车里藏着多少颗芯片与控制器（ECU）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>传统燃油车常有 <strong>70–100+ 个独立 ECU</strong>（车窗、雨刷、发动机、空调各管各的），线束又重又贵！</p>
+<blockquote class="callout callout-warning"><strong>大白话类比</strong>：传统燃油车像一家“各自为政的作坊群”——车窗升降、雨刷、空调、ABS 刹车、安全气囊、发动机分别配一颗独立小电脑（<strong>ECU，电子控制单元</strong>），一台高配车能塞进 <strong>70–100+ 个 ECU</strong>！</blockquote>
+<ul><li><strong>传统架构三大痛点</strong>：车内铜线束总长可达几公里、重几十公斤；不同供应商的黑盒软件互不兼容；买车后几乎无法远程升级新功能。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 分布式 → 域集中 → 中央计算 + 区域控制器"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 分布式 → 域集中 → 中央计算 + 区域控制器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>智能电动车正在合并成四大域：<strong>动力底盘域、车身舒适域、智能座舱域、智能驾驶域</strong>，并走向“软件定义汽车（SDV）”。</p>
+<ul><li><strong>现代智能电动车大合并</strong>：把上百个零散小脑收编成四大功能域——<strong>动力底盘域、车身舒适域、智能座舱域、智能驾驶域</strong>，并进一步向 <strong>“中央计算大脑 + 左/右/前/后区域控制器（Zonal）”</strong> 演进！</li><li><strong>最大收益</strong>：车内线束长度砍半减重省钱，整车软硬件解耦，真正实现“软件定义汽车（SDV）”与整车持续 OTA 迭代。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 汽车电子与消费电子（手机）根本差别在哪？"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 汽车电子与消费电子（手机）根本差别在哪？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>手机坏了重启一下顶多挨骂；汽车要扛住 <strong><code>-40°C ~ +85°C/125°C</code> 极端高低温、剧烈震动、10–15 年寿命</strong>，且关键控制器失灵会危及生命！这就是为什么有严苛 <strong>车规级认证（AEC-Q100）</strong>。</p>
+<ul><li>手机黑屏重启顶多耽误刷视频，一年半载换新机；汽车在漠河 <code>-40°C</code> 冰雪天和吐鲁番暴晒 <code>85°C+</code> 机舱里要连扛 <strong>10–15 年、剧烈颠簸与强电磁干扰</strong>，而且刹车/转向控制器出一次死机可能出人命！</li><li>因此车规芯片必须过严苛 <strong>AEC-Q100 车规认证</strong>，软件流程受功能安全标准严管——绝不是“把消费级安卓板子塞进车里”那么简单！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 车内通信三剑客：CAN、LIN、车载以太网"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 车内通信三剑客：<code>CAN</code>、<code>LIN</code>、<code>车载以太网</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><code>LIN</code>：低速省钱（车窗/座椅/氛围灯）；</li><li><strong><code>CAN / CAN FD</code></strong>：高可靠抗干扰差分双绞线（动力/刹车/底盘主流，两端 <code>120Ω</code> 终端电阻！）；</li><li><strong>车载以太网（100M/1G/Multi-G）</strong>：传高清摄像头与激光雷达大流量数据！</li></ul>
+<div class="table-wrap"><table><thead><tr><th>车内总线</th><th>典型速率</th><th>物理与抗干扰特点</th><th>典型用途</th></tr></thead><tbody><tr><td><strong><code>LIN</code></strong></td><td>~20 kbps</td><td>单线超便宜、主从轮询</td><td>车窗、雨刷、座椅调节、氛围灯</td></tr><tr><td><strong><code>CAN / CAN FD</code></strong></td><td>500k–5 Mbps</td><td>差分双绞线超强抗干扰，<strong>总线两端必接 <code>120Ω</code> 终端电阻（断电测约 <code>60Ω</code>）</strong></td><td>发动机/三电、刹车 ESP、底盘与车身关键控制</td></tr><tr><td><strong>车载以太网</strong></td><td>100M / 1G / Multi-G</td><td>单对双绞线高带宽、支持 TSN 时间同步</td><td>高清环视/智驾摄像头、激光雷达点云、域控大流量互通</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 UDS 诊断协议与 OTA 空中升级全景"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> <code>UDS</code> 诊断协议与 <code>OTA</code> 空中升级全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解车厂如何安全地做故障码（<code>DTC</code>）诊断与分块签名校验 <code>A/B</code> 双分区 <code>OTA</code>（<strong>断电或验签失败必须自动回滚，绝不能把车变砖！</strong>）。</p>
+<ul><li><strong><code>UDS</code>（统一诊断服务，ISO 14229）</strong>：4S 店插上诊断仪就能读取全车故障码（<code>DTC</code>）、清故障、标定传感器，靠的正是标准 UDS 请求/响应协议；</li><li><strong>车规 <code>OTA</code> 保命铁律</strong>：必须具备 <strong>数字签名验签（防恶意固件刷入）+ A/B 双分区无感切换 + 断电/启动失败自动回滚</strong>——哪怕升级到一半电瓶断电，车也绝不能“变砖”趴窝在路边！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么车内高清摄像头与激光雷达不用传统 CAN 总线传原始视频？</summary><div class='qa-body'>
 <p>传统 CAN 带宽仅 1 Mbps（CAN FD 也仅数 Mbps），而高清视频流动辄数百 Mbps 甚至 Gbps，必须走车载以太网或专用串行链路（GMSL/FPD-Link）。</p>
@@ -336,57 +355,62 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：智能座舱与 <code>AUTOSAR</code> 软件底座（第 6–10 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 智能座舱：AAOS vs QNX vs Linux"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 智能座舱：<code>AAOS</code> vs <code>QNX</code> vs <code>Linux</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>仪表盘（要求永不黑屏！）常用高安全微内核 <strong><code>QNX</code> / RTOS</strong>；中控娱乐大屏常用 <strong><code>Android Automotive OS (AAOS)</code></strong>（通过 <strong>Hypervisor 虚拟化</strong> 把仪表与中控安全隔离在同一颗大芯片上！）。</p>
+<ul><li><strong>为什么一辆车经常同时跑两个系统？</strong>：液晶仪表盘显示时速、档位和报警灯，要求<strong>冷启动 2 秒点亮、绝不死机黑屏</strong>，通常跑硬实时微内核 <strong><code>QNX</code> / RTOS</strong>；中控大屏要装导航、音乐和丰富生态，主流选 <strong><code>Android Automotive OS (AAOS)</code></strong> 或鸿蒙座舱！</li><li><strong>一芯多屏安全隔离</strong>：通过底层 <strong>Hypervisor 虚拟机监控器</strong> 把一颗高算力座舱芯片切分成互不干扰的隔离区——哪怕中控娱乐系统卡死重启，仪表盘和倒车影像依然纹丝不动！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 CarService 与 VHAL（车辆硬件抽象层）概念"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>CarService</code> 与 <code>VHAL</code>（车辆硬件抽象层）概念</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>AAOS 应用不直接碰 CAN 线，而是通过标准 <code>VHAL</code> 属性接口读取车速、挡位、空调温度并遵守严格的权限与驾驶状态限制。</p>
+<ul><li>在 AAOS 车机里，普通 App <strong>绝对不直接碰底层 CAN 总线</strong>！所有车身状态（车速、挡位、空调温度、续航电量）统一由底层 <strong><code>VHAL</code>（Vehicle HAL）</strong> 封装成标准化属性 ID，经 <code>CarService</code> 严格权限校验后提供给上层应用，并在行车（非 P 挡）时自动触发 <strong>UX Restrictions（行车交互限制）</strong> 禁播视频与复杂输入，守住驾驶安全底线！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 AUTOSAR：Classic vs Adaptive"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> <code>AUTOSAR</code>：Classic vs Adaptive</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Classic AUTOSAR</strong>：运行在 MCU 上，硬实时、高安全（刹车/电机/安全气囊）；</li><li><strong>Adaptive AUTOSAR</strong>：运行在高性能 SoC 上，支持 C++ 与面向服务通信（<code>SOME/IP</code>），服务智驾与域控。</li></ul>
+<ul><li><strong>为什么要搞 <code>AUTOSAR</code> 标准</strong>：把汽车底层芯片驱动与上层控制算法解耦，让车企换芯片或换供应商时不用整套软件重写！</li><li><strong>两大分支对比</strong>：<ul><li><strong>Classic AUTOSAR</strong>：跑在低功耗 MCU（如英飞凌 Aurix）上，静态配置、硬实时、C 语言为主，守护刹车/气囊/电机控制；</li><li><strong>Adaptive AUTOSAR</strong>：跑在高性能 SoC + POSIX OS 上，支持现代 C++、动态内存与 <strong><code>SOME/IP</code> 面向服务通信</strong>，专为智驾域与中央计算设计。</li></ul></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 车载语音与多模态交互工程挑战"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 车载语音与多模态交互工程挑战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>强风噪路噪、四音区识别（主驾/副驾/后排分别听谁说）、弱网离线指令兜底。</p>
+<p>车内语音助手远比安静客厅里的智能音箱难十倍：</p>
+<ol><li><strong>极端声学环境</strong>：高速 120km/h 的胎噪、风噪、空调风口吹麦与车内音响回声消除（AEC）；</li><li><strong>四音区精准定位</strong>：副驾喊“打开车窗”时只开右前窗、不误开主驾窗；</li><li><strong>地库/山区弱网兜底</strong>：导航、空调、车窗、座椅加热等车控指令必须<strong>100% 本地端侧离线毫秒级响应</strong>！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 车载投屏 vs 原生车机再回顾"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 车载投屏 vs 原生车机再回顾</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Android Auto / CarPlay / CarLife+ / HiCar</code> 是手机算力投射；<code>AAOS / 鸿蒙座舱</code> 是车机原生 OS——很多车型两者同时并存！</p>
+<ul><li><strong>手机投屏</strong>（<code>Android Auto / CarPlay / CarLife+ / HiCar</code>）：算力、账号和 App 全在手机里，车机只是充当“大屏 + 麦克风 + 触控转发器”，换车插上就能用；</li><li><strong>原生车机 OS</strong>（<code>AAOS / 鸿蒙座舱</code>）：直接长在车机芯片里，能深度联动车身空调/座椅/HUD/多屏流转——如今大量量产车型采取<strong>“原生车机为主 + 兼容手机互联”</strong>双轨并存策略。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：智能驾驶 L0–L5 去泡沫全景（第 11–16 课）</h2></section>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 SAE L0–L5 自动驾驶分级真相"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> SAE <code>L0–L5</code> 自动驾驶分级真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>L2 / L2+（当前量产主流辅助驾驶）</strong>：车辆能同时控纵横向，但 <strong>责任主体 100% 是驾驶员</strong>，必须时刻手扶方向盘盯路况！</li><li><strong>L3（特定条件有条件接管）</strong>、<strong>L4（限定区域无人运营 Robotaxi）</strong>、<strong>L5（全场景无人）</strong>：对冗余硬件、法规准入和长尾安全要求呈指数飙升！</li></ul>
+<div class="table-wrap"><table><thead><tr><th>级别</th><th>名称</th><th>核心界线与法律责任</th></tr></thead><tbody><tr><td><strong>L0–L1</strong></td><td>预警 / 单项辅助</td><td>如定速巡航或车道居中（只控方向或只控油门刹车之一）</td></tr><tr><td><strong>L2 / L2+</strong></td><td><strong>组合驾驶辅助（当前量产主流）</strong></td><td>车能同时控加减速和转向（含高速/城区领航），但<strong>责任主体 100% 是驾驶员！必须全程盯路随时接管</strong></td></tr><tr><td><strong>L3</strong></td><td>有条件自动驾驶</td><td>在法规许可的特定路段/限速内系统负责监控，提示接管时驾驶员须及时接手</td></tr><tr><td><strong>L4 / L5</strong></td><td>高度 / 完全无人驾驶</td><td>限定区域无人运营（Robotaxi）或全天候全地域无需方向盘，需全链路硬件冗余与严格法规牌照</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 传感器融合：摄像头、毫米波雷达、激光雷达、超声波"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 传感器融合：摄像头、毫米波雷达、激光雷达、超声波</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>摄像头</strong>：便宜、语义丰富（认红绿灯/车道线），怕强光逆光大雾；</li><li><strong>毫米波雷达</strong>：全天候测距测速强，横向分辨率较低；</li><li><strong>激光雷达（LiDAR）</strong>：精确 3D 点云建模，成本与雨雪反射仍需权衡；</li><li><strong>超声波雷达</strong>：低速泊车防刮擦神器。</li></ul>
+<p>没有任何一种传感器完美无缺，量产车普遍采用多传感器互补融合：</p>
+<ul><li><strong>摄像头</strong>：便宜、分辨率高、能认红绿灯/文字/车道线，怕逆光眩光、黑夜与大雨大雾；</li><li><strong>毫米波雷达</strong>：穿透雨雾灰尘极强、直接测精准距离与相对速度，但横向分辨静态小障碍物较弱；</li><li><strong>激光雷达（LiDAR）</strong>：主动发激光扫出精准 3D 点云轮廓（黑夜也能看清异形障碍物），需权衡成本、造型集成与强雨雪干扰；</li><li><strong>超声波雷达</strong>：5 米内低速自动泊车防刮擦的性价比之王。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 智驾经典链路：感知 → 预测 → 规划 → 控制（PNC）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 智驾经典链路：感知 → 预测 → 规划 → 控制（PNC）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解“看见行人（感知）→ 猜他会不会冲出来（预测）→ 算一条平顺避让轨线（规划）→ 输出方向盘转角与刹车力度（控制）”。</p>
+<p>把智驾大脑拆解成人类开车的 4 个连续动作：</p>
+<ol><li><strong>感知（Perception）</strong>：摄像头/雷达认出周围所有车、行人、锥桶、车道线与红绿灯；</li><li><strong>预测（Prediction）</strong>：推演旁边电动车未来 3–5 秒大概率会直行还是突然鬼探头变道；</li><li><strong>规划（Planning）</strong>：在安全、守交规、不晕车（加加速度 Jerk 平顺）约束下算出一根未来轨迹；</li><li><strong>控制（Control）</strong>：通过 PID / MPC 算法把轨迹精准翻译成方向盘转角、油门扭矩与刹车压力！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 从规则模块到 BEV / 占用网络 / 端到端直觉"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 从规则模块到 <code>BEV</code> / 占用网络 / 端到端直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>鸟瞰图 <code>BEV</code> 把多路摄像头拼成上帝视角；“端到端”试图用大模型减少规则手工拼接，但 <strong>安全兜底规则与可解释性校验依然不可或缺！</strong></p>
+<ul><li><strong><code>BEV</code>（Bird's Eye View，鸟瞰图）+ 占用网络（Occupancy）</strong>：把车身四周 6–11 颗摄像头画面投影融合进统一三维上帝视角栅格——哪怕面前倒了一块从未见过的异形大石头，只要它占据了前方空间格子，系统也能稳稳绕开！</li><li><strong>端到端（End-to-End）</strong>：用统一大模型直接把传感器输入映射到驾驶轨迹，减少模块间信息损耗、开起来更像“老司机”；但量产上车<strong>必须外挂传统安全兜底规则护栏（Safety Guardrail）</strong>，确保底线可验证！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 定位与地图（GNSS + IMU + 高精/轻图）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 定位与地图（GNSS + IMU + 高精/轻图）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>隧道里 GPS 断了怎么办？靠 <strong>惯导 <code>IMU</code> + 轮速计</strong> 短期航位推算融合定位！</p>
+<ul><li>城市高架桥下、长隧道里卫星信号（GPS/北斗）瞬间丢失怎么办？</li><li>靠多源融合定位：<strong>GNSS 卫星</strong>（绝对位置准但易被遮挡）+ <strong><code>IMU</code> 惯性测量单元</strong>（高频测加速度与角速度，短时抗遮挡）+ <strong>轮速计/视觉里程计</strong>，配合轻量化导航地图与实时在线建图，实现厘米到分米级稳定定位！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 为什么“长尾场景”是智驾最难的 1%？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 为什么“长尾场景”是智驾最难的 1%？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>晴天高速谁都能跑 99%；真正要命的是那 1%：<strong>深夜穿黑衣横穿、侧翻白色大货车、施工锥桶乱摆、暴雨积水倒影</strong>！量产智驾全靠海量影子数据闭环与仿真验证。</p>
+<ul><li>晴朗白天笔直高速上跑出 99% 漂亮演示不难，<strong>真正决定生死的是那 1% 的极端 Corner Case（长尾场景）</strong>：深夜穿黑衣横穿高速的行人、侧翻反光的白色货车、交警手势与红绿灯冲突、暴雨反光积水、路边乱摆的施工锥桶！</li><li>车企拼的从来不只是“发一场发布会”，而是靠百万量产车合规回传的难例数据闭环、自动标注与百万公里云端仿真回归测试！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：功能安全、信息安全与求职路线（第 17–22 课）</h2></section>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 功能安全 ISO 26262 与 ASIL A–D"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 功能安全 <code>ISO 26262</code> 与 <code>ASIL A–D</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><code>ASIL D</code> 是最高安全等级（如刹车/转向/安全气囊），要求极严苛的双核锁步冗余、故障诊断与可追溯开发流程！</li><li>另关注 <strong>预期功能安全（SOTIF，ISO 21448）</strong>：硬件没坏，但传感器被强光晃瞎误判怎么办？</li></ul>
+<ul><li><strong>核心思路</strong>：假设电子硬件和软件<strong>迟早有一天会出故障</strong>，提前设计冗余与安全降级机制（Fail-Safe / Fail-Operational）！</li><li><strong>四大等级</strong>：<code>ASIL A</code>（最低）到 <strong><code>ASIL D</code>（最高，如刹车、转向、气囊、高压电池管理）</strong>——<code>ASIL D</code> 要求双核锁步 MCU、内存 ECC、独立硬件看门狗与全流程需求→设计→测试双向追溯；</li><li><strong><code>SOTIF</code>（ISO 21448，预期功能安全）</strong>：补齐“芯片代码没坏，但强逆光/大雾导致算法误判”的安全评估！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 汽车网络安全（ISO/SAE 21434）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 汽车网络安全（<code>ISO/SAE 21434</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>防止黑客通过蓝牙/T-Box/充电口远程侵入车控总线，依赖硬件安全模块（HSM）、安全启动（Secure Boot）与网关防火墙隔离。</p>
+<p>智能网联汽车连着 4G/5G T-Box、Wi-Fi、蓝牙和充电桩，如果被远程入侵控制刹车和方向盘后果不堪设想！车规信息安全四大硬防线：</p>
+<ol><li><strong>安全启动（Secure Boot）与硬件安全模块（HSM）</strong>：芯片上电逐级验签，拒绝篡改固件；</li><li><strong>中央网关防火墙隔离</strong>：把娱乐车机网段与动力刹车 CAN 域严格物理/逻辑隔离；</li><li><strong>车内关键控制报文加密认证（SecOC）</strong>：防重放攻击与伪造指令；</li><li><strong>全生命周期漏洞监测（VSOC）与合法安全响应</strong>。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 汽车数据隐私与合规边界"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 汽车数据隐私与合规边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>车外高清人脸/车牌采集需脱敏，座舱内影像严控本地处理与明确知情授权。</p>
+<ul><li>车外哨兵模式与智驾采集的道路影像在传出车端前必须按法规对<strong>人脸、车牌号自动打码脱敏</strong>，重要地理测绘数据严守合规存储边界；</li><li>车内驾驶员监测（DMS）与座舱语音/影像数据原则上坚持<strong>端侧本地处理、默认不上传云端</strong>，并提供清晰的物理遮蔽与用户授权开关！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 汽车软件工程师 4 大岗位图谱"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 汽车软件工程师 4 大岗位图谱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li><strong>座舱应用/投屏</strong>：Kotlin/Android/QML/C++；2) <strong>嵌入式底软/AUTOSAR</strong>：C/RTOS/CAN；3) <strong>感知/规控算法</strong>：C++/Python/PyTorch；4) <strong>测试仿真/台架 HIL</strong>：Python/场景仿真。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>方向</th><th>核心技术栈</th><th>适合背景与上手门槛</th></tr></thead><tbody><tr><td><strong>座舱应用与互联</strong></td><td>Kotlin / Android (AAOS) / Flutter / Qt-QML</td><td>移动/前端工程师转型最顺滑</td></tr><tr><td><strong>嵌入式底软与 AUTOSAR</strong></td><td>C / RTOS / CAN-LIN / UDS / MCAL</td><td>嵌入式单片机开发者天然契合</td></tr><tr><td><strong>智驾感知与规控算法</strong></td><td>C++ / Python / PyTorch / ROS 2 / TensorRT</td><td>偏重算法与高性能 C++ 工程</td></tr><tr><td><strong>测试仿真与 HIL 台架</strong></td><td>Python / CANoe / Gazebo / 自动化脚本</td><td>门槛友好、需求稳定且量大</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 跨行进车企/Tier 1 必懂避坑"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 跨行进车企/Tier 1 必懂避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>研发节奏偏重流程规范、文档追溯与量产节点（V 模型），稳定性通常好于纯流量互联网，但要分清 <strong>OEM 整车厂 / Tier 1 零部件 / 智驾方案商 / 外包驻场</strong>！</p>
+<ul><li><strong>文化差异</strong>：互联网追求“今晚写完明天灰度上线”，汽车行业遵循 <strong>V 模型开发与量产节点（SOP）</strong>，极其重视需求文档、安全评审、台架测试与可追溯性（节奏更稳、但也更规范严谨）；</li><li><strong>求职辨别 4 类雇主</strong>：<strong>OEM 整车厂</strong>（掌握整车定义权）、<strong>Tier 1 头部零部件</strong>（博世/大陆/德赛西威等，工程积累深）、<strong>智驾/座舱方案商</strong>（技术迭代快）、以及需仔细甄别薪资与转正条件的<strong>驻场外包</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 用纸笔画出你的“智能汽车最小数据流架构图”"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 用纸笔画出你的“智能汽车最小数据流架构图”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>画出从 <strong>传感器 → 域控制器 → 网关防火墙 → AAOS 座舱屏幕 → 安全仪表</strong> 的完整数据流，标出哪段走 <code>CAN</code>、哪段走以太网、哪段属 <code>ASIL D</code> 安全关键域！</p>
+<p>拿一张 A4 纸手绘并向同行讲通整车安全分层：</p>
+<ol><li>标出 4 类传感器（摄像头/毫米波/激光雷达/超声波）各自走什么总线（车载以太网/CAN/LIN）进入域控制器；</li><li>画出<strong>中央安全网关防火墙</strong>如何把娱乐座舱（AAOS）与高安全动力刹车域（<code>ASIL D</code> + Classic AUTOSAR）隔离；</li><li>标出仪表盘如何通过 Hypervisor 独立于中控娱乐屏运行，确保中控死机时车速与告警永不黑屏！</li></ol>
 <details class="qa-box">
 <summary>自测：当前买到的主流 L2/L2+ 辅助驾驶车辆，驾驶员可以在高速上闭眼睡觉或刷剧吗？</summary><div class='qa-body'>
 <p>绝对不行！不仅违反交通法规、极度危险，而且 L2 辅助驾驶发生事故时法律责任主体依然是驾驶员。</p>
@@ -400,14 +424,14 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li>严禁非授权向真实车辆 OBD/CAN 写入篡改报文。</li><li>严禁使用任何“智驾脱手配重环”作弊欺骗方向盘检测！</li><li>严禁破解车机解除行车视频禁播限制。</li><li>把 L2 辅助驾驶吹成/误用成无人自动驾驶。</li><li>未做安全回滚设计就执行车辆关键模块 OTA 升级。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-97" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-155" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>做 CAN 总线通信先查 <strong>终端电阻（总线两端各 <code>120Ω</code>，断电测 CAN_H/CAN_L 间应约 <code>60Ω</code>！）</strong>，忘插或错插会导致满屏 Error Frame 通信全挂！</li><li>车规级电子讲究 <strong>功能安全 ISO 26262（ASIL-A~D）与宽温抗振（-40°C ~ +85°C/+125°C）</strong>——绝不能把消费级便宜板子直接装到实车安全关键回路里！</li><li>读懂 <code>.dbc</code> 协议文件里的字节序（Motorola 大端 vs Intel 小端）、起始位、Scale 缩放系数和 Offset，能避免 90% 的解析数值离谱 Bug。</li></ol>
-<h3 id="sec-6-102" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-160" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout callout-warning">⚠️ 翻车现场：CAN 总线漏接终端 120Ω 电阻导致报文大量错误帧丢包、把消费级代码思维直接往车规功能安全（ISO 26262）上套忽视看门狗与降级、误改 DBC 信号端序数值放大千倍。救火顺序：① 万用表断电测 CAN_H–CAN_L 阻值（双端 120Ω 并联≈60Ω）；② 用 CAN 分析仪对照 DBC 解码 Intel/Motorola 字节序；③ 任何改装严禁触碰实车安全控制线。</blockquote>
-<h3 id="sec-6-105" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-163" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>SavvyCAN + USB-CAN 适配器（开源低成本抓取/解码/回放 CAN 报文）</li><li>CANdb++ / cantools（查看与 Python 解析 <code>.dbc</code> 信号）</li><li>示波器（检查 CAN_H/CAN_L 差分电平与毛刺反射）</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：通信调试先抓原始 CAN/LIN 报文与 DBC 对照 → 理解 ASIL 安全等级边界与冗余失效安全 → 严守法规禁止非授权破解篡改车机/智驾系统。</blockquote>
-<h3 id="sec-6-112" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-170" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：用计算或仿真把一段 8 字节 CAN 帧按小端（Intel）和大端（Motorola）分别解出车速物理值，并说出为何总线正常时两线间电阻约 60Ω。</li></ul>
   </main>
 </div>

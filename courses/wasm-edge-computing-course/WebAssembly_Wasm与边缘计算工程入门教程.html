@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>WebAssembly（Wasm）与边缘计算工程入门（20 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -315,22 +333,22 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：建议先懂 <a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">《HTML/CSS/JS》</a> 及 <a href="../rust-systems-course/Rust与内存安全系统开发实战教程.html">《Rust》</a> 或 <a href="../c-zero-to-job/index.html">《C 语言》</a>。本课讲透“为什么 Figma/Photoshop/FFmpeg 能直接搬进浏览器，以及代码怎么跑到离用户最近的边缘节点！”</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：WebAssembly 核心真相（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Wasm 不是用来“取代 JavaScript”的！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> Wasm 不是用来“取代 JavaScript”的！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>纠偏</strong>：别听谣言说“有了 Wasm 就不用学 JS 了”！<strong>Wasm 负责啃重计算（音视频解码、图像处理、CAD、PDF、密码学、本地数据库），JS/TS 继续负责 DOM、界面交互与业务胶水！</strong></p>
+<p>先破除一个传了十年的谣言：“学了 WebAssembly 就不用写 JavaScript 了！”大错特错。<strong>Wasm 和 JS 是黄金搭档，而不是你死我活的替代品</strong>。生活类比就像厨房里的主厨与破壁机：JS/TS 像手脚麻利的主厨，最擅长操作 DOM、响应点击、路由跳转和接口粘合；Wasm 像大马力破壁机，专门啃高密度 CPU 硬骨头——音视频编解码、图像滤镜、CAD/Figma 渲染内核、PDF 解析、密码学哈希与本地数据库引擎。实操选型铁律：普通表单与页面交互稳稳留在 JS/TS，只有实测出现明显 CPU 算力瓶颈或需要复用现有 C++/Rust 核心库时，才请 Wasm 出场。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 什么是安全沙箱与接近原生的速度？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 什么是安全沙箱与接近原生的速度？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Wasm 是一种紧凑的 <strong>二进制栈式字节码</strong>，启动极快（毫秒级！），内存被关在独立的线性 <code>ArrayBuffer</code> 沙箱里，越界直接 trap 拦截不伤浏览器宿主！</p>
+<p>Wasm 既不是传统脚本，也不是绑定某款 CPU 的机器码，而是一种极其紧凑的<strong>二进制栈式字节码</strong>。打个比方，它就像把货物打成标准集装箱直接上船，浏览器引擎拿到字节流后极快就能编译成当前电脑的本地指令执行，而且少了动态类型猜测和频繁垃圾回收停顿，算力稳定接近原生代码。更妙的是它的<strong>内存安全沙箱</strong>：每个 Wasm 模块只能读写自己那一块独立的线性 <code>ArrayBuffer</code> 内存，默认摸不到浏览器窗口、Cookie 或本地磁盘；一旦指针越界立刻触发 <code>trap</code> 安全熔断，绝不会像传统本地插件那样把整个浏览器甚至系统搞崩。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 浏览器里怎么跑第一个 Wasm 模块？"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 浏览器里怎么跑第一个 Wasm 模块？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>WebAssembly.instantiateStreaming(fetch(&quot;mod.wasm&quot;), imports)</code> <strong>边下载边编译</strong>，首屏初始化飞快！</p>
+<p>在浏览器加载 <code>.wasm</code> 模块时，新手常先 <code>await resp.arrayBuffer()</code> 等整包下完再 <code>WebAssembly.instantiate()</code>，白白浪费等待时间。现代标准姿势是使用 <strong><code>WebAssembly.instantiateStreaming(fetch(&quot;mod.wasm&quot;), imports)</code></strong>：它支持“边从网络流式下载、边在后台多线程编译”，就像看在线视频边缓冲边播放，首屏初始化快出一大截！注意一个经典线上坑点：使用 <code>instantiateStreaming</code> 时，静态文件服务器必须给 <code>.wasm</code> 返回正确的响应头 <strong><code>Content-Type: application/wasm</code></strong>，否则浏览器会当场报 MIME 类型错误拒绝编译，部署 Nginx/CDN 前务必先核验一次响应头。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 用 Rust（wasm-pack）编译出极简 Wasm"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 用 Rust（<code>wasm-pack</code>）编译出极简 Wasm</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>比手工写 WAT 汇编舒服一万倍：<code>#[wasm_bindgen]</code> 自动帮你生成 JS/TS 类型声明胶水！</p>
+<p>没人会在真实工程里手写晦涩的 <code>.wat</code> 文本汇编！目前前端与系统圈公认最顺手的 Wasm 生产语言是 <strong>Rust</strong>——没有笨重的垃圾回收运行时，产出的 <code>.wasm</code> 体积天生小巧。实操最短闭环只要三步：① 在 <code>Cargo.toml</code> 把 crate 类型设为 <code>cdylib</code> 并引入 <code>wasm-bindgen</code>；② 给想暴露给前端的函数挂上 <code>#[wasm_bindgen]</code> 宏注解；③ 执行 <code>wasm-pack build --target web</code>，它会自动产出一整套 <code>.wasm</code> 二进制、JS 胶水加载器和 <code>.d.ts</code> TypeScript 类型声明。避坑点是别把大体积格式化库或完整正则引擎随手拉进依赖，容易把几 KB 的包撑成几 MB。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 用 C/C++（Emscripten）把老库搬进网页"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 用 C/C++（<code>Emscripten</code>）把老库搬进网页</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>FFmpeg、SQLite、OpenCV、大型游戏引擎就是靠这套路径直接运行在浏览器里！</p>
+<p>过去几十年全球积累了海量的 C/C++ 黄金老库——FFmpeg 音视频处理、SQLite 数据库、OpenCV 视觉算法、大型 3D 物理引擎——怎么让它们一字不改直接跑在用户的网页里？答案就是 <strong><code>Emscripten</code> 工具链</strong>。它像一座精密翻译桥：一端通过 LLVM 把 C/C++ 源码编译成 Wasm 字节码，另一端自动模拟出 Posix 文件系统（跑在浏览器内存里）与 WebGL 映射，让 Figma、Photoshop 网页版、浏览器剪辑器成为现实。实操避坑：老 C/C++ 库常带大量未用到的历史模块，编译时务必开 <code>-O3</code> 裁剪无用符号，并给静态资源配好 Brotli 压缩，防止首屏下载几十兆吓跑用户。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 最大的性能坑：高频跨越 JS ↔ Wasm 边界！"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 最大的性能坑：高频跨越 JS ↔ Wasm 边界！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>每次逐个字符/像素跨界传参都有序列化开销！<strong>黄金原则：一次把整块图像/字节数组放进线性内存批处理完，再一次性返回结果！</strong></p>
+<p>很多开发者满怀期待把一段循环逻辑改成 Wasm，一跑基准测试傻眼了——居然比纯 JS 还慢 3 倍！九成踩中了<strong>高频跨边界拷贝陷阱</strong>。生活类比就像工厂运货：仓库（JS 内存）和车间（Wasm 线性内存）之间有道安检门，你每次只拿 1 颗螺丝过一次安检，走 10 万趟全耽误在排队过检上了！特别传递字符串和复杂 JSON 对象时，还得经历 UTF-16 与 UTF-8 反复编解码。<strong>黄金优化原则</strong>：把整块图像像素 <code>Uint8Array</code> 或数值 <code>Float64Array</code> 一次性塞进共享线性内存，在 Wasm 内部跑完 10 万次密集循环，再把最终结果一次性带回 JS，跨界次数越少越快。</p>
 <details class="qa-box">
 <summary>自测：为什么很多人把“100 行普通表单校验”改成 Wasm，速度反而没变快还把包搞大了？</summary><div class='qa-body'>
 <p>因为 JS 引擎（V8）对轻量业务已经优化得极快，加上下载/编译 Wasm 运行时与跨边界拷贝数据的开销，小逻辑反而亏本！Wasm 只适合重计算、跨语言复用和隔离插件沙箱。</p>
@@ -338,47 +356,51 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：走出浏览器——<code>WASI</code> 与安全插件（第 7–12 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 WASI：让 Wasm 在服务器也能跑"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>WASI</code>：让 Wasm 在服务器也能跑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>没有浏览器 DOM，怎么读写文件和时钟？<code>WASI</code> 定义了一套 <strong>基于能力（Capability-based）最小授权</strong> 的系统接口——你不显式挂目录，它连根毛都读不到！</p>
+<p>Wasm 最初生在浏览器里，本身连“读本地文件、拿系统时间、发网络请求”的能力都没有。如果我想把 Wasm 搬到 Linux 服务器或嵌入式网关里跑怎么办？<strong><code>WASI</code>（WebAssembly System Interface）</strong>应运而生！它定义了一套跨操作系统的标准接口，而且采用极为硬核的<strong>基于能力（Capability-based）最小授权模型</strong>。打个比方，传统程序像拿到你家全套钥匙的保洁员，随时能翻卧室抽屉；而 WASI 模块像只被递了一把“阳台门钥匙”的工人——宿主启动时如果不显式把某个目录或时钟权限授给它，它连根毛都碰不到，天生适合高安全多租户环境。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Wasm vs Docker 容器（谁替代谁？）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Wasm vs Docker 容器（谁替代谁？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Docker 打包完整 OS 用户态（几十到几百 MB，冷启动百毫秒级）；<strong>Wasm 只有几百 KB–几 MB，冷启动 &lt; 1ms！</strong> 两者互补：传统重服务继续 Docker，轻量多租户函数/插件用 Wasm！</p>
+<p>网上常有人炒作“Wasm 会彻底杀死 Docker”，真实工程答案是<strong>各司其职、长期互补</strong>。对比两者的体量就一目了然：Docker 打包的是完整 Linux 用户态文件系统（常见几十到几百 MB，冷启动百毫秒到数秒级），胜在生态无敌，MySQL、Redis、老旧 Java/Python 巨型应用开箱即跑；<strong>Wasm 模块通常只有几百 KB 到几 MB，冷启动可压到 1 毫秒以内</strong>，单台宿主机能同时塞下上千个隔离沙箱。实操架构怎么搭？传统重状态后端服务和常规微服务继续稳跑 Docker/K8s；而需要毫秒级弹缩的边缘函数、轻量网关插件和用户自定义脚本，正是 Wasm 的主场。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 用 Wasm 给 SaaS 产品做“安全第三方插件机制”"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 用 Wasm 给 SaaS 产品做“安全第三方插件机制”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>电商/监控/数据库系统允许用户上传自定义小插件，用 <strong>Wasmtime</strong> 跑并限制内存上限与 Fuel（CPU 步数），既灵活又防把宿主干翻！</p>
+<p>很多企业级 SaaS（如电商营销规则引擎、网关过滤器、低代码平台）都想允许客户上传自定义脚本扩展功能，但直接 <code>eval()</code> 执行用户代码等于把服务器密码交给了黑客，起一套 Docker 给每个小脚本又太重太贵。用 <strong>Wasmtime</strong> 嵌入服务端跑用户编译的 Wasm 插件，就能完美破解这道难题！实操必须上三道安全锁：① <strong>内存封顶</strong>：限制线性内存上限（如最多 16MB），防恶意撑爆宿主；② <strong>Fuel 燃料限步 / Epoch 中断</strong>：给每次插件调用发固定“CPU 步数门票”，写死循环门票用完立刻强制掐断；③ <strong>严控宿主导入函数</strong>，绝不把内部数据库或密钥读取暴露给插件。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 Wasm Component Model 与多语言互通直觉"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-plus">【进阶精通】</span> Wasm Component Model 与多语言互通直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>未来让 Python/Rust/Go/JS 模块像乐高一样跨语言零胶水拼装。</p>
+<p>早期 Wasm 的函数参数只能传枯燥的整数和浮点数，连传一个字符串或结构体都得自己手搓内存偏移胶水，换门语言几乎没法直接拼装。<strong>Component Model（组件模型）</strong> 与 <strong><code>WIT</code>（WebAssembly Interface Types）接口定义语言</strong>就是来终结这种割裂的！生活类比就像把散装电子元件升级成了统一的乐高积木标准接口：你可以在 WIT 文件里声明清晰的高级类型（字符串、列表、记录），然后 Rust 写解析器、Go 写业务编排、Python 写数据处理，编译成标准组件后零手工胶水直接拼在一起跑。虽然生态仍在快速演进中，但理解 WIT 契约思想能帮你提前看清跨语言插件的未来形态。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 浏览器本地数据库与端侧 AI（SQLite-Wasm / WebGPU）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 浏览器本地数据库与端侧 AI（<code>SQLite-Wasm</code> / <code>WebGPU</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>离线优先应用（Local-First）把数据库直接放进浏览器 OPFS 持久化，配合 <code>WebGPU</code> 还能在网页里跑轻量 AI 推理！</p>
+<p>以往网页一断网就彻底瘫痪，因为数据全靠云端数据库。如今借助 <strong><code>SQLite-Wasm</code></strong> 加上浏览器的 <strong>OPFS（源私有文件系统）</strong>，你可以把真正支持复杂 SQL、事务与索引的关系型数据库直接装进用户的浏览器本地持久化存储，做出响应零延迟、断网照样干活的 <strong>Local-First（离线优先）应用</strong>！再进一步，配合浏览器新兴的 <strong><code>WebGPU</code></strong> 接口调用用户本机显卡，搭配 Wasm 调度推理引擎，甚至能在网页里离线跑轻量语音识别、图像抠图与小参数语言模型，既省下大笔云端 GPU 账单，又让敏感数据彻底留在用户设备本地。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 体积瘦身与多线程（Web Worker + SharedArrayBuffer）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 体积瘦身与多线程（<code>Web Worker</code> + <code>SharedArrayBuffer</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>别把重计算卡死浏览器 UI 主线程——放进 <strong><code>Web Worker</code></strong> 里跑！开启多线程需配置跨域隔离响应头 <code>COOP/COEP</code>。</p>
+<p>把 Wasm 搬上生产页面，有两个直接决定生死体验的细节必须打通。第一是<strong>防冻住页面</strong>：浏览器的 UI 渲染和点击响应都在主线程，千万别把耗时 2 秒的 Wasm 视频压缩直接丢在主线程跑，必须放进 <strong><code>Web Worker</code></strong> 后台线程异步执行，主线程保持 60fps 丝滑响应！如果需要进一步开 Wasm 多线程并发，服务端必须返回跨域隔离响应头 <strong><code>COOP</code> + <code>COEP</code></strong>，浏览器才会放行 <code>SharedArrayBuffer</code>。第二是<strong>极限瘦身</strong>：打包后务必过一遍 Binaryen 工具里的 <code>wasm-opt -Oz</code> 优化，再开启服务器 Brotli/Gzip 传输压缩，实测常能把包体砍掉一半以上。</p>
+<details class="qa-box">
+<summary>自测：为什么服务端运行第三方上传的 Wasm 插件时，光靠“Wasm 内存沙箱”还不够，必须额外配置 Fuel（燃料步数）或超时中断机制？</summary><div class='qa-body'>
+<p>内存沙箱只能防止插件越界读写宿主内存或磁盘，但挡不住恶意或有 Bug 的插件写一个 <code>while(true)</code> 死循环把宿主 CPU 核吃满导致拒绝服务（DoS）。配合 Fuel 计步或 Epoch 超时中断，能在耗尽配额时强制终止插件执行。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：边缘计算工程（Edge Computing）（第 13–20 课）</h2></section>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 什么是边缘计算？为什么不是所有东西都回中心机房！"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 什么是边缘计算？为什么不是所有东西都回中心机房！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>物理光速是有极限的！把 <strong>静态资源、鉴权路由、A/B 分流、轻计算、IoT 预过滤</strong> 放到全球 200+ 个离用户最近的边缘节点，延迟从 200ms 压到 20ms！</p>
+<p>就算你把服务器代码优化到 1 毫秒算完，也打不赢物理学天花板——光在光纤里跨越大半个地球往返一次就需要上百毫秒！如果巴西的用户每次打开网页都要漂洋过海回北京机房做登录校验、读配置和取静态图，首屏体验永远慢半拍。<strong>边缘计算（Edge Computing）</strong>的思路很像连锁便利店：别让全国顾客都跑到总仓买瓶水，而是把<strong>静态资源、JWT 鉴权、地域路由、A/B 分流、轻量渲染与 IoT 预过滤</strong>部署到全球 200+ 个离用户最近的边缘节点，就近响应，把网络往返延迟从 200ms 狠狠压到 20ms 以内，同时替源站挡掉海量琐碎流量。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Serverless Edge 运行时特点（V8 Isolates / Wasm）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Serverless Edge 运行时特点（V8 Isolates / Wasm）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>零冷启动、全球分发，但 <strong>受限于极短 CPU 时间、无长期内存状态、不能随便开传统 TCP 数据库长连接</strong>！</p>
+<p>传统云函数（Lambda）底层常起轻量虚拟机或容器，遇到突发流量容易出现几百毫秒的“冷启动卡顿”。现代边缘计算平台（如 Cloudflare Workers 等）大多改用 <strong>V8 Isolates</strong> 或 <strong>Wasm 运行时</strong>：在同一进程内用安全隔离沙箱瞬间拉起成百上千个租户实例，做到几乎<strong>零冷启动</strong>与全球自动分发。但天下没有免费午餐，写边缘代码必须适应它的三大硬约束：① <strong>极短的 CPU 执行时长上限</strong>（几毫秒到几十毫秒，绝不能跑长耗时任务）；② <strong>无长期持久内存状态</strong>（别指望靠全局变量存登录态或限流计数器）；③ <strong>受限底层 Socket</strong>，很多平台不支持传统 TCP 数据库长连接池，需改用 HTTP/边缘 KV/专用连接代理。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 边缘计算适合 vs 不适合什么？"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 边缘计算适合 vs 不适合什么？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>绝配</strong>：CDN 重写、边缘鉴权 JWT、地域跳转、灰度分流、图片缩放、轻量缓存；</li><li><strong>大坑</strong>：跨洋高频查远端单个 MySQL（用户离边缘近了，但边缘每次要跑回大洋彼岸查 5 次 SQL，反而更慢！）。</li></ul>
+<p>边缘节点不是万能银弹，用对了飞快省钱，用错了反而比中心机房更慢！先看<strong>天生绝配场景</strong>：CDN URL 重写、边缘验签 JWT、按 IP 地域与设备跳转、A/B 灰度分流、动态图片裁剪压缩、高频热点只读数据缓存、轻量表单防刷。再看<strong>新手头号大坑</strong>：把需要连续查 6 次数据库的复杂订单结算接口搬到全球边缘节点，但你的唯一主 MySQL 还稳稳躺在东京机房！结果用户到纽约边缘只花了 10ms，边缘却要跨太平洋往返东京查 6 趟 SQL 耗掉 900ms，越改越慢！实操口诀：<strong>计算必须跟着数据走</strong>——边缘只处理自带数据、边缘 KV/缓存或就近只读副本能闭环的请求。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 边缘缓存策略（Cache-Control / stale-while-revalidate）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 边缘缓存策略（<code>Cache-Control</code> / <code>stale-while-revalidate</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用对 1 行 HTTP 缓存头，能省下 90% 源站算力费用！</p>
+<p>很多团队花大价钱买高配服务器扛流量，其实用对一行 HTTP 缓存头，就能在边缘直接挡掉 90% 的重复源站请求！记住三个高频武器：① 带文件指纹哈希的静态 JS/CSS/图片，大胆配 <code>Cache-Control: public, max-age=31536000, immutable</code> 长期强缓存；② 热点文章/商品详情页善用 <strong><code>s-maxage=60, stale-while-revalidate=300</code></strong>——意思是 60 秒内边缘直接返回，60 到 360 秒间先秒吐旧缓存给用户（零等待！），同时边缘后台悄悄回源刷新最新数据；③ <strong>致命安全红线</strong>：凡是包含用户个人隐私、账单或 Cookie 鉴权的私有接口，必须明确标注 <code>Cache-Control: private, no-store</code>，严防边缘把张三的订单缓存错发给李四！</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 物联网/工厂里的“端-边-云”协同"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 物联网/工厂里的“端-边-云”协同</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>工厂摄像头 100 路高清流全上传云端宽带必炸！先在工厂 <strong>边缘盒子</strong> 做检测过滤，只把报警截图和结构化指标传上云！</p>
+<p>边缘计算不只存在于互联网 CDN，在智慧工厂、矿山和车联网里更是刚需。设想一家制造车间装了 100 路高清质检摄像头，如果把每秒上百兆的原始视频流全部拉专线传上公有云做 AI 识别，光是宽带月费和云端算力账单就能让工厂破产，而且网一断整条产线立刻变瞎。标准解法是<strong>端-边-云三层协同</strong>：摄像头/传感器（<strong>端</strong>）负责采集；车间现场的工业<strong>边缘盒子</strong>（带本地 GPU/NPU）就地做毫秒级实时推理、筛选和联动停机，只把“异常缺陷截图 + 结构化报警指标”传上<strong>云端</strong>；云端汇总多家工厂数据做跨厂看板分析与下一代模型重训练，再定期把新模型下发回边缘盒子。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 边缘安全：DDoS 清洗、WAF 与 Rate Limit"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 边缘安全：DDoS 清洗、WAF 与 Rate Limit</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>在恶意流量还没摸到你脆弱源站前，就在边缘节点直接拦下。</p>
+<p>如果你把脆弱的应用服务器直接暴露在公网，一场廉价的洪水攻击（DDoS）或爬虫高频扫接口就能在几秒内把带宽和数据库连接池打满瘫痪。把安全防线推到<strong>边缘节点</strong>，就像把护城河和城门安检建在离城墙十公里外：边缘在全球拥有 Tbps 级分布式清洗带宽，先把畸形洪水包直接丢弃；再用 <strong>WAF（Web 应用防火墙）</strong> 拦截 SQL 注入、XSS 和常见漏洞扫描器；同时在边缘层按 IP/Token 实施 <strong>Rate Limit（速率限制）</strong> 挡住恶意撞库与刷短信验证码的羊毛党。源站则配置安全组仅允许边缘回源 IP 访问，彻底隐藏真实源站地址。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 本地调试与成本防爆提醒"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 本地调试与成本防爆提醒</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>按请求量/流量计费的边缘函数，务必设 <strong>预算告警与防死循环调用上限</strong>，避免某天一个 Bug 无限自调账单爆炸！</p>
+<p>边缘函数大多按“请求次数 + CPU 毫秒数 + 出网流量”计费，起步免费额度很香，但真踩上坑一夜就能扣出天价账单！新手最容易犯两种“自杀式事故”：一是<strong>边缘递归死循环</strong>——A Worker 发请求不小心又打回了绑在同域名下的 A Worker 自己，几分钟飙出上亿次调用；二是<strong>没做防盗链与限流</strong>，大体积静态资源或付费接口被外部站点疯狂白嫖刷爆流量。上线前务必做足三步防护：① 先用 <code>wrangler dev</code> 等本地模拟器把路由和回源逻辑彻底跑通，避免直接在生产改代码试错；② 在云后台配置严格的<strong>月度预算告警与硬限额熔断</strong>；③ 给出口回源加自定义请求头防循环重入，大流量接口配好限流规则。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 【通关实战】 架构纸面演练：给你的全栈站加一层“边缘加速 + 缓存”"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <code>【通关实战】</code> 架构纸面演练：给你的全栈站加一层“边缘加速 + 缓存”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>标出哪些接口可以缓存、哪些鉴权可下沉边缘、哪些重计算（如客户端 PDF/图像压缩）可搬进浏览器 Wasm！</p>
+<p>拿你最熟悉的一个全栈项目（如内容社区、文档站或轻量电商），花 15 分钟在纸上或白板画一份<strong>“端-边-源”三层拆分清单</strong>：① <strong>迁入浏览器 Wasm</strong>：挑出 1–2 个纯客户端重计算任务（如上传前本地压缩图片、前端 PDF 导出、离线图表解析），放进 Web Worker 减负服务器；② <strong>下沉至边缘节点</strong>：标出可缓存的公共 GET 接口（配 <code>s-maxage</code> + <code>stale-while-revalidate</code>）、静态资源强缓存、JWT 边缘验签与限流策略；③ <strong>坚守中心源站</strong>：明确标注支付下单、库存扣减、强一致写库与私密查询（配 <code>private, no-store</code>）。能把每一层边界和缓存失效策略讲清楚，你就真正吃透了这套现代架构。</p>
 <details class="qa-box">
 <summary>自测：你的网站部署在边缘节点，但每次请求都要来回查 6 次位于另一洲的单个中心 MySQL，访问会变快还是更慢？</summary><div class='qa-body'>
 <p>通常会更慢！因为 6 次跨洲数据库往返延迟远超用户到边缘省下的几十毫秒。正确做法是在边缘缓存、就近只读副本或合并接口减少往返次数。</p>
@@ -407,14 +429,14 @@ const buf = new Float64Array(100_000).map((_, i) =&gt; i * 0.1);
 console.log(sum_squares(buf));</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-5-98" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-5-142" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>Wasm 不是来替代普通 CRUD JS 业务的！只有 <strong>计算密集（音视频/图像/加解密/CAD 核）或强沙箱插件隔离</strong> 才值得上，否则 JS ↔ Wasm 频繁跨越边界拷贝数据反而更慢！</li><li>打包浏览器端 <code>.wasm</code> 体积必过 <strong><code>wasm-opt -Oz</code></strong> 瘦身并开 Brotli 压缩，能轻松砍掉 40%–60% 体积。</li><li>边缘计算（Cloudflare Workers 等）冷启动虽快但受严格 CPU 毫秒与内存配额限制，数据库优先配就近只读副本或 HTTP 无连接池协议。</li></ol>
-<h3 id="sec-5-103" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-5-147" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：把高频率小调用疯狂跨 JS ↔ Wasm 边界导致序列化开销比原生 JS 还慢、忽视边缘运行时没有 Node <code>fs</code>/长连接限制导致部署报错。救火顺序：① 先测跨界调用次数与耗时，把批量计算打包进一次 Wasm 调用；② 用 <code>wasm-opt -Oz</code> 瘦身包体积；③ 部署前核查边缘平台 API 兼容表。</blockquote>
-<h3 id="sec-5-106" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-5-150" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>wasm-pack / Binaryen (<code>wasm-opt</code>)（Rust → Wasm 构建与极致体积优化）</li><li>wrangler（本地模拟并一键发布边缘 Worker）</li><li>Wasmtime（服务端安全沙箱运行 Wasm 插件）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：CPU 密集整块丢进 Wasm、DOM/IO 留在 JS → 必测首屏加载时间与冷启动耗时 → 边缘函数严格遵守无状态与短超时约束。</blockquote>
-<h3 id="sec-5-113" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-5-157" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：对比同一段计算任务“每次循环跨界调 Wasm 10 万次”与“一次传入数组在 Wasm 内算完”的耗时差异，并测出 gzip 后 <code>.wasm</code> 真实体积。</li></ul>
   </main>
 </div>

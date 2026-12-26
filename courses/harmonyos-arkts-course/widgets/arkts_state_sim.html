@@ -1,0 +1,44 @@
+<style>
+.hm-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.hm-box h4{margin:0 0 6px;font-size:15px}
+.hm-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.hm-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.hm-btn{padding:6px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.hm-btn.active{background:#0f766e;border-color:#0f766e;color:#fff}
+.hm-out{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.68}
+.hm-code{margin:8px 0;padding:10px 12px;border-radius:8px;background:#0f172a;color:#99f6e4;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
+</style>
+<div class="hm-box">
+  <h4>ArkUI 状态装饰器选型模拟器（告别乱用不刷新！）</h4>
+  <p class="hm-sub">选择你在 HarmonyOS 页面中遇到的组件数据共享场景，立刻获得推荐装饰器与避坑写法。</p>
+  <div class="hm-tabs" id="hmTabs">
+    <button type="button" class="hm-btn active" data-k="local">组件内部私有状态</button>
+    <button type="button" class="hm-btn" data-k="oneway">父传子（子只读/单向）</button>
+    <button type="button" class="hm-btn" data-k="twoway">父子双向同步（子改父也变）</button>
+    <button type="button" class="hm-btn" data-k="cross">跨多层祖先→后代共享</button>
+    <button type="button" class="hm-btn" data-k="nested">嵌套对象/数组内部属性变化</button>
+    <button type="button" class="hm-btn" data-k="app">全 App 跨页面全局状态</button>
+  </div>
+  <div class="hm-out" id="hmOut"></div>
+</div>
+<script>
+(function(){
+  const DATA={
+    local:{pick:"@State（V2 推荐 @Local）",code:"@State count: number = 0\nButton('+1').onClick(() => { this.count++ })",note:"最基础的组件私有响应式状态；必须本地初始化，改变后自动触发当前组件 build() 精准局部刷新。"},
+    oneway:{pick:"@Prop（V2 推荐 @Param）",code:"// 子组件\n@Prop title: string = ''\n// 父组件传值\nChildCard({ title: this.parentTitle })",note:"父变子自动同步；子组件即使修改 @Prop 也只改自己的本地拷贝，绝不会污染父组件！"},
+    twoway:{pick:"@Link（V2 推荐 @Param + @Event 或 !! 双向绑定）",code:"// 子组件\n@Link selected: boolean\n// 父组件传引用（V1）\nToggleItem({ selected: this.isOn })",note:"父子共享同一份数据引用，注意 V1 中 @Link 不能在子组件写默认初始值。"},
+    cross:{pick:"@Provide / @Consume（V2 推荐 @Provider / @Consumer）",code:"// 祖先组件\n@Provide('themeMode') mode: string = 'dark'\n// 任意深层子孙组件\n@Consume('themeMode') mode: string",note:"避免层层透传参数（Prop Drilling），特别适合主题、字号、当前选中 Tab 等跨层级共享状态。"},
+    nested:{pick:"@ObservedV2 + @Trace（强烈推荐替代 V1 繁琐的 @Observed/@ObjectLink）",code:"@ObservedV2 class User {\n  @Trace name: string = '小林'\n  @Trace score: number = 90\n}",note:"新手第一大坑：@State 只监听对象第一层属性赋值！改嵌套属性 user.profile.age 界面不刷新，用 V2 的 @ObservedV2 + @Trace 一行彻底根治！"},
+    app:{pick:"AppStorage / PersistentStorage（V2 推荐 AppStorageV2 / PersistenceV2）",code:"AppStorage.setOrCreate('token', '')\n// 任意页面绑定\n@StorageLink('token') token: string = ''",note:"AppStorage 是内存级全局状态，杀进程会清空；需持久化存盘的数据（如登录态、用户偏好）用 PersistentStorage / PersistenceV2 或 Preferences。"}
+  };
+  const tabs=document.getElementById("hmTabs"),out=document.getElementById("hmOut");
+  function esc(v){return String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+  function show(k){
+    tabs.querySelectorAll(".hm-btn").forEach(b=>b.classList.toggle("active",b.dataset.k===k));
+    const d=DATA[k];
+    out.innerHTML="<strong>推荐方案：</strong>"+esc(d.pick)+"<div class='hm-code'>"+esc(d.code)+"</div><div><strong>老师傅点拨：</strong>"+esc(d.note)+"</div>";
+  }
+  tabs.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)show(b.dataset.k);});
+  show("local");
+})();
+</script>

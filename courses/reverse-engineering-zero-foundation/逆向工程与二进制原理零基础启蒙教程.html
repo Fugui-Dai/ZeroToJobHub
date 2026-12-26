@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>逆向工程与二进制原理零基础启蒙：核心名词、编译透视与合法安全边界（22 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">逆向工程与二进制零基础启蒙（22 课）</div>
+  <span class="progress-pill" id="progPill">0 / 24</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：破除误区与合法安全边界（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 什么是逆向工程？大白话讲透“正向开发 vs 逆向分析”</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 法律与道德高压线：什么绝对不能碰？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 逆向与二进制安全领域的常见职业岗位图谱</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 搭建零风险学习实验室：虚拟机、快照与断网隔离</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 零基础学逆向的正确路线：为什么先学“正向编译”，再学“反向阅读”？</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：逆向工程高频名词大白话词典（第 6–12 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 源代码、机器码、汇编语言、字节码：四兄弟一次分清</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 反汇编（Disassembly）vs 反编译（Decompilation）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 静态分析（Static）vs 动态分析（Dynamic）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 CPU 寄存器、内存栈（Stack）与堆（Heap）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 符号表、字符串、导入导出表与控制流图（CFG）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 混淆（Obfuscation）、加壳（Packing）与沙箱（Sandbox）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 交互实验台：一站式速查逆向名词、魔数与进制大小端</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：透视程序诞生全过程与五大文件“包装盒”（第 13–17 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 进制直觉：为什么底层世界钟爱十六进制（Hex）？</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 大小端序（Endianness）：为什么内存里的数字看起来“倒着写”？</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 一行 C 代码如何变成可执行软件？（预处理→编译→汇编→链接）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 静态链接 vs 动态链接：DLL、SO 与 Dylib 是什么？</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 认识五大常见软件“包装盒”：PE / ELF / Mach-O / APK / IPA</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：零门槛安全动手初体验——拆解你自己的小程序（第 18–22 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 第一把瑞士军刀：file、sha256sum 与 strings（只测自有程序）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 用 readelf / objdump 亲眼看见你写的函数变成机器码</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 编译期优化有多聪明？对比 -O0 与 -O2 的震撼差异</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 主流逆向与二进制分析技术生态地图（2026 全景）</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业小实战：为自己的小程序写一份标准静态分析报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：官方权威学习与文档入口</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">合法边界与岗位全景 → 20+ 高频逆向名词大白话词典 → 进制/大小端/编译链接与五大文件格式 → 拆解你自己的第一个 C 程序</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可直接学（严守合法防御边界，仅分析自有编译程序与隔离实验室样本） · GCC / Clang / GNU Binutils / Ghidra 11（2026）</span></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-re_glossary_lab">🛠 逆向工程核心名词、文件魔数与十六进制/大小端实验台</a></div>
+    <h1 id="top" class="book-title">逆向工程与二进制原理零基础启蒙：核心名词、编译透视与合法安全边界</h1>
+<blockquote class="callout callout-warning"><strong>法律与职业红线（第一条，必须先读）</strong>：本课程及后续桌面端/移动端分析课程，<strong>严格面向合法、防御与工程场景</strong>：① 分析你自己编写并编译的程序以理解底层原理与排障；② 在严格隔离的虚拟机沙箱中做蓝队防御性恶意样本取证与威胁情报提取；③ 对自有或获得书面授权的软件与 App 做安全加固与合规审计。<strong>严禁</strong>将任何分析技能用于商业软件破解、绕过付费/会员/DRM、制作游戏外挂、篡改第三方 App 或未经授权分析攻击他人系统！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：破除误区与合法安全边界（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 什么是逆向工程？大白话讲透“正向开发 vs 逆向分析”"><div class="lesson-head"><h3 class="lesson-title">第 1 课 什么是逆向工程？大白话讲透“正向开发 vs 逆向分析” <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：做软件就像大厨做一道菜。<strong>正向开发（Forward Engineering）</strong> 是照着菜谱（源代码）选食材、炒菜、装盘，最后端出成品（<code>.exe</code> / <code>.apk</code> / <code>.app</code>）；<strong>逆向工程（Reverse Engineering）</strong> 则是只拿到了成品菜、手里没有菜谱，通过观察外观、成分与运行表现，反推出它的配料结构与制作逻辑。</li><li><strong>零基础最容易踩的认知偏差</strong>：很多人一听“逆向”，第一反应就是“破解收费软件”“改游戏金币”。这其实是对行业最大的误解！在正规工程与网络安全世界里，逆向分析是一门严谨的底层计算机科学技能。</li><li><strong>四大正当且高价值的职业用途</strong>：</li></ul>
+<ol><li><strong>蓝队恶意软件取证与威胁情报（Malware Analysis）</strong>：企业电脑中了勒索软件或木马，安全分析师必须在断网沙箱里把病毒样本“解剖”清楚——它连哪个域名、改了哪个注册表、怎么持久驻留，进而写出防御规则保护成千上万台电脑。</li><li><strong>线上崩溃排障与性能调优</strong>：生产环境出现第三方闭源驱动崩溃、内存踩踏或偶发死锁，只有懂二进制与崩溃转储（Dump）分析，才能精准定位根因。</li><li><strong>自有软件与 App 安全加固（App Hardening）</strong>：开发者如果不懂成品二进制里会暴露什么信息（如硬编码密钥、明文配置、未混淆类名），就无法把自家产品真正加固牢靠。</li><li><strong>老旧系统与工业协议兼容维护</strong>：几十年前老工厂设备或已停更旧软件的源码早丢了，需要通过合法接口分析保障数据迁移与设备互通。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：还没摸清电脑怎么运行程序就急着去搜“一键破解神器”，不仅学不到真本事，还极易下载到捆绑木马的假工具，更可能直接踩进违法雷区。先把地基和红线立稳，才走得远。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 法律与道德高压线：什么绝对不能碰？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 法律与道德高压线：什么绝对不能碰？ <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：法医解剖是为了查清病因、守护生命；汽车碰撞工程师拆解测试车是为了把气囊做得更安全。同样，二进制分析是技术“手术刀”，只能在<strong>自己的实验品</strong>或<strong>法律与书面明确授权的样本</strong>上使用。</li><li><strong>必须死守的四条红线</strong>（参考《中华人民共和国网络安全法》《著作权法》《反不正当竞争法》《刑法》相关条款，具体法律认定请以现行法规与执业律师为准）：</li></ul>
+<ol><li><strong>绝不破解商业软件与绕过 DRM</strong>：禁止修改他人软件授权逻辑、制作注册机、去广告/解锁 VIP 或传播盗版。</li><li><strong>绝不篡改第三方 App 与游戏</strong>：禁止对他人 App 做重打包、内存改数据、制作游戏外挂或绕过正常业务限制。</li><li><strong>绝不未经授权挖掘或利用闭源漏洞</strong>：对非本人所有、无合法书面授权（或未在正规漏洞众测 SRC 授权范围内）的目标软件进行攻击性测试均属越界。</li><li><strong>绝不编写或传播恶意代码</strong>：恶意样本仅限在断网隔离的虚拟机中做静态观察与防御规则提取，严禁外泄或二次利用。</li></ol>
+<ul><li><strong>安全练习的 3 个黄金靶标</strong>：<ul><li>① 你自己用 C / Python / Kotlin / Swift 写并编译的小程序（最透明、对照源码学得最快！）；</li><li>② 开源社区明确发布用于教学与取证练习的无害样本（如你自己编译的 ELF/PE 演示）；</li><li>③ 具备正规授权的蓝队取证竞赛/企业内部隔离沙箱样本。</li></ul></li><li><strong>老师傅避坑</strong>：网上任何号称“教你逆向某大厂 App 薅羊毛 / 接单破解月入过万”的广告，99% 是割韭菜或拉你当替罪羊的灰黑产陷阱，见到立刻绕道！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 逆向与二进制安全领域的常见职业岗位图谱"><div class="lesson-head"><h3 class="lesson-title">第 3 课 逆向与二进制安全领域的常见职业岗位图谱 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：医院里不是所有穿白大褂的都干同一件事，有影像科、病理科、外科、急诊科。懂二进制底层原理的人在科技公司也有非常清晰的正规分工：<ul><li><strong>恶意代码分析工程师 / 蓝队取证分析师（SOC / DFIR）</strong>：专攻病毒、木马、勒索软件样本分析，产出 IOC 失陷指标与 YARA / Sigma 检测规则。</li><li><strong>移动安全加固与合规审计工程师</strong>：负责自家 Android / iOS App 发布前的隐私合规检查、R8/ProGuard 混淆验证、SDK 风险排查与 OWASP MASVS 防线建设。</li><li><strong>底层系统研发与崩溃排障专家（C/C++/OS/客户端）</strong>：解决极端线上 Crash、ABI 不兼容、编译器优化 bug 与性能瓶颈。</li><li><strong>物联网与车联网安全架构师</strong>：保障嵌入式固件签名校验、安全启动（Secure Boot）与车机/车载通信防护。</li></ul></li><li><strong>老师傅避坑</strong>：不要把学习目标局限成“只会点某个分析软件的按钮”。真正值钱的是<strong>操作系统原理 + 编译原理 + 网络协议 + 防御架构</strong>的综合内功，工具更新换代很快，底层规律二三十年不变。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 搭建零风险学习实验室：虚拟机、快照与断网隔离"><div class="lesson-head"><h3 class="lesson-title">第 4 课 搭建零风险学习实验室：虚拟机、快照与断网隔离 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：生物实验室研究未知细菌时，绝不会直接摆在家里餐桌上，而是放进负压生物安全柜，实验完直接高温消毒。分析任何来路不明的二进制文件时，也必须严格放在<strong>隔离虚拟机（VM）</strong>里。</li><li><strong>新手安全实验环境的 4 条铁律</strong>：</li></ul>
+<ol><li><strong>宿主机与虚拟机彻底隔离</strong>：在 VirtualBox / VMware / Hyper-V 中安装独立的 Linux（Ubuntu）或 Windows 测试系统，<strong>关闭共享文件夹与双向剪贴板</strong>（处理可疑样本时必须全关）。</li><li><strong>网络改为 Host-Only 或完全断开</strong>：做恶意样本观察时绝不直连真实互联网或公司局域网，防止样本外连或横向扩散。</li><li><strong>养成“先打快照（Snapshot），再动手”习惯</strong>：配好基础工具后立刻保存一个干净快照 <code>clean-base</code>，每次实验完一键恢复快照，10 秒回到纯净状态。</li><li><strong>自有代码练习优先本地编译器</strong>：在本课程阶段一至四，我们只用你自己写的 C 小程序在 WSL / Linux / MinGW 下编译观察，100% 安全无毒。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：千万不要在存着个人照片、微信聊天记录和网银密码的主力日常电脑上，直接双击运行网上下载的任何陌生 <code>.exe</code> 或 <code>.apk</code>！哪怕只看文件属性，先放进断网虚拟机才是专业习惯。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 零基础学逆向的正确路线：为什么先学“正向编译”，再学“反向阅读”？"><div class="lesson-head"><h3 class="lesson-title">第 5 课 零基础学逆向的正确路线：为什么先学“正向编译”，再学“反向阅读”？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：想看懂 X 光片，得先知道人体正常的骨头长在哪、长什么样。从来没写过 C 语言循环、不知道函数怎么传参，一上来直接盯着满屏密密麻麻的十六进制和汇编看，就像没学过汉字直接看甲骨文，三天必放弃！</li><li><strong>本系列三门课的科学阶梯（零基础 → 深入）</strong>：</li></ul>
+<ol><li><strong>第一阶（本门课 · 零基础）</strong>：把 20+ 核心黑话翻译成人话，搞懂进制/大小端/编译链接，亲手编译自己的 10 行 C 代码并用基础命令行看透它。</li><li><strong>第二阶（电脑端 · 入门到深入）</strong>：深入 Windows PE / Linux ELF / macOS Mach-O 结构，读懂常见汇编套路、崩溃转储排障、蓝队恶意样本取证（YARA/行为日志）与现代桌面软件防护机制。</li><li><strong>第三阶（移动端 App · 入门到深入）</strong>：深入 Android APK/DEX/SO 与 iOS IPA/Mach-O 结构，掌握自家 App 合规审计、线上堆栈符号化还原与 OWASP MASVS 纵深安全加固。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：别急着一上来就下载几个 G 的重型工具到处乱点。把本课的“概念地图”装进脑子，后面每学一个工具你都能秒懂“它在整个拼图里负责哪一块”。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：逆向工程高频名词大白话词典（第 6–12 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 源代码、机器码、汇编语言、字节码：四兄弟一次分清"><div class="lesson-head"><h3 class="lesson-title">第 6 课 源代码、机器码、汇编语言、字节码：四兄弟一次分清 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：想象你在一家跨国工厂下订单：<ul><li><strong>源代码（Source Code）</strong>：你用中文/英文写的自然说明书（如 <code>if (score &gt;= 60) pass();</code>），人类好读，CPU 看不懂。</li><li><strong>机器码（Machine Code）</strong>：机器流水线唯一认识的纯二进制开关信号（0 和 1），为了省眼力通常写成十六进制（如 <code>55 48 89 E5</code>）。</li><li><strong>汇编语言（Assembly）</strong>：给机器码每一条冷冰冰的数字配一个英文缩写外号（如 <code>MOV</code> 搬运、<code>ADD</code> 相加、<code>JMP</code> 跳转），和机器码几乎是一一对应。</li><li><strong>字节码（Bytecode）</strong>：像“国际通用标准半成品指令”（如 Java <code>.class</code>、Android <code>.dex</code>、Python <code>.pyc</code>）。它不直接给物理 CPU 吃，而是交给手机或电脑里的<strong>虚拟机（VM，如 JVM / ART）</strong>翻译或即时编译（JIT）后再运行。</li></ul></li><li><strong>核心对照表</strong>：</li></ul>
+<div class="table-wrap"><table><thead><tr><th>形态</th><th>典型文件</th><th>谁来读</th><th>可读性</th><th>常见语言代表</th></tr></thead><tbody><tr><td>源代码</td><td><code>.c</code> / <code>.java</code> / <code>.kt</code> / <code>.swift</code></td><td>人类程序员</td><td>极高</td><td>所有高级语言</td></tr><tr><td>字节码</td><td><code>.class</code> / <code>.dex</code> / <code>.pyc</code></td><td>虚拟机（JVM / ART / CPython）</td><td>中（保留大量类名方法名）</td><td>Java / Kotlin / Python / C#</td></tr><tr><td>汇编语言</td><td><code>.s</code> / <code>.asm</code></td><td>汇编器 / 底层工程师</td><td>较低（需结合上下文）</td><td>x86-64 / ARM64 指令集</td></tr><tr><td>机器码</td><td><code>.exe</code> / <code>.elf</code> / <code>.so</code> / Mach-O</td><td>物理 CPU 硬件</td><td>极低（纯字节流）</td><td>C / C++ / Rust / Go / Swift</td></tr></tbody></table></div>
+<ul><li><strong>老师傅避坑</strong>：这就是为什么同样是分析程序，<strong>Java/Kotlin 写成的 Android DEX 字节码</strong>通常保留了更接近源码的类结构，而 <strong>C/C++ 编译出的原生机器码（Native <code>.exe</code> / <code>.so</code>）</strong> 信息丢失最多、分析门槛也更高！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 反汇编（Disassembly）vs 反编译（Decompilation）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 反汇编（Disassembly）vs 反编译（Decompilation） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<ul><li><strong>反汇编（Disassembly）</strong> 像把“摩斯电码”按对照表精准翻译成英文字母——只要没认错边界，翻译结果 100% 忠实于机器码本身，不会添油加醋。</li><li><strong>反编译（Decompilation）</strong> 像让一位经验丰富的老厨师尝完成品菜，帮你把大概的“中文菜谱（类 C 伪代码）”重新写出来——读起来轻松十倍，但它<strong>不可能还原出原著里的注释和原变量名</strong>，有时碰到复杂编译器优化还会“猜偏”。</li></ul></li><li><strong>典型代表工具定位</strong>（概念认知）：<ul><li>轻量反汇编命令行：<code>objdump</code>、<code>llvm-objdump</code>、<code>otool</code>（系统/编译器自带，看自己编译的汇编最顺手）。</li><li>综合静态分析与反编译平台：<strong>Ghidra</strong>（美国国安局开源免费、支持多架构，蓝队取证与教学首选）、<strong>IDA</strong>（老牌工业标杆，交互与插件生态深厚）、<strong>Binary Ninja</strong>、<strong>radare2 / Rizin</strong>（开源命令行极客向）。</li></ul></li><li><strong>老师傅避坑</strong>：新手看反编译器生成的“伪 C 代码”时，切忌把它当成 100% 真理！一旦看到怪异的指针强转或奇怪循环，老手一定会切回旁边的<strong>真实汇编视图</strong>核对一眼。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 静态分析（Static）vs 动态分析（Dynamic）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 静态分析（Static）vs 动态分析（Dynamic） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：检查一辆停在车库里的可疑汽车：<ul><li><strong>静态分析（Static Analysis）</strong>：<strong>不发动引擎</strong>！绕着车打手电筒看车架号、拆开引擎盖看零件型号、翻翻副驾手套箱里的纸条（字符串、导入表、文件头、代码结构）。最大优点：<strong>绝对安全</strong>，样本不会真正运行，还能一次性看到平时不触发的隐藏分支。</li><li><strong>动态分析（Dynamic Analysis）</strong>：把车开进封闭防爆试车场，<strong>真正点火运行</strong>，用仪表盘实时监控车速、油耗、排气管冒什么烟、车机往哪发信号（调试器断点、进程监控、网络抓包）。最大优点：绕开繁琐静态推理，直接看它“真干了什么”。</li></ul></li><li><strong>蓝队黄金口诀</strong>：<strong>先静后动，静动结合</strong>。永远先用静态手段摸清文件类型、哈希、字符串与高危 API 导入，再决定是否有必要在隔离沙箱里启动动态观察。</li><li><strong>老师傅避坑</strong>：只做动态分析容易漏掉“定时休眠”或“检测到虚拟机就装乖”的条件逻辑；只做静态分析遇到复杂加密解密流程又会算到怀疑人生。两者配合才高效。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 CPU 寄存器、内存栈（Stack）与堆（Heap）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 CPU 寄存器、内存栈（Stack）与堆（Heap） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：把 CPU 想象成一位在书桌前算账的会计：<ul><li><strong>寄存器（Register）</strong>：会计手里攥着的<strong>几张便利贴</strong>——速度最快、伸手就能改，但总共就十几张（如 x86-64 的 <code>RAX</code> 常用作返回值、<code>RSP</code> 指向栈顶、<code>RIP</code> 记录下一条要执行的指令地址；ARM64 的 <code>X0–X7</code> 传参、<code>SP</code> 栈指针、<code>PC</code> 指令指针）。</li><li><strong>栈（Stack）</strong>：桌角<strong>一摞竖着堆放的便签纸</strong>——后放上去的先拿走（LIFO）。每调用一个函数，就往这摞纸顶上压一张新工作单（<strong>栈帧 Stack Frame</strong>），写上局部变量和“干完活回到哪一行（返回地址）”；函数一结束，整张纸抽掉回收。</li><li><strong>堆（Heap）</strong>：隔壁房间里的<strong>大仓库</strong>——想存一张高清图片或大数组，便签纸写不下，就向系统申请一块大货架（<code>malloc</code> / <code>new</code>），拿到货架编号（<strong>指针地址</strong>）记在便签纸上，用完要归还（<code>free</code> 或由 GC 自动回收）。</li></ul></li><li><strong>老师傅避坑</strong>：很多初学者分不清“地址”和“地址里的值”。记住门牌号（<code>0x7ffd1234</code>）就像快递柜编号，加方括号 <code>[0x7ffd1234]</code> 才是<strong>打开柜门取出里面的东西</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 符号表、字符串、导入导出表与控制流图（CFG）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 符号表、字符串、导入导出表与控制流图（CFG） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：拿到一本撕掉封面和目录的书，想 3 分钟摸清它在讲什么，老手最先翻 4 样东西：</li></ul>
+<ol><li><strong>符号表（Symbol Table / PDB / DWARF）</strong>：原版书自带的“精准目录与人名索引”。开发调试版（Debug）自带符号表，函数名一目了然；正式发布版（Release）常被 <code>strip</code> 抹掉符号表，函数只剩冷冰冰的地址如 <code>sub_401200</code>。</li><li><strong>字符串（Strings）</strong>：书里散落的明文台词（报错提示、URL、文件路径、日志前缀）。用 <code>strings</code> 命令扫一眼，往往就能快速猜出模块职责。</li><li><strong>导入表 / 导出表（IAT / EAT）</strong>：程序自己造不了轮子，想读文件、连网络、弹窗，都得调用操作系统 API。查看<strong>导入表</strong>就像查一个工厂每天采购什么原料——如果一个“计算器小程序”导入了大批网络发包和剪贴板读取 API，蓝队瞬间就警觉了！</li><li><strong>控制流图（CFG, Control Flow Graph）</strong>：把代码里的 <code>if / else</code> 和 <code>for / while</code> 循环画成方块+箭头的流程图，一眼就能看出哪条线是正常路径、哪条线是异常退出。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：看到函数名全是 <code>FUN_00101149</code> 别慌，那是剥离符号后的正常现象！顺着它引用的日志字符串和调用的系统 API，就能顺藤摸瓜还原它的真实用途。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 混淆（Obfuscation）、加壳（Packing）与沙箱（Sandbox）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 混淆（Obfuscation）、加壳（Packing）与沙箱（Sandbox） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<ul><li><strong>代码混淆（Obfuscation）</strong>：把源码里通俗的 <code>calculateOrderPrice()</code> 改成 <code>a.b(x)</code>，或者把一条直路故意绕成九曲十八弯，但不改变最终功能。在正规 App 开发中（如 Android <strong>R8 / ProGuard</strong>），混淆既能<strong>缩小安装包体积</strong>，也能防止核心业务逻辑赤裸裸暴露。</li><li><strong>加壳（Packing）</strong>：把原程序压缩甚至加密，装进一个密封快递箱里，外面贴一个“自动拆箱小机器人（解壳加载器 Stub）”。程序启动时先由小机器人把真正的代码解压到内存再运行。合法软件有时用它减体积或保护知识产权，而恶意软件也常滥用加壳企图躲避杀毒软件的静态特征扫描。</li><li><strong>熵值（Entropy）</strong>：衡量文件字节“有多像一堆完全打乱的随机雪花”。正常编译的代码熵值适中（约 5.5–6.8），而被高强度压缩或加密加壳的区段熵值往往飙到 <strong>7.5–8.0（满值 8.0）</strong>——这是蓝队识别可疑加壳样本的经典信号！</li><li><strong>沙箱（Sandbox）</strong>：全封闭的自动化安全观察屋（如隔离虚拟环境），专门用来在零外泄前提下记录样本启动后的文件、进程与网络动态。</li></ul></li><li><strong>老师傅避坑</strong>：千万别把“混淆”当成“加密保险箱”！哪怕把代码混淆到亲妈都不认识，<strong>只要把真正的支付校验、权限判断或数据库密钥写在客户端，风险依然极高</strong>——真正的安全核心永远放在服务端！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 交互实验台：一站式速查逆向名词、魔数与进制大小端"><div class="lesson-head"><h3 class="lesson-title">第 12 课 交互实验台：一站式速查逆向名词、魔数与进制大小端 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：学外语要手边有本随时能翻的词典，学二进制分析也要手边有个“名词 + 魔数 + 大小端”随身小工具。</li><li><strong>动手提示</strong>：在下方交互实验台中切换 3 个标签页，试着搜索“反编译”“YARA”，查看五大文件魔数，并输入 <code>305419896</code>（即 <code>0x12345678</code>）观察大端序与小端序在内存中的字节排列差异。</li></ul>
+<div class="widget-embed" id="widget-re_glossary_lab"><style>
+.rg-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.rg-box h4{margin:0 0 10px;font-size:15px}
+.rg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rg-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.rg-tab.active{background:#0f766e;color:#fff;border-color:#0f766e}
+.rg-search{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;margin-bottom:10px}
+.rg-grid{display:grid;gap:8px;max-height:280px;overflow:auto}
+.rg-card{padding:9px 11px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.rg-card b{color:#0f766e}
+.rg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.rg-row input{padding:7px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:180px}
+.rg-out{border-left:4px solid #0f766e;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.65;font-family:ui-monospace,Consolas,monospace}
+.rg-hide{display:none}
+</style>
+<div class="rg-box">
+  <h4>逆向工程核心名词、文件魔数与十六进制 / 大小端实验台（100% 离线）</h4>
+  <div class="rg-tabs" id="rgTabs">
+    <button type="button" class="rg-tab active" data-t="terms">名词速查词典</button>
+    <button type="button" class="rg-tab" data-t="magic">五大文件魔数</button>
+    <button type="button" class="rg-tab" data-t="hex">进制与大小端换算</button>
+  </div>
+  <div id="rgPaneTerms">
+    <input type="text" class="rg-search" id="rgSearch" placeholder="输入关键词过滤：如 反编译 / 符号表 / PE / 混淆 / 沙箱 / YARA ..." />
+    <div class="rg-grid" id="rgTermList"></div>
+  </div>
+  <div id="rgPaneMagic" class="rg-hide">
+    <div class="rg-grid" id="rgMagicList"></div>
+  </div>
+  <div id="rgPaneHex" class="rg-hide">
+    <div class="rg-row">
+      <label for="rgDec">输入 32 位非负整数（如 305419896）：</label>
+      <input type="number" id="rgDec" value="305419896" min="0" max="4294967295" />
+    </div>
+    <div class="rg-out" id="rgHexOut"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const TERMS=[
+    ["正向开发 vs 逆向工程","正向是把“菜谱（源码）”做成“成品菜（软件）”；合法逆向是面对没有菜谱的成品（如病毒样本、老旧崩溃程序或待检自家包），推演其结构、行为与安全缺陷。"],
+    ["机器码（Machine Code）","CPU 唯一能直接看懂的 0 和 1 指令序列，通常用十六进制（如 55 48 89 E5）紧凑书写。"],
+    ["汇编语言（Assembly）","机器码的一对一人类助记符（如 MOV、ADD、CALL），不同 CPU（x86-64 / ARM64）指令集完全不同。"],
+    ["字节码（Bytecode）","不直接给物理 CPU 执行、而是给虚拟机（如 JVM / Android ART / Python VM）执行的中间指令，如 Java .class 与 Android .dex。"],
+    ["反汇编（Disassembly）","把二进制机器码逐条翻译回汇编指令的过程（如 objdump），属于精准一对一还原。"],
+    ["反编译（Decompilation）","分析引擎把汇编重新推演成类似 C/Java 伪代码的高级过程（如 Ghidra），变量名和注释丢失后只能靠上下文推理。"],
+    ["静态分析（Static Analysis）","不运行目标程序，直接检查其文件头、字符串、导入函数表、控制流图与代码结构，最安全且零执行风险。"],
+    ["动态分析（Dynamic Analysis）","在严格隔离的虚拟机/沙箱或自有调试环境中运行程序，观察寄存器、内存、文件、网络和系统调用的真实行为。"],
+    ["寄存器（Register）","CPU 内部极快但极小的“随身草稿纸”（如 x86-64 的 RAX/RSP/RIP，ARM64 的 X0/SP/PC），运算前数据都要先搬进寄存器。"],
+    ["栈帧（Stack Frame）与堆（Heap）","栈像一摞盘子，存放函数局部变量和返回地址（自动进出）；堆像大仓库，存放程序动态申请的大块数据（malloc/new）。"],
+    ["符号表（Symbols / PDB / DWARF）","记录函数名、变量名与源码行号的“说明书”。发布版常被 strip 剥离，崩溃排障必须依赖留存的符号表做符号化还原。"],
+    ["导入表 / 导出表（IAT / EAT）","导入表是程序向操作系统借用的能力清单（如读写文件、连网）；导出表是动态库（DLL/SO）对外提供的函数目录。"],
+    ["控制流图（CFG）","把函数拆成基本块并用箭头画出 if/else 与循环分支走向的流程图，是阅读二进制逻辑的核心地图。"],
+    ["混淆（Obfuscation）与加壳（Packing）","混淆把可读标识符与逻辑变复杂（如 R8/ProGuard 防源码直白暴露）；加壳把原程序压缩或加密后套上外层加载器，蓝队常通过高熵值识别可疑加壳样本。"],
+    ["动态二进制插桩（DBI）与 Frida","不修改源码重新编译、而在自有测试程序运行时动态挂接只读探针观察函数调用与行为的技术（主流开源代表为 Frida）。常用于自有 App 性能/隐私合规自测与蓝队沙箱行为观察；严禁用于破解或篡改第三方商业软件。"],
+    ["二进制差分（Binary Diffing）","对比同一软件两个版本（如补丁前后）的函数控制流图差异（如开源 Google BinDiff），用于发版回归核验与公开安全补丁学习。"],
+    ["固件提取（Binwalk / Unblob）与 QEMU 模拟","嵌入式/IoT 固件常打包 Bootloader + 内核 + SquashFS 文件系统；合法审计自有固件常用 Binwalk/Unblob 拆解结构，并用 QEMU User-Mode 在普通电脑跨架构运行测试。"],
+    ["AI 证据驱动逆向（REA / morluto/rea）","开源 MCP/CLI 工作流（Reverse Engineer Anything），把本地 Ghidra/JADX/Binwalk/JS 分析器产出的结构化 Evidence 交给 AI 助手归纳，严守本地运行与“观察/推论/未知”分层原则。"],
+    ["IOC 与 YARA 规则","IOC 是入侵失陷指标（文件 SHA256、恶意域名/IP、异常注册表路径）；YARA 是蓝队按字节特征/字符串批量识别同类恶意样本的“特征扫描规则”。"]
+  ];
+  const MAGICS=[
+    ["Windows PE (.exe / .dll / .sys)","4D 5A (ASCII: MZ) + PE\\0\\0","桌面 Windows 平台标准可执行与动态库格式，内含 DOS 头、NT 头、节表（.text/.rdata/.data）与 IAT 导入表。"],
+    ["Linux ELF (可执行文件 / .so)","7F 45 4C 46 (\\x7fELF)","Linux 服务器、嵌入式与 Android Native .so 共用的标准格式，分 Program Header（运行视图）与 Section Header（链接视图）。"],
+    ["macOS / iOS Mach-O","CF FA ED FE (64位小端) 或 CA FE BA BE (Fat 通用)","Apple 全系原生二进制格式，支持 ARM64 + x86_64 双架构 Fat 胖二进制与强制代码签名。"],
+    ["Android APK / AAB","50 4B 03 04 (ASCII: PK..)","本质是标准 ZIP 压缩包，内含 AndroidManifest.xml、classes.dex、res/ 与 lib/arm64-v8a/*.so。"],
+    ["Android DEX (Dalvik/ART)","64 65 78 0A 30 33 35 00 (dex\\n035)","Android Java/Kotlin 编译后的可执行字节码格式，保存类、方法、字符串池与寄存器风格字节码。"]
+  ];
+  const tabs=document.getElementById('rgTabs');
+  const panes={terms:document.getElementById('rgPaneTerms'),magic:document.getElementById('rgPaneMagic'),hex:document.getElementById('rgPaneHex')};
+  const termList=document.getElementById('rgTermList');
+  const search=document.getElementById('rgSearch');
+  const magicList=document.getElementById('rgMagicList');
+  const decInput=document.getElementById('rgDec');
+  const hexOut=document.getElementById('rgHexOut');
+
+  function renderTerms(q){
+    const k=(q||'').trim().toLowerCase();
+    const list=TERMS.filter(x=>!k||x[0].toLowerCase().includes(k)||x[1].toLowerCase().includes(k));
+    termList.innerHTML=list.length?list.map(x=>`<div class="rg-card"><b>${x[0]}</b>：${x[1]}</div>`).join(''):'<div class="rg-card">未找到匹配名词，可尝试搜索“汇编”“字节码”“符号表”“YARA”。</div>';
+  }
+  magicList.innerHTML=MAGICS.map(x=>`<div class="rg-card"><b>${x[0]}</b><br>魔数签名：<code>${x[1]}</code><br>${x[2]}</div>`).join('');
+
+  function updHex(){
+    let v=parseInt(decInput.value,10);
+    if(isNaN(v)||v<0) v=0;
+    if(v>4294967295) v=4294967295;
+    const h=v.toString(16).toUpperCase().padStart(8,'0');
+    const b=v.toString(2).padStart(32,'0').replace(/(.{8})/g,'$1 ').trim();
+    const bytes=[h.slice(0,2),h.slice(2,4),h.slice(4,6),h.slice(6,8)];
+    const big=bytes.join(' ');
+    const little=bytes.slice().reverse().join(' ');
+    hexOut.innerHTML=`十进制 (Dec)：${v}<br>十六进制 (Hex)：0x${h}<br>大端序存储 (Big-Endian，网络字节序)：${big}<br>小端序存储 (Little-Endian，x86/ARM 内存实际排布)：${little}<br>32 位二进制：${b}`;
+  }
+
+  tabs.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-t]');
+    if(!btn) return;
+    tabs.querySelectorAll('.rg-tab').forEach(b=>b.classList.toggle('active',b===btn));
+    const t=btn.getAttribute('data-t');
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('rg-hide',k!==t));
+  });
+  search.addEventListener('input',()=>renderTerms(search.value));
+  decInput.addEventListener('input',updHex);
+  renderTerms('');
+  updHex();
+})();
+</script>
+</div>
+<ul><li><strong>老师傅避坑</strong>：记住一个超级常用的经验值：<code>0x12345678</code> 在你平时用的 Intel/AMD（x86-64）和手机（ARM64）内存里，按字节从低地址到高地址看是反过来排的——<strong><code>78 56 34 12</code></strong>（小端序 Little-Endian）！第一次看十六进制编辑器时别以为自己眼花了。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：透视程序诞生全过程与五大文件“包装盒”（第 13–17 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 进制直觉：为什么底层世界钟爱十六进制（Hex）？"><div class="lesson-head"><h3 class="lesson-title">第 13 课 进制直觉：为什么底层世界钟爱十六进制（Hex）？ <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：电脑底层只认 0 和 1（二进制），但把一个 32 位数字写成 <code>00010010001101000101011001111000</code> 谁看都眼晕！恰好 <strong>4 位二进制正好等于 1 位十六进制</strong>（<code>0–9, A–F</code>），1 个字节（8 bit）永远精准对应 <strong>2 位十六进制</strong>（<code>00</code> 到 <code>FF</code>），既紧凑又能一眼心算回二进制。</li><li><strong>新手必背 4 个换算锚点</strong>：<ul><li><code>0x00</code> = <code>0</code>；<code>0x0A</code> = <code>10</code>（ASCII 换行 <code>\n</code>）；<code>0x10</code> = <code>16</code>；<code>0xFF</code> = <code>255</code>（无符号 1 字节上限）。</li><li>1 字节（Byte）= 8 比特（bit）= 2 个十六进制字符；32 位整数占 4 字节；64 位指针占 8 字节。</li><li>ASCII 可打印字符集中在 <code>0x20</code>（空格）到 <code>0x7E</code>（<code>~</code>），其中 <code>0x41</code> 是 <code>&#x27;A&#x27;</code>，<code>0x61</code> 是 <code>&#x27;a&#x27;</code>，<code>0x30</code> 是 <code>&#x27;0&#x27;</code>。</li></ul></li><li><strong>老师傅避坑</strong>：在十六进制查看器（Hex Viewer）里，左边永远是字节偏移地址（Offset），中间是两两分组的十六进制字节，右边是对应的 ASCII 文本预览——<strong>三列对照着看</strong>，很快就能一眼看出哪里是文件头、哪里是明文字符串、哪里是密集机器码。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 大小端序（Endianness）：为什么内存里的数字看起来“倒着写”？"><div class="lesson-head"><h3 class="lesson-title">第 14 课 大小端序（Endianness）：为什么内存里的数字看起来“倒着写”？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：写日期时，中国习惯“2026-12-27”（大单位在前，像<strong>大端序 Big-Endian</strong>），欧美常写“27-12-2026”（小单位在前，像<strong>小端序 Little-Endian</strong>）。两者存的是同一天，只是字节排队的顺序不同。</li><li><strong>工程铁律</strong>：<ul><li><strong>桌面 x86-64 与绝大多数手机 ARM64 处理器</strong>：默认采用 <strong>小端序（Little-Endian）</strong>——最低有效字节放在最低内存地址，方便 CPU 做低位截断和算术运算。</li><li><strong>TCP/IP 网络协议数据包</strong>：统一规定使用 <strong>大端序（网络字节序）</strong>，保证不同架构设备跨网通信不鸡同鸭讲。</li><li><strong>纯文本字符串（UTF-8 / ASCII）</strong>：按字符逐字节顺序存放，<strong>不受大小端翻转影响</strong>（<code>&quot;Hello&quot;</code> 在内存里依然是 <code>48 65 6C 6C 6F</code>）。</li></ul></li><li><strong>老师傅避坑</strong>：看内存 Dump 时发现一串 <code>00 10 40 00</code>，按小端序倒着读回去是 <code>0x00401000</code>（经典可执行加载地址），千万别正着读成 <code>0x00104000</code>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 一行 C 代码如何变成可执行软件？（预处理→编译→汇编→链接）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 一行 C 代码如何变成可执行软件？（预处理→编译→汇编→链接） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：把 C 源码变成能双击运行的程序，像盖一座标准化装配楼，分 4 道清晰工序：</li></ul>
+<ol><li><strong>预处理（Preprocessing）</strong>：把 <code>#include</code> 头文件复制粘贴进来，把 <code>#define</code> 宏替换掉，删掉注释（<code>gcc -E</code>）。</li><li><strong>编译（Compilation）</strong>：最核心一步！把人类写的 C 逻辑翻译成针对特定 CPU 的汇编代码 <code>.s</code>（<code>gcc -S</code>），同时做代码优化。</li><li><strong>汇编（Assembly）</strong>：把汇编文本 <code>.s</code> 一对一转成二进制目标文件 <code>.o</code> / <code>.obj</code>（<code>gcc -c</code>），此时外部函数（如 <code>printf</code>）地址还没填上。</li><li><strong>链接（Linking）</strong>：把多个 <code>.o</code> 目标文件与系统标准库（如 <code>libc</code> / <code>kernel32.dll</code>）拼装成一个完整可执行文件，填好入口地址与导入表。</li></ol>
+<ul><li><strong>自己亲手跑通四步</strong>（在 Linux / WSL / macOS 终端操作你自己的代码）：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 创建你自己的 6 行演示源码
+cat &lt;&lt; &#x27;EOF&#x27; &gt; hello_demo.c
+#include &lt;stdio.h&gt;
+int add_bonus(int base, int extra) { return base + extra; }
+int main(void) {
+    int total = add_bonus(40, 2);
+    printf(&quot;Result=%d\n&quot;, total);
+    return 0;
+}
+EOF
+# 2. 查看编译器生成的汇编（-O0 保留最清晰教学结构）
+gcc -O0 -S hello_demo.c -o hello_demo.s
+# 3. 编译带调试符号版与剥离符号版做对比
+gcc -O0 -g hello_demo.c -o hello_debug
+gcc -O2 -s hello_demo.c -o hello_release</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：对比上面 <code>hello_debug</code> 和 <code>hello_release</code> 的体积与汇编，你马上就能亲眼理解什么叫“优化（<code>-O2</code> 会直接把 <code>40 + 2</code> 在编译期算成常量 <code>42</code>！）”以及什么叫“符号剥离（<code>-s</code>）”——这比死背十页书管用一百倍！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 静态链接 vs 动态链接：DLL、SO 与 Dylib 是什么？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 静态链接 vs 动态链接：DLL、SO 与 Dylib 是什么？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：你要出差办事：<ul><li><strong>静态链接（Static Linking）</strong>：把全套厨房锅碗瓢盆都塞进你自己的大行李箱带走——程序体积变大，但走到哪台同架构机器都能独立运行，不挑环境（Go / Rust 默认常见）。</li><li><strong>动态链接（Dynamic Linking）</strong>：轻装上阵，只带一张“清单”，到了目的地直接借用酒店公共厨房——Windows 叫 <strong><code>.dll</code></strong>，Linux / Android Native 叫 <strong><code>.so</code></strong>，macOS / iOS 叫 <strong><code>.dylib</code> / <code>.framework</code></strong>。优点是省硬盘省内存、系统统一打安全补丁即可惠及所有程序。</li></ul></li><li><strong>分析视角核心意义</strong>：动态链接的程序一定会把“要向系统借哪些函数”明明白白写在<strong>导入表</strong>里，这成了静态分析快速洞察程序行为的最重要突破口。</li><li><strong>老师傅避坑</strong>：在 Linux 用 <code>ldd ./hello_release</code>（或更安全的 <code>readelf -d ./hello_release | grep NEEDED</code>，因为 <code>ldd</code> 在某些环境下可能间接触发动态加载器，<strong>分析陌生可疑样本时绝不要直接用 <code>ldd</code>，改用纯静态 <code>readelf -d</code>！</strong>）即可列出程序依赖的动态库。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 认识五大常见软件“包装盒”：PE / ELF / Mach-O / APK / IPA"><div class="lesson-head"><h3 class="lesson-title">第 17 课 认识五大常见软件“包装盒”：PE / ELF / Mach-O / APK / IPA <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：顺丰箱、京东袋、邮政信封虽然都装快递，但面单贴的位置、条码规则各不相同。不同操作系统规定了不同的可执行文件格式，文件最开头的几个固定字节称为<strong>魔数（Magic Bytes）</strong>——就算有人把 <code>.exe</code> 强行改名成 <code>photo.jpg</code>，魔数依然瞬间暴露真实身份！</li><li><strong>五大格式全景速览</strong>：<ul><li><strong>Windows → PE</strong>（<code>MZ</code> 开头）：<code>.exe</code> / <code>.dll</code> / <code>.sys</code>，桌面软件最常见。</li><li><strong>Linux &amp; Android 原生库 → ELF</strong>（<code>\x7fELF</code> 开头）：服务器程序、路由器固件与 Android <code>.so</code> 库。</li><li><strong>macOS &amp; iOS → Mach-O</strong>：Apple 全平台原生二进制，强绑定代码签名与沙箱。</li><li><strong>Android App → APK / AAB</strong>（<code>PK..</code> ZIP 开头）：打包清单 <code>AndroidManifest.xml</code>、DEX 字节码、资源与 <code>.so</code>。</li><li><strong>iOS App → IPA</strong>（<code>PK..</code> ZIP 开头）：内含 <code>Payload/*.app/</code>，包含 Mach-O 主程序、<code>Info.plist</code> 与签名目录 <code>_CodeSignature</code>。</li></ul></li><li><strong>老师傅避坑</strong>：<strong>永远不要相信文件后缀名！</strong> 在安全取证里，第一条命令永远是用 <code>file &lt;文件名&gt;</code> 或看文件前 4 个魔数字节来验明正身。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：零门槛安全动手初体验——拆解你自己的小程序（第 18–22 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 第一把瑞士军刀：file、sha256sum 与 strings（只测自有程序）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 第一把瑞士军刀：<code>file</code>、<code>sha256sum</code> 与 <code>strings</code>（只测自有程序） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：医生接诊先量体温、验血常规，再拍 CT。二进制静态初筛的“血常规三件套”就是验明身份（<code>file</code>）、留存指纹（<code>sha256sum</code>）和提取明文台词（<code>strings</code>）。</li><li><strong>在自己编译的 <code>hello_debug</code> 上安全实操</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 看真实文件格式、CPU 架构、是否动态链接、是否保留符号表
+file ./hello_debug ./hello_release
+# 2. 计算唯一密码学指纹（取证报告中用于精准指代某个文件，防重名混淆）
+sha256sum ./hello_debug ./hello_release
+# 3. 提取长度 &gt;= 5 的可读 ASCII 字符串
+strings -n 5 ./hello_release | grep -E &quot;Result|GCC&quot;</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：Windows 程序大量使用 <strong>UTF-16LE（宽字符）</strong> 存中文或路径字符串！如果只用默认 <code>strings</code> 什么都没搜到，记得加上 <code>-el</code>（<code>strings -el sample.exe</code>）扫描 16 位小端宽字符串，常常豁然开朗！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 用 readelf / objdump 亲眼看见你写的函数变成机器码"><div class="lesson-head"><h3 class="lesson-title">第 19 课 用 <code>readelf</code> / <code>objdump</code> 亲眼看见你写的函数变成机器码 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：把刚才自己写的 <code>add_bonus(int base, int extra)</code> 送进 X 光机，把每一行 C 代码和它对应的真实汇编指令并排摆在一起看，神秘感瞬间归零！</li><li><strong>安全实操命令（对照自己写的源码看汇编）</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 查看带源码注释的反汇编（仅对你自己加了 -g 编译的 hello_debug 生效）
+objdump -d -S -M intel ./hello_debug | grep -A 18 &quot;&lt;add_bonus&gt;:&quot;
+# 查看 ELF 文件头与各个节区（.text 放代码，.rodata 放只读字符串，.data 放全局变量）
+readelf -S ./hello_debug</code></pre></div>
+<ul><li><strong>你将会亲眼看到的关键画面</strong>：<ul><li>几条简单的指令把两个参数从寄存器相加（<code>add eax, edx</code>）后返回（<code>ret</code>）；</li><li>你的 <code>&quot;Result=%d\n&quot;</code> 明安静静躺在 <code>.rodata</code>（只读数据节）里，根本没有魔法！</li></ul></li><li><strong>老师傅避坑</strong>：<code>objdump</code> 默认输出 AT&amp;T 风格汇编（操作数方向反着、满屏 <code>%</code> 和 <code>$</code>），对新手非常不友好；加上 <strong><code>-M intel</code></strong> 切到 Intel 语法（<code>目标在左，源在右</code>，例如 <code>mov eax, 42</code>），瞬间清爽顺眼！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 编译期优化有多聪明？对比 -O0 与 -O2 的震撼差异"><div class="lesson-head"><h3 class="lesson-title">第 20 课 编译期优化有多聪明？对比 <code>-O0</code> 与 <code>-O2</code> 的震撼差异 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<code>-O0</code>（未优化）像严格照菜谱一步一步切菜、洗菜、下锅的新手学徒，步骤老实但啰嗦；<code>-O2</code>（生产优化）像开了挂的米其林大厨，发现你只是算 <code>40 + 2</code>，直接在编译阶段就把 <code>add_bonus</code> 整个函数抹掉，直接把现成结果 <code>42</code> 传给 <code>printf</code>！</li><li><strong>实操对比观察</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">objdump -d -M intel ./hello_release | grep -A 15 &quot;&lt;main&gt;:&quot;</code></pre></div>
+<ul><li><strong>你会学到的核心直觉</strong>：</li></ul>
+<ol><li><strong>常量折叠与函数内联（Inlining）</strong>：短小函数在 Release 版里经常被直接“融进”调用方，根本找不到独立函数入口。</li><li><strong>除数变乘法（Magic Number）</strong>：编译器会把耗时的整数除法优化成一串怪异的乘法加移位指令，以后在真实软件里看到巨大神奇常量乘数别懵，那只是编译器在做除法加速！</li></ol>
+<ul><li><strong>老师傅避坑</strong>：想快速练就读汇编眼力，<strong>Compiler Explorer（<code>https://godbolt.org/</code>）</strong> 是全球程序员公认的神器——左边敲 5 行 C/Rust/C++，右边实时高亮对照生成的 x86-64 / ARM64 汇编，100% 合法且直观！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 主流逆向与二进制分析技术生态地图（2026 全景）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 主流逆向与二进制分析技术生态地图（2026 全景） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：新手面对网上几十种缩写工具（Ghidra、IDA、GDB、WinDbg、APK Analyzer、MobSF、YARA）经常一头雾水。用一张“四大阵营地图”帮你在脑子里永久归位：</li></ul>
+<div class="table-wrap"><table><thead><tr><th>阵营</th><th>核心解决什么问题</th><th>代表合法/主流工具与技术</th><th>下一阶段哪门课细讲</th></tr></thead><tbody><tr><td><strong>静态解剖与反编译</strong></td><td>不运行程序，读结构、控制流与伪代码</td><td>Ghidra（免费开源）、IDA、Binary Ninja、<code>readelf</code>/<code>objdump</code>/<code>otool</code></td><td>课程 2（电脑端）</td></tr><tr><td><strong>官方调试与崩溃排障</strong></td><td>定位自有程序 Bug、分析线上崩溃 Dump</td><td>GDB、LLDB、WinDbg、Visual Studio、<code>addr2line</code>/<code>atos</code></td><td>课程 2 &amp; 课程 3</td></tr><tr><td><strong>蓝队取证与威胁检测</strong></td><td>隔离沙箱识别恶意样本、提 IOC、写规则</td><td>Sysinternals ProcMon、Wireshark、YARA、Capa、Sandbox</td><td>课程 2（电脑端）</td></tr><tr><td><strong>移动 App 合规与加固</strong></td><td>审计自家 APK/IPA 泄露、混淆与安全基线</td><td>Android Studio APK Analyzer、<code>aapt2</code>/<code>dexdump</code>、MobSF、Frida（自有测试包只读追踪/DBI）、R8/ProGuard、OWASP MASVS</td><td>课程 3（移动端）</td></tr><tr><td><strong>多形态与 AI 协同分析</strong></td><td>.NET/Electron/固件/Wasm/差分与证据驱动工作流</td><td>ILSpy、<code>javap</code>、<code>binwalk</code>/Unblob、BinDiff、QEMU、<code>libFuzzer</code>、GitHub <strong>REA（<code>morluto/rea</code>）</strong></td><td>现代多形态与 REA 专精课</td></tr></tbody></table></div>
+<ul><li><strong>老师傅避坑</strong>：不要贪多把 10 个工具全装一遍然后吃灰！初学者先精通 <strong>编译器自带命令行（<code>file</code>/<code>strings</code>/<code>objdump</code>）+ 1 款静态分析器（免费开源的 Ghidra）+ 1 款调试器（GDB/WinDbg）</strong>，就能解决 80% 的正规工程与入门取证问题。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 毕业小实战：为自己的小程序写一份标准静态分析报告"><div class="lesson-head"><h3 class="lesson-title">第 22 课 毕业小实战：为自己的小程序写一份标准静态分析报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：专业分析师和业余爱好者的最大分水岭，不是点开过多少界面，而是能否用结构化文档把<strong>“文件指纹 → 格式架构 → 字符串与导入能力 → 关键逻辑结论”</strong>讲清楚、可复现。</li><li><strong>动手清单（仅对你自己编译的 <code>hello_debug</code> / <code>hello_release</code> 执行）</strong>：</li></ul>
+<ol><li>记录文件名、字节大小与 <code>sha256sum</code> 哈希指纹；</li><li>用 <code>file</code> 记录架构（如 x86-64 / aarch64）、格式（ELF/PE）与是否 stripped；</li><li>用 <code>readelf -d</code> 列出动态依赖库，用 <code>strings</code> 摘录 3 条关键明文字符串；</li><li>对比 <code>hello_debug</code>（<code>-O0 -g</code>）与 <code>hello_release</code>（<code>-O2 -s</code>）中 <code>add_bonus</code> 是否被内联，写出 5 行通俗总结。</li></ol>
+<ul><li><strong>下一步衔接</strong>：完成本课后，你已经彻底告别“听不懂黑话”的零基础焦虑！接下来请按路线进入 <strong><code>电脑端软件二进制分析、崩溃排障与恶意样本取证</code></strong>（桌面软件 PE/ELF/Mach-O）与 <strong><code>移动 App 结构分析、合规审计与安全加固</code></strong>（Android/iOS App）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：官方权威学习与文档入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威学习与文档入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Compiler Explorer（实时对照源码与汇编，极佳学习平台）：<code>https://godbolt.org/</code></li><li>Ghidra 官方开源仓库与文档（NSA 开源逆向分析平台）：<code>https://ghidra-sre.org/</code></li><li>GNU Binutils 官方手册（<code>objdump</code> / <code>readelf</code> / <code>strings</code> / <code>nm</code>）：<code>https://sourceware.org/binutils/docs/</code></li><li>OWASP 官方安全工程社区：<code>https://owasp.org/</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：反汇编（Disassembly）和反编译（Decompilation）有什么本质区别？</summary><div class='qa-body'>
+<p>反汇编是把二进制机器码一对一还原成汇编助记符，结果忠实准确；反编译是工具根据控制流与数据流推测还原出类 C 伪代码，阅读省力但会丢失注释、原变量名，碰到复杂优化可能推演偏差，关键逻辑须对照汇编核实。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么蓝队分析陌生可疑文件时坚持“先静后动”，且尽量不用 <code>ldd</code>？</summary><div class='qa-body'>
+<p>静态分析不运行目标文件，零感染风险且能看到不触发的隐藏代码；而 <code>ldd</code> 在部分系统实现下可能通过动态链接器执行目标依赖初始化代码，因此检查陌生 ELF 依赖应改用纯静态的 <code>readelf -d</code> 或 <code>objdump -p</code>。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：数字 <code>0x12345678</code> 在小端序（x86-64 / ARM64）内存中按低地址到高地址如何排列？字符串 <code>&quot;ABCD&quot;</code> 会倒过来吗？</summary><div class='qa-body'>
+<p>整数 <code>0x12345678</code> 在小端序内存中排为 <code>78 56 34 12</code>（低字节在前）；而纯 ASCII/UTF-8 字符串 <code>&quot;ABCD&quot;</code> 是逐字节数组，不受大小端翻转影响，依然是 <code>41 42 43 44</code>。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-264" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>永远拿“自己写的 10 行 C 代码”当第一位老师</strong>：任何看不懂的汇编指令或结构体布局，自己写 5 行对应代码丢进 <code>godbolt.org</code> 或本地 <code>gcc -O0/-O2</code> 对比，1 分钟彻底豁然开朗。</li><li><strong>分析陌生文件先看魔数和熵值，别信扩展名</strong>：<code>file</code> + <code>sha256sum</code> + <code>strings -n 5</code>（Windows 样本加 <code>strings -el</code>）三连拍，2 分钟就能建立第一印象，且全程不触发执行。</li><li><strong>死守法律与隔离两道铁律</strong>：绝不在主力工作机直接双击陌生可执行文件，更绝不碰商业软件破解、外挂或未授权目标，专业履历干干净净才值钱。</li></ol>
+<h3 id="sec-6-269" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：新手在网上搜“逆向破解工具合集”下载来路不明的打包软件，直接在日常主机双击运行，结果电脑秒中窃密木马、浏览器 Cookie 和钱包凭证全被盗；或者连 C 函数调用都没写过就硬啃百万行大软件，三天彻底劝退。救火顺序：① 若误运行可疑程序，立刻拔网线/断 Wi-Fi 隔离宿主机；② 用另一台干净设备立刻修改重要账号密码并吊销 API Key；③ 彻底重装系统，后续所有分析练习严格在无共享、断网快照的虚拟机内进行。</blockquote>
+<h3 id="sec-6-272" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Compiler Explorer（<code>godbolt.org</code>，源码与多架构汇编实时对照学习台）</li><li>GNU Binutils（<code>file</code> / <code>strings</code> / <code>readelf</code> / <code>objdump -M intel</code>，零依赖静态透视三件套）</li><li>VirtualBox / VMware 快照隔离环境 + 官方开源 Ghidra（安全、合法、免费的标准起点）</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：先立红线建快照 → 自写小例看编译 → <code>file</code>/<code>strings</code> 摸底细 → 静动结合画导图。</blockquote>
+<h3 id="sec-6-279" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：亲手编译一个包含 <code>if</code> 判断和求和函数的 10 行 C 程序，分别用 <code>-O0 -g</code> 与 <code>-O2 -s</code> 生成两个版本，用 <code>file</code>、<code>strings</code>、<code>objdump -d -M intel</code> 指出两者的 3 处明显差异，并用大白话向别人解释清楚“为什么 <code>-O2</code> 版里原本的函数不见了”。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "rev_zero_v1_done";
+  const LS_THEME = "rev_zero_v1_theme";
+  const LS_FONT = "rev_zero_v1_font";
+  const LS_LAST = "rev_zero_v1_last";
+  const TOTAL = 24;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "rev_zero_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "rev_zero_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

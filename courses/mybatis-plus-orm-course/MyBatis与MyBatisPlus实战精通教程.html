@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>MyBatis 与 MyBatis-Plus 实战精通（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -317,22 +335,76 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>课程拆分说明</strong>：本课<strong>独立聚焦 MyBatis / MyBatis-Plus 持久层</strong>。如需先补 Java 语言请看 <a href="../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html">《Java SE 核心语言》</a>；如需整合 Spring Boot 请看 <a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">《Spring Boot 实战》</a>；老 100 课合集仍保留在 <a href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">《Java 与 MyBatis（100 课合集）》</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：MyBatis 入门与安全铁律（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么从 JDBC 升级到 MyBatis？（可控 SQL 的甜点）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么从 JDBC 升级到 MyBatis？（可控 SQL 的甜点）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JDBC 样板代码繁琐；JPA/Hibernate 全自动有时难调复杂 SQL；<strong>MyBatis 让你亲手掌控每一条 SQL 性能，同时自动完成对象映射！</strong></p>
+<p>手写原生 JDBC 就像“吃顿饭还得自己劈柴生火洗碗”——每查一张表都要手写取连接、拼 <code>PreparedStatement</code>、逐列 <code>rs.getString()</code>、层层 <code>finally</code> 关流，90% 都是重复样板代码；而 Hibernate/JPA 那种全自动 ORM 又像“盲盒预制菜”，遇到复杂多表统计时生成一长串低效 SQL，想调优都无从下手。<strong>MyBatis 正好卡在“半自动甜点区”</strong>：SQL 性能全由你亲手掌控，脏活累活（参数绑定、结果集自动封装成 Java 对象、连接归还）全交给框架！</p>
+<p><strong>典型演进对比</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 过去 JDBC：15 行样板代码才能把 ResultSet 塞进 User 对象
+// 现在 MyBatis：接口定义一句话 + XML 里写清晰可控的 SQL
+User findById(@Param(&quot;id&quot;) Long id);</code></pre></div>
+<ul><li><strong>适用判断</strong>：国内高并发互联网、电商账务、复杂报表后台几乎清一色选 <strong>MyBatis + MyBatis-Plus</strong> 组合——既省 CRUD 体力，又能随时精细优化索引与执行计划。</li><li><strong>新手踩坑点</strong>：把 MyBatis 当成“不用学 SQL 的偷懒工具”，结果线上写出全表扫描慢查询，记住：<strong>懂 SQL 才能发挥 MyBatis 的真正威力！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 核心组件：SqlSessionFactory、SqlSession 与 Mapper 动态代理"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 核心组件：<code>SqlSessionFactory</code>、<code>SqlSession</code> 与 Mapper 动态代理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>记住：MyBatis 靠 JDK 动态代理自动给 <code>UserMapper</code> 接口生成实现类——<code>Mapper</code> 接口全限定名必须对应 XML 的 <code>namespace</code>！</p>
+<p>很多人初学纳闷：“我只写了个 <code>UserMapper</code> 接口，根本没写 <code>implements UserMapper</code> 的实现类，怎么就能直接调方法查数据库？”秘密就在 <strong>JDK 动态代理</strong>！可以把 <code>SqlSessionFactory</code> 想成“总调度中心”（全局单例），每次请求领一张“单次工牌” <code>SqlSession</code>（线程不安全，用完必关），当你调用 <code>userMapper.selectById(1)</code> 时，代理对象拿着“接口全限定名 + 方法名”去 XML 字典里翻出对应 SQL 执行。</p>
+<p><strong>三处必须严丝合缝的对应关系</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- UserMapper.xml：namespace 必须等于接口全类名，id 必须等于方法名 --&gt;
+&lt;mapper namespace=&quot;com.demo.mapper.UserMapper&quot;&gt;
+  &lt;select id=&quot;selectById&quot; resultType=&quot;com.demo.entity.User&quot;&gt;
+    SELECT id, user_name, status FROM sys_user WHERE id = #{id}
+  &lt;/select&gt;
+&lt;/mapper&gt;</code></pre></div>
+<ul><li>在 Spring Boot 中，<code>MapperScannerConfigurer</code>（<code>@MapperScan(&quot;com.demo.mapper&quot;)</code>）会自动把代理对象注册成 Bean，并由 <code>SqlSessionTemplate</code> 自动管理线程安全的 <code>SqlSession</code> 开关。</li><li><strong>新手踩坑点</strong>：① Mapper 接口里写了<strong>方法重载</strong>（同名不同参），XML 的 <code>id</code> 无法区分，启动立刻报重复定义；② 手动脱离 Spring 用原生 <code>SqlSession</code> 时忘了 <code>try-with-resources</code> 关闭，很快把数据库连接池抽干卡死。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 全课第一生死线：#{} vs ${}！"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <strong>全课第一生死线：<code>#{}</code> vs <code>${}</code>！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>#{id}</code></strong>：生成 <code>PreparedStatement</code> 预编译占位符 <code>?</code>，<strong>100% 防 SQL 注入！</strong></li><li><strong><code>${orderCol}</code></strong>：<strong>纯文本字符串硬拼接，极度危险！</strong> 仅当必须传动态列名/排序方向时，<strong>先在 Java 代码里做严格 <code>Set</code> 白名单匹配！</strong></li></ul>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 全课第一生死线：#{} vs ${}！"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 全课第一生死线：<code>#{}</code> vs <code>${}</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>这是 MyBatis 面试必考、生产环境最容易出 P0 安全事故的生死红线！把 <strong><code>#{}</code></strong> 想成“银行防弹玻璃里的递物槽”——无论用户往里塞多恶毒的字符，都会被 <code>PreparedStatement</code> 当成纯参数值放进 <code>?</code> 占位符，绝不会改变 SQL 结构；而 <strong><code>${}</code></strong> 则是“直接把陌生人传来的纸条贴进指令里执行”，攻击者输个 <code>&#x27; OR 1=1 --</code> 就能拖库甚至删表！</p>
+<p><strong>正确安全用法示范</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 仅当必须动态传排序列时，先在 Java 层做严格白名单映射！
+private static final Map&lt;String, String&gt; SORT_WHITELIST = Map.of(
+    &quot;created&quot;, &quot;created_at&quot;, &quot;amount&quot;, &quot;total_amount&quot;
+);
+String safeCol = SORT_WHITELIST.getOrDefault(reqSort, &quot;id&quot;);
+String safeDir = &quot;asc&quot;.equalsIgnoreCase(reqDir) ? &quot;ASC&quot; : &quot;DESC&quot;;
+// 只有校验通过后的内部常量，才允许在 XML 中写 ORDER BY ${safeCol} ${safeDir}</code></pre></div>
+<ul><li>所有查询条件值、模糊搜索词、分页数<strong>100% 一律使用 <code>#{}</code></strong>，模糊查询写成 <code>LIKE CONCAT(&#x27;%&#x27;, #{kw}, &#x27;%&#x27;)</code>。</li><li><strong>新手踩坑点</strong>：图省事在模糊查询里写 <code>LIKE &#x27;%${kw}%&#x27;</code> 或在 <code>IN (${ids})</code> 里直接拼前端传来的逗号字符串，安全扫描一跑全是高危 SQL 注入漏洞！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 XML 映射与驼峰自动转换"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> XML 映射与驼峰自动转换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>开启 <code>map-underscore-to-camel-case: true</code>，<code>user_name</code> 自动映射 <code>userName</code>；多参数方法记得加 <code>@Param(&quot;name&quot;)</code>。</p>
+<p>数据库建表规范用下划线（<code>user_name</code>、<code>create_time</code>），Java 实体类规范用小驼峰（<code>userName</code>、<code>createTime</code>），两套命名像“英式插座配美式插头”。不用傻傻给每个字段写 <code>AS userName</code> 别名，打开 MyBatis 的驼峰自动映射开关，转换器立刻自动对齐！</p>
+<p><strong>核心配置与多参数写法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml"># application.yml（MyBatis-Plus 用 mybatis-plus.configuration）
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true # 默认已开启，原生 MyBatis 需显式打开！</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 多个参数务必全部显式加上 @Param，XML 里直接按名字取，清晰不出错！
+List&lt;User&gt; listByRoleAndStatus(@Param(&quot;role&quot;) String role, @Param(&quot;status&quot;) Integer status);</code></pre></div>
+<ul><li>当字段名实在和属性名完全对不上（如历史老表 <code>u_nm</code> → <code>userName</code>）时，再定义 <code>&lt;resultMap&gt;</code> 显式映射。</li><li><strong>新手踩坑点</strong>：① 多参数接口忘加 <code>@Param</code>，XML 里写 <code>#{role}</code> 直接报错 <code>Parameter &#x27;role&#x27; not found. Available parameters are [arg1, arg0, param1, param2]</code>；② 误以为自定义 <code>resultMap</code> 也会自动把未声明的字段全部驼峰映射（遇到复杂嵌套映射时建议把关键列都显式写全）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 主键回填（useGeneratedKeys）与 Oracle selectKey"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 主键回填（<code>useGeneratedKeys</code>）与 Oracle <code>selectKey</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MySQL/PG 直接 <code>useGeneratedKeys=&quot;true&quot; keyProperty=&quot;id&quot;</code>；Oracle 老库用 <code>&lt;selectKey&gt;</code>。</p>
+<p>向订单表插入一条新订单后，紧接着要插订单明细表——此时你急需刚生成的自增订单 <code>id</code>。如果不做主键回填，你还得再查一次库，既多一次网络往返又容易并发串号。开启主键回填就像“在窗口办完证，柜员当场把新生成的编号写回你手里的申请表”。</p>
+<p><strong>MySQL/PG 与 Oracle 两种标准写法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- 1. MySQL / PostgreSQL 自增主键（最常用） --&gt;
+&lt;insert id=&quot;insertOrder&quot; useGeneratedKeys=&quot;true&quot; keyProperty=&quot;id&quot;&gt;
+  INSERT INTO t_order(order_no, amount) VALUES (#{orderNo}, #{amount})
+&lt;/insert&gt;
+
+&lt;!-- 2. Oracle 老库（通过序列 Sequence 提前拿 ID） --&gt;
+&lt;insert id=&quot;insertOrderOracle&quot;&gt;
+  &lt;selectKey keyProperty=&quot;id&quot; resultType=&quot;long&quot; order=&quot;BEFORE&quot;&gt;
+    SELECT seq_order.NEXTVAL FROM DUAL
+  &lt;/selectKey&gt;
+  INSERT INTO t_order(id, order_no) VALUES (#{id}, #{orderNo})
+&lt;/insert&gt;</code></pre></div>
+<ul><li><strong>注意返回值误区</strong>：<code>insertOrder(order)</code> 方法的 <code>int</code> 返回值是<strong>受影响的行数（通常是 <code>1</code>）</strong>，真正的新主键已被回填到入参对象 <strong><code>order.getId()</code></strong> 里了！</li><li><strong>新手踩坑点</strong>：① 新手误把 <code>int id = mapper.insertOrder(order)</code> 的返回值当成了新主键（永远拿到 <code>1</code>！）；② 使用 MyBatis-Plus 时实体主键漏标 <code>@TableId(type = IdType.AUTO)</code>，结果被自动填了一长串 19 位雪花算法 ID。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 开启 SQL 日志与参数打印排查"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 开启 SQL 日志与参数打印排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>开发期开启 <code>StdOutImpl</code> 或 Slf4j DEBUG，亲眼看见真实发送的 SQL 与耗时；<strong>生产环境关闭明文敏感参数打印！</strong></p>
+<p>调数据库 Bug 不看真实发出去的 SQL，就像“闭着眼睛修水管”。开发阶段务必打开 MyBatis 日志输出，亲眼盯着终端里的 <code>Preparing:</code>（预编译 SQL）、<code>Parameters:</code>（真实参数与类型）和 <code>Total:</code>（返回行数），90% 的查不到数据、类型不匹配问题 3 秒现形！</p>
+<p><strong>开发期一键配置（按环境隔离！）</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml"># 仅放在 application-dev.yml，切忌污染生产配置！
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+# 更推荐接入 Slf4j，按 Mapper 包路径精细控日志级别：
+logging:
+  level:
+    com.demo.mapper: debug</code></pre></div>
+<ul><li><strong>生产红线</strong>：线上环境必须把 Mapper 日志调回 <code>INFO/WARN</code>，<strong>严禁打印全量 SQL 与明文敏感参数</strong>（手机号、身份证、密码哈希写进磁盘日志不仅拖垮 IO，还直接违反数据安全合规）。</li><li><strong>新手踩坑点</strong>：① 把 <code>StdOutImpl</code> 写进了公共 <code>application.yml</code> 一起推到生产环境，高并发下 <code>System.out</code> 同步锁直接把吞吐打崩；② 只看 SQL 不看 <code>Parameters</code> 里的类型括号，比如 <code>123(String)</code> 拿去查 <code>BIGINT</code> 索引列引发隐式类型转换导致索引失效。</li></ul>
 <details class="qa-box">
 <summary>自测：模糊查询 LIKE 写成 '%${keyword}%' 有什么致命风险？正确安全写法是什么？</summary><div class='qa-body'>
 <p>会直接触发 SQL 注入攻击！正确写法：WHERE name LIKE CONCAT('%', #{keyword}, '%')，并在业务层额外转义用户输入中的 % 与 _ 通配符。</p>
@@ -340,42 +412,173 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：动态 SQL 与复杂结果映射（第 7–12 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 &lt;if&gt;、&lt;where&gt; 与 &lt;trim&gt; 自动消 AND"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>&lt;if&gt;</code>、<code>&lt;where&gt;</code> 与 <code>&lt;trim&gt;</code> 自动消 <code>AND</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>&lt;where&gt;</code> 智能去掉开头多余 <code>AND</code>/<code>OR</code>；<strong>注意别写 <code>if test=&quot;str != &#x27;&#x27;&quot;</code> 导致数字 <code>0</code> 被误判为空字符串！</strong>（数值类型只判 <code>!= null</code>！）。</p>
+<p>后台管理列表页动辄七八个可选筛选项：今天只选了状态，明天只填了日期。要是手写 <code>WHERE 1=1</code> 拼条件虽能跑但难看且有时干扰优化器；用 MyBatis 的 <strong><code>&lt;where&gt;</code> 标签</strong>就像“自带智能剪刀的排版员”——有条件才自动补 <code>WHERE</code>，并悄悄剪掉第一个条件开头多余的 <code>AND</code> 或 <code>OR</code>。</p>
+<p><strong>必背避坑写法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;select id=&quot;searchOrders&quot; resultType=&quot;Order&quot;&gt;
+  SELECT id, order_no, status FROM t_order
+  &lt;where&gt;
+    &lt;!-- ✅ 字符串判非空且非空白 --&gt;
+    &lt;if test=&quot;orderNo != null and orderNo != &#x27;&#x27;&quot;&gt;AND order_no = #{orderNo}&lt;/if&gt;
+    &lt;!-- ✅ 数值类型（Integer/Long/BigDecimal）绝不能写 != &#x27;&#x27;！只判 != null！ --&gt;
+    &lt;if test=&quot;status != null&quot;&gt;AND status = #{status}&lt;/if&gt;
+  &lt;/where&gt;
+&lt;/select&gt;</code></pre></div>
+<ul><li><strong>底层真相</strong>：<code>&lt;where&gt;</code> 本质上就是 <code>&lt;trim prefix=&quot;WHERE&quot; prefixOverrides=&quot;AND |OR &quot;&gt;</code> 的语法糖。</li><li><strong>新手踩坑点</strong>：全网头号经典隐形 Bug——给 <code>Integer status</code> 写了 <code>&lt;if test=&quot;status != null and status != &#x27;&#x27;&quot;&gt;</code>！MyBatis 底层 OGNL 表达式会把数字 <strong><code>0 == &#x27;&#x27;</code> 判定为 <code>true</code></strong>，导致前端传“待支付 <code>status=0</code>”时该条件被静默吞掉，把整张表全查出来了！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 &lt;foreach&gt; 批量查询与空集合爆炸防坑"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> <code>&lt;foreach&gt;</code> 批量查询与空集合爆炸防坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>WHERE id IN (...)</code> 如果传入空 <code>List</code>，会拼出非法 SQL <code>IN ()</code> 直接炸语法错！<strong>调用前必须判空！</strong></p>
+<p>按一批用户 ID 查资料（<code>WHERE id IN (1, 2, 3)</code>）时，<code>&lt;foreach&gt;</code> 就像“自动穿串机”，按指定分隔符把集合元素拼成合法的括号列表。但机器最怕“空袋子”——如果上游传进来一个空 <code>List</code>（<code>ids.isEmpty()</code>），<code>&lt;foreach&gt;</code> 会直接拼出 <strong><code>WHERE id IN ()</code></strong>，数据库当场炸语法错误！</p>
+<p><strong>双重防爆标准模板</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 1. Java Service 层前置拦截（最省数据库往返！）
+if (CollectionUtils.isEmpty(ids)) {
+    return Collections.emptyList();
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- 2. XML 层加防御性判断，防止其他调用方绕过 Service 直接炸库 --&gt;
+&lt;select id=&quot;listByIds&quot; resultType=&quot;User&quot;&gt;
+  SELECT id, name FROM sys_user
+  &lt;where&gt;
+    &lt;choose&gt;
+      &lt;when test=&quot;ids != null and ids.size() &gt; 0&quot;&gt;
+        id IN
+        &lt;foreach collection=&quot;ids&quot; item=&quot;id&quot; open=&quot;(&quot; separator=&quot;,&quot; close=&quot;)&quot;&gt;#{id}&lt;/foreach&gt;
+      &lt;/when&gt;
+      &lt;otherwise&gt;1 = 0&lt;/otherwise&gt;
+    &lt;/choose&gt;
+  &lt;/where&gt;
+&lt;/select&gt;</code></pre></div>
+<ul><li><strong>数量上限提醒</strong>：<code>IN (...)</code> 单次元素超过 <strong>500–1000 个</strong> 时（Oracle 甚至硬限 1000），务必按每批 500 条分片查询再合并！</li><li><strong>新手踩坑点</strong>：① 接口参数为单个 <code>List</code> 且未加 <code>@Param(&quot;ids&quot;)</code> 时，<code>&lt;foreach collection=&quot;ids&quot;&gt;</code> 会报错，必须加 <code>@Param(&quot;ids&quot;)</code> 或写 <code>collection=&quot;list&quot;</code>；② 忘判空直接执行导致线上批量接口偶发 SQLSyntaxErrorException。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 &lt;choose&gt;、&lt;set&gt; 与 &lt;sql&gt; 片段复用"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <code>&lt;choose&gt;</code>、<code>&lt;set&gt;</code> 与 <code>&lt;sql&gt;</code> 片段复用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>实际业务常遇到三类刚需：“多选一分支逻辑”、“只更新前端改过的字段”、“十几条查询语句共用同一串 20 个列名”。MyBatis 用 <strong><code>&lt;choose&gt;</code>（等价 Java <code>switch</code>）</strong>、<strong><code>&lt;set&gt;</code>（自动剔除末尾多余逗号）</strong> 和 <strong><code>&lt;sql&gt;</code> + <code>&lt;include&gt;</code></strong> 帮你把 XML 写得像模块代码一样清爽。</p>
+<p><strong>三合一实战示范</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- 1. 抽离复用字段，坚决告别 SELECT * ！ --&gt;
+&lt;sql id=&quot;BaseCols&quot;&gt;id, order_no, user_id, status, amount&lt;/sql&gt;
+
+&lt;!-- 2. &lt;set&gt; 自动去掉最后一个赋值语句尾部的逗号 --&gt;
+&lt;update id=&quot;updateSelective&quot;&gt;
+  UPDATE t_order
+  &lt;set&gt;
+    &lt;if test=&quot;status != null&quot;&gt;status = #{status},&lt;/if&gt;
+    &lt;if test=&quot;remark != null&quot;&gt;remark = #{remark},&lt;/if&gt;
+  &lt;/set&gt;
+  WHERE id = #{id}
+&lt;/update&gt;</code></pre></div>
+<ul><li><code>&lt;choose&gt;&lt;when test=&quot;...&quot;&gt;...&lt;/when&gt;&lt;otherwise&gt;...&lt;/otherwise&gt;&lt;/choose&gt;</code> 保证多个条件里<strong>最多只命中第一条成立的分支</strong>，适合“优先按手机号查，其次按邮箱查，否则按默认排序”的场景。</li><li><strong>新手踩坑点</strong>：① <code>&lt;set&gt;</code> 里所有 <code>&lt;if&gt;</code> 都不成立时，会拼出非法 SQL <code>UPDATE t_order WHERE id = 1</code> 报错（调用前务必校验至少有一个变更字段，或固定更新 <code>update_time = NOW()</code>）；② 贪图省事写 <code>SELECT *</code>，数据库一加个大字段 <code>TEXT</code> 备注列，全系统查询网络流量瞬间暴涨！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 resultMap 与关联查询（association / collection）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <strong><code>resultMap</code> 与关联查询（<code>association</code> / <code>collection</code>）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一对一/一对多嵌套映射；<strong>当心“嵌套查询导致 1 + N 次 SQL 风暴”</strong>（先查 1 次订单列表，再循环发 100 次 SQL 查明细！）。</p>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 resultMap 与关联查询（association / collection）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <code>resultMap</code> 与关联查询（<code>association</code> / <code>collection</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一张订单下面挂着 1 个收货地址（一对一 <code>association</code>）和 N 件商品明细（一对多 <code>collection</code>）。<code>resultMap</code> 就像“快递拆箱拼装说明书”，教你把数据库里扁平的表格行组装成带嵌套对象和子列表的树形 Java VO。</p>
+<p><strong>警惕“1 + N 查询风暴”</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;resultMap id=&quot;OrderDetailMap&quot; type=&quot;OrderVO&quot;&gt;
+  &lt;id property=&quot;id&quot; column=&quot;o_id&quot;/&gt;
+  &lt;result property=&quot;orderNo&quot; column=&quot;order_no&quot;/&gt;
+  &lt;!-- 嵌套结果映射：1 次 JOIN 查完内存组装，避免 N+1 次数据库交互！ --&gt;
+  &lt;collection property=&quot;items&quot; ofType=&quot;OrderItemVO&quot;&gt;
+    &lt;id property=&quot;itemId&quot; column=&quot;i_id&quot;/&gt;
+    &lt;result property=&quot;skuName&quot; column=&quot;sku_name&quot;/&gt;
+  &lt;/collection&gt;
+&lt;/resultMap&gt;</code></pre></div>
+<ul><li><strong>两种写法天壤之别</strong>：若在 <code>&lt;collection select=&quot;findItemsByOrderId&quot; column=&quot;id&quot;/&gt;</code> 里写子查询，查 100 条订单会触发 <strong>1 次主查 + 100 次子查 = 101 次数据库 IO</strong>（高并发瞬间打挂库！）；要么用单次 JOIN 嵌套结果，要么在 Java 里“查出 100 个订单 ID → 1 次 <code>IN</code> 批量查全部明细 → 内存 <code>Map</code> 组装”（2 次 SQL 搞定且天然兼容分页！）。</li><li><strong>新手踩坑点</strong>：多表 JOIN 时两张表都有 <code>id</code> 列却没起别名（如 <code>o.id AS o_id, i.id AS i_id</code>），MyBatis 无法区分导致嵌套集合只剩 1 条数据或主子 ID 串乱！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 跨库踩坑（MySQL vs Oracle jdbcType）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 跨库踩坑（MySQL vs Oracle <code>jdbcType</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Oracle 插入 <code>null</code> 值时常要求显式写 <code>#{remark, jdbcType=VARCHAR}</code> 否则报 <code>无效的列类型: 1111</code>！</p>
+<p>项目平时在本地 MySQL 跑得欢天喜地，一交付政企/银行客户切到 Oracle 库立刻炸出 <strong><code>无效的列类型: 1111</code></strong>！原因很简单：当你传一个 <code>null</code> 参数时，MySQL 驱动宽容地用 <code>JdbcType.OTHER</code>（编号 1111）也能猜过去，而 Oracle 驱动像“严苛的档案管理员”，不告诉它这个 <code>null</code> 属于什么列类型就拒绝入库！</p>
+<p><strong>两种一劳永逸的解法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- 写法 1：在可空字段上显式标明 jdbcType --&gt;
+INSERT INTO t_order(id, remark) VALUES (#{id}, #{remark, jdbcType=VARCHAR})</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml"># 写法 2（推荐全局兜底！）：把 MyBatis 默认空值类型改为 NULL
+mybatis-plus:
+  configuration:
+    jdbc-type-for-null: &#x27;null&#x27;</code></pre></div>
+<ul><li><strong>其他常见跨库差异</strong>：MySQL 用 <code>LIMIT</code> 分页、Oracle 12c+ 用 <code>OFFSET ... FETCH</code>（老版本用 <code>ROWNUM</code>）；MySQL <code>CONCAT</code> 支持多参、Oracle <code>CONCAT</code> 只接受 2 个参数（拼接建议用 <code>||</code> 或在 XML 里配置 <code>databaseIdProvider</code> 区分库方言）。</li><li><strong>新手踩坑点</strong>：给数值列写错了 <code>jdbcType=VARCHAR</code> 或拼错大写（如写成 <code>varchar</code> 小写报错），记住 <code>jdbcType</code> 必须严格对应 <code>java.sql.Types</code> 里的全大写枚举名（<code>VARCHAR</code>、<code>BIGINT</code>、<code>DECIMAL</code>、<code>TIMESTAMP</code>）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 批量写入高性能姿势（ExecutorType.BATCH）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> 批量写入高性能姿势（<code>ExecutorType.BATCH</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>10 万行导入别循环 <code>insert</code> 10 万次，用 <code>BATCH</code> 执行器或单条多值 <code>INSERT</code> 提升 10–30 倍！</p>
+<p>导入 5 万条 Excel 数据，如果在 <code>for</code> 循环里调 5 万次 <code>mapper.insert(row)</code>，相当于“寄 5 万件快递，每送 1 件快递员就单独开一次货车往返”，光网络来回延迟就耗掉 2 分钟！改用 <strong><code>ExecutorType.BATCH</code> 批处理模式</strong> 或 <strong>分批多值 <code>INSERT</code></strong>，把快递打包成每车 1000 件整车拉走，速度直接飙升 <strong>10–30 倍</strong>！</p>
+<p><strong>生产级双保险配置</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">properties</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-properties"># 关键！MySQL JDBC URL 必须加上此参数，否则 BATCH 驱动层面仍是逐条发送！
+jdbc:mysql://host:3306/db?rewriteBatchedStatements=true</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// MyBatis-Plus Service 层内置批量保存（底层已封装 BATCH + 按 1000 条分批提交！）
+orderService.saveBatch(orderList, 1000);</code></pre></div>
+<ul><li><strong>为什么必须控制每批 500–1000 条</strong>：单条多值 <code>INSERT</code> 如果一次塞 5 万行，极易撑破 MySQL 的 <code>max_allowed_packet</code> 上限并造成大事务长锁阻塞线上业务。</li><li><strong>新手踩坑点</strong>：① 开了 <code>ExecutorType.BATCH</code> 却忘了在连接串加 <code>rewriteBatchedStatements=true</code>，压测一看耗时毫无变化；② 在同一个 <code>BATCH</code> 会话里先插入一条记录又立刻去 <code>select</code> 它，因为还没 <code>flushStatements()</code> 落库导致查不到！</li></ul>
+<details class="qa-box">
+<summary>自测：在 MyBatis 动态 SQL 里写 &amp;lt;if test="status != null and status != ''"&amp;gt;，当 Java 传入 Integer status = 0 时会发生什么？</summary><div class='qa-body'>
+<p>MyBatis 使用的 OGNL 表达式引擎会把数字 0 与空字符串 '' 的比较判为相等（0 != '' 返回 false），导致该条件被静默忽略！数值类型（Integer、Long、BigDecimal 等）在动态判断中只能写 status != null，绝不能加 != ''。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：缓存陷阱、插件与 MyBatis-Plus（第 13–19 课）</h2></section>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 一级缓存（SqlSession 级）与二级缓存的生产坑"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 一级缓存（<code>SqlSession</code> 级）与二级缓存的<strong>生产坑</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>微服务/分布式部署下强烈建议关闭二级缓存！</strong> 多实例之间内存不共享，极易读到脏数据；缓存统一交给 <strong>Redis</strong> 管理！</p>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 一级缓存（SqlSession 级）与二级缓存的生产坑"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 一级缓存（<code>SqlSession</code> 级）与二级缓存的生产坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>缓存就像“书桌上的便签纸”：查过的答案抄在纸上，下次不用跑图书馆。MyBatis 的<strong>一级缓存</strong>贴在单次 <code>SqlSession</code> 桌上（默认开启）；<strong>二级缓存</strong>贴在同一个 Mapper <code>namespace</code> 的全办公室白板上（跨请求共享）。听起来很美，但在现代微服务里开二级缓存却是<strong>顶级踩坑源</strong>！</p>
+<p><strong>为什么生产环境强烈建议关闭二级缓存</strong>：</p>
+<ol><li><strong>多实例脑裂</strong>：A 节点改了订单表清了本地缓存，B 节点 JVM 内存里的二级缓存毫不知情，继续返回旧金额；</li><li><strong>多表联查脏读</strong>：<code>OrderMapper</code> 里联查了 <code>sys_user</code> 表，当 <code>UserMapper</code> 更新用户名时，<code>OrderMapper</code> 的二级缓存不会自动失效！</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">mybatis-plus:
+  configuration:
+    cache-enabled: false          # 明确关闭二级缓存，跨服务缓存统一交给 Redis！
+    local-cache-scope: statement  # 如遇同一事务内外部改库需读最新值，可降级为语句级</code></pre></div>
+<ul><li><strong>新手踩坑点</strong>：在同一个 <code>@Transactional</code> 方法里连查两次同一条记录，中间别人（或另起新事务）改了库，因为命中了一级缓存导致第二次查出来的还是旧值，误以为“数据库事务出 Bug 了”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 分页原理（拦截器 PageHelper / MP PaginationInnerInterceptor）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 分页原理（拦截器 <code>PageHelper</code> / MP <code>PaginationInnerInterceptor</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>防串线程坑</strong>：<code>PageHelper.startPage()</code> 依赖 <code>ThreadLocal</code>，必须紧挨着目标查询执行，<strong>绝不能中间插条件判断跳过查询否则污染下一次请求！</strong></p>
+<p>千万别把 10 万条数据全查到 Java 内存里再 <code>subList</code> 假分页（JVM 当场 OOM）！MyBatis 分页插件的原理像“过安检时自动贴条码”——通过实现 <code>Interceptor</code> 接口拦截即将执行的 SQL，自动帮你拆成两条真物理 SQL：先发一条 <code>SELECT COUNT(1)</code> 算总条数，再给原 SQL 拼上 <code>LIMIT offset, size</code> 只取当前页。</p>
+<p><strong>MyBatis-Plus 标准拦截器注册</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">@Configuration
+public class MybatisPlusConfig {
+    @Bean
+    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        // 务必指定 DbType，否则每页查询都要解析方言损耗性能！
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        return interceptor;
+    }
+}</code></pre></div>
+<ul><li><strong>PageHelper 经典串线程防坑</strong>：<code>PageHelper.startPage(1, 20)</code> 把分页参数塞进了当前线程的 <strong><code>ThreadLocal</code></strong>，如果后面因为某个 <code>if</code> 判断直接 <code>return</code> 没执行查询，这个残留的分页参数会污染<strong>下一个复用该线程池线程的无辜请求</strong>！原则：<code>startPage()</code> 下一行必须紧贴查询语句，中间零分支！</li><li><strong>新手踩坑点</strong>：用了 MyBatis-Plus 的 <code>selectPage()</code> 却忘了注册 <code>PaginationInnerInterceptor</code>，结果查出全表数据且 <code>total</code> 永远为 <code>0</code>！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 职场提效：MyBatis-Plus Lambda 条件构造器"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <strong>职场提效：<code>MyBatis-Plus</code> Lambda 条件构造器</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>强烈优先用 <strong><code>Wrappers.lambdaQuery(User.class).eq(User::getStatus, 1)</code></strong>——编译期查列名，重构改字段绝不会悄悄写错字符串！</p>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 职场提效：MyBatis-Plus Lambda 条件构造器"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 职场提效：<code>MyBatis-Plus</code> Lambda 条件构造器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手写普通 <code>QueryWrapper</code> 时写 <code>.eq(&quot;user_name&quot;, name)</code> 就像“盲打电话号码”——哪天重构把字段改名成 <code>nickname</code>，或者手滑少打个下划线，编译一路绿灯，上线一运行直接炸 <code>Unknown column</code>！<strong><code>LambdaQueryWrapper</code></strong> 利用 Java 方法引用，把列名检查提前到了<strong>编译期</strong>，改字段名 IDE 自动联动重构，彻底告别拼写低级错！</p>
+<p><strong>优雅链式查询模板</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">List&lt;User&gt; list = userMapper.selectList(
+    Wrappers.&lt;User&gt;lambdaQuery()
+        .select(User::getId, User::getUserName, User::getStatus) // 按需查列，拒用 SELECT *
+        .eq(User::getStatus, 1)
+        .likeRight(StringUtils.hasText(kw), User::getUserName, kw) // 只有 kw 非空才拼接条件！
+        .between(start != null &amp;&amp; end != null, User::getCreateTime, start, end)
+        .orderByDesc(User::getId)
+);</code></pre></div>
+<ul><li><strong>隐藏提效绝招</strong>：所有条件方法的第一个参数都支持传布尔值 <code>condition</code>（如 <code>StringUtils.hasText(kw)</code>），比外层写一堆 <code>if (...) { wrapper.eq(...); }</code> 干净十倍！</li><li><strong>新手踩坑点</strong>：用 <code>.or()</code> 拼接混合条件时忘记加括号优先级，写成 <code>.eq(A).eq(B).or().eq(C)</code> 变成 <code>(A AND B) OR C</code> 查出越权数据！正确做法用嵌套 Lambda：<code>.eq(A).and(w -&gt; w.eq(B).or().eq(C))</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 MyBatis-Plus 逻辑删除、自动填充与乐观锁 @Version"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> MyBatis-Plus 逻辑删除、自动填充与乐观锁 <code>@Version</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做企业级系统有三大高频脏活：删数据不能真 <code>DELETE</code>（留审计追踪）、每张表都要填 <code>create_time / update_time</code>、高并发改库存怕后提交的把先提交的覆盖掉。MyBatis-Plus 用三个内置能力像“流水线自动化机械臂”一样一次全包圆！</p>
+<p><strong>三大能力标准标注</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">@TableName(&quot;t_product&quot;)
+public class Product {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    @TableField(fill = FieldFill.INSERT)
+    private LocalDateTime createTime;   // 配合实现 MetaObjectHandler 自动注入
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
+    @TableLogic
+    private Integer deleted;            // 删除自动改 UPDATE deleted=1，查询自动拼 deleted=0
+    @Version
+    private Integer version;            // 配合 OptimisticLockerInnerInterceptor 防并发覆盖
+}</code></pre></div>
+<ul><li><strong>乐观锁执行原理</strong>：更新时自动变成 <code>UPDATE t_product SET stock=9, version=2 WHERE id=1 AND version=1</code>，如果被别人抢先改了，影响行数为 <code>0</code>，业务层即可重试或提示“已被他人修改”。</li><li><strong>新手踩坑点</strong>：① <strong>逻辑删除 + 唯一索引冲突</strong>——给 <code>email</code> 建了唯一索引，逻辑删掉一条后重新注册同邮箱直接报唯一键冲突（解法：联合唯一索引 <code>UNIQUE(email, deleted)</code>，删时把 <code>deleted</code> 置为 <code>id</code> 或时间戳）；② 用自定义 XML 写查询时，<strong><code>@TableLogic</code> 不会自动帮你拼 <code>deleted = 0</code></strong>，必须手动补上！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 复杂 SQL 回归 XML！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <strong>复杂 SQL 回归 XML！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>单表 CRUD 用 MyBatis-Plus 省 80% 体力；<strong>多表联查、统计报表、复杂调优 SQL 老老实实写回 MyBatis XML！</strong></p>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 复杂 SQL 回归 XML！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 复杂 SQL 回归 XML！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多新手迷上 MyBatis-Plus 后走火入魔，哪怕 4 张表关联加 <code>GROUP BY</code> 和子查询，也硬要用 <code>apply(&quot;EXISTS (SELECT ...)&quot;)</code> 往 Java 代码里塞，写得像一团没人敢碰的意大利面！老师傅定下的<strong>团队黄金边界</strong>：<strong>单表常规 CRUD、简单条件筛选用 MyBatis-Plus 省 80% 体力；凡涉及 2 张以上表联查、聚合统计报表、复杂 <code>CASE WHEN</code> 或需要精细索引调优的 SQL，老老实实写回 MyBatis XML！</strong></p>
+<p><strong>为什么复杂 SQL 必须回 XML</strong>：</p>
+<ol><li><strong>可读性与评审</strong>：XML 里能完整排版缩进、加注释，Code Review 和 DBA 审核一眼看清索引命中情况；</li><li><strong>无缝衔接动态条件</strong>：直接复制出来替换参数就能扔进数据库客户端跑 <code>EXPLAIN</code> 分析执行计划；</li><li><strong>混用极顺畅</strong>：你的 <code>OrderMapper extends BaseMapper&lt;Order&gt;</code> 同时拥有 MP 全部单表方法和你在 <code>OrderMapper.xml</code> 里写的自定义复杂查询，两不耽误！</li></ol>
+<ul><li><strong>新手踩坑点</strong>：把复杂 SQL 用拼接字符串写在 <code>@Select(&quot;SELECT ... &quot; + &quot;WHERE ...&quot;)</code> 注解里，既不好换行维护，又极易在换行处少敲一个空格导致关键字粘连报语法错。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 常见 BindingException 5 秒排查"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 常见 <code>BindingException</code> 5 秒排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>核对 4 处：Mapper 接口扫描注解、XML 文件路径、<code>namespace</code> 全名、<code>id</code> 方法名完全一致！</p>
+<p><code>org.apache.ibatis.binding.BindingException: Invalid bound statement (not found): com.demo.mapper.OrderMapper.selectStats</code>——这绝对是 MyBatis 新手见得最多的红字报错！翻译成大白话就是：“我拿着你的工牌去仓库找对应 SQL 说明书，翻遍柜子没找到！”别慌，按下面 <strong>4 步 5 秒定位法</strong> 逐一打勾，100% 药到病除：</p>
+<p><strong>5 秒排查清单</strong>：</p>
+<ol><li><strong>看编译产物（最常翻车！）</strong>：打开 <code>target/classes</code> 目录，确认 <code>OrderMapper.xml</code> 真的被打进去了（如果 XML 放在 <code>src/main/java</code> 下而 Maven 没配 <code>&lt;resources&gt;</code> 过滤，打包时会被直接忽略！）；</li><li><strong>核对 YAML 扫描路径</strong>：<code>mybatis-plus.mapper-locations: classpath*:/mapper/**/*.xml</code> 路径拼写是否与 <code>resources/mapper</code> 目录一致；</li><li><strong>核对 <code>namespace</code> 与 <code>id</code></strong>：XML 的 <code>namespace</code> 是否与 Mapper 接口<strong>全类名一字不差</strong>，标签 <code>id</code> 是否与方法名完全一致；</li><li><strong>看启动类注解</strong>：是否加了 <code>@MapperScan(&quot;com.demo.mapper&quot;)</code> 或在接口上标了 <code>@Mapper</code>。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：在 <code>resources</code> 下建多层目录时错用点号建成了单个文件夹 <code>mapper.order</code> 而不是层级目录 <code>mapper/order</code>，结果通配符怎么扫都扫不到！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 源码执行链路速记（面试加分）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 源码执行链路速记（面试加分）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>SqlSession → Executor → StatementHandler → ParameterHandler → ResultSetHandler</code>。</p>
+<p>懂了 MyBatis 内部怎么流转一条 SQL，不仅面试能秒杀对手，写自定义数据脱敏、多租户、SQL 耗时监控插件也像开了透视挂。把整个执行链路记成一条<strong>“餐厅上菜 5 人流水线”</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">SqlSession（前台经理，对外接单）
+  └─▶ Executor（厨师长，管事务与一级/二级缓存调度）
+        └─▶ StatementHandler（掌勺主厨，负责创建 PreparedStatement 与执行 SQL）
+              ├─▶ ParameterHandler（配菜员，把 Java 参数按 #{ } 塞进 ? 占位符）
+              └─▶ ResultSetHandler（摆盘员，把数据库 ResultSet 映射成 Java 对象）</code></pre></div>
+<ul><li><strong>插件拦截的秘密</strong>：MyBatis 的 <code>Interceptor</code> 本质上是动态代理包装上面这 4 大核心对象（<code>Executor</code>、<code>StatementHandler</code>、<code>ParameterHandler</code>、<code>ResultSetHandler</code>）。比如分页插件就是拦截 <code>StatementHandler.prepare</code> 或 <code>Executor.query</code>，在发往数据库前偷偷改写 SQL！</li><li><strong>新手踩坑点</strong>：面试时把 <code>SqlSession</code> 记成支持拦截插件的 4 大对象之一（错！插件只能拦截后面那 4 位核心干活组件）。</li></ul>
 <details class="qa-box">
 <summary>自测：为什么在 Spring Cloud 多台服务器部署的微服务项目里，不推荐直接开启 MyBatis 自带的二级缓存？</summary><div class='qa-body'>
 <p>二级缓存默认存在单机 JVM 内存中，A 机器更新了数据无法通知 B 机器缓存失效，多表联查更易产生难以排查的脏读。跨节点缓存应统一使用 Redis。</p>
@@ -383,13 +586,33 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：性能审计与通关实战（第 20–22 课）</h2></section>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 多表联查防分页错乱（collection + LIMIT 巨坑）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 多表联查防分页错乱（<code>collection</code> + <code>LIMIT</code> 巨坑）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一对多 <code>LEFT JOIN</code> 直接做分页，条数按子表行算会少返主表记录！正确做法：<strong>先分页查主表 ID，再批量查子表回填！</strong></p>
+<p>这是老手也会栽跟头的经典暗坑：产品要“每页查 10 笔订单，并附带每笔订单下的所有商品明细”。你自信地把 <code>t_order LEFT JOIN t_order_item</code> 扔进分页插件加 <code>LIMIT 10</code>，结果前端反馈：“第一页怎么只返回了 3 笔订单？！”原因很残酷：<strong>数据库是按连接后的明细总行数截断 10 行的</strong>，这 10 行明细折叠合并完可能刚好只属于 3 笔主订单！</p>
+<p><strong>工业界唯一正道——“两步法”查询</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 第 1 步：只对主表做干净的单表分页，稳稳拿到准确的 10 条主订单 + 真实 total！
+Page&lt;Order&gt; page = orderMapper.selectPage(new Page&lt;&gt;(pageNum, 10), wrapper);
+List&lt;Long&gt; orderIds = page.getRecords().stream().map(Order::getId).toList();
+if (orderIds.isEmpty()) return emptyResult;
+
+// 第 2 步：1 次 IN 批量查出这 10 笔订单的全部明细，在内存中按 orderId 分组回填！
+Map&lt;Long, List&lt;OrderItem&gt;&gt; itemMap = itemMapper.selectList(
+    Wrappers.&lt;OrderItem&gt;lambdaQuery().in(OrderItem::getOrderId, orderIds)
+).stream().collect(Collectors.groupingBy(OrderItem::getOrderId));</code></pre></div>
+<ul><li><strong>额外红利</strong>：彻底消灭了大表 JOIN 产生的临时表排序开销，总 SQL 次数恒定为 2 次，无论每页 10 条还是 50 条都不触发 N+1！</li><li><strong>新手踩坑点</strong>：遇到这种分页少条数时，盲目把 <code>pageSize</code> 放大或把全表查回内存手动分页，数据量一过 10 万直接拖垮线上内存。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 MyBatis 面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> MyBatis 面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>#{}</code> vs <code>${}</code>、一级/二级缓存、N+1 问题、<code>BindingException</code>、MP 适用边界。</p>
+<p>背概念容易被面试官一追问就露底，记住这 5 道最高频考题的<strong>“底层机制 + 实战反例”</strong>答法，从容拿下持久层面试环节：</p>
+<ol><li><strong><code>#{}</code> vs <code>${}</code> 区别</strong>：<code>#{}</code> 走 <code>PreparedStatement</code> 预编译防注入；<code>${}</code> 是纯字符串拼接，仅在表名/排序列动态场景配合严格白名单才能用。</li><li><strong>一/二级缓存与分布式坑</strong>：一级缓存是 <code>SqlSession</code> 级（同一事务内生效），二级缓存是 <code>namespace</code> 级；微服务多节点下二级缓存会导致跨机脏读与多表更新不失效，线上应关闭并改用 Redis。</li><li><strong>N+1 问题怎么解</strong>：避免 <code>&lt;collection select=&quot;...&quot;/&gt;</code> 嵌套子查询；不分页场景用单次 <code>JOIN</code> 结果映射，分页场景一律用“主表分页 + 批量 <code>IN</code> 内存回填”两步法。</li><li><strong><code>BindingException</code> 排查顺序</strong>：查 <code>target/classes</code> 是否打进 XML → 查 <code>mapper-locations</code> → 查 <code>namespace/id</code> 拼写 → 查 <code>@MapperScan</code>。</li><li><strong>MyBatis-Plus 适用边界</strong>：单表 CRUD 优先 <code>LambdaQueryWrapper</code> 防字段拼错，多表复杂统计坚决回归 XML，绝不在 Java 里硬拼长串 SQL 字符串。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：被问到“如何用 MyBatis-Plus 把某字段改成 <code>NULL</code>”时答 <code>updateById</code>，忘了默认策略会忽略 <code>null</code> 属性，正解是 <code>LambdaUpdateWrapper.set(Col, null)</code>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 搭建 Spring Boot + MyBatis-Plus 订单查询模块"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 搭建 Spring Boot + MyBatis-Plus 订单查询模块</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>单表分页用 <code>LambdaQueryWrapper</code>，按时间+状态统计报表写 XML，并加一条“空 List 入参不炸 <code>&lt;foreach&gt;</code> + 排序字段白名单”单测！</p>
+<p>纸上得来终觉浅，把整门课的攻防技巧浓缩进一个可直接放进真实项目的<strong>订单查询与统计模块</strong>，按下面 4 步搭建并验收：</p>
+<p><strong>模块清单与核心防线</strong>：</p>
+<ol><li><strong>单表分页查询（<code>LambdaQueryWrapper</code>）</strong>：注册 <code>PaginationInnerInterceptor(DbType.MYSQL)</code>，支持按订单状态（验证传 <code>0</code> 生效！）、创建时间区间、订单号右模糊 <code>likeRight</code>（走索引）分页查询，禁止返回多余敏感列；</li><li><strong>防注入动态排序</strong>：前端传 <code>sortField</code> 与 <code>sortDir</code>，经 <code>Map</code> 白名单严格校验映射后，再传给 XML 的 <code>ORDER BY ${safeCol} ${safeDir}</code>；</li><li><strong>多表报表回归 XML</strong>：在 <code>OrderMapper.xml</code> 编写“按日期与状态聚合订单总额”的统计 SQL，并支持批量状态列表 <code>&lt;foreach&gt;</code> 查询（入参为空列表时不报错）；</li><li><strong>安全置空与乐观锁</strong>：提供“清空订单备注”接口（使用 <code>LambdaUpdateWrapper.set(Order::getRemark, null)</code>）和带 <code>@Version</code> 的库存/状态并发更新。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：① 写动态模糊查询写成 <code>.like(kw)</code> 生成 <code>&#x27;%kw%&#x27;</code> 导致最左前缀索引失效，订单号前缀查询优先用 <code>.likeRight(kw)</code>；② 忘记在生产配置文件关闭 <code>StdOutImpl</code> 明文 SQL 日志。</li></ul>
+<details class="qa-box">
+<summary>自测：为什么一对多（如订单 LEFT JOIN 订单明细）的联表查询不能直接套用分页插件（LIMIT）？正确做法是什么？</summary><div class='qa-body'>
+<p>数据库执行 LIMIT 是按连接后的子表明细总行数截断的，折叠成主表订单对象后实际返回的主表条数会小于期望的 pageSize 且总条数失真。正确做法是“两步法”：先对主表单独分页查出当页订单与主表 ID 列表，再用 1 条 IN 查询批量拉取对应明细并在内存中按 orderId 分组回填。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A 常见异常速查"><div class="lesson-head"><h3 class="lesson-title">附录 A 常见异常速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -399,18 +622,18 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li>任何用户输入用 <code>${}</code> 拼接 SQL。</li><li>未判空直接进 <code>&lt;foreach&gt;</code>。</li><li>多表 <code>collection</code> 联查直接套分页插件。</li><li>分布式环境盲开 MyBatis 二级缓存。</li><li><code>if test</code> 对数字 <code>0</code> 误判成 <code>!= &#x27;&#x27;</code>。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 C：MyBatis 与 MyBatis-Plus 生产安全代码模板</h2></section>
-<h3 id="sec-6-83" class="sub-h3">1. 参数化防注入铁律：<code>#{}</code> vs <code>${}</code></h3>
+<h3 id="sec-6-407" class="sub-h3">1. 参数化防注入铁律：<code>#{}</code> vs <code>${}</code></h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- ✅ 安全：预编译占位符 --&gt;
 &lt;select id=&quot;findByEmail&quot; resultType=&quot;User&quot;&gt;
   SELECT id, email, name FROM users WHERE email = #{email}
 &lt;/select&gt;
 &lt;!-- ❌ 致命：字符串直拼，允许 SQL 注入！${} 仅能配合白名单校验动态列名/排序方向！ --&gt;</code></pre></div>
-<h3 id="sec-6-92" class="sub-h3">2. 修复经典 <code>&lt;if test&gt;</code> 数字 <code>0</code> 误判坑！</h3>
+<h3 id="sec-6-416" class="sub-h3">2. 修复经典 <code>&lt;if test&gt;</code> 数字 <code>0</code> 误判坑！</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;!-- ❌ 当 status == 0 时，OGNL 把 0 == &#x27;&#x27; 判为 true 导致条件被静默跳过！ --&gt;
 &lt;if test=&quot;status != null and status != &#x27;&#x27;&quot;&gt;AND status = #{status}&lt;/if&gt;
 &lt;!-- ✅ 数值类型只判 != null！ --&gt;
 &lt;if test=&quot;status != null&quot;&gt;AND status = #{status}&lt;/if&gt;</code></pre></div>
-<h3 id="sec-6-100" class="sub-h3">3. MyBatis-Plus <code>LambdaQueryWrapper</code> + 乐观锁更新</h3>
+<h3 id="sec-6-424" class="sub-h3">3. MyBatis-Plus <code>LambdaQueryWrapper</code> + 乐观锁更新</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 编译器检查字段名，杜绝手写列名拼错！
 var page = userMapper.selectPage(
     new Page&lt;&gt;(1, 20),
@@ -421,14 +644,14 @@ var page = userMapper.selectPage(
 );</code></pre></div>
 <blockquote class="callout"><strong>⚠️ 大坑</strong>：<code>updateById</code> 默认忽略 <code>null</code> 字段；想把某字段明确清空为 <code>NULL</code>，必须用 <code>LambdaUpdateWrapper.set(User::getRemark, null)</code>！</blockquote>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-115" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-7-439" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>任何外部参数一律用 <strong><code>#{}</code> 预编译占位符</strong>，绝不拿 <code>${}</code> 拼用户输入；动态 <code>&lt;if test&gt;</code> <strong>判断数值类型绝不要写 <code>!= &#x27;&#x27;</code></strong>（否则传 <code>0</code> 会被静默丢弃！）。</li><li>MyBatis-Plus <code>updateById()</code> 默认跳过 <code>null</code> 字段——真想清空某备注列时务必用 <code>LambdaUpdateWrapper.set(Entity::getRemark, null)</code>！</li><li>严禁对千万级表无分页全量 <code>selectList(null)</code> 直接把 JVM 堆 OOM 炸翻；开启 <code>PaginationInnerInterceptor</code> 并确认加上了 <code>LIMIT</code>！</li></ol>
-<h3 id="sec-7-120" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-7-444" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：分页查询没注册 <code>PaginationInnerInterceptor</code> 导致全表查爆内存，或 <code>updateById</code> 静默忽略了你想置为 <code>null</code> 的字段。救火顺序：① 打开 SQL 日志确认是否出现 <code>LIMIT</code>；② 检查拦截器注册顺序（多租户在前、分页在后）；③ 需要置空字段用 <code>LambdaUpdateWrapper.set(col, null)</code>。</blockquote>
-<h3 id="sec-7-123" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-447" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>MyBatisX 插件（IDEA 里 Mapper 接口 ↔ XML 瞬间双向跳转 + 生成 CRUD）</li><li>p6spy（开发测试环境打印带真实参数的完整 SQL 与耗时，排查神快）</li><li>MyBatis-Plus Generator（按表结构自动生成 Entity/Mapper/Service 骨架）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：日常单表用 <code>LambdaQueryWrapper</code>（防拼写字段名错）→ 复杂连表手写 XML + <code>ResultMap</code> → 上线前 EXPLAIN 验证生成的真实 SQL。</blockquote>
-<h3 id="sec-7-130" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-7-454" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：写出一条使用 <code>LambdaUpdateWrapper</code> 把指定用户邮箱置为 <code>null</code> 且带 <code>tenant_id</code> 或逻辑删除条件的安全更新语句，并说明它防住了什么坑。</li></ul>
   </main>
 </div>

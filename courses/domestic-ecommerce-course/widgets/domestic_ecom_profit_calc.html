@@ -1,0 +1,103 @@
+<style>
+.de-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.de-box h4{margin:0 0 6px;font-size:15px}
+.de-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.de-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.de-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.de-btn.active{background:#ea580c;border-color:#ea580c;color:#fff}
+.de-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+.de-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.de-field input{padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:100%}
+.de-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.de-kpi{padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:9px;background:var(--bg,#f8fafc)}
+.de-kpi span{display:block;font-size:11.5px;color:var(--muted,#64748b);margin-bottom:3px}
+.de-kpi strong{font-size:16px;color:var(--text,#0f172a)}
+.de-kpi.ok strong{color:#16a34a}
+.de-kpi.bad strong{color:#dc2626}
+.de-note{border-left:4px solid #ea580c;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.5px;line-height:1.65}
+</style>
+<div class="de-box">
+  <h4>国内五大平台单品退后净利 &amp; 保本 ROI 推演器</h4>
+  <p class="de-sub">按“每发 100 单（含退货/仅退款损耗）”核算真实赚钱能力；预设费率为教学参考，实操以平台最新规则为准。</p>
+  <div class="de-presets" id="dePresets">
+    <button type="button" class="de-btn active" data-p="tb">淘宝/天猫（日用标品）</button>
+    <button type="button" class="de-btn" data-p="pdd">拼多多（高性价比跑量）</button>
+    <button type="button" class="de-btn" data-p="jd">京东 POP（高客单数码/家居）</button>
+    <button type="button" class="de-btn" data-p="dy">抖音小店（女装/高退货内容）</button>
+    <button type="button" class="de-btn" data-p="xhs">小红书（中客单种草品）</button>
+  </div>
+  <div class="de-grid">
+    <label class="de-field">成交售价（元）<input id="dePrice" type="number" min="1" step="1" value="89" /></label>
+    <label class="de-field">单件拿货价（元）<input id="deCost" type="number" min="0" step="0.5" value="26" /></label>
+    <label class="de-field">快递+包材人工（元）<input id="deShip" type="number" min="0" step="0.5" value="5.5" /></label>
+    <label class="de-field">退货+仅退款率（%）<input id="deRet" type="number" min="0" max="85" step="1" value="15" /></label>
+    <label class="de-field">运费险+退货折损（元/单）<input id="deIns" type="number" min="0" step="0.5" value="2.5" /></label>
+    <label class="de-field">平台扣点+达人佣金（%）<input id="deFee" type="number" min="0" max="60" step="0.5" value="5.5" /></label>
+    <label class="de-field">综合税负预估（%）<input id="deTax" type="number" min="0" max="25" step="0.5" value="3" /></label>
+    <label class="de-field">当前投放整单 ROI<input id="deRoi" type="number" min="0" step="0.1" value="3.2" /></label>
+  </div>
+  <div class="de-res" id="deRes"></div>
+  <div class="de-note" id="deNote"></div>
+</div>
+<script>
+(function(){
+  const PRESETS={
+    tb:{price:89,cost:26,ship:5.5,ret:15,ins:2.5,fee:5.5,tax:3,roi:3.2},
+    pdd:{price:29.9,cost:11,ship:3.5,ret:12,ins:1.2,fee:2,tax:2,roi:4.5},
+    jd:{price:299,cost:125,ship:10,ret:10,ins:3,fee:8,tax:4,roi:4.2},
+    dy:{price:139,cost:42,ship:6,ret:42,ins:4.5,fee:18,tax:3,roi:3.5},
+    xhs:{price:168,cost:45,ship:7,ret:18,ins:3,fee:12,tax:3,roi:2.8}
+  };
+  const g=id=>document.getElementById(id);
+  const ids=['dePrice','deCost','deShip','deRet','deIns','deFee','deTax','deRoi'];
+  function calc(){
+    const P=Math.max(0.01,+g('dePrice').value||0);
+    const C=Math.max(0,+g('deCost').value||0);
+    const S=Math.max(0,+g('deShip').value||0);
+    const R=Math.min(0.95,Math.max(0,(+g('deRet').value||0)/100));
+    const I=Math.max(0,+g('deIns').value||0);
+    const F=Math.max(0,(+g('deFee').value||0)/100);
+    const T=Math.max(0,(+g('deTax').value||0)/100);
+    const roi=Math.max(0,+g('deRoi').value||0);
+    const keep=1-R;
+    // Per 1 shipped order (expected value):
+    // Effective revenue = P * keep; goods cost recovered on return except partial damage counted in I
+    const effRev=P*keep;
+    const varCost=C*keep + S + I + effRev*(F+T);
+    const preAdProfit=effRev - varCost; // before ad spend, per shipped order
+    const preAdMarginOnGMV=preAdProfit / P; // profit before ads per 1 yuan GMV
+    const beRoi=preAdMarginOnGMV>0 ? (1/preAdMarginOnGMV) : Infinity;
+    const adCost=roi>0 ? (P/roi) : 0;
+    const netPerShip=preAdProfit - adCost;
+    const netPerKeep=keep>0 ? netPerShip/keep : -999;
+    const monthNet=netPerShip*1000;
+    const ok=netPerShip>=0;
+    g('deRes').innerHTML=
+      `<div class="de-kpi"><span>广告前单均毛利（每发1单）</span><strong>¥${preAdProfit.toFixed(2)}</strong></div>`+
+      `<div class="de-kpi"><span>退后真实保本 ROI</span><strong>${isFinite(beRoi)?beRoi.toFixed(2):'无法回本'}</strong></div>`+
+      `<div class="de-kpi ${ok?'ok':'bad'}"><span>投放后单均净利（每发1单）</span><strong>${netPerShip>=0?'+':''}¥${netPerShip.toFixed(2)}</strong></div>`+
+      `<div class="de-kpi ${ok?'ok':'bad'}"><span>月发 1,000 单真实盈亏</span><strong>${monthNet>=0?'+':''}¥${Math.round(monthNet).toLocaleString()}</strong></div>`;
+    let msg='';
+    if(!isFinite(beRoi)){
+      msg='⚠️ <b>还没投广告就已经倒贴！</b> 售价扣除货本、双向快递/退货折损、扣点佣金与税负后已为负值，立刻停售换品、提客单价或压退货率。';
+    }else if(roi>0 && roi<beRoi){
+      msg=`🔴 <b>正在越卖越亏！</b> 你当前投放整单 ROI <b>${roi.toFixed(2)}</b> 低于真实保本线 <b>${beRoi.toFixed(2)}</b>（每发 1 单净亏 ¥${Math.abs(netPerShip).toFixed(2)}，每留存 1 单实际亏 ¥${Math.abs(netPerKeep).toFixed(2)}）。先压低退货率或优化主图转化率，绝不盲目加预算！`;
+    }else{
+      const adCap=Math.max(0,preAdProfit);
+      msg=`🟢 <b>单品模型为正</b>：按当前退货率 ${(R*100).toFixed(0)}%，每发 1 单最高只能承受 <b>¥${adCap.toFixed(2)}</b> 广告费（整单 ROI ≥ <b>${beRoi.toFixed(2)}</b> 才不亏）。记住：还没扣房租、固定人工与滞销库存贬值！`;
+    }
+    g('deNote').innerHTML=msg;
+  }
+  g('dePresets').addEventListener('click',e=>{
+    const b=e.target.closest('[data-p]');if(!b)return;
+    g('dePresets').querySelectorAll('.de-btn').forEach(x=>x.classList.toggle('active',x===b));
+    const p=PRESETS[b.dataset.p];
+    g('dePrice').value=p.price;g('deCost').value=p.cost;g('deShip').value=p.ship;
+    g('deRet').value=p.ret;g('deIns').value=p.ins;g('deFee').value=p.fee;
+    g('deTax').value=p.tax;g('deRoi').value=p.roi;
+    calc();
+  });
+  ids.forEach(id=>g(id).addEventListener('input',calc));
+  calc();
+})();
+</script>

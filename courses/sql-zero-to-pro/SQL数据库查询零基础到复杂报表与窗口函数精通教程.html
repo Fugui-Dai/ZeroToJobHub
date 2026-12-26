@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>SQL 数据库查询零基础到复杂报表与窗口函数精通（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0369a1;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">SQL 查询零基础到精通（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础破冰——用 Excel 思维 10 分钟懂 SQL（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 数据库表其实就是“能装几亿行、多人同时不卡的超级 Excel”</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 最核心的查询骨架：SELECT ... FROM ... 与去重 DISTINCT</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 条件筛选：WHERE、IN、BETWEEN、LIKE 与 NULL 陷阱</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 排序与分页：ORDER BY、LIMIT、OFFSET 与深分页陷阱</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 增删改三板斧（INSERT / UPDATE / DELETE）与保命铁律</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：聚合统计与多表关联精通（第 6–12 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 聚合函数：COUNT / SUM / AVG / MAX / MIN 的细节坑</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 分组汇总：GROUP BY 与 WHERE vs HAVING</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 SQL 真正的执行顺序（颠覆 90% 新手的认知！）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 互动工具——SQL 四大 JOIN 结果可视化对比器</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 多表 JOIN 实战：ON vs WHERE 的致命区别</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 CASE WHEN 条件打标与“行转列”透视报表</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 结果合并：UNION ALL vs UNION 与日期字符串常用函数</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：复杂业务报表利器——子查询、CTE 与窗口函数（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 子查询与 EXISTS vs IN</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 CTE（WITH 公共表表达式）：把 80 行天书 SQL 写成像流水账一样清爽</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 窗口函数（Window Function）入门：分组计算却“不折叠行数”！</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 排名三兄弟：ROW_NUMBER() vs RANK() vs DENSE_RANK()</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 同比环比与累计求和：LAG / LEAD 与滑动窗口 ROWS BETWEEN</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 经典大厂面试/业务题：连续登录 3 天与留存率怎么写？</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：建表规范、事务与 SQL 性能调优深入（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 建表设计与数据类型避坑（别拿 FLOAT 存钱！）</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 事务（Transaction）与 ACID：转账扣款为什么必须“同生共死”？</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 【深入底层】 B+ 树索引直觉：为什么加了索引快 1,000 倍，乱加索引又会拖慢写入？</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 【深入底层】 看懂 EXPLAIN 执行计划与 6 大索引失效现场</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 【深入底层】 SQL 注入防线：为什么绝对不能用字符串拼接写 SQL？</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 独立完成一套“电商经营分析 5 张核心报表 SQL”</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A SQL 常用子句与窗口函数速查表</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B 常见数据库方言小差异提示</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">零基础 Excel 表格类比 → SELECT/WHERE/排序分页 → GROUP BY 分组统计 → 多表 JOIN 全解 → CTE 与窗口函数精通 → 索引与 EXPLAIN 性能优化深入</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>完全零基础可用！会看 Excel 表格就能学，后端开发与数据分析师共同必修地基 · ANSI SQL · SQLite/MySQL/PG 通用</span></div><div class="pr-links"><a class="pr-link" href="../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html">顺手看：电脑第一公里（顺手看） →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sql_join_viz">🛠 SQL 四大 JOIN 与执行顺序可视化模拟器</a></div>
+    <h1 id="top" class="book-title">SQL 数据库查询零基础到复杂报表与窗口函数精通（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>权威免费标准与演练资源</strong>：<a href="https://www.sqlite.org/lang.html" target="_blank" rel="noopener noreferrer">SQLite 官方 SQL 语法文档</a> · <a href="https://www.postgresql.org/docs/current/sql.html" target="_blank" rel="noopener noreferrer">PostgreSQL 官方文档（中文）</a> · <a href="https://sqlbolt.com/" target="_blank" rel="noopener noreferrer">SQLBolt 交互入门</a> · <a href="https://mode.com/sql-tutorial/" target="_blank" rel="noopener noreferrer">Mode SQL Tutorial</a><br /><strong>课程定位与分工</strong>：很多新手被 MySQL / PostgreSQL 的安装、主从复制、权限运维吓退，其实 <strong>SQL（结构化查询语言）本身只需 1 周就能上手，而且在 MySQL / PostgreSQL / SQLite / Oracle / Hive / ClickHouse 里 85% 语法通用！</strong> 本课聚焦纯粹的“查数、算报表、多表关联、窗口函数与写快 SQL”，学完后可无缝进入 <a href="../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html">《SQLite 本地数据库》</a>、<a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a>、<a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> 或 <a href="../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html">《Excel 与 BI 数据分析》</a>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础破冰——用 Excel 思维 10 分钟懂 SQL（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 数据库表其实就是“能装几亿行、多人同时不卡的超级 Excel”"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 数据库表其实就是“能装几亿行、多人同时不卡的超级 Excel”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：Excel 一个工作簿（Workbook）≈ <strong>数据库（Database）</strong>；里面的每张 Sheet 表 ≈ <strong>数据表（Table）</strong>；每一列 ≈ <strong>字段（Column）</strong>；每一行 ≈ <strong>记录（Row）</strong>。只不过 Excel 超过 50 万行就卡死，而 SQL 一条指令 0.05 秒就能从 5,000 万行里精准筛出你要的 10 行！</blockquote>
+<ul><li><strong>零安装练手秘诀</strong>：不用一上来折腾装大型数据库服务！用本机自带的 Python + <code>sqlite3</code> 或 <a href="../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html">《SQLite》</a> 单文件 3 秒就能建表敲 SQL。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 最核心的查询骨架：SELECT ... FROM ... 与去重 DISTINCT"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 最核心的查询骨架：<code>SELECT ... FROM ...</code> 与去重 <code>DISTINCT</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">SELECT name, price           -- 我要看哪几列（别在生产乱用 SELECT *！）
+FROM products                -- 从哪张表查
+LIMIT 10;                    -- 只看前 10 行防止一下拖出几百万行卡死</code></pre></div>
+<ul><li><strong>为什么老司机严禁生产环境写 <code>SELECT *</code>？</strong> ① 把用不到的长文本/大字段全拖过网络浪费带宽；② 破坏“覆盖索引”让查询变慢 10 倍；③ 以后表加列时可能弄崩依赖列顺序的程序。</li><li><strong>去重</strong>：<code>SELECT DISTINCT city FROM users;</code> 快速查看用户分布在哪些不重复的城市。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 条件筛选：WHERE、IN、BETWEEN、LIKE 与 NULL 陷阱"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 条件筛选：<code>WHERE</code>、<code>IN</code>、<code>BETWEEN</code>、<code>LIKE</code> 与 <code>NULL</code> 陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">SELECT id, title, price
+FROM products
+WHERE category IN (&#x27;数码&#x27;, &#x27;家居&#x27;)
+  AND price BETWEEN 50 AND 300
+  AND title LIKE &#x27;无线%&#x27;;</code></pre></div>
+<ul><li><strong>SQL 头号新手巨坑——<code>NULL</code>（空值）不能用 <code>=</code> 比较！</strong><ul><li>错写法：<code>WHERE phone = NULL</code>（永远查出 0 行！因为 <code>NULL</code> 代表“未知”，未知不等于未知）。</li><li>对写法：<code>WHERE phone IS NULL</code> 或 <code>WHERE phone IS NOT NULL</code>。</li></ul></li><li><strong><code>LIKE</code> 性能红线</strong>：<code>&#x27;苹果%&#x27;</code>（前缀匹配）能走索引；<code>&#x27;%苹果%&#x27;</code>（左模糊）会导致全表扫描，百万行表立刻变慢！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 排序与分页：ORDER BY、LIMIT、OFFSET 与深分页陷阱"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 排序与分页：<code>ORDER BY</code>、<code>LIMIT</code>、<code>OFFSET</code> 与深分页陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">SELECT name, sales FROM products
+ORDER BY sales DESC, price ASC   -- 先按销量从高到低，销量相同按价格从低到高
+LIMIT 20 OFFSET 40;              -- 跳过前 40 条，取第 3 页的 20 条</code></pre></div>
+<ul><li><strong>进阶提前预警</strong>：<code>OFFSET 1000000</code> 翻到第 5 万页时，数据库必须先扫完前面 100 万行再全扔掉，极慢！生产大表翻页要用<strong>游标分页（Seek Pagination）</strong>：<code>WHERE id &gt; 上页最后一条id ORDER BY id LIMIT 20</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 增删改三板斧（INSERT / UPDATE / DELETE）与保命铁律"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 增删改三板斧（<code>INSERT / UPDATE / DELETE</code>）与保命铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout"><strong>20 年老师傅第一保命铁律</strong>：执行 <code>UPDATE</code> 或 <code>DELETE</code> 之前，<strong>永远先把命令写成 <code>SELECT * FROM 表 WHERE ...</code> 跑一遍，肉眼确认命中的行数完全对得上，再改成 <code>UPDATE / DELETE</code>！</strong> 忘写 <code>WHERE</code> 会一秒把全公司用户的余额改成同一个数，或者把整张表删空！</blockquote>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：聚合统计与多表关联精通（第 6–12 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 聚合函数：COUNT / SUM / AVG / MAX / MIN 的细节坑"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 聚合函数：<code>COUNT / SUM / AVG / MAX / MIN</code> 的细节坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>COUNT(*)</code> 统计总行数（含 <code>NULL</code>）；<code>COUNT(col)</code> <strong>自动忽略 <code>col</code> 为 <code>NULL</code> 的行</strong>；<code>COUNT(DISTINCT user_id)</code> 统计去重下单人数（UV）！</li><li><code>SUM()</code> 在全表无匹配行时返回 <code>NULL</code> 而不是 <code>0</code>，报表里记得包一层 <code>COALESCE(SUM(amount), 0)</code> 变成干净的 <code>0</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 分组汇总：GROUP BY 与 WHERE vs HAVING"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 分组汇总：<code>GROUP BY</code> 与 <code>WHERE</code> vs <code>HAVING</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：做全校成绩统计时，<strong><code>WHERE</code> 是分组前先刷掉缺考同学</strong>（针对原始每一行），<strong><code>GROUP BY</code> 是按班级分堆</strong>，<strong><code>HAVING</code> 是算完每班平均分后，只留下均分 ≥ 85 的优秀班级</strong>（针对分组后的汇总结果）！</blockquote>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">SELECT city, COUNT(*) AS order_cnt, SUM(amount) AS total_gmv
+FROM orders
+WHERE status = &#x27;paid&#x27;             -- 1. 先剔除未支付订单
+GROUP BY city                     -- 2. 按城市分组
+HAVING SUM(amount) &gt;= 10000       -- 3. 只看成交额破万的城市
+ORDER BY total_gmv DESC;</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 SQL 真正的执行顺序（颠覆 90% 新手的认知！）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> SQL 真正的执行顺序（颠覆 90% 新手的认知！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>你写的顺序是 <code>SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT</code>，但数据库引擎<strong>真正执行的顺序</strong>是：</p>
+<ol><li><code>FROM</code> / <code>JOIN</code>（先找表并拼表）</li><li><code>WHERE</code>（筛掉不需要的原始行）</li><li><code>GROUP BY</code>（分组）</li><li><code>HAVING</code>（筛分组汇总）</li><li><code>SELECT</code>（此时才生成列别名 <code>AS</code> 与计算表达式！）</li><li><code>DISTINCT</code> → <code>ORDER BY</code> → <code>LIMIT</code></li></ol>
+<p>这就解释了为什么 <strong><code>WHERE</code> 里不能直接用 <code>SELECT</code> 里刚起的别名</strong>，而 <code>ORDER BY</code> 可以！</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 互动工具——SQL 四大 JOIN 结果可视化对比器"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 互动工具——SQL 四大 JOIN 结果可视化对比器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>多表关联是 SQL 第一道分水岭！直接点击下方 4 种 JOIN，一眼看懂谁留下、谁变 <code>NULL</code>：</p>
+<div class="widget-embed" id="widget-sql_join_viz"><style>
+.sq-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.sq-box h4{margin:0 0 6px;font-size:15px}
+.sq-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.sq-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sq-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.sq-btn.active{background:#0369a1;border-color:#0369a1;color:#fff}
+.sq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px}
+.sq-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.sq-tbl th,.sq-tbl td{border:1px solid var(--border,#cbd5e1);padding:5px 8px;text-align:left}
+.sq-tbl th{background:var(--bg,#f1f5f9)}
+.sq-null{color:#dc2626;font-style:italic;font-weight:600}
+.sq-note{border-left:4px solid #0369a1;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.5px;line-height:1.6;margin-top:8px}
+</style>
+<div class="sq-box">
+  <h4>SQL 四大 JOIN 结果对比可视化器（用户表 users × 订单表 orders）</h4>
+  <p class="sq-sub">点击不同 JOIN 类型，立刻看清左表（3 个用户）与右表（3 笔订单，含 1 笔异常孤儿单）如何配对、哪里会出现 NULL。</p>
+  <div class="sq-tabs" id="sqTabs">
+    <button type="button" class="sq-btn active" data-j="inner">INNER JOIN（只要两边都匹配）</button>
+    <button type="button" class="sq-btn" data-j="left">LEFT JOIN（保留全部用户）</button>
+    <button type="button" class="sq-btn" data-j="right">RIGHT JOIN（保留全部订单）</button>
+    <button type="button" class="sq-btn" data-j="full">FULL OUTER JOIN（两边全保留）</button>
+  </div>
+  <div class="sq-grid">
+    <div><strong>左表 users</strong><table class="sq-tbl"><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td>1</td><td>张三</td></tr><tr><td>2</td><td>李四</td></tr><tr><td>3</td><td>王五（未下单）</td></tr></tbody></table></div>
+    <div><strong>右表 orders</strong><table class="sq-tbl"><thead><tr><th>oid</th><th>user_id</th><th>amount</th></tr></thead><tbody><tr><td>101</td><td>1</td><td>199</td></tr><tr><td>102</td><td>2</td><td>89</td></tr><tr><td>103</td><td>9（已注销）</td><td>50</td></tr></tbody></table></div>
+  </div>
+  <div id="sqRes"></div>
+  <div class="sq-note" id="sqNote"></div>
+</div>
+<script>
+(function(){
+  const DATA={
+    inner:{
+      rows:[["1","张三","101","199"],["2","李四","102","89"]],
+      note:"<strong>INNER JOIN（交集）：</strong>只保留两边 user_id 能对上的记录。未下单的“王五”和异常单 103 都被滤掉。业务最常用，但查“从未下单的流失用户”绝不能用 INNER JOIN！"
+    },
+    left:{
+      rows:[["1","张三","101","199"],["2","李四","102","89"],["3","王五（未下单）","NULL","NULL"]],
+      note:"<strong>LEFT JOIN（左表一个不落）：</strong>保留左表全部 3 位用户，没下过单的王五订单列补 NULL。想找“注册了但从未下单的用户”，就在 LEFT JOIN 后加 <code>WHERE orders.oid IS NULL</code>！"
+    },
+    right:{
+      rows:[["1","张三","101","199"],["2","李四","102","89"],["NULL","NULL","103","50"]],
+      note:"<strong>RIGHT JOIN（右表一个不落）：</strong>保留全部订单，孤儿单 103 的用户列补 NULL。工程上通常把两张表调换位置改写成 LEFT JOIN，阅读更顺畅。"
+    },
+    full:{
+      rows:[["1","张三","101","199"],["2","李四","102","89"],["3","王五（未下单）","NULL","NULL"],["NULL","NULL","103","50"]],
+      note:"<strong>FULL OUTER JOIN（并集）：</strong>两边数据全部保留，对不上的各自补 NULL（PostgreSQL 原生支持，MySQL 可用 LEFT JOIN UNION RIGHT JOIN 模拟），常用于财务双边对账！"
+    }
+  };
+  const tabs=document.getElementById("sqTabs");
+  const res=document.getElementById("sqRes");
+  const note=document.getElementById("sqNote");
+  function render(k){
+    tabs.querySelectorAll(".sq-btn").forEach(b=>b.classList.toggle("active",b.dataset.j===k));
+    const d=DATA[k];
+    const body=d.rows.map(r=>"<tr>"+r.map(v=>v==="NULL"?"<td class='sq-null'>NULL</td>":"<td>"+v+"</td>").join("")+"</tr>").join("");
+    res.innerHTML="<strong>查询结果（"+d.rows.length+" 行）：</strong><table class='sq-tbl'><thead><tr><th>users.id</th><th>users.name</th><th>orders.oid</th><th>orders.amount</th></tr></thead><tbody>"+body+"</tbody></table>";
+    note.innerHTML=d.note;
+  }
+  tabs.addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b)render(b.dataset.j);});
+  render("inner");
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 多表 JOIN 实战：ON vs WHERE 的致命区别"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 多表 <code>JOIN</code> 实战：<code>ON</code> vs <code>WHERE</code> 的致命区别</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 <code>LEFT JOIN</code> 中，把右表的过滤条件写在 <code>ON</code> 里还是 <code>WHERE</code> 里，结果天差地别：</p>
+<ul><li>写在 <code>ON</code> 里：<code>LEFT JOIN orders o ON u.id = o.user_id AND o.status = &#x27;paid&#x27;</code> → <strong>仍然保留没付过钱的用户</strong>（其订单列为 <code>NULL</code>）。</li><li>写在 <code>WHERE</code> 里：<code>WHERE o.status = &#x27;paid&#x27;</code> → 会把 <code>o.status</code> 为 <code>NULL</code> 的行全刷掉，<strong>悄悄把 <code>LEFT JOIN</code> 退化成了 <code>INNER JOIN</code>！</strong></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 CASE WHEN 条件打标与“行转列”透视报表"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <code>CASE WHEN</code> 条件打标与“行转列”透视报表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想在一张 SQL 里同时算出“高价值 / 中价值 / 低价值”客户分布，或者按月份横排统计销售额，靠的就是 <code>CASE WHEN</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">SELECT
+  COUNT(*) AS total_users,
+  SUM(CASE WHEN total_spent &gt;= 1000 THEN 1 ELSE 0 END) AS vip_cnt,
+  SUM(CASE WHEN total_spent &lt; 1000 THEN 1 ELSE 0 END) AS normal_cnt
+FROM user_summary;</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 结果合并：UNION ALL vs UNION 与日期字符串常用函数"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 结果合并：<code>UNION ALL</code> vs <code>UNION</code> 与日期字符串常用函数</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>UNION ALL</code></strong> 直接拼接两段查询结果（快！）；<strong><code>UNION</code></strong> 会额外做全局排序去重（慢！明确不会重复时一律优先 <code>UNION ALL</code>）。</li><li>常用函数：<code>COALESCE(a, b, 0)</code>（取第一个非空值）、<code>DATE_TRUNC</code> / <code>strftime</code>（按天/按月截断日期）、<code>ROUND(x, 2)</code>。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：复杂业务报表利器——子查询、CTE 与窗口函数（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 子查询与 EXISTS vs IN"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 子查询与 <code>EXISTS</code> vs <code>IN</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>子查询就是“一条 <code>SELECT</code> 嵌套在另一条 <code>SELECT</code> 里”。</li><li><strong>避坑</strong>：<code>NOT IN (SELECT ...)</code> 只要子查询里混进哪怕 <strong>1 个 <code>NULL</code></strong>，整个查询就会诡异地返回 <strong>0 行</strong>！排查“不在名单里”一律优先用 <strong><code>NOT EXISTS</code></strong> 或 <strong><code>LEFT JOIN ... WHERE right.id IS NULL</code></strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 CTE（WITH 公共表表达式）：把 80 行天书 SQL 写成像流水账一样清爽"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> CTE（<code>WITH</code> 公共表表达式）：把 80 行天书 SQL 写成像流水账一样清爽</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>多层嵌套子查询像俄罗斯套娃根本没法读；用 <code>WITH</code> 拆成命名步骤，维护性瞬间拉满：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">WITH paid_orders AS (
+  SELECT user_id, SUM(amount) AS gmv
+  FROM orders WHERE status = &#x27;paid&#x27; GROUP BY user_id
+),
+ranked AS (
+  SELECT user_id, gmv, RANK() OVER (ORDER BY gmv DESC) AS rk
+  FROM paid_orders
+)
+SELECT * FROM ranked WHERE rk &lt;= 10;</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 窗口函数（Window Function）入门：分组计算却“不折叠行数”！"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> 窗口函数（Window Function）入门：分组计算却“不折叠行数”！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：<code>GROUP BY</code> 像把每个班 50 个同学压成 1 行“班级平均分”，单个同学信息没了；<strong>窗口函数 <code>OVER (PARTITION BY ...)</code></strong> 像给每个同学成绩单旁边<strong>额外贴一张便签纸</strong>，写着“你在本班排第几、比班级均分高多少”，50 行明细完整保留！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 排名三兄弟：ROW_NUMBER() vs RANK() vs DENSE_RANK()"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 排名三兄弟：<code>ROW_NUMBER()</code> vs <code>RANK()</code> vs <code>DENSE_RANK()</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>假设分数为 <code>100, 100, 90</code>：</p>
+<ul><li><code>ROW_NUMBER()</code>：<code>1, 2, 3</code>（绝不并列，<strong>分组取 Top-N 如“每个品类销量前 3 名”必用神器！</strong>）</li><li><code>RANK()</code>：<code>1, 1, 3</code>（并列后跳号，像奥运会奖牌榜）</li><li><code>DENSE_RANK()</code>：<code>1, 1, 2</code>（并列后不跳号）</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 同比环比与累计求和：LAG / LEAD 与滑动窗口 ROWS BETWEEN"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 同比环比与累计求和：<code>LAG / LEAD</code> 与滑动窗口 <code>ROWS BETWEEN</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong><code>LAG(gmv, 1) OVER (ORDER BY month)</code></strong>：直接拿到“上个月销售额”，1 行写出月环比增长率，再也不用丑陋的自连接！</li><li><strong><code>SUM(gmv) OVER (ORDER BY dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)</code></strong>：1 行算出精准的<strong>7 日移动总销售额</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 经典大厂面试/业务题：连续登录 3 天与留存率怎么写？"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 经典大厂面试/业务题：连续登录 3 天与留存率怎么写？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>次日留存核心思路</strong>：把用户首日活跃表 <code>LEFT JOIN</code> 活跃明细表，关联条件为 <code>b.dt = a.first_dt + 1 day</code>，用 <code>COUNT(DISTINCT b.user_id) / COUNT(DISTINCT a.user_id)</code> 即得次日留存率。</li><li><strong>连续登录 N 天经典技巧（日期减行号法）</strong>：按用户去重日期排序生成 <code>ROW_NUMBER()</code>，如果日期连续，<code>日期 - 行号</code> 会得到<strong>完全相同的基准日期</strong>，再按基准日期 <code>GROUP BY</code> 计数即可！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：建表规范、事务与 SQL 性能调优深入（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 建表设计与数据类型避坑（别拿 FLOAT 存钱！）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 建表设计与数据类型避坑（别拿 <code>FLOAT</code> 存钱！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>金额字段</strong>：一律用 <code>DECIMAL(12, 2)</code> 或整数“分（<code>BIGINT</code>）”，绝不用 <code>FLOAT/DOUBLE</code> 防止二进制精度丢失。</li><li><strong>主键与约束</strong>：显式设置 <code>PRIMARY KEY</code>、<code>NOT NULL</code>、<code>UNIQUE</code> 与默认值，把脏数据挡在数据库门外。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 事务（Transaction）与 ACID：转账扣款为什么必须“同生共死”？"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 事务（Transaction）与 ACID：转账扣款为什么必须“同生共死”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：A 给 B 转 100 元包含“A 减 100”和“B 加 100”两步，中间断电了怎么办？用 <code>BEGIN; ... COMMIT;</code> 包成一个事务，要么两步全部生效，要么遇到错误 <code>ROLLBACK</code> 全部撤回原样，绝不会凭空多钱或少钱！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 【深入底层】 B+ 树索引直觉：为什么加了索引快 1,000 倍，乱加索引又会拖慢写入？"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <code>【深入底层】</code> B+ 树索引直觉：为什么加了索引快 1,000 倍，乱加索引又会拖慢写入？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：没索引查书要从第 1 页翻到第 1,000 页（全表扫描）；索引就是书前面的<strong>拼音目录（B+ 树）</strong>，3 次跳转就能从 1,000 万行里定位到目标页！但目录越多，每次新增/修改一行数据都要同步改所有目录，所以<strong>只给高频 <code>WHERE / JOIN / ORDER BY</code> 列建精准联合索引</strong>。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【深入底层】 看懂 EXPLAIN 执行计划与 6 大索引失效现场"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【深入底层】</code> 看懂 <code>EXPLAIN</code> 执行计划与 6 大索引失效现场</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在任何慢 SQL 前面加 <code>EXPLAIN</code>（PostgreSQL 用 <code>EXPLAIN ANALYZE</code>），重点盯是否出现 <code>ALL</code> / <code>Seq Scan</code>（全表扫描）和 <code>Using filesort</code>！</p>
+<ul><li><strong>最常见 6 大索引失效坑</strong>：</li></ul>
+<ol><li>在索引列上套函数或算术：<code>WHERE YEAR(created_at) = 2026</code> ❌ → 改为范围查询 <code>WHERE created_at &gt;= &#x27;2026-01-01&#x27; AND created_at &lt; &#x27;2027-01-01&#x27;</code> ✅！</li><li>隐式类型转换：手机号字段是 <code>VARCHAR</code>，却写 <code>WHERE phone = 13800138000</code>（漏引号！）❌。</li><li>左模糊 <code>LIKE &#x27;%手机&#x27;</code> ❌。</li><li>破坏联合索引<strong>最左前缀原则</strong>（建了 <code>(a, b, c)</code> 却只查 <code>b</code>）。</li><li><code>OR</code> 连接了未建索引的列。</li><li><code>!=</code> / <code>NOT IN</code> 在区分度低的字段上往往放弃索引。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 【深入底层】 SQL 注入防线：为什么绝对不能用字符串拼接写 SQL？"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <code>【深入底层】</code> SQL 注入防线：为什么绝对不能用字符串拼接写 SQL？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>永远使用<strong>参数化查询 / 预编译占位符</strong>（<code>WHERE email = ?</code> 或 <code>%s</code>），绝不写 <code>f&quot;SELECT * FROM users WHERE name = &#x27;{user_input}&#x27;&quot;</code>！因为恶意输入 <code>&#x27; OR &#x27;1&#x27;=&#x27;1</code> 会直接篡改整条 SQL 语义拖走全库数据。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 独立完成一套“电商经营分析 5 张核心报表 SQL”"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 独立完成一套“电商经营分析 5 张核心报表 SQL”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用本地 SQLite 创建 <code>users / products / orders</code> 三张表并灌入 20 条模拟数据，独立写出并跑通：</p>
+<ol><li>每日成交额（GMV）与下单人数（UV）趋势表；</li><li>每个类目销量 Top-3 商品（用 <code>ROW_NUMBER()</code> 窗口函数）；</li><li>注册但从未下单的沉默用户清单（用 <code>LEFT JOIN ... IS NULL</code>）；</li><li>7 日滚动累计销售额；</li><li>给 <code>orders(user_id, created_at)</code> 建联合索引，并用 <code>EXPLAIN QUERY PLAN</code> 验证命中索引！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A SQL 常用子句与窗口函数速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A SQL 常用子句与窗口函数速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>需求</th><th>推荐写法</th></tr></thead><tbody><tr><td>空值兜底</td><td><code>COALESCE(col, 0)</code></td></tr><tr><td>找左表独有记录</td><td><code>LEFT JOIN b ON a.id=b.aid WHERE b.id IS NULL</code></td></tr><tr><td>分组取 Top-N</td><td><code>ROW_NUMBER() OVER (PARTITION BY grp ORDER BY val DESC)</code></td></tr><tr><td>取上一期对比</td><td><code>LAG(val, 1) OVER (ORDER BY dt)</code></td></tr><tr><td>条件计数</td><td><code>SUM(CASE WHEN cond THEN 1 ELSE 0 END)</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B 常见数据库方言小差异提示"><div class="lesson-head"><h3 class="lesson-title">附录 B 常见数据库方言小差异提示</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>字符串拼接</strong>：MySQL 用 <code>CONCAT(a, b)</code>，PostgreSQL / SQLite 用 <code>a || b</code>。</li><li><strong>当前时间</strong>：MySQL/PG 用 <code>NOW()</code> / <code>CURRENT_TIMESTAMP</code>，SQLite 用 <code>datetime(&#x27;now&#x27;, &#x27;localtime&#x27;)</code>。</li><li><strong>分页</strong>：MySQL/PG/SQLite 均支持 <code>LIMIT n OFFSET m</code>，SQL Server 用 <code>OFFSET m ROWS FETCH NEXT n ROWS ONLY</code>。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-186" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>线上敲 <code>UPDATE</code> / <code>DELETE</code> 前，必须先把同一条 <code>WHERE</code> 写成 <code>SELECT COUNT(*)</code> 跑一遍核对命中行数，最好再包进 <code>BEGIN; ... ROLLBACK/COMMIT;</code> 事务里。</li><li><code>LEFT JOIN</code> 想保留左表全量数据时，对右表的筛选条件务必写在 <strong><code>ON</code> 后面</strong>而不是 <code>WHERE</code> 里，否则 <code>WHERE</code> 会把右表为 <code>NULL</code> 的行滤掉，悄悄退化成 <code>INNER JOIN</code>！</li><li>涉及 <code>NOT IN (SELECT ...)</code> 一律改用 <code>NOT EXISTS</code> 或 <code>LEFT JOIN ... WHERE right.id IS NULL</code>，彻底规避子查询混入 1 个 <code>NULL</code> 导致整句返回 0 行的隐蔽大坑。</li></ol>
+<h3 id="sec-6-191" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 生产高发翻车：在日期索引列上写了 <code>WHERE YEAR(created_at) = 2026</code>，或者拿数字去查 <code>VARCHAR</code> 手机号忘加引号，导致千万行订单表瞬间放弃索引走全表扫描把 CPU 打满 100%！救火顺序：① 查慢日志定位 SQL；② <code>EXPLAIN</code> 看是否 <code>ALL / Seq Scan</code>；③ 改写为纯区间范围查询 <code>&gt;=</code> / <code>&lt;</code> 并补精准联合索引。</blockquote>
+<h3 id="sec-6-194" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>SQLite CLI / DB Browser for SQLite（零安装单文件秒练全部 SQL 与窗口函数）</li><li>DBeaver Community（免费跨平台多数据库图形化客户端）</li><li>EXPLAIN / EXPLAIN ANALYZE（每条上线慢 SQL 必跑的执行计划体检仪）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先理清表粒度与主键 → 用 WITH 拆清晰步骤 → 查空值用 IS NULL / COALESCE → 上线前必跑 EXPLAIN → 改删必先 SELECT 核行</blockquote>
+<h3 id="sec-6-201" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：你能不查资料一口气说出 SQL 的真实执行顺序（FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT），并用 <code>ROW_NUMBER() OVER (PARTITION BY ...)</code> 写出分组 Top-3 SQL。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "sql_zero_v1_done";
+  const LS_THEME = "sql_zero_v1_theme";
+  const LS_FONT = "sql_zero_v1_font";
+  const LS_LAST = "sql_zero_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "sql_zero_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "sql_zero_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

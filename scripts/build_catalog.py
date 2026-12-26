@@ -159,6 +159,17 @@ def main() -> None:
         else:
             hobby_count += 1
 
+        cover_by_group = {
+            "start": "cover-start", "dev": "cover-dev", "client": "cover-client", "ai": "cover-ai",
+            "hw": "cover-hw", "biz": "cover-biz", "finance": "cover-finance", "life": "cover-life",
+        }
+        custom_cover = HUB_ROOT / "assets" / "covers" / "by-course" / f"cover-{c['slug']}.jpg"
+        resolved_cover = (
+            f"assets/covers/by-course/cover-{c['slug']}.jpg"
+            if custom_cover.exists()
+            else f"assets/covers/{cover_by_group.get(g, 'cover-dev')}.jpg"
+        )
+
         entry = {
             "slug": c["slug"],
             "group": c["group"],
@@ -169,6 +180,7 @@ def main() -> None:
             "lessons": int(c["lessons"]),
             "metaTag": c["meta_tag"],
             "href": f"courses/{c['slug']}/{c['main_html']}",
+            "cover": resolved_cover,
             "mainFile": c["main_html"],
             "mainKB": main_kb,
             "dirMB": round(c_bytes / (1024 * 1024), 2),

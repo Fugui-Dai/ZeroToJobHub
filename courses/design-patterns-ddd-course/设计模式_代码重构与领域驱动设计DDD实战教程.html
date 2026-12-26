@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>设计模式、代码重构与领域驱动设计 DDD 实战（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,44 +334,55 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握至少一门支持面向对象/接口的语言（Java / Kotlin / C# / C++ / TypeScript / Python / Go）与 <a href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">《Git》</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：SOLID 与反过度设计心法（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么“能跑的代码”半年后没人敢改？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么“能跑的代码”半年后没人敢改？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>耦合太死、巨型函数 1000 行、改 A 处炸 B 处。<strong>架构设计的唯一目标：降低未来变更的成本与风险！</strong></p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：盖一间临时板房，把水管、电线、燃气全死焊在同一根承重柱里，第一天确实能住；但半年后你想换个水龙头，动一下扳手整栋楼停电漏气——这就是<strong>高耦合</strong>。</blockquote>
+<ul><li><strong>典型失控轨迹</strong>：一个函数长到 1000 行 → 改 A 功能时偷偷破坏了 B 功能的共享全局变量 → 没人敢删旧代码，只能在外面再包一层 <code>if (isNewUser2026)</code> → 改一行需求从 10 分钟变 3 天。</li><li><strong>架构设计的唯一衡量标准</strong>：<strong>不是背了多少术语，而是“未来改一个常见需求时，只需动 1–2 个文件、改动范围可控且有测试兜底”</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 SOLID 五原则大白话翻译"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <code>SOLID</code> 五原则大白话翻译</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>S 单一职责</strong>：一个类/模块只因 <strong>一种业务原因</strong> 而改变；</li><li><strong>O 开闭原则</strong>：加新支付渠道时尽量 <strong>新增模块</strong> 而非反复修改核心老结算代码；</li><li><strong>L 里氏替换</strong>：子类不能违背父类契约（“正方形继承长方形”经典反例！）；</li><li><strong>I 接口隔离</strong>：别强迫小模块实现 20 个它根本不用的方法；</li><li><strong>D 依赖倒置</strong>：核心业务依赖抽象接口，不直接写死具体 MySQL/短信厂 SDK！</li></ul>
+<p>把 5 个听起来吓人的英文缩写翻译成人话与真实正反例：</p>
+<div class="table-wrap"><table><thead><tr><th>原则</th><th>大白话含义</th><th>反例（踩坑）</th><th>正例（清爽）</th></tr></thead><tbody><tr><td><strong>S 单一职责</strong></td><td>一个类/模块只因<strong>一种业务角色的变化</strong>而修改</td><td><code>UserService</code> 里同时写算税、发短信、导 Excel、连数据库</td><td>拆成认证、计费、通知、导出各司其职</td></tr><tr><td><strong>O 开闭原则</strong></td><td>扩展新功能尽量<strong>加新文件</strong>，少改核心老代码</td><td>每加一种支付方式就去改 500 行 <code>pay()</code> 大函数</td><td>新增 <code>ApplePayHandler</code> 注册进支付映射表</td></tr><tr><td><strong>L 里氏替换</strong></td><td>子类不能破坏父类的行为承诺</td><td>“正方形继承长方形”，改宽时偷偷把高也改了</td><td>各自实现 <code>Shape.area()</code> 接口，不强行继承</td></tr><tr><td><strong>I 接口隔离</strong></td><td>别强迫小模块实现 20 个它根本不用的方法</td><td>万能 <code>Worker</code> 接口塞满编码+做饭+开车</td><td>拆成 <code>Coder</code>、<code>Driver</code> 等小颗粒接口</td></tr><tr><td><strong>D 依赖倒置</strong></td><td>核心业务依赖抽象接口，不写死具体 MySQL/短信厂 SDK</td><td>业务代码直接 <code>new AliyunSmsClient()</code></td><td>依赖 <code>SmsSender</code> 接口，测试时轻松换假实现</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 组合优于继承（Composition over Inheritance）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 组合优于继承（Composition over Inheritance）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>超过 2 层继承树往往变成噩梦！把行为拆成小零件组装进去灵活十倍。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：继承像“血缘基因”，一旦超过 2 层（<code>Animal → Bird → FlyingBird → Penguin</code>），企鹅不会飞就会把整棵继承树撑裂；<strong>组合像“乐高积木”</strong>，给对象装配 <code>CanSwim</code>、<code>CanFly</code> 等小能力零件，想怎么拼就怎么拼！</blockquote>
+<ul><li><strong>实操原则</strong>：只有在严格的“永远是一种（is-a）”且层次 ≤ 2 层时才用继承；90% 场景通过<strong>把协作对象作为字段注入进来（has-a）</strong>更灵活、也更好写单元测试。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 KISS / YAGNI：防过度设计护身符"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>KISS / YAGNI</code>：防过度设计护身符</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>YAGNI（你现在根本不需要它！）</strong>——还没第二个需求方之前，别急着搭“宇宙通用插件化超级框架”！</p>
+<ul><li><strong>KISS（Keep It Simple, Stupid）</strong>：能用 20 行直白函数讲清的逻辑，绝不炫技写成 5 层泛型抽象 + 反射黑魔法。</li><li><strong>YAGNI（You Aren't Gonna Need It — 你现在根本不需要）</strong>：在第二个真实需求方出现之前，绝不要提前搭“支持未来 50 种插件的宇宙通用引擎”！</li><li><strong>老师傅“三次法则”（Rule of Three）</strong>：第一次直接写直白代码；第二次出现相似逻辑先忍住复制观察；<strong>第三次</strong>确实沿同一方向变化时，再精准抽离抽象层！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 识别 5 大典型代码坏味道（Code Smells）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 识别 5 大典型代码坏味道（Code Smells）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>超长函数、重复拷贝粘贴、神秘魔法数字、过长参数列表、散弹式修改（改一个字段要动 12 个文件）。</p>
+<p>Code Review 时看到以下 5 个信号就该警惕重构：</p>
+<ol><li><strong>超长函数（Long Method）</strong>：一屏装不下、靠大片空行和注释分段的 200 行函数，立刻按步骤提炼子函数。</li><li><strong>神秘魔法数字（Magic Number）</strong>：代码里直接写 <code>if (status == 4 &amp;&amp; days &gt; 7)</code>，三个月后没人知道 <code>4</code> 是什么，必须换成具名常量或枚举 <code>OrderStatus.REFUNDING</code>。</li><li><strong>过长参数列表</strong>：<code>createOrder(a, b, c, d, e, f, g)</code> 极易传错顺序，应打包成 <code>CreateOrderCmd</code> 参数对象。</li><li><strong>重复逻辑散落</strong>：同一段折扣/权限判断复制粘贴在 6 个 Controller 里，改一次漏 2 处。</li><li><strong>散弹式修改（Shotgun Surgery）</strong>：只是给商品加个“税率”字段，却要同步改 12 个毫不相干的文件，说明边界切错了。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：真实工作高频 8 大设计模式（只学真有用的！）（第 6–13 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 策略模式（Strategy）：优雅干掉膨大 if/else"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 策略模式（Strategy）：优雅干掉膨大 <code>if/else</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>多支付渠道、多折扣算法、多导出格式：统一接口 + 映射表分发，新增一种只需加 1 个文件！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：去机场有“打车、地铁、大巴”三种出行策略，核心目标都是 <code>goToAirport()</code>，不用把所有路线塞进一个超级判断块里。</blockquote>
+<ul><li><strong>适用场景</strong>：多支付渠道（微信/支付宝/Stripe）、多运费/折扣规则、多文件导出格式（CSV/Excel/PDF）。</li><li><strong>落地套路</strong>：定义统一接口（如 <code>DiscountStrategy.apply(cents)</code>）+ 字典/Map 注册表分发；以后每加一种新规则，只需<strong>新增 1 个小类 + 1 行注册</strong>，核心结算主流程一字不动！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 工厂模式（Factory）：集中收口复杂对象创建"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 工厂模式（Factory）：集中收口复杂对象创建</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把根据配置/类型创建对象的脏活藏在一处。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：你去奶茶店点“少冰三分糖椰果波霸”，不用自己进后厨分别拿奶精、茶叶、冰块和封口机——把“选原料 + 校验配置 + 组装成品”的脏活全部收口在点单台（工厂）里。</blockquote>
+<ul><li><strong>工程痛点</strong>：如果创建 <code>StorageClient</code> 需要读环境变量、选本地磁盘还是 S3/OSS、配超时和重试，且 10 个业务模块都要用，绝不能在 10 处重复写 <code>if (env == &quot;prod&quot;) new S3Client(...)</code>。</li><li><strong>正确写法</strong>：提供 <code>create_storage_client(cfg)</code> 工厂函数/类，把创建细节锁死在一个文件里，业务方只管拿接口干活！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 适配器模式（Adapter）：包裹烂接口保自己干净"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 适配器模式（Adapter）：包裹烂接口保自己干净</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>对接第三方奇葩老 API 时，写一层薄适配器转成自己系统干净的数据模型——<strong>防脏东西污染全仓库！</strong></p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：出国旅游带个<strong>电源转换插头</strong>——外面酒店插座长得再奇葩（两孔/三孔/英标），插上适配器后，你的笔记本电源线（核心业务代码）完全不用剪线重接！</blockquote>
+<ul><li><strong>真实场景</strong>：对接银行老 XML 接口、字段名全是 <code>strFld01</code> 的第三方 ERP 时，在边界写一层薄适配器，立刻把奇葩字段翻译成自己系统干净的类型对象——<strong>绝不让脏字段蔓延进核心业务层</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 装饰器 / 中间件模式（Decorator）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 装饰器 / 中间件模式（Decorator）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>日志、耗时统计、鉴权、缓存像洋葱皮一样按需套在核心业务外，零侵入叠加能力！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：给咖啡加糖、加奶、加冰块，不用提前造出“加糖加奶去冰拿铁”等 32 个子类，而是像<strong>洋葱皮</strong>一样一层层往核心函数外面套功能！</blockquote>
+<ul><li><strong>高频应用</strong>：Web 框架中间件（鉴权 → 限流 → 请求日志 → 耗时统计 → 核心 Handler）、Python <code>@retry</code> / <code>@cache</code> 装饰器、Java/Go 拦截器——核心业务逻辑干干净净，横切关注点自由插拔。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 观察者 / 发布订阅（Observer）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 观察者 / 发布订阅（Observer）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>订单支付成功后通知库存/积分/短信（进程内事件或对接 MQ），解耦上下游。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：你订阅了喜欢的 UP 主，他发新视频时平台自动推送给所有粉丝，UP 主根本不需要手写一张表记住每个粉丝的手机号挨个打电话。</blockquote>
+<ul><li><strong>解耦价值</strong>：订单支付成功后，要扣库存、发积分、推短信、记财务流水。如果全硬写在 <code>pay()</code> 里，短信网关抖动会把下单拖死！改成发布 <code>OrderPaidEvent</code> 事件（进程内事件总线或 Kafka/RabbitMQ），下游各自独立订阅消费与重试。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 模板方法（Template Method）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 模板方法（Template Method）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>固定骨架流程（校验 → 执行 → 记录审计），让子类只填差异化那一步。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：各家快递公司寄件的主骨架完全一致（<strong>1. 校验违禁品 → 2. 称重算价 → 3. 打印面单 → 4. 写审计日志</strong>），只有第 2 步计价规则因顺丰/中通而异。</blockquote>
+<ul><li><strong>工程写法</strong>：在基类/通用骨架函数里把固定流程写死（防止新人漏掉鉴权或审计日志！），只把“差异化的一小步”通过抽象方法或回调函数（Hook）留给具体业务填充。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 外观模式（Facade）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 外观模式（Facade）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>给复杂的 8 个子系统调用包一个简单好用的统一门面。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：看电影时按下客厅面板上的一个<strong>“影院模式”按钮</strong>（外观），它背地里帮你关灯、拉窗帘、开投影、切功放音频源——你不需要自己操作 4 个遥控器。</blockquote>
+<ul><li><strong>适用场景</strong>：新入职同事调一次“下单结算”要先调风控、再调优惠券、再调库存、再调计费 4 个底层子模块且顺序不能错？立刻封装一个简洁的 <code>CheckoutFacade.placeOrder(cmd)</code> 对外暴露，把复杂编排藏在门面后！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 单例（Singleton）的陷阱与依赖注入替代"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 单例（Singleton）的陷阱与依赖注入替代</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>滥用全局可变单例让单元测试极难隔离！现代框架（Spring/FastAPI/DI）推荐靠 <strong>构造函数注入</strong> 管理共享实例。</p>
+<ul><li><strong>为什么老式全局单例是测试噩梦</strong>：全局静态 <code>DbPool.getInstance()</code> 隐藏了真实依赖关系，跑单元测试时很难替换成内存假库，还会造成测试用例之间状态污染、并发互相踩脚。</li><li><strong>现代正确做法</strong>：把连接池、配置、HTTP 客户端在程序启动入口（Composition Root）只初始化 1 份，再通过<strong>构造函数注入（Dependency Injection）</strong>传给需要的 Service——既保证全局仅 1 个实例，又让单元测试随时可传 Mock 对象！</li></ul>
 <details class="qa-box">
 <summary>自测：项目目前只有 1 种固定的导出格式（CSV），以后“也许可能”要加 PDF，现在该提前设计复杂工厂+策略+插件架构吗？</summary><div class='qa-body'>
 <p>不该（YAGNI）！先写干净的函数并把接口边界留整齐即可；真出现第 2–3 种格式时再小步重构为策略模式，避免无意义的复杂度税。</p>
@@ -361,31 +390,48 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：安全小步重构与领域驱动设计 DDD（第 14–22 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 重构铁律：没有测试保护网，别大改祖传代码！"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 重构铁律：<strong>没有测试保护网，别大改祖传代码！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先给核心逻辑补上“锁定当前行为”的集成/特征测试（Characterization Test），再每次只改 1 小步（提炼函数/重命名/卫语句早返回），每步立刻跑测试提交 Git！</p>
+<blockquote class="callout"><strong>血泪现场</strong>：新人看不惯老代码，没写测试直接一口气重构 2000 行，上线后发现一个没人记得的隐蔽边界条件（比如老 VIP 用户的免邮规则）被删掉了，引发 P1 事故！</blockquote>
+<ul><li><strong>安全重构 4 步闭环</strong>：</li></ul>
+<ol><li>先写<strong>特征测试（Characterization Test）</strong>把现有黑盒输入输出锁死（哪怕老代码看着怪，也先锁定现有行为）；</li><li>每次只做<strong>一个极小动作</strong>（改一个变量名、提炼一个纯函数、拉平一层 <code>if</code>）；</li><li>每改一小步立刻跑测试全绿 → 提交一次小 Git Commit（随时可回滚）；</li><li><strong>严禁把“重构代码”和“加新需求”混在同一个 Commit 里！</strong></li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 卫语句（Guard Clause）抹平 5 层 if 嵌套"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 卫语句（Guard Clause）抹平 5 层 <code>if</code> 嵌套</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先判非法/空情况直接 <code>return</code> 或抛异常，主成功路径清爽贴左边！</p>
+<p>箭头型代码（<code>if (a) { if (b) { if (c) { ... } } }</code>）读起来极其费脑，把异常/提前结束条件翻到最前面直接 <code>return</code> 或抛错，主成功路径清爽贴左：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def apply_refund(order):
+    if order is None:
+        return &quot;订单不存在&quot;
+    if order.status != &quot;PAID&quot;:
+        return &quot;仅已支付订单可退款&quot;
+    if order.amount_cents &lt;= 0:
+        return &quot;金额异常&quot;
+    # 主流程清爽贴左，一眼看清！
+    return execute_refund(order)</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 DDD 核心第一课：战略设计（限界上下文 Bounded Context）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> DDD 核心第一课：<strong>战略设计（限界上下文 Bounded Context）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>别企图建一个装下全公司的“万能 <code>User</code> 大表”！<strong>同一个“商品”，在下单上下文关心价格库存，在物流上下文关心长宽高重量，在客服上下文关心售后规则</strong>——各建独立清晰边界，防变成大泥球！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：同样是“一个人”，在医院挂号系统里关心血型与过敏史，在公司 HR 系统里关心职级与银行卡，在快递系统里只关心收货地址和手机号——如果强行塞进同一张 200 字段的超级大表，任何部门改字段都会牵连全公司！</blockquote>
+<ul><li><strong>落地心法</strong>：按真实业务边界划分清晰的<strong>限界上下文</strong>（如订单域、商品域、履约物流域、售后域），每个上下文只维护自己关心的模型字段，跨上下文通过明确 ID、API 或事件通信，彻底告别“大泥球”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 统一语言（Ubiquitous Language）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 统一语言（Ubiquitous Language）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>产品、开发、业务人员说同一个词、写同一个类名（拒绝数据库叫 <code>t_status=3</code> 产品嘴里叫“待尾款复核”）！</p>
+<ul><li><strong>常见内耗灾难</strong>：业务嘴里说“核销券”，产品 PRD 写“优惠券使用”，数据库叫 <code>t_coupon.flag = 2</code>，代码里变量叫 <code>consumeTicket()</code>——开一次会翻译半小时，写代码全靠猜！</li><li><strong>落地动作</strong>：把核心业务名词表放进仓库 <code>docs/glossary.md</code>，<strong>产品文档、接口字段、代码类名、数据库枚举使用同一套精确命名</strong>，代码读起来就像在读业务规则本身。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 实体（Entity）、值对象（Value Object）与聚合根"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 实体（Entity）、值对象（Value Object）与聚合根</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>实体</strong>：有唯一 ID（如订单 <code>Order</code>）；</li><li><strong>值对象</strong>：不可变、按内容比相等（如 <code>Money(1990, &quot;CNY&quot;)</code>、<code>Address</code>——自带校验杜绝乱传负数金额！）；</li><li><strong>聚合根</strong>：锁住数据一致性边界（外部只能通过 <code>Order.cancel()</code> 改状态，不许绕过去直接 <code>orderItem.status = ...</code>！）。</li></ul>
+<ul><li><strong>实体（Entity）</strong>：靠<strong>唯一 ID</strong> 区分身份，属性可变（如订单 <code>Order#10086</code>、用户 <code>User#42</code>，改了收货地址它依然是同一笔订单）。</li><li><strong>值对象（Value Object）</strong>：<strong>不可变、无 ID、靠内容判断相等</strong>（如 <code>Money(1990, &quot;CNY&quot;)</code>、<code>Email</code>、<code>DateRange</code>）——把格式/非负校验锁死在构造函数里，让非法数据根本造不出来！</li><li><strong>聚合根（Aggregate Root）</strong>：一组强关联对象的唯一“大管家”（如 <code>Order</code> 管理所有 <code>OrderItem</code>）。外部只能调用 <code>order.cancel(reason)</code> 来同步修改订单和明细状态并校验不变量，<strong>严禁绕过聚合根直接乱改子项字段！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 防腐层（ACL）：保护核心域不被老系统污染"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 防腐层（ACL）：保护核心域不被老系统污染</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>对接第三方 ERP/银行老系统时，在边界加一层翻译官（ACL）。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：把适配器模式放大到系统架构边界，就是 DDD 的<strong>防腐层（Anti-Corruption Layer）</strong>——像医院隔离缓冲区，把外部第三方/老系统的混乱数据模型和奇葩错误码全部挡在门外。</blockquote>
+<ul><li><strong>典型落法</strong>：对接老 ERP、医保接口、渠道支付网关时，单建一个 <code>infra/acl/</code> 目录专门做协议转换、字段清洗、重试和兜底，确保核心领域模型保持纯净稳定；哪怕将来换掉外部供应商，也只改防腐层，核心业务一行不动！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 模块化单体 vs 过早拆微服务"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 模块化单体 vs 过早拆微服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>血泪教训</strong>：团队只有 5 个人、业务边界还没摸清，硬拆 15 个微服务只会收获分布式事务和排查地狱！<strong>先做好“边界清晰的模块化单体”，真遇到独立扩容或组织冲突再按限界上下文拆！</strong></p>
+<blockquote class="callout"><strong>血泪教训</strong>：团队只有 5 个人、业务边界还没摸清，硬拆 15 个微服务，结果得到的是：改一个字段要发 4 个服务、本地根本跑不起来、线上查一个报错要翻 6 套日志、还要硬扛分布式事务！</blockquote>
+<ul><li><strong>演进正路</strong>：</li></ul>
+<ol><li><strong>先建边界清晰的模块化单体（Modular Monolith）</strong>：按限界上下文分模块目录，禁止跨模块直接 <code>JOIN</code> 别人私有的数据库表（用 <code>ArchUnit</code> / <code>import-linter</code> 锁死依赖方向）；</li><li>当某个模块真的出现<strong>独立弹性扩缩容压力、技术栈隔离需求、或团队扩张到 30+ 人互相卡发布</strong>时，再顺着已经画好的模块边界丝滑拆出微服务！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>常用设计模式真实例子、组合 vs 继承、如何安全重构无测试老代码、DDD 限界上下文与聚合根、何时拆微服务。</p>
+<p>准备面试时，每个问题务必配一个<strong>自己真实写过或重构过的具体案例</strong>（忌空背概念）：</p>
+<ol><li><strong>常用设计模式</strong>：重点讲清楚“不用模式前的痛点 → 用了策略/适配器/装饰器后的具体收益”，千万别背 23 种全背一遍。</li><li><strong>组合 vs 继承</strong>：举出多层继承僵化的反例，说明如何改用接口 + 组合装配。</li><li><strong>无测试老代码怎么安全重构</strong>：特征测试锁行为 → 小步提炼/卫语句 → 灰度/双跑对比（Shadow Traffic）。</li><li><strong>DDD 限界上下文与聚合根</strong>：用“商品在交易/库存/物流中含义不同”说明边界，用 <code>Order</code> 保护订单总价与明细一致性说明聚合根。</li><li><strong>什么时候拆微服务</strong>：强调先模块化单体，按组织边界、独立扩缩容和故障隔离三大真实动因决策。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 重构一段 80 行嵌套 if/else 计费函数"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 重构一段 80 行嵌套 <code>if/else</code> 计费函数</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先写 5 条输入输出测试 → 用卫语句去嵌套 → 提取 <code>Money</code> 值对象或策略映射表 → 重跑测试全绿！</p>
+<p>按标准工程节奏完成一次端到端安全重构：</p>
+<ol><li><strong>建保护网</strong>：为原 80 行计费函数补全至少 <strong>5 条单元测试</strong>（普通用户、VIP 折扣、满减券、金额为 0、非法负数/币种不匹配）。</li><li><strong>抹平嵌套</strong>：用卫语句提前拦截非法参数与边界情况。</li><li><strong>抽值对象与策略</strong>：引入不可变 <code>Money</code> 值对象（杜绝 <code>float</code> 算钱！）+ <code>DiscountStrategy</code> 映射表替代巨型 <code>if/elif</code>。</li><li><strong>验证验收</strong>：重跑全部测试全绿，然后试着新增一种“学生 9 折”规则——确认<strong>无需改动原计费主函数</strong>，即为通关！</li></ol>
 <details class="qa-box">
 <summary>自测：为什么 DDD 里强烈推荐把“金额”建模成不可变的 Money 值对象而不是裸 float/double？</summary><div class='qa-body'>
 <ol><li>避免二进制浮点误差与货币单位（元/分、人民币/美元）混用；2) 把非负校验和四则运算收口在一个地方，消除全仓库散落的防御代码。</li></ol>
@@ -399,7 +445,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li>还没第 2 个需求就疯狂抽象 10 层接口（过度设计）。</li><li>无测试保护直接大重写线上老系统（翻车率极高！）。</li><li>5 人小团队硬拆 20 个微服务。</li><li>全部代码塞进贫血 Service + 1 张 120 字段超级大表。</li><li>把数据库表结构直接暴露成对外 API JSON。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 C：精炼重构实战（消除巨型 <code>if-else</code> + DDD 值对象）</h2></section>
-<h3 id="sec-5-86" class="sub-h3">1. 策略模式替代膨胀的 <code>if / elif</code> 折扣逻辑（Python）</h3>
+<h3 id="sec-5-159" class="sub-h3">1. 策略模式替代膨胀的 <code>if / elif</code> 折扣逻辑（Python）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from typing import Protocol
 
 class DiscountStrategy(Protocol):
@@ -417,7 +463,7 @@ STRATEGIES: dict[str, DiscountStrategy] = {
     &quot;minus20&quot;: CouponDiscount(2000),
 }
 final_price = STRATEGIES.get(&quot;vip&quot;).apply(10000) # 8500 分</code></pre></div>
-<h3 id="sec-5-107" class="sub-h3">2. DDD 值对象（Value Object）：让非法状态在类型层无法被构造！</h3>
+<h3 id="sec-5-180" class="sub-h3">2. DDD 值对象（Value Object）：让非法状态在类型层无法被构造！</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
 
 @dataclass(frozen=True)
@@ -430,14 +476,14 @@ class Money:
         if self.currency != other.currency: raise ValueError(&quot;币种不一致不可直接相加！&quot;)
         return Money(self.cents + other.cents, self.currency)</code></pre></div>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-124" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-197" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>最大的架构灾难不是“没用设计模式”，而是<strong>为了炫技把 50 行直白代码套成 8 层工厂/策略/适配器</strong>！遵循 <strong>“两次写重复先忍住，第三次再抽象（Rule of Three）”</strong>。</li><li>DDD 最值钱的不是写一堆 Entity/VO/Repository 空壳文件夹，而是花时间跟业务方把 <strong>“统一语言（Ubiquitous Language）”</strong> 和 <strong>限界上下文边界</strong> 吵清楚！</li><li>让“<strong>非法状态无法在类型/构造函数里存在</strong>”（如用 <code>Money(cents, currency)</code> 替代裸 <code>double</code>，用状态枚举替代 5 个相互冲突的布尔值！）。</li></ol>
-<h3 id="sec-6-129" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-202" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：只有 1 个实现类却硬套抽象工厂/策略/代理五层空壳导致看代码像走迷宫，或者把订单/支付/库存塞成一个 3000 行大上帝类。救火顺序：① 停建无用的“未来可能扩展”接口；② 画出核心聚合边界，把业务规则收进领域对象保护不变量；③ 重构前先补黑盒特性测试保底。</blockquote>
-<h3 id="sec-6-132" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-205" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Excalidraw / Miro（开展轻量事件风暴 Event Storming 理清领域边界）</li><li>ArchUnit / import-linter（用自动化测试锁死模块分层，防代码腐化）</li><li>Git log hotspots（优先重构既常改又臃肿的热点文件，别碰稳定老代码）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先画业务语言事件风暴定边界 → 重复超过 3 次且变化方向相同才抽模式 → 用小步重构 + 单测护航替代推倒重写。</blockquote>
-<h3 id="sec-6-139" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-212" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：拿一段充满 6 层 <code>if-else</code> 的状态流转代码，先写 3 个测试锁住现有行为，再重构为清晰的状态机或策略映射并证明更易新增状态。</li></ul>
   </main>
 </div>

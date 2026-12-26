@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS）（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">电脑端软件分析与恶意取证（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：桌面端三大可执行文件深度解剖（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 PE 导入表（IAT）与导出表（EAT）：一眼看穿程序的能力清单</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Linux ELF 文件结构：链接视图（Section）vs 运行视图（Segment）</span></a></li><li data-toc-id="lesson-4" data-tag="plus"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 ELF 动态链接机制：PLT 与 GOT 延迟绑定原理</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 macOS Mach-O 格式、Fat 通用二进制与代码签名</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 资源节、版本元数据与数字签名核验（Authenticode / Cert）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：新手看得懂的 x86-64 与 ARM64 汇编读图法（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 别被几百条指令吓住：日常读图只需先背这 12 条高频汇编</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 分支与循环在汇编里长什么样？（只看自有 C 编译产物）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 函数调用约定（Calling Conventions）与栈帧解剖</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 ARM64 汇编快速入门：Apple Silicon 与移动/服务器统一底座</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 结构体、数组与 C++ 虚函数表在二进制里怎么排布？</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 认识符号修饰（Name Mangling）与还原工具 c++filt</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：主流分析技术全景与官方崩溃排障实战（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 主流静态分析平台原理与合法选型（Ghidra / IDA / Binary Ninja / Rizin）</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 反编译器内部是怎么工作的？（IR 中间表示、SSA 与交叉引用 XREF）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 用 GDB / LLDB 动态调试你自己的 C/C++ 程序</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Windows 官方调试与线上崩溃排障：WinDbg 与 .dmp 蓝屏/闪退分析</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Linux 线上 Core Dump 排障与 addr2line 符号化还原</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 交互实验室：桌面端二进制结构对照、防护核对与 YARA 规则生成</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程）</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 隔离沙箱动态行为取证：Process Monitor 与 Wireshark 留证</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 蓝队核心武器：编写高质量 YARA 特征检测规则</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 现代操作系统与编译器二进制防护体系（ASLR / DEP / Canary / CFI）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 正向软件保护架构：为什么绝不能把校验全押在客户端本地？</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：官方权威文档与合法工具入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">PE/ELF/Mach-O 深度解剖 → x86-64/ARM64 汇编读图法 → Ghidra/WinDbg/GDB 崩溃排障 → 蓝队沙箱取证、YARA 规则与 ASLR/CFI 现代加固</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握二进制、十六进制、编译链接与合法隔离沙箱基础 · PE/ELF/Mach-O + Ghidra 11 + WinDbg/GDB/LLDB + YARA 4（2026）</span></div><div class="pr-links"><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-desktop_binary_inspector">🛠 桌面端 PE/ELF/Mach-O 解剖、现代防护核对与 YARA 规则骨架生成器</a></div>
+    <h1 id="top" class="book-title">电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS）</h1>
+<blockquote class="callout callout-warning"><strong>合法与防御边界声明</strong>：本课程严格服务于<strong>自有桌面软件编译调试、线上崩溃转储排障、蓝队隔离沙箱恶意样本取证（威胁情报与 YARA 检测）以及软件正向安全加固</strong>。严禁将任何二进制分析技术用于商业软件破解、注册机制作、绕过 DRM/授权限制或未经授权的漏洞挖掘与攻击。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：桌面端三大可执行文件深度解剖（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局"><div class="lesson-head"><h3 class="lesson-title">第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Windows 上的 <code>.exe</code> 和 <code>.dll</code>（统称 <strong>PE, Portable Executable</strong>）就像一栋标准化的写字楼：<ul><li><strong>DOS 头（开头 <code>4D 5A</code> 即 <code>MZ</code>）</strong>：历史遗留的门牌和一句老台词 <code>&quot;This program cannot be run in DOS mode&quot;</code>，最关键字段 <code>e_lfanew</code> 告诉你真正的现代化大堂（NT Header）在第几字节。</li><li><strong>NT 头（<code>PE\0\0</code>）</strong>：写字楼的总登记表，标明了这是 32 位还是 64 位（<code>PE32+</code>）、有几个楼层（节区数量）、编译时间戳以及<strong>程序第一条指令入口（AddressOfEntryPoint）</strong>。</li><li><strong>节表与节区（Sections）</strong>：按功能分层的楼层——<code>.text</code>（可执行机器码）、<code>.rdata</code>（只读常量与导入表）、<code>.data</code>（已初始化全局变量）、<code>.rsrc</code>（图标、菜单与版本信息）。</li></ul></li><li><strong>合法检查你自己的 Windows 程序</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 在 Visual Studio Developer Command Prompt 检查你自有编译的 demo.exe
+dumpbin /headers demo.exe
+dumpbin /summary demo.exe</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：看 PE 文件时分清两个偏移概念——<strong>文件偏移（Raw Offset）</strong> 是文件躺在硬盘里的字节位置；<strong>相对虚拟地址（RVA）</strong> 是系统把它加载到内存展开后的偏移位置。因为硬盘对齐（常为 <code>0x200</code>）和内存页对齐（常为 <code>0x1000</code>）不同，两者数值往往不一样！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 PE 导入表（IAT）与导出表（EAT）：一眼看穿程序的能力清单"><div class="lesson-head"><h3 class="lesson-title">第 2 课 PE 导入表（IAT）与导出表（EAT）：一眼看穿程序的能力清单 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：一个 Windows 软件想写文件、联网、建线程，自己没权限直接碰硬件，必须找系统 DLL（如 <code>kernel32.dll</code>、<code>ws2_32.dll</code>、<code>wininet.dll</code>、<code>advapi32.dll</code>）借函数。<strong>导入地址表（IAT）</strong> 就是它的“采购清单”，而 <strong>导出表（EAT）</strong> 则是 DLL 对外开放的“服务菜单”。</li><li><strong>蓝队取证的快速行为画像</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 查看你自有编译程序依赖的系统 API 列表
+dumpbin /imports demo.exe</code></pre></div>
+<ul><li>看到 <code>CreateFileW</code> / <code>WriteFile</code> → 文件读写；</li><li>看到 <code>InternetOpenUrlW</code> / <code>WinHttpSendRequest</code> / <code>WSAStartup</code> → 网络通信；</li><li>看到 <code>RegSetValueExW</code> → 修改 Windows 注册表；</li><li>看到 <code>CryptEncrypt</code> / <code>BCryptEncrypt</code> → 加密操作。</li><li><strong>老师傅避坑</strong>：如果蓝队拿到一个陌生样本，发现导入表极其空荡荡（只有 <code>LoadLibraryA</code> 和 <code>GetProcAddress</code> 寥寥几个函数），往往说明它在运行期才动态解析 API，或外层套了加壳器，属于典型的<strong>需要提高警惕的静态异常信号</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Linux ELF 文件结构：链接视图（Section）vs 运行视图（Segment）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 Linux ELF 文件结构：链接视图（Section）vs 运行视图（Segment） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：同一个快递仓库，<strong>理货员（链接器/分析器）</strong> 按商品品类分了 20 个精细货架（<strong>Section 节</strong>，如 <code>.text</code>、<code>.rodata</code>、<code>.bss</code>、<code>.symtab</code>）；但<strong>卡车司机（操作系统内核加载器）</strong> 装车时懒得管那么细，只按权限打包成两三大块（<strong>Segment 段</strong>，如“可读可执行段 <code>R-X</code>”和“可读可写段 <code>RW-</code>”）。</li><li><strong>核心只读排查命令</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 查看 ELF 头、运行时段表（Program Headers）与节区表（Section Headers）
+readelf -h ./my_app
+readelf -l ./my_app
+readelf -S ./my_app</code></pre></div>
+<ul><li><strong>核心安全意义</strong>：注意看 <code>PT_LOAD</code> 段的权限列（<code>R E</code> 只读执行 vs <code>RW</code> 读写不可执行）——如果某个陌生 ELF 同时出现了 <code>RWE</code>（既可写又可执行）的内存段，这违背了现代操作系统的 <code>W^X</code> 安全原则，必须重点审计！</li><li><strong>老师傅避坑</strong>：Linux 静态分析同样记住两个概念：<code>.symtab</code> 是完整符号表（发布版常被 <code>strip</code> 删掉），而 <code>.dynsym</code> 是动态链接必须保留的外部函数符号表（删不掉，所以总能看到调用了哪些 <code>libc</code> 函数）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="plus" data-title="第 4 课 ELF 动态链接机制：PLT 与 GOT 延迟绑定原理"><div class="lesson-head"><h3 class="lesson-title">第 4 课 ELF 动态链接机制：PLT 与 GOT 延迟绑定原理 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：程序启动时可能引用了 300 个外部库函数，但这次运行也许只用到 5 个。如果启动瞬间全查一遍地址太慢了！于是 Linux 设计了“前台总机 + 通讯录”：<ul><li><strong>PLT（过程链接表）</strong>：小跳板代码（前台总机）；</li><li><strong>GOT（全局偏移表）</strong>：真正存放外部函数内存地址的通讯录。</li><li>第一次调用 <code>printf</code> 时，通讯录还是空的，PLT 帮忙找动态链接器 <code>ld.so</code> 查到真实地址填进 GOT；第二次再调用，直接照着通讯录一步直达！</li></ul></li><li><strong>与安全防护的直接关系</strong>：正因为早期 GOT 需要运行时改写，历史上曾出现劫持 GOT 指针的安全问题，因此现代 Linux 编译器普遍开启 <strong>Full RELRO</strong>（启动时立刻解析完所有符号并把 GOT 锁成只读！）。</li><li><strong>老师傅避坑</strong>：以后你在反汇编自有 Linux 程序时看到 <code>call printf@plt</code>，别疑惑为什么有个 <code>@plt</code> 后缀——那就是通过 PLT 跳板去调用标准库 <code>libc</code> 里的 <code>printf</code>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 macOS Mach-O 格式、Fat 通用二进制与代码签名"><div class="lesson-head"><h3 class="lesson-title">第 5 课 macOS Mach-O 格式、Fat 通用二进制与代码签名 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：苹果电脑同时存在老款 Intel（<code>x86_64</code>）与新款 Apple Silicon（<code>arm64</code>）两种芯片。为了让用户下载一个安装包在两种电脑上都能丝滑运行，macOS 推出了 <strong>Universal / Fat 胖二进制</strong>——就像一套双语说明书，封皮（Fat Header）写明第几页是 <code>x86_64</code> 版、第几页是 <code>arm64</code> 版，系统按需加载对应的那一半 <strong>Mach-O</strong>。</li><li><strong>macOS 合法检查自有程序三连命令</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 查看支持的 CPU 架构
+lipo -info /path/to/MyApp
+# 2. 查看依赖的动态库与系统框架（.dylib / .framework）
+otool -L /path/to/MyApp
+# 3. 核验代码签名、开发者团队 ID 与公证状态
+codesign -dv --verbose=4 /path/to/MyApp</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：macOS 生态对签名极度严格（Gatekeeper + Notarization + Apple Silicon 强制代码签名）。开发桌面软件给 Mac 用户分发时，未签名或签名损坏的应用会被系统直接拦截，发布流水线务必纳入苹果官方签名与公证步骤。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 资源节、版本元数据与数字签名核验（Authenticode / Cert）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 资源节、版本元数据与数字签名核验（Authenticode / Cert） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：正规软件出厂就像名牌商品带防伪溯源码。Windows 的 <strong>Authenticode 数字签名</strong>、macOS 的 <strong>Apple Developer ID</strong> 和 Linux 软件包管理器（APT/RPM）的 <strong>GPG 签名</strong>，本质上都在回答两个问题：① 这份文件到底是不是官方发布的？② 下载途中或者硬盘里有没有被人篡改过哪怕 1 个字节？</li><li><strong>在 Windows PowerShell 核验文件真实签名</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">Get-AuthenticodeSignature &quot;C:\Windows\System32\notepad.exe&quot; | Format-List Status, SignerCertificate</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：千万别只看文件属性里的“公司名称”和“图标”就信它是正版软件！PE 文件里的 <code>.rsrc</code> 版本描述和图标任何人 10 秒就能仿造；<strong>只有密码学数字签名校验返回 <code>Valid</code> 且签发证书主体真实可信</strong>，才具有防篡改效力！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：新手看得懂的 x86-64 与 ARM64 汇编读图法（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 别被几百条指令吓住：日常读图只需先背这 12 条高频汇编"><div class="lesson-head"><h3 class="lesson-title">第 7 课 别被几百条指令吓住：日常读图只需先背这 12 条高频汇编 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：英语词典有十几万词，但日常对话核心高频词就那几百个。读自己编译的 x86-64（Intel 语法）汇编，90% 的代码反复就出现这 4 类共 12 条核心指令：</li></ul>
+<ol><li><strong>搬运数据</strong>：<code>mov</code>（复制值）、<code>lea</code>（只算地址不取值，常被编译器借来做快速算术！）、<code>push</code> / <code>pop</code>（压栈/出栈）。</li><li><strong>加减与逻辑</strong>：<code>add</code> / <code>sub</code>（加减）、<code>xor eax, eax</code>（把寄存器高效清零的经典惯用法！）、<code>and</code> / <code>or</code> / <code>shl</code> / <code>shr</code>。</li><li><strong>比较与判断</strong>：<code>cmp a, b</code>（暗中算 <code>a - b</code> 更新标志位）、<code>test eax, eax</code>（检查寄存器是否为 0）。</li><li><strong>跳转与函数调用</strong>：<code>jmp</code>（无条件跳）、<code>je</code>/<code>jne</code>/<code>jg</code>/<code>jl</code>（相等/不等/大于/小于则跳）、<code>call</code>（调用函数并把返回地址压栈）、<code>ret</code>（函数结束弹回调用点）。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：看到 <code>xor rax, rax</code> 别去苦苦思考“为什么要做异或加密”——在 x86-64 里把一个寄存器跟自己异或，只是编译器用来<strong>把寄存器清零（<code>= 0</code>）的最短最快写法</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 分支与循环在汇编里长什么样？（只看自有 C 编译产物）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 分支与循环在汇编里长什么样？（只看自有 C 编译产物） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：高级语言里的 <code>if / else</code> 和 <code>for</code> 循环，到了 CPU 眼里全都会被拆解成“<strong>先比较（<code>cmp</code>），再按条件跳（<code>jxx</code>）</strong>”的简单积木。</li><li><strong>关键识别套路</strong>：<ul><li><strong><code>if (x &gt; 10)</code></strong>：编译器常常写成“<strong>反条件跳过</strong>”——先 <code>cmp edi, 10</code>，紧接着 <code>jle .skip_branch</code>（如果 <code>&lt;= 10</code> 就跳过 <code>if</code> 块，否则顺着往下执行！）。</li><li><strong><code>for / while</code> 循环</strong>：最显眼的视觉特征是<strong>有一条往回（向更低地址）跳的箭头</strong>（在控制流图 CFG 里形成一个闭合圆环）！</li><li><strong><code>switch</code> 多分支</strong>：分支少时像一串 <code>if/else</code>；分支多且连续时，编译器会生成一张<strong>跳转表（Jump Table）</strong>直接 <code>O(1)</code> 查表跳过去。</li></ul></li><li><strong>老师傅避坑</strong>：读汇编千万别一行一行从头硬背！先看<strong>控制流图（CFG）的大轮廓</strong>——哪里分叉（<code>if</code>）、哪里画圈（循环）、哪里调系统函数（<code>call</code>），先抓骨架再看血肉，效率翻五倍。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 函数调用约定（Calling Conventions）与栈帧解剖"><div class="lesson-head"><h3 class="lesson-title">第 9 课 函数调用约定（Calling Conventions）与栈帧解剖 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：部门 A 派同事找部门 B 办事，双方必须提前约好“资料放哪几号托盘、办完的结果放哪号托盘、谁负责收拾桌子”，这就是<strong>函数调用约定（ABI Calling Convention）</strong>。</li><li><strong>三大主流 64 位桌面/移动约定速记表</strong>：</li></ul>
+<div class="table-wrap"><table><thead><tr><th>平台与架构</th><th>前几个整数/指针参数寄存器</th><th>返回值寄存器</th><th>常见环境</th></tr></thead><tbody><tr><td><strong>Linux / macOS x86-64</strong>（System V）</td><td><code>RDI, RSI, RDX, RCX, R8, R9</code></td><td><code>RAX</code></td><td>Linux 服务器 / Intel Mac</td></tr><tr><td><strong>Windows x86-64</strong>（Microsoft x64）</td><td><code>RCX, RDX, R8, R9</code>（+ 32 字节 Shadow Space）</td><td><code>RAX</code></td><td>Windows 64 位软件</td></tr><tr><td><strong>ARM64 / AArch64</strong>（AAPCS64）</td><td><code>X0, X1, X2, X3, X4, X5, X6, X7</code></td><td><code>X0</code></td><td>Apple Silicon / Android / Linux ARM</td></tr></tbody></table></div>
+<ul><li><strong>老师傅避坑</strong>：看一个函数在干嘛，盯着 <code>call</code> 指令<strong>前面那 3–4 行给参数寄存器赋值的指令</strong>，以及 <code>call</code> <strong>后面拿 <code>RAX</code> / <code>X0</code> 做什么判断</strong>，不用钻进被调函数内部就能猜对大半逻辑！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 ARM64 汇编快速入门：Apple Silicon 与移动/服务器统一底座"><div class="lesson-head"><h3 class="lesson-title">第 10 课 ARM64 汇编快速入门：Apple Silicon 与移动/服务器统一底座 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：如果说 x86-64 像一把塞满几十种怪异锯齿的多功能大号瑞士军刀（CISC 复杂指令集，指令长短不一），<strong>ARM64</strong> 就像一套规整极简的乐高积木（RISC 精简指令集，<strong>每条指令长度死死固定为 4 字节</strong>）！</li><li><strong>新手秒懂 ARM64 的 4 个核心规律</strong>：</li></ul>
+<ol><li><strong>Load/Store 铁律</strong>：ARM64 不允许直接对内存地址做加减法，必须先 <code>ldr</code> 从内存搬进寄存器（<code>x0</code>–<code>x30</code>，32 位视图叫 <code>w0</code>–<code>w30</code>），算完再 <code>str</code> 写回内存。</li><li><strong>三操作数更清晰</strong>：<code>add x0, x1, x2</code> 就是 <code>x0 = x1 + x2</code>，源数据不被覆盖。</li><li><strong>成对保存栈帧</strong>：函数开头常见 <code>stp x29, x30, [sp, #-16]!</code>（把帧指针 <code>FP</code> 和返回链接寄存器 <code>LR</code> 压栈），结尾 <code>ldp</code> 恢复再 <code>ret</code>。</li><li><strong>条件分支直白</strong>：<code>cbz x0, label</code>（如果 <code>x0 == 0</code> 就跳），比 x86 省了一条 <code>test</code>！</li></ol>
+<ul><li><strong>老师傅避坑</strong>：今天不管是 MacBook M 系列电脑、华为/小米/iPhone 手机还是大量云原生服务器，底层全跑 ARM64；学完本课等于同时打通桌面端和移动端的底层通用语言！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 结构体、数组与 C++ 虚函数表在二进制里怎么排布？"><div class="lesson-head"><h3 class="lesson-title">第 11 课 结构体、数组与 C++ 虚函数表在二进制里怎么排布？ <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：源码里写得漂漂亮亮的 <code>struct User { int id; char role; double balance; };</code>，编译成机器码后字段名字全消失了，只剩下“基地址 + 偏移量”（例如 <code>[rdi + 0]</code>、<code>[rdi + 4]</code>、<code>[rdi + 8]</code>）。</li><li><strong>两个决定阅读速度的底层常识</strong>：</li></ul>
+<ol><li><strong>内存对齐（Alignment &amp; Padding）</strong>：为了让 CPU 一口读完数据，编译器会在小字段后面偷偷塞几个空字节（填充字节 Padding），所以 <code>sizeof(struct)</code> 经常大于字段大小直接相加！</li><li><strong>C++ 对象与虚函数表（vtable）</strong>：带 <code>virtual</code> 方法的 C++ 对象，其内存头 8 个字节通常藏着一个指向<strong>虚函数表（vtable）</strong>的指针；调试 C++ 多态崩溃时，顺着对象头指针就能精准找到这个对象的真实子类类型！</li></ol>
+<ul><li><strong>老师傅避坑</strong>：遇到连续的 <code>[rbx + 0x10]</code>、<code>[rbx + 0x18]</code>、<code>[rbx + 0x20]</code> 访问模式，99% 是你在看一个结构体或对象指针；在分析工具里给它建一个临时结构体定义，整片伪代码瞬间变得像源码一样清澈！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 认识符号修饰（Name Mangling）与还原工具 c++filt"><div class="lesson-head"><h3 class="lesson-title">第 12 课 认识符号修饰（Name Mangling）与还原工具 <code>c++filt</code> <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：C++、Rust 和 Swift 允许多个函数同名但参数不同（重载）。为了防止链接器分不清，编译器会给函数名套上一串包含类名、命名空间与参数类型的加密式编码，比如 <code>_ZN4Calc3addEii</code>——这就是 <strong>名称修饰（Name Mangling）</strong>。</li><li><strong>一键还原成人话</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># Linux / macOS 自带 c++filt（对 Rust 符号同样友好）
+c++filt _ZN4Calc3addEii
+# 输出：Calc::add(int, int)</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：看到符号列表里满屏 <code>_ZN...</code> 或 <code>?add@Calc@@...</code>（MSVC 修饰风格）别以为被加密了！那是编译器正常的符号编码，用 <code>c++filt</code>（Linux/macOS）或 <code>undname</code>（Windows）瞬间就能还原成完整函数签名。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：主流分析技术全景与官方崩溃排障实战（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 主流静态分析平台原理与合法选型（Ghidra / IDA / Binary Ninja / Rizin）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 主流静态分析平台原理与合法选型（Ghidra / IDA / Binary Ninja / Rizin） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：面对几万行机器码，纯靠命令行人肉看就像用放大镜查整座城市的地图。现代静态分析平台把“解析文件头 + 递归反汇编 + 控制流图 CFG + 交叉引用 XREF + 反编译伪代码”整合成了一套电子地图。</li><li><strong>四大主流平台客观定位（均须从官网合法获取或使用开源免费版）</strong>：<ul><li><strong>Ghidra（免费开源，Apache 2.0）</strong>：NSA 开源的旗舰级静态分析与反编译框架，内置多架构 Sleigh/P-Code 中间表示，<strong>零基础自学、高校教学与蓝队恶意样本取证的绝对首选</strong>。</li><li><strong>IDA（商业标杆，另有官方免费版 IDA Free）</strong>：历史最悠久的交互式反汇编器，快捷键流畅、签名识别（FLIRT）成熟，广泛用于商业安全研究与恶意代码分析实验室。</li><li><strong>Binary Ninja</strong>：界面现代、多层次中间表示（LLIL / MLIL / HLIL）架构清晰，受自动化程序分析研究者欢迎。</li><li><strong>radare2 / Rizin（开源免费）</strong>：极客向命令行框架（另有图形界面 Cutter），适合脚本自动化批处理。</li></ul></li><li><strong>老师傅避坑</strong>：切勿从不明网盘下载所谓“破解版 IDA”——安全圈里被投毒篡改、偷偷盗取分析人员电脑凭证的假破解版分析工具数不胜数！初学者用 <strong>100% 开源免费的 Ghidra 官网版</strong> 完全够学到深入！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 反编译器内部是怎么工作的？（IR 中间表示、SSA 与交叉引用 XREF）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 反编译器内部是怎么工作的？（IR 中间表示、SSA 与交叉引用 XREF） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：为什么 Ghidra 一套反编译引擎能同时支持 x86、ARM、MIPS、RISC-V 几十种 CPU？因为它像联合国同声传译——先把各国语言（各种机器码）统一翻译成一套<strong>内部世界语（中间表示 IR，如 Ghidra 的 P-Code）</strong>，再对世界语做数据流优化（<strong>SSA 静态单赋值</strong>）和类型推导，最后统一输出类 C 伪代码！</li><li><strong>分析时最常按的 3 个灵魂功能</strong>：</li></ul>
+<ol><li><strong>交叉引用（XREF, Cross-Reference）</strong>：选中一个报错字符串或系统 API，一键列出“全程序到底有哪 5 个函数引用了它”——这是定位核心模块最快的一招！</li><li><strong>重命名与标注类型（Rename / Retype）</strong>：每弄懂一个函数或变量，立刻把它从 <code>FUN_00101200</code> 改名为 <code>parse_config_line</code>，像拼拼图一样越拼越明朗。</li><li><strong>函数调用图（Call Graph）</strong>：一眼看清谁调了谁，理顺模块上下游。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：养成“边读边重命名 + 写注释”的好习惯！大脑同时最多记住 5 个 <code>local_18 / param_3</code> 这种无意义代号，不及时重命名半小时后就会彻底迷路。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 用 GDB / LLDB 动态调试你自己的 C/C++ 程序"><div class="lesson-head"><h3 class="lesson-title">第 15 课 用 GDB / LLDB 动态调试你自己的 C/C++ 程序 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：静态阅读像看电影剧本，<strong>官方调试器（GDB / LLDB）</strong> 像手握遥控器按“暂停 + 逐帧慢放 + 打开上帝视角看每个演员口袋里揣了多少钱”。</li><li><strong>自有程序标准调试五连招</strong>（只调试你自己编译的 <code>-g</code> 程序）：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">gdb ./hello_debug
+# 进入交互界面后依次练习：
+# (gdb) break main              # 在 main 函数入口设断点
+# (gdb) run                     # 启动程序停在断点处
+# (gdb) layout asm              # 打开汇编可视化分屏（按 Ctrl+X A 退出）
+# (gdb) nexti                   # 单步执行 1 条机器指令（stepi 会钻进函数内部）
+# (gdb) info registers rax rdi rsp  # 查看当前寄存器真实值
+# (gdb) backtrace               # 查看完整函数调用栈</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：在 macOS 上用苹果官方自带的 <strong><code>lldb</code></strong>，命令几乎一一对应（<code>b main</code>、<code>r</code>、<code>ni</code>、<code>register read</code>、<code>bt</code>）。把调试自己代码练熟，以后排障任何线上 C/C++/Rust/Go 疑难杂症都会降维打击！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Windows 官方调试与线上崩溃排障：WinDbg 与 .dmp 蓝屏/闪退分析"><div class="lesson-head"><h3 class="lesson-title">第 16 课 Windows 官方调试与线上崩溃排障：WinDbg 与 <code>.dmp</code> 蓝屏/闪退分析 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：桌面软件在用户电脑上突然闪退了，开发现场复现不了怎么办？让程序崩溃瞬间自动拍一张“内存事故现场全景照”——这就是 <strong>Minidump（<code>.dmp</code> 崩溃转储文件）</strong>。配合当初编译留存的 <strong><code>.pdb</code> 符号文件</strong>，就能精准还原“崩溃那一毫秒执行到第几行代码、哪个指针变成了空指针 <code>0x0</code>”！</li><li><strong>WinDbg 崩溃转储排障黄金命令</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 1. 配置微软官方公共符号服务器 + 自己项目的私有 PDB 目录
+.sympath srv*C:\Symbols*https://msdl.microsoft.com/download/symbols;C:\MyApp\pdbs
+.reload
+# 2. 一键全自动崩溃根因初诊（输出异常码、崩溃模块与完整调用栈）
+!analyze -v
+# 3. 查看带参数的线程调用栈
+kp</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：公司每次发布 Windows 正式版软件时，<strong>绝对不要随手删掉构建产物里的 <code>.pdb</code> 符号文件</strong>（也不要随安装包直接发给用户）！把它按版本号和 Git Commit 妥善归档到私有符号服务器，关键时刻能救整个团队的命！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Linux 线上 Core Dump 排障与 addr2line 符号化还原"><div class="lesson-head"><h3 class="lesson-title">第 17 课 Linux 线上 Core Dump 排障与 <code>addr2line</code> 符号化还原 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Linux 服务器 C/C++/Go/Rust 进程突然因段错误（<code>SIGSEGV</code>）退出，系统生成的 <strong><code>core</code> 文件</strong> 就是 Linux 版的事故黑匣子。</li><li><strong>工程排障标准流</strong>：<ul><li>发布版二进制使用 <code>objcopy --only-keep-debug app app.debug</code> 把庞大的 DWARF 调试信息单独抽离存档，再把主程序 <code>strip</code> 瘦身部署。</li><li>线上崩溃时，拿到堆栈里的裸地址（如 <code>0x401189</code>）或 <code>core</code> 文件，在离线安全排障机上对照 <code>app.debug</code> 一秒还原：</li></ul></li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 把十六进制崩溃地址精准还原为“源码文件名 + 行号 + 函数名”
+addr2line -f -C -e ./app.debug 0x401189
+# 或直接用 GDB 加载主程序与 core 文件复盘现场
+gdb ./app.debug ./core.12345 -ex &quot;bt full&quot; -ex &quot;quit&quot;</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：生产环境开启 Core Dump 时注意用 <code>ulimit</code> 和 <code>coredumpctl</code> 控制磁盘占用与访问权限——Core 文件包含程序完整内存，可能含有用户令牌或密钥，必须严格加密隔离并定期清理！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 交互实验室：桌面端二进制结构对照、防护核对与 YARA 规则生成"><div class="lesson-head"><h3 class="lesson-title">第 18 课 交互实验室：桌面端二进制结构对照、防护核对与 YARA 规则生成 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手提示</strong>：在下方离线工具中切换 3 个功能标签：① 横向对比 PE / ELF / Mach-O 内部布局与合法查看工具；② 逐项核对你自有编译软件的现代安全防护基线；③ 练习生成一份规范的蓝队防御性 YARA 规则骨架。</li></ul>
+<div class="widget-embed" id="widget-desktop_binary_inspector"><style>
+.db-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.db-box h4{margin:0 0 10px;font-size:15px}
+.db-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.db-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.db-tab.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.db-grid{display:grid;gap:8px}
+.db-card{padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.db-card b{color:#1d4ed8}
+.db-form{display:grid;gap:8px;margin-bottom:10px}
+.db-form input{padding:7px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.db-pre{margin:0;padding:12px;border-radius:8px;border-left:4px solid #1d4ed8;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+.db-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.db-hide{display:none}
+</style>
+<div class="db-box">
+  <h4>桌面端二进制结构（PE / ELF / Mach-O）、防护核对与防御性 YARA 骨架生成器</h4>
+  <div class="db-tabs" id="dbTabs">
+    <button type="button" class="db-tab active" data-t="fmt">PE / ELF / Mach-O 结构对照</button>
+    <button type="button" class="db-tab" data-t="mit">现代二进制防护自检</button>
+    <button type="button" class="db-tab" data-t="yara">蓝队 YARA 规则骨架</button>
+  </div>
+  <div id="dbFmt">
+    <div class="db-grid" id="dbFmtList"></div>
+  </div>
+  <div id="dbMit" class="db-hide">
+    <div class="db-grid" id="dbMitList" style="margin-bottom:10px"></div>
+    <div class="db-pre" id="dbMitOut"></div>
+  </div>
+  <div id="dbYara" class="db-hide">
+    <div class="db-form">
+      <input type="text" id="dbRuleName" value="Suspicious_Demo_Indicator" placeholder="规则名（仅字母数字下划线）" />
+      <input type="text" id="dbStr1" value="SuspiciousMutexName_Demo" placeholder="可疑唯一字符串特征 1" />
+      <input type="text" id="dbStr2" value="http://lab-sinkhole.invalid/checkin" placeholder="可疑配置/域名特征 2" />
+    </div>
+    <pre class="db-pre" id="dbYaraOut"></pre>
+  </div>
+</div>
+<script>
+(function(){
+  const FMTS=[
+    ["Windows PE (.exe / .dll)","DOS Header (MZ) → NT Headers (PE\\0\\0 + File/Optional Header) → Section Headers → .text(代码) / .rdata(只读数据与IAT) / .data(全局变量) / .rsrc(图标版本资源)","常用合法查看工具：dumpbin /headers、PE-bear、Detect It Easy (DIE)、WinDbg"],
+    ["Linux ELF (可执行文件 / .so)","ELF Header (\\x7fELF) → Program Headers (给内核加载器看的 PT_LOAD 段) + Section Headers (给链接器/分析器看的 .text/.rodata/.plt/.got/.symtab)","常用合法查看工具：readelf -h -l -S -d、objdump -d -M intel、nm -C、GDB"],
+    ["macOS Mach-O (App 二进制 / .dylib)","Mach Header (64位 / Fat 通用头) → Load Commands (LC_SEGMENT_64、LC_LOAD_DYLIB、LC_CODE_SIGNATURE) → __TEXT / __DATA / __LINKEDIT 段","常用合法查看工具：otool -h -L -tv、nm、codesign -dv --verbose=4、LLDB"]
+  ];
+  const MITS=[
+    "开启 ASLR / PIE（位置无关可执行，每次启动随机化内存基址）",
+    "开启 DEP / NX（数据页不可执行，阻断栈/堆数据被当作指令运行）",
+    "开启 Stack Canary / MSVC /GS（函数返回前校验栈金丝雀防栈溢出破坏）",
+    "开启 Full RELRO（Linux）或 CFG 控制流保护（Windows /guard:cf）",
+    "发布包执行正式代码签名（Authenticode / Apple Notarization）并妥善归档 PDB/DWARF 符号表",
+    "CI 接入 AddressSanitizer (ASan) / UndefinedBehaviorSanitizer (UBSan) 提前拦截内存越界"
+  ];
+  const tabs=document.getElementById('dbTabs');
+  const panes={fmt:document.getElementById('dbFmt'),mit:document.getElementById('dbMit'),yara:document.getElementById('dbYara')};
+  document.getElementById('dbFmtList').innerHTML=FMTS.map(x=>`<div class="db-card"><b>${x[0]}</b><br>结构布局：${x[1]}<br>合法工具：<code>${x[2]}</code></div>`).join('');
+
+  const mitList=document.getElementById('dbMitList');
+  const mitOut=document.getElementById('dbMitOut');
+  mitList.innerHTML=MITS.map((t,i)=>`<label class="db-item"><input type="checkbox" data-i="${i}"><span>${t}</span></label>`).join('');
+  function updMit(){
+    const n=mitList.querySelectorAll('input:checked').length;
+    mitOut.textContent=n===MITS.length?'✅ 6/6 现代桌面端二进制编译防护与签名基线全部达成！':`当前已勾选 ${n}/${MITS.length} 项：建议在发布流水线中用 checksec（Linux）或 dumpbin /headers（Windows）核验编译选项是否生效。`;
+  }
+  mitList.addEventListener('change',updMit); updMit();
+
+  const rName=document.getElementById('dbRuleName'), s1=document.getElementById('dbStr1'), s2=document.getElementById('dbStr2'), yOut=document.getElementById('dbYaraOut');
+  function esc(v){ return (v||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"'); }
+  function updYara(){
+    const rn=(rName.value||'Demo_Rule').replace(/[^A-Za-z0-9_]/g,'_');
+    const safeName=/^[A-Za-z_]/.test(rn)?rn:('R_'+rn);
+    yOut.textContent=`rule ${safeName} {\n  meta:\n    author = "BlueTeam_Analyst"\n    description = "Defensive indicator rule for isolated lab triage"\n    date = "2026-12"\n  strings:\n    $mz = { 4D 5A }\n    $s1 = "${esc(s1.value)}" ascii wide\n    $s2 = "${esc(s2.value)}" ascii nocase\n  condition:\n    $mz at 0 and filesize < 10MB and all of ($s*)\n}`;
+  }
+  [rName,s1,s2].forEach(el=>el.addEventListener('input',updYara));
+  updYara();
+
+  tabs.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-t]');
+    if(!btn) return;
+    tabs.querySelectorAll('.db-tab').forEach(b=>b.classList.toggle('active',b===btn));
+    const t=btn.getAttribute('data-t');
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('db-hide',k!==t));
+  });
+})();
+</script>
+</div>
+<ul><li><strong>老师傅避坑</strong>：YARA 规则讲究<strong>宁缺毋滥、严防误报</strong>！千万别拿 <code>&quot;http://&quot;</code> 或 <code>&quot;CreateFile&quot;</code> 这种所有正常软件都有的通用词当单独触发条件，一定要组合文件头魔数、合理体积上限与多条高辨识度特征。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：拆弹专家看到可疑包裹绝不会直接手撕，而是先称重、照 X 光、查快递单号、比对历史黑名单数据库。蓝队收到可疑样本时同样有严格且零风险的<strong>静态初筛 5 步 SOP</strong>：</li></ul>
+<ol><li><strong>只读隔离与指纹化</strong>：在断网分析虚拟机中锁定样本只读权限，计算 <code>SHA256</code>（以及 PE 专属的 <code>imphash</code> 导入表哈希，用于快速聚类同家族变种）。</li><li><strong>格式与签名核验</strong>：看真实魔数是否与扩展名伪装矛盾（如 <code>.pdf.exe</code>），核查数字签名是否缺失、过期或被吊销。</li><li><strong>熵值与区段异常扫描</strong>：检查是否出现非常规节区名（如 <code>.upx0</code>）或代码节熵值 &gt; 7.2（强烈提示经过压缩加壳或加密载荷隐藏）。</li><li><strong>字符串与高危 API 画像</strong>：提取 ASCII + UTF-16LE 字符串，定位可疑 URL/IP、互斥量（Mutex）、持久化注册表路径（如 <code>Run</code> 启动项）以及可疑导入组合。</li><li><strong>生成初筛情报（IOC）</strong>：将哈希与发现的网络/主机特征整理成结构化报告，供企业 EDR / 防火墙第一时间拦截。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：<strong>永远不要把含公司机密的文件直接随手上传到公开在线沙箱查毒平台！</strong> 企业内部疑似敏感文件只应先查其 <strong>SHA256 哈希</strong> 是否命中已知威胁情报，避免反向造成商业机密泄露。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 隔离沙箱动态行为取证：Process Monitor 与 Wireshark 留证"><div class="lesson-head"><h3 class="lesson-title">第 20 课 隔离沙箱动态行为取证：Process Monitor 与 Wireshark 留证 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：有些可疑样本静态层面把字符串全加密了，看不出它连哪里。此时在<strong>完全断网（仅配虚拟 DNS/模拟响应网关 INetSim 的 Host-Only 隔离网）+ 已打快照</strong>的专用分析虚拟机里运行观察，就能像装了高清监控一样录下它的一举一动：<ul><li><strong>进程与文件/注册表监控（Windows Sysinternals Process Monitor / Linux <code>strace</code> &amp; <code>auditd</code>）</strong>：精准记录它创建了哪些子进程、往 <code>%APPDATA%</code> 释放了什么文件、修改了哪个开机自启键。</li><li><strong>网络流量捕获（Wireshark / <code>tcpdump</code>）</strong>：捕获它试图请求的 DNS 域名、HTTP User-Agent 与目标端口，提取可落地的防火墙封禁 IOC。</li><li><strong>结束即回滚</strong>：导出日志报告后，<strong>立刻将虚拟机恢复到干净快照</strong>。</li></ul></li><li><strong>老师傅避坑</strong>：动态监控日志一秒钟能刷出几万条无关系统噪声！在 Process Monitor 里第一时间设置过滤器（<code>Process Name is &lt;目标进程&gt;</code> + 仅关注 <code>CreateFile / WriteFile / RegSetValue / Process Create</code>），瞬间滤掉 99% 噪音。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 蓝队核心武器：编写高质量 YARA 特征检测规则"><div class="lesson-head"><h3 class="lesson-title">第 21 课 蓝队核心武器：编写高质量 YARA 特征检测规则 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：如果把企业终端防病毒与威胁狩猎系统比作机场安检门，<strong>YARA</strong> 就是全行业通用的“违禁品特征描述语言”——蓝队分析完一个恶意样本后，把它的独特字节序列、宽窄字符串与文件结构条件写成几十行 <code>.yar</code> 规则，几秒钟就能横扫全公司几千台服务器查出潜在漏网之鱼！</li><li><strong>标准防御性 YARA 规则解剖</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">yara</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yara">rule BlueTeam_Demo_Suspicious_Dropper {
+  meta:
+    description = &quot;Detect lab sample exhibiting specific mutex and config marker&quot;
+    author = &quot;SOC_Analyst&quot;
+    severity = &quot;medium&quot;
+  strings:
+    $pe_magic = { 4D 5A }
+    $mutex    = &quot;Global\\LabDemoMutex_2026&quot; ascii wide
+    $cfg_tag  = { 43 46 47 5F 56 32 00 }
+  condition:
+    $pe_magic at 0 and filesize &lt; 5MB and ($mutex and $cfg_tag)
+}</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：写完 YARA 规则上线前，<strong>必须先在大量已知正常的系统文件与白名单业务软件集上跑一次空扫描</strong>，确认“零误报（0 False Positives）”后再推全网，否则一条写得太宽泛的规则会把企业正常业务程序全当成告警报炸！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 现代操作系统与编译器二进制防护体系（ASLR / DEP / Canary / CFI）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 现代操作系统与编译器二进制防护体系（ASLR / DEP / Canary / CFI） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：理解了程序在内存里怎么跑，再看现代操作系统和编译器自带的“五层防弹衣”，你会由衷佩服计算机安全前辈的智慧：</li></ul>
+<ol><li><strong>DEP / NX（数据执行保护）</strong>：给内存贴严格标签——“数据区（栈和堆）只准读写、绝不准当指令执行”。</li><li><strong>ASLR / PIE（地址空间布局随机化）</strong>：每次启动程序都把代码、栈、堆和系统库随机搬到不同内存地址，打破对固定地址的依赖。</li><li><strong>Stack Canary（栈金丝雀）</strong>：在函数返回地址前埋一个随机暗号；函数返回前先核对暗号是否完好，一旦发现被缓冲区越界踩坏，立刻安全中止程序！</li><li><strong>Full RELRO（Linux）</strong>：启动后锁定导入函数指针表（GOT）为只读，杜绝运行期指针篡改。</li><li><strong>CFG / CFI（控制流完整性）</strong>：限制间接函数跳转只能落到合法的函数入口白名单，堵死乱跳隐患。</li></ol>
+<ul><li><strong>开发期核查自有 Linux/Windows 编译安全选项</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># GCC / Clang 推荐加固编译选项示例（用于你自己的 C/C++ 项目）
+gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now my_app.c -o my_app</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：不要为了“省 1% 的 CPU 性能”而在生产构建脚本里手动加 <code>-fno-stack-protector</code> 或 <code>-z execstack</code> 关掉编译器默认安全护甲！现代硬件下这些防护的性能开销微乎其微，却是兜住致命内存错误的关键底线。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 正向软件保护架构：为什么绝不能把校验全押在客户端本地？"><div class="lesson-head"><h3 class="lesson-title">第 23 课 正向软件保护架构：为什么绝不能把校验全押在客户端本地？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：很多桌面软件开发团队吃过同一个大亏——把“是否为 VIP”“是否已激活”“商品折扣计算”全写在本地 <code>.exe</code> 的一个 <code>if (is_paid)</code> 判断里，以为加了层壳就万无一失。记住安全架构第一铁律：<strong>凡是发到用户自己电脑上的本地代码与数据，从原理上都处于不可信环境</strong>！</li><li><strong>成熟的商业桌面软件正向保护四层设计</strong>：</li></ul>
+<ol><li><strong>核心能力云端化 / 服务端权威校验</strong>：高价值计算、数据存储、账号权益和敏感业务规则放在受控后端服务器，客户端仅作展示与交互入口。</li><li><strong>最小化本地秘密</strong>：绝不在桌面端二进制里硬编码数据库密码、云端管理员 AK/SK 或私钥！所有访问走服务端签发的短期最小权限令牌。</li><li><strong>代码签名与自检完整性</strong>：所有发行版强制数字签名（Windows EV/OV Authenticode、macOS Notarization），更新包强制校验证书与 SHA256 哈希，防供应链中间人篡改。</li><li><strong>合理适度保护与内存安全</strong>：新模块优先采用 <strong>Rust / Go / C#</strong> 等内存安全语言，C/C++ 遗留模块全面启用 <strong>ASan / UBSan / 静态分析（Clang-Tidy）</strong> 把内存安全缺陷消灭在发版之前。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：切忌在软件里塞入侵犯用户隐私或破坏系统稳定性的激进驱动级“反调试黑科技”——既容易触发蓝屏和杀毒软件误报，也会严重伤害正常用户的信任，用<strong>云端架构 + 合法签名 + 内存安全</strong>才是堂堂正正的长久之道！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手演练闭环（100% 针对你自己的本地练习程序）</strong>：</li></ul>
+<ol><li>用第 22 课的加固编译参数编译你自己的 C 小程序，并分离保存独立的调试符号文件（<code>app.debug</code> 或 <code>.pdb</code>），同时保留一份 <code>strip</code> 后的发布版；</li><li>用 <code>readelf -l -S</code>（或 <code>dumpbin /headers</code>）核验代码段与数据段权限分离、符号剥离是否生效；</li><li>故意在本地测试程序里制造一次受控空指针异常并用 GDB / WinDbg 结合独立符号文件还原出精确的源码行号；</li><li>为你自己的演示程序写一条匹配其魔数与特定版本标记字符串的 YARA 规则，并在本地目录验证命中率与零误报。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Microsoft PE Format 官方规范：<code>https://learn.microsoft.com/en-us/windows/win32/debug/pe-format</code></li><li>Microsoft Sysinternals 官方工具集（Process Monitor / Process Explorer）：<code>https://learn.microsoft.com/en-us/sysinternals/</code></li><li>WinDbg 官方文档与崩溃分析指南：<code>https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/</code></li><li>YARA 官方文档（蓝队威胁特征检测标准）：<code>https://yara.readthedocs.io/</code></li><li>Ghidra 官方开源站点：<code>https://ghidra-sre.org/</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：PE 文件里的 Raw Offset（文件偏移）和 RVA（相对虚拟地址）为什么经常不相等？</summary><div class='qa-body'>
+<p>因为可执行文件在磁盘上通常按 <code>0x200</code>（512 字节）对齐以节省磁盘空间，而加载进内存后按操作系统内存页 <code>0x1000</code>（4096 字节）对齐以满足页级读写/执行权限隔离，因此各节区在内存里的相对偏移（RVA）往往大于其在磁盘里的偏移（Raw Offset）。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么发布桌面端软件时，既要剥离（strip）主程序里的调试符号，又要妥善归档保存 <code>.pdb</code> / <code>.debug</code> 符号文件？</summary><div class='qa-body'>
+<p>剥离发布包符号可以减小体积并避免暴露内部函数与路径细节；而在内部私有符号服务器按版本号归档 <code>.pdb</code> / <code>.debug</code> 文件，是为了在线上收到用户崩溃 Dump / Core 文件时，能够精准还原出源码文件名、函数名和崩溃行号。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：蓝队在做恶意样本初筛时，看到一个声称是小工具的 PE 文件其 <code>.text</code> 节熵值高达 7.8 且导入表只有 3 个 API，说明了什么？</summary><div class='qa-body'>
+<p>正常编译代码的熵值通常在 5.5–6.8 之间；高达 7.8 加上极简导入表，强烈提示该样本经过了高强度压缩或加密加壳，真实载荷和真实 API 导入被隐藏在壳内，应在断网快照沙箱中提高警戒级别并做进一步合规取证分析。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-286" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>读汇编先抓“两头”——导入 API 和交叉引用字符串</strong>：别从第 1 行汇编硬啃到第 10,000 行！在 Ghidra 里先搜关键日志字符串或系统 API，按 XREF 跳到核心函数，效率直接提高十倍。</li><li><strong>绝不下载任何非官网“汉化破解版”分析工具</strong>：Ghidra、GDB、LLDB、WinDbg、Sysinternals、Wireshark 全都有官方免费正版；第三方魔改打包版是针对安全从业者的经典供应链投毒重灾区。</li><li><strong>每次发版同步归档“二进制哈希 + 符号表 PDB/DWARF + 编译参数”</strong>：线上遇到偶发崩溃或安全溯源时，有没有留存对应版本的符号表，直接决定排障是 5 分钟收工还是通宵盲猜。</li></ol>
+<h3 id="sec-6-291" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout callout-warning">⚠️ 翻车现场：把公司内网抓到的可疑内部程序直接拖进公开在线沙箱，导致内部源码/配置被全网检索泄露；或者在编写 YARA 规则时条件写得太松（如只匹配一个短字符串），推上全网 EDR 后把正常办公软件全部误报隔离引发业务中断。救火顺序：① 立即撤回误报 YARA 规则并从隔离区恢复误判白名单文件；② 若不慎外泄内部敏感文件，第一时间上报安全团队评估外泄内容并轮换其中涉及的所有凭据与接口密钥；③ 建立“内网隔离分析 + 白名单回归测试”双闸门后再上线规则。</blockquote>
+<h3 id="sec-6-294" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>官方开源 Ghidra + GNU Binutils（<code>readelf</code> / <code>objdump</code> / <code>addr2line</code> / <code>c++filt</code>）</li><li>官方调试与监控三剑客：WinDbg / GDB-LLDB + Microsoft Sysinternals Process Monitor + Wireshark</li><li>蓝队规则引擎：YARA + 离线隔离快照虚拟机（Host-Only）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先算哈希验签名 → 熵值导入摸特征 → 隔离快照看行为 → YARA 落盘加编译护甲。</blockquote>
+<h3 id="sec-6-301" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：用开启 <code>-fPIE -pie -fstack-protector-strong -Wl,-z,relro,-z,now</code> 的参数编译一个你自己的 C 小程序并单独抽离 <code>.debug</code> 符号，亲手演示如何用 <code>readelf -l</code> 确认代码与数据权限分离，再用 <code>addr2line</code> 把一个运行地址精准还原回对应的源码行号。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "rev_desktop_v1_done";
+  const LS_THEME = "rev_desktop_v1_theme";
+  const LS_FONT = "rev_desktop_v1_font";
+  const LS_LAST = "rev_desktop_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "rev_desktop_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "rev_desktop_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

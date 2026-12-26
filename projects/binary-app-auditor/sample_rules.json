@@ -1,0 +1,60 @@
+{
+  "version": "1.0",
+  "description": "Defensive static security & compliance audit rules for Binary & App Static Security Auditor",
+  "secret_patterns": [
+    {
+      "id": "SEC-PRIVATE-KEY",
+      "severity": "high",
+      "title": "发现疑似明文私钥头（PEM Private Key）",
+      "regex": "-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----",
+      "recommendation": "立即移出代码/安装包并吊销轮换该私钥，改用 KMS / Keychain / 环境变量注入。"
+    },
+    {
+      "id": "SEC-AWS-KEY",
+      "severity": "high",
+      "title": "发现疑似 AWS Access Key ID 前缀",
+      "regex": "\\bAKIA[0-9A-Z]{16}\\b",
+      "recommendation": "核实是否为真实云凭证；若是，立即在控制台吊销并改为短期 STS 临时凭据。"
+    },
+    {
+      "id": "SEC-GENERIC-TOKEN",
+      "severity": "medium",
+      "title": "发现疑似硬编码密码/API Secret 赋值",
+      "regex": "(?i)(?:api_secret|client_secret|db_password|private_token)\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-/+=]{12,64}[\"']",
+      "recommendation": "确认非测试占位符后移至安全密管（KMS/Vault/.env 并加入 .gitignore）。"
+    }
+  ],
+  "compliance_patterns": [
+    {
+      "id": "CMP-ANDROID-DEBUGGABLE",
+      "severity": "high",
+      "title": "疑似启用了 Android debuggable=true 调试标志",
+      "regex": "android:debuggable\\s*=\\s*[\"']true[\"']",
+      "recommendation": "正式发布包必须关闭 debuggable，防止生产应用被任意调试。"
+    },
+    {
+      "id": "CMP-TLS-SKIP-VERIFY",
+      "severity": "high",
+      "title": "发现疑似跳过 TLS 证书校验的危险配置",
+      "regex": "(?:verify\\s*=\\s*False|InsecureSkipVerify\\s*:\\s*true|handler\\.proceed\\s*\\(\\s*\\))",
+      "recommendation": "严禁在生产环境忽略 HTTPS 证书校验，请修复服务端证书链并移除跳过逻辑。"
+    },
+    {
+      "id": "CMP-CLEARTEXT-HTTP",
+      "severity": "low",
+      "title": "发现明文 HTTP 非本机接口地址",
+      "regex": "http://(?!127\\.0\\.0\\.1|localhost|schemas\\.android\\.com|www\\.w3\\.org|example\\.com)[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "recommendation": "核查是否为业务接口，若是请全面升级至 HTTPS（TLS 1.2+）。"
+    }
+  ],
+  "forbidden_archive_suffixes": [
+    ".env",
+    ".keystore",
+    ".jks",
+    ".p12",
+    ".pfx",
+    ".pem",
+    ".key",
+    ".map"
+  ]
+}

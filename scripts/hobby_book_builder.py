@@ -15,6 +15,79 @@ import sys
 from pathlib import Path
 
 
+def _clean_latex_expr(expr: str) -> str:
+    """Convert common LaTeX math tokens into clean offline Unicode/HTML readable by zero-foundation learners."""
+    s = expr.strip()
+    # Unwrap \text{...} / \mathrm{...} / \mathbf{...} / \operatorname{...}
+    for _ in range(4):
+        s2 = re.sub(r"\\(?:text|mathrm|mathbf|textbf|operatorname)\{([^{}]*)\}", r"\1", s)
+        if s2 == s:
+            break
+        s = s2
+    # Convert \sqrt{A} -> √(A) before \frac so nested \frac{...}{\sqrt{...}} works cleanly
+    for _ in range(4):
+        s2 = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", s)
+        if s2 == s:
+            break
+        s = s2
+    # Convert \frac{A}{B} -> (A) ÷ (B) cleanly
+    for _ in range(4):
+        s2 = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"(\1) ÷ (\2)", s)
+        if s2 == s:
+            break
+        s = s2
+    repl = [
+        (r"\Longleftrightarrow", "⟺"),
+        (r"\Leftrightarrow", "⇔"),
+        (r"\leftrightarrow", "↔"),
+        (r"\Rightarrow", "⇒"),
+        (r"\rightarrow", "→"),
+        (r"\leftarrow", "←"),
+        (r"\to", "→"),
+        (r"\times", "×"),
+        (r"\cdot", "·"),
+        (r"\div", "÷"),
+        (r"\pm", "±"),
+        (r"\approx", "≈"),
+        (r"\neq", "≠"),
+        (r"\leq", "≤"),
+        (r"\geq", "≥"),
+        (r"\le", "≤"),
+        (r"\ge", "≥"),
+        (r"\Delta", "Δ"),
+        (r"\Omega", "Ω"),
+        (r"\alpha", "α"),
+        (r"\beta", "β"),
+        (r"\gamma", "γ"),
+        (r"\theta", "θ"),
+        (r"\lambda", "λ"),
+        (r"\mu", "μ"),
+        (r"\pi", "π"),
+        (r"\sigma", "σ"),
+        (r"\omega", "ω"),
+        (r"\partial", "∂"),
+        (r"\nabla", "∇"),
+        (r"\sum", "Σ"),
+        (r"\infty", "∞"),
+        (r"\in", "∈"),
+        (r"\ldots", "…"),
+        (r"\cdots", "…"),
+        (r"\dots", "…"),
+        (r"\%", "%"),
+        (r"\,", " "),
+        (r"\;", " "),
+        (r"\quad", "  "),
+        (r"\left", ""),
+        (r"\right", ""),
+    ]
+    for k, v in repl:
+        s = s.replace(k, v)
+    s = re.sub(r"\^\{([^{}]+)\}", r"^\1", s)
+    s = re.sub(r"_\{([^{}]+)\}", r"_\1", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
 def format_inline(raw: str) -> str:
     """Convert inline Markdown safely to HTML."""
     placeholders: list[str] = []
@@ -39,6 +112,22 @@ def format_inline(raw: str) -> str:
         return stash(f"<code>{esc}</code>")
 
     text = re.sub(r"`([^`]+)`", repl_code, raw)
+    # Render inline $$...$$ or $...$ LaTeX cleanly offline
+    text = re.sub(
+        r"\$\$([^$\n]+)\$\$",
+        lambda m: stash(f'<span class="formula-inline">{html.escape(_clean_latex_expr(m.group(1)))}</span>'),
+        text,
+    )
+    text = re.sub(
+        r"(?<!\$)\$(?!\s)(?!\d)([^$\n\u4e00-\u9fff]{1,80}?)(?<!\s)\$(?!\$)",
+        lambda m: stash(f'<span class="formula-inline">{html.escape(_clean_latex_expr(m.group(1)))}</span>'),
+        text,
+    )
+    text = re.sub(
+        r"(?<!\$)\$(?!\s)(?!\d)([^$\n]*\\(?:text|frac|sqrt|times|approx|cdot|mathbf|mathrm|operatorname)[^$\n]*)(?<!\s)\$(?!\$)",
+        lambda m: stash(f'<span class="formula-inline">{html.escape(_clean_latex_expr(m.group(1)))}</span>'),
+        text,
+    )
     text = html.escape(text, quote=False)
 
     def repl_link(m: re.Match[str]) -> str:
@@ -278,6 +367,27 @@ def parse_markdown(md_text: str, widgets_map: dict[str, str]) -> tuple[str, list
             i += 1
             continue
 
+        # Display math block $$...$$ (100% offline readable formula box)
+        if stripped.startswith("$$"):
+            if stripped.endswith("$$") and len(stripped) > 4:
+                expr = _clean_latex_expr(stripped[2:-2])
+                out.append(f'<div class="formula-box"><code>{html.escape(expr)}</code></div>')
+                i += 1
+                continue
+            math_lines = [stripped[2:]]
+            i += 1
+            while i < n:
+                ml = lines[i].strip()
+                if ml.endswith("$$"):
+                    math_lines.append(ml[:-2])
+                    i += 1
+                    break
+                math_lines.append(ml)
+                i += 1
+            expr = _clean_latex_expr(" ".join(math_lines))
+            out.append(f'<div class="formula-box"><code>{html.escape(expr)}</code></div>')
+            continue
+
         # Fenced code block
         fence_m = re.match(r"^(`{3,})\s*([A-Za-z0-9_+-]*)\s*$", stripped)
         if fence_m:
@@ -461,7 +571,7 @@ def parse_markdown(md_text: str, widgets_map: dict[str, str]) -> tuple[str, list
             cs = cur.strip()
             if (
                 not cs
-                or cs.startswith(("#", ">", "```", "<!-- WIDGET:", "<details", "</details>", "<summary"))
+                or cs.startswith(("#", ">", "```", "$$", "<!-- WIDGET:", "<details", "</details>", "<summary"))
                 or re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", cs)
                 or re.match(r"^\s*[-*+]\s+", cur)
                 or re.match(r"^\s*\d+[.)]\s+", cur)
@@ -564,6 +674,8 @@ def build_html_document(cfg: dict, body_html: str, toc_html: str, lesson_count: 
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>{title}</title>
 <style>
 :root {{
@@ -616,6 +728,22 @@ html {{ font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) tran
 html[data-theme="dark"] ::-webkit-scrollbar-thumb {{ background: rgba(148,163,184,.32); }}
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {{ background: rgba(148,163,184,.52); }}
 .lesson-card, .stage-banner, .widget-embed {{ scroll-margin-top: 70px; }}
+.formula-box {{
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}}
+.formula-box code {{
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}}
+.formula-inline {{
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}}
 body {{
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;

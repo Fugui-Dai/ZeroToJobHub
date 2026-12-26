@@ -1,0 +1,78 @@
+<style>
+.wd-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.wd-box h4{margin:0 0 10px;font-size:15px}
+.wd-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.wd-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.wd-tab.active{background:#0369a1;color:#fff;border-color:#0369a1}
+.wd-search{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;margin-bottom:10px}
+.wd-grid{display:grid;gap:8px;max-height:290px;overflow:auto}
+.wd-card{padding:9px 11px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.wd-card b{color:#0369a1}
+.wd-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.wd-res{margin-top:10px;border-left:4px solid #0369a1;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6}
+.wd-hide{display:none}
+</style>
+<div class="wd-box">
+  <h4>Windows 蓝队 Event ID 速查与应急响应排查清单（100% 离线）</h4>
+  <div class="wd-tabs" id="wdTabs">
+    <button type="button" class="wd-tab active" data-t="ev">高频安全 Event ID</button>
+    <button type="button" class="wd-tab" data-t="chk">主机应急排查 8 步</button>
+  </div>
+  <div id="wdEv">
+    <input type="text" class="wd-search" id="wdSearch" placeholder="按事件号或关键词筛选：如 4624 / 4688 / 7045 / Sysmon / 登录 / 服务 ..." />
+    <div class="wd-grid" id="wdEvList"></div>
+  </div>
+  <div id="wdChk" class="wd-hide">
+    <div class="wd-grid" id="wdChkList"></div>
+    <div class="wd-res" id="wdChkOut"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const EVS=[
+    ["Security 4624","账号登录成功","重点核对 Logon Type：2=本地交互、3=网络共享/SMB、10=远程桌面 RDP；结合来源 IP 判断是否存在深夜异常远程登录。"],
+    ["Security 4625","账号登录失败","高频短时间爆发往往提示口令爆破或配置错误的服务账号，需结合来源 IP 与目标用户名统计。"],
+    ["Security 4688","新进程创建（原生）","开启命令行审计策略后可记录完整 CommandLine 与父进程名，是溯源可疑脚本执行的基石。"],
+    ["Security 4720 / 4732","新建本地账号 / 加入特权组","一旦非运维变更窗口出现新建账号或加入 Administrators 组，属于最高优先级告警！"],
+    ["Security 1102 / System 104","安全日志或系统日志被清空","正常业务极少手动清空安全日志，出现此事件必须立即触发应急响应排查。"],
+    ["System 7045","安装新 Windows 系统服务","蓝队排查持久化的明星事件：记录服务名、可执行路径与启动类型，重点核查位于 Temp/AppData 的陌生服务。"],
+    ["TaskScheduler 106 / 4698","创建新计划任务","核查异常周期性任务调用的脚本路径与参数，排查隐蔽自启。"],
+    ["Sysmon 1","进程创建（含完整哈希与父子链）","比原生 4688 信息更丰富，直接给出 SHA256、ParentCommandLine 与签名状态，蓝队 SOC 标配！"],
+    ["Sysmon 3","进程发起网络连接","直接把陌生外连目标 IP/端口精准绑定到具体进程 PID 与路径，告别只看端口不知谁发的窘境。"],
+    ["Sysmon 11 / 13","文件创建 / 注册表值修改","追踪恶意程序在启动目录释放文件或写入 Run 启动项的精准时间线。"],
+    ["PowerShell 4104","脚本块日志（Script Block Logging）","还原动态解码后的 PowerShell 脚本真实正文，破解多层混淆日志审计难题。"]
+  ];
+  const CHKS=[
+    "先做网络隔离（断开外网/隔离 VLAN），切忌直接强行断电重启毁掉内存与网络连接现场",
+    "使用只读工具或脚本采集易失性证据：当前进程树、命令行、网络连接（netstat -ano）与已登录会话",
+    "用 Sysinternals Autoruns 检查全量开机自启项（Run 键、计划任务、服务、启动文件夹）",
+    "核对系统用户与管理员组成员（net user / net localgroup administrators）确认无陌生影子账号",
+    "导出并离线备份 Security / System / PowerShell / Sysmon 日志（.evtx），防止滚动覆盖",
+    "核验可疑进程可执行文件的 SHA256 哈希与 Authenticode 数字签名（Get-AuthenticodeSignature）",
+    "时间线串联：围绕异常首次出现时间前后 30 分钟，关联文件落地、进程启动与外连事件",
+    "清除确认的持久化驻留、修补初始入口漏洞、全量轮换受影响凭据并输出结构化复盘报告"
+  ];
+  const evList=document.getElementById('wdEvList'), search=document.getElementById('wdSearch');
+  function renderEv(q){
+    const k=(q||'').trim().toLowerCase();
+    const arr=EVS.filter(x=>!k||x.join(' ').toLowerCase().includes(k));
+    evList.innerHTML=arr.length?arr.map(x=>`<div class="wd-card"><b>${x[0]} · ${x[1]}</b><br>${x[2]}</div>`).join(''):'<div class="wd-card">未找到匹配事件，可搜 4624、7045、Sysmon 或 4104。</div>';
+  }
+  const chkList=document.getElementById('wdChkList'), chkOut=document.getElementById('wdChkOut');
+  chkList.innerHTML=CHKS.map((t,i)=>`<label class="wd-item"><input type="checkbox" data-i="${i}"><span>${i+1}. ${t}</span></label>`).join('');
+  function updChk(){
+    const n=chkList.querySelectorAll('input:checked').length;
+    chkOut.innerHTML=`<b>应急取证进度：</b>已完成 ${n}/${CHKS.length} 步。`+(n===CHKS.length?' ✅ 全套标准蓝队单机应急闭环已完成！':' 遵循“易失性优先（内存/网络/进程 → 日志/磁盘）”原则按序取证。');
+  }
+  chkList.addEventListener('change',updChk);
+  search.addEventListener('input',()=>renderEv(search.value));
+  document.getElementById('wdTabs').addEventListener('click',function(e){
+    const b=e.target.closest('button[data-t]'); if(!b) return;
+    this.querySelectorAll('.wd-tab').forEach(x=>x.classList.toggle('active',x===b));
+    const t=b.getAttribute('data-t');
+    document.getElementById('wdEv').classList.toggle('wd-hide',t!=='ev');
+    document.getElementById('wdChk').classList.toggle('wd-hide',t!=='chk');
+  });
+  renderEv(''); updChk();
+})();
+</script>

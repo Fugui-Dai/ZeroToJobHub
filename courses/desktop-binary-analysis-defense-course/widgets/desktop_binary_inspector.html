@@ -1,0 +1,85 @@
+<style>
+.db-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.db-box h4{margin:0 0 10px;font-size:15px}
+.db-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.db-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.db-tab.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.db-grid{display:grid;gap:8px}
+.db-card{padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.db-card b{color:#1d4ed8}
+.db-form{display:grid;gap:8px;margin-bottom:10px}
+.db-form input{padding:7px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.db-pre{margin:0;padding:12px;border-radius:8px;border-left:4px solid #1d4ed8;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+.db-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.db-hide{display:none}
+</style>
+<div class="db-box">
+  <h4>桌面端二进制结构（PE / ELF / Mach-O）、防护核对与防御性 YARA 骨架生成器</h4>
+  <div class="db-tabs" id="dbTabs">
+    <button type="button" class="db-tab active" data-t="fmt">PE / ELF / Mach-O 结构对照</button>
+    <button type="button" class="db-tab" data-t="mit">现代二进制防护自检</button>
+    <button type="button" class="db-tab" data-t="yara">蓝队 YARA 规则骨架</button>
+  </div>
+  <div id="dbFmt">
+    <div class="db-grid" id="dbFmtList"></div>
+  </div>
+  <div id="dbMit" class="db-hide">
+    <div class="db-grid" id="dbMitList" style="margin-bottom:10px"></div>
+    <div class="db-pre" id="dbMitOut"></div>
+  </div>
+  <div id="dbYara" class="db-hide">
+    <div class="db-form">
+      <input type="text" id="dbRuleName" value="Suspicious_Demo_Indicator" placeholder="规则名（仅字母数字下划线）" />
+      <input type="text" id="dbStr1" value="SuspiciousMutexName_Demo" placeholder="可疑唯一字符串特征 1" />
+      <input type="text" id="dbStr2" value="http://lab-sinkhole.invalid/checkin" placeholder="可疑配置/域名特征 2" />
+    </div>
+    <pre class="db-pre" id="dbYaraOut"></pre>
+  </div>
+</div>
+<script>
+(function(){
+  const FMTS=[
+    ["Windows PE (.exe / .dll)","DOS Header (MZ) → NT Headers (PE\\0\\0 + File/Optional Header) → Section Headers → .text(代码) / .rdata(只读数据与IAT) / .data(全局变量) / .rsrc(图标版本资源)","常用合法查看工具：dumpbin /headers、PE-bear、Detect It Easy (DIE)、WinDbg"],
+    ["Linux ELF (可执行文件 / .so)","ELF Header (\\x7fELF) → Program Headers (给内核加载器看的 PT_LOAD 段) + Section Headers (给链接器/分析器看的 .text/.rodata/.plt/.got/.symtab)","常用合法查看工具：readelf -h -l -S -d、objdump -d -M intel、nm -C、GDB"],
+    ["macOS Mach-O (App 二进制 / .dylib)","Mach Header (64位 / Fat 通用头) → Load Commands (LC_SEGMENT_64、LC_LOAD_DYLIB、LC_CODE_SIGNATURE) → __TEXT / __DATA / __LINKEDIT 段","常用合法查看工具：otool -h -L -tv、nm、codesign -dv --verbose=4、LLDB"]
+  ];
+  const MITS=[
+    "开启 ASLR / PIE（位置无关可执行，每次启动随机化内存基址）",
+    "开启 DEP / NX（数据页不可执行，阻断栈/堆数据被当作指令运行）",
+    "开启 Stack Canary / MSVC /GS（函数返回前校验栈金丝雀防栈溢出破坏）",
+    "开启 Full RELRO（Linux）或 CFG 控制流保护（Windows /guard:cf）",
+    "发布包执行正式代码签名（Authenticode / Apple Notarization）并妥善归档 PDB/DWARF 符号表",
+    "CI 接入 AddressSanitizer (ASan) / UndefinedBehaviorSanitizer (UBSan) 提前拦截内存越界"
+  ];
+  const tabs=document.getElementById('dbTabs');
+  const panes={fmt:document.getElementById('dbFmt'),mit:document.getElementById('dbMit'),yara:document.getElementById('dbYara')};
+  document.getElementById('dbFmtList').innerHTML=FMTS.map(x=>`<div class="db-card"><b>${x[0]}</b><br>结构布局：${x[1]}<br>合法工具：<code>${x[2]}</code></div>`).join('');
+
+  const mitList=document.getElementById('dbMitList');
+  const mitOut=document.getElementById('dbMitOut');
+  mitList.innerHTML=MITS.map((t,i)=>`<label class="db-item"><input type="checkbox" data-i="${i}"><span>${t}</span></label>`).join('');
+  function updMit(){
+    const n=mitList.querySelectorAll('input:checked').length;
+    mitOut.textContent=n===MITS.length?'✅ 6/6 现代桌面端二进制编译防护与签名基线全部达成！':`当前已勾选 ${n}/${MITS.length} 项：建议在发布流水线中用 checksec（Linux）或 dumpbin /headers（Windows）核验编译选项是否生效。`;
+  }
+  mitList.addEventListener('change',updMit); updMit();
+
+  const rName=document.getElementById('dbRuleName'), s1=document.getElementById('dbStr1'), s2=document.getElementById('dbStr2'), yOut=document.getElementById('dbYaraOut');
+  function esc(v){ return (v||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"'); }
+  function updYara(){
+    const rn=(rName.value||'Demo_Rule').replace(/[^A-Za-z0-9_]/g,'_');
+    const safeName=/^[A-Za-z_]/.test(rn)?rn:('R_'+rn);
+    yOut.textContent=`rule ${safeName} {\n  meta:\n    author = "BlueTeam_Analyst"\n    description = "Defensive indicator rule for isolated lab triage"\n    date = "2026-12"\n  strings:\n    $mz = { 4D 5A }\n    $s1 = "${esc(s1.value)}" ascii wide\n    $s2 = "${esc(s2.value)}" ascii nocase\n  condition:\n    $mz at 0 and filesize < 10MB and all of ($s*)\n}`;
+  }
+  [rName,s1,s2].forEach(el=>el.addEventListener('input',updYara));
+  updYara();
+
+  tabs.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-t]');
+    if(!btn) return;
+    tabs.querySelectorAll('.db-tab').forEach(b=>b.classList.toggle('active',b===btn));
+    const t=btn.getAttribute('data-t');
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('db-hide',k!==t));
+  });
+})();
+</script>

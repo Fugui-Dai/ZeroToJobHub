@@ -1,0 +1,41 @@
+<style>
+.mr-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.mr-box h4{margin:0 0 10px;font-size:15px}
+.mr-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.mr-pill{padding:6px 11px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:12.5px;cursor:pointer}
+.mr-pill.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.mr-card{border-left:4px solid #4f46e5;background:var(--bg,#f8fafc);padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.65}
+.mr-card b{color:#4f46e5}
+.mr-code{display:block;margin-top:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--border,#e2e8f0);background:var(--surface,#fff);font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="mr-box">
+  <h4>主流多形态分析路由决策器：传统权威工具 × GitHub REA (morluto/rea) 对照（100% 离线）</h4>
+  <div class="mr-pills" id="mrPills"></div>
+  <div class="mr-card" id="mrOut"></div>
+</div>
+<script>
+(function(){
+  const ROUTES=[
+    ["electron","Electron / ASAR / JS 桌面包","解压检查 app.asar 与前端 Bundle、核查 nodeIntegration/contextIsolation/sandbox 配置与密钥残留。","官方 asar CLI / Chrome DevTools","analyze_javascript_application（支持零 MCP 独立 CLI：npx -y rea-agents@latest analyze-javascript-application /abs/path --json）","确认关闭 nodeIntegration、开启 contextIsolation 与 sandbox，剔除 .map 与测试密钥。"],
+    ["dotnet",".NET / C# 托管程序集","托管 PE 保留完整 IL 中间语言与元数据；.NET NativeAOT 则编译为原生机器码。","ILSpy（开源）/ dotPeek / Ghidra（NativeAOT）","inspect_managed_artifact（托管程序集）或 open_binary + Ghidra（NativeAOT）","严禁在 C# 桌面客户端硬编码数据库连接串或管理员密钥，核心权限收归服务端。"],
+    ["java","Java .jar / .class 与 JVM","字节码保留类/方法结构，排查依赖 CVE、配置泄露与反序列化入口。","JDK 自带 javap -c -p / 开源 CFR / Fernflower","open_binary（归档成员清单）+ 配合源码/依赖审计工具","发布包剔除调试凭据，定期跑依赖 CVE 扫描与白名单反序列化防护。"],
+    ["firmware","IoT / 路由器 / 嵌入式固件","固件常由 Bootloader + Linux 内核 + SquashFS/UBI 根文件系统拼接而成。","binwalk / Unblob + QEMU User-Mode（Linux 环境）","inspect_firmware_regions / extract_firmware（需调用方环境具备 Binwalk/Unblob）","排查硬编码 Root 口令、遗留 Telnet、过期 OpenSSL/BusyBox 与未签名 OTA 升级。"],
+    ["wasm","WebAssembly (.wasm)","浏览器/边缘侧高性能二进制模块，可反汇编为可读 WAT 文本格式。","WABT 工具链（wasm2wat / wasm-objdump）","按二进制静态布局与前端应用协同核查","不把商业密钥或权限校验隐藏在 .wasm 里，它只是高性能编译格式而非加密容器。"],
+    ["apk","Android APK / AAB 包","标准 ZIP 包含 Manifest、DEX 字节码与 Native ARM64 .so 动态库。","Android Studio APK Analyzer / aapt2 / dexdump / MobSF","open_binary（包体成员清单）或 inspect_android_package（需本机 JADX/Java）","核验 debuggable=false、exported 最小化、R8 混淆生效与第三方 SDK 隐私合规。"],
+    ["coredump","Linux x86-64 崩溃 Core Dump","离线法医分析进程崩溃那一刻的线程调用栈与寄存器现场，不触碰活进程。","GDB / LLDB / addr2line + 独立归档的 .debug 符号","inspect_recorded_crash（离线读取记录的线程、raw note 与寄存器）","妥善加密隔离 Core 文件防内存令牌外泄，发布流水线自动归档调试符号。"],
+    ["har","Web 网络归档（.har）","排查自有 Web/App 历史请求响应、接口报错与隐私合规记录。","浏览器 DevTools / jq / Python 脚本","inspect_web_network_capture（只读分析归档记录，不主动发网请求）","分享任何 .har 文件前务必彻底清除其中的 Cookie、Authorization 与表单密码！"]
+  ];
+  const pills=document.getElementById('mrPills'), out=document.getElementById('mrOut');
+  pills.innerHTML=ROUTES.map((r,i)=>`<button type="button" class="mr-pill${i===0?' active':''}" data-i="${i}">${r[1]}</button>`).join('');
+  function show(idx){
+    const r=ROUTES[idx];
+    out.innerHTML=`<b>目标形态：</b>${r[1]}<br><b>形态特点：</b>${r[2]}<br><b>传统主流工具：</b>${r[3]}<br><b>REA 对应路由：</b><code class="mr-code">${r[4]}</code><br><b>正向加固与自检要点：</b>${r[5]}`;
+  }
+  pills.addEventListener('click',function(e){
+    const b=e.target.closest('button[data-i]'); if(!b) return;
+    pills.querySelectorAll('.mr-pill').forEach(x=>x.classList.toggle('active',x===b));
+    show(Number(b.getAttribute('data-i')));
+  });
+  show(0);
+})();
+</script>

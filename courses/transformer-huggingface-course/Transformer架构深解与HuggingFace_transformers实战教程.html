@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Transformer 架构深解与 Hugging Face transformers 实战（24 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,16 +334,19 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置纠偏与定位</strong>：很多人口头说“transform 框架”，准确拼写是 <strong><code>Transformer</code>（现代大模型底层神经网络架构）</strong> 与 <strong><code>transformers</code>（Hugging Face 开源模型库）</strong>！请先具备 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 基础》</a>、<a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a> 与 <a href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">《PyTorch 与 AI 工程化》</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：Transformer 架构逐层拆解（第 1–9 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么 Transformer 取代了老式 RNN？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么 Transformer 取代了老式 RNN？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>RNN 必须一个词一个词排队算，无法充分利用 GPU 并行，且句子一长前面就忘光了！<strong>Transformer 用注意力机制让所有词同时互相看一眼，训练并行度暴涨！</strong></p>
+<ul><li><strong>大白话类比</strong>：老式 RNN 读长文章像“传话游戏”，第 1 个词算完才能把隐状态传给第 2 个词，排成一字长蛇阵，读到第 500 个词时开头早就传歪忘了；Transformer 则像把整篇文章摊在会议桌上，所有词同时举手互相核对关联，一步到位。</li><li><strong>核心原理</strong>：RNN 的时间步串行依赖（<code>h_t = f(h_{t-1}, x_t)</code>）卡死了 GPU 数千个并行核心，且反向传播极易梯度消失。Transformer 用自注意力矩阵乘法一次性计算全序列任意两词的关联权重，最大路径长度从 <span class="formula-inline">O(n)</span> 降到 <span class="formula-inline">O(1)</span>，训练吞吐与长程建模能力实现跃迁。</li><li><strong>老师傅避坑</strong>：别以为注意力没有代价！标准自注意力的计算与显存复杂度是序列长度的平方 <span class="formula-inline">O(n^2)</span>，上下文拉长 4 倍计算量会暴涨 16 倍，这也是后面必须学 FlashAttention 与 KV Cache 的原因。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Encoder-Only（BERT）</strong>：双向理解，擅长分类/Embedding/重排；</li><li><strong>Decoder-Only（GPT / Llama / Qwen / DeepSeek）</strong>：因果掩码“只能看前面的词”，<strong>当前生成式大模型绝对主流！</strong></li><li><strong>Encoder-Decoder（T5）</strong>：翻译与序列转换经典架构。</li></ul>
+<ul><li><strong>大白话类比</strong>：Encoder-Only（BERT）像“做阅读理解划重点的考官”，通篇前后都能看；Decoder-Only（GPT/Llama/Qwen/DeepSeek）像“写作文的作家”，只能顺着上文逐字续写；Encoder-Decoder（T5）像“同声传译”，先把原文吃透再翻译成目标语。</li><li><strong>核心选型</strong>：<ul><li><strong>Encoder-Only</strong>：双向自注意力，专精文本分类、实体抽取、向量 Embedding 与 RAG 重排（Reranker）。</li><li><strong>Decoder-Only</strong>：加因果掩码只看前文，预训练目标高度统一且极易扩展规模（Scaling Law），已成为当前生成式大模型的绝对主流。</li><li><strong>Encoder-Decoder</strong>：机器翻译、摘要改写等强输入输出映射任务的经典结构。</li></ul></li><li><strong>老师傅避坑</strong>：做 RAG 向量检索时，别直接拿普通对话 Decoder 模型最后一个词的向量硬算相似度，优先选用专门训练的双向 Embedding / Reranker 模型，检索召回率会高出一大截。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Tokenization（BPE / SentencePiece）与词嵌入 Embedding"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Tokenization（BPE / SentencePiece）与词嵌入 <code>Embedding</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>文字 → 整数 ID 列表 → 查词表矩阵得到高维语义向量（如 <code>d_model = 4096</code>）。</p>
+<ul><li><strong>大白话类比</strong>：模型不认汉字也不认字母，只认数字。Tokenizer 就像“智能切词字典”，把高频词块编成固定整数 ID；<code>Embedding</code> 则是“语义坐标系”，查表把整数 ID 变成一串高维浮点向量，让意思相近的词在空间里靠得更近。</li><li><strong>核心原理与代码</strong>：现代大模型常用字节级 BPE 或 SentencePiece 子词切分，既防生僻字 OOV，又控制词表体积。查表本质是 <code>nn.Embedding(vocab_size, d_model)</code>，输入 <code>[B, T]</code> 输出 <code>[B, T, d_model]</code>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">ids = tokenizer.encode(&quot;Transformer很强大&quot;, add_special_tokens=False)
+# 文本 -&gt; 整数 ID 列表 -&gt; Embedding 矩阵按行索引 -&gt; [seq_len, d_model]</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：不同模型的中文压缩率天差地别！老外为主的词表可能 1 个汉字拆成 2–3 个 Token，既费上下文又烧钱；微调中文业务前务必实测词表对中文语料的 Token/字比例。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Scaled Dot-Product Self-Attention（亲手拖动体验！）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Scaled Dot-Product Self-Attention（亲手拖动体验！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>公式：<code>Attention(Q, K, V) = softmax(Q·Kᵀ / √d_k) · V</code>。为什么要除以 <code>√d_k</code>？<strong>防点积数值太大把 Softmax 推到极陡极端导致梯度几乎为 0！</strong></p>
+<ul><li><strong>大白话类比</strong>：自注意力就像在图书馆查资料——<strong>Query（Q）</strong> 是你手里的检索问题，<strong>Key（K）</strong> 是每本书脊上的标签，<strong>Value（V）</strong> 是书里的正文。把 Q 和每本书的 K 做点积算匹配度，经 Softmax 归一化成权重，再按权重加权抄录 V 的内容。</li><li><strong>核心原理</strong>：公式为 <code>Attention(Q, K, V) = softmax((Q · K^T) / √d_k) · V</code>。当向量维度 <code>d_k</code> 较大（如 128）时，点积方差会放大 <code>d_k</code> 倍，直接喂给 Softmax 会把最大值推向 1、其余推向 0，导致梯度趋近于 0 而学不动；除以 <code>√d_k</code> 正是为了把方差拉回 1，保住梯度健康流动。</li><li><strong>动手提示</strong>：在下方互动实验里调整 Q/K 相似度与缩放系数，直观观察注意力权重分布变化。</li></ul>
 <div class="widget-embed" id="widget-attention_matrix_lab"><div class="widget-box" id="attnLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
     <strong style="font-size:15px;">自注意力 Softmax(Q·Kᵀ / √d) 权重演示器（100% 离线）</strong>
@@ -370,83 +391,161 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 })();
 </script>
 </div>
+<ul><li><strong>老师傅避坑</strong>：手写实现时务必核对 <code>softmax(dim=-1)</code> 作用在 Key 维度上，确保每一行权重之和等于 1；维度写错成 <code>dim=-2</code> 会让模型静默学废且很难排查。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 因果掩码（Causal Mask）与多头注意力（Multi-Head）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 因果掩码（Causal Mask）与多头注意力（Multi-Head）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>因果掩码把矩阵右上角填成 <code>-∞</code>，确保第 3 个词绝对“偷看不到”第 4 个词的答案！<strong>多头注意力</strong>像雇 32 个小助手，一个盯主谓宾、一个盯指代“它”是谁、一个盯标点语气！</p>
+<ul><li><strong>大白话类比</strong>：训练生成模型时整句话是一次性喂进去的，为了防止第 3 个词偷看第 4 个词“抄答案”，必须拉上一块三角形遮羞布（因果掩码）；而<strong>多头注意力</strong>就像雇了 32 个各有所长的审稿助手，有人盯主谓宾、有人盯代词指代、有人盯标点语气，最后汇总意见。</li><li><strong>核心原理</strong>：因果掩码将注意力分数矩阵的上三角（未来位置）在 Softmax 之前填入 <span class="formula-inline">-∞</span>，经 <span class="formula-inline">e^-∞=0</span> 后未来词权重严格清零。多头则是把 <code>d_model</code> 拆成 <code>num_heads</code> 份（每份维度 <code>d_head = d_model / num_heads</code>），并行算完再拼接经输出投影矩阵 <span class="formula-inline">W_O</span> 融合。</li><li><strong>老师傅避坑</strong>：千万别在 Softmax <strong>之后</strong>才把上三角乘 0！那样剩余权重之和不再是 1，且概率分布已经泄漏了未来词的归一化分母，必须在 Softmax <strong>之前</strong>用 <code>-inf</code>（或 <code>torch.finfo(dtype).min</code>）掩码。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 位置编码进化：正弦位置编码 → RoPE 旋转位置编码"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 位置编码进化：正弦位置编码 → <strong><code>RoPE</code> 旋转位置编码</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>纯注意力本身不区分“狗咬人”和“人咬狗”！现代大模型普遍用 <strong><code>RoPE</code></strong> 把相对位置编码进 <code>Q/K</code> 旋转角，更利于长文本外推。</p>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 位置编码进化：正弦位置编码 → RoPE 旋转位置编码"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 位置编码进化：正弦位置编码 → RoPE 旋转位置编码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：纯自注意力像把词扔进袋子里两两握手，根本分不清“狗咬人”和“人咬狗”。早期正弦位置编码是给每个词贴上固定门牌号（绝对位置）；现代主流的 <strong>RoPE（Rotary Position Embedding）</strong> 则是让每个词的 Q/K 向量按所在位置旋转对应角度，两词点积时夹角只取决于它们的<strong>相对距离</strong>。</li><li><strong>核心原理</strong>：RoPE 将 Q/K 相邻两维视作复数，在位置 <span class="formula-inline">m</span> 乘上旋转矩阵 <span class="formula-inline">R_m</span>，于是 <span class="formula-inline">(R_m q)^T (R_n k) = q^T R_n-m k</span>，天然注入相对位置信息，且随距离增大具备远程衰减特性，搭配 YaRN / NTK 缩放即可平滑外推至 128K 甚至更长上下文。</li><li><strong>老师傅避坑</strong>：RoPE 只作用在 <strong>Q 和 K</strong> 上，<strong>绝不对 V 旋转</strong>！另外在切换模型长上下文配置时，记得核对 <code>rope_theta</code> 与 <code>rope_scaling</code> 参数，否则超长文本直接胡言乱语。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 残差连接、RMSNorm 与 FFN / SwiGLU"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 残差连接、<code>RMSNorm</code> 与 <code>FFN / SwiGLU</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>残差相加 <code>x + f(x)</code></strong>：让百层深网梯度畅通不消失；</li><li><strong>Pre-Norm + <code>RMSNorm</code></strong>：比老式 Post-LayerNorm 训练更稳更快；</li><li><strong><code>FFN (SwiGLU)</code></strong>：注意力负责“搬运交流信息”，FFN 负责“深度加工并记忆知识”。</li></ul>
+<ul><li><strong>大白话类比</strong>：如果把 80 层大模型比作 80 层大楼，<strong>残差连接 <code>x + f(x)</code></strong> 就是贯穿全程的直达电梯，让梯度不用逐层爬楼梯而消失；<strong>Pre-Norm + RMSNorm</strong> 像每层入口的稳压器；<strong>FFN（SwiGLU）</strong> 则是加工车间——注意力层负责词与词“互通有无”，FFN 负责把收到的信息深度提炼并存储世界知识。</li><li><strong>核心原理</strong>：现代 Decoder Block 普遍采用 <strong>Pre-Norm</strong>（先归一化再进子层，比原论文 Post-Norm 训练稳定得多），并用 <strong><code>RMSNorm</code></strong> 省去均值计算、提速且等价稳健；激活模块改用门控 <strong><code>SwiGLU(x) = (SiLU(xW_g) \odot xW_u) W_d</code></strong>，在同等参数量下表达力显著优于传统 ReLU 两层 MLP。</li><li><strong>老师傅避坑</strong>：SwiGLU 有 3 个线性矩阵（gate/up/down），为了总参数量不暴涨，其隐藏维度 <code>intermediate_size</code> 通常设为普通 FFN <code>4d</code> 的约 <code>2/3</code>（常见 <code>8/3 d</code> 并对齐到 128 或 256 倍数以吃满 GPU Tensor Core）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 现代提速黑科技：KV Cache、GQA 与 FlashAttention"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> 现代提速黑科技：<code>KV Cache</code>、<code>GQA</code> 与 <code>FlashAttention</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>KV Cache</code></strong>：生成第 101 个字时别把前 100 个字的 K/V 重算一遍，缓存起来！</li><li><strong><code>GQA</code>（分组查询注意力）</strong>：多个 Q 头共享少组 K/V 头，大幅砍掉 KV Cache 显存！</li><li><strong><code>FlashAttention</code></strong>：不近似精度，靠优化 GPU 片上 SRAM 读写顺序大幅降显存提速。</li></ul>
+<ul><li><strong>大白话类比</strong>：生成第 101 个字时，前 100 个字的 K 和 V 其实早就算过了，<strong>KV Cache</strong> 就是把它们抄在草稿纸上复用；草稿纸太厚爆显存怎么办？<strong>GQA</strong> 让 8 个 Q 头共用 1 组 K/V 纸张；<strong>FlashAttention</strong> 则是把计算拆成小块塞进 GPU 高速缓存（SRAM）里就地算完，免去反复搬运大矩阵到慢速显存（HBM）。</li><li><strong>核心原理</strong>：推理时开启 <code>use_cache=True</code> 将每步解码从 <span class="formula-inline">O(n^2)</span> 降到 <span class="formula-inline">O(n)</span>；GQA（Grouped-Query Attention）在 MHA 精度与 MQA 省显存之间取得最佳平衡；FlashAttention 利用在线 Softmax 分块计算，<strong>数学上完全精确无损</strong>，却把注意力显存从 <span class="formula-inline">O(n^2)</span> 降到 <span class="formula-inline">O(n)</span>。</li><li><strong>老师傅避坑</strong>：训练阶段千万别开 <code>use_cache=True</code>（与 <code>gradient_checkpointing</code> 冲突且浪费显存）；只有自回归推理生成阶段才开启 KV Cache。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 混合专家架构 MoE（为什么总参数巨大却很省算力？）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 混合专家架构 <code>MoE</code>（为什么总参数巨大却很省算力？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把大 FFN 拆成几十个小专家，路由器每个 Token 只激活其中 2–8 个专家！<strong>记住：显存依然要装下全部参数，只是每次推理计算量小得多！</strong></p>
+<ul><li><strong>大白话类比</strong>：稠密模型（Dense）像一个全科医生，不管感冒还是骨折都要调动全身脑细胞；<strong>MoE（Mixture of Experts）</strong> 像一家大型综合医院，门口有个分诊台（Router），每个 Token 进来只挂号看最对口的 2–8 个专科专家（FFN），其余专家按兵不动。</li><li><strong>核心原理</strong>：Router 通过线性层 + Top-K Softmax 为每个 Token 挑选活跃专家并加权求和。这样总知识容量可以做到几百 B，而单 Token 推理计算量（FLOPs）只相当于几十 B 甚至几 B 小模型，训练和推理速度都大幅加快。</li><li><strong>老师傅避坑</strong>：新人最常踩的认知大坑——“MoE 激活参数只有 3B，我 8GB 显卡应该能跑吧？”<strong>错！</strong> 分诊台随时可能路由到任意专家，所以<strong>全部专家权重（如总参 32B）依然必须完整装进显存</strong>，只是算得快，省的是算力不是总权重显存！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么大模型推理越来越长时，KV Cache 会吃爆显卡显存？</summary><div class='qa-body'>
-<p>每生成 1 个新 Token 都要缓存该层所有历史的 Key 和 Value 向量，显存随“层数 × 注意力头数 × 上下文长度 × 并发 Batch”线性飙升，因此现代模型普遍引入 GQA / MLA 与 PagedAttention 优化。</p>
+<p>每生成 1 个新 Token 都要缓存每一层所有历史 Token 的 Key 和 Value 向量，显存占用随“层数 × KV 头数 × 上下文长度 × 并发 Batch × 精度字节数”线性飙升，因此现代模型普遍引入 GQA / MLA 与 PagedAttention 优化。</p>
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：用 PyTorch 理解最小 Decoder Block（第 10–13 课）</h2></section>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 12 行核心自注意力代码直觉"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 12 行核心自注意力代码直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：把前面学的所有数学概念翻译成 PyTorch 张量体操，核心就四步：算匹配分 → 除以缩放因子 → 盖上未来掩码 → Softmax 加权取 Value。看懂这 10 行，你就不再把大模型当黑盒。</li><li><strong>核心代码</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch, torch.nn.functional as F
 
 def causal_attention(q, k, v):
+    # q, k, v 形状均为 [batch, heads, seq_len, d_head]
     d = q.size(-1)
     scores = (q @ k.transpose(-2, -1)) / (d ** 0.5)
     mask = torch.triu(torch.ones_like(scores, dtype=torch.bool), diagonal=1)
     scores = scores.masked_fill(mask, float(&quot;-inf&quot;))
     return F.softmax(scores, dim=-1) @ v</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：在 <code>fp16</code> 半精度下做 Softmax 容易溢出产生 <code>NaN</code>，工程中建议用 PyTorch 2.x 内置的 <code>F.scaled_dot_product_attention(q, k, v, is_causal=True)</code>，会自动在底层调用 FlashAttention 并以 <code>fp32</code> 稳定累加。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 采样解码策略：temperature、top_k、top_p"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 采样解码策略：<code>temperature</code>、<code>top_k</code>、<code>top_p</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>代码/数学/JSON 提取用 <strong>低温（<code>0–0.2</code>）</strong>；头脑风暴创意写作才提高 <code>temperature</code> 与 <code>top_p</code>。</p>
+<ul><li><strong>大白话类比</strong>：模型算完最后一层的输出，其实是一张覆盖词表里几万个词的概率抽奖转盘。<code>temperature</code> 决定转盘是“稳健按第一名选”还是“放飞创意”；<code>top_k</code> 只留前 K 名候选；<code>top_p</code>（核采样）只留累计概率刚好达到 p（如 0.9）的头部候选，自动剔除胡说八道的长尾词。</li><li><strong>核心原理与配置</strong>：<ul><li>写代码、做数学、抽 JSON 结构化字段：<strong>低温 <code>temperature=0</code> 或 <code>0.1–0.2</code></strong>，关闭随机发散（贪心或极窄采样）。</li><li>文案润色、头脑风暴、故事创作：适当调高 <code>temperature=0.7–0.9</code>、<code>top_p=0.9</code>，配合 <code>repetition_penalty</code> 防复读机。</li></ul></li><li><strong>老师傅避坑</strong>：<code>temperature=0</code> 在 <code>transformers.generate()</code> 里会报错或退化，代码里应设 <code>do_sample=False</code> 实现确定性贪心解码；且不要同时把 <code>temperature</code> 拉到 1.5 以上又放开 <code>top_p=1.0</code>，模型必吐乱码。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Next Token Prediction 与交叉熵损失"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Next Token Prediction</code> 与交叉熵损失</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>大模型预训练本质上极其朴素：给定上文，猜下一个词的概率分布，猜错了就按交叉熵损失调参数！</p>
+<ul><li><strong>大白话类比</strong>：大模型预训练的底层任务朴素到令人发指——就是永无止境的“成语接龙/完形填空”。给你上文“床前明月”，模型猜下一个词的概率分布，若给“光”的概率只有 0.1，老师就用交叉熵狠狠扣分，反向传播微调参数让下次猜“光”的概率更高。</li><li><strong>核心原理</strong>：训练时输入 <code>input_ids[:, :-1]</code>，目标标签右移一位 <code>labels[:, 1:]</code>，计算 <code>F.cross_entropy(logits.view(-1, V), targets.view(-1), ignore_index=-100)</code>。评估指标常用困惑度 <code>PPL = e^loss</code>，PPL 越低说明模型对下文越胸有成竹。</li><li><strong>老师傅避坑</strong>：用 Hugging Face <code>AutoModelForCausalLM(input_ids=..., labels=...)</code> 时，<strong>库内部已经自动帮你做了右移一位（shift）对齐</strong>！千万不要自己手动错位后再传给 <code>labels</code>，否则模型学成“原地复读当前词”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 上下文窗与“大海捞针”衰减现象"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 上下文窗与“大海捞针”衰减现象</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>支持 <code>128k</code> 上下文不代表把整本书塞进去中间每一句都能百分百记住（常出现“Lost in the Middle”），重要指令放开头/结尾并结合精准 RAG！</p>
+<ul><li><strong>大白话类比</strong>：模型号称支持 <code>128K</code> 上下文，就像给你一张能放 200 页资料的大书桌——能放得下，不代表你把关键条款藏在第 103 页角落里时人眼一定能一眼盯到。研究表明模型对开头和结尾最敏感，中间段落最容易“走神”（Lost in the Middle）。</li><li><strong>核心工程对策</strong>：<ul><li>把最硬的系统约束与输出格式要求放在 <strong>System Prompt 开头与用户指令末尾</strong>（首尾强调）。</li><li>喂进长文档时别一股脑全塞，先用精准 RAG / Rerank 提炼 Top-5 证据块并标明编号来源。</li><li>长上下文同时会线性拖慢首字延迟（TTFT）并吃光 KV Cache，要算好延迟与费用账。</li></ul></li><li><strong>老师傅避坑</strong>：别迷信宣传单上的“百万上下文无损”，上线长文档问答前，一定要用自己业务的“中间段埋针题”实测召回准确率再决定窗口上限。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：Hugging Face <code>transformers</code> 全家桶实战（第 14–21 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 生态全景：Hub、transformers、datasets、accelerate、peft、trl"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 生态全景：<code>Hub</code>、<code>transformers</code>、<code>datasets</code>、<code>accelerate</code>、<code>peft</code>、<code>trl</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>记住各自角色：<code>Hub</code>（模型 GitHub）、<code>transformers</code>（加载/推理/训练）、<code>datasets</code>（流式数据集）、<code>accelerate</code>（单/多卡/混合精度统一封装）、<code>peft</code>（LoRA）、<code>trl</code>（SFT/DPO/GRPO 对齐）。</p>
+<ul><li><strong>大白话类比</strong>：Hugging Face 全家桶就像一条现代化 AI 造车流水线：<code>Hub</code> 是全球零件仓库（模型界的 GitHub），<code>datasets</code> 是传送带运数据，<code>transformers</code> 是核心引擎架子，<code>accelerate</code> 是多卡并行变速箱，<code>peft</code> 是轻量改装套件，<code>trl</code> 则是让车学会遵守交规的驾校教练（后训练对齐）。</li><li><strong>核心安装与分工</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">pip install -U transformers datasets accelerate peft trl safetensors</code></pre></div>
+<ul><li>日常推理：<code>transformers</code> + <code>safetensors</code>；</li><li>行业微调：<code>datasets</code> + <code>peft</code>（LoRA） + <code>trl</code>（<code>SFTTrainer</code> / <code>DPOTrainer</code> / <code>GRPOTrainer</code>）；</li><li>多卡扩展：<code>accelerate launch</code> 统一无缝切单卡/DDP/FSDP/DeepSpeed。</li><li><strong>老师傅避坑</strong>：不同版本的 <code>transformers</code>、<code>peft</code>、<code>trl</code> 之间 API 迭代非常快，进项目第一件事就是用 <code>pip freeze</code> 或 <code>uv.lock</code> 锁死版本，严禁在生产环境盲目 <code>pip install -U</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 AutoTokenizer 与 AutoModelForCausalLM 黄金用法"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <code>AutoTokenizer</code> 与 <code>AutoModelForCausalLM</code> 黄金用法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from transformers import AutoTokenizer, AutoModelForCausalLM
-# 首次运行前请确认使用官方可信开源模型 ID 与安全 safetensors 权重
-tok = AutoTokenizer.from_pretrained(&quot;MODEL_ID&quot;)
-prompt = tok.apply_chat_template([{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;你好&quot;}], tokenize=False, add_generation_prompt=True)</code></pre></div>
+<ul><li><strong>大白话类比</strong>：<code>Auto*</code> 类就像万能转接头——不管底层是 Qwen、Llama 还是 Mistral，你只管把模型目录或官方仓库 ID 递给 <code>AutoModelForCausalLM</code>，它会自动读 <code>config.json</code> 组装对应的网络结构并载入权重。</li><li><strong>核心代码</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+from transformers import AutoTokenizer, AutoModelForCausalLM
+
+model_id = &quot;Qwen/Qwen2.5-0.5B-Instruct&quot;  # 示例：按需替换为官方可信模型 ID
+tok = AutoTokenizer.from_pretrained(model_id)
+model = AutoModelForCausalLM.from_pretrained(
+    model_id, torch_dtype=&quot;auto&quot;, device_map=&quot;auto&quot;
+)
+prompt = tok.apply_chat_template(
+    [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;用一句话解释梯度下降&quot;}],
+    tokenize=False, add_generation_prompt=True,
+)
+inputs = tok(prompt, return_tensors=&quot;pt&quot;).to(model.device)
+out = model.generate(**inputs, max_new_tokens=128, do_sample=False)
+print(tok.decode(out[0][inputs[&quot;input_ids&quot;].shape[-1]:], skip_special_tokens=True))</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：解码输出时记得切片 <code>out[0][inputs[&quot;input_ids&quot;].shape[-1]:]</code>，否则会把你的输入 Prompt 原封不动连同回复一起打印出来；另外生产环境优先固定 <code>revision=&quot;&lt;commit_hash&gt;&quot;</code> 防上游静默更新。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Chat Template 对话模板千万别搞错！"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <code>Chat Template</code> 对话模板千万别搞错！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不同模型对 <code>&lt;|im_start|&gt;</code> / <code>[INST]</code> 等特殊分隔符极度敏感——<strong>一律调用 <code>tokenizer.apply_chat_template(...)</code></strong>，不要自己手拼字符串！</p>
+<ul><li><strong>大白话类比</strong>：不同厂家的大模型在训练时学了各自的“对讲机暗号”——有的用 <code>&lt;|im_start|&gt;user</code>，有的用 <code>[INST]</code>。如果你手拼 <code>&quot;用户: 你好\n助手:&quot;</code> 喂进去，模型听不懂暗号，要么答非所问，要么说完答案不知道该发结束符，一直自问自答吐到爆。</li><li><strong>核心原理与用法</strong>：所有规范的 Instruct 模型都在 <code>tokenizer_config.json</code> 里自带 Jinja2 模板。一律调用 <code>tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)</code>，生成标准带角色边界与 <code>assistant</code> 起始引导的字符串。</li><li><strong>老师傅避坑</strong>：做 SFT 微调造数据时设 <code>add_generation_prompt=False</code>（因为数据里已包含助手回答与结尾 EOS）；做推理提问时才设 <code>add_generation_prompt=True</code>。微调和推理模板只要差一个换行符，效果就可能断崖下跌！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 pipeline() 极速原型验证"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <code>pipeline()</code> 极速原型验证</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>3 行代码验证文本分类、命名实体、Embedding 提取、翻译与摘要。</p>
+<ul><li><strong>大白话类比</strong>：<code>pipeline()</code> 就像微波炉速食餐——把“分词 → 送进 GPU 推理 → 后处理还原成人类可读标签”三步全打包成一行，特别适合立项第一天 5 分钟验证技术可行性。</li><li><strong>核心代码</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from transformers import pipeline
+
+clf = pipeline(&quot;sentiment-analysis&quot;, model=&quot;MODEL_ID&quot;, device_map=&quot;auto&quot;)
+print(clf([&quot;物流神速，包装很扎实！&quot;, &quot;发错货了，客服半天不回。&quot;]))</code></pre></div>
+<ul><li>常见任务名：<code>text-generation</code>、<code>text-classification</code>、<code>token-classification</code>（NER）、<code>feature-extraction</code>（向量）、<code>automatic-speech-recognition</code>。</li><li><strong>老师傅避坑</strong>：<code>pipeline()</code> 适合做快速 POC 和离线脚本，<strong>不要直接把默认单条 <code>pipeline</code> 塞进高并发生产 API</strong>！批量离线跑数据时要显式传 <code>batch_size=16</code>，高并发大模型生成服务则应交给 vLLM / SGLang。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 datasets 与 DataCollator 批处理对齐"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> <code>datasets</code> 与 <code>DataCollator</code> 批处理对齐</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解 <code>padding</code>、<code>attention_mask</code>（告诉模型哪些补齐的 <code>0</code> 不要去注意！）、<code>labels</code> 忽略 <code>-100</code>（微调只算助手回答部分的 Loss，不算用户提问！）。</p>
+<ul><li><strong>大白话类比</strong>：一个 Batch 里有长句子也有短句子，GPU 矩阵要求每条数据长度齐刷刷一致，所以短句子要补齐占位符（<code>padding</code>）；同时贴一张“蒙版”（<code>attention_mask</code>）告诉注意力机制“补出来的 0 别理它”，再把提问段的标签涂成 <code>-100</code>，让模型只为助手回答打分。</li><li><strong>核心原理</strong>：<code>datasets</code> 底层基于 Apache Arrow 内存映射，百 GB 语料也能流式（<code>streaming=True</code>）不爆内存读取；<code>DataCollatorForSeq2Seq</code> 或 TRL <code>SFTTrainer</code> 会自动动态按当前 Batch 最长样本补齐（Dynamic Padding），比全局补到 4096 省一半以上算力。</li><li><strong>老师傅避坑</strong>：Decoder-Only 模型做<strong>批量推理</strong>时务必设置 <code>tokenizer.padding_side = &quot;left&quot;</code>！如果用默认的右补齐，新生成的词会接在 <code>&lt;pad&gt;</code> 后面，输出直接变成一团乱码。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 Trainer + bf16 + 梯度累积"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> <code>Trainer</code> + <code>bf16</code> + 梯度累积</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>单卡显存不够开 <code>batch_size=32</code>？用 <code>per_device_train_batch_size=2</code> + <code>gradient_accumulation_steps=16</code> 等效达成！</p>
+<ul><li><strong>大白话类比</strong>：单张显卡显存只够塞 2 条样本，但算法需要 32 条样本算一次平均梯度才稳定怎么办？<strong>梯度累积</strong>就是“分 16 趟搬砖，把每趟算出的梯度先存起来相加，满 32 条后再统一更新一次权重”，用时间换显存，数学上和真 <code>batch_size=32</code> 基本等价。</li><li><strong>核心配置</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from transformers import TrainingArguments
+
+args = TrainingArguments(
+    output_dir=&quot;./out&quot;,
+    per_device_train_batch_size=2,
+    gradient_accumulation_steps=16,  # 等效总 batch = 2 * 16 = 32
+    learning_rate=2e-4,
+    lr_scheduler_type=&quot;cosine&quot;,
+    warmup_ratio=0.05,
+    bf16=True,                       # Ampere(30系/A100)及以上卡首选 bf16
+    gradient_checkpointing=True,
+    logging_steps=10,
+)</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：老款 GPU（如 T4 / V100）不支持硬件 <code>bf16</code>，需改用 <code>fp16=True</code>；而 3090/4090/A100/H100 强烈首选 <code>bf16</code>，动态范围与 <code>fp32</code> 一样大，几乎彻底告别 <code>fp16</code> 常见的梯度溢出 <code>NaN</code> 翻车。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 PEFT LoRA 微调与合并权重导出"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> <code>PEFT</code> LoRA 微调与合并权重导出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>配置 <code>r</code>（秩）、<code>lora_alpha</code>、<code>target_modules=[&quot;q_proj&quot;,&quot;v_proj&quot;]</code>；训练完保存轻巧几十 MB 的 Adapter 权重，随时可与基座合并导出。</p>
+<ul><li><strong>大白话类比</strong>：全参数微调 7B 大模型像把整本大百科全书重新排版印刷，显存和磁盘都要爆；<strong>LoRA（低秩适配）</strong> 则是冻住原书一字不动，只贴上几张轻巧的“活页便利贴”（两个极瘦的低秩矩阵 <span class="formula-inline">A · B</span>），训练只更新 0.5%–2% 的参数，训完还能一键把便利贴合并印回原书，推理零额外延迟！</li><li><strong>核心代码</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from peft import LoraConfig, get_peft_model
+
+lora_cfg = LoraConfig(
+    r=16, lora_alpha=32, lora_dropout=0.05,
+    target_modules=[&quot;q_proj&quot;, &quot;k_proj&quot;, &quot;v_proj&quot;, &quot;o_proj&quot;, &quot;gate_proj&quot;, &quot;up_proj&quot;, &quot;down_proj&quot;],
+    task_type=&quot;CAUSAL_LM&quot;,
+)
+model = get_peft_model(model, lora_cfg)
+model.print_trainable_parameters()
+# 导出上线时：merged = model.merge_and_unload(); merged.save_pretrained(&quot;./merged&quot;)</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：新手常只挂 <code>[&quot;q_proj&quot;, &quot;v_proj&quot;]</code>，如今行业最佳实践是把 <strong>Attention + MLP 所有线性层</strong>都挂上 LoRA（如上 7 个模块），效果直逼全参微调；此外 LoRA 的学习率通常要比全参微调大 5–10 倍（如 <code>1e-4 ~ 2e-4</code>）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 安全红线：trust_remote_code 与许可证审查"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 安全红线：<code>trust_remote_code</code> 与许可证审查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>陌生模型开 <code>trust_remote_code=True</code> 等同于在你电脑上直接跑别人写的任意 Python 脚本！且商用前务必核对模型许可证（Apache-2.0 vs 限制商用许可）。</p>
+<ul><li><strong>大白话类比</strong>：<code>trust_remote_code=True</code> 等同于从网上随便下载一个陌生人的 <code>run_me.py</code> 并在你拥有公司内网权限的服务器上直接双点运行；而 <code>.bin / .pt</code>（Pickle 格式）权重文件同样可能在反序列化瞬间悄悄执行恶意命令！</li><li><strong>核心安全规范</strong>：</li></ul>
+<ol><li>权重文件一律优先 <code>.safetensors</code>（纯张量二进制，零代码执行风险），拒收来路不明的 <code>.ckpt / .bin</code>。</li><li>尽量使用 <code>transformers</code> 原生已合入的架构，非开 <code>trust_remote_code=True</code> 不可时，必须先固定 <code>revision</code> 哈希并逐行人工审计仓库里的 <code>.py</code> 文件。</li><li>商用上线前务必读清模型卡 <code>License</code>（Apache-2.0 / MIT 最友好，部分模型对月活/营收或衍生分发有限制）。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：别忘了检查你微调所用的<strong>数据集许可证</strong>与隐私合规！拿禁止商用的闭源模型输出合成数据去微调自家商用模型，可能直接触发法律与协议违约风险。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：排错、面试与毕业路线（第 22–24 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 显存 OOM 救急 5 板斧"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 显存 OOM 救急 5 板斧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>开 <code>bf16/fp16</code> → 开 <code>gradient_checkpointing</code>（算力换显存）→ 降 <code>batch_size</code> + 梯度累积 → 用 <code>4-bit</code> QLoRA → 缩短 <code>max_length</code>。</p>
+<ul><li><strong>大白话类比</strong>：训练报 <code>CUDA out of memory</code> 别慌，显存主要被四座大山吃掉：模型权重、梯度、优化器状态（AdamW 占大头）和前向激活值。按“先砍激活、再砍精度、最后砍优化器”的顺序五斧下去，24GB 显卡也能稳跑微调。</li><li><strong>标准救火顺序</strong>：</li></ul>
+<ol><li><strong>精度减半</strong>：开启 <code>bf16=True</code>（权重与激活立即省一半）。</li><li><strong>算力换显存</strong>：开启 <code>gradient_checkpointing=True</code>（丢弃中间激活，反向时重算，激活显存暴降 60%+）。</li><li><strong>拆小单步 Batch</strong>：把 <code>per_device_train_batch_size</code> 降到 <code>1</code> 或 <code>2</code>，调大 <code>gradient_accumulation_steps</code>。</li><li><strong>上 QLoRA + 8-bit 优化器</strong>：基座 <code>4-bit NF4</code> 量化加载 + <code>paged_adamw_8bit</code>。</li><li><strong>裁剪序列长度</strong>：按数据 95 分位设置 <code>max_length</code>（别把 500 字的数据盲目设成 8192）。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：如果训练跑了 20 步才突然 OOM，多半是某一条超长异常脏样本进了 Batch，或在评估循环里忘了加 <code>with torch.no_grad():</code> 导致计算图无限堆积。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 Transformer 面试高频 6 连问"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> Transformer 面试高频 6 连问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>为什么除 <code>√d_k</code>、Causal Mask 位置、RoPE 优点、KV Cache 与 GQA、Pre-Norm vs Post-Norm、LoRA 原理。</p>
+<ul><li><strong>大白话类比</strong>：大厂 AI 面试官问底层架构，不是要你背论文年份，而是看你能不能把“数学原因 → 工程痛点 → 落地取舍”串成一条活逻辑。</li><li><strong>必背 6 题答题骨架</strong>：</li></ul>
+<ol><li><strong>为什么除 <span class="formula-inline">√(d_k)</span></strong>：控制点积方差为 1，防 Softmax 饱和梯度消失。</li><li><strong>Causal Mask 加在哪</strong>：Softmax 之前加 <span class="formula-inline">-∞</span>，严格阻断未来信息泄漏。</li><li><strong>RoPE 好在哪</strong>：乘性旋转将相对位置编码进 Q/K 点积，兼具远程衰减与长文本外推能力。</li><li><strong>KV Cache 与 GQA 关系</strong>：KV Cache 省去重复计算但随长度/并发暴涨，GQA 让多 Q 共享少组 K/V 直接压缩缓存体积。</li><li><strong>Pre-Norm vs Post-Norm</strong>：Pre-Norm 保留干净残差主干，深层网络无需苛刻 Warmup 也能稳健收敛。</li><li><strong>LoRA 原理</strong>：冻结基座 <span class="formula-inline">W_0</span>，旁路学习低秩增量 <span class="formula-inline">Δ W = B A</span>（初始化 <span class="formula-inline">B=0</span> 保证起步等价原模型），上线可合并无推理开销。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：面试切忌只背干瘪名词！每个答案最后补一句真实工程体验（比如“我微调时曾因为没设左 padding 导致 batch 推理乱码”），通过率瞬间翻倍。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 用 50 行代码验证你的第一个 Mini-Transformer 前向流"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 用 50 行代码验证你的第一个 Mini-Transformer 前向流</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把第 10 课 <code>causal_attention</code> 套上 <code>Linear</code> + <code>RMSNorm</code> + 残差连接，跑通随机张量 <code>(batch=2, seq=16, d=64)</code> 的前向输出并打印张量形状变化！</p>
+<ul><li><strong>大白话类比</strong>：纸上得来终觉浅，把第 10 课的 <code>causal_attention</code> 和 <code>RMSNorm</code>、残差、前馈网络焊成一个真实可跑的 <code>MiniBlock</code>，亲眼盯着张量形状从 <code>[2, 16, 64]</code> 进来再完好无损地出去，才算真正入门。</li><li><strong>核心验收骨架</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch, torch.nn as nn, torch.nn.functional as F
+
+class MiniDecoderBlock(nn.Module):
+    def __init__(self, d=64, heads=4):
+        super().__init__()
+        self.heads, self.dh = heads, d // heads
+        self.norm1, self.norm2 = nn.RMSNorm(d), nn.RMSNorm(d)
+        self.qkv = nn.Linear(d, 3 * d, bias=False)
+        self.proj = nn.Linear(d, d, bias=False)
+        self.ffn = nn.Sequential(nn.Linear(d, 4 * d), nn.SiLU(), nn.Linear(4 * d, d))
+
+    def forward(self, x):
+        B, T, C = x.shape
+        q, k, v = self.qkv(self.norm1(x)).chunk(3, dim=-1)
+        q, k, v = [t.view(B, T, self.heads, self.dh).transpose(1, 2) for t in (q, k, v)]
+        attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        x = x + self.proj(attn.transpose(1, 2).contiguous().view(B, T, C))
+        return x + self.ffn(self.norm2(x))
+
+blk = MiniDecoderBlock()
+y = blk(torch.randn(2, 16, 64))
+print(&quot;Output shape:&quot;, y.shape)  # 期望 torch.Size([2, 16, 64])</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：<code>transpose(1, 2)</code> 之后直接 <code>.view(...)</code> 会因内存不连续报错，养成先调 <code>.contiguous()</code> 或改用 <code>.reshape(...)</code> 的好习惯；通关后请顺手用 <code>loss = y.sum(); loss.backward()</code> 验证梯度无 <code>NaN</code>。</li></ul>
 <details class="qa-box">
 <summary>自测：为什么用 SFT 微调对话模型时，用户提问部分的 label 要设为 -100？</summary><div class='qa-body'>
 <p>PyTorch 交叉熵损失默认忽略 ignore_index=-100，让模型只专注于学习如何写出高质量的“助手回答”，而不浪费容量去死背用户的提问模板。</p>
@@ -460,14 +559,14 @@ prompt = tok.apply_chat_template([{&quot;role&quot;:&quot;user&quot;,&quot;conte
 <ol><li>手拼对话 prompt 忘了调 <code>apply_chat_template</code> 导致模型答非所问或停不下来。</li><li>盲目加 <code>trust_remote_code=True</code> 运行未审查代码。</li><li>微调时不设 <code>attention_mask</code> 或未把提问段 label 置 <code>-100</code>。</li><li>推理长文本忽略 <code>KV Cache</code> 显存溢出。</li><li>以为 MoE “激活参数少”就只需要一点点显存（<strong>全部专家权重仍需加载！</strong>）。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-114" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-285" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>用 Hugging Face 加载大模型先核对 <strong><code>tokenizer.pad_token</code> 与 <code>chat_template</code></strong>——错用旧模板会导致微调效果崩盘且推理无限吐字停不下来！</li><li>微调先跑通 <strong><code>LoRA / QLoRA</code></strong>（看清显存与验证集曲线）再考虑全参微调；记得设置 <code>gradient_checkpointing_enable()</code> + <code>bf16=True</code> 救显存！</li><li>下载大权重前核对开源仓库许可证（Apache 2.0 / MIT vs 限制商用协议），优先只加载 <strong><code>safetensors</code></strong> 格式。</li></ol>
-<h3 id="sec-6-119" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-290" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：Tokenizer 左右 padding 方向与模型训练时反了导致批量推理全乱码、<code>attention_mask</code> 漏传让模型把 pad 当正文算、误信陌生仓库 <code>trust_remote_code=True</code> 跑出木马。救火顺序：① 核验 <code>tokenizer.padding_side</code> 与 <code>eos_token</code>；② 对比单条推理与 batch 推理结果是否一致；③ 除非源码审阅否则禁开 <code>trust_remote_code</code>。</blockquote>
-<h3 id="sec-6-122" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-293" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Hugging Face Hub CLI + Transformers（<code>huggingface-cli</code> 断点下载校验）</li><li>PEFT + TRL / LLaMA-Factory（低代码快速跑通 LoRA/DPO 微调实验）</li><li>BertViz（直观可视化自注意力头到底在盯哪几个词）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：加载模型优先 <code>safetensors</code> + 指定精确版本 revision → 批推理必带 <code>attention_mask</code> → 显存不够先上 <code>bfloat16</code> 与 FlashAttention。</blockquote>
-<h3 id="sec-6-129" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-300" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：对同一段中文/英文文本分别做“单条推理”和“带 padding 批推理”，验证二者输出的 logits/生成文本误差几乎为零（没漏传 <code>attention_mask</code>）。</li></ul>
   </main>
 </div>

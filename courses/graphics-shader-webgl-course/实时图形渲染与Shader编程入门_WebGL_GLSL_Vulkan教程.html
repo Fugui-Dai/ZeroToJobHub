@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>实时图形渲染与 Shader 编程入门：WebGL / GLSL / Vulkan（20 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,9 +334,11 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先懂 <a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a>（向量/点积/矩阵）与 <a href="../spatial-3d-blender-xr/空间计算_Blender3D建模与数字孪生OpenXR入门教程.html">《3D 建模与 XR 空间计算》</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：渲染管线与片元着色器直觉（第 1–7 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 GPU 渲染管线全景（顶点 → 光栅化 → 片元 → 屏幕上屏）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> GPU 渲染管线全景（顶点 → 光栅化 → 片元 → 屏幕上屏）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>CPU 把三角形顶点喂给 GPU → <strong>Vertex Shader（顶点着色器）</strong> 定位置 → <strong>光栅化</strong> 切成像素候选 → <strong>Fragment Shader（片元着色器）</strong> 并行算出每个像素最终颜色！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：把 3D 渲染想象成一家流水线印刷厂——CPU 先把 3D 模型的三角纸板顶点清单送进 GPU，经过四大车间 16 毫秒内印出一张 60fps 画面：</blockquote>
+<ol><li><strong>顶点着色器（Vertex Shader）</strong>：把每个 3D 顶点搬运、旋转、投影到屏幕二维坐标系里；</li><li><strong>图元装配与光栅化（Rasterization）</strong>：把三个顶点连成三角形，算出它覆盖了屏幕上哪几万个像素格子；</li><li><strong>片元着色器（Fragment Shader）</strong>：GPU 几千个核心<strong>同时并行</strong>给每个像素格子刷上最终颜色（贴图、光照、阴影都在这里算！）；</li><li><strong>深度/混合测试 → 写入帧缓冲</strong>：决定近处物体盖住远处物体，最终送给显示器发光。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 像素着色器实时实验台（UV / SDF / 波纹）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 像素着色器实时实验台（UV / SDF / 波纹）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>无需配任何编译环境，直接在下方交互实验台切换 <code>UV 渐变 / SDF 圆环 / 动态波纹</code> 模式，亲眼看看几行数学公式怎样同时驱动整块画布的所有像素：</p>
 <div class="widget-embed" id="widget-shader_preview_lab"><div class="widget-box" id="shdLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
     <strong style="font-size:15px;">像素着色器数学直觉实验台（Canvas 离线模拟）</strong>
@@ -386,19 +406,22 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 GLSL 核心思维：不要写“我怎么画一条线”，要问“这个像素该是什么颜色？”"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <code>GLSL</code> 核心思维：不要写“我怎么画一条线”，要问“这个像素该是什么颜色？”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Shader 是 <strong>并行函数</strong>：屏幕 200 万个像素同时跑同一份短代码，输入只有当前坐标 <code>uv</code> 和时间 <code>u_time</code>！</p>
+<ul><li><strong>思维大转弯</strong>：学 Canvas 2D 时你是拿一支画笔从 <code>(0,0)</code> 画到 <code>(100,100)</code>（串行思维）；写 Shader 时，GPU 同时雇了 <strong>200 万个互不相识的小画工</strong>（每个像素一个），他们拿到的唯一信息是“我站在屏幕哪个坐标 <code>uv</code> + 当前是第几秒 <code>u_time</code>”，每个人只负责回答一个问题：<strong>“我脚下这个点该涂什么 RGB 颜色？”</strong></li><li><strong>归一化坐标 <code>uv</code></strong>：把像素坐标除以分辨率映射到 <code>[0.0, 1.0]</code>，这样不管 1080P 还是 4K 屏幕效果完全一致（画正圆时别忘了乘上宽高比 <code>aspect</code> 修正拉伸！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 MVP 三大矩阵变换（别怕矩阵！）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>MVP</code> 三大矩阵变换（别怕矩阵！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Model</code>（把杯子放到桌子上）→ <code>View</code>（架好摄像机从哪看）→ <code>Projection</code>（近大远小透视压扁到屏幕！）。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：拍一部电影只需要摆好三件事，每件事对应一次矩阵乘法（<code>gl_Position = P * V * M * vec4(pos, 1.0)</code>）：</blockquote>
+<ul><li><strong><code>Model</code>（模型矩阵）</strong>：把演员/杯子从工厂原点摆到片场桌子上（平移、旋转、缩放）；</li><li><strong><code>View</code>（视图矩阵）</strong>：把摄像机架在片场哪个角度、朝哪边看（本质是把整个世界反向搬到摄像机面前）；</li><li><strong><code>Projection</code>（投影矩阵）</strong>：决定用广角镜头还是长焦镜头——<strong>透视投影（Perspective）</strong>实现近大远小，<strong>正交投影（Orthographic）</strong>常用于 2D UI 和 CAD 工程图！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 黄金 4 函数：mix、clamp、step、smoothstep"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 黄金 4 函数：<code>mix</code>、<code>clamp</code>、<code>step</code>、<code>smoothstep</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>告别卡顿的 <code>if/else</code> 分支！用 <code>smoothstep</code> 画出丝滑抗锯齿边缘。</p>
+<p>写 Shader 最常用的 4 个内置函数，既消除锯齿又避免卡顿的 <code>if/else</code> 分支：</p>
+<div class="table-wrap"><table><thead><tr><th>函数</th><th>大白话作用</th><th>常见用法示例</th></tr></thead><tbody><tr><td><code>clamp(x, a, b)</code></td><td>把数值死死锁在 <code>[a, b]</code> 区间内防爆出界</td><td><code>clamp(light, 0.0, 1.0)</code> 防颜色过曝</td></tr><tr><td><code>mix(a, b, t)</code></td><td>按比例 <code>t</code> 在颜色/数值 <code>a</code> 和 <code>b</code> 之间平滑混合</td><td><code>mix(skyColor, fogColor, dist)</code> 做远景雾效</td></tr><tr><td><code>step(edge, x)</code></td><td>硬阶跃：<code>x &lt; edge</code> 返回 <code>0.0</code>，否则 <code>1.0</code></td><td>快速切硬边遮罩（无 <code>if</code> 分支！）</td></tr><tr><td><code>smoothstep(e0, e1, x)</code></td><td>在 <code>[e0, e1]</code> 间做 S 形柔滑过渡</td><td>画出丝滑抗锯齿圆环与柔光边缘</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 SDF 有向距离场（放大 100 倍不发虚！）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> <code>SDF</code> 有向距离场（放大 100 倍不发虚！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>圆角卡片、玻璃拟态辉光、清晰文字渲染（MSDF）背后全靠 <code>SDF</code>！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：普通图片像拼豆豆，放大 10 倍全是马赛克；<strong>SDF（Signed Distance Field）</strong>则是给屏幕上每个点写一条数学规则：“你距离图形边缘还有多远？<strong>在图形内部为负，边界上为 <code>0</code>，外部为正</strong>。”</blockquote>
+<ul><li><strong>极简画圆公式</strong>：<code>float d = length(p) - r;</code> → <code>d &lt; 0</code> 在圆内！只要配合 <code>smoothstep(0.0, 0.01, d)</code>，无论放大到 8K 大屏还是做发光描边、圆角卡片、玻璃拟态辉光、高清字体（MSDF），边缘永远锐利如刀！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 深度测试（Z-Buffer）、透明混合与渲染顺序"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 深度测试（Z-Buffer）、透明混合与渲染顺序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不透明物体先画（靠深度缓冲省算力！），<strong>半透明玻璃物体必须从远到近排序后画</strong>，否则遮挡穿帮！</p>
+<ul><li><strong>深度缓冲（Z-Buffer）</strong>：屏幕每个像素背后都配一张“最近距离登记表”。不透明物体渲染时，先比较新像素是否比登记表更近，被挡住的直接扔掉——所以<strong>不透明物体怎么乱序画都不会穿帮</strong>，甚至推荐从近到远画省下被遮挡像素的算力！</li><li><strong>半透明混合大坑</strong>：玻璃/烟雾需要透过自己看到后面的背景，<strong>必须关闭深度写入（<code>depthMask(false)</code>）并按从远到近严格排序渲染</strong>，否则先画的近处玻璃会把远处物体误判为“已被挡住”直接吃掉！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么写 Shader 时老手总是尽量少写 if/else 分支，改用 mix() 或 smoothstep()？</summary><div class='qa-body'>
 <p>GPU 上一个 Warp/Wavefront 的几十个像素锁步同步执行，遇到动态分支会导致两边路径都要跑一遍（分支发散）拖慢帧率；连续数学函数更利于硬件并行。</p>
@@ -406,44 +429,50 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：光照、PBR 与性能调优（第 8–14 课）</h2></section>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 点积算明暗（Lambert 漫反射）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 点积算明暗（Lambert 漫反射）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>max(dot(normal, lightDir), 0.0)</code>：表面法线正对着灯光就是 <code>1</code>（最亮！），背着光就是 <code>0</code>（黑影！）。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：拿手电筒照一块木板——光束<strong>垂直直射</strong>板面时最亮，<strong>斜着擦过去</strong>时变暗，<strong>照在背面</strong>时全黑。</blockquote>
+<ul><li><strong>一行核心数学</strong>：把表面朝向单位向量 <code>N</code>（法线）和指向光源的单位向量 <code>L</code> 做点积：<code>float diff = max(dot(N, L), 0.0);</code>——正对着就是 <code>1.0</code>，垂直擦边就是 <code>0.0</code>，背面被 <code>max(..., 0.0)</code> 截断为 <code>0.0</code>，再加上一点点环境光 <code>ambient</code> 防暗部死黑！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 高光反射与菲涅尔效应（玻璃/水面边缘更亮！）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 高光反射与菲涅尔效应（玻璃/水面边缘更亮！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>斜着看水面会变成镜子一样强烈反光，正着看能透到底——这就是菲涅尔 <code>Fresnel</code>！</p>
+<ul><li><strong>高光（Specular / Blinn-Phong）</strong>：计算视线方向与光线方向的半程向量 <code>H = normalize(L + V)</code>，用 <code>pow(max(dot(N, H), 0.0), shininess)</code> 控制高光点大小——金属/瓷器指数大（高光锐利），木头指数小（高光发散）。</li><li><strong>菲涅尔效应（Fresnel）</strong>：低头垂直看池塘能看清池底鹅卵石，斜着望向远处湖面却像一面耀眼的镜子！几乎所有真实材质在掠射角边缘都会反射变强，用 <code>pow(1.0 - max(dot(N, V), 0.0), 5.0)</code>（Schlick 近似）就能立刻让 3D 球体、玻璃和角色轮廓拥有高级边缘光！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 PBR 基于物理渲染与 HDR/Bloom 泛光"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> PBR 基于物理渲染与 HDR/Bloom 泛光</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>能量守恒 + 粗糙度/金属度 + 后处理 Tone Mapping 色调映射防高光死白过曝。</p>
+<ul><li><strong>告别“塑料感”</strong>：老式光照靠美工瞎调 RGB 颜色，换个场景就发假；<strong>PBR（Physically Based Rendering）</strong>遵守能量守恒定律（反射光绝不超过入射光），只用 <strong><code>BaseColor（反照率）+ Metallic（金属度）+ Roughness（粗糙度）</code></strong> 三个物理参数就能在任意光环境下逼真渲染！</li><li><strong>HDR 与 Tone Mapping</strong>：太阳光亮度可达 <code>10.0</code> 以上（远超屏幕上限 <code>1.0</code>），把超高亮度提取做模糊叠加就是酷炫的 <strong>Bloom 辉光</strong>，最后必须经过 <strong>ACES Tone Mapping 色调映射</strong> 温柔压回 <code>[0, 1]</code>，否则亮部直接死白一片！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Draw Call 瓶颈与合批（Batching / Instancing）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> <code>Draw Call</code> 瓶颈与合批（Batching / Instancing）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>满屏 10,000 棵草绝别发 10,000 次绘制指令（CPU 会当场卡死！）；用 <strong>GPU 实例化（Instancing）</strong> 1 次画完！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：搬 10,000 块砖头，如果你每拿 1 块砖就喊一次卡车司机发车（10,000 次 <code>Draw Call</code>），CPU 喊破嗓子帧率跌到 5fps，GPU 却在旁边闲得打哈欠！</blockquote>
+<ul><li><strong>核心解法</strong>：1) 静态小物件合并成大网格 + 共用图集贴图（Static Batching）；2) 满屏草地、树木、弹幕粒子用 <strong>GPU 实例化（<code>drawElementsInstanced</code>）</strong>，CPU 只发 <strong>1 次指令</strong> + 一份坐标数组，GPU 一瞬间画完上万份！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Overdraw 过度绘制与移动端发热杀手"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Overdraw</code> 过度绘制与移动端发热杀手</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>透明特效全屏叠 10 层，每个像素算 10 遍片元着色器，手机 3 分钟烫成暖手宝！</p>
+<ul><li><strong>什么是 Overdraw</strong>：同一颗屏幕像素在一帧内被先后重画了 8–10 遍（常见于全屏叠多层半透明粒子特效、大面积带透明通道的 UI 弹窗、毛玻璃模糊层）。</li><li><strong>为什么手机发烫掉帧</strong>：移动端 GPU 内存带宽远小于桌面显卡，大量无用片元反复读写帧缓冲会瞬间拉满功耗。优化招数：及时剔除透明空白区域（紧贴轮廓网格）、控制粒子叠加层数、能用半分辨率算模糊就绝不跑全屏 4K 模糊！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 纹理采样、Mipmap 与闪烁摩尔纹"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 纹理采样、<code>Mipmap</code> 与闪烁摩尔纹</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>远处缩小物体必须开 <code>Mipmap</code> 预生成小贴图，既防画面闪烁又省显存带宽！</p>
+<ul><li><strong>为什么远处的网格地板会疯狂闪烁噪点</strong>：一张 2048×2048 的高清贴图缩到远处只占 20×20 像素时，相邻两像素采样跨度过大产生严重混叠（Aliasing / 摩尔纹），且 GPU 纹理缓存疯狂失效！</li><li><strong>一键神招 <code>Mipmap</code></strong>：提前把贴图按 <code>1/2 → 1/4 → 1/8</code> 缩好一整套金字塔（只多占 33% 显存），远处自动采小图，既彻底消灭闪烁又大幅提升帧率！移动端记得配合压缩纹理（ASTC / ETC2）降显存占用。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 WebGL vs WebGPU vs Vulkan / Metal / DirectX 12"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <code>WebGL</code> vs <strong><code>WebGPU</code></strong> vs <code>Vulkan / Metal / DirectX 12</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Web 端兼容首选 WebGL2（未来逐步转向更强支持计算着色器的 <strong>WebGPU</strong>）；原生极致性能看 Vulkan（Android/Linux/PC）、Metal（Apple）、DX12（Windows）。</p>
+<p>一张表看清现代图形 API 怎么选：</p>
+<div class="table-wrap"><table><thead><tr><th>图形 API</th><th>平台生态</th><th>特点与适用定位</th></tr></thead><tbody><tr><td><strong>WebGL 2</strong></td><td>全平台浏览器</td><td>兼容性最稳（Three.js / Babylon.js 现役主力），缺点是不支持 Compute Shader</td></tr><tr><td><strong>WebGPU</strong></td><td>现代 Chrome/Safari/Edge</td><td>下一代 Web 图形标准，<strong>原生支持 Compute Shader</strong>，能直接在浏览器跑本地 WebLLM 与十万粒子！</td></tr><tr><td><strong>Vulkan / Metal / DX12</strong></td><td>Android&amp;Linux / Apple / Win</td><td>原生底层显式控制 API，性能极限最高但代码样板极多，普通业务推荐借引擎间接驾驭</td></tr></tbody></table></div>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：跨界应用与通关实战（第 15–20 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 2D UI 滤镜与“液态玻璃 / 极光背景”原理"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 2D UI 滤镜与“液态玻璃 / 极光背景”原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>高斯模糊 + 菲涅尔边缘高光 + 噪声扰动，前端/车载 HMI 都能复刻高级质感！</p>
+<p>别以为 Shader 只能做 3D 游戏！现代旗舰 App、车载智能座舱 HMI 与极光动效全靠 2D 片元特效：</p>
+<ul><li><strong>极光流光背景</strong>：3–4 个随 <code>u_time</code> 缓慢游走的柔边径向圆（<code>smoothstep</code> 衰减）叠加色相混合；</li><li><strong>液态玻璃质感</strong>：底层做轻量双边/高斯模糊 + 表面叠加微弱 <code>Fresnel</code> 边缘高光 + 极细高频颗粒噪点防色带（Color Banding）！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 噪声函数（Value / Perlin / Simplex / fBm）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 噪声函数（Value / Perlin / Simplex / fBm）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>云朵、火焰、大理石纹理、程序化地形全部由平滑随机噪声层叠而生！</p>
+<ul><li><strong>为什么 <code>rand()</code> 只能画出雪花电视噪点</strong>：纯白噪声相邻像素毫无关联；自然界的云朵、火焰、海浪、大理石纹都是<strong>连续平滑的随机起伏</strong>——这就是 <strong>Perlin / Simplex 梯度噪声</strong> 的魔力！</li><li><strong>分形布朗运动（fBm）</strong>：把同一个噪声函数按“频率翻倍、振幅减半”叠加 4–6 层（类似给大山轮廓加上小山坡再添上碎石头纹理），30 行 GLSL 就能凭空生成逼真动态云海与奇幻地形！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 调试神器：把中间变量直接当 RGB 画出来！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 调试神器：把中间变量直接当 RGB 画出来！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Shader 没有 <code>print()</code>！想查法线或 UV 对不对，直接输出 <code>gl_FragColor = vec4(normal * 0.5 + 0.5, 1.0);</code> 一眼看破！</p>
+<p>GPU 里没有 <code>console.log()</code> 和断点单步！老手 10 秒抓 Bug 的独门秘籍是<strong>色彩可视化调试</strong>：</p>
+<ul><li>怀疑 UV 歪了 → <code>gl_FragColor = vec4(uv, 0.0, 1.0);</code>（正常应是左下黑、右下红、左上绿、右上黄）；</li><li>怀疑法线朝反了 → <code>gl_FragColor = vec4(normal * 0.5 + 0.5, 1.0);</code>（把 <code>[-1, 1]</code> 映射到 <code>[0, 1]</code> 颜色）；</li><li>怀疑某个数值算成负数或超过 1 → 用 <code>step(1.0, val)</code> 标成刺眼亮红色一眼锁定！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Compute Shader（通用 GPU 计算直觉）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Compute Shader（通用 GPU 计算直觉）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>粒子系统十万颗火花模拟、图像后处理、端侧 AI 算子都能走 Compute Shader！</p>
+<ul><li><strong>跳出画三角形的框框</strong>：Compute Shader 允许你直接调度成千上万个 GPU 线程读写通用数组缓冲，不再受顶点/片元管线限制。</li><li><strong>高频落地</strong>：十万颗带碰撞物理的火花粒子更新、实时图像直方图均衡/模糊后处理、游戏海量草丛视锥剔除（GPU-Driven Rendering）以及端侧轻量神经网络算子加速！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课 技术美术（TA）与图形开发面试核心"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-career">【求职考证】</span> 技术美术（TA）与图形开发面试核心</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MVP 矩阵、Lambert 点积、渲染管线、Draw Call/Overdraw 优化、透明度排序、Mipmap。</p>
+<ul><li><strong>图形基础必问</strong>：渲染管线各阶段职责、MVP 矩阵推导、点积算 Lambert 与叉积求法线、Z-Buffer 与透明物体排序原因、Mipmap 与各向异性过滤。</li><li><strong>性能优化必问</strong>：如何定位 CPU 瓶颈（Draw Call 过高）vs GPU 瓶颈（Overdraw / 带宽 / 复杂片元 ALU），如何用 <strong>RenderDoc / Spector.js</strong> 抓帧排查黑屏或掉帧。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 【通关实战】 在上方实验台观察并推导 3 种片元公式"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <code>【通关实战】</code> 在上方实验台观察并推导 3 种片元公式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>结合本课实验台，理解 <code>uv</code>、<code>length(p)-r</code> 与 <code>sin(dist*freq)</code> 三行核心表达式即可写出动态渐变/圆环/水波！</p>
+<p>结合第 2 课互动实验台与附录 C 模板，亲手推导并验算这 3 行核心片元代码：</p>
+<ol><li><strong>双色渐变</strong>：<code>mix(colorA, colorB, uv.y)</code> —— 理解线性插值；</li><li><strong>抗锯齿动态圆环</strong>：<code>smoothstep(0.01, 0.0, abs(length(p) - r) - width)</code> —— 理解 SDF 距离场；</li><li><strong>动态扩散水波</strong>：<code>0.5 + 0.5 * sin(length(p) * 24.0 - u_time * 4.0)</code> —— 理解极坐标距离与时间相位驱动！</li></ol>
 <details class="qa-box">
 <summary>自测：为什么半透明物体（如玻璃窗）如果不按从远到近顺序渲染就会出现诡异穿透？</summary><div class='qa-body'>
 <p>半透明混合需要读取后面已经画好的背景颜色；如果先画近处玻璃并写入深度缓冲，远处物体在深度测试时就会被直接丢弃画不出来。</p>
@@ -471,14 +500,14 @@ void main() {
 }</code></pre></div>
 <blockquote class="callout"><strong>关键技巧</strong>：<code>smoothstep</code> 是 Shader 抗锯齿与柔和光晕的灵魂函数，避免 <code>if (d &lt; 0.0)</code> 产生的锯齿与 GPU 分支发散！</blockquote>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-93" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-149" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>写片段着色器 Shader <strong>少写 <code>if / else</code> 硬分支，多用 <code>mix / step / smoothstep / clamp</code></strong>（抗锯齿 + 避免 GPU warp 发散减速！）。</li><li>调不出来黑屏别干瞪眼！<strong>把中间变量直接当颜色输出到 <code>gl_FragColor = vec4(uv, 0.0, 1.0)</code></strong>——用眼睛直接“print”调试 GPU 像素值，10 秒锁定 Bug！</li><li>WebGL 页面切换销毁必手动 <code>deleteBuffer / deleteTexture / deleteProgram</code>，别等浏览器爆出 <code>CONTEXT_LOST_WEBGL</code>！</li></ol>
-<h3 id="sec-6-98" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-154" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 <code>normalize</code> 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 <code>context lost</code> 黑屏。救火顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。</blockquote>
-<h3 id="sec-6-101" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-157" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Spector.js（浏览器插件，一键抓取任意网页 WebGL 每一步绘制状态！）</li><li>Shadertoy（验证灵感片段与学习全球顶级大神数学技巧）</li><li>RenderDoc（抓帧逐像素回放调试）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：写 Shader 先从纯色 UV 渐变排错（红=U 绿=V）→ 用法线可视化快速定位朝向错 → 必监听 <code>webglcontextlost</code> 并做好释放。</blockquote>
-<h3 id="sec-6-108" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-164" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：手写一个片元着色器用红/绿通道直接输出模型 UV 或屏幕渐变，然后加上可控时间 <code>u_time</code> 驱动波纹动画并确保无编译告警。</li></ul>
   </main>
 </div>

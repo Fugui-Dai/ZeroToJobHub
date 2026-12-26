@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>分布式消息队列与搜索引擎：Kafka / RabbitMQ / RocketMQ / ES（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,35 +334,40 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>、<a href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">《Docker》</a> 及任一后端语言（Java/Go/Python/Node）。本课把 <a href="../spring-cloud-alibaba-course/SpringCloudAlibaba_微服务与中间件实战教程.html">《Spring Cloud Alibaba》</a> 与 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《网络与系统设计》</a> 中零散的 MQ 和搜索彻底串成完整体系！</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：为什么需要消息队列（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 MQ 三大核心价值：异步、解耦、削峰填谷"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> MQ 三大核心价值：异步、解耦、削峰填谷</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用户下单后同步发短信 + 扣积分 + 通知物流，既慢又容易因为短信接口挂掉导致下单失败！塞进 MQ 后主流程毫秒级返回，下游各自慢慢消化。</p>
+<p>大白话讲，消息队列（MQ）就是系统之间的“智能快递驿站”。没有驿站时，用户一下单，主接口必须挨个同步调用扣积分、发短信、通知物流，既要干等 2 秒，只要短信服务抖动还会连累下单直接报错。引入 MQ 后立刻收获三大价值：① <strong>异步提速</strong>：主库落单后往队列塞一条事件就毫秒返回，下游各自慢慢办；② <strong>系统解耦</strong>：以后新增“风控审计”或“发券”模块，直接订阅订单事件即可，主链路一行不改；③ <strong>削峰填谷</strong>：大促秒杀瞬间涌来 5 万请求，先稳稳存进队列，数据库按自身扛得住的匀速消费。避坑点是“强一致性立即要结果”的查询绝别硬塞进 MQ。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三大主流 MQ 怎么选？（不盲从！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 三大主流 MQ 怎么选？（不盲从！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>选型</th><th>强项</th><th>常见场景</th></tr></thead><tbody><tr><td><strong>RabbitMQ</strong></td><td>路由灵活、延迟低、上手简单</td><td>业务异步任务、中小微服务</td></tr><tr><td><strong>RocketMQ</strong></td><td>金融/电商级、原生延迟消息与事务消息</td><td>订单超时关单、国内 Java 微服务</td></tr><tr><td><strong>Kafka</strong></td><td>超高吞吐、日志持久化、生态霸主</td><td>埋点日志、CDC 数据流、大数据管道</td></tr></tbody></table></div>
+<p>选型就像选交通工具：市区灵活跑腿选电动轻骑（RabbitMQ），电商核心货运带冷链温控选重卡车队（RocketMQ），跨省运煤拉沙追求吞吐极致选重载火车（Kafka）。实操选型别盲目追热点，先看团队语言栈、日均消息量与是否刚需“延迟/事务消息”，再评估运维成本——中小团队没人懂 JVM 调优和 ZooKeeper/KRaft 排障时，盲上集群反而徒增事故面。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 RabbitMQ 模型：Exchange、Queue 与 Binding"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> RabbitMQ 模型：Exchange、Queue 与 Binding</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解 Direct / Topic / Fanout 交换机、确认机制（ACK）与死信队列（DLX）。</p>
+<p>RabbitMQ 最经典的设计在于<strong>生产者不直接把消息塞进队列，而是先交给交换机（Exchange）</strong>，再由交换机根据绑定规则（Binding + Routing Key）投递给对应 Queue。生活类比就像邮局分拣中心：寄件人把信交给分拣员（Exchange），<code>Direct</code> 按精确邮编投递，<code>Topic</code> 按通配符（如 <code>order.*</code>）匹配区域，<code>Fanout</code> 像广播喇叭把同一份通知抄送给所有绑定的信箱。实操核心三件事：一是声明持久化队列与消息防重启丢失；二是消费者关掉 <code>auto_ack</code> 改为业务落库后再手动 <code>basic_ack</code>；三是给业务队列绑定死信交换机（DLX），防止失败消息死循环把内存撑爆。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="plus" data-title="第 4 课 Kafka 核心：Topic、Partition、Offset 与 Consumer Group"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-plus">【进阶精通】</span> Kafka 核心：Topic、Partition、Offset 与 Consumer Group</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>顺序写磁盘 + 零拷贝（<code>sendfile</code>）是 Kafka 百万 TPS 吞吐的秘密！记住：<strong>同一消费组里，一个 Partition 同一时刻最多被 1 个消费者消费</strong>（增加并发就得增加分区数！）。</p>
+<p>Kafka 能轻松扛住百万级 TPS，秘诀不在玄学，而在于<strong>磁盘顺序追加写</strong>（省去机械寻道）与操作系统<strong>零拷贝（<code>sendfile</code>）</strong>减少内核态到用户态反复搬运。把 <code>Topic</code> 想成一家快递公司的某条专线，<code>Partition</code>（分区）是并行运转的多条传送带，<code>Offset</code> 是每条传送带上的递增序号牌，<code>Consumer Group</code> 是协作干活的搬运小组。务必刻进脑子的铁律：<strong>同一个消费组里，一个 Partition 同一时刻最多只能被 1 个消费者消费！</strong> 所以当你发现消费变慢，光加消费者机器数超过分区数毫无意义，必须提前合理规划分区数并监控消费组再均衡（Rebalance）耗时。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="plus" data-title="第 5 课 RocketMQ 特色：延迟消息与事务消息"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-plus">【进阶精通】</span> RocketMQ 特色：延迟消息与事务消息</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>“下单 15 分钟未支付自动关单”就是延迟消息经典战场！</p>
+<p>电商业务里有两个经典硬骨头：一是“用户下单 15 分钟未支付自动取消并释放库存”，如果用定时任务每秒全表扫几百万订单，数据库直接被打死；用 RocketMQ <strong>延迟消息</strong>，下单时直接投一条 15 分钟后才对消费者可见的消息，到期精准回查关单，像给订单上了闹钟。二是“本地扣款成功与发 MQ 通知如何同生共死”？<strong>事务消息</strong>靠“先发半消息（下游看不见）→ 执行本地数据库事务 → 提交或回滚半消息 + Broker 定时反查兜底”两阶段机制打通。避坑点是反查接口必须只读查真实落库状态，绝不能依赖内存临时变量。</p>
+<details class="qa-box">
+<summary>自测：你的 Kafka 某个 Topic 只有 3 个 Partition，为了提速你把同一个消费组里的消费实例从 3 台扩容到 6 台，消费吞吐能翻倍吗？</summary><div class='qa-body'>
+<p>不能！在同一个 Consumer Group 内，每个 Partition 同一时刻最多只能分配给 1 个消费者实例。6 台实例里会有 3 台处于空转闲置状态；要想进一步提高并行度，需要增加分区数（注意分区变更对按 Key 顺序路由的影响）或优化单条消息消费耗时。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：MQ 三大灵魂拷问（面试必考！）（第 6–10 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 怎么保证消息“不丢”？"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 怎么保证消息“不丢”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>三段全守住：① 生产者等 Broker 确认（<code>acks=all</code> + 失败重试/本地消息表）；② Broker 多副本落盘；③ <strong>消费者处理完业务逻辑再手动提交 ACK / Offset！</strong></p>
+<p>消息从发出到落地要过三道关，像寄贵重合同必须全链路留签收单，漏哪一环都可能人间蒸发：① <strong>生产端防丢</strong>：禁止发完不管，必须等 Broker 确认回执（Kafka 配 <code>acks=all</code> + 合理重试，重要财务事件配“本地消息表”与业务同事务落库再异步补偿发送）；② <strong>Broker 存储防丢</strong>：开启多副本与刷盘策略，拒绝单点裸奔，至少保证副本写入成功再返回确认；③ <strong>消费端防丢</strong>：严禁开启“一收到就自动提交 Offset/ACK”！一定要等业务代码彻底落库成功后再<strong>手动提交确认</strong>。避坑点是切记别把异常直接 <code>try-catch</code> 吞掉却依然提交了 ACK。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 怎么保证“不重复消费”？（幂等设计）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 怎么保证“不重复消费”？（幂等设计）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>网络抖动必然带来至少一次投递（At-Least-Once）。<strong>下游必须靠唯一业务键（如订单号 + 唯一索引 / Redis 去重 / 状态机条件更新）做到幂等！</strong></p>
+<p>分布式网络里丢包与超时是家常便饭：消费者明明处理完了，但在回传 ACK 的那一毫秒网断了，Broker 没收到回执只好再发一遍！因此 MQ 工程常态是<strong>至少一次投递（At-Least-Once）</strong>，防重复的重担必须落在下游<strong>幂等设计</strong>上。生活类比就像发票报销：会计绝不靠“你发誓没报过”来防重，而是按唯一发票号登记台账，同一张号来第二遍直接忽略。常见落地三招：① 数据库建唯一业务索引（如 <code>UNIQUE(order_id, event_type)</code>）；② 状态机条件更新（<code>UPDATE orders SET status=&#x27;PAID&#x27; WHERE id=? AND status=&#x27;UNPAID&#x27;</code>）；③ 先查去重表/Redis 标记再执行。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 怎么保证“顺序消费”？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 怎么保证“顺序消费”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Kafka/RocketMQ 只保证 <strong>单分区/单队列内有序</strong>！把同一个 <code>order_id</code> 的创建/付款/取消路由到同一个 Partition，并在消费端单线程或按 Key 排队处理。</p>
+<p>比如同一笔订单依次产生“创建 → 付款 → 发货”三条消息，如果并发塞进不同队列，下游先收到“发货”再收到“创建”，业务直接炸锅。记住核心规律：<strong>Kafka 与 RocketMQ 只保证单个 Partition/Queue 内部先进先出有序</strong>！就像银行办业务，同一个客户的关联单据必须排进同一个窗口，不能同时分到三个柜台乱办。实操两步缺一不可：一是在生产端按业务聚合键（如 <code>order_id</code>）做哈希路由，把同一订单的所有事件送进同一分区；二是消费端对单个分区保持单线程顺序处理，或按 <code>order_id</code> 哈希投递到内存串行队列中消费。避坑点是切忌对全局所有消息强行压进 1 个分区，否则吞吐会瞬间归零。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 消息积压百万条怎么紧急救援？"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 消息积压百万条怎么紧急救援？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先修复报错根因 → 临时扩容消费节点/分区或转存转发主题加速泄洪 → 监控 <code>Consumer Lag</code> 回到正常基线！</p>
+<p>半夜报警拉响：某核心 Topic 积压了 300 万条消息，延迟飙到两小时！新手最容易慌乱重启服务导致反复 Rebalance 雪上加霜。标准救火四步法：① <strong>先止血修根因</strong>：看监控和错误日志，确认是下游数据库慢 SQL、第三方超时还是新发代码 Bug，先把消费逻辑修好或降级非核心调用；② <strong>看能否直接扩容</strong>：如果当前消费者数量还没达到分区数，立刻加机器并适当调大批量拉取与处理效率；③ <strong>分区不够就建“泄洪中转 Topic”</strong>：写个极简转发消费者把积压消息快速分流到新建的 20 分区临时 Topic，再拉起 20 台临时消费节点全速消化；④ 盯紧 <code>Consumer Lag</code> 曲线平稳回落后再优雅下线临时节点。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 死信队列（DLQ）与毒消息隔离"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 死信队列（DLQ）与毒消息隔离</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>遇到怎么重试都解析失败的“毒消息”，重投 3 次后直接送进死信队列并报警人工排查，<strong>绝不能卡死整条正常消费队列！</strong></p>
+<p>线上总会冒出几条奇葩“毒消息”——比如上游改了 JSON 字段类型导致反序列化永远抛异常，或者引用的用户早已被删除。如果没有隔离机制，消费者会陷入“拉取→报错→重试→再报错”的死循环，把后面几十万条正常消息全堵死！生活类比就像超市收银台遇到一张条码磨烂的商品，收银员会先放进旁边“问题篮”喊主管核查，绝不会让整排顾客干等半小时。实操规范：给消费端设置明确的重试上限与退避间隔（例如 10s / 1m / 5m 共 3 次），超过次数立刻投进 <strong>死信队列（DLQ）</strong> 并触发钉钉/飞书告警，由人工核查修复后决定重放还是归档。</p>
 <details class="qa-box">
 <summary>自测：为什么分布式 MQ 几乎总是承诺“至少一次投递”而不是神秘的“绝对只投递一次”？</summary><div class='qa-body'>
 <p>跨网络 ACK 丢失在物理上无法彻底消除。所以工程标准是在链路中允许极少量重复，由消费端通过数据库唯一约束、状态机或幂等键安全去重。</p>
@@ -352,41 +375,41 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：Elasticsearch 搜索引擎通关（第 11–17 课）</h2></section>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 为什么 LIKE &#x27;%手机%&#x27; 慢成蜗牛？认识倒排索引！"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 为什么 <code>LIKE &#x27;%手机%&#x27;</code> 慢成蜗牛？认识倒排索引！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MySQL 全表模糊搜索要从头扫 1000 万行；<strong>ES 把文档拆成词条（Term）并建立“词 → 文档 ID 列表”的倒排索引</strong>，像查字典目录一样毫秒级命中！</p>
+<p>在 MySQL 里写 <code>WHERE title LIKE &#x27;%蓝牙耳机%&#x27;</code>，因为前面带百分号 <code>%</code>，B+ 树索引直接失效，数据库只能像没目录的厚书一样从第 1 页傻翻到第 1000 万页，CPU 瞬间飙满。<strong>Elasticsearch（ES）的杀手锏是倒排索引（Inverted Index）</strong>：写文档时先把句子拆成一个个词条（Term），然后建一张“词条 → 出现过该词的文档 ID 列表”的索引表，就像书本末尾的关键词索引，找“降噪”直接定位到第 18、92、405 页，毫秒级命中！实操记住边界：ES 擅长多条件模糊检索与全文高亮，但事务修改与强一致账本依然留在 MySQL/PostgreSQL。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 ES 基础概念与关系库对照"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> ES 基础概念与关系库对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Index</code>（类似表）→ <code>Document</code>（JSON 行）→ <code>Mapping</code>（字段类型定义）→ <strong><code>Shard</code>（主/副本分片）</strong>。</p>
+<p>刚接触 ES 容易被一堆新名词绕晕，拿熟悉的关系型数据库一一对号入座立刻通透：<code>Index</code>（索引）好比一张<strong>表</strong>，<code>Document</code>（文档）是表里的一条 <strong>JSON 记录</strong>，<code>Mapping</code> 就是<strong>表结构字段类型定义</strong>，而 <strong><code>Shard</code>（分片）</strong> 则是把一张超大表横向切成的若干数据块，分布存到不同机器上并行搜索，并配 <code>Replica</code>（副本分片）防某台机器宕机丢数据兼扛读流量。实操头号避坑：生产环境<strong>千万别完全放任 ES 自动动态推断 Mapping</strong>！比如第一条数据的某字段传了 <code>&quot;100&quot;</code> 后面传了 <code>&quot;abc&quot;</code>，动态推断一旦定死类型，后续写入就会批量报错失败，建索引前务必显式写好 <code>mapping</code>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 分词器（Analyzer）与中文搜索（IK）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 分词器（Analyzer）与中文搜索（IK）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>text</code> 字段会分词做全文检索（如“智能手机”拆词），<code>keyword</code> 字段不分词做精确匹配与聚合（如订单状态、城市 ID）！</p>
+<p>为什么你搜“降噪耳机”却搜不出标题叫“蓝牙降噪耳机”的商品？九成是因为中文没装分词器，ES 默认标准分词器会把中文拆成单个孤立的汉字！装上中文 <strong>IK 分词器</strong> 后有两个常用模式：<code>ik_max_word</code>（细粒度全拆，适合<strong>写入建索引</strong>保证尽量搜到）与 <code>ik_smart</code>（粗粒度智能切词，适合<strong>查询检索</strong>保证更精准）。同时务必分清两种核心字符串类型：<strong><code>text</code></strong> 会分词用于全文检索（如商品标题、正文），<strong><code>keyword</code></strong> 不分词用于精确筛选、排序与分组聚合（如订单状态、城市 ID、SKU 编码）。避坑点是建表后发现搜不到词，第一步永远先调 <code>_analyze</code> 接口看它到底怎么拆词。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 DSL 查询：布尔组合、过滤与高亮"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> DSL 查询：布尔组合、过滤与高亮</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>善用 <strong><code>filter</code> 上下文</strong>（不计算相关性评分且自动走缓存，比 <code>must</code> 更快！）；深分页别用 <code>from=100000</code>，改用 <strong><code>search_after</code></strong>！</p>
+<p>ES 的查询语言（Query DSL）用 JSON 描述复合条件，最常用 <code>bool</code> 组合四大子句：<code>must</code>（必须匹配且算相关性得分）、<code>filter</code>（必须匹配但<strong>不算分且自动进缓存</strong>）、<code>should</code>（加分或满足其一）、<code>must_not</code>（排除）。类比找房子：先用 <code>filter</code> 过滤“价格 3000–5000 且有电梯”瞬间筛掉 95% 无关房源，再用 <code>must</code> 对关键词做相关度打分，速度成倍提升！还要牢记经典大坑：<strong>深分页严禁直接用 <code>from=100000&amp;size=20</code></strong>，因为协调节点要把每个分片前 10 万条全拉回内存排序，轻则卡顿重则 OOM；需要深翻页一律改用 <strong><code>search_after</code></strong> 配合唯一排序键游标推进。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 聚合分析（Aggregations）与向量混合搜索"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 聚合分析（Aggregations）与向量混合搜索</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>支持多维分桶统计；现代 ES 也支持结合 kNN 向量做 <strong>BM25 + 语义混合检索</strong>（直接服务 RAG 知识库！）。</p>
+<p>ES 不只会“找文字”，它的 <strong><code>Aggregations</code>（聚合分析）</strong> 相当于超级增强版的 SQL <code>GROUP BY</code>：一边按品牌、价格区间、发货地做多维分桶统计（支撑电商筛选栏里“华为(320)、小米(215)”的实时计数），一边还能算均价、百分位耗时。进入 AI 时代后，现代 ES 更支持 <code>dense_vector</code> 字段与 <strong>kNN 向量近邻检索</strong>，把传统字面精准的 <strong>BM25 关键词检索</strong> 与懂语义近义词的 <strong>向量语义检索</strong> 结合起来（混合检索 + RRF 融合排序），直接成为企业级 RAG 知识库检索层的黄金基建。避坑点是做大基数 <code>terms</code> 聚合时务必限制返回桶数量并防内存熔断。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 MySQL ↔ ES 双写一致性怎么保？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> MySQL ↔ ES 双写一致性怎么保？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>禁止在业务里简单同时写完 MySQL 再顺手写 ES 就当完事！</strong> 推荐靠 <strong>Canal/Debezium 监听 binlog 异步同步</strong> 或 MQ + 定期全量对账兜底。</p>
+<p>新手最爱在业务代码里这样写：“先 <code>INSERT</code> MySQL，再顺手调一次 ES HTTP 接口写入，完事！”——这在生产环境必酿数据不一致惨案：只要 ES 网络抖动超时、或者 MySQL 事务回滚而 ES 已经写进去，两边数据立刻永久错位，客户能搜出已下架甚至已删除的商品！工业级标准解法分两层：主力靠 <strong>CDC 监听 binlog（如 Canal / Debezium）</strong>，把 MySQL 的真实已提交变更异步推给 MQ 再由同步服务幂等写入 ES，彻底解耦业务代码；兜底配 <strong>每日/每周离线增量对账脚本</strong>，按更新时间比对两边 ID 与版本号自动修补漏网之鱼。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 ES 常见性能与集群健康（Green/Yellow/Red）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> ES 常见性能与集群健康（Green/Yellow/Red）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>控制合理分片大小（常见 10–50GB/分片，别建几千个空小分片！）、留一半物理内存给 OS 文件缓存、关注 JVM Heap 不要超过约 <code>32GB</code>（指针压缩阈值）。</p>
+<p>看懂集群健康三色灯是运维基本功：<strong><code>Green</code></strong> 表示所有主分片和副本全在线；<strong><code>Yellow</code></strong> 表示主分片全在能读写，但有副本未分配（常见于单节点测试机开了副本或某节点掉线）；<strong><code>Red</code></strong> 表示有主分片丢失，部分数据不可查必须立刻紧急抢修！调优守住三条铁律：① <strong>控好单分片体量</strong>（常见建议 10–50GB/分片），绝不要给几 MB 小索引开 20 个分片导致元数据爆炸；② <strong>内存一半留给操作系统文件缓存</strong>，Lucene 极度依赖 Page Cache 提速；③ <strong>JVM Heap 不要超过约 <code>31–32GB</code></strong>，一旦超过会丢失压缩指针优化，实际可用内存反而倒退。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：运维、安全与通关实战（第 18–22 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 大消息别塞 MQ / 监控必看指标"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 大消息别塞 MQ / 监控必看指标</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MQ 用来传轻事件（ID/状态），10MB 大文件放对象存储只传 URL；盯紧 Kafka <code>Lag</code>、ES 磁盘水位与 Heap 使用率。</p>
+<p>MQ 和 ES 都不是用来存大文件的网盘！有些新手把 10MB 的高清图片或 PDF 合同转成 Base64 直接塞进消息体，结果把 Broker 网卡、磁盘 IO 和消费者 JVM 内存瞬间打爆。正确做法像发快递单：<strong>大文件先传对象存储（OSS/S3/MinIO），MQ 里只传轻量元数据（文件 URL、业务 ID、校验哈希）</strong>，把单条消息控制在几 KB 以内。日常巡检盯死五个核心报警红线：Kafka/RocketMQ 的 <strong><code>Consumer Lag</code>（积压趋势）</strong>、死信队列新增数、ES 的集群状态灯、<strong>磁盘水位（85% 会触发只读保护！）</strong> 以及 JVM Old GC 频次与查询 P99 耗时。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 轻量替代方案（小项目省钱省事）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 轻量替代方案（小项目省钱省事）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>小体量业务完全可以用 Redis Streams 或 PostgreSQL 队列表 + <code>pg_trgm</code>/<code>pgvector</code>，等真正扛不住再上独立 Kafka + ES 集群！</p>
+<p>老师傅讲句实在话：<strong>别为了显得“架构高大上”，给日活 500 人的小网站硬套一套 3 节点 Kafka + 3 节点 ES 集群！</strong> 光服务器租金和通宵排障就能把小团队拖垮。很多中小业务完全可以先用现有基础设施优雅平替：轻量异步队列直接上 <strong>Redis Streams</strong> 或 <strong>PostgreSQL 事务队列表（配合 <code>SKIP LOCKED</code>）</strong>，零新增组件且自带事务一致；几十万条以内的数据检索与语义搜索，直接用 <strong>PostgreSQL <code>pg_trgm</code> / 全文索引 + <code>pgvector</code></strong> 或轻量级 Meilisearch。记住演进原则：先用简单架构跑出真实业务增长，等监控明确暴露瓶颈时再平滑迁移到独立 MQ 与 ES 集群。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 安全加固清单（防勒索抹库！）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 安全加固清单（防勒索抹库！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>历史上无数裸露无密码的 ES 9200 端口被爬虫秒级删库勒索！必开 TLS/账号密码/内网防火墙并定期快照备份。</p>
+<p>这不是危言耸听：互联网上每分钟都有自动化扫描脚本全网扫 <code>9200</code>（ES）、<code>9092</code>（Kafka）、<code>5672/15672</code>（RabbitMQ）端口！历史上无数开发为了图省事把测试或生产 ES 无密码暴露在公网，不到 10 分钟索引全被删光，只留一个写着“请转比特币赎回数据”的空索引。上线前必须逐项打钩四道铁门：① <strong>网络隔离</strong>：中间件全部藏在私有内网 VPC，安全组严禁向 <code>0.0.0.0/0</code> 放行端口；② <strong>强认证鉴权</strong>：开启账号密码/SASL/ACL 与 TLS 传输加密，删掉默认 <code>guest</code> 弱口令；③ <strong>最小权限</strong>：业务账号只给必要索引和 Topic 权限；④ <strong>定期快照备份</strong>到异地对象存储并演练恢复。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 高频面试 5 连问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 高频面试 5 连问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Kafka 为什么快、如何保证不丢不重有序、RabbitMQ vs RocketMQ vs Kafka、ES 倒排索引与 <code>text</code> vs <code>keyword</code>、MySQL 与 ES 同步方案。</p>
+<p>面试官聊分布式中间件，几乎绕不开这五道送分题，用“原理 + 实战落地方案”组织回答稳拿高分：① <strong>Kafka 为什么快？</strong> 答出顺序追加写、Page Cache、零拷贝 <code>sendfile</code>、批量压缩与分区并行；② <strong>MQ 如何保不丢、不重、有序？</strong> 串起“三段确认、消费端唯一键幂等、单分区按 Key 路由”；③ <strong>三大 MQ 选型差异？</strong> 结合延迟、吞吐、事务与延迟消息特性；④ <strong>ES 倒排索引与 <code>text</code> vs <code>keyword</code>？</strong> 顺带讲清 IK 分词和 <code>filter</code> 缓存；⑤ <strong>MySQL 与 ES 怎么同步？</strong> 抛弃脆弱双写，讲透 Canal/Debezium 监听 binlog + MQ + 离线对账兜底。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 本地 Docker 跑通“下单异步发通知 + 幂等去重”小实验"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 本地 Docker 跑通“下单异步发通知 + 幂等去重”小实验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>docker-compose</code> 拉起 RabbitMQ（或 Kafka）+ 简单生产者/消费者脚本，模拟重复投递同一 <code>order_id</code> 2 次并验证消费端只入库 1 次！</p>
+<p>纸上得来终觉浅，用 20 分钟在本地跑通一次闭环！步骤如下：① 写一份 <code>docker-compose.yml</code> 拉起单节点 RabbitMQ（带 15672 管理面板，务必仅绑定 <code>127.0.0.1</code>）与一份 SQLite/PostgreSQL 表 <code>order_notify_log(order_id UNIQUE, created_at)</code>；② 写一个生产者脚本，故意把同一条 <code>{&quot;order_id&quot;: &quot;ORD_1001&quot;, &quot;amount&quot;: 99}</code> 连续投递 2 次到队列；③ 写一个消费者脚本关闭 <code>auto_ack</code>，先以 <code>INSERT OR IGNORE</code>（或捕获唯一键冲突）写入去重表，仅首次真正打印“发送通知”，两次均安全手动 <code>ack</code>；④ 打开管理界面确认队列积压清零、死信为空、数据库里严格只有 1 条记录。</p>
 <details class="qa-box">
 <summary>自测：为什么 Elasticsearch 里做深分页（如第 10000 页）禁止直接用 from/size？</summary><div class='qa-body'>
 <p>集群协调节点需要从每个分片拉回前 from+size 条记录再全局排序丢掉前面大部分，内存与 CPU 会瞬间飙高甚至 OOM；应改用 search_after 游标分页。</p>
@@ -422,14 +445,14 @@ POST /products/_search
 }</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-111" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-162" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>引入 MQ 前先问自己：<strong>真的需要解耦/削峰/异步吗？</strong> 单机定时扫表就能稳跑的小业务，硬上集群只会平白多一套运维炸弹。</li><li>不管 Kafka、RabbitMQ 还是 RocketMQ，<strong>消费端必须天生幂等</strong>（按业务唯一 ID 去重！），因为分布式网络保证的是“至少一次”，<strong>重复投递是常态不是 Bug</strong>！</li><li>Elasticsearch 永远当<strong>可从主库重建的派生检索库</strong>，绝不要当唯一账本；本课通识看完，建议继续看站内独立的《Kafka 深度实战》与《ES / OpenSearch 深入》！</li></ol>
-<h3 id="sec-6-116" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-167" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：MQ 消费者没做幂等导致重复扣款发短信、无死信队列一条毒消息无限重试堵死整组消费、ES 把状态枚举误存 <code>text</code> 导致分词搜乱套。救火顺序：① 消费端立即挂幂等去重表/唯一索引；② 限制重试次数把毒消息挪进 DLQ 人工排查；③ ES 精确字段改 <code>keyword</code> 并用别名重建索引。</blockquote>
-<h3 id="sec-6-119" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-170" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>AKHQ / Kafka UI（可视化透视 Topic/消费组 Lag 积压）</li><li>Elasticvue / OpenSearch Dashboards（轻量查索引 Mapping 与 DSL 调试）</li><li>RabbitMQ Management UI（实时看队列速率、Unacked 与死信）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：MQ 生产端确认落盘 + 消费端必写幂等与 DLQ → ES 改 mapping 一律「建新索引 → 全量同步 → 切 alias」零停机 → 盯消费积压与分片均衡。</blockquote>
-<h3 id="sec-6-126" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-177" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：设计一段“消费同一条订单支付成功消息 2 次”的测试逻辑，验证数据库最终只记 1 笔流水且第 2 次不会抛错卡死队列。</li></ul>
   </main>
 </div>

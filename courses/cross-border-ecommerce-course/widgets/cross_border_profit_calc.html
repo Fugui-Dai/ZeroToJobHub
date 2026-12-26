@@ -1,0 +1,110 @@
+<style>
+.cb-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.cb-box h4{margin:0 0 6px;font-size:15px}
+.cb-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.cb-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cb-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.cb-btn.active{background:#0284c7;border-color:#0284c7;color:#fff}
+.cb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.cb-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.cb-field input{padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:100%}
+.cb-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.cb-kpi{padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:9px;background:var(--bg,#f8fafc)}
+.cb-kpi span{display:block;font-size:11.5px;color:var(--muted,#64748b);margin-bottom:3px}
+.cb-kpi strong{font-size:16px;color:var(--text,#0f172a)}
+.cb-kpi.ok strong{color:#16a34a}
+.cb-kpi.bad strong{color:#dc2626}
+.cb-note{border-left:4px solid #0284c7;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.5px;line-height:1.65}
+</style>
+<div class="cb-box">
+  <h4>跨境单品利润、体积抛重与保本 ACOS 计算器</h4>
+  <p class="cb-sub">自动取“实重 vs 体积抛重（长×宽×高÷6000）”较大值算头程运费，并折算尾程/佣金/关税退货与广告 ACOS；费率供教学测算，实操以最新报价与官方费率表为准。</p>
+  <div class="cb-presets" id="cbPresets">
+    <button type="button" class="cb-btn active" data-p="amz_us">Amazon 美国 FBA</button>
+    <button type="button" class="cb-btn" data-p="amz_eu">Amazon 欧洲（含 VAT）</button>
+    <button type="button" class="cb-btn" data-p="tts_us">TikTok Shop 美区</button>
+    <button type="button" class="cb-btn" data-p="shopee">Shopee 东南亚</button>
+    <button type="button" class="cb-btn" data-p="dtc">Shopify 独立站 DTC</button>
+  </div>
+  <div class="cb-grid">
+    <label class="cb-field">目标售价（USD）<input id="cbPrice" type="number" min="1" step="0.5" value="29.99" /></label>
+    <label class="cb-field">国内采购成本（RMB）<input id="cbCost" type="number" min="0" step="1" value="32" /></label>
+    <label class="cb-field">汇率（RMB/USD）<input id="cbFx" type="number" min="1" step="0.05" value="7.20" /></label>
+    <label class="cb-field">含包装实重（kg）<input id="cbWt" type="number" min="0.01" step="0.05" value="0.45" /></label>
+    <label class="cb-field">包装体积长×宽×高（cm³）<input id="cbVol" type="number" min="1" step="100" value="3600" /></label>
+    <label class="cb-field">头程单价（RMB/kg）<input id="cbShipKg" type="number" min="0" step="1" value="38" /></label>
+    <label class="cb-field">平台佣金+收款费（%）<input id="cbComm" type="number" min="0" max="50" step="0.5" value="16" /></label>
+    <label class="cb-field">尾程派送/FBA 费（USD）<input id="cbFba" type="number" min="0" step="0.1" value="5.2" /></label>
+    <label class="cb-field">关税/VAT/不可售退货预留（%）<input id="cbLoss" type="number" min="0" max="50" step="0.5" value="8" /></label>
+    <label class="cb-field">当前广告占比 TACOS（%）<input id="cbTacos" type="number" min="0" max="80" step="1" value="15" /></label>
+  </div>
+  <div class="cb-res" id="cbRes"></div>
+  <div class="cb-note" id="cbNote"></div>
+</div>
+<script>
+(function(){
+  const PRESETS={
+    amz_us:{price:29.99,cost:32,fx:7.20,wt:0.45,vol:3600,shipKg:38,comm:16,fba:5.2,loss:8,tacos:15},
+    amz_eu:{price:34.99,cost:34,fx:7.20,wt:0.45,vol:3600,shipKg:42,comm:16,fba:5.6,loss:24,tacos:14},
+    tts_us:{price:24.99,cost:24,fx:7.20,wt:0.35,vol:2400,shipKg:45,comm:20,fba:5.5,loss:9,tacos:12},
+    shopee:{price:11.99,cost:16,fx:7.20,wt:0.25,vol:1500,shipKg:22,comm:13,fba:1.8,loss:7,tacos:10},
+    dtc:{price:49.00,cost:45,fx:7.20,wt:0.50,vol:4200,shipKg:58,comm:4.5,fba:6.8,loss:8,tacos:32}
+  };
+  const g=id=>document.getElementById(id);
+  const ids=['cbPrice','cbCost','cbFx','cbWt','cbVol','cbShipKg','cbComm','cbFba','cbLoss','cbTacos'];
+  function calc(){
+    const P=Math.max(0.01,+g('cbPrice').value||0);
+    const Crmb=Math.max(0,+g('cbCost').value||0);
+    const fx=Math.max(0.1,+g('cbFx').value||7.2);
+    const wt=Math.max(0,+g('cbWt').value||0);
+    const vol=Math.max(0,+g('cbVol').value||0);
+    const shipKg=Math.max(0,+g('cbShipKg').value||0);
+    const comm=Math.max(0,(+g('cbComm').value||0)/100);
+    const fba=Math.max(0,+g('cbFba').value||0);
+    const loss=Math.max(0,(+g('cbLoss').value||0)/100);
+    const tacos=Math.max(0,(+g('cbTacos').value||0)/100);
+
+    const volWt=vol/6000;
+    const billWt=Math.max(wt,volWt);
+    const isVolHeavy=volWt>wt*1.02;
+    const costUsd=Crmb/fx;
+    const firstLegUsd=(billWt*shipKg)/fx;
+    const commUsd=P*comm;
+    const lossUsd=P*loss;
+    const preAdProfit=P - costUsd - firstLegUsd - commUsd - fba - lossUsd;
+    const beAcos=(preAdProfit/P)*100;
+    const adUsd=P*tacos;
+    const netUsd=preAdProfit - adUsd;
+    const netRmb=netUsd*fx;
+    const netMargin=(netUsd/P)*100;
+    const ok=netUsd>=0;
+
+    g('cbRes').innerHTML=
+      `<div class="cb-kpi"><span>计费重（实重 vs 抛重）</span><strong>${billWt.toFixed(2)} kg${isVolHeavy?' (按抛重!)':''}</strong></div>`+
+      `<div class="cb-kpi"><span>广告前保本 ACOS / 毛利率</span><strong>${beAcos.toFixed(1)}%</strong></div>`+
+      `<div class="cb-kpi ${ok?'ok':'bad'}"><span>单件真实净利（USD / RMB）</span><strong>${netUsd>=0?'+':''}$${netUsd.toFixed(2)} / ¥${netRmb.toFixed(1)}</strong></div>`+
+      `<div class="cb-kpi ${ok?'ok':'bad'}"><span>单件净利润率</span><strong>${netMargin.toFixed(1)}%</strong></div>`;
+
+    let tip='';
+    if(beAcos<=0){
+      tip='🔴 <b>广告还没开就已经每单必亏！</b> 头程运费、平台佣金、尾程 FBA 费与关税退货已经吞光售价。优先压缩外箱体积（降抛重/降 FBA 尺寸分段）或放弃该低客单品！';
+    }else if(netUsd<0){
+      tip=`🔴 <b>广告烧穿利润！</b> 你的保本广告占比红线是 <b>${beAcos.toFixed(1)}%</b>，但当前 TACOS 达到了 <b>${(tacos*100).toFixed(0)}%</b>，每出 1 单倒贴 <b>¥${Math.abs(netRmb).toFixed(1)}</b>。先优化 Listing 主图/评论转化率，不要盲目拉高竞价！`;
+    }else{
+      tip=`🟢 <b>出海单品模型为正</b>：头程折合 <b>$${firstLegUsd.toFixed(2)}</b>/件${isVolHeavy?'（⚠️ 当前触发了体积抛重，压缩包装尺寸能立刻多赚纯利！）':''}；广告费用率只要严控在 <b>${beAcos.toFixed(1)}%</b> 以内即不亏损（注意还需预留海外仓储费、月租、样品认证与汇率波动缓冲）。`;
+    }
+    g('cbNote').innerHTML=tip;
+  }
+  g('cbPresets').addEventListener('click',e=>{
+    const b=e.target.closest('[data-p]');if(!b)return;
+    g('cbPresets').querySelectorAll('.cb-btn').forEach(x=>x.classList.toggle('active',x===b));
+    const p=PRESETS[b.dataset.p];
+    g('cbPrice').value=p.price;g('cbCost').value=p.cost;g('cbFx').value=p.fx;
+    g('cbWt').value=p.wt;g('cbVol').value=p.vol;g('cbShipKg').value=p.shipKg;
+    g('cbComm').value=p.comm;g('cbFba').value=p.fba;g('cbLoss').value=p.loss;g('cbTacos').value=p.tacos;
+    calc();
+  });
+  ids.forEach(id=>g(id).addEventListener('input',calc));
+  calc();
+})();
+</script>

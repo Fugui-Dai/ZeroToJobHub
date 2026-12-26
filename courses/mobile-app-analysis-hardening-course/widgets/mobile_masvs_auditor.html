@@ -1,0 +1,76 @@
+<style>
+.ma-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.ma-box h4{margin:0 0 10px;font-size:15px}
+.ma-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ma-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.ma-tab.active{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.ma-grid{display:grid;gap:8px}
+.ma-card{padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.ma-card b{color:#7c3aed}
+.ma-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.ma-res{margin-top:10px;border-left:4px solid #7c3aed;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6}
+.ma-hide{display:none}
+</style>
+<div class="ma-box">
+  <h4>移动 App（Android APK / iOS IPA）包体解剖与 OWASP MASVS 上线安全加固自检器</h4>
+  <div class="ma-tabs" id="maTabs">
+    <button type="button" class="ma-tab active" data-t="apk">Android APK 解剖</button>
+    <button type="button" class="ma-tab" data-t="ipa">iOS IPA 解剖</button>
+    <button type="button" class="ma-tab" data-t="masvs">OWASP MASVS 上线自检</button>
+  </div>
+  <div id="maApk" class="ma-grid"></div>
+  <div id="maIpa" class="ma-grid ma-hide"></div>
+  <div id="maMasvs" class="ma-hide">
+    <div class="ma-grid" id="maList"></div>
+    <div class="ma-res" id="maRes"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const APK=[
+    ["AndroidManifest.xml（二进制 XML）","声明包名、最低/目标 SDK、四大组件（Activity/Service/Receiver/Provider）、exported 暴露属性与敏感权限，是合规与组件安全审计的第一站。"],
+    ["classes.dex / classesN.dex","Java / Kotlin 编译生成的 Dalvik/ART 字节码，默认保留类与方法名；发版须开启 R8/ProGuard 混淆并归档 mapping.txt。"],
+    ["lib/arm64-v8a/*.so","通过 JNI/NDK 编译的原生 C/C++ ELF 动态库，用于高性能音视频/图形/核心算法，须配合 ndk-stack 归档带符号 .so 以便崩溃还原。"],
+    ["res/、assets/ 与 resources.arsc","布局、图片、字符串配置与资源索引表；自检重点：严禁在 strings.xml 或 assets 中硬编码私有 API 密钥或内部测试密码！"],
+    ["META-INF/ 与 APK Signature Block","保存 v1/v2/v3 整包数字签名与证书校验信息，保证安装包防篡改与升级身份一致。"]
+  ];
+  const IPA=[
+    ["Payload/AppName.app/<AppName>","核心 ARM64 Mach-O 原生可执行文件，包含 Swift/Objective-C 代码逻辑与运行时元数据。"],
+    ["Info.plist 与 embedded.mobileprovision","声明 Bundle ID、隐私用途说明（相机/定位）、ATS 网络安全策略与签名授权能力（Entitlements）。"],
+    ["Frameworks/*.framework","内嵌动态库与第三方 SDK；合规审计需逐一清点 SDK 清单及对应隐私权限声明。"],
+    ["_CodeSignature/CodeResources","记录包内所有资源与二进制哈希的数字签名封条，系统加载时强制核验完整性。"],
+    ["归档产物 dSYM（不打进 IPA）","编译期独立生成的 DWARF 调试符号包，切勿发给用户，应上传至崩溃平台并用 atos 还原线上 Crash 堆栈。"]
+  ];
+  const CHECKS=[
+    "发版包已关闭调试标志（Android debuggable=false，iOS 禁用测试开关与冗余日志）",
+    "Android 组件最小暴露（非必要 Activity/Service/Provider/Receiver 均设 android:exported=false）",
+    "安装包资源、DEX/Mach-O 与原生库中零硬编码密钥、管理员 AK/SK 或内部接口私钥",
+    "本地敏感凭据仅存硬件级安全存储（Android Keystore/EncryptedSharedPreferences 或 iOS Keychain），禁明文落盘",
+    "全量业务通信强制 HTTPS/TLS 1.2+（Android 禁用明文 usesCleartextTraffic=false，iOS 遵循 ATS）",
+    "核心权益/支付/权限判断全部由服务端权威校验，客户端不保存可决定金额或 VIP 状态的信任标志",
+    "已开启 R8/ProGuard 混淆与 Native 符号剥离，且对应版本的 mapping.txt / dSYM 已安全归档",
+    "第三方 SDK 均已核验来源与隐私合规清单，WebView 已关闭非必要文件访问与不安全 JS 桥接"
+  ];
+  document.getElementById('maApk').innerHTML=APK.map(x=>`<div class="ma-card"><b>${x[0]}</b>：${x[1]}</div>`).join('');
+  document.getElementById('maIpa').innerHTML=IPA.map(x=>`<div class="ma-card"><b>${x[0]}</b>：${x[1]}</div>`).join('');
+
+  const list=document.getElementById('maList'), res=document.getElementById('maRes');
+  list.innerHTML=CHECKS.map((t,i)=>`<label class="ma-item"><input type="checkbox" data-i="${i}"><span>${t}</span></label>`).join('');
+  function upd(){
+    const c=list.querySelectorAll('input:checked').length, tot=CHECKS.length;
+    const msg=c===tot?'✅ 8/8 项 OWASP MASVS 核心基线全部勾选！发版前建议再用 APK Analyzer / codesign 复核一次最终包。':(c>=5?`⚠️ 已完成 ${c}/${tot} 项，请优先补齐未勾选项再提交应用商店审核。`:`🚨 仅完成 ${c}/${tot} 项，存在明显的密钥泄露、组件越权或明文通信隐患，建议暂缓上架！`);
+    res.innerHTML=`<b>自检评估：</b>${msg}`;
+  }
+  list.addEventListener('change',upd); upd();
+
+  const tabs=document.getElementById('maTabs');
+  const panes={apk:document.getElementById('maApk'),ipa:document.getElementById('maIpa'),masvs:document.getElementById('maMasvs')};
+  tabs.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-t]');
+    if(!btn) return;
+    tabs.querySelectorAll('.ma-tab').forEach(b=>b.classList.toggle('active',b===btn));
+    const t=btn.getAttribute('data-t');
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('ma-hide',k!==t));
+  });
+})();
+</script>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>现代多形态软件分析、固件审计与 AI 辅助逆向工作流（含 REA / Electron / .NET / Wasm）（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #4f46e5;
+  --accent-soft: #e0e7ff;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">现代多形态分析与 REA 工作流（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：现代主流托管与跨端打包软件分析（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 市场全景：为什么现实中 70% 的桌面与企业软件不是纯 C/C++？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 .NET / C# 托管程序集（IL 字节码）分析与安全加固</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Java .jar / .class 与 JVM 字节码透视</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 Electron 桌面应用与 ASAR 包分析及安全加固</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 Python（PyInstaller / Nuitka）与 Node.js 打包形态真相</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 WebAssembly（.wasm）与前端生产包合规自检</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：嵌入式/IoT 固件审计与跨架构模拟（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 嵌入式与 IoT 固件镜像全景：路由器/摄像头/车机里面装了什么？</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 主流固件解剖工具：binwalk 与新一代 Unblob 原理（自有/开源固件）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 嵌入式固件发版前必查 6 大安全隐患清单</span></a></li><li data-toc-id="lesson-10" data-tag="plus"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 无硬件模拟运行概念：QEMU User-Mode 与 Unicorn 引擎</span></a></li><li data-toc-id="lesson-11" data-tag="opt"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 智能合约字节码（EVM）静态接口分析概念</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 交互实验室：多形态目标分析路由决策器（传统工具 × REA 对照）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：高级二进制工程与防御前沿主流技术（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 二进制差分对比（Binary Diffing：BinDiff / Diaphora 原理）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Linux Core Dump 离线崩溃法医与 ELF 静态防护体检</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 符号执行、污点分析与程序分析前沿概念（angr / Triton / Z3 科普）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 模糊测试防御左移（Fuzzing：libFuzzer / AFL++ 给自家解析器做压力体检）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 浏览器与历史网络归档（HAR）被动合规审计</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 多形态产品发版前的统一安全验收矩阵</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：AI 辅助逆向与 GitHub 开源 REA (morluto/rea) 实战工作流（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 2026 前沿范式：为什么“AI 瞎猜”害死人，而“证据驱动 AI 协同”效率翻十倍？</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 认识 GitHub 热门开源项目 REA（Reverse Engineer Anything）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 REA 环境诊断与安全接入流程（先 doctor → 再 --dry-run 审批）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 REA 零门槛独立 CLI 实战与多引擎路由法则</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 用好 AI 辅助分析的最高心法：三层证据账本（观察 / 推论 / 未知）</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业总演练：用 REA 与本地工具对你自己的构建产物完成一份证据驱动审计报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：官方权威文档与开源项目入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">.NET/Java/Electron/PyInstaller/Wasm 剖析 → IoT 固件与 QEMU 模拟 → 二进制差分/Fuzzing 防线 → GitHub 开源 REA (morluto/rea) 证据驱动工作流</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先学逆向零基础启蒙与桌面二进制基础（严格限自有产物、开源/授权目标与合法防御审计） · REA (morluto/rea) + ILSpy + Electron Security + Unblob + BinDiff（2026）</span></div><div class="pr-links"><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a><a class="pr-link" href="../desktop-binary-analysis-defense-course/电脑端软件二进制分析崩溃排障与恶意样本取证教程.html">先学：电脑端软件分析与恶意取证 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-modern_re_selector">🛠 多形态目标分析路由决策器（传统工具 × GitHub REA 工具路由对照）</a></div>
+    <h1 id="top" class="book-title">现代多形态软件分析、固件审计与 AI 辅助逆向工作流（含 REA / Electron / .NET / Wasm）</h1>
+<blockquote class="callout callout-warning"><strong>合法与防御边界声明</strong>：本课程覆盖 2026 年市场上除传统 C/C++ 原生软件之外的全部主流软件形态（.NET / Java / Electron / Python 打包 / WebAssembly / 嵌入式固件 / 二进制差分 / Fuzzing 防线）以及开源 AI 辅助工作流 <strong>REA（<code>https://github.com/morluto/rea</code>）</strong>。所有技术与命令<strong>严格用于自有软件/固件发版验收、授权安全审计、遗留系统合规兼容、线上崩溃复盘与蓝队防御取证</strong>，严禁用于破解商业软件、绕过 DRM 或未经授权分析攻击第三方产品！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：现代主流托管与跨端打包软件分析（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 市场全景：为什么现实中 70% 的桌面与企业软件不是纯 C/C++？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 市场全景：为什么现实中 70% 的桌面与企业软件不是纯 C/C++？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：很多新手以为电脑软件全都是 C/C++ 编译的“硬核汇编”，其实推开真实企业的门一看：企业内部办公软件大量是 <strong>C# (.NET)</strong> 或 <strong>Java</strong>，现代跨平台桌面软件（如编辑器、聊天软件、客户端工具）大量是 <strong>Electron（套壳 Chromium + Node.js）</strong>，数据/AI 工具大量用 <strong>Python（PyInstaller）</strong> 打包，浏览器重计算模块则用 <strong>WebAssembly（<code>.wasm</code>）</strong>！</li><li><strong>学完本阶段的最大职场红利</strong>：不同软件形态对应的工具完全不同——拿反汇编器去硬啃一个 <code>.NET</code> 程序或 <code>Electron</code> 安装包等于拿铁锤绣花！先精准认清目标形态，分析与自检效率能直接提升十倍。</li><li><strong>老师傅避坑</strong>：看任何桌面软件的第一步，永远先看它目录里躺着哪些核心运行库——看到 <code>electron.asar</code> / <code>resources/app.asar</code> 就是 Electron；看到 <code>System.Private.CoreLib.dll</code> / <code>.NET</code> 元数据就是托管程序集；看到 <code>python3xx.dll</code> / <code>PYZ</code> 就是 Python 打包产物。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 .NET / C# 托管程序集（IL 字节码）分析与安全加固"><div class="lesson-head"><h3 class="lesson-title">第 2 课 .NET / C# 托管程序集（IL 字节码）分析与安全加固 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：微软的 C# / .NET 软件默认编译成的是 <strong>IL（Intermediate Language 中间语言）字节码</strong>，装在标准的 Windows PE 外壳里，并且附带了极为完整的类名、方法名与类型元数据表（有点像 Android 的 DEX）！</li><li><strong>主流合法分析工具与新形态对比</strong>：<ul><li><strong>传统托管 .NET（Framework / .NET 6–9）</strong>：开源免费的 <strong>ILSpy</strong>（或社区维护的 dnSpyEx）可以直接把<strong>你自己编译的</strong> C# <code>.dll</code> / <code>.exe</code> 还原成几乎一模一样的 C# 代码，极其适合做自有项目依赖排障与发版自检；</li><li><strong><code>.NET NativeAOT</code> 新形态</strong>：近年越来越多桌面/云原生 .NET 服务启用 NativeAOT 直接编译成纯原生机器码（PE/ELF），体积更小、启动更快，此时就回归原生二进制分析路径（如 Ghidra）。</li></ul></li><li><strong>正向加固底线</strong>：写 C# 桌面客户端给客户分发时，<strong>绝不能在 <code>App.config</code> 或代码里写死 SQL Server 数据库密码或云端管理员密钥</strong>！数据库与核心鉴权必须经过受控后端 Web API 中转。</li><li><strong>老师傅避坑</strong>：不要迷信买个商业 .NET 混淆器就能把本地密钥藏住——对业务敏感逻辑和凭据来说，<strong>云端 API 化 + 短期用户令牌</strong>才是唯一治本之道！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Java .jar / .class 与 JVM 字节码透视"><div class="lesson-head"><h3 class="lesson-title">第 3 课 Java <code>.jar</code> / <code>.class</code> 与 JVM 字节码透视 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<code>.jar</code> 文件本质同样是 ZIP 压缩包，里面装满了 <code>.class</code> 字节码和 <code>META-INF/MANIFEST.MF</code>。遇到线上依赖冲突（“到底加载了哪个版本的类？”）或第三方开源 Jar 疑难 Bug，不用猜，直接用 JDK 官方自带工具看透它！</li><li><strong>JDK 官方零安装标配命令（用于你自己的构建产物）</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 列出自有 Jar 包内全部文件与目录结构
+jar tf target/my-app.jar | head -n 30
+# 2. 用官方 javap 反汇编指定类的字节码指令与常量池
+javap -c -p -v com/example/OrderService.class | head -n 45</code></pre></div>
+<ul><li><strong>开源主流反编译工具</strong>：<strong>CFR</strong>、<strong>Fernflower / Vineflower</strong>（IntelliJ IDEA 内置的就是 Fernflower 引擎！）。</li><li><strong>老师傅避坑</strong>：检查自家 Spring Boot 可执行 Fat Jar 发版包时，务必确认 <code>BOOT-INF/classes/</code> 下<strong>没有不小心打入本地 <code>application-local.yml</code> 里的测试数据库密码或私钥文件</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Electron 桌面应用与 ASAR 包分析及安全加固"><div class="lesson-head"><h3 class="lesson-title">第 4 课 Electron 桌面应用与 ASAR 包分析及安全加固 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<strong>Electron</strong> 把一个完整浏览器（Chromium）和一个 Node.js 后端塞进了一个桌面安装包里，前端代码通常打包成 <strong><code>resources/app.asar</code></strong> 归档文件（ASAR 本质是不加密的顺序拼装归档，类似 tar！）。</li><li><strong>Electron 开发与安全审计必查 4 大生死开关</strong>（对照官方 Electron Security Checklist）：</li></ul>
+<ol><li><strong><code>contextIsolation: true</code></strong>（必须开启！隔离网页脚本与预加载脚本上下文）；</li><li><strong><code>nodeIntegration: false</code></strong>（必须关闭！严禁让渲染进程里的网页 JS 直接调 <code>require(&#x27;child_process&#x27;)</code> 执行系统命令！）；</li><li><strong><code>sandbox: true</code></strong>（开启 Chromium 进程级沙箱）；</li><li><strong>严格限制 IPC 与外链跳转</strong>：主进程收到的 IPC 消息必须严格校验参数，绝不把任意外部 URL 直接丢给 <code>shell.openExternal()</code>（防恶意协议拉起本地程序！）。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：开发 Electron 应用发版前，务必检查 <code>app.asar</code> 里有没有残留 <code>.map</code> SourceMap 文件、开发期开启的 <code>webSecurity: false</code> 或明文后端密钥！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Python（PyInstaller / Nuitka）与 Node.js 打包形态真相"><div class="lesson-head"><h3 class="lesson-title">第 5 课 Python（PyInstaller / Nuitka）与 Node.js 打包形态真相 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：很多新手用 <code>PyInstaller --onefile</code> 把自己的 Python 脚本打成一个 <code>.exe</code> 后长舒一口气：“太好了，别人看不到我的源码和 API Key 了！”——<strong>大错特错！</strong></li><li><strong>真相拆解</strong>：<ul><li><strong>PyInstaller</strong> 只是把 Python 解释器、第三方库和你编译后的 <strong><code>.pyc</code> 字节码</strong> 塞进一个自解压外盒里，运行时原封不动解压到临时目录执行——它根本<strong>不是加密工具</strong>！</li><li><strong>Nuitka / Cython</strong> 则会把 Python 转译为 C 再编译成原生二进制机器码，显著提升性能与阅读门槛，但依然遵循“客户端不可存核心机密”铁律。</li></ul></li><li><strong>老师傅避坑</strong>：如果你用 Python 写了一个需要调用大模型 API（如 OpenAI/DeepSeek/Gemini Key）的桌面小工具发给别人用，<strong>绝对不能把你自己的 API Key 写死在 Python 代码里打包分发</strong>！正确架构是要么让用户填自己的 Key，要么搭一层你自己的后端代理做账号鉴权与限额计费！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 WebAssembly（.wasm）与前端生产包合规自检"><div class="lesson-head"><h3 class="lesson-title">第 6 课 WebAssembly（<code>.wasm</code>）与前端生产包合规自检 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<strong>WebAssembly（<code>.wasm</code>）</strong> 是现代浏览器与边缘计算平台的通用二进制指令格式——C / C++ / Rust 可以编译成 <code>.wasm</code> 在网页里跑出接近原生的速度（常用于音视频剪辑、CAD 渲染、图像算法）。</li><li><strong>合法透视你自己的 <code>.wasm</code> 模块</strong>：使用开源官方 <strong>WABT（WebAssembly Binary Toolkit）</strong> 中的 <code>wasm2wat</code> 工具，可以把二进制 <code>.wasm</code> 一对一转成人类可读的文本汇编格式 <code>.wat</code>（S-表达式结构，清晰规整！）。</li><li><strong>前端发布必查 3 件事</strong>：① 生产环境静态 CDN 绝不公开发布 <code>.js.map</code> SourceMap（仅上传至私有 Sentry 平台用于报错还原）；② 检查打包产物中无 <code>VITE_*</code> / <code>NEXT_PUBLIC_*</code> 误暴露的后端私有密钥；③ 不把前端 <code>.wasm</code> 当作权限校验或 DRM 保险箱。</li><li><strong>老师傅避坑</strong>：记住前端安全黄金法则——<strong>只要发到了用户浏览器里的任何文件（JS / CSS / JSON / <code>.wasm</code>），在安全模型上都等于 100% 公开透明</strong>！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：嵌入式/IoT 固件审计与跨架构模拟（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 嵌入式与 IoT 固件镜像全景：路由器/摄像头/车机里面装了什么？"><div class="lesson-head"><h3 class="lesson-title">第 7 课 嵌入式与 IoT 固件镜像全景：路由器/摄像头/车机里面装了什么？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：一台智能摄像头、家用路由器或工业网关的固件升级包（<code>.bin</code> / <code>.img</code>），其实就像一个把整台迷你电脑的硬盘打包在一起的三明治：</li></ul>
+<ol><li><strong>Bootloader（如 U-Boot）</strong>：开机点火器，负责初始化芯片并启动内核；</li><li><strong>Linux 内核（zImage / uImage）</strong>：迷你操作系统大脑；</li><li><strong>只读根文件系统（常见 SquashFS / JFFS2 / UBIFS）</strong>：装满了 <code>/etc/</code> 配置、Web 管理后台代码、BusyBox 工具集和业务守护进程！</li></ol>
+<ul><li><strong>岗位价值</strong>：智能汽车、无人机、扫地机器人、智能家居与医疗器械厂商对 <strong>IoT 固件安全与合规审计工程师</strong> 需求极高，且高度依赖对固件文件系统结构的扎实理解。</li><li><strong>老师傅避坑</strong>：固件里最常见的 CPU 架构不再是 x86，而是 <strong>ARM（32/64 位）、MIPS（含大小端 MIPSEL/MIPSEB）和 RISC-V</strong>——前门课打好的大小端与 ELF 基础在这里立刻派上大用场！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 主流固件解剖工具：binwalk 与新一代 Unblob 原理（自有/开源固件）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 主流固件解剖工具：<code>binwalk</code> 与新一代 <code>Unblob</code> 原理（自有/开源固件） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：面对一个几十 MB、没有扩展名提示的完整嵌入式固件镜像 <code>.bin</code>，怎么找到里面哪一段偏移是压缩内核、哪一段偏移是 SquashFS 文件系统？<ul><li><strong><code>binwalk</code></strong>：经典开源固件扫描器，按魔数字节签名逐字节扫过整份镜像，标出每一段嵌入组件的精确偏移并按需提取；</li><li><strong><code>Unblob</code></strong>（ONEKEY 开源的新一代引擎）：用 Python/Rust 重构，支持递归精准提取几十种文件系统与压缩归档，抗畸形嵌套能力更强，已成为近年固件审计新宠！</li></ul></li><li><strong>自有固件构建验收常用只读命令（Linux 环境）</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 仅扫描自有构建出的固件镜像结构分布与熵值（不执行任何文件）
+binwalk -E my_device_firmware.bin
+binwalk my_device_firmware.bin</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：提取任何非完全受控的固件文件系统时，同样严防符号链接指向宿主机根目录或超大解压炸弹，务必在隔离的 Linux 虚拟机/容器目录内操作！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 嵌入式固件发版前必查 6 大安全隐患清单"><div class="lesson-head"><h3 class="lesson-title">第 9 课 嵌入式固件发版前必查 6 大安全隐患清单 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>如果你负责审查自家硬件产品的出厂固件或 OTA 升级包，这 6 项查一遍能直接挡住 90% 的硬件召回级安全事故：</li></ul>
+<ol><li><strong>硬编码默认/后门账号</strong>：检查 <code>/etc/shadow</code>、<code>/etc/passwd</code> 与启动脚本是否存在全设备共用的明文 Root 密码；</li><li><strong>遗留调试服务</strong>：正式量产固件是否忘了关掉开发期的 <code>telnetd</code>、<code>adb</code> 或无密码串口 Shell；</li><li><strong>过期高危开源组件</strong>：检查固件里的 <code>OpenSSL</code>、<code>BusyBox</code>、<code>dnsmasq</code>、<code>dropbear</code> 版本是否带已知严重 CVE；</li><li><strong>明文云端私钥与证书</strong>：检查 <code>/etc/</code> 或二进制里是否硬编码了所有设备共用的一把物联网平台私钥（正确做法应是<strong>一机一密</strong>安全芯片/证书下发！）；</li><li><strong>不安全的本地 Web 管理接口</strong>：排查路由器/网关内置 Web 服务是否存在命令注入或明文 HTTP 管理口；</li><li><strong>未签名 OTA 升级机制</strong>：OTA 固件包必须经过非对称数字签名校验通过后才允许刷写进 Flash！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 无硬件模拟运行概念：QEMU User-Mode 与 Unicorn 引擎"><div class="lesson-head"><h3 class="lesson-title">第 10 课 无硬件模拟运行概念：QEMU User-Mode 与 Unicorn 引擎 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：你手头只有一台普通的 x86-64 电脑，但刚交叉编译出一个给 ARM64 或 MIPS 嵌入式主板跑的 Linux 测试程序，手边又没开发板怎么办？<ul><li><strong>QEMU User-Mode（<code>qemu-aarch64-static</code> / <code>qemu-mipsel-static</code>）</strong>：开源跨架构指令翻译器！直接在普通 Linux 电脑上把 ARM64 机器码实时翻译成 x86 指令并转发系统调用，零硬件就能跑通自有嵌入式程序的自动化单元测试！</li><li><strong>Unicorn Engine</strong>：从 QEMU 剥离出来的纯 CPU 指令级模拟库（支持 Python 调用），常用于安全研究与编译器验证中在无操作系统依赖下独立模拟一段纯计算指令片段。</li></ul></li><li><strong>自有交叉编译程序本地安全验证示例</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 在 Ubuntu x86-64 上直接运行你自己交叉编译的 ARM64 演示程序
+aarch64-linux-gnu-gcc -static hello_demo.c -o hello_arm64
+qemu-aarch64-static ./hello_arm64</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：在 CI 流水线里用 <code>qemu-*-static</code> 跑多架构单元测试，是嵌入式和云原生跨平台工程极常用的提效绝招！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="opt" data-title="第 11 课 智能合约字节码（EVM）静态接口分析概念"><div class="lesson-head"><h3 class="lesson-title">第 11 课 智能合约字节码（EVM）静态接口分析概念 <span class="badge badge-opt">【看方向选学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：以太坊等 EVM 兼容链上部署的智能合约是一段公开的十六进制字节码。每个对外函数名（如 <code>transfer(address,uint256)</code>）都会取其 Keccak-256 哈希的前 <strong>4 个字节（函数选择器 Selector，如 <code>0xa9059cbb</code>）</strong> 作为入口路由标识。</li><li><strong>合规分析认知</strong>：离线静态字节码检查器可以通过匹配 4 字节选择器与常见栈指令模式，帮助审计师在不连接任何链或执行合约的前提下，快速推断一份合约大概暴露了哪些接口以及是否包含只读/写状态行为——但注意<strong>纯字节码推断的函数签名存在哈希碰撞和未覆盖分支，永远只能作为“待验证推论”而非绝对源码事实</strong>！</li><li><strong>老师傅避坑</strong>：本课仅作技术科普与开源合约审计认知；牢记中国内地禁止虚拟货币相关交易炒作，远离一切未经证实的链上高息噱头！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 交互实验室：多形态目标分析路由决策器（传统工具 × REA 对照）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 交互实验室：多形态目标分析路由决策器（传统工具 × REA 对照） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手提示</strong>：点击下方 8 种市场主流软件与取证目标（Electron / .NET / Java / 固件 / Wasm / Android APK / Linux Core / HAR 归档），对比查看各自的传统主流工具、GitHub REA 对应路由与正向加固要点。</li></ul>
+<div class="widget-embed" id="widget-modern_re_selector"><style>
+.mr-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.mr-box h4{margin:0 0 10px;font-size:15px}
+.mr-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.mr-pill{padding:6px 11px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:12.5px;cursor:pointer}
+.mr-pill.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.mr-card{border-left:4px solid #4f46e5;background:var(--bg,#f8fafc);padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.65}
+.mr-card b{color:#4f46e5}
+.mr-code{display:block;margin-top:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--border,#e2e8f0);background:var(--surface,#fff);font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="mr-box">
+  <h4>主流多形态分析路由决策器：传统权威工具 × GitHub REA (morluto/rea) 对照（100% 离线）</h4>
+  <div class="mr-pills" id="mrPills"></div>
+  <div class="mr-card" id="mrOut"></div>
+</div>
+<script>
+(function(){
+  const ROUTES=[
+    ["electron","Electron / ASAR / JS 桌面包","解压检查 app.asar 与前端 Bundle、核查 nodeIntegration/contextIsolation/sandbox 配置与密钥残留。","官方 asar CLI / Chrome DevTools","analyze_javascript_application（支持零 MCP 独立 CLI：npx -y rea-agents@latest analyze-javascript-application /abs/path --json）","确认关闭 nodeIntegration、开启 contextIsolation 与 sandbox，剔除 .map 与测试密钥。"],
+    ["dotnet",".NET / C# 托管程序集","托管 PE 保留完整 IL 中间语言与元数据；.NET NativeAOT 则编译为原生机器码。","ILSpy（开源）/ dotPeek / Ghidra（NativeAOT）","inspect_managed_artifact（托管程序集）或 open_binary + Ghidra（NativeAOT）","严禁在 C# 桌面客户端硬编码数据库连接串或管理员密钥，核心权限收归服务端。"],
+    ["java","Java .jar / .class 与 JVM","字节码保留类/方法结构，排查依赖 CVE、配置泄露与反序列化入口。","JDK 自带 javap -c -p / 开源 CFR / Fernflower","open_binary（归档成员清单）+ 配合源码/依赖审计工具","发布包剔除调试凭据，定期跑依赖 CVE 扫描与白名单反序列化防护。"],
+    ["firmware","IoT / 路由器 / 嵌入式固件","固件常由 Bootloader + Linux 内核 + SquashFS/UBI 根文件系统拼接而成。","binwalk / Unblob + QEMU User-Mode（Linux 环境）","inspect_firmware_regions / extract_firmware（需调用方环境具备 Binwalk/Unblob）","排查硬编码 Root 口令、遗留 Telnet、过期 OpenSSL/BusyBox 与未签名 OTA 升级。"],
+    ["wasm","WebAssembly (.wasm)","浏览器/边缘侧高性能二进制模块，可反汇编为可读 WAT 文本格式。","WABT 工具链（wasm2wat / wasm-objdump）","按二进制静态布局与前端应用协同核查","不把商业密钥或权限校验隐藏在 .wasm 里，它只是高性能编译格式而非加密容器。"],
+    ["apk","Android APK / AAB 包","标准 ZIP 包含 Manifest、DEX 字节码与 Native ARM64 .so 动态库。","Android Studio APK Analyzer / aapt2 / dexdump / MobSF","open_binary（包体成员清单）或 inspect_android_package（需本机 JADX/Java）","核验 debuggable=false、exported 最小化、R8 混淆生效与第三方 SDK 隐私合规。"],
+    ["coredump","Linux x86-64 崩溃 Core Dump","离线法医分析进程崩溃那一刻的线程调用栈与寄存器现场，不触碰活进程。","GDB / LLDB / addr2line + 独立归档的 .debug 符号","inspect_recorded_crash（离线读取记录的线程、raw note 与寄存器）","妥善加密隔离 Core 文件防内存令牌外泄，发布流水线自动归档调试符号。"],
+    ["har","Web 网络归档（.har）","排查自有 Web/App 历史请求响应、接口报错与隐私合规记录。","浏览器 DevTools / jq / Python 脚本","inspect_web_network_capture（只读分析归档记录，不主动发网请求）","分享任何 .har 文件前务必彻底清除其中的 Cookie、Authorization 与表单密码！"]
+  ];
+  const pills=document.getElementById('mrPills'), out=document.getElementById('mrOut');
+  pills.innerHTML=ROUTES.map((r,i)=>`<button type="button" class="mr-pill${i===0?' active':''}" data-i="${i}">${r[1]}</button>`).join('');
+  function show(idx){
+    const r=ROUTES[idx];
+    out.innerHTML=`<b>目标形态：</b>${r[1]}<br><b>形态特点：</b>${r[2]}<br><b>传统主流工具：</b>${r[3]}<br><b>REA 对应路由：</b><code class="mr-code">${r[4]}</code><br><b>正向加固与自检要点：</b>${r[5]}`;
+  }
+  pills.addEventListener('click',function(e){
+    const b=e.target.closest('button[data-i]'); if(!b) return;
+    pills.querySelectorAll('.mr-pill').forEach(x=>x.classList.toggle('active',x===b));
+    show(Number(b.getAttribute('data-i')));
+  });
+  show(0);
+})();
+</script>
+</div>
+<ul><li><strong>老师傅避坑</strong>：遇到新形态目标不要慌，先用这张路由表 10 秒定方向，选对工具事半功倍！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：高级二进制工程与防御前沿主流技术（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 二进制差分对比（Binary Diffing：BinDiff / Diaphora 原理）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 二进制差分对比（Binary Diffing：BinDiff / Diaphora 原理） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：两版编译好的软件（比如 <code>v1.0</code> 和刚修复完 Bug 的 <code>v1.1</code>），哪怕只在源码里改了 1 个 <code>if</code> 边界判断，重新编译后成千上万个函数地址全挪了窝，用普通字节 <code>diff</code> 根本没法看！<strong>二进制差分（Binary Diffing）</strong> 通过比对两个二进制里所有函数的<strong>控制流图（CFG）拓扑结构、基本块哈希与调用关系</strong>，精准配对出“哪 99.9% 的函数完全没变，究竟是哪 2 个函数发生了实质改动”！</li><li><strong>两大正规工程用途</strong>：</li></ul>
+<ol><li><strong>发布回归与供应链审计</strong>：确认紧急热修复版本只改了目标函数，没有意外引入无关变更；</li><li><strong>学习公开安全补丁（Patch Analysis）</strong>：在安全公告公开披露某开源组件 CVE 补丁后，蓝队和研发可通过对比补丁前后版本深入理解缺陷成因并检查自家项目是否受影响。</li></ol>
+<ul><li><strong>主流免费工具</strong>：Google 已正式开源免费的 <strong>BinDiff</strong>（支持对接 Ghidra / IDA / Binary Ninja）以及开源脚本 <strong>Diaphora</strong>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Linux Core Dump 离线崩溃法医与 ELF 静态防护体检"><div class="lesson-head"><h3 class="lesson-title">第 14 课 Linux Core Dump 离线崩溃法医与 ELF 静态防护体检 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：生产服务器不能随便挂调试器暂停业务，但把崩溃瞬间落盘的 <strong>ELF Core Dump</strong> 拉回离线排障机分析，就能把每个线程当时的调用栈、寄存器状态与内存映射还原得一清二楚。</li><li><strong>离线诊断两大标准动作</strong>：</li></ul>
+<ol><li><strong>静态防护体检</strong>：用开源 <code>checksec</code> 或前门课自建的 <code>projects/binary-app-auditor/auditor.py</code> 在发版前批量核验 <code>PIE / NX / Stack Canary / Full RELRO</code> 是否全绿；</li><li><strong>离线 Core 崩溃还原</strong>：绝不把 Core 里的旧进程号（PID）错当成本机活进程去 attach，始终严格以离线快照只读方式对照独立归档的 <code>.debug</code> 符号文件定位源码行号！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 符号执行、污点分析与程序分析前沿概念（angr / Triton / Z3 科普）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 符号执行、污点分析与程序分析前沿概念（angr / Triton / Z3 科普） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：平时测试程序是“代入具体数字 <code>x = 5</code> 跑一遍”；而计算机科学里的 <strong>符号执行（Symbolic Execution）</strong> 把输入当成中学代数里的未知数 <strong><code>x</code></strong>，顺着代码分支一路收集数学不等式（如 <code>x &gt; 10 &amp;&amp; x * 2 == 30</code>），再把这组方程交给 <strong>SMT 约束求解器（如微软开源 Z3）</strong> 自动反算出满足某条路径条件的合法输入！</li><li><strong>两大核心概念听懂不懵圈</strong>：<ul><li><strong>污点分析（Taint Analysis）</strong>：给来自外部不可信入口（如 HTTP 参数、上传文件）的数据贴上红色“污点标签”，追踪它流经几十个函数后有没有未经消毒直接流进危险汇聚点（如 SQL 执行、系统命令）——现代企业高端 SAST/IAST 代码安全扫描器的底层灵魂就是污点分析！</li><li><strong>主流学术/开源研究框架认知</strong>：<code>angr</code>、<code>Triton</code>、<code>Z3</code>（常用于形式化验证、编译器优化校验与自动化代码路径分析，计算复杂度受“路径爆炸”限制，工程中多与静态/动态方法混合使用）。</li></ul></li><li><strong>老师傅避坑</strong>：新手千万别一上来就盲目啃复杂符号执行框架！先听懂概念、知道它是“代数求解 + 数据流追踪”，面试聊前沿技术视野就能稳稳接住。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 模糊测试防御左移（Fuzzing：libFuzzer / AFL++ 给自家解析器做压力体检）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 模糊测试防御左移（Fuzzing：libFuzzer / AFL++ 给自家解析器做压力体检） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：你自己写了一个解析图片、JSON 或自定义二进制协议的 C/C++/Rust 模块，手工写 10 条单元测试很难想到畸形越界输入。<strong>覆盖率引导模糊测试（Coverage-Guided Fuzzing）</strong> 就像雇了 10,000 只不知疲倦的测试猴，每秒往<strong>你自己的解析函数</strong>里自动喂几万种变异输入，并盯紧代码覆盖率指标，专挑还没走过的冷门分支猛测，配合 <strong>AddressSanitizer（ASan）</strong> 提前把空指针崩溃和缓冲区越界消灭在上线之前！</li><li><strong>给自己的 C++ 解析函数跑 10 行官方 <code>libFuzzer</code> 防御性测试</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">// fuzz_parser.cpp —— 仅用于你自己的解析器模块在 CI 做健壮性自测
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+extern &quot;C&quot; int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    // 调用你自己写的解析函数，例如 my_parse_header(data, size);
+    (void)data; (void)size;
+    return 0;
+}
+// 编译运行：clang++ -g -O1 -fsanitize=fuzzer,address fuzz_parser.cpp -o fuzz_parser &amp;&amp; ./fuzz_parser -max_total_time=30</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：Google OSS-Fuzz 每年替全球开源基础库提前拦截数以万计的潜在崩溃缺陷——在简历里写上“为自家 C/C++/Rust 解析模块引入 <code>libFuzzer + ASan</code> 持续健壮性测试”，是极受大厂研发与安全团队欢迎的硬核加分项！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 浏览器与历史网络归档（HAR）被动合规审计"><div class="lesson-head"><h3 class="lesson-title">第 17 课 浏览器与历史网络归档（HAR）被动合规审计 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：做前端或接口排障时，经常在浏览器 DevTools Network 面板右键 <strong><code>Save all as HAR with content</code></strong> 导出 <code>.har</code> 归档文件。它是一个结构化 JSON，完整记录了当时每一个 HTTP 请求头、响应体与耗时瀑布图。</li><li><strong>使用 <code>.har</code> 文件的绝对安全红线</strong>：<ul><li><code>.har</code> 文件里原封不动躺着你当时的 <strong>登录 <code>Cookie</code>、<code>Authorization: Bearer ...</code> 令牌和表单提交内容</strong>！</li><li><strong>绝对禁止</strong>直接把未脱敏的 <code>.har</code> 文件发到公开群聊、GitHub Issue 或陌生网盘！分析与归档前必须用脚本一键清洗其中的凭据头，且离线分析 <code>.har</code> 时绝不自动重新请求里面的历史 URL。</li></ul></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 多形态产品发版前的统一安全验收矩阵"><div class="lesson-head"><h3 class="lesson-title">第 18 课 多形态产品发版前的统一安全验收矩阵 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>汇总桌面原生、托管 .NET/Java、Electron/Web、移动 App 与嵌入式固件五大产线，统一记住四条通用发版底线：</li></ul>
+<ol><li><strong>产物清白</strong>：无 <code>.env</code> / <code>.map</code> / <code>.keystore</code> / 测试账号 / 调试开关残留；</li><li><strong>依赖可溯</strong>：生成 SBOM 并完成已知高危 CVE 扫描；</li><li><strong>签名与符号双闭环</strong>：正式包必签名，对应调试符号（PDB / <code>.debug</code> / <code>mapping.txt</code> / <code>.dSYM</code>）必自动私有归档；</li><li><strong>核心信任归后端</strong>：一切付费、权限、配额与敏感密钥绝不交由客户端本地兜底。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：AI 辅助逆向与 GitHub 开源 REA (<code>morluto/rea</code>) 实战工作流（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 2026 前沿范式：为什么“AI 瞎猜”害死人，而“证据驱动 AI 协同”效率翻十倍？"><div class="lesson-head"><h3 class="lesson-title">第 19 课 2026 前沿范式：为什么“AI 瞎猜”害死人，而“证据驱动 AI 协同”效率翻十倍？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：如果你把一个陌生二进制文件名丢给普通聊天 AI 问“这个软件底层怎么写的？”，AI 只会凭印象一本正经地胡说八道（幻觉）。而现代 <strong>证据驱动（Evidence-Driven）AI 辅助分析</strong> 把分工彻底理顺：<ul><li><strong>确定性底层引擎负责取证</strong>：Ghidra / <code>readelf</code> / <code>aapt2</code> / <code>binwalk</code> / JS-AST 解析器在<strong>你自己的本地电脑</strong>上跑出客观精确的函数列表、符号、字符串、控制流图与配置文件；</li><li><strong>AI Agent 负责归纳、关联与写报告</strong>：只基于工具返回的真实 Evidence 梳理架构脉络、比对两版差异、定位遗留模块职责，并明确标出“哪里已经实证、哪里是合理推论、哪里依然未知”！</li></ul></li><li><strong>老师傅避坑</strong>：普通开源项目如果<strong>手头已经有完整源代码</strong>，直接用常规代码检索工具读源码最快，根本不需要绕远路启动二进制分析引擎！只有面对编译产物验收、遗留无源码模块兼容或蓝队取证时，才启用二进制分析工作流。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 认识 GitHub 热门开源项目 REA（Reverse Engineer Anything）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 认识 GitHub 热门开源项目 REA（Reverse Engineer Anything） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：以前做多形态分析，分析桌面原生要切 Ghidra、分析 Electron 要解 ASAR、分析 Android 要开 JADX、分析固件要跑 Binwalk，人和 AI 都在十几个窗口之间切来切去。GitHub 开源项目 <strong>REA（<code>https://github.com/morluto/rea</code>）</strong> 把这些能力封装成了一套统一的 <strong>本地 CLI + MCP（Model Context Protocol）服务端</strong>，让主流 AI 编程助手（如 Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、VS Code 等）可以直接按标准协议调用本地分析工具！</li><li><strong>REA 的 4 个核心亮点</strong>（基于公开仓库与官方 Skill 文档核验，版本细节请以 GitHub 仓库最新 README 为准）：</li></ul>
+<ol><li><strong>100% 本地运行</strong>：分析引擎跑在你本机，待分析二进制与包体不上传第三方云端；</li><li><strong>多目标统一路由</strong>：覆盖原生二进制（对接本机已有 Ghidra / IDA MCP / Hopper）、托管 .NET 程序集、Electron/ASAR/JavaScript、Android APK（配合本机 JADX/Java）、ZIP/IPA/DMG 归档、嵌入式固件（配合 Linux 本机 Binwalk/Unblob）、Linux Core Dump、HAR 归档与 EVM 字节码；</li><li><strong>结构化 Evidence 机制</strong>：每步返回带编号的证据记录、关系图谱、局限性与未知项，大幅抑制 AI 幻觉；</li><li><strong>严格不乱装环境</strong>：REA 的 <code>setup</code> 只做 MCP 接入配置，<strong>不会擅自替你安装或升级 Node.js、Java、Ghidra、IDA、JADX 或 Binwalk</strong>，底层引擎按需由你自己从官网合法安装。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：安装任何开源 MCP / CLI 工具前，务必先核对官方仓库地址（<code>https://github.com/morluto/rea</code>）与最新文档，并牢记 <strong>REA 同样只用于分析你自己拥有的软件产物、合法开源/授权目标与合规隔离实验样本</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 REA 环境诊断与安全接入流程（先 doctor → 再 --dry-run 审批）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 REA 环境诊断与安全接入流程（先 <code>doctor</code> → 再 <code>--dry-run</code> 审批） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：老运维修改系统配置从不闭着眼睛直接覆盖，永远遵循 <strong>“只读体检 → 预览变更计划 → 人工确认执行 → 重启验证”</strong> 四步安全流！</li><li><strong>标准接入命令参考</strong>（将 <code>&lt;client&gt;</code> 替换为你的实际客户端 ID，如 <code>antigravity</code> / <code>cursor</code> / <code>claude_code</code> / <code>codex</code> / <code>vscode</code>；以官方最新版本说明为准）：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 第 1 步：只读诊断当前环境与 MCP 注册状态（不改任何文件！）
+npx -y rea-agents@latest doctor --client antigravity --json
+
+# 第 2 步：预演配置修改计划（查看将改动的路径与备份方案，确认无误再落盘）
+npx -y rea-agents@latest setup --client antigravity --dry-run --json
+
+# 第 3 步：人工审查通过后再执行正式注册，随后重启客户端使 MCP 工具列表生效
+npx -y rea-agents@latest setup --client antigravity --yes</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：记住一个常见误解——只安装 REA 的 Skill 说明文档，并不会自动注册 MCP 服务或装好 Ghidra/JADX！不同任务按需准备对应底座即可（例如分析自己的 Electron / JS 项目，甚至不需要安装 Ghidra 或 Java！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 REA 零门槛独立 CLI 实战与多引擎路由法则"><div class="lesson-head"><h3 class="lesson-title">第 22 课 REA 零门槛独立 CLI 实战与多引擎路由法则 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>最小可用闭环（零 MCP 配置，直接体验！）</strong>：如果你想先对自己本地写好的一个 JavaScript / Electron 打包目录（或 <code>app.asar</code>）做一次结构化静态体检，直接跑独立 CLI 即可拿到完整 JSON Evidence：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 仅指向你自己的本地测试应用绝对路径，无需预先注册 MCP 或安装原生反编译引擎
+npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-own-app --json</code></pre></div>
+<ul><li><strong>不同合法目标在 REA 里的标准路由思路</strong>：<ul><li><strong>自有 Electron / ASAR / JS 目录</strong> → <code>analyze_javascript_application</code>；</li><li><strong>自有 ZIP / APK / IPA 成员清点</strong> → <code>open_binary</code> + <code>inspect_artifact</code>；</li><li><strong>自有 Android APK 代码与引用审查</strong> → <code>inspect_android_package</code>（需本机 JADX/Java）；</li><li><strong>自有 .NET 托管程序集</strong> → <code>inspect_managed_artifact</code>；</li><li><strong>自有嵌入式固件镜像</strong> → <code>inspect_firmware_regions</code>（Linux + 本机 Binwalk/Unblob）；</li><li><strong>自有 Linux ELF 离线安全布局</strong> → <code>inspect_binary_layout</code>；</li><li><strong>自有 Linux x86-64 崩溃 Core Dump</strong> → <code>inspect_recorded_crash</code>；</li><li><strong>自有编译的 C/C++/Rust 原生二进制</strong> → <code>open_binary</code>（对接本机合法 Ghidra / IDA MCP）→ <code>binary_overview</code> / <code>analyze_function</code>，分析完毕及时 <code>close_binary</code> 释放会话。</li></ul></li><li><strong>老师傅避坑</strong>：如果你同时对接了本机合法 IDA MCP，记得向 <code>open_binary</code> 传入<strong>原始二进制文件</strong>而非 <code>.idb</code>/<code>.i64</code> 数据库，并注意区分“只读静态证据”与“运行时动态观测”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 用好 AI 辅助分析的最高心法：三层证据账本（观察 / 推论 / 未知）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 用好 AI 辅助分析的最高心法：三层证据账本（观察 / 推论 / 未知） <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：AI 写总结最容易犯的毛病，就是把“我猜这个函数大概在算加密”写得像“我亲眼看到它在运行 AES-256”。专业工程师使用 REA 或任何 AI 分析助手时，必须强制要求输出<strong>三层清晰分层账本</strong>：</li></ul>
+<ol><li><strong>直接观察（Observed Facts）</strong>：附带精确文件偏移、函数地址、命令输出或 Evidence ID，100% 可复现核对；</li><li><strong>合理推论（Inferences）</strong>：基于观察做出的工程推断，明确标明推理依据与置信度；</li><li><strong>覆盖边界与未知项（Unknowns &amp; Limitations）</strong>：诚实列出哪些混淆区段、动态下发逻辑或未触达分支在静态层面无法证实，绝不把静态读取吹成“已验证运行时行为”！</li></ol>
+<ul><li><strong>老师傅避坑</strong>：这套“观察 / 推论 / 未知”写作框架不仅适用于 REA 分析报告，拿去写<strong>蓝队应急响应报告、线上故障复盘（Postmortem）和架构设计评审</strong>同样降维打击！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业总演练：用 REA 与本地工具对你自己的构建产物完成一份证据驱动审计报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业总演练：用 REA 与本地工具对你自己的构建产物完成一份证据驱动审计报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手闭环清单（100% 针对你自己的开源或本地演示工程）</strong>：</li></ul>
+<ol><li>选一个你自己的本地打包产物（如 Electron/JS 打包目录、Android Release APK 或 C/C++ 编译的 ELF/PE）；</li><li>先用 <code>projects/binary-app-auditor/auditor.py</code> 跑出基础魔数、哈希、熵值与合规体检底稿；</li><li>若本机装有 Node.js，用 <code>npx -y rea-agents@latest analyze-javascript-application &lt;你自己的本地JS目录&gt; --json</code>（或按需 <code>doctor</code> 诊断后结合 Ghidra）获取结构化模块图谱与 Evidence；</li><li>严格按第 23 课的“<strong>直接观察（含 Evidence 依据） / 合理推论 / 局限与未知 / 加固整改清单</strong>”四段式格式，写出你的第一份现代 AI 协同安全审计报告！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与开源项目入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与开源项目入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>REA（Reverse Engineer Anything）GitHub 官方仓库：<code>https://github.com/morluto/rea</code></li><li>ILSpy（开源免费 .NET 程序集浏览器与反编译器）：<code>https://github.com/icsharpcode/ILSpy</code></li><li>Electron 官方安全检查清单（Security Checklist）：<code>https://www.electronjs.org/docs/latest/tutorial/security</code></li><li>Unblob（新一代开源固件提取引擎）：<code>https://unblob.org/</code></li><li>Google BinDiff（开源二进制差分对比工具）：<code>https://github.com/google/bindiff</code></li><li>WABT（WebAssembly 官方二进制工具链 <code>wasm2wat</code>）：<code>https://github.com/WebAssembly/wabt</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：为什么用 <code>PyInstaller</code> 把 Python 脚本打包成 <code>.exe</code>、或把前端核心算法编译成 <code>.wasm</code>，都不能用来藏匿私有 API Key？</summary><div class='qa-body'>
+<p><code>PyInstaller</code> 只是把解释器与 <code>.pyc</code> 字节码打包自解压，并非加密；<code>.wasm</code> 可通过 <code>wasm2wat</code> 直接转回可读文本格式。凡是分发到用户本地设备的客户端文件在安全模型上都不可信，私有密钥与核心业务校验必须留在后端服务器。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：在 Electron 桌面应用安全审计中，哪三个核心 <code>webPreferences</code> 开关最为关键？</summary><div class='qa-body'>
+<p>必须同时保证：<code>nodeIntegration: false</code>（禁止渲染页直调 Node 能力）、<code>contextIsolation: true</code>（隔离网页与预加载脚本上下文）、<code>sandbox: true</code>（开启 Chromium 进程沙箱），并对主进程 IPC 参数做严格校验。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：为什么使用 REA（<code>morluto/rea</code>）这类 AI 辅助工具时，坚持先跑 <code>doctor</code> 与 <code>--dry-run</code>，且报告必须区分“直接观察 / 推论 / 未知”？</summary><div class='qa-body'>
+<p>先跑只读 <code>doctor</code> 和 <code>--dry-run</code> 能在改动本机配置前看清路径与依赖缺口，避免误改配置或盲目重装环境；区分“直接观察 / 推论 / 未知”并绑定 Evidence ID，能彻底防止 AI 产生幻觉、把未经证实的静态猜测当成运行时结论写入正式报告。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-245" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>分析任何软件先花 30 秒定性“它是哪类打包形态”</strong>：先查是不是 Electron ASAR / .NET IL / Java JAR / PyInstaller / 固件 SquashFS，选对专用工具比拿通用反汇编器硬啃省 90% 时间。</li><li><strong>有源码直接读源码，别为了炫技硬上二进制引擎</strong>：REA 和 Ghidra 是用来啃编译产物、对比发布版本差异、做合规验收与蓝队取证的，手头有完整仓库时直接读源码才是最快正路。</li><li><strong>分享 <code>.har</code> 抓包或 Core Dump 前必做脱敏检查</strong>：<code>.har</code> 里全是明文 Cookie 和 Bearer Token，Core Dump 里全是进程内存现场，外发排障前不脱敏等于亲手交出账号钥匙！</li></ol>
+<h3 id="sec-6-250" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：开发用 Electron 或 PyInstaller 打包桌面客户端发给客户，忘了关 <code>nodeIntegration</code> 或把公司大模型 API Key 直接打包进了 <code>app.asar</code> / <code>.pyc</code> 里，发布半天就被自动化脚本提取刷爆账单；或者把包含管理员会话 Cookie 的原始 <code>.har</code> 文件直接贴进公开 GitHub Issue 求助。救火顺序：① 立刻吊销并轮换已暴露的 API Key 与相关登录会话（强制踢出旧 Session）；② 将核心密钥调用全面迁移到受控后端代理鉴权接口，Electron 立刻收紧 <code>nodeIntegration: false</code> + <code>contextIsolation: true</code> + <code>sandbox: true</code>；③ 删除公开 Issue 中的 <code>.har</code> 附件并在 CI 接入静态扫描拦截明文密钥与 <code>.map</code> 残留。</blockquote>
+<h3 id="sec-6-253" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>托管与 Web 形态工具箱：ILSpy（.NET）+ JDK <code>javap</code>/CFR（Java）+ WABT <code>wasm2wat</code>（Wasm）</li><li>固件与差分工具箱：Binwalk / Unblob + QEMU User-Mode + Google BinDiff + <code>libFuzzer/ASan</code></li><li>AI 证据驱动协作引擎：GitHub 开源 <strong>REA（<code>morluto/rea</code>）</strong> + 本地合法 Ghidra / JADX</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先定形态选对刀 → 本地取证留编号 → 观察推论分清楚 → 信任归云防线牢。</blockquote>
+<h3 id="sec-6-260" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：找一个你自己写的小型 JS/Electron 或编译型项目目录，先判断它的产物形态，再用对应只读工具（或 REA 独立 CLI <code>analyze-javascript-application</code>）输出结构化结果，按“直接观察 / 合理推论 / 未知项 / 加固项”写出 10 行专业级自检摘要。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "modern_re_rea_v1_done";
+  const LS_THEME = "modern_re_rea_v1_theme";
+  const LS_FONT = "modern_re_rea_v1_font";
+  const LS_LAST = "modern_re_rea_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "modern_re_rea_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "modern_re_rea_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<style>
+.rg-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.rg-box h4{margin:0 0 10px;font-size:15px}
+.rg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rg-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.rg-tab.active{background:#0f766e;color:#fff;border-color:#0f766e}
+.rg-search{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;margin-bottom:10px}
+.rg-grid{display:grid;gap:8px;max-height:280px;overflow:auto}
+.rg-card{padding:9px 11px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.rg-card b{color:#0f766e}
+.rg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.rg-row input{padding:7px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:180px}
+.rg-out{border-left:4px solid #0f766e;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.65;font-family:ui-monospace,Consolas,monospace}
+.rg-hide{display:none}
+</style>
+<div class="rg-box">
+  <h4>逆向工程核心名词、文件魔数与十六进制 / 大小端实验台（100% 离线）</h4>
+  <div class="rg-tabs" id="rgTabs">
+    <button type="button" class="rg-tab active" data-t="terms">名词速查词典</button>
+    <button type="button" class="rg-tab" data-t="magic">五大文件魔数</button>
+    <button type="button" class="rg-tab" data-t="hex">进制与大小端换算</button>
+  </div>
+  <div id="rgPaneTerms">
+    <input type="text" class="rg-search" id="rgSearch" placeholder="输入关键词过滤：如 反编译 / 符号表 / PE / 混淆 / 沙箱 / YARA ..." />
+    <div class="rg-grid" id="rgTermList"></div>
+  </div>
+  <div id="rgPaneMagic" class="rg-hide">
+    <div class="rg-grid" id="rgMagicList"></div>
+  </div>
+  <div id="rgPaneHex" class="rg-hide">
+    <div class="rg-row">
+      <label for="rgDec">输入 32 位非负整数（如 305419896）：</label>
+      <input type="number" id="rgDec" value="305419896" min="0" max="4294967295" />
+    </div>
+    <div class="rg-out" id="rgHexOut"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const TERMS=[
+    ["正向开发 vs 逆向工程","正向是把“菜谱（源码）”做成“成品菜（软件）”；合法逆向是面对没有菜谱的成品（如病毒样本、老旧崩溃程序或待检自家包），推演其结构、行为与安全缺陷。"],
+    ["机器码（Machine Code）","CPU 唯一能直接看懂的 0 和 1 指令序列，通常用十六进制（如 55 48 89 E5）紧凑书写。"],
+    ["汇编语言（Assembly）","机器码的一对一人类助记符（如 MOV、ADD、CALL），不同 CPU（x86-64 / ARM64）指令集完全不同。"],
+    ["字节码（Bytecode）","不直接给物理 CPU 执行、而是给虚拟机（如 JVM / Android ART / Python VM）执行的中间指令，如 Java .class 与 Android .dex。"],
+    ["反汇编（Disassembly）","把二进制机器码逐条翻译回汇编指令的过程（如 objdump），属于精准一对一还原。"],
+    ["反编译（Decompilation）","分析引擎把汇编重新推演成类似 C/Java 伪代码的高级过程（如 Ghidra），变量名和注释丢失后只能靠上下文推理。"],
+    ["静态分析（Static Analysis）","不运行目标程序，直接检查其文件头、字符串、导入函数表、控制流图与代码结构，最安全且零执行风险。"],
+    ["动态分析（Dynamic Analysis）","在严格隔离的虚拟机/沙箱或自有调试环境中运行程序，观察寄存器、内存、文件、网络和系统调用的真实行为。"],
+    ["寄存器（Register）","CPU 内部极快但极小的“随身草稿纸”（如 x86-64 的 RAX/RSP/RIP，ARM64 的 X0/SP/PC），运算前数据都要先搬进寄存器。"],
+    ["栈帧（Stack Frame）与堆（Heap）","栈像一摞盘子，存放函数局部变量和返回地址（自动进出）；堆像大仓库，存放程序动态申请的大块数据（malloc/new）。"],
+    ["符号表（Symbols / PDB / DWARF）","记录函数名、变量名与源码行号的“说明书”。发布版常被 strip 剥离，崩溃排障必须依赖留存的符号表做符号化还原。"],
+    ["导入表 / 导出表（IAT / EAT）","导入表是程序向操作系统借用的能力清单（如读写文件、连网）；导出表是动态库（DLL/SO）对外提供的函数目录。"],
+    ["控制流图（CFG）","把函数拆成基本块并用箭头画出 if/else 与循环分支走向的流程图，是阅读二进制逻辑的核心地图。"],
+    ["混淆（Obfuscation）与加壳（Packing）","混淆把可读标识符与逻辑变复杂（如 R8/ProGuard 防源码直白暴露）；加壳把原程序压缩或加密后套上外层加载器，蓝队常通过高熵值识别可疑加壳样本。"],
+    ["动态二进制插桩（DBI）与 Frida","不修改源码重新编译、而在自有测试程序运行时动态挂接只读探针观察函数调用与行为的技术（主流开源代表为 Frida）。常用于自有 App 性能/隐私合规自测与蓝队沙箱行为观察；严禁用于破解或篡改第三方商业软件。"],
+    ["二进制差分（Binary Diffing）","对比同一软件两个版本（如补丁前后）的函数控制流图差异（如开源 Google BinDiff），用于发版回归核验与公开安全补丁学习。"],
+    ["固件提取（Binwalk / Unblob）与 QEMU 模拟","嵌入式/IoT 固件常打包 Bootloader + 内核 + SquashFS 文件系统；合法审计自有固件常用 Binwalk/Unblob 拆解结构，并用 QEMU User-Mode 在普通电脑跨架构运行测试。"],
+    ["AI 证据驱动逆向（REA / morluto/rea）","开源 MCP/CLI 工作流（Reverse Engineer Anything），把本地 Ghidra/JADX/Binwalk/JS 分析器产出的结构化 Evidence 交给 AI 助手归纳，严守本地运行与“观察/推论/未知”分层原则。"],
+    ["IOC 与 YARA 规则","IOC 是入侵失陷指标（文件 SHA256、恶意域名/IP、异常注册表路径）；YARA 是蓝队按字节特征/字符串批量识别同类恶意样本的“特征扫描规则”。"]
+  ];
+  const MAGICS=[
+    ["Windows PE (.exe / .dll / .sys)","4D 5A (ASCII: MZ) + PE\\0\\0","桌面 Windows 平台标准可执行与动态库格式，内含 DOS 头、NT 头、节表（.text/.rdata/.data）与 IAT 导入表。"],
+    ["Linux ELF (可执行文件 / .so)","7F 45 4C 46 (\\x7fELF)","Linux 服务器、嵌入式与 Android Native .so 共用的标准格式，分 Program Header（运行视图）与 Section Header（链接视图）。"],
+    ["macOS / iOS Mach-O","CF FA ED FE (64位小端) 或 CA FE BA BE (Fat 通用)","Apple 全系原生二进制格式，支持 ARM64 + x86_64 双架构 Fat 胖二进制与强制代码签名。"],
+    ["Android APK / AAB","50 4B 03 04 (ASCII: PK..)","本质是标准 ZIP 压缩包，内含 AndroidManifest.xml、classes.dex、res/ 与 lib/arm64-v8a/*.so。"],
+    ["Android DEX (Dalvik/ART)","64 65 78 0A 30 33 35 00 (dex\\n035)","Android Java/Kotlin 编译后的可执行字节码格式，保存类、方法、字符串池与寄存器风格字节码。"]
+  ];
+  const tabs=document.getElementById('rgTabs');
+  const panes={terms:document.getElementById('rgPaneTerms'),magic:document.getElementById('rgPaneMagic'),hex:document.getElementById('rgPaneHex')};
+  const termList=document.getElementById('rgTermList');
+  const search=document.getElementById('rgSearch');
+  const magicList=document.getElementById('rgMagicList');
+  const decInput=document.getElementById('rgDec');
+  const hexOut=document.getElementById('rgHexOut');
+
+  function renderTerms(q){
+    const k=(q||'').trim().toLowerCase();
+    const list=TERMS.filter(x=>!k||x[0].toLowerCase().includes(k)||x[1].toLowerCase().includes(k));
+    termList.innerHTML=list.length?list.map(x=>`<div class="rg-card"><b>${x[0]}</b>：${x[1]}</div>`).join(''):'<div class="rg-card">未找到匹配名词，可尝试搜索“汇编”“字节码”“符号表”“YARA”。</div>';
+  }
+  magicList.innerHTML=MAGICS.map(x=>`<div class="rg-card"><b>${x[0]}</b><br>魔数签名：<code>${x[1]}</code><br>${x[2]}</div>`).join('');
+
+  function updHex(){
+    let v=parseInt(decInput.value,10);
+    if(isNaN(v)||v<0) v=0;
+    if(v>4294967295) v=4294967295;
+    const h=v.toString(16).toUpperCase().padStart(8,'0');
+    const b=v.toString(2).padStart(32,'0').replace(/(.{8})/g,'$1 ').trim();
+    const bytes=[h.slice(0,2),h.slice(2,4),h.slice(4,6),h.slice(6,8)];
+    const big=bytes.join(' ');
+    const little=bytes.slice().reverse().join(' ');
+    hexOut.innerHTML=`十进制 (Dec)：${v}<br>十六进制 (Hex)：0x${h}<br>大端序存储 (Big-Endian，网络字节序)：${big}<br>小端序存储 (Little-Endian，x86/ARM 内存实际排布)：${little}<br>32 位二进制：${b}`;
+  }
+
+  tabs.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-t]');
+    if(!btn) return;
+    tabs.querySelectorAll('.rg-tab').forEach(b=>b.classList.toggle('active',b===btn));
+    const t=btn.getAttribute('data-t');
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('rg-hide',k!==t));
+  });
+  search.addEventListener('input',()=>renderTerms(search.value));
+  decInput.addEventListener('input',updHex);
+  renderTerms('');
+  updHex();
+})();
+</script>

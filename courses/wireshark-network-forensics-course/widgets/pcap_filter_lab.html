@@ -1,0 +1,78 @@
+<style>
+.pf-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.pf-box h4{margin:0 0 10px;font-size:15px}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+.pf-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.pf-grid input,.pf-grid select{padding:7px 9px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.pf-out{border-left:4px solid #0284c7;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.65;word-break:break-all}
+.pf-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pf-btn{padding:5px 10px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:12px;cursor:pointer}
+.pf-btn:hover{border-color:#0284c7;color:#0284c7}
+</style>
+<div class="pf-box">
+  <h4>Wireshark 显示过滤器交互生成器与蓝队常用模板（100% 离线）</h4>
+  <div class="pf-grid">
+    <label>协议筛选
+      <select id="pfProto">
+        <option value="">全部协议</option>
+        <option value="http">HTTP 明文请求/响应</option>
+        <option value="dns">DNS 域名解析</option>
+        <option value="tls.handshake.type == 1">TLS ClientHello（含 SNI）</option>
+        <option value="tcp.analysis.flags">TCP 异常/重传/乱序</option>
+        <option value="icmp">ICMP Ping 探测</option>
+      </select>
+    </label>
+    <label>指定 IP（可选）
+      <input type="text" id="pfIp" placeholder="如 192.168.1.10" />
+    </label>
+    <label>指定端口（可选）
+      <input type="text" id="pfPort" placeholder="如 443 或 53" />
+    </label>
+    <label>过滤关键词（可选）
+      <input type="text" id="pfKw" placeholder="如 example.com" />
+    </label>
+  </div>
+  <div class="pf-out" id="pfOut"></div>
+  <div class="pf-presets" id="pfPresets">
+    <button type="button" class="pf-btn" data-p="dns_anom">可疑长 DNS 域名</button>
+    <button type="button" class="pf-btn" data-p="http_post">HTTP POST 数据提交</button>
+    <button type="button" class="pf-btn" data-p="tls_sni">提取 HTTPS 访问域名(SNI)</button>
+    <button type="button" class="pf-btn" data-p="tcp_syn">只看 TCP 新建连接(SYN)</button>
+    <button type="button" class="pf-btn" data-p="tcp_err">定位网络卡顿重传</button>
+  </div>
+</div>
+<script>
+(function(){
+  const proto=document.getElementById('pfProto'), ip=document.getElementById('pfIp'), port=document.getElementById('pfPort'), kw=document.getElementById('pfKw'), out=document.getElementById('pfOut');
+  const PRESETS={
+    dns_anom:['dns.qry.name.len > 40','用于蓝队排查超长子域名（疑似异常 DNS 隧道或 DGA 域名）。'],
+    http_post:['http.request.method == "POST"','用于排查明文 HTTP 表单提交或数据上传请求。'],
+    tls_sni:['tls.handshake.extensions_server_name','快速列出所有加密 HTTPS 连接暴露的明文目标域名（SNI）。'],
+    tcp_syn:['tcp.flags.syn == 1 && tcp.flags.ack == 0','查看主动发起的新建连接，快速识别异常高频端口连接。'],
+    tcp_err:['tcp.analysis.retransmission || tcp.analysis.zero_window','开发/运维定位接口超时、丢包与对端接收缓冲满的必备语句。']
+  };
+  function esc(s){ return (s||'').replace(/"/g,'\\"').trim(); }
+  function upd(){
+    const parts=[];
+    if(proto.value) parts.push(proto.value);
+    const iv=ip.value.trim(); if(iv) parts.push(`ip.addr == ${iv}`);
+    const pv=port.value.trim(); if(/^\d+$/.test(pv)) parts.push(`(tcp.port == ${pv} || udp.port == ${pv})`);
+    const kv=esc(kw.value);
+    if(kv){
+      if(proto.value==='dns') parts.push(`dns.qry.name contains "${kv}"`);
+      else if(proto.value==='tls.handshake.type == 1') parts.push(`tls.handshake.extensions_server_name contains "${kv}"`);
+      else parts.push(`frame contains "${kv}"`);
+    }
+    const expr=parts.length?parts.join(' && '):'（请选择上方条件或点击下方蓝队模板）';
+    const cli=parts.length?`tshark -r capture.pcap -Y '${expr}'`:'tshark -r capture.pcap -q -z io,phs';
+    out.innerHTML=`<b>Wireshark 显示过滤器：</b><br>${expr}<br><br><b>对应 tshark 命令行：</b><br>${cli}`;
+  }
+  [proto,ip,port,kw].forEach(el=>el.addEventListener('input',upd));
+  document.getElementById('pfPresets').addEventListener('click',function(e){
+    const b=e.target.closest('button[data-p]'); if(!b) return;
+    const item=PRESETS[b.getAttribute('data-p')];
+    out.innerHTML=`<b>蓝队推荐过滤器：</b><br>${item[0]}<br><br><b>用途说明：</b>${item[1]}<br><b>tshark 命令：</b>tshark -r capture.pcap -Y '${item[0]}'`;
+  });
+  upd();
+})();
+</script>

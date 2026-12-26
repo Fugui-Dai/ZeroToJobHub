@@ -1,0 +1,41 @@
+<style>
+.an-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.an-box h4{margin:0 0 6px;font-size:15px}
+.an-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.an-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.an-btn{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.an-btn.active{background:#16a34a;border-color:#16a34a;color:#fff}
+.an-out{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7}
+.an-seq{margin:8px 0;padding:10px 12px;border-radius:8px;background:#0f172a;color:#4ade80;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+</style>
+<div class="an-box">
+  <h4>Android Activity 生命周期与状态保活模拟器</h4>
+  <p class="an-sub">点击用户对手机做的不同操作，立刻看到系统触发的回调顺序，以及为什么界面数据必须放进 ViewModel 而不是普通变量。</p>
+  <div class="an-btns" id="anBtns">
+    <button type="button" class="an-btn active" data-k="launch">1. 首次点击桌面图标启动</button>
+    <button type="button" class="an-btn" data-k="home">2. 按 Home 键切到微信</button>
+    <button type="button" class="an-btn" data-k="back">3. 从后台切回 App</button>
+    <button type="button" class="an-btn" data-k="rotate">4. 手机横竖屏旋转（高频大坑！）</button>
+    <button type="button" class="an-btn" data-k="finish">5. 按返回键彻底关闭页面</button>
+  </div>
+  <div class="an-out" id="anOut"></div>
+</div>
+<script>
+(function(){
+  const DATA={
+    launch:{seq:"onCreate() → onStart() → onResume() [页面可交互]",vm:"ViewModel 首次创建",tip:"把 setContent{} UI 初始化放 onCreate()，切忌在 onCreate 里做耗时网络或磁盘阻塞，否则冷启动黑屏/卡顿！"},
+    home:{seq:"onPause() → onStop() → onSaveInstanceState()",vm:"ViewModel 依然存活（数据不丢）",tip:"视频播放、相机预览、定位高频轮询记得在 onStop() 暂停释放，省电防后台被杀！"},
+    back:{seq:"onRestart() → onStart() → onResume() [恢复交互]",vm:"复用同一个 ViewModel 实例",tip:"页面从后台回来不会重新走 onCreate()，想刷新过期数据时在 onStart() / Lifecycle 收集流里处理。"},
+    rotate:{seq:"onPause() → onStop() → onDestroy() → [重建新实例] onCreate() → onStart() → onResume()",vm:"ViewModel 存活不重建！普通 Activity 变量直接清零！",tip:"90% 新手踩过的坑：把输入框/列表数据存在 Activity 普通属性或 Compose remember 里，一转屏全清零！必须用 ViewModel + StateFlow 或 rememberSaveable！"},
+    finish:{seq:"onPause() → onStop() → onDestroy() → ViewModel.onCleared()",vm:"ViewModel 同步销毁，viewModelScope 协程自动取消",tip:"因为 viewModelScope 会自动取消协程，用它发网络请求再也不会出现“页面关了回调回来崩溃/内存泄漏”！"}
+  };
+  const btns=document.getElementById("anBtns"),out=document.getElementById("anOut");
+  function show(k){
+    btns.querySelectorAll(".an-btn").forEach(b=>b.classList.toggle("active",b.dataset.k===k));
+    const d=DATA[k];
+    out.innerHTML="<strong>回调链路：</strong><div class='an-seq'>"+d.seq+"</div><div><strong>ViewModel 状态：</strong>"+d.vm+"</div><div style='margin-top:6px'><strong>老师傅提醒：</strong>"+d.tip+"</div>";
+  }
+  btns.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)show(b.dataset.k);});
+  show("launch");
+})();
+</script>

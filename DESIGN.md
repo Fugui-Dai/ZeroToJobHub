@@ -1,8 +1,8 @@
 # ZeroToJobHub 架构设计文档
 
-> **项目定位**：将 `C:\Users\11154\.gemini\antigravity\scratch` 中 17 门零基础到求职 IT 教程（只读镜像）与 **135 门原生课程**及 **3 套可运行实战工程**，统一聚合为一个**支持 8 大独立域 × 45 超细分类、7 套主题/4 种布局/桌面与手机 H5、152/152 老师傅 v2 真传手册与双 Tab 抽屉、100% 离线可用、可扩展、零侵入**的个人学习中心。  
-> **最后同步日期**：2026-12-26（已同步 **152 门 · 4,481 节正课 · 37.13 MB** + **8 大独立顶级域 × 45 超细子分类** + **29 条路线图 152/152 全闭环且零前置倒置** + **纯静态零服务架构**）  
-> **目标目录**：`E:\ZeroToJobHub`（`courses/` 当前实测体积 **37.13 MB**；下方第一至三节保留最初 **17 门 `scratch` 基线** 盘点档案以便溯源）
+> **项目定位**：将 `C:\Users\11154\.gemini\antigravity\scratch` 中 17 门零基础到求职 IT 教程（只读镜像）与 **152 门原生课程**及 **4 套可运行实战工程**，统一聚合为一个**支持 8 大独立域 × 48 超细分类、8 套主题/4 种布局/桌面与手机 H5、169/169 老师傅 v2 真传手册与双 Tab 抽屉、100% 离线可用、可扩展、零侵入**的个人学习中心。  
+> **最后同步日期**：2026-12-27（已同步 **169 门 · 4,889 节正课 · 42.31 MB** + **8 大独立顶级域 × 48 超细子分类** + **32 条全从零基础起步且 169/169 全闭环路线图** + **专属品牌 Logo 图标套件** + **纯静态零服务架构**）  
+> **目标目录**：`E:\ZeroToJobHub`（`courses/` 当前实测体积 **42.31 MB**；下方第一至三节保留最初 **17 门 `scratch` 基线** 盘点档案以便溯源）
 
 ---
 
@@ -112,43 +112,45 @@
 
 ---
 
-## 五、当前实际目录结构（152 门 · 8 域 × 45 子类 · 3 套可运行工程版）
+## 五、当前实际目录结构（169 门 · 8 域 × 48 子类 · 4 套可运行工程版）
 
 ```text
 E:\ZeroToJobHub\
 ├── README.md                  # 项目总览、实测规模、快速入口与常见问题
 ├── AGENTS.md                  # 常驻导师身份（教授级 × 20 年老师傅）与防误删/安全红线
 ├── DESIGN.md                  # 本架构设计文档
-├── PLAN.md                    # Phase 0–51 里程碑与最新实测快照
+├── PLAN.md                    # Phase 0–54 里程碑与最新实测快照
 ├── .gitignore                 # 忽略 __pycache__、*.pyc、target/、.env、*.db、.venv/、node_modules/、cover-generations/ 等
-├── index.html                 # 唯一纯静态总门户（双击即开，7 主题 / 4 布局 / 手机 H5 / 29 路线 / 双 Tab 抽屉阅读壳）
+├── index.html                 # 唯一纯静态总门户（双击即开，8 主题 / 4 布局 / 手机 H5 / 31 路线 / 双 Tab 抽屉阅读壳）
 ├── prompts/                   # 20 份优化版提示词（含 mentor_persona.md、master_craftsman_tips_prompt.md 等）
 ├── assets/
-│   ├── styles.css             # 7 套主题（对齐 Token/暗色细滚动条）+ 4 种布局 + 移动端 H5 样式
-│   ├── app.js                 # 交互、懒加载术语检索、真实最近阅读、状态筛选、双 Tab 抽屉与备份
+│   ├── styles.css             # 8 套主题（默认 H · 暗夜竞技场深色动漫科技风；对齐 Token/暗色细滚动条）+ 4 种布局 + 移动端 H5 样式
+│   ├── app.js                 # 交互、懒加载术语检索、真实最近阅读、状态筛选、双 Tab 抽屉、备份与 8 域封面映射
+│   ├── covers/                # 8 大域课程封面横幅 + 深色几何背景（cover-<group>.jpg / bg-dark.jpg，离线本地资源）
 │   └── vendor/
 │       └── tw-offline.css     # 离线 Tailwind 轻量替代样式（供 5 个 IT 互动部件副本使用）
 ├── data/
-│   ├── courses.manifest.json  # 152 门单一权威源（17 镜像 + 135 原生、8 域 × 45 类、29 路线、前置与老师傅数据）
-│   ├── catalog.js             # 自动生成元数据（511.0 KB，兼容 file:// 与 http://）
+│   ├── courses.manifest.json  # 169 门单一权威源（17 镜像 + 152 原生、8 域 × 48 类、32 路线、前置与老师傅数据）
+│   ├── catalog.js             # 自动生成元数据（583.8 KB，兼容 file:// 与 http://）
 │   ├── catalog.json           # 同份 JSON 供排查与自动化校验使用
-│   └── search-index.js        # 自动生成标题 + 正文高频术语索引（603.9 KB / 6,939 条标题，按需懒加载）
+│   └── search-index.js        # 自动生成标题 + 正文高频术语索引（681.2 KB / 7,541 条标题，按需懒加载）
 ├── projects/
 │   ├── taskhub-fullstack/     # 全栈毕业项目（FastAPI + SQLite + scrypt + HMAC + Docker）
 │   ├── backend-auth-outbox-starter/ # 零依赖服务端模式参考工程（11/11 断言通过）
-│   └── ai-rag-eval-starter/   # 零依赖 AI RAG（SQLite FTS5 BM25）+ 注入防线 + Eval（12/12 通过）
+│   ├── ai-rag-eval-starter/   # 零依赖 AI RAG（SQLite FTS5 BM25）+ 注入防线 + Eval（12/12 通过）
+│   └── binary-app-auditor/    # 零依赖多格式 PE/ELF/Mach-O/APK 静态安全体检与合规报告工程
 ├── scripts/
 │   ├── sync_courses.py        # 只读增量同步脚本（仅处理 source_dir 非空的 17 门 IT 镜像副本）
-│   ├── build_catalog.py       # 扫描全部 152 门课生成 catalog.js/json 与深层 search-index.js
-│   ├── hobby_book_builder.py  # 135 门原生课程离线 HTML/MD 构建器（暗色滚动条/嵌套列表/表格竖线/复制兜底）
-│   └── verify_hub.py          # 全量体检（261 HTML、JS 语法、静态计数、外链、坏链、路线倒置、小工具深色与 DAG）
-└── courses/                   # 17 门 IT 只读镜像 + 135 门原生课程（合计 152 个独立目录）
+│   ├── build_catalog.py       # 扫描全部 154 门课生成 catalog.js/json 与深层 search-index.js
+│   ├── hobby_book_builder.py  # 137 门原生课程离线 HTML/MD 构建器（暗色滚动条/嵌套列表/表格竖线/复制兜底）
+│   └── verify_hub.py          # 全量体检（全站 HTML、JS 语法、静态计数、外链、坏链、路线倒置、小工具深色与 DAG）
+└── courses/                   # 17 门 IT 只读镜像 + 137 门原生课程（合计 154 个独立目录）
 ```
 
 > **关键设计变更说明（相比早期初稿）**：
 > 1. **去掉独立 `reader.html` / `reader.js`**：为契合“所有内容显示在同一个静态网页里”的使用偏好，已将全屏 `iframe` 阅读壳直接内嵌进 `index.html`（通过 URL Hash `#read=<slug>` 记忆位置）。
 > 2. **进度统计口径**：部分课程（如 9 门兴趣课与少数 IT 课）的 HTML 将“附录”也纳入可勾选列表，而 `catalog.lessons` 仅统计“正课节数”；门户统一采用 `min(已完成条目数, 正课节数)` 防止百分比超过 100%。
-> 3. **同步策略**：`sync_courses.py` 默认同步主 HTML、互动演示、配套代码与 `.md`（自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`），并提供 `--dry-run` 预览和 `--include-archive` 开关；绝不删除 `courses/` 中原生创建的 **135 门原生课程**及 `projects/` 下 **3 套实战工程**。
+> 3. **同步策略**：`sync_courses.py` 默认同步主 HTML、互动演示、配套代码与 `.md`（自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`），并提供 `--dry-run` 预览和 `--include-archive` 开关；绝不删除 `courses/` 中原生创建的 **137 门原生课程**及 `projects/` 下 **3 套实战工程**。
 
 ---
 
@@ -164,24 +166,24 @@ E:\ZeroToJobHub\
 
 顶部保留一条轻量控制栏（48px 高，不影响课程自身内部侧边栏）：
 - **← 书架**（关闭阅读浮层并刷新进度卡片；支持 **`Esc` 与浏览器后退**返回书架）
-- **当前课程下拉快切**（按 8 大域 × 45 子类分组，随时切换全部 **152 门课**）
+- **当前课程下拉快切**（按 8 大域 × 46 子类分组，随时切换全部 **154 门课**）
 - **本课资料 ▾**（查看前置基础与 `先学 / 顺手看` 跳转、适配基线、官网直链、内置互动工具及 **老师傅 v2 真传手册与随身工具箱**）
 - **联动深浅开关**（**默认开启**，可手动切换关闭；在同源 HTTP 环境下按 `themeAdapter` 与门户同步深浅色）
 - **专注模式**（一键收起顶栏，快捷键 `F`）
 - **↗ 新标签**（适合打印速查卡或双屏对照学习）
 
-### 3. 152 组 `localStorage` 键名与进度/主题适配说明
+### 3. 154 组 `localStorage` 键名与进度/主题适配说明
 
-- 全部 **152 组 `doneKey` 零冲突**（已由 `scripts/verify_hub.py` 强制校验），完整键名列表以 [data/courses.manifest.json](./data/courses.manifest.json) 为唯一权威源（`Single Source of Truth`）：
+- 全部 **154 组 `doneKey` 零冲突**（已由 `scripts/verify_hub.py` 强制校验），完整键名列表以 [data/courses.manifest.json](./data/courses.manifest.json) 为唯一权威源（`Single Source of Truth`）：
   - **17 门 IT 镜像教程**：15 门使用 `data-theme`，`postgresql-course` 使用 `class="dark"`，`android-framework-course` 使用 `body.theme-dark/light`；进度格式涵盖数组、布尔映射字典及嵌套对象（`apple_dev_course_v1_state` 的 `.done` 字段），均已由 `assets/app.js` 精确适配。
-  - **135 门原生课程**：统一使用 `data-theme` 与独立 `*_v1_{done,theme,font,last}` 前缀，其中 `done` 均为数组。
+  - **137 门原生课程**：统一使用 `data-theme` 与独立 `*_v1_{done,theme,font,last}` 前缀，其中 `done` 均为数组。
 
 > **迁移提示**：如需把单课打卡进度迁移到新设备或静态托管域名，在原课程顶部点「导出」保存单课 JSON，再打开目标处的同一门课点「导入」即可。
 
 ### 4. 同步规则（保留什么、跳过什么）
 
 - **当前实际行为（`scripts/sync_courses.py`）**：
-  - 仅同步 `courses.manifest.json` 中 `source_dir` 非空的 **17 门 IT 教程**，**绝不触碰** `courses/` 中原生创建的 **135 门原生课程**与 `projects/` 下 **3 套实战工程**；
+  - 仅同步 `courses.manifest.json` 中 `source_dir` 非空的 **17 门 IT 教程**，**绝不触碰** `courses/` 中原生创建的 **137 门原生课程**与 `projects/` 下 **3 套实战工程**；
   - 保留主 HTML、互动演示、配套代码与 `.md` 文档，自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`（如需归档可加 `--include-archive`；预览改动可加 `--dry-run`）；
   - 同步后自动执行补丁钩子，将 5 个 IT 互动部件副本的 `gstatic` Tailwind 引用替换为本地 `assets/vendor/tw-offline.css` 并补全缺失 `<title>`；并在副本末尾幂等注入 `ZTJH_MASTER_END` 与 `ZTJH_META_PANEL`；
   - **绝对红线**：仅对 `scratch` 执行只读复制，绝不包含 `move`、`rename` 或 `delete` 源文件的逻辑。

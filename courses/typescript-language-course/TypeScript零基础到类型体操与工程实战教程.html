@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>TypeScript 零基础到类型体操与工程实战（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,25 +334,84 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">《现代 JavaScript 核心》</a>。独立学通 TS，后面切 React / Vue / Node / 小程序 / Cocos 一通百通！</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：理解 TS 本质与基础类型（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 TS 只是“运行前消失的类型安全护栏”"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> TS 只是“运行前消失的类型安全护栏”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>TS 最终会被编译/擦除成纯 JS 运行——<strong>记住：TS 类型只在编译期检查，绝不会自动校验后端运行时返回来的真实 JSON 脏数据！</strong></p>
+<p>很多新手误以为 TypeScript 是一门全新虚拟机运行的语言。大白话讲：<strong>TS 就是给 JS 戴上的“施工安全帽 + 质检仪”</strong>——写代码和打包前，编译器把拼错的字段名、传错的参数类型全部揪出来标红；但等真正编译出厂跑在浏览器或 Node 里时，<strong>所有类型标注会被彻底擦除，剩下的还是纯纯的 JavaScript！</strong>这意味着 TS 零运行时性能损耗，同时也意味着：<strong>TS 绝不可能在运行时自动帮你拦住后端发过来的脏 JSON！</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 编译前（TS 帮你抓错）：
+function greet(name: string): string {
+  return `你好，${name.toUpperCase()}`;
+}
+console.log(greet(&quot;alice&quot;)); // 预期输出：你好，ALICE
+// greet(123); // 写代码瞬间就红线报错：Argument of type &#x27;number&#x27; is not assignable to &#x27;string&#x27;</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：以为给 <code>fetch</code> 返回值写了个 <code>: User</code> 类型，上线后后端把 <code>age</code> 偷偷改成了 <code>null</code> 时 TS 会帮自己拦截。错！类型在运行前就已经消失了，外部接口和用户输入必须在边界做运行时校验。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 必开 strict: true 与 tsconfig.json"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 必开 <code>strict: true</code> 与 <code>tsconfig.json</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>关掉 <code>strict</code> 等于买车不系安全带；核心开关：<code>strictNullChecks</code>、<code>noImplicitAny</code>。</p>
+<p><code>tsconfig.json</code> 就像汽车的出厂安全配置单，而 <strong><code>&quot;strict&quot;: true</code></strong> 就是主驾驶安全带！很多老教程为了让你少看红线，上来就教把 <code>strict</code> 关掉——这等于怕安全带勒脖子直接剪掉安全带，结果平时写着很爽，一上线满屏 <code>Cannot read properties of undefined</code> 翻车。开启 <code>strict: true</code> 会自动打开 <code>strictNullChecks</code>（强制处理 <code>null/undefined</code>）和 <code>noImplicitAny</code>（禁止偷偷变成 <code>any</code>），老师傅还会额外补一条 <strong><code>&quot;noUncheckedIndexedAccess&quot;: true</code></strong>，连数组越界读取 <code>arr[99]</code> 都会标为可能 <code>undefined</code>！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;ES2022&quot;,
+    &quot;module&quot;: &quot;ESNext&quot;,
+    &quot;moduleResolution&quot;: &quot;Bundler&quot;,
+    &quot;strict&quot;: true,
+    &quot;noUncheckedIndexedAccess&quot;: true,
+    &quot;noEmit&quot;: true
+  },
+  &quot;include&quot;: [&quot;src&quot;]
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">npx tsc --noEmit   # 只做全项目类型检查，不产出多余 js 文件（CI 门禁必备命令）</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：只在编辑器里看当前打开的一个文件有没有波浪线，改完公共类型后忘了跑全量 <code>npx tsc --noEmit</code>，结果别的未打开文件已经全红了，代码一推上去直接把团队构建打挂。</p>
 </div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 基础类型与 unknown 完胜 any！"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 基础类型与 <strong><code>unknown</code> 完胜 <code>any</code>！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><code>any</code>：直接关闭类型检查（污染全项目！）；</li><li><strong><code>unknown</code></strong>：代表“还不知道是什么”，使用前 <strong>强制先做类型收窄</strong>（最安全的万能接收类型！）。</li></ul>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 基础类型与 unknown 完胜 any！"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 基础类型与 <code>unknown</code> 完胜 <code>any</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>除了 <code>string</code>、<code>number</code>、<code>boolean</code> 和数组 <code>string[]</code>，TS 里有两个常被混用的“万能接收类型”：<strong><code>any</code></strong> 和 <strong><code>unknown</code></strong>。生活类比：<strong><code>any</code> 就像把安检门直接拔掉电源</strong>，不管里面装的是水还是炸弹全放行，还会把免检病毒传染给下游所有变量；而 <strong><code>unknown</code> 是“未开箱的盲盒”</strong>——什么东西都能先装进来，但你拆开用它之前，编译器逼你必须先做安检（<code>typeof</code> 或类型守卫），确认它是字符串后才允许调 <code>.trim()</code>！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">function safeUpper(input: unknown): string {
+  if (typeof input === &quot;string&quot;) {
+    return input.trim().toUpperCase(); // 经过安检，编译器确认它是 string！
+  }
+  return &quot;非字符串输入&quot;;
+}
+console.log(safeUpper(&quot;  hello &quot;)); // 预期：HELLO
+console.log(safeUpper(404));        // 预期：非字符串输入</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：一遇到看不懂的类型红线，顺手就贴个 <code>: any</code> 糊弄过去，结果把 TypeScript 写成了毫无意义的“AnyScript”，重命名字段时 IDE 根本找不到关联代码，上线照样全崩。日常原则：<strong>能用 <code>unknown</code> 绝不用 <code>any</code></strong>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 type vs interface 实用选择"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>type</code> vs <code>interface</code> 实用选择</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>定义对象形状/对外扩展契约常用 <code>interface</code>；联合类型、映射类型、元组必用 <code>type</code>。</p>
+<p>刚学 TS 最容易纠结：定义一个数据结构，到底该用 <code>interface</code>（接口）还是 <code>type</code>（类型别名）？生活比方：<strong><code>interface</code> 像公司的“职位说明书”</strong>，专长是描述对象长什么样、支持 <code>extends</code> 继承，还能同名自动合并扩展（给第三方库补声明时特别香）；<strong><code>type</code> 则是“万能标签纸”</strong>，不仅能贴给对象，还能给<strong>联合类型（<code>A | B</code>）、元组（<code>[number, string]</code>）、原始类型别名和映射类型</strong>贴标签——这些是 <code>interface</code> 干不了的。团队里选定一条统一规范即可：对象契约常用 <code>interface</code>，其余一律 <code>type</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface User {
+  readonly id: string; // 只读属性，防止业务层误改主键
+  name: string;
+  email?: string;      // 问号代表可选属性
+}
+type Role = &quot;admin&quot; | &quot;member&quot; | &quot;guest&quot;; // 联合字面量只能用 type
+type UserWithRole = User &amp; { role: Role };
+
+const u: UserWithRole = { id: &quot;u1&quot;, name: &quot;老周&quot;, role: &quot;admin&quot; };
+console.log(u.name, u.role); // 预期：老周 admin</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：在两个不同地方不小心写了两个同名的 <code>interface Config</code>，TS 居然不报错而是默默把它们合并到一起（Declaration Merging），导致莫名其妙多了必填字段！如果不需要合并扩展，用 <code>type</code> 反而会在重名时立刻报错提醒你。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 联合类型、字面量类型与可辨识联合"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 联合类型、字面量类型与可辨识联合</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>普通代码里表达接口状态，新手常写 <code>{ loading: boolean; error?: string; data?: User }</code>，结果会出现“既 <code>loading: true</code> 又有 <code>error</code> 又有 <code>data</code>”这种自相矛盾的非法状态！TS 的王牌设计模式叫<strong>可辨识联合（Discriminated Union）</strong>：就像快递的几个互斥状态单据，每张单据盖一个共同的标志章（如 <code>ok: true</code> 或 <code>ok: false</code>），只要用 <code>if (res.ok)</code> 分流，编译器就能精准收窄出对应分支独有的字段，绝不让你把失败态当成功态读！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type ApiRes&lt;T&gt; =
   | { ok: true; data: T }
-  | { ok: false; error: string };</code></pre></div>
-<p>配合 <code>if (res.ok)</code> 自动精准收窄出 <code>res.data</code>！</p>
+  | { ok: false; error: string };
+
+function renderUser(res: ApiRes&lt;{ name: string }&gt;) {
+  if (res.ok) {
+    return `欢迎你，${res.data.name}`; // 编译器 100% 确定这里必有 data
+  }
+  return `请求出错：${res.error}`;     // 编译器 100% 确定这里必有 error
+}
+console.log(renderUser({ ok: true, data: { name: &quot;小陈&quot; } })); // 预期：欢迎你，小陈</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：把标志字段写成宽泛的 <code>type: string</code> 而不是具体的字面量 <code>&quot;success&quot; | &quot;fail&quot;</code>，编译器就无法根据 <code>if (res.type === &quot;success&quot;)</code> 自动收窄出后续字段；记住标志章必须是<strong>字面量类型</strong>（如 <code>true/false</code> 或固定字符串）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 类型断言 as 与非空 ! 的危险"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 类型断言 <code>as</code> 与非空 <code>!</code> 的危险</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>别动不动 <code>data as User</code> 骗编译器——骗过了编译器，线上 <code>undefined.name</code> 照样崩！</p>
+<p>很多新人把 <code>as User</code> 和 <code>user!.name</code> 当成了“静音键”——只要 TS 报红线，顺手加个 <code>as</code> 或 <code>!</code> 红线就消失了。打个比方：<strong><code>as</code> 和 <code>!</code> 就是你在质检报告上强行签字“出了事我负责，别查了！”</strong>它不会改变运行时数据的真实样子，只是蒙住了编译器的眼睛。万一真实运行中那个 DOM 元素没找到返回 <code>null</code>，或者接口少返回了字段，线上立刻 <code>TypeError</code> 白屏给你看！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 危险写法（蒙蔽编译器）：const btn = document.querySelector(&quot;#submit&quot;)!;
+// 安全写法（真正检查）：
+function bindSubmit(el: Element | null) {
+  if (!(el instanceof HTMLButtonElement)) {
+    console.warn(&quot;未找到提交按钮，跳过绑定&quot;);
+    return;
+  }
+  el.disabled = false; // 经过 instanceof 收窄，零断言、100% 安全！
+}</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：遇到类型完全不兼容时，有人甚至祭出双重强转 <code>x as unknown as TargetType</code> 硬塞过去——这是工程里最危险的红色警报之一，除非在极少数底层桥接代码并附详细注释，否则业务层严禁使用。</p>
 <details class="qa-box">
 <summary>自测：后端返回了一个 JSON 对象，你在 fetch 后写了 const user = (await res.json()) as User;，这能保证 user.age 一定是数字吗？</summary><div class='qa-body'>
 <p>不能！TypeScript 类型会在编译后被完全擦除。边界处的外部数据必须用运行时校验库（如 Zod / Valibot）或手写类型守卫验证！</p>
@@ -342,49 +419,246 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：函数、泛型与类型收窄（第 7–13 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 函数签名、可选参数、默认值与 void / never"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 函数签名、可选参数、默认值与 <code>void</code> / <code>never</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>never</code> 在穷举检查 <code>default: const _x: never = state;</code> 里是防漏分支神器！</p>
+<p>写函数类型就像定外卖订单：参数类型是食材清单，返回值类型是出餐成品。有两个容易混淆的特殊返回值：<strong><code>void</code></strong> 表示“我只管干活不关心返回值（类似 <code>console.log</code>）”；而 <strong><code>never</code></strong> 表示“<strong>绝对不可能正常走到这里</strong>”（例如函数必抛异常、死循环，或 <code>switch</code> 所有分支都处理完后剩下的 <code>default</code>）。在 <code>switch</code> 的 <code>default</code> 里把变量赋给 <code>never</code>，就成了最强“防漏分支警报器”——日后产品经理新增了一种订单状态，所有漏改的 <code>switch</code> 都会瞬间飘红！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type Status = &quot;pending&quot; | &quot;paid&quot; | &quot;cancelled&quot;;
+
+function labelOf(s: Status): string {
+  switch (s) {
+    case &quot;pending&quot;:   return &quot;待支付&quot;;
+    case &quot;paid&quot;:      return &quot;已支付&quot;;
+    case &quot;cancelled&quot;: return &quot;已取消&quot;;
+    default: {
+      const _exhaustive: never = s; // 若将来新增 &quot;refunded&quot; 而忘改此处，立刻编译报错！
+      return _exhaustive;
+    }
+  }
+}
+console.log(labelOf(&quot;paid&quot;)); // 预期：已支付</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：把可选参数放在了必填参数前面，例如 <code>function foo(a?: number, b: string)</code>，TS 直接编译报错！可选参数必须排在必填参数后面（或者给前面参数提供默认值）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 类型收窄 4 招：typeof、in、instanceof、自定义类型守卫 is"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 类型收窄 4 招：<code>typeof</code>、<code>in</code>、<code>instanceof</code>、自定义类型守卫 <code>is</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>拿到一个联合类型（比如 <code>string | number | Date</code>）或 <code>unknown</code> 时，怎么安全地一步步把范围缩成确切类型？这就是<strong>类型收窄（Narrowing）</strong>，好比海关安检的 4 道仪器：基本类型用 <strong><code>typeof</code></strong>（如 <code>typeof x === &quot;string&quot;</code>）；类实例用 <strong><code>instanceof</code></strong>（如 <code>x instanceof Date</code>）；区分不同对象形状用 <strong><code>in</code></strong>（如 <code>&quot;email&quot; in obj</code>）；而面对复杂外部 JSON，就自己写一个返回值带 <strong><code>v is User</code></strong> 的<strong>自定义类型守卫函数</strong>！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface Cat { meow(): void }
+interface Dog { bark(): void }
+
+function isCat(pet: unknown): pet is Cat {
+  return typeof pet === &quot;object&quot; &amp;&amp; pet !== null &amp;&amp; &quot;meow&quot; in pet;
+}
+
+function play(pet: Cat | Dog | string) {
+  if (typeof pet === &quot;string&quot;) return console.log(&quot;名字:&quot;, pet);
+  if (isCat(pet)) return pet.meow(); // 编译器精确收窄为 Cat
+  pet.bark();                        // 剩下的必然是 Dog！
+}
+play(&quot;橘猫&quot;); // 预期：名字: 橘猫</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：写自定义类型守卫 <code>function isUser(v: unknown): v is User</code> 时，如果函数体里的逻辑写太草率（比如直接 <code>return true</code>），编译器会完全信任你手写的 <code>v is User</code> 声明！所以守卫函数里的属性检查一定要实事求是。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 泛型基础（写一次，适配所有类型）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 泛型基础（写一次，适配所有类型）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>function first&lt;T&gt;(arr: T[]): T | undefined { return arr[0]; }</code></p>
+<p>没有泛型时，你写一个“取出数组第一个元素”的函数：写死 <code>number[]</code> 就不能给 <code>string[]</code> 用，改成 <code>any[]</code> 又丢失了智能提示。<strong>泛型 <code>&lt;T&gt;</code> 就像“类型世界的函数参数”</strong>——调用时你塞进去的是 <code>User[]</code>，<code>&lt;T&gt;</code> 就自动变成 <code>User</code>，返回值也精准保留为 <code>User | undefined</code>！你不用写十份重复逻辑，也一丁点类型安全都不丢。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">function firstItem&lt;T&gt;(list: readonly T[]): T | undefined {
+  return list[0];
+}
+const n = firstItem([10, 20, 30]);       // 自动推导为 number | undefined
+const s = firstItem([&quot;ts&quot;, &quot;js&quot;]);       // 自动推导为 string | undefined
+console.log(n, s?.toUpperCase());        // 预期：10 TS</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：每次调用泛型函数都画蛇添足手动写 <code>firstItem&lt;string&gt;([&quot;a&quot;])</code>！其实绝大多数情况下 TS 都能从入参自动完美推导 <code>&lt;T&gt;</code>，只有空数组 <code>firstItem&lt;string&gt;([])</code> 等编译器猜不出时才需要显式指定。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 泛型约束 extends 与 keyof"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 泛型约束 <code>extends</code> 与 <code>keyof</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>function pickProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code> — 再也不怕属性名拼错！</p>
+<p>有时候泛型 <code>&lt;T&gt;</code> 太自由了：如果你写个函数读取 <code>obj[key]</code>，随便传个不存在的 <code>&quot;naem&quot;</code>（拼错了 <code>name</code>！）肯定出 Bug。这时请出双子星：<strong><code>keyof T</code></strong> 能自动把对象 <code>T</code> 的所有合法属性名提取成联合字面量（如 <code>&quot;id&quot; | &quot;name&quot;</code>）；<strong><code>extends</code></strong> 给泛型加门禁约束（例如 <code>K extends keyof T</code>，意思是 <code>K</code> 必须是 <code>T</code> 身上真实存在的属性名之一）。装上这套护栏，哪怕你少打一个字母，键盘还没敲完 IDE 就立刻报警！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K] {
+  return obj[key]; // 返回值类型精准对应 T[K]，而不是宽泛的 union！
+}
+const book = { title: &quot;TS 实战&quot;, pages: 320 };
+const pages = getProp(book, &quot;pages&quot;); // 推导为精确的 number
+// getProp(book, &quot;pagse&quot;); // 拼写错误瞬间红线报错！
+console.log(pages + 10); // 预期：330</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：把泛型里的 <code>extends</code> 误解成面向对象里的“子类继承”——在类型世界里，<code>A extends B</code> 的准确含义是 <strong>“A 可以赋值给 B / A 至少满足 B 的形状约束”</strong>，比如 <code>K extends keyof T</code> 表达的是“K 属于 T 的键集合的子集”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 必背内置工具类型 8 剑客"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 必背内置工具类型 8 剑客</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Partial</code> / <code>Required</code> / <code>Readonly</code> / <code>Pick</code> / <code>Omit</code> / <code>Record</code> / <code>ReturnType</code> / <code>Awaited</code>。</p>
+<p>业务开发里经常要从同一个 <code>User</code> 模型派生出各种变体：创建用户不需要 <code>id</code>、修改资料所有字段都可选、响应 DTO 要删掉 <code>password</code>。千万别复制粘贴出 5 份 <code>interface</code>（将来加个字段改漏一处就出 Bug）！TS 官方自带 8 个高频“类型加工模具”，<strong>源头改一处，全项目自动联动同步</strong>：</p>
+<ul><li><code>Partial&lt;T&gt;</code>（全变可选）· <code>Required&lt;T&gt;</code>（全变必填）· <code>Readonly&lt;T&gt;</code>（全变只读）</li><li><code>Pick&lt;T, K&gt;</code>（只挑几个字段）· <code>Omit&lt;T, K&gt;</code>（剔除敏感/多余字段）</li><li><code>Record&lt;K, V&gt;</code>（快速造字典）· <code>ReturnType&lt;F&gt;</code>（提取函数返回值类型）· <code>Awaited&lt;T&gt;</code>（拆开 Promise 拿到里层类型）。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface User { id: string; name: string; passwordHash: string; age: number }
+
+type PublicUser = Omit&lt;User, &quot;passwordHash&quot;&gt;;            // 对外隐藏密码哈希
+type UpdateUserDTO = Partial&lt;Pick&lt;User, &quot;name&quot; | &quot;age&quot;&gt;&gt;;// 只允许按需改昵称或年龄
+type RoleCountMap = Record&lt;&quot;admin&quot; | &quot;member&quot;, number&gt;;  // 强类型计数字典
+
+const patch: UpdateUserDTO = { name: &quot;新名字&quot; };
+const stats: RoleCountMap = { admin: 2, member: 18 };
+console.log(patch, stats);</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：<code>Omit&lt;User, &quot;typoKey&quot;&gt;</code> 在 TS 里如果你把要删的键名拼错了，居然不会报错！如果删的是敏感字段（比如把 <code>&quot;passwordHash&quot;</code> 误拼成 <code>&quot;password&quot;</code>），结果密码字段原样漏给了前端。重构删除敏感字段时务必把鼠标悬停在派生类型上核对最终字段清单。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 枚举 enum vs 联合字面量 as const"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 枚举 <code>enum</code> vs 联合字面量 <code>as const</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>现代 TS 圈越来越推荐 <strong><code>as const</code> 对象 + 联合字面量类型</strong>（零额外运行时代码、Tree-shaking 更干净！）。</p>
+<p>很多从 Java/C# 转过来的开发者习惯一上来就写 <code>enum OrderStatus { Pending, Paid }</code>。但在 JS/TS 生态里，传统数字 <code>enum</code> 有两大暗坑：一是编译后会生成奇怪的双向映射运行时代码，不利于 Tree-shaking 打包瘦身；二是数字枚举居然允许你把任意数字 <code>999</code> 直接赋值过去而不报错！因此现代 TS 团队更偏爱 <strong><code>as const</code> 常量对象 + 联合字面量类型</strong>——零多余包装代码、自动补全丝滑、和原生 JS 100% 贴合！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">const OrderStatus = {
+  Pending: &quot;PENDING&quot;,
+  Paid: &quot;PAID&quot;,
+  Shipped: &quot;SHIPPED&quot;,
+} as const;
+
+type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]; // &quot;PENDING&quot; | &quot;PAID&quot; | &quot;SHIPPED&quot;
+
+function canCancel(status: OrderStatus): boolean {
+  return status === OrderStatus.Pending;
+}
+console.log(canCancel(OrderStatus.Pending)); // 预期：true</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：定义常量对象忘了在末尾加 <strong><code>as const</code></strong>！没加 <code>as const</code> 时，TS 会把 <code>OrderStatus.Pending</code> 宽泛地推成普通 <code>string</code>，导致上面的 <code>OrderStatus</code> 类型直接退化成 <code>string</code>，完全丧失枚举约束力。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 运行时校验好搭档：Zod 直觉"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 运行时校验好搭档：<code>Zod</code> 直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一份 Schema 同时获得 <strong>运行时防脏校验 + 编译期静态类型 <code>z.infer&lt;&gt;</code></strong>！</p>
+<p>前面第 1 课说过，TS 的最大盲区是“编译后类型消失，挡不住线上脏 JSON”。难道我们既要手写一遍 TS <code>interface</code>，又要手写几十行 <code>if (typeof x.age !== &quot;number&quot;)</code> 的校验代码吗？<strong>Zod（或轻量替代 Valibot）</strong>完美解决了这份双倍苦力：你只需写<strong>一份 Schema（校验说明书）</strong>，它既能在<strong>运行时</strong>把后端传错的数据/用户乱填的表单当场拦住，又能通过 <strong><code>z.infer&lt;typeof Schema&gt;</code></strong> 自动推导出 100% 同步的 TS 静态类型——一份真理，两头受益！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 需先安装：npm i zod
+import { z } from &quot;zod&quot;;
+
+const LoginSchema = z.object({
+  email: z.string().email(&quot;邮箱格式不正确&quot;),
+  age: z.number().int().min(18, &quot;需满 18 岁&quot;),
+});
+type LoginInput = z.infer&lt;typeof LoginSchema&gt;; // 自动生成静态 TS 类型！
+
+const parsed = LoginSchema.safeParse({ email: &quot;dev@example.com&quot;, age: 22 });
+if (parsed.success) {
+  const user: LoginInput = parsed.data; // 运行时与编译期双重保真！
+  console.log(&quot;校验通过:&quot;, user.email);
+}</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：直接用 <code>Schema.parse(raw)</code> 而没套 <code>try/catch</code>，一旦用户输入格式不对就会直接抛出未捕获异常；在接口和表单验证场景，推荐优先用 <strong><code>safeParse()</code></strong>，它返回 <code>{ success: true, data }</code> 或 <code>{ success: false, error }</code>，天然契合可辨识联合！</p>
+<details class="qa-box">
+<summary>自测：为什么在 switch 处理联合类型时，在 default 分支写上 const _x: never = state; 能大幅降低后期改需求的 Bug 率？</summary><div class='qa-body'>
+<p>当所有合法分支都被 case 覆盖时，default 里的 state 类型会被收窄成 never，编译顺利通过；一旦将来联合类型新增了新状态却忘了补充 case，state 就不再是 never，编译器会立刻报红线提醒你补全漏网分支。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：工程化与实战进阶（第 14–22 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 条件类型、映射类型与 infer（点到为止！）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 条件类型、映射类型与 <code>infer</code>（点到为止！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>导师提醒</strong>：业务代码以“<strong>队友 3 秒能看懂</strong>”为最高标准，别把普通 CRUD 写成 20 行炫技类型体操！</p>
+<p>写基础库或组件库时，有时需要根据输入类型动态“算”出输出类型，这就是大家常听说的<strong>类型体操</strong>三板斧：<strong>条件类型</strong>像类型里的三元运算符 <code>T extends U ? X : Y</code>；<strong>映射类型</strong>像类型的 <code>for</code> 循环，批量遍历 <code>keyof T</code> 改属性修饰符；<strong><code>infer</code></strong> 则是“占位挖矿机”，从 <code>Promise&lt;User&gt;</code> 或函数返回值里把内部类型抠出来。但作为 20 年老师傅必须泼盆冷水：<strong>日常业务代码以“队友 3 秒能看懂”为最高美德，千万别把普通 CRUD 写成 30 行嵌套递归炫技类型！</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 实用小例子：手写简化版 Unwrap&lt;T&gt;，剥掉一层 Promise 外壳
+type Unwrap&lt;T&gt; = T extends Promise&lt;infer Inner&gt; ? Inner : T;
+
+type A = Unwrap&lt;Promise&lt;string&gt;&gt;; // 结果为 string
+type B = Unwrap&lt;number&gt;;          // 结果为 number
+
+// 映射类型：把对象所有属性都变成“字符串提示文案”
+type ErrorMap&lt;T&gt; = { [K in keyof T]?: string };
+const formErr: ErrorMap&lt;{ name: string; age: number }&gt; = { age: &quot;年龄必填&quot; };
+console.log(formErr.age); // 预期：年龄必填</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：过度沉迷复杂类型体操导致 IDE 补全卡顿 5 秒、报错信息吐出 200 行“天书”，同事改你代码时直接删掉类型改成 <code>any</code>。记住：<strong>工具类型只封装那些全项目复用 5 次以上的通用模式</strong>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 声明文件 .d.ts、declare 与 @types/*"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 声明文件 <code>.d.ts</code>、<code>declare</code> 与 <code>@types/*</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>并不是全世界的 npm 包都是用 TS 写的，很多老牌工具库只有纯 <code>.js</code> 文件。TS 怎么知道它们有哪些函数和参数呢？靠的就是 <strong><code>.d.ts</code> 类型声明文件</strong>——它就像一本“产品说明书”，里面<strong>只有类型签名、没有实际实现代码</strong>！社区维护了庞大的 DefinitelyTyped 仓库，遇到缺类型的纯 JS 包（比如 <code>lodash</code>），只需 <code>npm i -D @types/lodash</code> 就立刻拥有满血提示；如果是引入图片 <code>.svg</code> 或全局注入变量，自己写一份 <code>env.d.ts</code> 用 <code>declare</code> 告诉编译器即可。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/env.d.ts — 告诉编译器全局环境或静态资源模块长什么样
+declare module &quot;*.svg&quot; {
+  const src: string;
+  export default src;
+}
+declare const __APP_VERSION__: string; // 例如 Vite/Webpack 构建期注入的常量</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">npm i -D @types/node   # 让 TS 认识 Node.js 内置的 process、fs、path 等 API</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：在 <code>.d.ts</code> 文件里顺手写了普通业务执行代码（如 <code>console.log</code> 或函数体实现），或者漏写 <code>export {}</code> 导致类型意外泄漏到全局命名空间；记住 <code>.d.ts</code> 只负责“声明类型”，绝不参与运行。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 import type 与 ESM 模块规范"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <code>import type</code> 与 ESM 模块规范</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 TS 项目里导入其他文件时，你导入的东西可能有两种身份：一种是<strong>真家伙</strong>（函数、类、常量，编译成 JS 后必须保留），另一种是<strong>纯图纸</strong>（<code>interface</code>、<code>type</code>，编译后会被擦掉）。现代 TS（配合 Vite / esbuild / swc 等单文件极速编译器）强烈推荐给纯类型导入显式加上 <strong><code>import type</code></strong>！这就像快递贴“仅图纸”标签，打包器一眼就能放心地把它彻底剔除，绝不会因为残留无用的导入语句引发循环依赖或运行时 <code>does not provide an export</code> 报错。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 推荐写法：运行时值与纯类型清晰分家
+import type { User, Role } from &quot;./models&quot;;
+import { formatUser } from &quot;./utils&quot;;
+
+const demo: User = { id: &quot;1&quot;, name: &quot;小孙&quot; };
+console.log(formatUser(demo));</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">// tsconfig.json 开启此项后，编译器会自动强制要求纯类型使用 import type
+{ &quot;compilerOptions&quot;: { &quot;verbatimModuleSyntax&quot;: true } }</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：开启 <code>isolatedModules</code> 或用 Vite 编译时，写 <code>export { User } from &quot;./models&quot;</code>（忘了加 <code>type</code>），结果浏览器报错找不到 <code>User</code> 导出！纯类型重导出务必写成 <code>export type { User } from &quot;./models&quot;</code>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 严格空值检查下的优雅写法（?.、??）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 严格空值检查下的优雅写法（<code>?.</code>、<code>??</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打开 <code>strictNullChecks</code> 后，新手最常发愁：“到处都在提醒 <code>Object is possibly &#x27;undefined&#x27;</code>，难道我要写一百层嵌套 <code>if</code> 吗？”其实学会 3 招优雅套路，代码反而比纯 JS 更短更干净：<strong>第一招「卫语句早返回（Early Return）」</strong>，函数开头先把空值挡掉，后面全是平坦直路；<strong>第二招「可选链 <code>?.</code> + 空值合并 <code>??</code>」</strong>安全读取深层属性；<strong>第三招「过滤空值类型守卫」</strong>，把 <code>(string | null)[]</code> 干净缩成 <code>string[]</code>（TS 5.5+ 甚至已能自动推导 <code>arr.filter(Boolean)</code> 的大部分简单谓词！）。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface Profile { nick?: string | null; tags?: string[] }
+
+function getDisplayNick(profile: Profile | null | undefined): string {
+  if (!profile) return &quot;未登录用户&quot;;                 // 卫语句早返回
+  return profile.nick?.trim() || &quot;匿名开发者&quot;;       // 可选链安全读取
+}
+const rawList: (string | undefined)[] = [&quot;TS&quot;, undefined, &quot;Node&quot;];
+const cleanList: string[] = rawList.filter((x): x is string =&gt; x !== undefined);
+console.log(getDisplayNick(null), cleanList); // 预期：未登录用户 [&#x27;TS&#x27;, &#x27;Node&#x27;]</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：遇到空值报错就图省事直接打叹号 <code>profile!.nick!</code>！今天你觉得“这里肯定不为空”，下个月后端接口调整或用户未登录直链访问该页面时，这个 <code>!</code> 就是一颗定时白屏炸弹。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 老 JS 项目渐进迁移 TS 策略"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 老 JS 项目渐进迁移 TS 策略</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先开 <code>allowJs: true</code> + 从核心数据模型和工具函数逐步改 <code>.ts</code>。</p>
+<p>公司里有一个跑了 3 年、几万行纯 JS 的老项目，想升级 TS 千万别搞“全员停工一个月一口气全重写”——99% 会烂尾！老师傅久经沙场的稳妥迁移路线是<strong>渐进式四步走</strong>：① 在 <code>tsconfig.json</code> 打开 <strong><code>&quot;allowJs&quot;: true</code></strong>，允许 <code>.js</code> 和 <code>.ts</code> 和平共处；② 新写的功能和工具函数全部写 <code>.ts</code>；③ 优先把核心<strong>数据模型、公共 <code>utils</code> 和 API 请求层</strong>迁成 <code>.ts</code>，让全团队立刻享受自动补全红利；④ 旧文件每改一个模块就顺手改后缀加类型，最后再把 <code>strict: true</code> 彻底拧紧！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
+  &quot;compilerOptions&quot;: {
+    &quot;allowJs&quot;: true,
+    &quot;checkJs&quot;: false,
+    &quot;strict&quot;: true,
+    &quot;noEmit&quot;: true
+  }
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">// 暂时还没改成 .ts 的老 .js 文件，在顶部加一行注释就能提前享受 TS 检查！
+// @ts-check
+/** @param {number} a @param {number} b */
+export function add(a, b) { return a + b; }</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：迁移第一天就把整个老项目几百个 <code>.js</code> 批量重命名成 <code>.ts</code>，瞬间炸出 4,000 个红线报错，团队心态直接崩盘被迫回滚。记住：<strong>小步快跑、逐个目录过关、每次 PR 零新增错误</strong>才是正道。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 TS + Vue 3 / React / Node / Cocos 衔接差异"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> TS + Vue 3 / React / Node / Cocos 衔接差异</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>衔接 <a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">《Vue 3 实战》</a>、<a href="../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html">《React 19 + Next.js》</a> 与 <a href="../harmonyos-flutter-course/跨平台移动开发_HarmonyOS_ArkTS与Flutter教程.html">《HarmonyOS ArkTS》</a>。</p>
+<p>学通纯净 TS 后，切进任何前端/大前端/跨端生态都只是换一套框架自带的“常用类型词汇”：</p>
+<ul><li><strong>Vue 3</strong>：核心是 <code>defineProps&lt;{ title: string }&gt;()</code>、<code>ref&lt;User | null&gt;(null)</code>，模板里自动解包，衔接 <a href="../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html">《Vue 3 实战》</a>；</li><li><strong>React 19 + Next.js</strong>：核心是组件 <code>Props</code> 接口、<code>useState&lt;User | null&gt;(null)</code> 与事件类型 <code>React.ChangeEvent&lt;HTMLInputElement&gt;</code>，衔接 <a href="../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html">《React 19 + Next.js》</a>；</li><li><strong>Node.js</strong>：安装 <code>@types/node</code>，给 Express/Fastify 路由请求体配 Zod；</li><li><strong>HarmonyOS ArkTS / Cocos</strong>：ArkTS 是 TS 的超集/严格子集（<strong>彻底禁止 <code>any</code> 和运行时动态改对象结构</strong>），打好本课的强类型基础，切 <a href="../harmonyos-flutter-course/跨平台移动开发_HarmonyOS_ArkTS与Flutter教程.html">《HarmonyOS ArkTS》</a> 几乎零门槛！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 框架通用的纯 TS 状态建模思想：不依赖任何框架也能先跑通类型设计
+interface SearchProps {
+  placeholder?: string;
+  onSearch: (keyword: string) =&gt; void;
+}
+const defaultProps: Required&lt;Pick&lt;SearchProps, &quot;placeholder&quot;&gt;&gt; = {
+  placeholder: &quot;输入关键词...&quot;,
+};
+console.log(defaultProps.placeholder); // 预期：输入关键词...</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：以为 React 或 Vue 的事件对象类型要死记硬背。其实把鼠标悬停在 <code>&lt;input onChange={(e) =&gt; ...} /&gt;</code> 的 <code>e</code> 上，IDE 会直接把精确类型贴脸告诉你，需要抽成独立函数时复制过去即可！</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 常见 TS 编译报错 5 秒翻译"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 常见 TS 编译报错 5 秒翻译</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Type &#x27;string | undefined&#x27; is not assignable to &#x27;string&#x27;</code>、<code>Property &#x27;x&#x27; does not exist on type &#x27;{}&#x27;</code>、索引签名问题。</p>
+<p>TS 报错有时长得吓人，其实 80% 就那几句“黑话”，学会“从最后一行往上看”5 秒就能翻译成人话：</p>
+<ol><li><code>Type &#x27;string | undefined&#x27; is not assignable to type &#x27;string&#x27;</code> → <strong>你忘了处理空值！</strong>补一个 <code>?? &quot;&quot;</code> 或 <code>if (!x) return</code>；</li><li><code>Property &#x27;x&#x27; does not exist on type &#x27;{}&#x27;</code> → <strong>初始化空对象没给类型</strong>（如 <code>const map = {}</code>），改写 <code>const map: Record&lt;string, number&gt; = {}</code>；</li><li><code>Element implicitly has an &#x27;any&#x27; type because expression of type &#x27;string&#x27; can&#x27;t be used to index type &#x27;User&#x27;</code> → <strong>拿普通 <code>string</code> 去查固定对象</strong>，把 key 类型收窄为 <code>keyof User</code>；</li><li><code>Argument of type &#x27;unknown&#x27; is not assignable...</code> → <strong>必须先 <code>typeof</code> 或守卫收窄</strong>。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">const user = { id: 1, name: &quot;小赵&quot; };
+const key: keyof typeof user = &quot;name&quot;; // 用 keyof 约束键名，彻底消除索引报错
+console.log(user[key]); // 预期：小赵</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：遇到报错只看第一行密密麻麻的泛型展开，越看越慌；老师傅看 TS 报错<strong>永远先拉到最底下一行</strong>，根因（比如具体哪一个字段少传或类型不匹配）90% 都藏在最末两行！</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 TS 面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> TS 面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>any</code> vs <code>unknown</code> vs <code>never</code>、<code>type</code> vs <code>interface</code>、类型擦除与边界校验、泛型 <code>keyof</code>、<code>Partial/Pick/Omit</code>。</p>
+<p>求职前端/全栈岗位，TS 面试题几乎离不开这 5 道压箱底拷问，按下面思路答既专业又不背书：</p>
+<ol><li><strong><code>any</code> vs <code>unknown</code> vs <code>never</code></strong>：<code>any</code> 关闭类型检查（危险）；<code>unknown</code> 是安全顶层类型，用前必须收窄；<code>never</code> 是底层不可能类型，用于 <code>switch</code> 穷尽检查；</li><li><strong><code>type</code> vs <code>interface</code></strong>：对象契约与声明合并用 <code>interface</code>，联合/元组/条件映射类型必须用 <code>type</code>；</li><li><strong>类型擦除与运行时校验</strong>：TS 类型编译后全擦除，外部接口数据必须用 Zod 或自定义类型守卫兜底；</li><li><strong>泛型与 <code>keyof</code></strong>：用 <code>&lt;T, K extends keyof T&gt;</code> 约束属性键名并返回精准 <code>T[K]</code>；</li><li><strong>内置工具类型</strong>：随口能讲清 <code>Partial</code>、<code>Pick</code>、<code>Omit</code>、<code>Record</code>、<code>ReturnType</code> 的实战用途。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// 面试手写高频：自己实现一个简化版 MyPick&lt;T, K&gt;
+type MyPick&lt;T, K extends keyof T&gt; = {
+  [P in K]: T[P];
+};
+interface Task { id: number; title: string; done: boolean }
+type TaskPreview = MyPick&lt;Task, &quot;id&quot; | &quot;title&quot;&gt;;
+const preview: TaskPreview = { id: 1, title: &quot;准备面试&quot; };
+console.log(preview); // 预期：{ id: 1, title: &#x27;准备面试&#x27; }</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：面试时被问“你在项目里用 TS 解决了什么实际痛点”，只干巴巴回答“给变量加了类型”；高分答法是讲具体案例——例如用<strong>可辨识联合 + <code>never</code> 穷尽检查 + Zod 边界校验</strong>，把线上 <code>undefined</code> 崩溃率和接口字段改名漏改率降为零。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 用 TS 写一个零 any 类型安全 API 客户端封装"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 用 TS 写一个零 <code>any</code> 类型安全 API 客户端封装</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>含 <code>ApiRes&lt;T&gt;</code> 可辨识联合、超时取消、错误窄化与 <code>tsc --noEmit</code> 零报错验收！</p>
+<p>作为本课毕业大作，我们把前 21 课的看家本领组装成一个真正能在生产复用的<strong>零 <code>any</code> 类型安全请求客户端</strong>：用 <strong><code>ApiRes&lt;T&gt;</code> 可辨识联合</strong>彻底告别散落的 <code>try/catch</code>，用 <strong><code>unknown</code> + 运行时守卫函数 <code>validate</code></strong> 挡住后端脏 JSON，用 <strong><code>AbortSignal.timeout</code></strong> 防止请求挂死，并在写完后跑通 <code>npx tsc --noEmit</code> 零报错验收！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type ApiRes&lt;T&gt; =
+  | { ok: true; data: T }
+  | { ok: false; code: &quot;HTTP&quot; | &quot;NETWORK&quot; | &quot;INVALID_DATA&quot;; message: string };
+
+async function requestJson&lt;T&gt;(
+  url: string,
+  validate: (raw: unknown) =&gt; raw is T,
+  timeoutMs = 5000,
+): Promise&lt;ApiRes&lt;T&gt;&gt; {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return { ok: false, code: &quot;HTTP&quot;, message: `HTTP ${res.status}` };
+    const raw: unknown = await res.json(); // 先接成 unknown，绝不用 any！
+    if (!validate(raw)) {
+      return { ok: false, code: &quot;INVALID_DATA&quot;, message: &quot;响应结构不符合预期&quot; };
+    }
+    return { ok: true, data: raw };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : &quot;未知网络错误&quot;;
+    return { ok: false, code: &quot;NETWORK&quot;, message: msg };
+  }
+}
+
+// 使用示例：
+interface Todo { id: number; title: string }
+const isTodo = (v: unknown): v is Todo =&gt;
+  typeof v === &quot;object&quot; &amp;&amp; v !== null &amp;&amp; typeof (v as Record&lt;string, unknown&gt;).id === &quot;number&quot;;
+// const result = await requestJson(&quot;https://jsonplaceholder.typicode.com/todos/1&quot;, isTodo);</code></pre></div>
+<p><strong>新手最容易踩的坑</strong>：封装请求函数时为了偷懒写成 <code>async function request&lt;T&gt;(url: string): Promise&lt;T&gt;</code> 然后直接 <code>return res.json() as T</code>——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 <code>validate</code> 守卫（或 Zod Schema）接进边界里！</p>
 <details class="qa-box">
 <summary>自测：any 和 unknown 的核心区别是什么？</summary><div class='qa-body'>
 <p>any 会彻底关闭类型检查让你对它做任何操作；unknown 保留类型安全，必须先经过 typeof / instanceof / 自定义守卫收窄后才能安全使用。</p>
@@ -398,7 +672,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li>满屏 <code>any</code> 或无脑 <code>as SomeType</code> 假装安全。</li><li>关掉 <code>strict: true</code>。</li><li>以为 TS 能在运行时拦住脏 JSON。</li><li>在简单业务里过度堆砌晦涩类型体操。</li><li>忽略 <code>undefined</code> 空值分支直接用 <code>!</code> 强行断言。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 C：工程高频 TypeScript 类型实战片段</h2></section>
-<h3 id="sec-5-82" class="sub-h3">1. 判别联合类型 + <code>never</code> 穷尽检查（改需求编译器自动帮你找漏网处！）</h3>
+<h3 id="sec-5-488" class="sub-h3">1. 判别联合类型 + <code>never</code> 穷尽检查（改需求编译器自动帮你找漏网处！）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type ApiResult&lt;T&gt; =
   | { ok: true; data: T }
   | { ok: false; code: &quot;TIMEOUT&quot; | &quot;UNAUTHORIZED&quot; | &quot;UNKNOWN&quot;; message: string };
@@ -415,7 +689,7 @@ function handle&lt;T&gt;(res: ApiResult&lt;T&gt;): T | null {
     }
   }
 }</code></pre></div>
-<h3 id="sec-5-102" class="sub-h3">2. <code>unknown</code> 安全校验替代 <code>any</code> + 实用工具类型</h3>
+<h3 id="sec-5-508" class="sub-h3">2. <code>unknown</code> 安全校验替代 <code>any</code> + 实用工具类型</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface User { id: string; name: string; email: string; role: &quot;admin&quot; | &quot;user&quot; }
 type UserCreateDTO = Omit&lt;User, &quot;id&quot;&gt;;
 type UserPatchDTO  = Partial&lt;Pick&lt;User, &quot;name&quot; | &quot;email&quot;&gt;&gt;;
@@ -423,7 +697,7 @@ type UserPatchDTO  = Partial&lt;Pick&lt;User, &quot;name&quot; | &quot;email&quo
 function isUser(v: unknown): v is User {
   return typeof v === &quot;object&quot; &amp;&amp; v !== null &amp;&amp; &quot;id&quot; in v &amp;&amp; &quot;email&quot; in v;
 }</code></pre></div>
-<h3 id="sec-5-113" class="sub-h3">3. 推荐 <code>tsconfig.json</code> 严格基线（新项目第 1 天必开）</h3>
+<h3 id="sec-5-519" class="sub-h3">3. 推荐 <code>tsconfig.json</code> 严格基线（新项目第 1 天必开）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
   &quot;compilerOptions&quot;: {
     &quot;target&quot;: &quot;ES2022&quot;,
@@ -434,14 +708,14 @@ function isUser(v: unknown): v is User {
   }
 }</code></pre></div>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-128" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-534" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>新项目第 1 天务必开 <strong><code>strict: true</code> + <code>noUncheckedIndexedAccess: true</code></strong>——现在严一点，将来线上少 90% 的 <code>Cannot read properties of undefined</code>！</li><li>把 <code>any</code> 当红色警报！外部 JSON 接口响应先接成 <strong><code>unknown</code></strong>，再配合 <strong>Zod / 类型守卫</strong> 运行时校验后变身强类型。</li><li>别为了炫技写出 8 层递归泛型让人看不懂；判别联合类型 + <strong><code>never</code> 穷尽检查</strong> 才是团队 ROI 最高的日常超能力！</li></ol>
-<h3 id="sec-6-133" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-539" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：图省事满屏写 <code>any</code> 和 <code>as</code> 强转，编译器全绿上线却 <code>Cannot read properties of undefined</code>、把接口外部 JSON 直接当可信类型。救火顺序：① <code>tsconfig.json</code> 必开 <code>strict: true</code> 与 <code>noUncheckedIndexedAccess</code>；② 把 <code>any</code> 换成 <code>unknown</code> 并做类型守卫收敛；③ 外部 API 用 Zod 运行时校验。</blockquote>
-<h3 id="sec-6-136" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-542" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Zod / Valibot（一份 Schema 同时得到 TS 类型与运行时接口校验）</li><li>TypeScript Playground（在线快速测复杂类型推导并分享复现链接）</li><li>tsc --noEmit（CI 类型门禁，比 IDE 波浪线靠谱）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先定义清晰的数据联合类型（判别联合）→ 绝不用 <code>!</code> 非空断言掩盖风险 → CI 里跑 <code>tsc --noEmit</code> 做零类型错误门禁。</blockquote>
-<h3 id="sec-6-143" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-549" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：把一段接收外部 <code>JSON.parse()</code> 的 <code>any</code> 函数改成 <code>unknown</code> + 手写类型守卫（或 Zod Schema），验证传入缺失字段时会被安全拦截。</li></ul>
   </main>
 </div>

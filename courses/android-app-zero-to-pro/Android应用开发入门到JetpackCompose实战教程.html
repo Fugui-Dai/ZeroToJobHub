@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Android 应用开发入门到 Jetpack Compose 实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #16a34a;
+  --accent-soft: #dcfce7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Android 应用开发实战（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：环境搭建、项目骨架与生命周期（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Android Studio 零坑安装、Gradle 镜像与真机 USB 调试</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 一眼看懂现代 Android 项目目录与 AndroidManifest.xml</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Activity 生命周期深度直觉（附互动模拟器）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 Intent 页面跳转、深链（Deep Link）与运行时权限合规</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 线程铁律：为什么主线程（UI 线程）绝对不能联网或查大数据库？</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Jetpack Compose 现代声明式 UI 精通（第 6–12 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 告别繁琐 XML：Jetpack Compose 声明式思维大白话</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 三大基础布局积木：Column / Row / Box 与 Modifier 链式顺序坑</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 状态（State）、remember、rememberSaveable 与状态提升</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 长列表不卡顿神器：LazyColumn 与稳定 key</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 Material 3 主题、日夜深浅色、Edge-to-Edge 状态栏适配</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Compose 副作用（LaunchedEffect / DisposableEffect）与防死循环</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Navigation Compose 类型安全路由与返回栈管理</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：数据持久化、网络通信与 MVVM 架构（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 ViewModel + StateFlow：打造坚不可摧的 UI 状态机</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 网络层实战：OkHttp + Retrofit + Kotlin Serialization</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 图片加载：Coil 3 异步解码、内存缓存与列表顺滑技巧</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 本地存储双剑客：DataStore（轻量配置）与 Room（SQLite 数据库）</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 后台任务合规：WorkManager 替代乱开常驻 Service</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 依赖注入直觉（Hilt）与分层架构（UI → ViewModel → Repository）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：性能排障、安全加固与上架发布（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 用 Android Studio Profiler &amp; LeakCanary 揪出卡顿与内存泄漏</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 移动安全底线：HTTPS 校验、密钥不硬编码与 R8 混淆</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 兼容传统 View 系统与自定义绘制衔接</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 离线优先（Offline-First）架构与弱网体验打磨</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 签名密钥（Keystore）安全保管与正式包（AAB / APK）构建</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【通关实战】 独立开发并真机运行一款“离线优先个人记账/任务 App”</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A Android 现代官方推荐技术栈对照表（2026）</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B ADB 真机调试常用 6 条救命命令</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Android Studio 零坑起手 → Activity 生命周期与权限合规 → Jetpack Compose 声明式 UI 精通 → ViewModel / StateFlow / Room / Retrofit → MVVM 架构与签名发布</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学完 Kotlin 零基础到求职，再学本课做完整现代 App，之后进阶自定义 View 与 Framework 底层 · Android 15 / Compose · 2026</span></div><div class="pr-links"><a class="pr-link" href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">先学：Kotlin 零基础到求职实战 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-android_lifecycle_sim">🛠 Android Activity 生命周期与 ViewModel 状态保活模拟器</a></div>
+    <h1 id="top" class="book-title">Android 应用开发入门到 Jetpack Compose 实战（24 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>权威官方文档</strong>：<a href="https://developer.android.com/develop?hl=zh-cn" target="_blank" rel="noopener noreferrer">Android Developers 官方中文指南</a> · <a href="https://developer.android.com/compose?hl=zh-cn" target="_blank" rel="noopener noreferrer">Jetpack Compose 官方教程</a> · <a href="https://developer.android.com/studio?hl=zh-cn" target="_blank" rel="noopener noreferrer">Android Studio 官网下载</a> · <a href="https://m3.material.io/" target="_blank" rel="noopener noreferrer">Material 3 设计规范</a><br /><strong>课程衔接定位</strong>：本课专门填补 <a href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">《Kotlin 零基础到求职》</a> 到 <a href="../android-custom-view-course/Android自定义View精通_三大流程_事件分发_Canvas与Compose教程.html">《Android 自定义 View 精通》</a> 与 <a href="../android-framework-course/android_framework_course.html">《Android Framework 底层》</a> 之间的应用开发断层！先做出能装在自己手机上跑的完整现代化 App，再向底层源码冲刺。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：环境搭建、项目骨架与生命周期（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Android Studio 零坑安装、Gradle 镜像与真机 USB 调试"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> Android Studio 零坑安装、Gradle 镜像与真机 USB 调试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：Android Studio 是造 App 的全自动车间，<strong>Gradle</strong> 是管原料采购和组装打包的厂长，<strong>ADB（Android Debug Bridge）</strong>是电脑连手机的数据线对讲机。</blockquote>
+<ul><li><strong>避坑 3 件套</strong>：① 项目路径<strong>严禁含中文或空格</strong>；② Android SDK 与 Gradle 缓存尽量放容量充足的非系统盘（如 <code>D:\AndroidSDK</code>）；③ 真机连电脑在“开发者选项”开 USB 调试后，敲 <code>adb devices</code> 看到 <code>device</code>（不是 <code>unauthorized</code>）即通！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 一眼看懂现代 Android 项目目录与 AndroidManifest.xml"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 一眼看懂现代 Android 项目目录与 <code>AndroidManifest.xml</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>app/src/main/java</code>：Kotlin 业务代码。</li><li><code>app/src/main/res</code>：图标、图片、多语言字符串（<code>strings.xml</code>，硬编码中文到代码里以后做多语言会哭！）。</li><li><code>AndroidManifest.xml</code>：App 的<strong>户口本</strong>——声明有哪些页面、需要申请哪些权限（联网/相机/定位）、桌面图标和 App 名称。</li><li><code>build.gradle.kts</code>：管理最低支持系统版本（<code>minSdk</code>）、目标版本（<code>targetSdk</code>）和第三方依赖库。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Activity 生命周期深度直觉（附互动模拟器）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Activity 生命周期深度直觉（附互动模拟器）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>手机内存宝贵，系统随时可能因为切后台、来电话或旋转屏幕销毁重建你的页面。先在下面模拟器里点一遍 5 种场景，彻底记住为什么状态不能随便塞在 Activity 普通变量里：</p>
+<div class="widget-embed" id="widget-android_lifecycle_sim"><style>
+.an-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.an-box h4{margin:0 0 6px;font-size:15px}
+.an-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.an-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.an-btn{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.an-btn.active{background:#16a34a;border-color:#16a34a;color:#fff}
+.an-out{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7}
+.an-seq{margin:8px 0;padding:10px 12px;border-radius:8px;background:#0f172a;color:#4ade80;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+</style>
+<div class="an-box">
+  <h4>Android Activity 生命周期与状态保活模拟器</h4>
+  <p class="an-sub">点击用户对手机做的不同操作，立刻看到系统触发的回调顺序，以及为什么界面数据必须放进 ViewModel 而不是普通变量。</p>
+  <div class="an-btns" id="anBtns">
+    <button type="button" class="an-btn active" data-k="launch">1. 首次点击桌面图标启动</button>
+    <button type="button" class="an-btn" data-k="home">2. 按 Home 键切到微信</button>
+    <button type="button" class="an-btn" data-k="back">3. 从后台切回 App</button>
+    <button type="button" class="an-btn" data-k="rotate">4. 手机横竖屏旋转（高频大坑！）</button>
+    <button type="button" class="an-btn" data-k="finish">5. 按返回键彻底关闭页面</button>
+  </div>
+  <div class="an-out" id="anOut"></div>
+</div>
+<script>
+(function(){
+  const DATA={
+    launch:{seq:"onCreate() → onStart() → onResume() [页面可交互]",vm:"ViewModel 首次创建",tip:"把 setContent{} UI 初始化放 onCreate()，切忌在 onCreate 里做耗时网络或磁盘阻塞，否则冷启动黑屏/卡顿！"},
+    home:{seq:"onPause() → onStop() → onSaveInstanceState()",vm:"ViewModel 依然存活（数据不丢）",tip:"视频播放、相机预览、定位高频轮询记得在 onStop() 暂停释放，省电防后台被杀！"},
+    back:{seq:"onRestart() → onStart() → onResume() [恢复交互]",vm:"复用同一个 ViewModel 实例",tip:"页面从后台回来不会重新走 onCreate()，想刷新过期数据时在 onStart() / Lifecycle 收集流里处理。"},
+    rotate:{seq:"onPause() → onStop() → onDestroy() → [重建新实例] onCreate() → onStart() → onResume()",vm:"ViewModel 存活不重建！普通 Activity 变量直接清零！",tip:"90% 新手踩过的坑：把输入框/列表数据存在 Activity 普通属性或 Compose remember 里，一转屏全清零！必须用 ViewModel + StateFlow 或 rememberSaveable！"},
+    finish:{seq:"onPause() → onStop() → onDestroy() → ViewModel.onCleared()",vm:"ViewModel 同步销毁，viewModelScope 协程自动取消",tip:"因为 viewModelScope 会自动取消协程，用它发网络请求再也不会出现“页面关了回调回来崩溃/内存泄漏”！"}
+  };
+  const btns=document.getElementById("anBtns"),out=document.getElementById("anOut");
+  function show(k){
+    btns.querySelectorAll(".an-btn").forEach(b=>b.classList.toggle("active",b.dataset.k===k));
+    const d=DATA[k];
+    out.innerHTML="<strong>回调链路：</strong><div class='an-seq'>"+d.seq+"</div><div><strong>ViewModel 状态：</strong>"+d.vm+"</div><div style='margin-top:6px'><strong>老师傅提醒：</strong>"+d.tip+"</div>";
+  }
+  btns.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)show(b.dataset.k);});
+  show("launch");
+})();
+</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Intent 页面跳转、深链（Deep Link）与运行时权限合规"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Intent 页面跳转、深链（Deep Link）与运行时权限合规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>显式 <code>Intent</code> 跳自己 App 内部页面；隐式 <code>Intent</code> 调起系统浏览器、拨号、分享面板。</li><li><strong>权限隐私红线</strong>：相机、定位、通讯录、相册等敏感权限<strong>绝不能在 App 一打开时弹窗全要一遍</strong>（应用商店直接拒审！），必须在用户点击对应功能那一刻再申请，并优雅处理用户点击“拒绝/不再询问”的兜底引导。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 线程铁律：为什么主线程（UI 线程）绝对不能联网或查大数据库？"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 线程铁律：为什么主线程（UI 线程）绝对不能联网或查大数据库？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：主线程每秒要画 60–120 帧画面，每帧预算只有 <strong>8–16 毫秒</strong>！如果在主线程里等 2 秒网络请求，界面会彻底冻住，超过 5 秒系统直接弹出 <strong>ANR（Application Not Responding）崩溃弹窗</strong>。一切耗时 I/O 一律放进 Kotlin 协程 <code>Dispatchers.IO</code>！</blockquote>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Jetpack Compose 现代声明式 UI 精通（第 6–12 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 告别繁琐 XML：Jetpack Compose 声明式思维大白话"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 告别繁琐 XML：Jetpack Compose 声明式思维大白话</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：传统 XML 像“自己手动擦黑板改数字（<code>textView.text = ...</code>）”，漏改一处界面就不同步；<strong>Jetpack Compose</strong> 像“Excel 公式”——你只管描述 <code>UI = f(State)</code>，只要数据 <code>State</code> 变了，Compose 自动只重绘变化的那一小块屏幕！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 三大基础布局积木：Column / Row / Box 与 Modifier 链式顺序坑"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 三大基础布局积木：<code>Column / Row / Box</code> 与 <code>Modifier</code> 链式顺序坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>Column</code> 竖排、<code>Row</code> 横排、<code>Box</code> 叠罗汉（加角标/浮层）。</li><li><strong>新手必踩坑——<code>Modifier</code> 顺序决定一切！</strong><ul><li><code>.padding(16.dp).background(Color.Blue)</code>：先留白再涂蓝（蓝色在里面，像外边距）。</li><li><code>.background(Color.Blue).padding(16.dp)</code>：先涂蓝再留白（蓝色包着留白，像内边距）。</li></ul></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 状态（State）、remember、rememberSaveable 与状态提升"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 状态（State）、<code>remember</code>、<code>rememberSaveable</code> 与状态提升</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>普通局部变量在 Compose 重组（Recomposition）时会重置；用 <code>remember { mutableStateOf(...) }</code> 跨重组保活，用 <code>rememberSaveable</code> 跨横竖屏旋转保活。</li><li><strong>单向数据流（UDF）黄金原则</strong>：状态往下传（参数），事件往上传（Lambda 回调 <code>onClick</code>），让子组件变成纯无状态可复用积木！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 长列表不卡顿神器：LazyColumn 与稳定 key"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 长列表不卡顿神器：<code>LazyColumn</code> 与稳定 <code>key</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>1,000 条商品列表绝不能用 <code>Column + verticalScroll</code>（会一次性创建 1,000 个节点爆内存！），必须用 <strong><code>LazyColumn</code></strong> 按需只渲染屏幕可见的那 10 项，并传入唯一 <strong><code>key = { it.id }</code></strong> 防止删改条目时错位闪烁！</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 Material 3 主题、日夜深浅色、Edge-to-Edge 状态栏适配"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> Material 3 主题、日夜深浅色、Edge-to-Edge 状态栏适配</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>用 <code>Scaffold</code> 规范搭出 TopAppBar + 内容区 + BottomBar + FAB 悬浮按钮，正确消费 <code>innerPadding</code> 防止内容被顶部状态栏或底部导航条遮挡！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Compose 副作用（LaunchedEffect / DisposableEffect）与防死循环"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Compose 副作用（<code>LaunchedEffect / DisposableEffect</code>）与防死循环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>切忌在 <code>@Composable</code> 函数体里直接发网络请求或启动协程（每次重组都会狂发请求！）；一次性初始化或随 key 变化触发的异步任务必须放进 <strong><code>LaunchedEffect(key)</code></strong> 中。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Navigation Compose 类型安全路由与返回栈管理"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Navigation Compose 类型安全路由与返回栈管理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>配置 <code>NavHost</code>、页面间只传递轻量 ID（如 <code>detail/{orderId}</code>，<strong>严禁把整张大图或巨型对象塞进路由参数！</strong>），优雅处理底部 Tab 切换不丢失滚动位置。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：数据持久化、网络通信与 MVVM 架构（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 ViewModel + StateFlow：打造坚不可摧的 UI 状态机"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <code>ViewModel</code> + <code>StateFlow</code>：打造坚不可摧的 UI 状态机</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把页面状态统一收口为一个不可变 <code>data class UiState(val loading: Boolean, val items: List&lt;Item&gt;, val error: String?)</code>，通过 <code>MutableStateFlow</code> 暴露只读 <code>StateFlow</code>，在 Compose 中使用 <strong><code>collectAsStateWithLifecycle()</code></strong>（退后台自动暂停收集，省电零泄漏！）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 网络层实战：OkHttp + Retrofit + Kotlin Serialization"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 网络层实战：<code>OkHttp</code> + <code>Retrofit</code> + <code>Kotlin Serialization</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>配好统一 <code>BaseUrl</code>、超时时间（连接 10s / 读取 15s）、统一 Token 拦截器（<code>Interceptor</code>）与 <code>Authenticator</code> 无感刷新 Token。</li><li>所有网络响应在 Repository 层用 <code>Result</code> / 密封类封装，把异常转换为用户看得懂的友好中文提示，绝不直接抛堆栈崩溃。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 图片加载：Coil 3 异步解码、内存缓存与列表顺滑技巧"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 图片加载：<code>Coil 3</code> 异步解码、内存缓存与列表顺滑技巧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>永远不要直接用 <code>BitmapFactory</code> 把 4000×3000 原图塞进 ImageView（瞬间 OOM 闪退！）。用 Coil 的 <code>AsyncImage</code> 自动按控件尺寸降采样、双层缓存并带占位图过渡。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 本地存储双剑客：DataStore（轻量配置）与 Room（SQLite 数据库）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 本地存储双剑客：<code>DataStore</code>（轻量配置）与 <code>Room</code>（SQLite 数据库）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>替代老旧易卡主线程的 <code>SharedPreferences</code> → 用基于协程和 Flow 的 <strong><code>Preferences DataStore</code></strong>。</li><li>离线缓存与复杂本地记录 → 用 <strong><code>Room</code></strong>（编译期检查 SQL 拼写错误，DAO 直接返回 <code>Flow&lt;List&lt;Task&gt;&gt;</code>，数据库一变 UI 自动刷新！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 后台任务合规：WorkManager 替代乱开常驻 Service"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 后台任务合规：<code>WorkManager</code> 替代乱开常驻 Service</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代 Android 严厉限制后台保活。需要“有网时自动同步本地草稿/定时备份”的可靠延迟任务，一律交给官方 <strong><code>WorkManager</code></strong>，兼容各家国产 ROM 且极省电。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 依赖注入直觉（Hilt）与分层架构（UI → ViewModel → Repository）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 依赖注入直觉（Hilt）与分层架构（UI → ViewModel → Repository）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不用一上来死记注解：先理解“不要在 ViewModel 里到处 <code>new Retrofit()</code>，而是由外部统一提供单例仓库”，便于换 Mock 数据写单测、解耦业务层！</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：性能排障、安全加固与上架发布（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 用 Android Studio Profiler &amp; LeakCanary 揪出卡顿与内存泄漏"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 用 Android Studio Profiler &amp; LeakCanary 揪出卡顿与内存泄漏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>内存泄漏头号元凶：把短命的 <code>Activity Context</code> 传进全局单例或长生命周期协程里（需要 Context 时优先用 <code>applicationContext</code>！）。</li><li>用 Layout Inspector 查看 Compose 重组次数，给不该高频重组的列表项数据类加上 <code>@Immutable</code> / 稳定不可变集合。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 移动安全底线：HTTPS 校验、密钥不硬编码与 R8 混淆"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 移动安全底线：HTTPS 校验、密钥不硬编码与 R8 混淆</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>严禁把服务端私密 API Key / 管理员密码明文写死在 <code>BuildConfig</code> 或 APK 里（反编译 <code>jadx</code> 3 秒全看光！敏感请求必须经自己后端中转鉴权）。</li><li>发布版开启 <code>isMinifyEnabled = true</code> 与 <code>isShrinkResources = true</code>（R8 压缩混淆，APK 体积直降 40%+），并配好 ProGuard 保留规则。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 兼容传统 View 系统与自定义绘制衔接"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 兼容传统 View 系统与自定义绘制衔接</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真实企业老项目常是“老 XML 页面 + 新 Compose 页面共存”：学会用 <code>ComposeView</code> 在老页面嵌入新组件，以及用 <code>AndroidView</code> 在 Compose 里嵌入地图/WebView；想深入自定义绘制与事件分发，直接衔接 <a href="../android-custom-view-course/Android自定义View精通_三大流程_事件分发_Canvas与Compose教程.html">《Android 自定义 View 精通》</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 离线优先（Offline-First）架构与弱网体验打磨"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 离线优先（Offline-First）架构与弱网体验打磨</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先读本地 Room 缓存立刻出首屏（0ms 等待）→ 后台静默拉取接口更新 Room → Flow 自动刷新界面，就算坐地铁进隧道断网依然丝滑可用！</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 签名密钥（Keystore）安全保管与正式包（AAB / APK）构建"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 签名密钥（Keystore）安全保管与正式包（AAB / APK）构建</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>保命警告</strong>：签名证书 <code>.jks</code> / <code>.keystore</code> 文件与密码<strong>绝不能提交到 Git，同时必须加密冷备份 2 份</strong>！一旦弄丢，你永远无法给线上已发布的 App 推送覆盖更新！</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 独立开发并真机运行一款“离线优先个人记账/任务 App”"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 独立开发并真机运行一款“离线优先个人记账/任务 App”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完整串联 Jetpack Compose + Navigation + ViewModel/StateFlow + Room 本地库 + 日夜主题 + R8 签名 Release APK，真机装包实测横竖屏旋转不丢数据、断网可用！完成后即可自信向 <a href="../android-framework-course/android_framework_course.html">《Android Framework 源码》</a> 与 <a href="../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html">《JNI / NDK》</a> 迈进！</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A Android 现代官方推荐技术栈对照表（2026）"><div class="lesson-head"><h3 class="lesson-title">附录 A Android 现代官方推荐技术栈对照表（2026）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>模块</th><th>过时/传统方案</th><th>现代官方首选</th></tr></thead><tbody><tr><td>界面 UI</td><td>XML + <code>findViewById</code></td><td>Jetpack Compose + Material 3</td></tr><tr><td>异步并发</td><td><code>AsyncTask</code> / RxJava 简单场景</td><td>Kotlin 协程 + <code>Flow / StateFlow</code></td></tr><tr><td>轻量键值存储</td><td><code>SharedPreferences</code></td><td>Jetpack <code>DataStore</code></td></tr><tr><td>本地数据库</td><td>手写 <code>SQLiteOpenHelper</code></td><td>Jetpack <code>Room</code></td></tr><tr><td>后台任务</td><td>裸 <code>Service</code> 保活</td><td><code>WorkManager</code></td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B ADB 真机调试常用 6 条救命命令"><div class="lesson-head"><h3 class="lesson-title">附录 B ADB 真机调试常用 6 条救命命令</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>adb devices</code>：查已连接手机列表</li><li><code>adb logcat *:E</code>：只过滤 Error 级崩溃日志</li><li><code>adb install -r app-debug.apk</code>：覆盖安装测试包</li><li><code>adb reverse tcp:8000 tcp:8000</code>：让真机直接访问你电脑本地运行的后端接口！</li><li><code>adb shell pm clear com.your.pkg</code>：一键清空 App 本地缓存模拟首次安装</li><li><code>adb shell dumpsys activity top</code>：查看当前栈顶 Activity</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-122" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>UI 状态统一收口到 <code>ViewModel + StateFlow</code>，Compose 里用 <code>collectAsStateWithLifecycle()</code> 收集；绝不把业务数据存 Activity 普通属性，一转屏就清空。</li><li>长列表一律用 <code>LazyColumn</code> 并显式提供稳定 <code>key = { it.id }</code>；<code>Modifier</code> 链式顺序决定内外边距和点击热区范围，先写 <code>.padding()</code> 和后写 <code>.padding()</code> 效果完全相反！</li><li>签名证书 <code>.jks / .keystore</code> 绝不入 Git 且必须加密冷备两份；敏感 API Key 绝不写死在 APK 的 <code>BuildConfig</code> 中（反编译 <code>jadx</code> 3 秒全明文）。</li></ol>
+<h3 id="sec-6-127" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 经典上线事故：在 <code>@Composable</code> 函数体直接发网络请求或未在 <code>LaunchedEffect</code> 中控制副作用，导致界面每次输入一个字母就向后端狂轰 50 次接口！救火顺序：① 打开 Layout Inspector 看重组计数；② 将副作用移入 <code>ViewModel.init</code> 或 <code>LaunchedEffect(key)</code>；③ 对列表数据类加 <code>@Immutable</code> 减少无效重组。</blockquote>
+<h3 id="sec-6-130" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Android Studio（内置 Layout Inspector 查看 Compose 重组次数与 Profiler 抓内存/卡顿）</li><li>ADB 命令行（<code>adb reverse tcp:8000 tcp:8000</code> 让真机直连本机后端调试神技）</li><li>LeakCanary（开发期自动揪出 Activity/Fragment 内存泄漏）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：单向数据流 UI = f(State) → ViewModel + StateFlow 管状态 → Room 缓存 + Retrofit 网络 → Profiler 验零泄漏 → R8 混淆签名打包</blockquote>
+<h3 id="sec-6-137" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：真机安装你的 Release APK，连续旋转横竖屏 3 次 + 切后台再切回 + 断网重启，界面数据完整不丢、无 ANR 卡顿、无隐私权限未授权提前弹窗。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "android_app_v1_done";
+  const LS_THEME = "android_app_v1_theme";
+  const LS_FONT = "android_app_v1_font";
+  const LS_LAST = "android_app_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "android_app_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "android_app_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

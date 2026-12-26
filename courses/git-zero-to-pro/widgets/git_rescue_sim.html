@@ -1,0 +1,76 @@
+<style>
+.gt-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.gt-box h4{margin:0 0 6px;font-size:15px}
+.gt-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.gt-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gt-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.gt-btn.active{background:#ea580c;border-color:#ea580c;color:#fff}
+.gt-card{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;line-height:1.65;font-size:13px}
+.gt-cmd{margin:8px 0;padding:10px 12px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:pre-wrap}
+.gt-warn{margin-top:8px;padding:8px 10px;border-left:4px solid #dc2626;background:rgba(220,38,38,.08);border-radius:6px;font-size:12.5px}
+</style>
+<div class="gt-box">
+  <h4>Git 翻车急救与安全命令推演器</h4>
+  <p class="gt-sub">点击你遇到的真实翻车场景，立刻获得老师傅推荐的最安全救火命令与红线警告。</p>
+  <div class="gt-tabs" id="gtTabs">
+    <button type="button" class="gt-btn active" data-k="edit">改乱了还没 commit</button>
+    <button type="button" class="gt-btn" data-k="msg">刚 commit 发现写错说明/漏文件</button>
+    <button type="button" class="gt-btn" data-k="pushed">已 push 到公共分支想撤销</button>
+    <button type="button" class="gt-btn" data-k="wrongbr">在 main 分支误写了新功能</button>
+    <button type="button" class="gt-btn" data-k="hard">误执行 reset --hard 丢了提交</button>
+    <button type="button" class="gt-btn" data-k="secret">不小心把 API Key 交进仓库</button>
+  </div>
+  <div class="gt-card" id="gtOut"></div>
+</div>
+<script>
+(function(){
+  const SCENES={
+    edit:{
+      title:"场景：工作区改乱了，还没 git add / commit，想恢复成上次提交的样子",
+      cmd:"git status\ngit restore 文件名          # 只还原单个文件\ngit restore --staged 文件名 # 如果已经 git add，先撤出暂存区",
+      why:"git restore 比旧命令 git checkout 更清晰，不会不小心切错分支。",
+      warn:"注意：git restore 会直接丢弃该文件未提交的修改！不确定前先用 git diff 看一眼，或用 git stash 暂存起来。"
+    },
+    msg:{
+      title:"场景：刚提交完（还没 push），发现 commit 说明写错或漏了一个文件",
+      cmd:"git add 漏掉的文件\ngit commit --amend -m \"fix: 补全校验逻辑\"",
+      why:"--amend 会把新暂存的改动并入最近一次提交，保持提交历史干净整洁。",
+      warn:"红线：只对尚未 push 的本地提交用 --amend！已经推到团队共享分支的提交严禁改写历史。"
+    },
+    pushed:{
+      title:"场景：代码已经 push 到团队公共分支（main/dev），发现有 Bug 需要回滚",
+      cmd:"git log --oneline -n 5\ngit revert <出问题的commit哈希>\ngit push",
+      why:"git revert 会生成一条全新的“反向抵消提交”，安全回滚代码且完全不破坏队友的本地历史。",
+      warn:"绝对禁止在 main/dev 上用 git reset --hard + git push --force，那会直接抹掉队友的提交引发灾难！"
+    },
+    wrongbr:{
+      title:"场景：忘了切分支，不小心直接在 main 分支上改了一堆代码",
+      cmd:"git stash -u                 # 连同未跟踪的新文件一起打包收好\ngit switch -c feat/my-task   # 新建并切换到正确的功能分支\ngit stash pop                # 把刚才的代码原样放出来",
+      why:"git stash 像临时抽屉，10 秒把半成品无损搬家到新分支。",
+      warn:"如果你已经在 main 上 commit 了，先 git branch feat/my-task 建分支留档，再回 main 回退。"
+    },
+    hard:{
+      title:"场景：手抖执行了 git reset --hard，以为提交全丢了！",
+      cmd:"git reflog -n 15\ngit switch -c rescue-branch <找回的commit哈希>",
+      why:"只要做过 commit，Git 会在本地 reflog 里保留至少 30 天的移动记录，用哈希建个新分支就能完整救回！",
+      warn:"注意：从未 git add/commit 过的纯工作区修改不在 reflog 里，所以养成勤 commit 的好习惯最救命。"
+    },
+    secret:{
+      title:"场景：不小心把 .env / API Key / 数据库密码 commit 甚至 push 了",
+      cmd:"# 第一步（最紧急！）：立刻去云平台吊销并轮换泄漏的 Key！\n# 第二步：加入 .gitignore 并从跟踪移除\necho \".env\" >> .gitignore\ngit rm --cached .env\ngit commit -m \"chore: stop tracking .env\"",
+      why:"哪怕后面清理了 Git 历史，只要推上过公网就必须视作已泄漏，先换 Key 才是保命第一动作。",
+      warn:"仅删最新 commit 里的文件不够，历史记录里依然能翻出明文！彻底清洗历史需用 git filter-repo 并通知全员重新拉取。"
+    }
+  };
+  const out=document.getElementById("gtOut");
+  const tabs=document.getElementById("gtTabs");
+  function esc(v){return String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+  function show(k){
+    const s=SCENES[k];
+    tabs.querySelectorAll(".gt-btn").forEach(b=>b.classList.toggle("active",b.dataset.k===k));
+    out.innerHTML="<strong>"+esc(s.title)+"</strong><div class='gt-cmd'>"+esc(s.cmd)+"</div><div><strong>原理：</strong>"+esc(s.why)+"</div><div class='gt-warn'><strong>红线提醒：</strong>"+esc(s.warn)+"</div>";
+  }
+  tabs.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)show(b.dataset.k);});
+  show("edit");
+})();
+</script>

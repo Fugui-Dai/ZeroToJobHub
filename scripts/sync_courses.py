@@ -124,11 +124,13 @@ def build_meta_panel_html(course: dict, by_slug: dict[str, dict]) -> str:
     workflow = course.get("master_workflow", "").strip()
     check = course.get("master_check", "").strip()
 
+    vbase_html = f" · {_h.escape(vbase)}" if vbase else ""
+    pr_chips_html = f'<div class="ztjh-chips">{"".join(pr_links)}</div>' if pr_links else ""
     sections = [
         f'<div class="ztjh-sec"><div class="ztjh-lbl">前置基础</div>'
         f'<p class="ztjh-p"><span class="ztjh-badge {cls}">{_h.escape(lvl)}</span> {_h.escape(note)}'
-        f'{(" · " + _h.escape(vbase)) if vbase else ""}</p>'
-        f'{("<div class=\"ztjh-chips\">" + "".join(pr_links) + "</div>") if pr_links else ""}</div>'
+        f'{vbase_html}</p>'
+        f'{pr_chips_html}</div>'
     ]
     if tips_items:
         sections.append(f'<div class="ztjh-sec"><div class="ztjh-lbl">老师傅压箱底绝招</div><ul class="ztjh-ul">{tips_items}</ul></div>')

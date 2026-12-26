@@ -1,7 +1,7 @@
 # ZeroToJobHub 实施进度与后续优化计划
 
-> **更新日期**：2026-12-26（已扩充至 **152 门 · 4,481 课 · 37.13 MB + 8 大独立域 × 45 超细分类 · 29 条路线图零前置倒置 · 3 套可运行实战项目 · 纯静态免服务架构**）  
-> **红线提醒**：`C:\Users\11154\.gemini\antigravity\scratch` 全程**只读不改**；`E:\ZeroToJobHub\courses\` 内 **135 门原生课程**及 `projects/` 下 **3 套实战工程**不在 `scratch` 中，任何脚本不得误删。
+> **更新日期**：2026-12-27（已扩充至 **169 门 · 4,889 课 · 42.31 MB + 8 大独立域 × 48 超细分类 · 32 条全部零基础起步且零前置倒置路线图 · 专属品牌 Logo 图标 · 4 套可运行实战项目 · 纯静态免服务架构**）  
+> **红线提醒**：`C:\Users\11154\.gemini\antigravity\scratch` 全程**只读不改**；`E:\ZeroToJobHub\courses\` 内 **152 门原生课程**及 `projects/` 下 **4 套实战工程**不在 `scratch` 中，任何脚本不得误删。
 
 ---
 
@@ -59,20 +59,28 @@
 | **Phase 49** | **新增《AI 直播与数字人实战》（150 → 151 门 · 4,463 课 · 97 工具）** | 落地 `ai-livestreaming-course`（22 课 + 3 附录 + 选型/延迟/合规自检器 + 可运行弹幕防注入/违禁词双闸门 `附录 C` + 老师傅 v2 真传手册），严格坚守肖像/声音授权、AI 显式标识、拒绝无人录播黑科技与《广告法》红线，接入 `biz-media` 分类与 `creator-english-live` 路线 | ✅ 已完成 |
 | **Phase 50** | **新增《BTC / 以太坊 / 波场原理与出圈真相（纯科普版）》（151 → 152 门 · 4,481 课 · 98 工具）** | 温和纠偏 `TC` → `BTC`（比特币 / Bitcoin），落地 `btc-eth-tron-principles-course`（18 课 + 2 附录 + 三链交互对比器 `chain_compare_lab.html` + 老师傅 v2 真传手册），大白话讲透账本/哈希/PoW-PoS-DPoS/智能合约/Gas/TRC-20 能量带宽与出圈原因；严守零投资建议、中国内地虚拟货币交易禁止红线及反诈提示，接入 `sci-web3` 分类与 `frontier-industry-panorama` 路线 | ✅ 已完成 |
 | **Phase 51** | **全仓深度代码体检修复 + 移除本地服务与 `185.89 MB` 冗余文件** | 删除 `start.bat`、`start.ps1`、`scripts/serve_hub.py`、`cover-generations/`（`185.89 MB`）及 5 份过时阶段文档，并写入 `.gitignore`；修复 12 门镜像浮窗遮挡返回顶部（`bottom:74px`）、手机端侧栏全高防遮挡、双清除按钮、备份导入校验与内存同步、`storage` 跨标签监听、阅读器 iframe 快捷键、分栏防双渲染、表格反引号竖线、15 门课 1 级嵌套列表、`data-copy` 兜底、4 处路线前置倒置 + 7 条长路线 `coreCount`、`backend-auth-outbox-starter`（越权 Outbox / `scrypt` 锁 / 非法数字崩溃 → 11/11 PASS）、`taskhub-fullstack` 用户名小写与安全头、`ai-rag-eval-starter` 真实 BM25 排序（12/12 PASS）；升级 `verify_hub.py` 与同步全部 4 份核心文档 | ✅ 已完成 |
+| **Phase 52** | **门户 UI 升级：深色动漫科技主题 + 8 域封面横幅** | 新增默认主题 **H · 暗夜竞技场**（深色游戏 UI 风：紫/青低饱和点缀、几何切面、细描边），主题总数 7 → **8**；`assets/covers/` 落地 8 大域封面横幅 `cover-<group>.jpg` + 深色几何背景 `bg-dark.jpg`（本地离线 JPG，已压缩至合计约 1 MB）；卡片视图与分栏详情按 `group` 映射接入封面横幅；修复两处前端问题：CSS 背景图相对目录解析导致的 `assets/assets/covers` 重复路径、flex 列容器内封面横幅被收缩到 2px（补 `flex-shrink:0`）；4 种布局（卡片/分栏/书脊/列表）与主题切换、阅读器开关在浏览器回归通过，`node --check assets/app.js` 通过 | ✅ 已完成（当前环境 `scratch` 只读源目录不可见，verify 第 6 项环境性跳过；课程正文与既有打卡/抽屉/路线逻辑零改动） |
+| **Phase 53** | **独立拆分新增《国内电商》与《跨境电商》双专精课（152 → 154 门 · 46 子类 · 31 路线）** | 保留原有 `ecommerce-zero-to-pro` 电商通识总览并补双向导流，新增独立子分类 `biz-crossborder`（与 `biz-ecom` 国内电商彻底分开，配专属地球图标）及 2 条独立路线 `domestic-ecommerce-path` / `cross-border-ecommerce-path`；落地 `domestic-ecommerce-course`（26 课 + 2 附录 + 国内五大平台退后净利/保本 ROI 推演器，覆盖淘系/拼多多/京东/抖音/小红书/视频号/私域财税与打假防御）与 `cross-border-ecommerce-course`（26 课 + 2 附录 + 跨境单品利润/体积抛重/保本 ACOS 计算器，覆盖 Amazon FBA/PPC/TikTok Shop/Shopee/Temu/Shopify/专利 TRO/CE-EPR-FCC-CPC/9810 与合规结汇），均自带老师傅 v2 真传手册与官网直链 | ✅ 已完成 |
+| **Phase 54** | **修复左侧导航栏展开后无法收缩 Bug + 全站 27 门空心课彻底补厚清零** | 修复 `assets/app.js` 侧栏渲染写死 `expandedTracks.has(t.id) || activeTrack === t.id` 导致二次点击分类与点「收起」无法收缩的 Bug，并支持直接点 `▸` 箭头切换折叠与主区芯片联动；全面修复全站全部 27 门含真正空心课的原生课程（共消灭 174 节空心课，含 Java SE / JS / TS / Maven-Gradle / SQLite / Kafka / ES / CI-CD-Ansible / Flutter / MyBatis-Plus / 达芬奇-LR / iOS & Android 自定义 View / Transformer / vLLM / MCP-Evals / React 19 / OWASP 等），逐课补齐大白话类比、可运行代码命令、避坑点与随堂自测并全量重编，`courses/` 扩厚 +1.93 MB 至 `39.56 MB` | ✅ 已完成 |
+| **Phase 55** | **新增逆向原理、桌面软件取证与移动 App 安全加固系列（3 门 · 70 课 · 3 工具 · 含同步编译 7 门基础拆分课至 164 门）** | 落盘优化提示词 `prompts/reverse_engineering_defense_prompt.md`；在 `dev` 域新增独立子分类 `dev-reverse-sec`（`二进制分析、恶意取证与逆向防护`，共 **8 域 × 47 类**）与专属路线 `reverse-binary-defense`（从零基础起步，共 **32 条**）；落地 3 门严格守法合规、零基础到深入递进课程及 3 个主题自适应离线工具：`reverse-engineering-zero-foundation`（22 课 + 2 附录 + 名词/魔数/大小端实验台）、`desktop-binary-analysis-defense-course`（24 课 + 2 附录 + PE/ELF/Mach-O 防护与 YARA 生成器）、`mobile-app-analysis-hardening-course`（24 课 + 2 附录 + APK/IPA 解剖与 OWASP MASVS 自检器），同步编译已就绪的 7 门基础拆分课并重建 `catalog.js`/`search-index.js` | ✅ 已完成 |
+| **Phase 56** | **全站代码审计修 Bug + 7 门零基础/拆分补课 + 28 门薄弱课全量补厚 + 32/32 路线零基础闭环 + 品牌 Logo 图标套件** | 落盘提示词 `prompts/full_audit_beginner_closure_logo_prompt.md`；**代码与小工具修 Bug**：修复 `app.js` 默认主题 `g→h` 首屏闪变、封面兜底回退、空筛选提示与「零基础直达」按钮激活态/防空轨、`.level-chips`/`.status-chips` 桌面与手机 Flex 排布、`sync_courses.py` Python 3.11 f-string 语法错、`verify_hub.py` 跨用户兼容及增强型公式/小工具转义回归防线、`build_catalog.py` 消除 139+ 封面 404、`hobby_book_builder.py` 完整离线 LaTeX 块/行内公式渲染（含 `\Longleftrightarrow`/`\Delta`/`\text{}`/`$O(n)$`/`$p=90\%$` 全清零）与全站课程 Favicon 注入、`git_rescue_sim.html` HTML 未转义吞占位符 Bug 与 `css_layout_lab.html` Grid 对齐失效 Bug；**新增与拆分 7 门课 + 7 工具**：`programming-zero-primer` / `git-zero-to-pro` / `sql-zero-to-pro` / `css-modern-layout-course` / `android-app-zero-to-pro` / `harmonyos-arkts-course` / `ai-ml-zero-foundation`，并把 **28/28 门偏薄讲义全部补厚**至 `>200` 字/课（消灭全部单句提纲课）；**全路线闭环**：**32/32** 全从 `零基础` 起步零倒置；**品牌 Logo**：设计生成并接入 `assets/logo.svg`、`logo-512.png`、`logo-192.png`、`favicon-32.png`、`favicon.ico` | ✅ 已完成 |
+| **Phase 57** | **补齐蓝队取证与逆向安全求职全栈 5 大拼图（164 → 168 门 · 48 子类 · 4 套实战工程）** | 新增独立子分类 `dev-dfir-crypto`（`Windows 取证、流量抓包与实用密码学` + 专属锁形图标，全站 **8 域 × 48 类**），升级 `reverse-binary-defense` 路线为 7 门求职闭环（`coreCount=5`，零基础起步）；落地 4 门核心实战课 + 4 个主题自适应离线工具：`windows-internals-dfir-course`（24 课 + Event ID 速查与应急向导）、`wireshark-network-forensics-course`（24 课 + Wireshark 过滤器生成器）、`applied-cryptography-encoding-course`（24 课 + 编码转换与算法特征速查台）、`python-sec-automation-course`（24 课 + DevSecOps CI 安全门禁生成器）；并在 `projects/` 新增第 4 套零依赖可运行求职作品集工程 **`projects/binary-app-auditor/`**（PE/ELF/Mach-O/APK 魔数/熵值/RWX/Zip-Slip/脱敏密钥审计 + JSON/Markdown 报告与 CI 门禁退出码） | ✅ 已完成 |
+| **Phase 58** | **补齐 DBI/Frida 防御认知 + 市场主流多形态软件分析、固件审计与 GitHub REA 协同工作流（168 → 169 门 · 4,889 课）** | 为 `mobile-app-analysis-hardening-course` 扩充 2 节合规 DBI/Frida 观测与防插桩架构课（24 → 26 课）；新增旗舰进阶课 **`modern-re-ecosystem-rea-course`**（24 课 + 2 附录 + 离线工具 `modern_re_selector.html` 路由决策器），系统覆盖 `.NET/IL/NativeAOT`、`Java JAR`、`Electron/ASAR`、`PyInstaller/Nuitka`、`WebAssembly`、嵌入式/IoT 固件（`Binwalk`/`Unblob`/`QEMU`）、`BinDiff` 二进制差分、`libFuzzer/ASan` 防御左移、符号执行/污点分析概念、`HAR` 脱敏审计及 GitHub 开源 **REA（`morluto/rea`）** 本地 MCP/CLI 证据驱动工作流；`reverse-binary-defense` 路线升级为 8 门全栈闭环 | ✅ 已完成 |
 
 **当前实测快照**：
-- **总课程**：**152 门**（技术/AI/硬件/制造 **109 门** + 起步/商业产品创作/财务法务/生活艺术与娱乐 **43 门**）
-- **总正课**：**4,481 节正课** + 298+ 附录 + 98 个原生离线互动工具 + 10 个镜像部件 + **3 套可运行实战工程**（`taskhub-fullstack` + `backend-auth-outbox-starter` + `ai-rag-eval-starter`）+ **1,368 项老师傅 v2 真传条目**
-- **分类与路线**：**8 大独立顶级域 × 45 个超精细子分类**，**29 条学习路线图（152/152 全闭环且零前置倒置，13 条长路线区分必修/选修）**，**152/152 含官网/权威入口**
-- **总体积**：`37.13 MB`（`courses/`），`data/catalog.js` `511.0 KB`，`data/search-index.js` `603.9 KB`（`6,939` 标题 + 正文高频术语，搜索时懒加载）
-- **自动化验证**：升级版 `verify_hub.py` 扫描 **261 个 HTML** 全绿（含 `node --check assets/app.js`、静态计数一致、零路线倒置、`cover-generations/` 已移除、`backend-auth-outbox-starter` **11/11**、`ai-rag-eval-starter` **12/12**、`scratch` 17 个目录完好）。
+- **总课程**：**169 门**（技术/AI/硬件/制造 **123 门** + 起步/商业产品创作/财务法务/生活艺术与娱乐 **46 门**）
+- **总正课**：**4,889 节正课** + 332+ 附录 + 115 个原生离线互动工具 + 10 个镜像部件 + **4 套可运行实战工程**（`taskhub-fullstack` + `backend-auth-outbox-starter` + `ai-rag-eval-starter` + `binary-app-auditor`）+ **1,521 项老师傅 v2 真传条目**
+- **分类与路线**：**8 大独立顶级域 × 48 个超精细子分类**，**32 条全从零基础起步学习路线图（169/169 全闭环）**，**169/169 含官网/权威入口**
+- **总体积**：`42.31 MB`（`courses/`），`assets/covers/` 封面与背景约 `0.94 MB`，`data/catalog.js` `584.3 KB`，`data/search-index.js` `684.2 KB`（`7,541` 标题 + 正文高频术语，搜索时懒加载）
+- **自动化验证**：`python scripts/verify_hub.py` 全量通过（295 个 HTML 扫描、零外链/零 LaTeX 泄漏/零未转义小工具脚本/Logo 资产完备/169/169 进度键唯一/32/32 路线零基础起步零倒置/`node --check assets/app.js` PASS）。
 
 ---
 
 ## 二、P0 / P1 / P2 清单状态
 
-- [x] **补充 `.gitignore`**、加固 `assets/app.js` 白名单备份恢复、升级 `AGENTS.md`（135 门原生课与 3 套参考工程防误删红线）
-- [x] **纯静态免服务架构**：删除 `start.bat`、`start.ps1`、`scripts/serve_hub.py`、`cover-generations/` 与 5 份过时历史计划文档，升级版 `verify_hub.py`（全站 261 HTML + `node --check` + 路线前置零倒置）
-- [x] **收藏夹、7 套主题 / 4 种布局 / 手机 H5、懒加载正文术语检索、`Esc`/后退返回书架、双 Tab 抽屉、152/152 老师傅 v2 真传手册**
-- [x] **文档同步**：`AGENTS.md`、`README.md`、`DESIGN.md`、`PLAN.md` 已全部对齐 152 门纯静态实测口径
-- [ ] **可选后续扩展（P2）**：补厚 8 门最薄的原生讲义课（`<210` 字/课），以及如需公开推送 GitHub，清理 `prompts/` 内极少数旧绝对路径引用。
+- [x] **补充 `.gitignore`**、加固 `assets/app.js` 白名单备份恢复、升级 `AGENTS.md`（152 门原生课与 4 套参考工程防误删红线）
+- [x] **纯静态免服务架构**：删除 `start.bat`、`start.ps1`、`scripts/serve_hub.py`、`cover-generations/` 与 5 份过时历史计划文档，升级版 `verify_hub.py`（全站 HTML + `node --check` + 路线前置零倒置 + 离线公式与小工具回归防线）
+- [x] **收藏夹、8 套主题（默认 H · 暗夜竞技场）/ 4 种布局 / 手机 H5、懒加载正文术语检索、`Esc`/后退返回书架、双 Tab 抽屉、169/169 老师傅 v2 真传手册、8 域封面横幅、专属品牌 Logo 图标套件**
+- [x] **文档同步**：`AGENTS.md`、`README.md`、`DESIGN.md`、`PLAN.md` 已全部对齐 169 门纯静态实测口径
+- [x] **全站 28/28 门偏薄讲义补厚**：已将剩余 16 门进阶/专题/棋牌原生讲义（`graphics-shader-webgl-course`、`rl-llm-alignment-course`、`data-engineering-warehouse`、`design-patterns-ddd-course`、`regex-compiler-ast-course`、`cv-embodied-ai-course`、`diffusion-image-ai-course`、`pytorch-ai-engineering-course`、`gpu-cuda-triton-infra`、`quantum-computing-intro`、`poker-cards-zero-to-pro`、`automotive-electronics-adas`、`rust-systems-course`、`av-ffmpeg-webrtc-course`、`ai-livestreaming-course`、`mahjong-zero-to-pro`）全部补厚至 `>200` 字/课并重编通过
+- [ ] **可选后续扩展（P2）**：如需公开推送 GitHub，清理 `prompts/` 内极少数旧绝对路径引用；可在真实桌面/移动端浏览器做一次视觉与交互终验。

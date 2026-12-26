@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #059669;
+  --accent-soft: #d1fae5;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Python 安全分析自动化（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：用 Python 打造零依赖静态分析地基（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么“会写 Python 安全工具”是求职薪资分水岭？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 Python 字节流与 struct 解包：零依赖读懂任何二进制文件头</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 分块计算多哈希（SHA256 / MD5）与精确香农熵（Shannon Entropy）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 安全提取可读字符串与避开正则回溯雪崩（ReDoS）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 用 Python 构建高信噪比“硬编码密钥防泄露扫描器”</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 设计清晰的数据模型与结构化报告导出（JSON / Markdown / SARIF）</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：PE / ELF / APK 多格式自动化批量解剖实战（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 自动化解析 Windows PE：纯 struct 与 pefile 库实战</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 自动化解析 Linux ELF 与 Android .so：struct 与 pyelftools</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 自动化体检自家 Android APK：zipfile 深度巡检实战</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 自动化审计 requirements.txt / package-lock.json 与 SBOM 供应链</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 用 yara-python 打造自动化威胁特征批扫与零误报回归引擎</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 交互实验室：一键生成企业级 DevSecOps 发版安全门禁 YAML</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：高级自动化、Ghidra 脚本与日志批处理（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Ghidra Headless 无界面批处理与脚本自动化入门</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 用 Python 批量清洗 Windows 日志与 tshark 流量 JSON</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 编写安全的自动化工具：防命令注入、防路径穿越与最小权限</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 静态代码安全审计工具开发思路：用 Python ast 写自己的定制规则</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 告警降噪与基线管理：为什么 90% 的自研安全工具上线后被团队嫌弃？</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 深入阅读本仓库实战作品集：projects/binary-app-auditor/ 源码架构</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：从作品集到正式 Offer——求职与面试全攻略（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="career"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 零基础转行安全/二进制岗：简历上最值钱的 3 类合法作品集</span></a></li><li data-toc-id="lesson-20" data-tag="career"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 用 STAR 法则把你的安全自动化项目讲成“高含金量工程故事”</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 蓝队 / 移动安全 / 安全研发高频面试 15 问核心答法</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 避开零基础求职路上的 4 大坑（培训贷 / 灰黑产 / 盲目考证 / 眼高手低）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 6–12 个月零基础到求职落地学习节奏规划表</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业总演练：运行并二次扩展 projects/binary-app-auditor/ 接入你的 GitHub 仓库</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：官方权威文档与开源工具入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Python 文件魔数与熵值脚本 → PE/ELF/APK 批量自动化静态体检 → YARA/Ghidra Headless 批处理 → 接入 GitHub Actions / SARIF 与简历级工具研发</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先具备 Python 基础语法与二进制/魔数基本概念（配套 projects/binary-app-auditor/ 可运行工程） · Python 3.12+ / Bandit / Semgrep / YARA / GitHub Actions（2026）</span></div><div class="pr-links"><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 零基础到后端/自动化 →</a><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sec_ci_pipeline_builder">🛠 DevSecOps 发版安全门禁流水线（GitHub Actions YAML）生成器</a></div>
+    <h1 id="top" class="book-title">安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线</h1>
+<blockquote class="callout callout-warning"><strong>工程定位与合规红线</strong>：本课程教你用 <strong>Python 工程能力</strong>把手工零散的静态分析、合规审计与蓝队初筛变成<strong>可批量运行、可接入 CI/CD、可放进求职作品集的自动化安全工具</strong>。所有脚本严格用于<strong>自有构建产物、合法隔离蓝队样本与获书面授权的审计任务</strong>，绝不编写任何攻击性扫描器、破解器或恶意代码。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：用 Python 打造零依赖静态分析地基（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么“会写 Python 安全工具”是求职薪资分水岭？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 为什么“会写 Python 安全工具”是求职薪资分水岭？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：手工作坊一天能人工检查 5 个安装包；自动化产线 10 秒能把 500 个发版包、10 万条日志全部体检完毕并自动拦截带病版本。企业招聘安全研发、蓝队取证和移动安全岗时，最核心的一道筛选线就是：<strong>你是只会点别人工具按钮的“点工”，还是能亲手写自动化脚本解决团队痛点的“工程师”？</strong></li><li><strong>学完本课你能直接拿出什么简历硬通货</strong>：结合本项目配套可运行工程 <code>projects/binary-app-auditor/</code>，你可以完整设计并讲解一套 <strong>支持 PE / ELF / Mach-O / APK 魔数识别、香农熵计算、权限/密钥自检与 JSON/Markdown 报告导出的全自动合规体检工具</strong>！</li><li><strong>老师傅避坑</strong>：不要把安全脚本写成 50 行硬编码路径的一次性乱代码！按标准软件工程思维写清 <code>argparse</code> 命令行参数、类型注解、结构化 JSON 输出与异常处理，你的代码放到 GitHub 上立马就显出专业度。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Python 字节流与 struct 解包：零依赖读懂任何二进制文件头"><div class="lesson-head"><h3 class="lesson-title">第 2 课 Python 字节流与 <code>struct</code> 解包：零依赖读懂任何二进制文件头 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：处理普通文本用字符串切割；处理二进制文件（PE/ELF/PNG/PCAP）靠 Python 标准库 <strong><code>struct</code></strong>——它就像一把精密游标卡尺，按你指定的端序（<code>&lt;</code> 小端、<code>&gt;</code> 大端）与字节宽度（<code>B</code> 1字节、<code>H</code> 2字节、<code>I</code> 4字节、<code>Q</code> 8字节）瞬间把一排字节拆成干净的整数！</li><li><strong>核心实战代码（解析任意文件头魔数与基础字段）</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import struct
+from pathlib import Path
+
+def sniff_magic(path: Path) -&gt; str:
+    head = path.read_bytes()[:8]
+    if head.startswith(b&quot;MZ&quot;):
+        return &quot;PE (Windows)&quot;
+    if head.startswith(b&quot;\x7fELF&quot;):
+        ei_class = head[4] if len(head) &gt; 4 else 0
+        return f&quot;ELF ({&#x27;64-bit&#x27; if ei_class == 2 else &#x27;32-bit&#x27;})&quot;
+    if head[:4] in (b&quot;\xcf\xfa\xed\xfe&quot;, b&quot;\xfe\xed\xfa\xcf&quot;, b&quot;\xca\xfe\xba\xbe&quot;):
+        return &quot;Mach-O (Apple)&quot;
+    if head.startswith(b&quot;PK\x03\x04&quot;):
+        return &quot;ZIP / APK / IPA&quot;
+    return &quot;Unknown / Data&quot;</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：读取大文件（如几百 MB 安装包）计算哈希或读文件头时，<strong>切忌一上来 <code>path.read_bytes()</code> 整份塞进内存</strong>！用 <code>with open(p, &quot;rb&quot;) as f:</code> 分块读（例如每次 64 KB）既省内存又防 OOM 崩溃！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 分块计算多哈希（SHA256 / MD5）与精确香农熵（Shannon Entropy）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 分块计算多哈希（SHA256 / MD5）与精确香农熵（Shannon Entropy） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：前门课讲过蓝队用 SHA256 锁定文件身份、用香农熵识别可疑加壳压缩或高熵密文。用 Python 标准库 20 行就能写出工业级分块哈希与精确熵值计算器！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib, math
+from collections import Counter
+from pathlib import Path
+
+def sha256_file(path: Path) -&gt; str:
+    h = hashlib.sha256()
+    with path.open(&quot;rb&quot;) as f:
+        for chunk in iter(lambda: f.read(65536), b&quot;&quot;):
+            h.update(chunk)
+    return h.hexdigest()
+
+def shannon_entropy(data: bytes) -&gt; float:
+    if not data:
+        return 0.0
+    counts = Counter(data)
+    total = len(data)
+    return -sum((c / total) * math.log2(c / total) for c in counts.values())</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：单看整个文件的平均熵值有时会被大量明文图标/资源拉低！专业做法是<strong>分别计算 PE/ELF 每个代码节区（如 <code>.text</code>）的局部熵值</strong>——如果 <code>.text</code> 节区熵值超过 <code>7.2</code>，哪怕整包平均熵不高，依然要亮起加壳/加密预警灯！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 安全提取可读字符串与避开正则回溯雪崩（ReDoS）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 安全提取可读字符串与避开正则回溯雪崩（ReDoS） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：写一个 Python 版跨平台 <code>strings</code> 工具（同时提取 ASCII 与 Windows UTF-16LE 宽字符串）非常简单，但在写正则匹配 URL 或疑似密钥时，一个写坏的嵌套量词正则（如 <code>(a+)+$</code>）碰到特殊畸形文件会让 Python CPU 飙到 100% 彻底卡死——这就是臭名昭著的 <strong>ReDoS（正则表达式拒绝服务）</strong>！</li><li><strong>安全提速三准则</strong>：</li></ul>
+<ol><li>提取字符串尽量用简单线性正则（如 <code>rb&quot;[\x20-\x7e]{6,}&quot;</code>），绝不用回溯爆炸型嵌套通配符；</li><li>对单次扫描文件大小设安全上限（如默认跳过 &gt; 100 MB 超大视频/归档或仅抽样扫描）；</li><li>过滤出疑似 URL / IP / 路径后做去重与噪声白名单（剔除编译器自带路径和 W3C 命名空间链接）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 用 Python 构建高信噪比“硬编码密钥防泄露扫描器”"><div class="lesson-head"><h3 class="lesson-title">第 5 课 用 Python 构建高信噪比“硬编码密钥防泄露扫描器” <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：很多线上安全事故源于开发不小心把私钥、云 AK 或测试口令留在源码、配置文件或打包产物里。结合 <strong>特征前缀规则（如私钥头 <code>BEGIN PRIVATE KEY</code>、特定云前缀）+ 熵值过滤 + 上下文排除（排除 <code>example</code>/<code>placeholder</code> 测试占位词）</strong>，就能做出一套误报极低的自动化密钥巡检模块！</li><li><strong>老师傅避坑</strong>：扫描器在输出告警报告时，<strong>千万不要把命中的真实密钥原文完整打印到 CI 公开控制台日志里！</strong> 必须自动做脱敏打码（只显示前 4 位与后 4 位，例如 <code>AKIA****WXYZ</code>），避免“扫描安全工具反手把密钥泄到了公开构建日志里”！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 设计清晰的数据模型与结构化报告导出（JSON / Markdown / SARIF）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 设计清晰的数据模型与结构化报告导出（JSON / Markdown / SARIF） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：专业安全工具和玩具脚本的最大区别，在于输出能不能被下游系统自动吃进去：<ul><li><strong>Markdown 报告</strong>：给人看（直接贴进 PR 评论、邮件或发版评审文档）；</li><li><strong>JSON 报告</strong>：给脚本/数据库/前端大屏看；</li><li><strong>SARIF（Static Analysis Results Interchange Format）</strong>：OASIS 国际标准格式，GitHub Code Scanning 与主流 IDE 原生识别，能把告警精准高亮标在具体代码行上！</li></ul></li><li><strong>退出码（Exit Code）工程规范</strong>：无高危发现返回 <code>0</code>（CI 放行），存在阻断级高危风险返回非零码（如 <code>2</code>，CI 自动拦截合并！）。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：PE / ELF / APK 多格式自动化批量解剖实战（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 自动化解析 Windows PE：纯 struct 与 pefile 库实战"><div class="lesson-head"><h3 class="lesson-title">第 7 课 自动化解析 Windows PE：纯 <code>struct</code> 与 <code>pefile</code> 库实战 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：前门课用 <code>dumpbin</code> 一次只能看 1 个 <code>.exe</code>；用 Python 读 <code>e_lfanew</code>（偏移 <code>0x3C</code>）→ 跳到 <code>PE\0\0</code> → 遍历节表读取每个节的名字、虚拟大小、原始大小、权限标志（<code>IMAGE_SCN_MEM_WRITE</code> + <code>IMAGE_SCN_MEM_EXECUTE</code>）与节区熵值，几百个桌面构建产物 2 秒全部体检完毕！</li><li><strong>常见自动化必查 PE 风险项</strong>：</li></ul>
+<ol><li>是否存在同时可写又可执行（<strong>RWX</strong>）的异常节区；</li><li>是否开启 <code>DllCharacteristics</code> 里的 <strong>DYNAMIC_BASE（ASLR）</strong>、<strong>NX_COMPAT（DEP）</strong> 与 <strong>GUARD_CF（CFG）</strong>；</li><li>编译时间戳是否异常（如未来年份或全 0 篡改）；</li><li>导入表（使用成熟库 <code>pefile</code>）是否包含异常高危组合与 <code>imphash</code> 聚类指纹。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 自动化解析 Linux ELF 与 Android .so：struct 与 pyelftools"><div class="lesson-head"><h3 class="lesson-title">第 8 课 自动化解析 Linux ELF 与 Android <code>.so</code>：<code>struct</code> 与 <code>pyelftools</code> <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：和 PE 一样，自动化检查自家发布的 Linux 服务二进制与 Android NDK <code>.so</code> 动态库，能保证每一次 CI 发版都不漏掉编译安全护甲！</li><li><strong>自动化 ELF 安全基线核验清单</strong>：</li></ul>
+<ol><li>检查 <code>e_type == ET_DYN</code>（确认开启 PIE 随机化）；</li><li>遍历 <code>Program Headers</code>：检查 <code>PT_GNU_STACK</code> 权限不含 <code>PF_X</code>（栈不可执行 NX）、检查是否存在 <code>PT_GNU_RELRO</code> 与 <code>DT_BIND_NOW</code>（Full RELRO）；</li><li>检查符号表是否按发版规范完成剥离（<code>strip</code>），且无意外暴露敏感内部调试路径；</li><li>扫描是否存在异常 <code>RWX</code>（<code>PF_R | PF_W | PF_X</code>）可加载段。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 自动化体检自家 Android APK：zipfile 深度巡检实战"><div class="lesson-head"><h3 class="lesson-title">第 9 课 自动化体检自家 Android APK：<code>zipfile</code> 深度巡检实战 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：利用 Python 标准库 <code>zipfile</code>，无需任何外部重量级依赖就能对自家刚编译出来的 <code>.apk</code> 做第一道极速自动门禁扫描：<ul><li>清点包内文件清单与体积排行（防误打入几十 MB 测试视频或 <code>.keystore</code> 签名私钥文件！）；</li><li>核查是否残留 <code>.env</code>、<code>id_rsa</code>、调试用 <code>google-services</code> 测试配置或源码映射 <code>.map</code>；</li><li>核查 <code>lib/</code> 目录下包含的 ABI 架构（如是否只保留了 <code>arm64-v8a</code> 等目标架构）；</li><li>结合官方 <code>aapt2</code>（通过安全无 Shell 拼接的 <code>subprocess.run([...], shell=False)</code> 调用）提取解析后的 <code>AndroidManifest.xml</code> 权限列表并与团队批准的<strong>权限白名单</strong>做自动 Diff，一旦某个第三方 SDK 偷偷塞进新权限，CI 立刻标红报警！</li></ul></li><li><strong>老师傅避坑</strong>：解压或遍历不可信 ZIP/APK 时，务必同时防范 <strong>Zip Slip（路径穿越 <code>../../</code>）</strong> 和 <strong>Zip Bomb（超高压缩比炸弹）</strong>——校验解压后条目总大小上限，绝不盲目调用 <code>extractall()</code> 到系统路径！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 自动化审计 requirements.txt / package-lock.json 与 SBOM 供应链"><div class="lesson-head"><h3 class="lesson-title">第 10 课 自动化审计 <code>requirements.txt</code> / <code>package-lock.json</code> 与 SBOM 供应链 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：现代软件 80% 的代码来自开源依赖。用自动化工具生成 <strong>SBOM（软件物料清单，CycloneDX / SPDX 格式）</strong> 并定时对照开源漏洞库（OSV / NVD）巡检，才能在爆出高危供应链 CVE 的 10 分钟内立刻答出“我们公司哪 3 个项目受影响”！</li><li><strong>主流开源免费命令行工具组合</strong>：<ul><li>Python：<code>pip-audit</code>；</li><li>Node.js：<code>npm audit</code>；</li><li>全语言/容器镜像：<code>trivy fs .</code> / <code>syft</code>（生成标准 SBOM）。</li></ul></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 用 yara-python 打造自动化威胁特征批扫与零误报回归引擎"><div class="lesson-head"><h3 class="lesson-title">第 11 课 用 <code>yara-python</code> 打造自动化威胁特征批扫与零误报回归引擎 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：前面学了手写单条 YARA 规则；在真实蓝队工作里，规则库动辄几百上千条，必须用 Python 统一编译、校验语法、针对白名单正常软件集跑<strong>误报回归</strong>，再对隔离样本库批量归类打标签！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 示意：使用 yara-python 编译规则目录并批量安全扫描（仅在隔离环境运行）
+# import yara
+# rules = yara.compile(filepaths={&quot;demo&quot;: &quot;rules/demo.yar&quot;})
+# matches = rules.match(filepath=&quot;isolated_samples/sample.bin&quot;, timeout=10)</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：永远给 <code>rules.match(..., timeout=10)</code> 加上超时时间！防止遇到畸形超大样本或慢规则时把整条扫描队列拖死。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 交互实验室：一键生成企业级 DevSecOps 发版安全门禁 YAML"><div class="lesson-head"><h3 class="lesson-title">第 12 课 交互实验室：一键生成企业级 DevSecOps 发版安全门禁 YAML <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手提示</strong>：在下方离线生成器中勾选你的项目所需安全门禁（密钥扫描 / 依赖 CVE / Bandit SAST / 构建产物合规体检），实时预览并理解标准 GitHub Actions 安全流水线结构（注意顶部的最小权限声明 <code>permissions: contents: read</code>！）。</li></ul>
+<div class="widget-embed" id="widget-sec_ci_pipeline_builder"><style>
+.sp-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.sp-box h4{margin:0 0 10px;font-size:15px}
+.sp-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+.sp-item{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);cursor:pointer}
+.sp-pre{margin:0;padding:12px;border-radius:8px;border-left:4px solid #059669;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+</style>
+<div class="sp-box">
+  <h4>DevSecOps 自动化安全门禁（GitHub Actions）流水线生成器（100% 离线）</h4>
+  <div class="sp-checks" id="spChecks">
+    <label class="sp-item"><input type="checkbox" id="spSecret" checked /><span>密钥泄露扫描（gitleaks）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spDep" checked /><span>Python 依赖 CVE 检查（pip-audit）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spSast" checked /><span>静态安全代码审计（Bandit）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spBin" checked /><span>构建产物自检（binary-app-auditor）</span></label>
+  </div>
+  <pre class="sp-pre" id="spOut"></pre>
+</div>
+<script>
+(function(){
+  const ids=['spSecret','spDep','spSast','spBin'];
+  const out=document.getElementById('spOut');
+  function upd(){
+    const lines=[
+      'name: Security-Audit-Gate',
+      'on: [push, pull_request]',
+      'permissions:',
+      '  contents: read',
+      'jobs:',
+      '  audit:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - uses: actions/checkout@v4',
+      '      - uses: actions/setup-python@v5',
+      '        with:',
+      '          python-version: "3.12"'
+    ];
+    if(document.getElementById('spSecret').checked){
+      lines.push('      - name: Secret Scan (gitleaks)');
+      lines.push('        uses: gitleaks/gitleaks-action@v2');
+    }
+    if(document.getElementById('spDep').checked){
+      lines.push('      - name: Dependency CVE Audit');
+      lines.push('        run: pip install pip-audit && pip-audit -r requirements.txt');
+    }
+    if(document.getElementById('spSast').checked){
+      lines.push('      - name: Static Security Lint (Bandit)');
+      lines.push('        run: pip install bandit && bandit -r src/ -ll');
+    }
+    if(document.getElementById('spBin').checked){
+      lines.push('      - name: Artifact Compliance Check');
+      lines.push('        run: python projects/binary-app-auditor/auditor.py ./dist --format md --out audit_report.md');
+    }
+    out.textContent=lines.join('\n');
+  }
+  ids.forEach(i=>document.getElementById(i).addEventListener('change',upd));
+  upd();
+})();
+</script>
+</div>
+<ul><li><strong>老师傅避坑</strong>：写 GitHub Actions 流水线时，<strong>第一件事就是显式写 <code>permissions: contents: read</code></strong> 收紧默认 <code>GITHUB_TOKEN</code> 权限，并尽量将第三方 Action 固定到可信版本标签或精确 Commit SHA，防止 CI 供应链被污染！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：高级自动化、Ghidra 脚本与日志批处理（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 Ghidra Headless 无界面批处理与脚本自动化入门"><div class="lesson-head"><h3 class="lesson-title">第 13 课 Ghidra Headless 无界面批处理与脚本自动化入门 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：分析 1 个二进制可以点开 Ghidra 图形界面慢慢看；如果要给 200 个自有固件或蓝队样本统一提取“函数总数、调用的高危 API 清单、疑似算法常量与导出符号表”，靠人手工点会累垮。Ghidra 官方自带 <strong><code>analyzeHeadless</code></strong> 命令行模式，支持挂载自定义脚本无人值守批量出表！</li><li><strong>典型合法批处理用途</strong>：<ul><li>自动统计自家 C/C++ 发布版本的未剥离符号与体积暴增函数；</li><li>自动在蓝队隔离样本集中提取所有函数的调用图摘要与字符串交叉引用，写入 JSON 供聚类比对。</li></ul></li><li><strong>老师傅避坑</strong>：批处理脚本同样只做<strong>只读提取与结构化统计</strong>，并放在限制内存上限（<code>-max-cpu</code> / JVM <code>-Xmx</code>）的隔离容器内运行，避免单个畸形大文件把分析节点内存吃垮。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 用 Python 批量清洗 Windows 日志与 tshark 流量 JSON"><div class="lesson-head"><h3 class="lesson-title">第 14 课 用 Python 批量清洗 Windows 日志与 <code>tshark</code> 流量 JSON <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：应急响应现场经常拿到几百 MB 的导出的 JSON/CSV 日志和 <code>tshark -T json</code> 流量数据。用 Python 的 <code>csv</code> / <code>json</code> / <code>collections.Counter</code> 写 30 行聚合脚本，3 秒钟就能算出：<ul><li>凌晨 0–6 点登录失败（Event 4625）次数 Top 10 的来源 IP；</li><li>全量 DNS 查询中域名长度 &gt; 40 或香农熵 &gt; 4.0 的异常域名清单；</li><li>出站流量总字节数 Top 10 的外部目标 IP。</li></ul></li><li><strong>老师傅避坑</strong>：处理几十万行大日志时，用<strong>生成器逐行流式读取（<code>for line in f:</code>）</strong>替代一次性把整份日志 <code>json.load</code> 进内存，普通笔记本也能秒级处理 GB 级取证日志！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 编写安全的自动化工具：防命令注入、防路径穿越与最小权限"><div class="lesson-head"><h3 class="lesson-title">第 15 课 编写安全的自动化工具：防命令注入、防路径穿越与最小权限 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：写安全工具的工程师最丢人的事，就是“自己写的安检扫描器反而自带高危漏洞”！处理外部文件或文件名时，牢记三条代码铁律：</li></ul>
+<ol><li>调用外部命令（如 <code>aapt2</code> / <code>tshark</code>）<strong>永远传参数列表 + <code>shell=False</code></strong>，且参数前加 <code>--</code> 防以 <code>-</code> 开头的诡异文件名被当成命令行选项；</li><li>永远不要在扫描器里对样本文件做 <code>eval()</code>、<code>exec()</code>、<code>pickle.loads()</code> 或未经沙箱隔离的直接运行；</li><li>仅以只读方式（<code>&quot;rb&quot;</code>）打开待审文件，输出报告路径通过 <code>Path.resolve()</code> 锁在指定输出目录内防路径穿越。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 静态代码安全审计工具开发思路：用 Python ast 写自己的定制规则"><div class="lesson-head"><h3 class="lesson-title">第 16 课 静态代码安全审计工具开发思路：用 Python <code>ast</code> 写自己的定制规则 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：单纯用文本正则搜代码很容易误报（比如注释里写了一句 <code># 不要用 eval()</code> 也被报成漏洞！）。Python 标准库内置的 <strong><code>ast</code>（抽象语法树）</strong> 能像编译器一样真正“读懂语法结构”，精准抓出真正在调用 <code>eval()</code>、<code>subprocess.run(..., shell=True)</code> 或 <code>hashlib.md5()</code> 的代码行！</li><li><strong>极简 15 行 AST 审计规则演示</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import ast
+from pathlib import Path
+
+def audit_py_file(path: Path) -&gt; list[str]:
+    tree = ast.parse(path.read_text(encoding=&quot;utf-8&quot;), filename=str(path))
+    hits = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {&quot;eval&quot;, &quot;exec&quot;}:
+            hits.append(f&quot;{path}:{node.lineno}: 禁止直接调用 {node.func.id}()&quot;)
+    return hits</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：业内主流开源静态审计工具 <strong>Bandit（Python）</strong> 和 <strong>Semgrep（多语言）</strong> 底层全是基于 AST 语义匹配！亲手写过这个 15 行脚本，你去面试安全研发（DevSecOps）讲起 SAST 原理会底气十足！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 告警降噪与基线管理：为什么 90% 的自研安全工具上线后被团队嫌弃？"><div class="lesson-head"><h3 class="lesson-title">第 17 课 告警降噪与基线管理：为什么 90% 的自研安全工具上线后被团队嫌弃？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：如果家里的烟雾报警器每天炒菜都尖叫十次，不出三天大家肯定把电池抠了！企业内部安全工具最怕“高误报、零修复指引、阻断无豁免流程”。</li><li><strong>让研发同事真心欢迎你安全工具的 4 条工程智慧</strong>：</li></ul>
+<ol><li><strong>增量门禁（Baseline / Diff 模式）</strong>：老项目存量告警先记录基线逐步消化，CI 只强阻断<strong>本次新增的高危问题</strong>，绝不让历史债卡死紧急修复；</li><li><strong>每条告警必带“为什么危险 + 2 行正确改法示例”</strong>；</li><li><strong>支持可审计的临时豁免注释与过期时间</strong>（例如明确登记误报原因与复审人）；</li><li><strong>持续追踪误报率与平均修复耗时（MTTR）</strong>，用数据证明安全工程价值。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 深入阅读本仓库实战作品集：projects/binary-app-auditor/ 源码架构"><div class="lesson-head"><h3 class="lesson-title">第 18 课 深入阅读本仓库实战作品集：<code>projects/binary-app-auditor/</code> 源码架构 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：光看零散代码片段不过瘾，我们在本项目 <code>projects/binary-app-auditor/</code> 专门为你搭好了一套<strong>零外部依赖、可直接运行、适合写进简历的合规二进制与安装包静态体检工具</strong>！</li><li><strong>拆解它的模块化工程设计</strong>：</li></ul>
+<ol><li><code>magic &amp; hashing</code>：魔数验明真身（PE/ELF/Mach-O/ZIP-APK）+ 分块 SHA256 + 精确香农熵；</li><li><code>format inspectors</code>：纯 <code>struct</code> 解析 PE 节区权限（检测异常 RWX 与高熵节）、ELF 头部与段权限、APK/ZIP 压缩包敏感残留（如误打入 <code>.env</code>/<code>.keystore</code>/<code>.pem</code>）；</li><li><code>secret &amp; rule engine</code>：加载可维护的 <code>sample_rules.json</code> 规则库，执行脱敏密钥泄露与特征词扫描；</li><li><code>reporters</code>：一键输出清晰的终端摘要、结构化 JSON 或可直接发评审的 Markdown 体检报告。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：从作品集到正式 Offer——求职与面试全攻略（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课 零基础转行安全/二进制岗：简历上最值钱的 3 类合法作品集"><div class="lesson-head"><h3 class="lesson-title">第 19 课 零基础转行安全/二进制岗：简历上最值钱的 3 类合法作品集 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>没做过大厂实习没关系，把下面 3 样<strong>真实可运行、100% 合法、代码干净、文档齐全</strong>的作品放到 GitHub，面试邀约率会立刻拉开差距：</li></ul>
+<ol><li><strong>工程工具类</strong>：二次扩展 <code>projects/binary-app-auditor/</code>（比如加上 ELF RELRO 检查、APK 权限白名单 Diff、SARIF 输出或 GitHub Actions 集成）；</li><li><strong>蓝队研判类</strong>：3–5 份严格按 UTC 时间线写作的公开合法样本/教学 PCAP 分析报告 + 对应的 YARA / Sigma 检测规则集；</li><li><strong>正向加固类</strong>：一套你亲手按 OWASP MASVS / 编译加固基线做完自检、混淆验证与崩溃堆栈还原的自有 App / 桌面演示项目记录。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="career" data-title="第 20 课 用 STAR 法则把你的安全自动化项目讲成“高含金量工程故事”"><div class="lesson-head"><h3 class="lesson-title">第 20 课 用 STAR 法则把你的安全自动化项目讲成“高含金量工程故事” <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>切忌流水账</strong>：不要说“我用 Python 写了个扫描脚本，用了 zipfile 和 hashlib”。</li><li><strong>面试官爱听的 STAR 结构</strong>：<ul><li><strong>S（背景）</strong>：发版前人工核查 APK/PE 易漏查调试开关、硬编码密钥与异常节区权限；</li><li><strong>T（目标）</strong>：设计一套零依赖、可在 CI 10 秒内跑完且误报极低的静态合规门禁；</li><li><strong>A（行动）</strong>：用纯 <code>struct</code> 实现跨平台 PE/ELF 头部与 RWX/熵值解析，对 ZIP/APK 增加 Zip-Slip 防护与密钥脱敏报告，接入 GitHub Actions；</li><li><strong>R（结果）</strong>：自动化检出全部预设测试风险项，生成 Markdown/JSON 双报告，支持非零退出码拦截带病发版。</li></ul></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 蓝队 / 移动安全 / 安全研发高频面试 15 问核心答法"><div class="lesson-head"><h3 class="lesson-title">第 21 课 蓝队 / 移动安全 / 安全研发高频面试 15 问核心答法 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>重点打磨 5 类高频必考题（本系列 7 门课已全部覆盖底层原理）：</li></ul>
+<ol><li><strong>系统与二进制</strong>：PE/ELF 区别、大小端、<code>-O2</code> 优化、ASLR/DEP/Canary/RELRO 原理、崩溃 Dump 符号化；</li><li><strong>Windows 与网络取证</strong>：<code>svchost</code> 异常识别、4624/4688/7045/Sysmon 事件、Wireshark 过滤与 TLS SNI/DNS 隧道排查；</li><li><strong>移动安全与合规</strong>：APK/IPA 结构、为什么客户端永不可信、R8 混淆与 <code>mapping.txt</code> 还原、第三方 SDK 隐私合规自查；</li><li><strong>密码学工程</strong>：编码/哈希/加密区别、为什么禁 ECB 和裸 MD5、AES-GCM Nonce 铁律、TLS 1.3 四步协奏；</li><li><strong>安全工程化</strong>：AST 静态审计 vs 正则、CI 增量门禁降噪、发现密钥泄露后为何必须先吊销轮换。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 避开零基础求职路上的 4 大坑（培训贷 / 灰黑产 / 盲目考证 / 眼高手低）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 避开零基础求职路上的 4 大坑（培训贷 / 灰黑产 / 盲目考证 / 眼高手低） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>老师傅真话预警</strong>：</li></ul>
+<ol><li><strong>远离“包就业培训贷”</strong>：任何承诺“零基础 3 个月包进大厂月薪 2 万、先签几万元分期贷”的机构，一律拉黑；</li><li><strong>远离灰黑产私单</strong>：一切打着“逆向接单改 App / 做游戏辅助 / 绕授权”旗号的兼职都在法律红线边缘，绝不沾边；</li><li><strong>证书是锦上添花，不是救命稻草</strong>：先有扎实的实战技能与可运行 GitHub 作品，再按岗位需要考取正规行业认证（如软考信息安全工程师、CISP 等，具体报考条件与费用请以官方最新公告为准）；</li><li><strong>拒绝只看视频不动手</strong>：每学一课务必自己敲一遍命令、跑一遍脚本、写一段费曼复盘笔记。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 6–12 个月零基础到求职落地学习节奏规划表"><div class="lesson-head"><h3 class="lesson-title">第 23 课 6–12 个月零基础到求职落地学习节奏规划表 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>稳扎稳打四阶段（每天 2–3 小时，周末集中做实验）</strong>：<ul><li><strong>第 1–2 月（正向地基）</strong>：命令行 + Python 基础 + C 语言核心（指针/内存/结构体）+ Linux 基础；</li><li><strong>第 3–4 月（底层与流量）</strong>：逆向零基础启蒙 + 实用密码学与编码识别 + Wireshark 抓包与流量取证；</li><li><strong>第 5–7 月（岗位专精二选一主攻）</strong>：</li><li>蓝队取证向：Windows 底层与日志取证 + 电脑端二进制分析与恶意取证 + 企业级 SecOps；</li><li>移动安全向：Android/iOS 开发基础 + 移动 App 结构分析与安全加固 + Web 安全 OWASP；</li><li><strong>第 8–10 月（自动化工程与作品集冲刺）</strong>：本门 Python 安全自动化课 + 二次开发 <code>projects/binary-app-auditor/</code> + 完善简历与模拟面试投递。</li></ul></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业总演练：运行并二次扩展 projects/binary-app-auditor/ 接入你的 GitHub 仓库"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业总演练：运行并二次扩展 <code>projects/binary-app-auditor/</code> 接入你的 GitHub 仓库 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手闭环清单</strong>：</li></ul>
+<ol><li>在终端运行 <code>python projects/binary-app-auditor/auditor.py</code> 对你自己的本地演示程序或文档目录执行一次全量静态体检，生成 Markdown 与 JSON 报告；</li><li>亲手为 <code>auditor.py</code> 新增 1 条你自己的合规规则（例如检查指定目录下是否误放了明文 <code>.env</code> 或调试配置）并验证生效；</li><li>用第 12 课的流水线模板为你的本地项目编写 <code>.github/workflows/security-audit.yml</code>；</li><li>按第 20 课的 STAR 法则写好 150 字简历项目亮点描述，完成从零基础到准求职工程师的完整闭环！</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与开源工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与开源工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Python 官方 <code>struct</code> / <code>hashlib</code> / <code>ast</code> / <code>zipfile</code> 标准库手册：<code>https://docs.python.org/3/library/</code></li><li>Bandit（Python 开源静态安全审计工具）：<code>https://bandit.readthedocs.io/</code></li><li>Semgrep（多语言开源 AST 代码安全规则引擎）：<code>https://semgrep.dev/docs/</code></li><li>Ghidra 官方文档与 Headless 使用参考：<code>https://ghidra-sre.org/</code></li><li>SARIF 静态分析结果交换标准规范：<code>https://sarifweb.azurewebsites.net/</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：为什么在编写安全静态代码审计工具时，用 AST（抽象语法树）往往比单纯用正则表达式更准确？</summary><div class='qa-body'>
+<p>正则表达式只能按纯文本字符匹配，很容易把注释、文档字符串或变量名里的 <code>eval</code> 误报成漏洞；AST 先按编程语言语法将源码解析成结构化语法树，能精确区分“真正的函数调用节点”和普通注释/文本，大幅降低误报率。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：用 Python 编写自动化工具批量解压检查未知 ZIP / APK 包时，必须防范哪两类经典安全风险？</summary><div class='qa-body'>
+<p>① <strong>Zip Slip（路径穿越）</strong>：压缩包内恶意条目文件名包含 <code>../../</code> 企图覆盖宿主机任意路径，必须校验规范化目标路径严格留在隔离输出目录内；② <strong>Zip Bomb（压缩炸弹）</strong>：极小压缩包解压后膨胀为几十 GB 撑爆内存与磁盘，必须先校验压缩包内总解压体积上限并分块流式读取。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：自研安全扫描器在 CI 流水线中发现疑似硬编码 API Key 时，输出告警日志最需要注意什么安全细节？</summary><div class='qa-body'>
+<p>必须对命中的密钥原文做脱敏掩码处理（如仅保留前 4 位与后 4 位 <code>AKIA****WXYZ</code>），绝不能把完整密钥原文明文打印到 CI 控制台日志中造成二次泄露！</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-248" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>所有自动化审计工具务必遵守“只读 + 脱敏 + 限额”三原则</strong>：分块读文件设体积上限、告警输出自动打码脱敏密钥、调用外部命令严禁 <code>shell=True</code>。</li><li><strong>在企业推安全门禁，先跑一周“只观察不阻断（Audit Mode）”</strong>：先摸清真实误报率并和开发调顺规则，再开启增量高危阻断，团队配合度直接翻倍。</li><li><strong>把每个排查过的坑都沉淀成 1 条可运行规则或 10 行 Python 函数</strong>：一年下来你手里的自动化规则库和工具箱，就是走到哪家公司都带得走的核心护城河！</li></ol>
+<h3 id="sec-6-253" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：新人写的密钥扫描脚本直接把检出的真实云端 AK 原文打印进了公开 PR 评论区，把本来只在私密分支的小失误直接广播成了全网泄露；或者没做增量基线一上来把老仓库 800 条历史低危告警全设成阻断，导致全团队当天紧急 Bug 无法发版。救火顺序：① 若密钥已打印至公开日志，第一时间登录控制台吊销并轮换密钥并清理日志；② CI 门禁立刻切回“仅阻断本次新增高危（Diff Mode）”恢复业务发版；③ 给扫描器补上强制脱敏掩码与单元测试后再重新上线。</blockquote>
+<h3 id="sec-6-256" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Python 标准库零依赖骨架：<code>pathlib</code> + <code>struct</code> + <code>hashlib</code> + <code>zipfile</code> + <code>ast</code> + <code>argparse</code></li><li>生态三剑客：<code>pefile</code> / <code>pyelftools</code>（二进制解析）+ <code>yara-python</code>（特征扫描）+ <code>Bandit</code> / <code>Semgrep</code> / <code>gitleaks</code>（CI 门禁）</li><li>本仓库可运行参考工程：<code>projects/binary-app-auditor/</code>（零依赖多格式静态体检与合规报告范本）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：零依赖搭骨架 → 魔数熵值先定性 → 格式规则查合规 → 脱敏出表入 CI。</blockquote>
+<h3 id="sec-6-263" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：亲手运行 <code>projects/binary-app-auditor/auditor.py</code> 扫描你本地的一个测试目录并导出 Markdown 报告，然后不看模板，自己为它补写 1 条自定义合规检测规则并解释清楚如何避免 ReDoS 与路径穿越。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "py_sec_auto_v1_done";
+  const LS_THEME = "py_sec_auto_v1_theme";
+  const LS_FONT = "py_sec_auto_v1_font";
+  const LS_LAST = "py_sec_auto_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "py_sec_auto_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "py_sec_auto_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Flutter 与 Dart 3 跨平台应用开发实战（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -316,59 +334,326 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>课程拆分说明</strong>：已与 <a href="../harmonyos-flutter-course/跨平台移动开发_HarmonyOS_ArkTS与Flutter教程.html">《HarmonyOS NEXT (ArkTS)》</a> 彻底拆分独立！建议先懂任一现代语言基础（如 <a href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">《Kotlin》</a> 或 <a href="../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html">《TypeScript》</a>）。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：环境与 Dart 3 语言精要（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Flutter 为什么能一套代码画出高一致性多端 UI？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> Flutter 为什么能一套代码画出高一致性多端 UI？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>自带渲染引擎（Impeller/Skia）直接逐像素绘制，不依赖老式 OEM 控件桥接！</p>
+<p>传统跨平台框架（如早期 RN/Cordova）像“找当地翻译点菜”，把 JS 指令转给 Android/iOS 原生控件渲染，换个手机系统长相就走样；而 Flutter 更像<strong>“自带厨师和画板的游戏引擎”</strong>，直接接管屏幕画布，通过自研的 <strong>Impeller</strong>（iOS/现代 Android 默认）或 <strong>Skia</strong> 渲染引擎把每个按钮、圆角、阴影逐像素画出来，因此不同机型上的 UI 几乎像素级一致。</p>
+<p><strong>核心流程</strong>：Dart 业务代码在 Release 包里经 <strong>AOT（提前编译）</strong> 编成原生 ARM 机器码，开发期用 <strong>JIT</strong> 实现亚秒级 <strong>Hot Reload（热重载）</strong>；每一帧由 Framework 计算布局后交给 Engine 调用 Metal/Vulkan 刷屏。</p>
+<ul><li><strong>验证动作</strong>：新建默认计数器项目运行 <code>flutter run</code>，修改 <code>Text</code> 文案后按 <code>r</code> 体验热重载（保留当前计数状态），按 <code>R</code> 体验热重启（重置状态）。</li><li><strong>新手踩坑点</strong>：① 拿 <strong>Debug 模式</strong> 测滑动流畅度并得出“Flutter 卡顿”的错误结论（Debug 走 JIT 且开了大量断言，测帧率必须用 <code>flutter run --profile</code>）；② 以为 Flutter 完全不需要懂原生，一旦涉及蓝牙、推送或隐私合规上架，仍需配置 <code>AndroidManifest.xml</code> 与 <code>Info.plist</code>。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三端安装与 flutter doctor 逐项体检"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 三端安装与 <strong><code>flutter doctor</code> 逐项体检</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三端安装与 flutter doctor 逐项体检"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 三端安装与 <code>flutter doctor</code> 逐项体检</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>装 Flutter 环境就像“装一台厨房灶具”，光把 Flutter SDK 放进硬盘还不够，水电气（Android SDK、Java JDK、Xcode、命令行工具）得逐个接通。<code>flutter doctor -v</code> 就是你的<strong>全套验房清单</strong>，把所有红叉和黄叹号按提示清掉，后续 80% 的莫名编译报错都会消失。</p>
+<p><strong>标准安装与体检步骤</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 下载 Flutter SDK 并把 flutter/bin 加入系统 PATH（目录路径切忌含中文或空格！）
+# 2. 国内网络先配置官方镜像环境变量（PUB_HOSTED_URL / FLUTTER_STORAGE_BASE_URL）
+flutter doctor -v
+# 3. 看到 Android license 未同意时一键签协议：
+flutter doctor --android-licenses</code></pre></div>
+<ul><li>搭配 IDE：VS Code（装 Flutter + Dart 插件，轻量飞快）或 Android Studio（自带 AVD 模拟器与 SDK Manager）。</li><li><strong>新手踩坑点</strong>：① 把 SDK 解压到 <code>C:\Program Files\</code> 或含中文的桌面目录，导致 Gradle 路径解析直接炸掉；② Android Studio 升级后忘记在 SDK Manager → SDK Tools 里勾选 <strong><code>Android SDK Command-line Tools (latest)</code></strong>，导致 <code>flutter doctor</code> 一直红叉；③ 在 Windows 死磕 iOS 模拟器（物理上无法运行，iOS 编译必须 macOS + Xcode）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Dart 3 基础：空安全（? / ?? / !）、final vs const"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Dart 3 基础：空安全（<code>? / ?? / !</code>）、<code>final</code> vs <code>const</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>空指针崩溃就像“伸手去空盒子里拿剪刀结果划伤手”。Dart 3 强制开启<strong>健全空安全（Sound Null Safety）</strong>：默认所有变量都是“实心盒子”（绝不能为 <code>null</code>），只有显式加了 <code>?</code> 才允许装空值，编译器会在你写代码时就把隐患拦下来。</p>
+<p><strong>日常高频写法对比</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">String name = &#x27;零基础&#x27;;          // 非空，不能赋 null
+String? nick;                    // 可空，默认 null
+final show = nick ?? &#x27;默认昵称&#x27;; // ?? 空合并兜底
+final len = nick?.length ?? 0;   // ?. 安全调用，避免空崩溃
+final now = DateTime.now();      // final：运行时赋值一次，之后不可改
+const maxRetry = 3;              // const：编译期就定死的常量，全局复用同一块内存</code></pre></div>
+<ul><li><strong>核心区分</strong>：<code>final</code> 是“出门前抄好的当天菜单”（运行到那一行才确定），<code>const</code> 是“印在招牌上的店名”（编译时就刻死，能大幅帮 Flutter 省 Widget 内存）。</li><li><strong>新手踩坑点</strong>：① 满屏幕乱写感叹号 <code>user!.name</code> 强行解包，等于自己拆掉安全气囊，线上分分钟炸 <code>Null check operator used on a null value</code>；② 把运行期才拿到的参数标成 <code>const</code>，导致编译报错 <code>Const variables must be initialized with a constant value</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Dart 3 新特性：Records、模式匹配与 sealed class"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Dart 3 新特性：Records、模式匹配与 <code>sealed class</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>以前函数想同时返回“经度和纬度”或“数据和错误码”，还得专门新建一个包装类，就像“寄两双筷子非要定做个保险箱”。Dart 3 的 <strong>Records（记录）</strong> 让你随手用小括号打包多返回值；而 <strong><code>sealed class</code> + <code>switch</code> 表达式</strong> 则像“带防漏检查的快递分拣机”，少处理一种业务状态编译器直接红线报错！</p>
+<p><strong>实战代码模板</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// 1. Record 多返回值 + 解构赋值
+(int code, String msg) checkLogin(String token) =&gt;
+    token.isEmpty ? (401, &#x27;未登录&#x27;) : (200, &#x27;通过&#x27;);
+
+final (code, msg) = checkLogin(&#x27;&#x27;);
+
+// 2. sealed class 限定所有子类，switch 自动做穷尽检查
+sealed class UiState {}
+final class Idle extends UiState {}
+final class Success extends UiState { final int count; Success(this.count); }
+final class Failure extends UiState { final String err; Failure(this.err); }
+
+String describe(UiState s) =&gt; switch (s) {
+  Idle() =&gt; &#x27;等待触发&#x27;,
+  Success(count: &gt; 0 &amp;&amp; final c) =&gt; &#x27;加载成功：$c 条&#x27;,
+  Success() =&gt; &#x27;暂无数据&#x27;,
+  Failure(:final err) =&gt; &#x27;出错：$err&#x27;,
+};</code></pre></div>
+<ul><li><strong>新手踩坑点</strong>：① 在 <code>sealed class</code> 对应的 <code>switch</code> 里随手加了个 <code>default: return &#x27;&#x27;;</code>，直接废掉了编译器“新增状态忘处理时提醒你”的最大威力；② Record 仅适合轻量临时组合，跨模块流转的复杂领域模型仍应定义具名 <code>class</code> 保证可读性。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 集合、命名参数与扩展方法"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 集合、命名参数与扩展方法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写 Flutter 时你会发现代码里到处是 <code>Padding(padding: ..., child: ...)</code>，像填一张“带栏目标签的表格”，这就是 Dart 的<strong>命名参数</strong>——参数顺序随便换，一眼就懂谁是谁。配合<strong>集合字面量里的 <code>if / for</code> 语法</strong>和 <strong>扩展方法（<code>extension</code>）</strong>，写 UI 就像搭乐高一样利落。</p>
+<p><strong>高频实战用法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// 1. 命名参数 + required 必填约束 + 默认值
+void showBanner({required String title, bool closable = true}) {}
+
+// 2. 集合内直接写 if / for 与展开符 ...（构建 Widget 列表神器！）
+final isVip = true;
+final tags = [&#x27;入门&#x27;, if (isVip) &#x27;VIP专享&#x27;, for (var i = 1; i &lt;= 2; i++) &#x27;第$i期&#x27;];
+
+// 3. 扩展方法：不继承也能给 String/BuildContext 添实用小工具
+extension PriceText on double {
+  String get rmb =&gt; &#x27;¥${toStringAsFixed(2)}&#x27;;
+}
+// 使用：19.9.rmb -&gt; &#x27;¥19.90&#x27;</code></pre></div>
+<ul><li><strong>新手踩坑点</strong>：① 忘记 <code>List.map(...)</code> 返回的是惰性 <code>Iterable</code>，在需要 <code>List&lt;Widget&gt;</code> 的地方漏写 <code>.toList()</code> 报类型不匹配；② 滥用 <code>extension</code> 隐藏复杂副作用（如在 <code>String</code> 扩展里悄悄发网络请求），让接手同事完全找不到调用入口。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 异步：Future / async / await、Stream 与 Isolate"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 异步：<code>Future / async / await</code>、<code>Stream</code> 与 <code>Isolate</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Dart 单线程事件循环，<strong>纯重计算（如大图压缩/解析 50MB JSON）请丢进 <code>Isolate.run()</code> 防卡顿掉帧！</strong></p>
+<p>Dart 主线程像“只有一个收银员的精品咖啡馆”——点单（IO 请求）交给后厨后立刻去接下一位顾客，靠<strong>事件循环（Event Loop）</strong>保证不阻塞界面。<code>Future</code> 是“一张只响一次的取餐牌”（单次异步结果），<code>Stream</code> 是“源源不断的回转寿司传送带”（持续数据流，如 WebSocket、定位变化）。</p>
+<p><strong>避卡顿核心代码</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// 1. 普通网络/磁盘 IO 用 async/await 即可，不占 CPU
+Future&lt;String&gt; fetchProfile() async {
+  await Future&lt;void&gt;.delayed(const Duration(milliseconds: 200));
+  return &#x27;用户资料&#x27;;
+}
+
+// 2. 纯 CPU 重计算（如解析 50MB JSON、图片压缩）必须丢进 Isolate.run()！
+import &#x27;dart:convert&#x27;;
+import &#x27;dart:isolate&#x27;;
+
+Future&lt;Map&lt;String, dynamic&gt;&gt; parseHugeJson(String raw) =&gt;
+    Isolate.run(() =&gt; jsonDecode(raw) as Map&lt;String, dynamic&gt;);</code></pre></div>
+<ul><li><strong>为什么必须用 <code>Isolate</code></strong>：Dart 的 <code>Isolate</code> 拥有独立内存堆（不共享变量、无锁冲突），把耗时超过 <code>16ms</code>（60Hz 单帧预算）的纯计算扔到后台 Isolate，才能保住 UI 丝滑不掉帧。</li><li><strong>新手踩坑点</strong>：① 误以为给重计算函数加上 <code>async</code> 就能放到子线程执行（错！它仍在 UI 主 Isolate 同步占死 CPU）；② 订阅了 <code>Stream.listen()</code> 却忘了在 <code>dispose()</code> 里调 <code>subscription.cancel()</code>，页面关了回调还在狂跑引发内存泄漏。</li></ul>
+<details class="qa-box">
+<summary>自测：同样是异步，为什么解析 50MB 的超大 JSON 字符串只用 async/await 页面还是会卡死，而改用 Isolate.run() 就不卡了？</summary><div class='qa-body'>
+<p>async/await 只是把非阻塞 IO 的等待挂起在同一个主 Isolate 的事件循环里，并不会开辟新线程；纯 CPU 密集计算在 async 函数中依然会霸占主线程导致画面掉帧。Isolate.run() 会启动独立的工作线程和内存空间并行执行计算，算完再把结果传回主 Isolate 刷新 UI。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：Widget 树、布局铁律与路由状态（第 7–15 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 StatelessWidget vs StatefulWidget 与三棵树"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>StatelessWidget</code> vs <code>StatefulWidget</code> 与三棵树</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Widget</code>（轻量配置）→ <code>Element</code>（生命周期与 Diff）→ <code>RenderObject</code>（真正布局绘制）——<strong>多加 <code>const</code> 节省大量重建开销！</strong></p>
+<p>初学者常问：“每次 <code>setState</code> 都重新 <code>new</code> 一堆 Widget，不卡吗？”放心，Flutter 背后藏着<strong>三棵树</strong>：<strong><code>Widget</code></strong> 只是轻如废纸的“装修设计图”（不可变配置，创建销毁成本极低）；<strong><code>Element</code></strong> 是常驻现场的“包工头”（持有着 <code>State</code> 并对比新旧设计图做 Diff 复用）；<strong><code>RenderObject</code></strong> 才是真正砌墙刷漆的“施工队”（负责算尺寸和画像素）。</p>
+<p><strong>优化核心动作</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// 无状态纯展示组件尽量用 StatelessWidget + const 构造函数
+class BadgeTag extends StatelessWidget {
+  const BadgeTag({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =&gt; Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    child: Text(text),
+  );
+}</code></pre></div>
+<ul><li><strong>加 <code>const</code> 的威力</strong>：当父节点重建时，标了 <code>const</code> 的子节点因为对象引用完全相同，Element 直接跳过整个子树比对和重绘！</li><li><strong>新手踩坑点</strong>：① 把整个页面的 <code>Scaffold</code> 全塞进一个超大 <code>StatefulWidget</code>，点一个小点赞图标触发 <code>setState</code> 把整页重新 <code>build</code>；② 在 <code>build()</code> 方法里做初始化请求或创建 <code>TextEditingController</code>，每次刷新都重置状态。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Flutter 布局第一铁律"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> <strong>Flutter 布局第一铁律</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>“Constraints go down. Sizes go up. Parent sets position.”</strong>（约束向下传递，尺寸向上回报，父级决定摆放位置！）。</p>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Flutter 布局第一铁律"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Flutter 布局第一铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>背熟 Flutter 官方这句能救你一半布局报错的金科玉律：<strong>“Constraints go down. Sizes go up. Parent sets position.”（约束向下传递，尺寸向上回报，父级决定摆放位置！）</strong>。就像“家长先告诉孩子：你书桌最多宽 1 米（约束）；孩子量完回答：我要 60 厘米（尺寸）；最后家长决定把桌子摆在靠窗还是靠门（位置）”。</p>
+<p><strong>真实案例拆解</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// ❌ 为什么这个 Container 写 width: 100 却占满了整屏？
+// 因为根节点直接给它传递了“强制满屏的紧约束（tight constraint）”！
+Container(width: 100, height: 100, color: Colors.blue)
+
+// ✅ 套一层 Center，把紧约束放松为“0~屏宽的松约束（loose constraint）”
+Center(child: Container(width: 100, height: 100, color: Colors.blue))</code></pre></div>
+<ul><li><strong>三类核心约束</strong>：紧约束（<code>min == max</code>，必须听父级的）、松约束（<code>0 &lt;= size &lt;= max</code>，可自己商量）、无界约束（<code>max == infinity</code>，常见于 <code>ScrollView</code> 或 <code>Row/Column</code> 主轴方向）。</li><li><strong>新手踩坑点</strong>：① 给 <code>SizedBox</code> 写了尺寸却毫无生效，其实是外层父组件给了紧约束；② 在无界约束里塞了个想无限撑开的组件（如 <code>Column</code> 里直接放 <code>ListView</code>），立刻红屏报错 <code>unbounded height</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Row / Column / Stack / Expanded / Flexible 与防黄黑溢出"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <code>Row / Column / Stack / Expanded / Flexible</code> 与防黄黑溢出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写页面最常撞见的“黄黑警示斑马线”（<code>RenderFlex overflowed by XX pixels</code>），就像“3 个大胖子硬挤进一辆双人座小车，车门都关不上”。记住弹性布局分工：<code>Row</code> 管横向、<code>Column</code> 管纵向、<code>Stack</code> 管层叠（像贴纸叠角标），而 <strong><code>Expanded</code> 和 <code>Flexible</code></strong> 就是帮你合理分配剩余空间的座位调解员。</p>
+<p><strong>防溢出黄金写法</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">Row(
+  children: [
+    const CircleAvatar(child: Icon(Icons.person)),
+    const SizedBox(width: 12),
+    // 用 Expanded 限制长标题只在剩余宽度内排版，超出显示省略号！
+    const Expanded(
+      child: Text(&#x27;这是一段非常非常长的商品标题绝对不能撑爆屏幕右边边界&#x27;,
+        maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    TextButton(onPressed: () {}, child: const Text(&#x27;详情&#x27;)),
+  ],
+)</code></pre></div>
+<ul><li><strong><code>Expanded</code> vs <code>Flexible</code></strong>：<code>Expanded</code> 强迫子组件吃满所有分配到的剩余空间（<code>FlexFit.tight</code>）；<code>Flexible</code> 允许子组件“最多这么大，小一点也行”（<code>FlexFit.loose</code>）。</li><li><strong>新手踩坑点</strong>：① 只在 <code>Text</code> 上写 <code>overflow: TextOverflow.ellipsis</code> 却没在外层包 <code>Expanded</code>，<code>Row</code> 依然给它无限宽，照样爆黄黑条；② 在 <code>Stack</code> 里把 <code>Positioned</code> 用在非 <code>Stack</code> 直接子节点上，直接抛 <code>ParentDataWidget</code> 运行时异常。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 高性能长列表：ListView.builder 与 Sliver"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 高性能长列表：<code>ListView.builder</code> 与 <code>Sliver</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果把 1000 条商品数据用 <code>SingleChildScrollView + Column(children: items.map(...))</code> 渲染，相当于“宴会还没开席就把 1000 盘菜全端上桌摆满大厅”，瞬间吃光内存卡到怀疑人生。<strong><code>ListView.builder</code></strong> 则是“按桌现炒上菜”——屏幕可见区能装 8 条，就只创建这 8 条和上下缓冲区里寥寥几条，滑出去的立刻回收复用！</p>
+<p><strong>进阶 <code>CustomScrollView + Sliver</code> 组合</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">CustomScrollView(
+  slivers: [
+    const SliverAppBar(pinned: true, expandedHeight: 160, flexibleSpace: FlexibleSpaceBar(title: Text(&#x27;商城&#x27;))),
+    SliverList.builder(
+      itemCount: 500,
+      itemBuilder: (ctx, i) =&gt; ListTile(key: ValueKey(&#x27;item_$i&#x27;), title: Text(&#x27;商品 #$i&#x27;)),
+    ),
+  ],
+)</code></pre></div>
+<ul><li>当页面同时需要“顶部轮播 + 中间宫格 + 底部瀑布流列表”统一滚动时，全部塞进同一个 <code>CustomScrollView</code> 的 <code>slivers</code> 里（<code>SliverToBoxAdapter</code>、<code>SliverGrid</code>、<code>SliverList</code>），性能比嵌套滚动高出一大截。</li><li><strong>新手踩坑点</strong>：① 给嵌套的 <code>ListView</code> 加 <code>shrinkWrap: true</code> 图省事——这会强制把全部子项一次性测完，直接废掉懒加载机制；② 列表项高度固定时漏设 <code>itemExtent</code>（设了之后滑动跳转和布局计算速度会显著提升）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 表单校验、键盘遮挡与 SafeArea 全面屏适配"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 表单校验、键盘遮挡与 <code>SafeArea</code> 全面屏适配</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做登录注册页时，最常见的翻车现场有两个：一是顶部状态栏/刘海和底部 Home 小黑条把按钮盖住了，二是软键盘一弹起来把“提交按钮”顶出屏幕或直接爆黄黑条。用 <strong><code>SafeArea</code></strong> 圈出安全可视区，再让 <strong><code>Form</code> + <code>GlobalKey&lt;FormState&gt;</code></strong> 统管校验，就能一套搞定。</p>
+<p><strong>防遮挡标准登录页骨架</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">Scaffold(
+  resizeToAvoidBottomInset: true, // 默认 true，键盘弹起自动收缩 body 高度
+  body: SafeArea(
+    child: SingleChildScrollView( // 键盘顶起空间变小时允许顺滑滚动，杜绝溢出！
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          children: [
+            TextFormField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              validator: (v) =&gt; (v == null || v.length != 11) ? &#x27;请输入 11 位手机号&#x27; : null,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () { if (_formKey.currentState!.validate()) { /* 提交 */ } },
+              child: const Text(&#x27;登录&#x27;),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+)</code></pre></div>
+<ul><li><strong>新手踩坑点</strong>：① 把 <code>GlobalKey&lt;FormState&gt;()</code> 声明在 <code>build()</code> 里，每次输入重绘都会生成新 Key 导致焦点丢失、键盘反复收起；② 忘记在 <code>State.dispose()</code> 里调 <code>_phoneCtrl.dispose()</code> 造成内存泄漏；③ 底部弹框（<code>showModalBottomSheet</code>）里放输入框时忘记给底部 <code>padding</code> 加上 <code>MediaQuery.viewInsetsOf(context).bottom</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 ThemeData、Material 3 与暗黑模式一键切换"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>ThemeData</code>、Material 3 与暗黑模式一键切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>千万别在每个页面里到处硬写 <code>Color(0xFF333333)</code> 和 <code>Colors.white</code>——一旦产品经理说“下周上暗黑模式”，你得改哭。Flutter 的 <strong><code>ThemeData</code> + Material 3 <code>ColorScheme.fromSeed</code></strong> 就像“全屋智能灯控总闸”，定好一颗品牌种子色，所有按钮、卡片、文字、弹窗会自动生成和谐的浅色与深色两套配色方案！</p>
+<p><strong>标准双主题配置</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">MaterialApp(
+  themeMode: themeMode, // ThemeMode.system / light / dark
+  theme: ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
+  ),
+  darkTheme: ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF2563EB),
+      brightness: Brightness.dark,
+    ),
+  ),
+)
+// 页面内取值：永远读 Theme.of(context).colorScheme.surface / onSurface！</code></pre></div>
+<ul><li>自定义品牌业务色（如“涨红跌绿”）可通过 <code>ThemeExtension&lt;AppColors&gt;</code> 挂载到 <code>ThemeData.extensions</code>，同样享受丝滑主题切换动画。</li><li><strong>新手踩坑点</strong>：① 在深色模式下文字看不清，排查发现某处写死了 <code>color: Colors.black</code>；② 高频调用 <code>Theme.of(context)</code> 没问题，但记得别在 <code>initState()</code> 里调（此时依赖尚未挂载，需放到 <code>didChangeDependencies()</code> 或 <code>build()</code> 里）。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 路由导航 go_router 与深链 Deep Link"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 路由导航 <strong><code>go_router</code></strong> 与深链 Deep Link</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 路由导航 go_router 与深链 Deep Link"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 路由导航 <code>go_router</code> 与深链 Deep Link</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>早期手写 <code>Navigator.push</code> 像“进山洞顺着绳子往里爬”，只管一层层压栈，一旦产品要求“点短信链接直达商品详情页，且没登录先跳登录页再自动回来”，老路由立刻乱成麻花。Flutter 官方维护的 <strong><code>go_router</code></strong> 基于声明式 URL 路径管理页面，天然打通 Web 浏览器地址栏、App Links/Universal Links 深链与登录守卫！</p>
+<p><strong>核心配置模板</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">final router = GoRouter(
+  initialLocation: &#x27;/home&#x27;,
+  redirect: (ctx, state) {
+    final loggedIn = authState.isLoggedIn;
+    if (!loggedIn &amp;&amp; state.matchedLocation != &#x27;/login&#x27;) return &#x27;/login&#x27;;
+    return null;
+  },
+  routes: [
+    GoRoute(path: &#x27;/home&#x27;, builder: (_, __) =&gt; const HomePage()),
+    GoRoute(path: &#x27;/login&#x27;, builder: (_, __) =&gt; const LoginPage()),
+    GoRoute(
+      path: &#x27;/order/:id&#x27;,
+      builder: (_, state) =&gt; OrderDetailPage(id: state.pathParameters[&#x27;id&#x27;]!),
+    ),
+  ],
+);
+// 在 MaterialApp.router(routerConfig: router) 中挂载</code></pre></div>
+<ul><li><strong>区分 <code>context.go()</code> 与 <code>context.push()</code></strong>：<code>go(&#x27;/order/42&#x27;)</code> 按路径栈整体替换（适合切大模块）；<code>push(&#x27;/order/42&#x27;)</code> 往当前栈顶压入新页（按返回键能退回上一页）。</li><li><strong>新手踩坑点</strong>：① 把 <code>GoRouter(...)</code> 实例写在 <code>build()</code> 内部，导致每次状态刷新都把用户强制踢回首页；② 给详情页传大对象 <code>extra</code> 后跑在 Web 端，用户一刷新浏览器 <code>extra</code> 变成 <code>null</code> 崩溃（关键主键一定要放 URL 路径参数 <code>:id</code> 里）。</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 状态管理选型：Provider vs Riverpod vs Bloc"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 状态管理选型：<code>Provider</code> vs <strong><code>Riverpod</code></strong> vs <code>Bloc</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 状态管理选型：Provider vs Riverpod vs Bloc"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 状态管理选型：<code>Provider</code> vs <code>Riverpod</code> vs <code>Bloc</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>页面一多，“购物车数量变了，首页角标、结算页、详情页都要同步变”，光靠一层层传回调会变成“传话游戏”。状态管理就是给全 App 装一套<strong>“中央公告板”</strong>——谁改数据往板上一贴，订阅了这块区域的组件精准局部刷新。</p>
+<p><strong>主流三强精准选型</strong>：</p>
+<ol><li><strong><code>Provider</code></strong>：老牌轻量，上手快，但深度依赖 <code>BuildContext</code>，同类型提供两个状态容易撞车；</li><li><strong><code>Riverpod</code>（当前主流首选！）</strong>：<code>Provider</code> 作者重写的新一代方案，<strong>编译期安全、彻底摆脱 <code>BuildContext</code> 依赖</strong>，天然内置 <code>AsyncValue</code> 优雅处理 <code>loading / data / error</code> 三态；</li><li><strong><code>Bloc / Cubit</code></strong>：强约束单向数据流（Event → State），适合 10 人以上大团队统一编码纪律与复杂状态机审计。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// Riverpod 极简局部监听：只有 count 变化时才重建这个 Text
+final counterProvider = NotifierProvider&lt;CounterNotifier, int&gt;(CounterNotifier.new);
+// 组件内：final count = ref.watch(counterProvider);
+// 点击事件内：ref.read(counterProvider.notifier).increment();</code></pre></div>
+<ul><li><strong>新手踩坑点</strong>：① 在按钮 <code>onPressed</code> 回调里误用 <code>ref.watch</code>（必须用 <code>ref.read</code>！<code>watch</code> 只能写在 <code>build</code> 里用于订阅重绘）；② 把整个庞大的用户对象全 <code>watch</code> 下来，导致改个头像连带刷新整个订单页——务必用 <code>.select((u) =&gt; u.avatar)</code> 做细粒度精准订阅！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 网络请求（dio）、拦截器、JSON 序列化与本地持久化"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 网络请求（<code>dio</code>）、拦截器、JSON 序列化与本地持久化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>发网络请求就像“给快递公司寄件”：不能每次发件都重新填发件人地址和认证签章，而是配一个全局 <strong><code>Dio</code> 单例</strong>，把统一 <code>baseUrl</code>、超时时间和 Token 注入塞进<strong>拦截器（<code>Interceptor</code>）</strong>里一次配齐；拿到 JSON 再转成强类型 Dart 模型，重要配置顺手落盘持久化。</p>
+<p><strong>工程级配置要点</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">final dio = Dio(BaseOptions(
+  baseUrl: &#x27;https://api.example.com&#x27;,
+  connectTimeout: const Duration(seconds: 10),
+  receiveTimeout: const Duration(seconds: 15),
+))..interceptors.add(InterceptorsWrapper(
+  onRequest: (opt, handler) {
+    opt.headers[&#x27;Authorization&#x27;] = &#x27;Bearer $token&#x27;;
+    handler.next(opt);
+  },
+  onError: (e, handler) { /* 统一处理 401 刷新 Token 或提示网络异常 */ handler.next(e); },
+));</code></pre></div>
+<ul><li><strong>模型序列化</strong>：手写 <code>fromJson / toJson</code> 易拼错字段，中大型项目标配 <strong><code>json_serializable</code> + <code>freezed</code></strong> 自动生成不可变模型。</li><li><strong>本地存储分级</strong>：普通开关/主题偏好 → <strong><code>shared_preferences</code></strong>；敏感 Token/密码 → <strong><code>flutter_secure_storage</code></strong>（底层走 iOS Keychain / Android Keystore）；结构化离线缓存 → <strong><code>drift</code> (SQLite)</strong> 或 <strong><code>isar</code> / <code>hive</code></strong>。</li><li><strong>新手踩坑点</strong>：① 不设 <code>connectTimeout / receiveTimeout</code>，弱网下转圈圈卡死 2 分钟；② 把登录 <code>access_token</code> 明文存进 <code>shared_preferences</code> 导致安全合规审计不通过。</li></ul>
 <details class="qa-box">
 <summary>自测：为什么在 Column 里面直接塞一个 ListView 时，Flutter 会立刻报 "Vertical viewport was given unbounded height" 红屏？</summary><div class='qa-body'>
 <p>Column 给子组件传递的是无限高度约束，而 ListView 也想无限撑高产生冲突。只需用 Expanded 包住 ListView 给它明确剩余高度约束即可！</p>
 </div></details>
+<details class="qa-box">
+<summary>自测：使用 Riverpod 时，在 build() 方法内和在按钮 onPressed 回调内读取 Provider 有什么严格区别？</summary><div class='qa-body'>
+<p>在 build() 中应使用 ref.watch(provider) 建立监听，状态更新时自动触发当前组件重建；而在 onPressed 等一次性事件回调中必须使用 ref.read(provider) 只读一次当前值或调用 Notifier 方法，绝不能在事件回调中调用 ref.watch。</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：原生交互、测试优化与上架（第 16–22 课）</h2></section>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 与 Android/iOS 原生通信（MethodChannel / Pigeon）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 与 Android/iOS 原生通信（<code>MethodChannel</code> / <code>Pigeon</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Flutter 画界面天下无敌，但碰到“调用厂商特定扫码 SDK、读取系统底层硬件传感器”时，就得敲原生的大门。<strong><code>MethodChannel</code></strong> 就像“跨楼层的对讲机”——Dart 端喊一声方法名并传参数，Android（Kotlin）或 iOS（Swift）原生端听见后办事再把结果回传。</p>
+<p><strong>极简通信示例与升级方案</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">// Dart 端调用原生获取电池电量
+const _channel = MethodChannel(&#x27;com.example.app/device&#x27;);
+Future&lt;int?&gt; getBatteryLevel() async {
+  try {
+    return await _channel.invokeMethod&lt;int&gt;(&#x27;getBatteryLevel&#x27;);
+  } on PlatformException catch (e) {
+    debugPrint(&#x27;原生调用失败: ${e.message}&#x27;);
+    return null;
+  }
+}</code></pre></div>
+<ul><li><strong>现代工程升级</strong>：手写 <code>MethodChannel</code> 全靠字符串对齐方法名，拼错一个字母运行时才炸！官方推荐的 <strong><code>pigeon</code></strong> 工具只需写一份 Dart 接口定义，自动生成强类型 Dart + Kotlin + Swift 双向通信代码，编译期直接防拼错。</li><li><strong>新手踩坑点</strong>：① 忘记通道名在 Dart、Android、iOS 三端必须<strong>逐字符完全一致</strong>；② 在原生端把耗时操作直接跑在主线程（阻塞 UI）或在子线程直接调用 <code>result.success()</code> 导致 Flutter 崩溃（回调必须切回主线程 <code>Handler(Looper.getMainLooper()).post</code> / <code>DispatchQueue.main.async</code>）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 常用生态插件避坑（先看维护时间、平台支持与评分！）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 常用生态插件避坑（先看维护时间、平台支持与评分！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>逛 <code>pub.dev</code> 挑插件就像“在菜市场买食材”：别光看标题酷炫就往 <code>pubspec.yaml</code> 里塞，拿个三年没人维护的烂包进项目，下次升级 Flutter SDK 或打 iOS 包直接把你卡死在半路！</p>
+<p><strong>老师傅 4 步验包铁律</strong>：</p>
+<ol><li><strong>看认证徽章</strong>：优先选带 <strong><code>Flutter Favorite</code></strong> 或官方发布者（<code>flutter.dev</code> / <code>dart.dev</code>）认证的包；</li><li><strong>看体检分与维护期</strong>：检查 Pub Points（尽量 ≥ 130/160）、最近发布时间（超过 1 年无提交且 Issues 一堆 Gradle/AGP 报错的果断绕路）；</li><li><strong>核对平台标签</strong>：明确勾选了你需要的 <code>ANDROID / IOS / WEB / WINDOWS</code>，并且支持当前 Dart 3 空安全；</li><li><strong>看原生权限侵入度</strong>：引入相机、定位插件前先读它的 <code>README</code> 配置清单（如 iOS <code>NSCameraUsageDescription</code> 漏配一调就闪退！）。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：① <code>pubspec.yaml</code> 里直接写 <code>any</code> 不锁大版本，团队成员拉代码依赖漂移编不过；② 不提交 <code>pubspec.lock</code> 到应用仓库（注意：开发 <strong>App</strong> 应该提交 <code>pubspec.lock</code> 锁死构建环境，开发 <strong>开源库 Package</strong> 才不提交）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 DevTools 性能剖析（帧率 60/120fps 与内存排查）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> DevTools 性能剖析（帧率 60/120fps 与内存排查）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>靠肉眼猜“是不是哪里卡了”就像“医生不拍片光靠摸额头”，十猜九错。Flutter 自带的 <strong>DevTools</strong> 就是你的核磁共振仪，能精确到毫秒告诉你到底是 <strong>UI 线程（Dart 构建布局慢）</strong> 还是 <strong>Raster 线程（GPU 光栅化太重）</strong> 拖垮了 16.6ms（60fps）/ 8.3ms（120fps）的单帧红线！</p>
+<p><strong>标准真机排障流程</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 第一步：必须用 Profile 模式在真机运行！（模拟器与 Debug 模式数据无参考价值）
+flutter run --profile
+# 第二步：终端会输出 DevTools 链接，浏览器打开切换到 Performance / Memory 面板</code></pre></div>
+<ul><li><strong>三个必开神器开关</strong>：① <strong>Track Widget Rebuilds</strong>（看谁在无脑疯狂重建）；② <strong>Highlight Repaints</strong>（给重绘区域套彩虹边框，把高频动画组件用 <code>RepaintBoundary</code> 隔离出去）；③ <strong>Memory → Diff Snapshots</strong>（进出页面两次拍快照对比，专抓未释放的 Controller 和大图片缓存）。</li><li><strong>新手踩坑点</strong>：① 满屏乱加 <code>Opacity(opacity: 0.5, child: 复杂子树)</code> 触发昂贵离屏缓冲 <code>saveLayer</code>——纯色透明直接用 <code>Color.withValues(alpha: 0.5)</code>，图片透明用 <code>Image(colorBlendMode: ...)</code>；② 图片加载不设 <code>cacheWidth / cacheHeight</code>，把 4000×3000 原图塞进 60×60 头像瞬间吃爆显存。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 单元、Widget 与集成测试"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 单元、Widget 与集成测试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>上线前全靠人工点一遍，改一处坏三处就像“闭着眼拆炸弹”。Flutter 天生为测试设计了<strong>金字塔三层护城河</strong>：跑得最快的<strong>单元测试</strong>（测纯 Dart 算法/状态逻辑，毫秒级）、性价比最高的 <strong>Widget 测试</strong>（无需真机就能模拟点击和验证界面文案）、以及真机跑通完整链路的 <strong><code>integration_test</code></strong>。</p>
+<p><strong>一个最小可跑的 Widget 测试范例</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">testWidgets(&#x27;点击加号按钮后数字从 0 变成 1&#x27;, (tester) async {
+  await tester.pumpWidget(const MyApp());        // 挂载待测组件
+  expect(find.text(&#x27;0&#x27;), findsOneWidget);        // 断言初始态
+  await tester.tap(find.byIcon(Icons.add));      // 模拟点击
+  await tester.pump();                           // 驱动下一帧重建
+  expect(find.text(&#x27;1&#x27;), findsOneWidget);        // 验证结果
+});</code></pre></div>
+<ul><li><strong>日常提效</strong>：运行 <code>flutter test</code> 秒级验证全仓逻辑；涉及异步动画完结时用 <code>await tester.pumpAndSettle()</code>。</li><li><strong>新手踩坑点</strong>：① 在有无限循环动画（如 <code>CircularProgressIndicator</code>）的页面调 <code>pumpAndSettle()</code>，因为动画永远停不下来直接超时报错——此时改用 <code>pump(Duration(milliseconds: 300))</code> 推进指定时长；② 测试里直接连线上真实后端接口导致用例忽成忽败，正确做法是用抽象接口或 Mock 隔离网络层。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 签名打包（Android .aab / iOS .ipa）与私钥备份红线"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 签名打包（Android <code>.aab</code> / iOS <code>.ipa</code>）与私钥备份红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写完代码只是“把菜炒熟”，签名打包才是“贴上防伪封条送进商场柜台”。Android 上架 Google Play 现已强制要求 <strong><code>.aab</code>（Android App Bundle）</strong>（按机型动态下发精简包），国内应用商店多用 <code>.apk</code>；iOS 上架 App Store 则必须通过 macOS + Xcode 生成带证书与描述文件的 <strong><code>.ipa</code></strong>。</p>
+<p><strong>打包关键步骤与保命命令</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. Android 首次生成发布密钥（仅执行一次，严禁丢失！）
+keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+# 2. 在 android/key.properties 填写密码与路径，并把该文件与 .jks 加入 .gitignore！
+# 3. 构建正式发布包（带混淆与符号表分离，大幅减体积）
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+flutter build ipa --release --obfuscate --split-debug-info=build/symbols</code></pre></div>
+<ul><li><strong>绝对红线</strong>：Android 签名密钥 <code>.jks</code> 一旦丢失，老用户再也无法覆盖升级你的 App，只能改包名当成全新软件重来！务必加密后在公司密码库与离线硬盘<strong>异地双备份</strong>，且绝不能提交进 Git 仓库。</li><li><strong>新手踩坑点</strong>：① 上线前忘了递增 <code>pubspec.yaml</code> 里的 <code>version: 1.0.1+2</code>（<code>+</code> 后面的 buildNumber 每次提审必须严格增大）；② 打了 <code>--obfuscate</code> 混淆包却没保存 <code>build/symbols</code> 目录，线上收到崩溃堆栈全是乱码根本无法还原源码行号！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 Flutter 面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> Flutter 面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>三棵树、布局约束口诀、<code>const</code> 与 <code>Key</code> 作用、Isolate 并发、<code>MethodChannel</code>。</p>
+<p>面试官问 Flutter 从不爱听背诵名词，而是想听你“懂底层原理且踩过真坑”。下面这 5 道压轴题覆盖 85% 中高级岗位面试，按<strong>“一句话直击本质 + 真实排障案例”</strong>的节奏作答最加分：</p>
+<ol><li><strong>三棵树关系</strong>：<code>Widget</code> 是轻量不可变配置、<code>Element</code> 管生命周期与 Diff 复用、<code>RenderObject</code> 管布局与绘制；<code>canUpdate()</code> 通过比对 <code>runtimeType</code> 与 <code>key</code> 决定能否复用旧 Element。</li><li><strong>布局第一铁律</strong>：<code>Constraints go down, Sizes go up, Parent sets position</code>，顺带举出 <code>Column</code> 套 <code>ListView</code> 报 <code>unbounded height</code> 的解法。</li><li><strong><code>const</code> 与 <code>Key</code> 的作用</strong>：<code>const</code> 让对象引用复用直接跳过子树重建；<code>Key</code>（如 <code>ValueKey</code>、<code>GlobalKey</code>）在动态列表增删排序时帮 Element 精准对齐对应 <code>State</code> 防串位。</li><li><strong>Dart 并发模型与 <code>Isolate</code></strong>：单线程事件循环靠 Microtask/Event 队列驱动异步 IO，重 CPU 计算必须用 <code>Isolate.run()</code> 开独立内存堆防止阻塞 60/120fps 渲染。</li><li><strong>原生交互机制</strong>：<code>MethodChannel</code>（一次性调用）、<code>EventChannel</code>（持续事件流）与 <code>Pigeon</code>（代码生成强类型桥接）。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：背答案时把 <code>Element</code> 说成“负责绘制像素的节点”（错！绘制是 <code>RenderObject</code> 的活），或回答“加 <code>async</code> 就能多线程防卡顿”直接露馅。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 独立完成双主题待办 App（go_router + Riverpod + 本地存储）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 独立完成双主题待办 App（<code>go_router + Riverpod + 本地存储</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学完 21 课最怕“眼睛会了手不会”。这最后一课就是你的<strong>毕业验收作品</strong>——亲手从零搭出一个能放进简历和 GitHub 的完整双主题待办 App，把前面所有零散积木串成一条工业级生产线！</p>
+<p><strong>工程结构与 5 步验收清单</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">lib/
+ ├── main.dart              # ProviderScope + MaterialApp.router 双主题总装
+ ├── router/app_router.dart # go_router：/todos（列表）与 /todos/:id（详情）
+ ├── models/todo_item.dart  # 不可变模型 + fromJson/toJson 持久化映射
+ ├── providers/             # Riverpod：todoListProvider + themeModeProvider
+ └── pages/                 # TodoListPage（ListView.builder + ValueKey）与编辑弹窗</code></pre></div>
+<ol><li><strong>UI 与布局</strong>：顶部支持一键切换浅色/深色主题，长列表用 <code>ListView.builder</code> + <code>ValueKey(item.id)</code>，输入弹窗套 <code>SafeArea</code> 防键盘遮挡；</li><li><strong>状态与路由</strong>：新增、勾选完成、左滑删除全部走 <code>Riverpod Notifier</code>，点任务跳转 <code>/todos/:id</code> 详情页；</li><li><strong>持久化</strong>：改动实时序列化进 <code>shared_preferences</code>，彻底杀掉 App 重启后数据与主题选择均完好保留；</li><li><strong>质量体检</strong>：跑通 <code>flutter analyze</code> 零警告、至少写出 2 条核心 Widget/单元测试并通过 <code>flutter test</code>。</li></ol>
+<ul><li><strong>新手踩坑点</strong>：① 删除列表项时漏加 <code>ValueKey</code> 导致下一条勾选框状态错乱；② 忘记对 <code>shared_preferences</code> 异步读取做初始加载态兜底，打开瞬间闪一下空白列表。</li></ul>
 <details class="qa-box">
 <summary>自测：在 ListView 中动态增删或重排带输入框/状态的子项时，为什么常常需要给子项加 Key？</summary><div class='qa-body'>
 <p>没有 Key 时 Element 仅按位置索引复用旧 State，增删排序会导致状态错位串行；给稳定业务 ID 套上 ValueKey 可精准绑定对应组件状态。</p>
@@ -382,7 +667,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li><code>Row/Column</code> 溢出出现黄黑斑马线（忘加 <code>Expanded</code>/<code>Flexible</code>）。</li><li><code>Column</code> 套 <code>ListView</code> 未限高度。</li><li>动态列表漏加 <code>ValueKey</code> 导致状态串位。</li><li>把重计算放 UI 主 Isolate 掉帧。</li><li>丢失发布签名密钥文件无法更新老 App。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 C：可直接运行的核心代码模板（Dart 3 + Flutter）</h2></section>
-<h3 id="sec-5-63" class="sub-h3">1. Dart 3 空安全、<code>sealed class</code> 与模式匹配（防漏写分支！）</h3>
+<h3 id="sec-5-442" class="sub-h3">1. Dart 3 空安全、<code>sealed class</code> 与模式匹配（防漏写分支！）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">sealed class LoadState {}
 final class Loading extends LoadState {}
 final class Loaded extends LoadState { final List&lt;String&gt; items; Loaded(this.items); }
@@ -393,7 +678,7 @@ String renderState(LoadState s) =&gt; switch (s) {
   Loaded(:final items) =&gt; &#x27;共 ${items.length} 条&#x27;,
   Failed(:final msg) =&gt; &#x27;失败：$msg&#x27;,
 };</code></pre></div>
-<h3 id="sec-5-77" class="sub-h3">2. Flutter 最小异步列表页面（<code>FutureBuilder</code> + 状态安全）</h3>
+<h3 id="sec-5-456" class="sub-h3">2. Flutter 最小异步列表页面（<code>FutureBuilder</code> + 状态安全）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">dart</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-dart">import &#x27;package:flutter/material.dart&#x27;;
 
 class TodoPage extends StatefulWidget {
@@ -429,7 +714,7 @@ class _TodoPageState extends State&lt;TodoPage&gt; {
   );
 }</code></pre></div>
 <blockquote class="callout"><strong>⚠️ 新手高频坑</strong>：把 <code>_load()</code> 直接写进 <code>FutureBuilder(future: _load())</code> 里！每次 <code>setState</code> 都会重新发一次网络请求！必须在 <code>initState</code> 或 <code>late final</code> 字段里缓存 Future。</blockquote>
-<h3 id="sec-5-116" class="sub-h3">3. 上线前 <code>flutter doctor</code> 与构建命令速查</h3>
+<h3 id="sec-5-495" class="sub-h3">3. 上线前 <code>flutter doctor</code> 与构建命令速查</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">flutter doctor -v                     # 逐项体检 Android SDK / Xcode / Chrome
 flutter test                          # 运行单元测试与 Widget 测试
 flutter build apk --release           # 打包 Android APK（正式上架用 appbundle）
@@ -439,14 +724,14 @@ flutter build appbundle --release     # Google Play 标准 AAB 包</code></pre><
 <p>Column 会一次性实例化并布局全部 1000 个 Widget，极易卡顿掉帧甚至内存飙升；ListView.builder 采用懒加载复用机制，只构建当前屏幕可见区及附近少量 Item，滑动始终保持高帧率。</p>
 </div></details>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-131" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-510" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>长列表绝别用 <code>Column + map()</code>，一律上 <strong><code>ListView.builder</code></strong>；<code>FutureBuilder</code> 里的异步请求<strong>务必缓存在 <code>initState</code> 或 <code>late final</code></strong>，别写在 <code>build()</code> 里导致每次刷新重发 API！</li><li>想把 UI 做到丝滑 60/120fps：能加 <code>const</code> 的 Widget 全加上 <code>const</code>、拆小 <code>StatefulWidget</code> 缩小 <code>setState()</code> 重建范围，别动不动 <code>setState</code> 刷新整页！</li><li>Windows/Linux 能写 Flutter Android/Web，但<strong>打包签名上架 iOS 必须 macOS + Xcode</strong>；Android 签名 <code>.jks</code> 与 <code>key.properties</code> <strong>绝不提交 Git 且异地双备份</strong>（丢了再也无法更新老 App！）。</li></ol>
-<h3 id="sec-6-136" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-515" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：<code>setState</code> 写在顶层导致整棵树无脑重绘掉帧、<code>BuildContext</code> 在 <code>await</code> 异步之后直接拿去弹窗报错、忘记 <code>dispose</code> <code>TextEditingController</code>/<code>AnimationController</code>。救火顺序：① 加上 <code>if (!context.mounted) return;</code>；② 打开 Flutter DevTools 的 Repaint Rainbow 与 Rebuild Stats；③ 把大 <code>build()</code> 拆成小 <code>const</code> StatelessWidget。</blockquote>
-<h3 id="sec-6-139" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-518" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Flutter DevTools（Widget Rebuild 闪烁追踪、帧渲染与内存分析）</li><li>flutter doctor -v（装环境报错第一眼看它）</li><li>Riverpod / Dio / freezed（现代 Flutter 工程三件套）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：静态分析开 <code>flutter_lints</code> → 帧率必用 <code>--profile</code> 真机模式测（别拿 Debug 模式判卡顿！）→ 列表长滚统一 <code>ListView.builder</code>。</blockquote>
-<h3 id="sec-6-146" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-525" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：在 Profile 模式下打开 Performance 面板滚动你的列表页，截图/记录是否稳住 60/120fps，并检查所有 Controller 都在 <code>dispose()</code> 正确回收。</li></ul>
   </main>
 </div>

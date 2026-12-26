@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Windows 系统底层机制、安全日志与应急取证实战（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #0369a1;
+  --accent-soft: #e0f2fe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Windows 底层与应急取证（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：Windows 系统核心架构（零基础透视，第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么蓝队和安全岗必学 Windows 底层？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 透视 Windows 核心系统进程：从 System 到 svchost.exe</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 进程、线程、句柄（Handle）与内存虚拟地址空间</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 安全令牌（Access Token）、SID、ACL 与 UAC 权限机制</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 注册表（Registry）五大根键与文件落盘位置</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：微软官方神器 Sysinternals 与持久化全景排查（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 一网打尽开机自启：Autoruns 全面排查持久化</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 四大高频持久化入口精讲（Run 键 / 服务 / 计划任务 / WMI）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 实时系统透视镜：Process Monitor（ProcMon）与 TCPView</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Windows 网络状态排查：从 netstat -ano 到防火墙审计</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Windows 安全事件日志与 Sysmon 黄金溯源（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Windows 事件查看器（Event Log）与 .evtx 离线分析</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 蓝队核武器：Sysmon 部署与核心事件（1 / 3 / 11 / 13 / 22）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Sigma 通用检测规则：把 Windows 取证经验沉淀成自动化告警</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 勒索软件与主机失陷应急响应 6 阶段（PICERL 模型）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 Windows 终端与办公环境十大安全加固基线</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 如何写出一份让面试官眼前一亮的《蓝队应急取证分析报告》？</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 从单机排查到企业级 SOC / EDR 运营视野</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：官方权威文档与合法工具入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">进程/句柄/令牌/注册表底层原理 → Sysinternals 排查实战 → Event Log/Sysmon 溯源 → 持久化排查、内存取证与应急响应报告</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可直接学（仅在自有或书面授权主机与隔离虚拟机内演练） · Windows 10/11 &amp; Server + Sysinternals + Sysmon + Sigma（2026）</span></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-win_dfir_triage">🛠 Windows 安全事件 ID 速查、持久化排查清单与应急处置向导</a></div>
+    <h1 id="top" class="book-title">Windows 系统底层机制、安全日志与应急取证实战</h1>
+<blockquote class="callout callout-warning"><strong>合法与防御边界声明</strong>：本课程严格服务于<strong>Windows 桌面运维排障、企业蓝队 SOC 告警研判、数字取证与应急响应（DFIR）以及自有主机安全加固</strong>。所有排查命令均针对你本人所有或获得正式书面授权的 Windows 主机与隔离实验虚拟机执行。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：Windows 系统核心架构（零基础透视，第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么蓝队和安全岗必学 Windows 底层？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 为什么蓝队和安全岗必学 Windows 底层？ <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Linux 统治了机房里的服务器，而 <strong>Windows 统治了全球绝大多数办公电脑、财务终端、医院工作站与企业 AD 域内网</strong>。如果把网络安全比作守城，不懂 Windows 底层机制，就等于连自家 85% 的大门、窗户和监控探头在哪都不知道！</li><li><strong>你学完这门课能直接对标哪些面试题</strong>：<ul><li>“发现一台 Windows 终端疑似异常外连，给你一台干净的排障机，你前 10 分钟怎么排查？”</li><li>“<code>svchost.exe</code> 为什么同时跑十几个？怎么判断其中有没有伪装进程？”</li><li>“Windows 常见持久化驻留点有哪些？怎么通过 Event Log 和 Sysmon 画出攻击时间线？”</li></ul></li><li><strong>老师傅避坑</strong>：学 Windows 底层千万别死记硬背几百个枯燥 API 名字！抓住 <strong>“进程 → 权限 → 注册表/持久化 → 日志/取证”</strong> 四条主线，结合你面前的 Windows 电脑边看边查，一周就能建立专业级直觉。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程"><div class="lesson-head"><h3 class="lesson-title">第 2 课 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：把 Windows 想象成一家大银行：<ul><li><strong>用户态（Ring 3）</strong>：大厅营业区——浏览器、微信、记事本都在这里运行，每个程序有自己独立的内存隔间，就算记事本闪退了，也不会把整家银行搞垮；</li><li><strong>内核态（Ring 0）</strong>：金库与总控室——<code>ntoskrnl.exe</code>（Windows 内核）和硬件驱动程序在这里拥有最高权限，一旦这里写出内存错误，就会触发全系统保护性停机——也就是大家熟悉的<strong>蓝屏（BSOD）</strong>！</li></ul></li><li><strong>一次文件读取背后走了哪些关卡</strong>：你的程序调用 Win32 API <code>CreateFileW</code>（<code>kernel32.dll</code>）→ 转交底层桥接层 <code>ntdll.dll</code> 的 <code>NtCreateFile</code> → 通过 <code>syscall</code> 指令跨进内核态 <code>ntoskrnl.exe</code> → 内核检查权限无误后操作磁盘驱动返回句柄（Handle）。</li><li><strong>老师傅避坑</strong>：正因为 <code>ntdll.dll</code> 是所有正常 Windows 程序进入内核的必经总闸，理解 <code>kernel32.dll → ntdll.dll → ntoskrnl.exe</code> 这三层调用关系，以后读崩溃堆栈和监控日志就不会云里雾里！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 透视 Windows 核心系统进程：从 System 到 svchost.exe"><div class="lesson-head"><h3 class="lesson-title">第 3 课 透视 Windows 核心系统进程：从 <code>System</code> 到 <code>svchost.exe</code> <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：医院急诊科医生必须先知道健康人的正常心率长什么样，才能一眼发现心电图异常。蓝队看一台 Windows 机器的第一眼，就是核对<strong>核心系统进程的“出身、父进程、路径和账号”是否正常</strong>！</li><li><strong>新手必背的 6 个“合法居民户口本”</strong>：</li></ul>
+<div class="table-wrap"><table><thead><tr><th>进程名</th><th>正常父进程</th><th>唯一合法目录</th><th>典型职责</th></tr></thead><tbody><tr><td><code>smss.exe</code></td><td><code>System</code> (PID 4)</td><td><code>C:\Windows\System32\</code></td><td>会话管理器，引导系统会话</td></tr><tr><td><code>csrss.exe</code></td><td>由早期 <code>smss.exe</code> 启动后父退</td><td><code>C:\Windows\System32\</code></td><td>客户端/服务器运行时子系统</td></tr><tr><td><code>wininit.exe</code> / <code>winlogon.exe</code></td><td><code>smss.exe</code></td><td><code>C:\Windows\System32\</code></td><td>启动服务核心与用户登录界面</td></tr><tr><td><code>services.exe</code></td><td><code>wininit.exe</code></td><td><code>C:\Windows\System32\</code></td><td>服务控制管理器（SCM），拉起后台服务</td></tr><tr><td><code>lsass.exe</code></td><td><code>wininit.exe</code></td><td><code>C:\Windows\System32\</code></td><td>本地安全认证子系统（严禁异常读取其内存！）</td></tr><tr><td><code>svchost.exe</code></td><td><strong>只能是 <code>services.exe</code></strong></td><td><code>C:\Windows\System32\</code></td><td>承载系统 DLL 服务的通用宿主（必带 <code>-k</code> 参数）</td></tr></tbody></table></div>
+<ul><li><strong>老师傅避坑</strong>：记住面试最经典送分题——看到名为 <code>svch0st.exe</code>（数字 0）、位于 <code>C:\Users\Public\</code> 下、或者父进程竟然是 <code>cmd.exe</code> / <code>explorer.exe</code> 而不是 <code>services.exe</code> 的 <code>svchost.exe</code>，99.9% 是伪装异常进程！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 进程、线程、句柄（Handle）与内存虚拟地址空间"><div class="lesson-head"><h3 class="lesson-title">第 4 课 进程、线程、句柄（Handle）与内存虚拟地址空间 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：<ul><li><strong>进程（Process）</strong>：一套独立公寓，分配了专属虚拟内存门牌和权限身份，但房子本身不会自己干活；</li><li><strong>线程（Thread）</strong>：住在公寓里真正干活的工人（CPU 调度的最小单位），一个进程里可以有几十个线程并行干活；</li><li><strong>句柄（Handle）</strong>：公寓里贴的“寄存牌编号”（如 104 号牌对应打开的 <code>notes.txt</code>、208 号牌对应一个互斥量 Mutex）。程序不直接拿内核对象地址，只拿句柄找内核办事。</li></ul></li><li><strong>蓝队为什么要看句柄（Handles）？</strong>：<ul><li>很多恶意软件为了防止自己重复运行两份，启动后会创建一个独特名字的<strong>互斥量句柄（Mutex）</strong>——查看可疑进程的句柄列表，往往能直接捞出极佳的 YARA/IOC 特征！</li></ul></li><li><strong>老师傅避坑</strong>：文件删不掉提示“文件正在被另一个程序占用”时，用官方 Sysinternals <strong>Process Explorer</strong> 按 <code>Ctrl+F</code> 搜文件名，一秒就能揪出究竟是哪个进程握着它的文件句柄！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 安全令牌（Access Token）、SID、ACL 与 UAC 权限机制"><div class="lesson-head"><h3 class="lesson-title">第 5 课 安全令牌（Access Token）、SID、ACL 与 UAC 权限机制 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：走进公司大楼，每个员工脖子上挂的工牌就是 <strong>安全令牌（Access Token）</strong>，上面印着：<ul><li><strong>SID（安全标识符）</strong>：你的唯一身份证号（例如内置管理员末尾常为 <code>-500</code>，最高系统权限 <code>NT AUTHORITY\SYSTEM</code> 为 <code>S-1-5-18</code>）；</li><li><strong>所属组与特权（Privileges）</strong>：比如是否属于 <code>Administrators</code>，是否拥有调试特权 <code>SeDebugPrivilege</code>；</li><li><strong>完整性级别（Integrity Level）</strong>：分低（Low，如浏览器沙箱）、中（Medium，普通程序）、高（High，右键“以管理员身份运行”）、系统（System）。</li></ul></li><li><strong>UAC（用户账户控制）的真相</strong>：即使你登录的是管理员账号，日常打开的程序默认也只拿“中完整性”降权令牌；只有点击 UAC 弹窗同意后，系统才会发放完整的高权限令牌。</li><li><strong>本机合法查看自己当前令牌</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">whoami /all</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：企业加固铁律——日常办公账号应设为<strong>标准用户（非管理员）</strong>，运维特权操作按需提权，绝不要为了图省事把 UAC 滑块拉到最底关闭！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 注册表（Registry）五大根键与文件落盘位置"><div class="lesson-head"><h3 class="lesson-title">第 6 课 注册表（Registry）五大根键与文件落盘位置 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Linux 把配置分散写在 <code>/etc/</code> 下的文本文件里，而 Windows 把全系统配置、硬件信息、软件偏好和用户设置统一收进了一座超大型分层数据库——<strong>注册表（Registry）</strong>。</li><li><strong>五大根键速记（其实底层主要存为几个 Hive 磁盘文件）</strong>：<ul><li><strong><code>HKLM</code>（HKEY_LOCAL_MACHINE）</strong>：整台电脑全局生效（对应磁盘 <code>C:\Windows\System32\config\</code> 下的 <code>SYSTEM</code>、<code>SOFTWARE</code>、<code>SAM</code>、<code>SECURITY</code>）；</li><li><strong><code>HKCU</code>（HKEY_CURRENT_USER）</strong>：仅对当前登录用户生效（对应 <code>C:\Users\&lt;用户名&gt;\NTUSER.DAT</code>）；</li><li><strong><code>HKU</code> / <code>HKCR</code> / <code>HKCC</code></strong>：所有用户映射、文件关联快捷视图与当前硬件配置。</li></ul></li><li><strong>离线取证意义</strong>：哪怕机器关机了，蓝队取证人员只要把磁盘镜像里的 <code>SYSTEM</code>、<code>SOFTWARE</code> 和 <code>NTUSER.DAT</code> 导出来离线解析，就能精准还原这台电脑曾经插过什么 U 盘、装过什么软件、设过什么开机启动项！</li><li><strong>老师傅避坑</strong>：修改自己电脑注册表前，务必先右键该项点<strong>导出（<code>.reg</code>）做备份</strong>；排查陌生主机时只做只读查询（<code>reg query</code> / <code>Get-ItemProperty</code>），切忌边查边改破坏证据时间戳！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：微软官方神器 Sysinternals 与持久化全景排查（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程"><div class="lesson-head"><h3 class="lesson-title">第 7 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Windows 自带任务管理器像普通体温计，只能看个发不发烧；微软官方免费出品的 <strong>Sysinternals Process Explorer</strong> 则是三甲医院的高清核磁共振，一眼看穿父子进程树、完整启动命令行、数字签名真伪、加载的 DLL 和当前网络连向哪里！</li><li><strong>蓝队用 Process Explorer 排查的 4 个黄金设置</strong>：</li></ul>
+<ol><li>勾选 <code>Options → Verify Image Signatures</code>：让工具自动校验每个进程可执行文件的数字签名，没有合法签名（<code>Not Verified</code>）的异常后台进程瞬间现形；</li><li>勾选 <code>View → Select Columns</code> 添加 <strong>Command Line</strong>、<strong>Image Path</strong>、<strong>Verified Signer</strong> 与 <strong>Integrity Level</strong>；</li><li>看进程颜色与树状缩进：检查是否有可疑的“Word/Excel → <code>cmd.exe</code> → <code>powershell.exe</code>”异常父子链；</li><li>按 <code>Ctrl+D</code> 看该进程加载的全部 DLL，按 <code>Ctrl+H</code> 看打开的全部文件/注册表句柄。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：<strong>务必只从微软官网（<code>learn.microsoft.com/en-us/sysinternals/</code>）下载 Sysinternals Suite</strong>，官方工具体积小巧、免安装、自带微软数字签名，带一只干净 U 盘拷上就能做应急响应！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 一网打尽开机自启：Autoruns 全面排查持久化"><div class="lesson-head"><h3 class="lesson-title">第 8 课 一网打尽开机自启：Autoruns 全面排查持久化 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：病毒和流氓软件最怕用户一重启电脑自己就没了，所以一定会想方设法把自己塞进开机自动运行的角落（这叫 <strong>持久化 Persistence</strong>）。Windows 里能藏开机自启的地方超过 50 处，靠人肉翻注册表必漏项——微软官方 <strong>Autoruns</strong> 一键把全部入口汇总在一张表里！</li><li><strong>排查老手必开的 2 个过滤勾选</strong>：<ul><li>打开 <code>Options → Hide Microsoft Entries</code> + <code>Hide Windows Entries</code> + <code>Verify Code Signatures</code>！</li><li>瞬间滤掉几百条正常的微软系统原生项，屏幕上只剩下第三方软件和可疑项，重点盯防：<strong>无签名项</strong>、<strong>路径落在 <code>C:\Users\&lt;用户&gt;\AppData\</code> 或 <code>C:\ProgramData\</code> 或 <code>C:\Windows\Temp\</code> 的项</strong>、以及调用 <code>powershell -enc</code> / <code>mshta</code> / <code>rundll32</code> 的异常脚本项！</li></ul></li><li><strong>老师傅避坑</strong>：用 Autoruns 做排查时，如果暂时拿不准某条自启项是不是正常办公软件组件，<strong>先取消勾选（禁用）并记录导出 <code>.arn</code> 快照，不要上来就永久 Delete</strong>，方便必要时秒级回滚。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 四大高频持久化入口精讲（Run 键 / 服务 / 计划任务 / WMI）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 四大高频持久化入口精讲（Run 键 / 服务 / 计划任务 / WMI） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：坏人进屋后总爱在四个地方留备用钥匙，蓝队巡检每天都盯着这四个地方看：</li></ul>
+<ol><li><strong>注册表 Run / RunOnce 键</strong>：<code>HKLM\...\CurrentVersion\Run</code> 与 <code>HKCU\...\CurrentVersion\Run</code>（最常见，用户登录即拉起）；</li><li><strong>Windows 服务（Services）</strong>：随系统启动甚至拥有 <code>SYSTEM</code> 权限，可用 PowerShell 列出所有非系统目录服务；</li><li><strong>计划任务（Scheduled Tasks）</strong>：定时或触发事件（如解锁屏幕、联网时）悄悄运行；</li><li><strong>WMI 永久事件订阅（WMI Event Subscription）</strong>：较隐蔽的进阶持久化，把触发条件和执行动作直接存进 WMI 仓库，普通任务管理器里完全看不到！</li></ol>
+<ul><li><strong>只读只查不改的 PowerShell 巡检命令（自有本机练习）</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 1. 查看当前用户开机启动项
+Get-ItemProperty &quot;HKCU:\Software\Microsoft\Windows\CurrentVersion\Run&quot;
+# 2. 查看启用状态且非微软自带的计划任务
+Get-ScheduledTask | Where-Object { $_.State -ne &#x27;Disabled&#x27; -and $_.TaskPath -notlike &#x27;\Microsoft\*&#x27; } | Select-Object TaskName, TaskPath, State</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：发现可疑计划任务或服务时，先记录它的<strong>创建时间、创建者账号与指向的可执行文件哈希</strong>，再动手清理——否则直接删掉任务却没找到母体和入口漏洞，10 分钟后它又会被重新建回来！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 实时系统透视镜：Process Monitor（ProcMon）与 TCPView"><div class="lesson-head"><h3 class="lesson-title">第 10 课 实时系统透视镜：Process Monitor（ProcMon）与 TCPView <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：Process Explorer 是拍“此刻的静态照片”，而 <strong>Process Monitor（ProcMon）</strong> 是 1000 帧/秒的高速摄像机，能把电脑里每一毫秒发生的<strong>文件读写、注册表增删改、进程线程创建与网络动作</strong>全录下来；<strong>TCPView</strong> 则是实时刷新的网络连接大屏。</li><li><strong>新手驾驭 ProcMon 不被日志淹没的 3 步法则</strong>：</li></ul>
+<ol><li>启动后先按 <code>Ctrl+E</code> 暂停捕获，清空屏幕（<code>Ctrl+X</code>）；</li><li>按 <code>Ctrl+L</code> 打开过滤器，只保留你想观察的进程名（例如 <code>Process Name is MyDemoApp.exe then Include</code>）；</li><li>按 <code>Ctrl+E</code> 开始捕获并运行你自己的测试程序，操作完立刻再按 <code>Ctrl+E</code> 暂停，再勾选顶栏 4 个分类图标（注册表 / 文件 / 网络 / 进程）逐类精读！</li></ol>
+<ul><li><strong>老师傅避坑</strong>：千万别在服务器上一开 ProcMon 就挂着跑半小时不管——如果不加过滤且不限制内存后台文件，它能瞬间吃光几十 GB 内存！养成<strong>随抓随停、先设 Drop Filtered Events</strong> 的好习惯。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Windows 网络状态排查：从 netstat -ano 到防火墙审计"><div class="lesson-head"><h3 class="lesson-title">第 11 课 Windows 网络状态排查：从 <code>netstat -ano</code> 到防火墙审计 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：检查家里有没有陌生人偷接水管，最直接的就是查水表总阀清单。Windows 自带命令行几秒就能把所有监听端口（<code>LISTENING</code>）和外连会话（<code>ESTABLISHED</code>）对应到具体进程 PID：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 查看所有对外活跃 TCP 连接及对应进程名与完整路径
+Get-NetTCPConnection -State Established | ForEach-Object {
+    $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
+    [PSCustomObject]@{ LocalPort=$_.LocalPort; RemoteIP=$_.RemoteAddress; RemotePort=$_.RemotePort; PID=$_.OwningProcess; Process=$p.ProcessName; Path=$p.Path }
+} | Format-Table -AutoSize</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：看到大量发往 <code>443</code> 端口的连接别慌，正常浏览器和系统更新也走 443；排查重点是<strong>非浏览器/非系统进程</strong>连向陌生裸 IP（无正常域名）、非常规高位端口、或者呈现出<strong>极其规律的心跳间隔</strong>（如每隔精确 60 秒发一次小包）的异常连接！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式"><div class="lesson-head"><h3 class="lesson-title">第 12 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：PowerShell 是 Windows 运维的瑞士军刀，正因为它太强大且系统自带，防御团队必须给它装上“全程执法记录仪”：<ul><li><strong>Module Logging（模块日志，Event 4103）</strong> 与 <strong>Script Block Logging（脚本块日志，Event 4104）</strong>：即便遇到多层编码或字符串拼接混淆的脚本，PowerShell 引擎在真正执行前必须先在内存里解出明文，而 <strong>Event 4104 正好会把解码后的真实脚本文本原封不动记录进日志</strong>！</li><li><strong>执行策略与 Constrained Language Mode</strong>：配合 AppLocker / Windows Defender Application Control（WDAC）限制未签名陌生脚本运行。</li></ul></li><li><strong>老师傅避坑</strong>：很多人以为把 <code>ExecutionPolicy</code> 设为 <code>Restricted</code> 就能当安全防线——其实微软官方文档早已明确说明 ExecutionPolicy 只是防止管理员误双击的安全提示，真正的安全控制依赖 <strong>签名白名单（WDAC/AppLocker）+ 4104 审计日志 + AMSI 防病毒接口</strong>！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Windows 安全事件日志与 Sysmon 黄金溯源（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Windows 事件查看器（Event Log）与 .evtx 离线分析"><div class="lesson-head"><h3 class="lesson-title">第 13 课 Windows 事件查看器（Event Log）与 <code>.evtx</code> 离线分析 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：飞机失事靠黑匣子，Windows 安全事件溯源靠 <strong><code>C:\Windows\System32\winevt\Logs\</code></strong> 下的一排 <code>.evtx</code> 日志文件。蓝队最常盯的 4 本核心账簿是：</li></ul>
+<ol><li><strong><code>Security.evtx</code></strong>：登录成败（4624/4625）、账号增删改（4720/4732）、进程创建（4688）、日志清空（1102）；</li><li><strong><code>System.evtx</code></strong>：系统开关机、驱动加载、新增系统服务（7045）；</li><li><strong><code>Microsoft-Windows-PowerShell%4Operational.evtx</code></strong>：PowerShell 脚本块真实执行记录（4104）；</li><li><strong><code>Microsoft-Windows-TaskScheduler%4Operational.evtx</code></strong>：计划任务创建与执行（106/200）。</li></ol>
+<ul><li><strong>用 PowerShell 快速按事件号检索本地日志</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 查看最近 10 条新服务安装记录（System 7045）
+Get-WinEvent -FilterHashtable @{LogName=&#x27;System&#x27;; Id=7045} -MaxEvents 10 | Select-Object TimeCreated, Message</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：Windows 默认的 <code>Security.evtx</code> 日志容量上限只有区区 <strong>20 MB</strong>，在繁忙服务器上可能几个小时就被新日志滚掉覆盖！企业生产主机务必把安全日志容量调大至 <strong>512 MB – 1 GB 以上</strong>，并实时外发到集中式 SIEM（如 ELK / Wazuh / Splunk）防本地篡改或覆盖！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常"><div class="lesson-head"><h3 class="lesson-title">第 14 课 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：酒店前台登记表不仅记了“谁几点进门”，还记了“是从大堂正门刷卡进的、还是从地下车库进的”。<code>Security 4624</code> 里最关键的字段就是 <strong>Logon Type（登录类型）</strong>：<ul><li><strong>Type 2（Interactive）</strong>：人坐在电脑屏幕前亲自敲键盘登录；</li><li><strong>Type 3（Network）</strong>：通过网络访问共享文件夹（SMB）或远程认证（内网横向排查高频关注点！）；</li><li><strong>Type 7（Unlock）</strong>：锁屏后重新解锁；</li><li><strong>Type 10（RemoteInteractive）</strong>：通过 <strong>远程桌面（RDP, 3389 端口）</strong> 登录！</li></ul></li><li><strong>蓝队速判场景</strong>：如果某台财务电脑在凌晨 3 点连续爆发 500 条 <code>4625</code> 失败后紧接着 1 条来自陌生公网 IP 的 <code>4624 (Logon Type 10)</code>，几乎可以立刻锁定为 RDP 弱口令被撞开！</li><li><strong>老师傅避坑</strong>：如果电脑因为业务需要必须开放远程桌面，<strong>绝对禁止把 3389 端口直接裸露在公网上</strong>！必须套在内网 VPN / 零信任堡垒机后面，并开启 NLA（网络级身份验证）与多因素认证（MFA）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 蓝队核武器：Sysmon 部署与核心事件（1 / 3 / 11 / 13 / 22）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 蓝队核武器：Sysmon 部署与核心事件（1 / 3 / 11 / 13 / 22） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：原生 Windows 日志像标清监控，有时看不清“到底哪个进程发起了网络请求、这个可执行文件的 SHA256 是什么”。微软官方免费的 <strong>Sysmon（System Monitor）</strong> 就像给主机装上 4K 超清行车记录仪，一举补齐蓝队溯源最渴求的 5 大超高清事件：<ul><li><strong>Event ID 1（Process Create）</strong>：完整命令行 + 进程 SHA256 哈希 + 完整父进程链；</li><li><strong>Event ID 3（Network Connect）</strong>：直接把目标 IP/端口精确关联到发起进程；</li><li><strong>Event ID 11（FileCreate）</strong>：监控可执行文件/脚本在临时目录与启动目录的落地；</li><li><strong>Event ID 13（RegistryEvent）</strong>：监控持久化注册表键值修改；</li><li><strong>Event ID 22（DNSEvent）</strong>：记录每个进程发出的域名解析请求（揪出隐藏恶意域名一绝！）。</li></ul></li><li><strong>老师傅避坑</strong>：安装 Sysmon 时切忌无配置裸跑（会产生海量磁盘噪声）！行业最佳实践是结合社区成熟精简配置模板（如 SwiftOnSecurity / Olaf Hartong 的开源 <code>sysmonconfig</code>）按企业环境裁减后再部署。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 Sigma 通用检测规则：把 Windows 取证经验沉淀成自动化告警"><div class="lesson-head"><h3 class="lesson-title">第 16 课 Sigma 通用检测规则：把 Windows 取证经验沉淀成自动化告警 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：前门课学过 <strong>YARA</strong> 用来扫描“静态文件”，而 <strong>Sigma</strong> 则是全球蓝队通用的“<strong>日志检测规则标准语言</strong>”——用简单的 YAML 写好一条异常行为特征（例如“Office 办公软件异常拉起命令行”），就能一键转换成 Elasticsearch / Splunk / Wazuh 等各种 SIEM 平台的查询语句！</li><li><strong>标准防御性 Sigma 规则示例</strong>：</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">title: Office Application Spawning Command Shell
+status: experimental
+description: Detects suspicious child shell spawned by Microsoft Office apps
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - &#x27;\WINWORD.EXE&#x27;
+      - &#x27;\EXCEL.EXE&#x27;
+      - &#x27;\POWERPNT.EXE&#x27;
+  selection_child:
+    Image|endswith:
+      - &#x27;\cmd.exe&#x27;
+      - &#x27;\powershell.exe&#x27;
+  condition: selection_parent and selection_child
+level: high</code></pre></div>
+<ul><li><strong>老师傅避坑</strong>：求职蓝队 SOC / 安全运营岗时，简历里能写清楚 <strong>“用 YARA 管文件特征 + 用 Sigma 管日志行为 + 用 Sysmon 补遥测视野”</strong>，面试官一听就知道你是懂现代检测工程的实在人！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹"><div class="lesson-head"><h3 class="lesson-title">第 17 课 Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：哪怕可疑程序运行完之后把自己从硬盘删得干干净净，Windows 为了提升用户体验和兼容性，依然会在系统角落留下好几本“脚印账本”：<ul><li><strong>Prefetch（<code>C:\Windows\Prefetch\*.pf</code>）</strong>：记录程序最后运行时间、总运行次数以及运行期间访问过的目录文件；</li><li><strong>Amcache（<code>Amcache.hve</code>）与 ShimCache</strong>：保留历史上曾存在于本机并执行过的可执行文件路径、修改时间甚至 SHA1 哈希；</li><li><strong>Jump Lists 与 LNK 快捷方式</strong>：记录用户近期打开过的文档、远程共享路径与移动存储盘符。</li></ul></li><li><strong>老师傅避坑</strong>：在做主机取证时，记得把所有采集到的时间全部统一换算成 <strong>UTC 零时区</strong> 再拼时间线——跨时区服务器、防火墙与办公电脑混排本地时间极易把先后因果完全看反！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导"><div class="lesson-head"><h3 class="lesson-title">第 18 课 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手提示</strong>：在下方交互面板中检索练习高频 Event ID（如 <code>4624</code>、<code>7045</code>、<code>Sysmon</code>、<code>4104</code>），并切到第二标签页逐项演练标准蓝队单机应急响应 8 步流程。</li></ul>
+<div class="widget-embed" id="widget-win_dfir_triage"><style>
+.wd-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.wd-box h4{margin:0 0 10px;font-size:15px}
+.wd-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.wd-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;cursor:pointer}
+.wd-tab.active{background:#0369a1;color:#fff;border-color:#0369a1}
+.wd-search{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;margin-bottom:10px}
+.wd-grid{display:grid;gap:8px;max-height:290px;overflow:auto}
+.wd-card{padding:9px 11px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:13px;line-height:1.55}
+.wd-card b{color:#0369a1}
+.wd-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;padding:7px 9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);cursor:pointer}
+.wd-res{margin-top:10px;border-left:4px solid #0369a1;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6}
+.wd-hide{display:none}
+</style>
+<div class="wd-box">
+  <h4>Windows 蓝队 Event ID 速查与应急响应排查清单（100% 离线）</h4>
+  <div class="wd-tabs" id="wdTabs">
+    <button type="button" class="wd-tab active" data-t="ev">高频安全 Event ID</button>
+    <button type="button" class="wd-tab" data-t="chk">主机应急排查 8 步</button>
+  </div>
+  <div id="wdEv">
+    <input type="text" class="wd-search" id="wdSearch" placeholder="按事件号或关键词筛选：如 4624 / 4688 / 7045 / Sysmon / 登录 / 服务 ..." />
+    <div class="wd-grid" id="wdEvList"></div>
+  </div>
+  <div id="wdChk" class="wd-hide">
+    <div class="wd-grid" id="wdChkList"></div>
+    <div class="wd-res" id="wdChkOut"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const EVS=[
+    ["Security 4624","账号登录成功","重点核对 Logon Type：2=本地交互、3=网络共享/SMB、10=远程桌面 RDP；结合来源 IP 判断是否存在深夜异常远程登录。"],
+    ["Security 4625","账号登录失败","高频短时间爆发往往提示口令爆破或配置错误的服务账号，需结合来源 IP 与目标用户名统计。"],
+    ["Security 4688","新进程创建（原生）","开启命令行审计策略后可记录完整 CommandLine 与父进程名，是溯源可疑脚本执行的基石。"],
+    ["Security 4720 / 4732","新建本地账号 / 加入特权组","一旦非运维变更窗口出现新建账号或加入 Administrators 组，属于最高优先级告警！"],
+    ["Security 1102 / System 104","安全日志或系统日志被清空","正常业务极少手动清空安全日志，出现此事件必须立即触发应急响应排查。"],
+    ["System 7045","安装新 Windows 系统服务","蓝队排查持久化的明星事件：记录服务名、可执行路径与启动类型，重点核查位于 Temp/AppData 的陌生服务。"],
+    ["TaskScheduler 106 / 4698","创建新计划任务","核查异常周期性任务调用的脚本路径与参数，排查隐蔽自启。"],
+    ["Sysmon 1","进程创建（含完整哈希与父子链）","比原生 4688 信息更丰富，直接给出 SHA256、ParentCommandLine 与签名状态，蓝队 SOC 标配！"],
+    ["Sysmon 3","进程发起网络连接","直接把陌生外连目标 IP/端口精准绑定到具体进程 PID 与路径，告别只看端口不知谁发的窘境。"],
+    ["Sysmon 11 / 13","文件创建 / 注册表值修改","追踪恶意程序在启动目录释放文件或写入 Run 启动项的精准时间线。"],
+    ["PowerShell 4104","脚本块日志（Script Block Logging）","还原动态解码后的 PowerShell 脚本真实正文，破解多层混淆日志审计难题。"]
+  ];
+  const CHKS=[
+    "先做网络隔离（断开外网/隔离 VLAN），切忌直接强行断电重启毁掉内存与网络连接现场",
+    "使用只读工具或脚本采集易失性证据：当前进程树、命令行、网络连接（netstat -ano）与已登录会话",
+    "用 Sysinternals Autoruns 检查全量开机自启项（Run 键、计划任务、服务、启动文件夹）",
+    "核对系统用户与管理员组成员（net user / net localgroup administrators）确认无陌生影子账号",
+    "导出并离线备份 Security / System / PowerShell / Sysmon 日志（.evtx），防止滚动覆盖",
+    "核验可疑进程可执行文件的 SHA256 哈希与 Authenticode 数字签名（Get-AuthenticodeSignature）",
+    "时间线串联：围绕异常首次出现时间前后 30 分钟，关联文件落地、进程启动与外连事件",
+    "清除确认的持久化驻留、修补初始入口漏洞、全量轮换受影响凭据并输出结构化复盘报告"
+  ];
+  const evList=document.getElementById('wdEvList'), search=document.getElementById('wdSearch');
+  function renderEv(q){
+    const k=(q||'').trim().toLowerCase();
+    const arr=EVS.filter(x=>!k||x.join(' ').toLowerCase().includes(k));
+    evList.innerHTML=arr.length?arr.map(x=>`<div class="wd-card"><b>${x[0]} · ${x[1]}</b><br>${x[2]}</div>`).join(''):'<div class="wd-card">未找到匹配事件，可搜 4624、7045、Sysmon 或 4104。</div>';
+  }
+  const chkList=document.getElementById('wdChkList'), chkOut=document.getElementById('wdChkOut');
+  chkList.innerHTML=CHKS.map((t,i)=>`<label class="wd-item"><input type="checkbox" data-i="${i}"><span>${i+1}. ${t}</span></label>`).join('');
+  function updChk(){
+    const n=chkList.querySelectorAll('input:checked').length;
+    chkOut.innerHTML=`<b>应急取证进度：</b>已完成 ${n}/${CHKS.length} 步。`+(n===CHKS.length?' ✅ 全套标准蓝队单机应急闭环已完成！':' 遵循“易失性优先（内存/网络/进程 → 日志/磁盘）”原则按序取证。');
+  }
+  chkList.addEventListener('change',updChk);
+  search.addEventListener('input',()=>renderEv(search.value));
+  document.getElementById('wdTabs').addEventListener('click',function(e){
+    const b=e.target.closest('button[data-t]'); if(!b) return;
+    this.querySelectorAll('.wd-tab').forEach(x=>x.classList.toggle('active',x===b));
+    const t=b.getAttribute('data-t');
+    document.getElementById('wdEv').classList.toggle('wd-hide',t!=='ev');
+    document.getElementById('wdChk').classList.toggle('wd-hide',t!=='chk');
+  });
+  renderEv(''); updChk();
+})();
+</script>
+</div>
+<ul><li><strong>老师傅避坑</strong>：遇到疑似安全事件，<strong>第一条铁律永远是“断网隔离不关机”</strong>——一拔电源重启，内存里的无文件载荷、活跃网络连接和未落盘日志瞬间灰飞烟灭！</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？"><div class="lesson-head"><h3 class="lesson-title">第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？ <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：有些高级威胁只把核心载荷解密加载在内存里运行（所谓“无文件 / 内存驻留”），硬盘上几乎不留可执行文件。但在物理内存（RAM）里，正在运行的进程、隐藏命令行、明文配置和活跃套接字全都无处遁形！</li><li><strong>正规蓝队内存取证标准流程（概念与工具链）</strong>：</li></ul>
+<ol><li><strong>只读内存采集</strong>：在受控应急现场使用微软官方 LiveKd / WinPmem / FTK Imager 等合规取证工具将物理内存导出到外置大容量只读介质；</li><li><strong>离线分析平台（开源 Volatility 3）</strong>：在干净离线取证工作站对镜像跑核心插件：</li></ol>
+<ul><li><code>windows.pslist</code> / <code>windows.pstree</code>（还原进程树）；</li><li><code>windows.cmdline</code>（还原完整启动参数）；</li><li><code>windows.netscan</code>（还原网络连接与残留套接字）；</li><li><code>windows.malfind</code>（扫描同时具备可读可写可执行 <code>PAGE_EXECUTE_READWRITE</code> 异常属性的内存页）。</li><li><strong>老师傅避坑</strong>：采集内存镜像时，<strong>绝对不要把几十 GB 的 <code>.raw</code> 镜像直接写到被感染主机自己的 C 盘里</strong>——那样不仅会覆盖硬盘上尚未回收的已删除痕迹，还可能把目标盘撑爆！必须写到独立外置移动硬盘或受控取证网络共享。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 勒索软件与主机失陷应急响应 6 阶段（PICERL 模型）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 勒索软件与主机失陷应急响应 6 阶段（PICERL 模型） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：消防队出警绝不是冲进火场乱喷水，而是严格按指挥手册协同作战。全球应急响应（IR）通用标准是 <strong>SANS PICERL 六阶段模型</strong>：</li></ul>
+<ol><li><strong>Preparation（准备）</strong>：平时配齐 Sysmon、集中日志、3-2-1 离线不可变备份与应急联系人清单；</li><li><strong>Identification（研判）</strong>：核实告警真伪，定级影响面，确定初始入侵时间点；</li><li><strong>Containment（遏制）</strong>：立刻网络隔离受控终端、封禁恶意出口 IP/域名、冻结异常高权账号；</li><li><strong>Eradication（根除）</strong>：彻底清理持久化项、补上初始漏洞（如弱口令/未打补丁组件）、全量重置凭据；</li><li><strong>Recovery（恢复）</strong>：从干净离线备份重建业务并持续强化监控观察 14–30 天；</li><li><strong>Lessons Learned（复盘）</strong>：沉淀新 YARA/Sigma 检测规则与流程改进项。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：面对勒索软件加密事件，<strong>切忌私下轻信“付赎金就能安全解密”</strong>——既助长犯罪又毫无兑现保障！唯一真正能救命的底牌，是平时就验证过恢复演练的 <strong>离线不可变备份（Immutable Offline Backup）</strong>！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 Windows 终端与办公环境十大安全加固基线"><div class="lesson-head"><h3 class="lesson-title">第 21 课 Windows 终端与办公环境十大安全加固基线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：事后救火再帅，也不如事前把防盗门、烟雾报警器和灭火器配齐。给个人和企业 Windows 终端落地的 10 条高性价比基线：</li></ul>
+<ol><li>启用并保持 <strong>Windows Defender / 企业 EDR</strong> 与系统月度安全补丁及时更新；</li><li>开启 <strong>BitLocker 全盘加密</strong>（防笔记本丢失直接拆盘读数据）；</li><li>禁用老旧高危协议 <strong>SMBv1</strong> 与不必要的公网 <strong>RDP 3389 / 445</strong> 暴露；</li><li>启用 Windows 防火墙并对入站连接默认拒绝；</li><li>账号遵循<strong>最小权限原则</strong>（日常非管理员 + 强密码 + 开启登录失败锁定阈值）；</li><li>开启 <strong>Security 4688 命令行审计</strong> + <strong>PowerShell 4104 脚本块日志</strong> + <strong>Sysmon</strong>；</li><li>限制普通办公宏文档自动执行（禁止来自互联网的 Office 宏一键运行）；</li><li>启用 <strong>Credential Guard / LSA 保护（RunAsPPL）</strong> 守护 <code>lsass.exe</code> 凭证进程；</li><li>定期对关键业务数据执行 <strong>3-2-1 异地离线备份</strong>；</li><li>部署统一日志外发与异常告警值班机制。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：别忘了检查公司内网里那些“没人敢动的老旧测试机和打印机服务器”——真实攻防演练里，90% 的突破口都不是正面最坚固的堡垒，而是角落里三年没打补丁、挂着弱口令的边缘主机！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 如何写出一份让面试官眼前一亮的《蓝队应急取证分析报告》？"><div class="lesson-head"><h3 class="lesson-title">第 22 课 如何写出一份让面试官眼前一亮的《蓝队应急取证分析报告》？ <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：干完一顿满汉全席，如果盛在破塑料袋里端上桌，客户也看不出你的专业度。企业领导和面试官最看重的，是你能不能用 <strong>5 个清晰模块</strong> 讲明白一次事件：</li></ul>
+<ol><li><strong>执行摘要（给管理层看，3 句话）</strong>：发生了什么、影响了哪几台机器、当前是否已彻底遏制；</li><li><strong>攻击/异常时间线（UTC 精确到秒）</strong>：初始入口 → 落地文件 → 进程执行 → 持久化 → 网络外连；</li><li><strong>核心证据与技术根因</strong>：附关键 Event ID 截图/日志片段、进程链与文件 SHA256；</li><li><strong>可落地 IOC 与检测规则</strong>：可直接导入防火墙的 IP/域名、文件哈希及配套 YARA / Sigma 规则；</li><li><strong>短期止血与长期加固建议</strong>：给出带负责人和截止时间的具体改法。</li></ol>
+<ul><li><strong>老师傅避坑</strong>：报告里切忌把“推测”写成“事实”！有日志/哈希证据支撑的写“确认”，缺少中间日志的诚实写“基于现有日志推断，待补充防火墙流日志进一步核实”——严谨诚实才是安全专家的立身之本。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 从单机排查到企业级 SOC / EDR 运营视野"><div class="lesson-head"><h3 class="lesson-title">第 23 课 从单机排查到企业级 SOC / EDR 运营视野 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>大白话类比</strong>：学会看 1 台电脑的日志叫单兵技能，管好全公司 5,000 台电脑的告警叫体系作战。在企业 SOC（安全运营中心）里，你今天学的每一项技能都会精准对号入座：<ul><li><strong>EDR 终端探针</strong> = 自动化放大版 Process Monitor + Sysmon；</li><li><strong>SIEM（ELK / Splunk / Wazuh）</strong> = 集中收纳几千台机器的 <code>.evtx</code> 并跑 Sigma 规则；</li><li><strong>SOAR 编排剧本</strong> = 自动把确认失陷的终端隔离断网并触发工单。</li></ul></li><li><strong>老师傅避坑</strong>：刚进 SOC 做一线告警研判（Tier 1）千万别满足于“每天机械点几百个误报关单”！每天挑 1 条有意思的真告警顺着源码、系统原理和日志挖到底、顺手优化一条减噪规则，半年就能甩开同龄人一大截！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>动手闭环清单（100% 针对你自己的个人电脑或本地隔离 Windows 虚拟机）</strong>：</li></ul>
+<ol><li>用 <code>whoami /all</code> 与 Process Explorer 核查本机系统进程树与签名状态；</li><li>用官方 Autoruns（开启隐藏微软项 + 校验签名）导出当前完整开机自启基线清单；</li><li>故意在本地创建一条无害的测试计划任务（例如定时运行 <code>cmd /c echo test</code>），在事件查看器里亲手找到对应的创建日志并立刻清理该测试任务；</li><li>按第 22 课的 5 段式结构，写出你的第一份《Windows 单机安全基线体检与演练复盘报告》。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>Microsoft Sysinternals 官方工具与文档：<code>https://learn.microsoft.com/en-us/sysinternals/</code></li><li>Microsoft Sysmon 官方下载与事件 ID 说明书：<code>https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon</code></li><li>Microsoft Windows 安全审计事件百科：<code>https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/basic-security-audit-policies</code></li><li>Sigma 开源通用日志检测规则规范与规则库：<code>https://github.com/SigmaHQ/sigma</code></li><li>Volatility 3 官方开源内存取证框架：<code>https://github.com/volatilityfoundation/volatility3</code></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：看到一个名为 <code>svchost.exe</code> 的进程，蓝队最快用哪 3 条特征判断它是否正常？</summary><div class='qa-body'>
+<p>① 可执行文件路径必须是 <code>C:\Windows\System32\svchost.exe</code>（64 位）；② 父进程必须是 <code>services.exe</code>；③ 带有合法微软数字签名且启动命令行包含 <code>-k &lt;服务组名&gt;</code>。任意一条不符即高度可疑！</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么应急响应发现疑似失陷 Windows 主机时，严禁直接拔电源或重启？</summary><div class='qa-body'>
+<p>重启会瞬间销毁物理内存中的无文件载荷、当前活跃网络连接、未落盘日志和进程树现场，导致无法查明初始入口和影响范围；正确做法是先做网络隔离（拔网线/隔离 VLAN），采集易失性证据与日志后再行处置。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：原生 Windows 4688 进程日志和 Sysmon Event ID 1 的主要区别是什么？</summary><div class='qa-body'>
+<p>原生 4688 默认不记录命令行（需额外开启组策略），且不含可执行文件哈希和签名信息；Sysmon Event ID 1 开箱即记录完整命令行、父进程命令行、文件 SHA256 哈希与产品描述，大幅加速蓝队研判与关联溯源。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-278" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>看任何 Windows 机器先看“签名 + 路径 + 父进程”三件套</strong>：Autoruns 和 Process Explorer 打开“验证签名 + 隐藏微软原生项”，90% 的异常驻留 3 分钟内自动浮出水面。</li><li><strong>应急响应铁律——先易失、后持久化，全程统一 UTC 时间</strong>：优先保全网络/进程/内存，再导 <code>.evtx</code> 日志，所有证据按 UTC 时间排成一条因果链，汇报逻辑绝不乱。</li><li><strong>平时就把日志容量和 4688/4104/Sysmon 配到位</strong>：真正出事那天再想起来“哎呀当时没开命令行日志，Security 日志只有 20MB 早被冲没了”，神仙也查不出真相！</li></ol>
+<h3 id="sec-6-283" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：新人接到中毒报修冲上去直接重启电脑，或者没查清持久化母体就只删掉桌面的一个可疑文件，结果 5 分钟后计划任务又把它拉起来，并且把最关键的内存和网络连接线索彻底毁掉。救火顺序：① 立即网络隔离主机并暂停无关人工操作；② 用干净只读工具采集进程树、网络连接与 <code>.evtx</code> 日志副本；③ 用 Autoruns 全面排查 Run 键/服务/计划任务/WMI 后再彻底根除、轮换凭据并从干净备份恢复。</blockquote>
+<h3 id="sec-6-286" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>微软官方 Sysinternals 三件套：Process Explorer + Autoruns + Process Monitor（ProcMon）</li><li>蓝队遥测与规则双引擎：Sysmon + Sigma 开源规则库</li><li>离线深度取证工具：PowerShell <code>Get-WinEvent</code> + Volatility 3（内存镜像分析）</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：先断网留现场 → 进程签名查户口 → Autoruns 扫自启 → Sysmon/Event 串时间线 → Sigma 固化防复发。</blockquote>
+<h3 id="sec-6-293" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<ul><li><strong>通关动作</strong>：不看笔记，口头准确说出 <code>4624（区分 Type 2/3/10）</code>、<code>4625</code>、<code>4688</code>、<code>7045</code>、<code>1102</code>、<code>4104</code> 和 <code>Sysmon 1/3/22</code> 各自代表什么事件，并用官方 Autoruns 对自己的电脑完成一次完整的启动项签名核验。</li></ul>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "win_dfir_v1_done";
+  const LS_THEME = "win_dfir_v1_theme";
+  const LS_FONT = "win_dfir_v1_font";
+  const LS_LAST = "win_dfir_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "win_dfir_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "win_dfir_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+</body>
+</html>

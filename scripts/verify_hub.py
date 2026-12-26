@@ -27,7 +27,11 @@ MANIFEST = json.loads((DATA / "courses.manifest.json").read_text(encoding="utf-8
 errors: list[str] = []
 
 # 1. Check portal files (pure static website, no local server required)
-for req in ["index.html", "assets/styles.css", "assets/app.js", "assets/vendor/tw-offline.css", "data/catalog.js", "data/search-index.js"]:
+for req in [
+    "index.html", "assets/styles.css", "assets/app.js", "assets/vendor/tw-offline.css",
+    "assets/logo.svg", "assets/logo-192.png", "assets/logo-512.png", "assets/favicon-32.png", "assets/favicon.ico",
+    "data/catalog.js", "data/search-index.js",
+]:
     if not (HUB / req).exists():
         errors.append(f"Missing portal file: {req}")
 if (HUB / "cover-generations").exists():
@@ -163,6 +167,8 @@ for c in MANIFEST["courses"]:
                     rn = subprocess.run(["node", "-e", f"new Function({json.dumps(sm)})"], capture_output=True, text=True)
                     if rn.returncode != 0:
                         bad_widgets.append((c["slug"], wf.name, "JS syntax error"))
+                    if "innerHTML" in sm and "&lt;" not in sm and re.search(r"<[^\x00-\x7f][^>\n]{1,30}>", sm):
+                        bad_widgets.append((c["slug"], wf.name, "unescaped <non-ascii> in innerHTML script"))
 
 if broken_links:
     errors.append(f"Broken cross-course links ({len(broken_links)}): {broken_links[:8]}")
@@ -184,9 +190,13 @@ covered = {s for r in MANIFEST.get("roadmaps", []) for s in r.get("steps", [])}
 orphans = sorted(set(manifest_courses) - covered)
 unknown_rm = [(r["id"], s) for r in MANIFEST.get("roadmaps", []) for s in r.get("steps", []) if s not in manifest_courses]
 rm_inversions = []
+rm_non_zero_start = []
 for r in MANIFEST.get("roadmaps", []):
-    pos = {s: i for i, s in enumerate(r.get("steps", []))}
-    for i, s in enumerate(r.get("steps", [])):
+    steps = r.get("steps", [])
+    if steps and steps[0] in manifest_courses and manifest_courses[steps[0]].get("prereq_level") != "零基础":
+        rm_non_zero_start.append((r["id"], steps[0], manifest_courses[steps[0]].get("prereq_level")))
+    pos = {s: i for i, s in enumerate(steps)}
+    for i, s in enumerate(steps):
         if s not in manifest_courses:
             continue
         for pr in manifest_courses[s].get("prerequisites", []):
@@ -199,6 +209,8 @@ if unknown_rm:
     errors.append(f"Unknown roadmap steps: {unknown_rm}")
 if rm_inversions:
     errors.append(f"Roadmap prerequisite order inversions: {rm_inversions}")
+if rm_non_zero_start:
+    errors.append(f"Roadmaps not starting with 零基础 course: {rm_non_zero_start}")
 
 color: dict[str, int] = {}
 def _dfs(u: str) -> bool:
@@ -227,6 +239,7 @@ raw_bold_panel = []
 widgets_no_dark = []
 widget_css_bad = []
 meta_md_leak = []
+raw_latex_leaks = []
 
 for c in MANIFEST["courses"]:
     slug = c["slug"]
@@ -261,6 +274,19 @@ for c in MANIFEST["courses"]:
             nested_doctype.append((slug, ct.lower().count("<!doctype")))
         if re.search(r'class="(?:toc-text|toc-stage-head)"[^>]*>[^<]*\*\*', ct) or re.search(r'class="toc-stage-head"><span>[^<]*\*\*', ct) or re.search(r'data-title="[^"]*\*\*', ct):
             raw_bold_toc.append(slug)
+        ct_plain_body = re.sub(r"(?is)<(script|style|pre|code)\b[^>]*>.*?</\1>", "", ct)
+        if (
+            "$$" in ct_plain_body
+            or r"\text{" in ct_plain_body
+            or r"\frac{" in ct_plain_body
+            or re.search(r"(?<!\$)\$(?!\s)(?!\d)[^$\n\u4e00-\u9fff]{1,80}?(?<!\s)\$(?!\$)", ct_plain_body)
+        ):
+            raw_latex_leaks.append(slug)
+        else:
+            for fm in re.finditer(r'class="formula-(?:box|inline)"[^>]*>(.*?)</(?:div|span)>', ct, re.S):
+                if re.search(r"\\[a-zA-Z]{2,}", fm.group(1)):
+                    raw_latex_leaks.append(slug)
+                    break
         for wm in re.finditer(r'<div class="widget-embed" id="([^"]+)">\s*<style[^>]*>(.*?)</style>', ct, re.S):
             wid, sc = wm.group(1), wm.group(2)
             if sc.count("{") != sc.count("}"):
@@ -302,21 +328,31 @@ if widget_css_bad:
     errors.append(f"Embedded widget CSS errors (unbalanced braces / bare body): {widget_css_bad[:10]}")
 if meta_md_leak:
     errors.append(f"Manifest metadata fields containing raw markdown (` or **): {meta_md_leak[:10]}")
+if raw_latex_leaks:
+    errors.append(f"Native HTML files containing raw unrendered LaTeX: {raw_latex_leaks[:10]}")
 if dead_exp:
     errors.append(f"Dead expandedTracks IDs in app.js: {dead_exp}")
 
-# 6. Verify scratch untouched count
+# 6. Verify scratch untouched count (graceful when run under a different Windows user profile)
 scratch_root = Path(MANIFEST["scratch_root"])
-scratch_dirs = [p for p in scratch_root.iterdir() if p.is_dir()]
-if len(scratch_dirs) != 17:
-    errors.append(f"Expected 17 dirs in scratch, found {len(scratch_dirs)}")
+mirror_courses = [c for c in MANIFEST["courses"] if c.get("source_dir")]
+missing_mirrors = [c["slug"] for c in mirror_courses if not (HUB / "courses" / c["slug"] / c["main_html"]).exists()]
+if missing_mirrors:
+    errors.append(f"Missing mirrored courses in courses/: {missing_mirrors}")
+if scratch_root.exists():
+    scratch_dirs = [p for p in scratch_root.iterdir() if p.is_dir()]
+    if len(scratch_dirs) != 17:
+        errors.append(f"Expected 17 dirs in scratch, found {len(scratch_dirs)}")
+    scratch_status = f"Scratch top-level dirs intact: {len(scratch_dirs)}"
+else:
+    scratch_status = f"Scratch source path absent on this Windows user (skipped); mirrored courses intact in courses/: {len(mirror_courses)}/17"
 
 # Summary
 print(f"Verified HTML files scanned: {len(html_files)}")
 print(f"Courses: {len(courses)} (IT={CATALOG['stats']['itCourses']}, hobby={CATALOG['stats']['hobbyCourses']}), Lessons={CATALOG['stats']['totalLessons']}, Size={CATALOG['stats']['totalMB']}MB")
 print(f"Unique done keys: {len(done_keys)} / {len(courses)}")
 print(f"External scripts: {len(ext_script_hits)}, gstatic remnants: {len(gstatic_hits)}")
-print(f"Scratch top-level dirs intact: {len(scratch_dirs)}")
+print(scratch_status)
 
 if errors:
     print("FAIL:")

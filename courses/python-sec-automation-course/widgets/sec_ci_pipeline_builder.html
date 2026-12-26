@@ -1,0 +1,58 @@
+<style>
+.sp-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:12px 0}
+.sp-box h4{margin:0 0 10px;font-size:15px}
+.sp-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+.sp-item{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);cursor:pointer}
+.sp-pre{margin:0;padding:12px;border-radius:8px;border-left:4px solid #059669;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+</style>
+<div class="sp-box">
+  <h4>DevSecOps 自动化安全门禁（GitHub Actions）流水线生成器（100% 离线）</h4>
+  <div class="sp-checks" id="spChecks">
+    <label class="sp-item"><input type="checkbox" id="spSecret" checked /><span>密钥泄露扫描（gitleaks）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spDep" checked /><span>Python 依赖 CVE 检查（pip-audit）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spSast" checked /><span>静态安全代码审计（Bandit）</span></label>
+    <label class="sp-item"><input type="checkbox" id="spBin" checked /><span>构建产物自检（binary-app-auditor）</span></label>
+  </div>
+  <pre class="sp-pre" id="spOut"></pre>
+</div>
+<script>
+(function(){
+  const ids=['spSecret','spDep','spSast','spBin'];
+  const out=document.getElementById('spOut');
+  function upd(){
+    const lines=[
+      'name: Security-Audit-Gate',
+      'on: [push, pull_request]',
+      'permissions:',
+      '  contents: read',
+      'jobs:',
+      '  audit:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - uses: actions/checkout@v4',
+      '      - uses: actions/setup-python@v5',
+      '        with:',
+      '          python-version: "3.12"'
+    ];
+    if(document.getElementById('spSecret').checked){
+      lines.push('      - name: Secret Scan (gitleaks)');
+      lines.push('        uses: gitleaks/gitleaks-action@v2');
+    }
+    if(document.getElementById('spDep').checked){
+      lines.push('      - name: Dependency CVE Audit');
+      lines.push('        run: pip install pip-audit && pip-audit -r requirements.txt');
+    }
+    if(document.getElementById('spSast').checked){
+      lines.push('      - name: Static Security Lint (Bandit)');
+      lines.push('        run: pip install bandit && bandit -r src/ -ll');
+    }
+    if(document.getElementById('spBin').checked){
+      lines.push('      - name: Artifact Compliance Check');
+      lines.push('        run: python projects/binary-app-auditor/auditor.py ./dist --format md --out audit_report.md');
+    }
+    out.textContent=lines.join('\n');
+  }
+  ids.forEach(i=>document.getElementById(i).addEventListener('change',upd));
+  upd();
+})();
+</script>

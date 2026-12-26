@@ -1,0 +1,55 @@
+<style>
+.ml-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.ml-box h4{margin:0 0 6px;font-size:15px}
+.ml-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.ml-ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.ml-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted,#64748b)}
+.ml-field strong{color:var(--text,#0f172a)}
+.ml-bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ml-card{padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:9px;background:var(--bg,#f8fafc)}
+.ml-bar-bg{height:10px;background:var(--border,#cbd5e1);border-radius:99px;overflow:hidden;margin-top:6px}
+.ml-bar-fill{height:100%;border-radius:99px;transition:width .2s}
+.ml-note{border-left:4px solid #7c3aed;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.8px;line-height:1.65}
+</style>
+<div class="ml-box">
+  <h4>模型复杂度（欠拟合 vs 过拟合）&amp; 学习率直觉模拟器</h4>
+  <p class="ml-sub">拖动下面两个滑块，亲眼看“死记硬背考题（过拟合）”和“步子迈太大踩空（学习率过大）”长什么样！</p>
+  <div class="ml-ctrl">
+    <label class="ml-field">模型复杂度（1=极简直线 → 10=死记硬背）：<strong id="mlCompV">5</strong><input id="mlComp" type="range" min="1" max="10" value="5" /></label>
+    <label class="ml-field">学习率步长（1=龟速爬行 → 10=步子迈太大震荡）：<strong id="mlLrV">5</strong><input id="mlLr" type="range" min="1" max="10" value="5" /></label>
+  </div>
+  <div class="ml-bars">
+    <div class="ml-card"><div>平时刷题误差（训练集 Loss）：<strong id="mlTrainV">12%</strong></div><div class="ml-bar-bg"><div id="mlTrainB" class="ml-bar-fill" style="background:#3b82f6;width:12%"></div></div></div>
+    <div class="ml-card"><div>高考新题误差（测试集 Loss）：<strong id="mlTestV">16%</strong></div><div class="ml-bar-bg"><div id="mlTestB" class="ml-bar-fill" style="background:#7c3aed;width:16%"></div></div></div>
+  </div>
+  <div class="ml-note" id="mlNote"></div>
+</div>
+<script>
+(function(){
+  const cEl=document.getElementById("mlComp"),lEl=document.getElementById("mlLr");
+  const cV=document.getElementById("mlCompV"),lV=document.getElementById("mlLrV");
+  const trV=document.getElementById("mlTrainV"),teV=document.getElementById("mlTestV");
+  const trB=document.getElementById("mlTrainB"),teB=document.getElementById("mlTestB");
+  const note=document.getElementById("mlNote");
+  function update(){
+    const c=Number(cEl.value),lr=Number(lEl.value);
+    cV.textContent=c;lV.textContent=lr;
+    const lrPenalty=lr<=2?(3-lr)*14:(lr>=8?(lr-7)*22:0);
+    const trainErr=Math.min(95,Math.max(2,Math.round(52-c*5.2+lrPenalty)));
+    const uShape=Math.abs(c-5.5)*9;
+    const testErr=Math.min(98,Math.max(8,Math.round(13+uShape+lrPenalty)));
+    trV.textContent=trainErr+"%";teV.textContent=testErr+"%";
+    trB.style.width=trainErr+"%";teB.style.width=testErr+"%";
+    teB.style.background=testErr>45?"#dc2626":(testErr>26?"#d97706":"#16a34a");
+    let diag="";
+    if(lr>=8) diag="<strong>警告：学习率步子太大（发散震荡）！</strong>就像蒙眼下山一步跨 50 米，直接从左山坡蹦到右山坡，训练和测试误差全爆炸！把学习率往回调。";
+    else if(lr<=2) diag="<strong>提示：学习率太小（龟速收敛）！</strong>像蚂蚁挪步，跑完 100 轮还没走到山谷底，误差居高不下。";
+    else if(c<=3) diag="<strong>状态：欠拟合（Underfitting）！</strong>模型太简单（像拿一把直尺去拟合过山车轨道），平时刷题和考试成绩都很差，需要增加有效特征或模型表达力。";
+    else if(c>=8) diag="<strong>状态：严重过拟合（Overfitting）！</strong>平时刷题误差低到 "+trainErr+"%，但一考新题误差暴涨到 "+testErr+"%——模型把题号和噪声全死记硬背下来了！解法：增加数据、加正则化/Dropout 或降低复杂度。";
+    else diag="<strong>状态：恰到好处的黄金泛化区（Sweet Spot）！</strong>训练误差与测试误差双低且差距很小，说明模型真正学到了背后的规律，遇到新题依然稳准！";
+    note.innerHTML=diag;
+  }
+  [cEl,lEl].forEach(el=>el.addEventListener("input",update));
+  update();
+})();
+</script>

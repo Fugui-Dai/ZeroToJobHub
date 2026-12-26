@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Rust 与内存安全系统开发实战（24 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -318,20 +336,23 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：建议先完成 <a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">《命令行与环境基础》</a>，懂基础 <a href="../c-zero-to-job/index.html">《C 语言》</a> 或 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python》</a> 更顺手。Rust 不是用来抢普通小表单脚本饭碗的，而是用来写 <strong>高性能、无 GC 停顿、内存绝对安全</strong> 的系统工具、AI 基础设施、WebAssembly、网络代理、数据库与嵌入式固件！</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：全景与三端环境搭建（第 1–4 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么 Rust 既快又安全？（无 GC 零开销抽象）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么 Rust 既快又安全？（无 GC 零开销抽象）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>传统 C/C++ 快但靠程序员肉眼防悬空指针与越界；Java/Go 安全但自带 GC 垃圾回收器。Rust 在 <strong>编译期</strong> 跑一套“借用检查器”，不花运行时性能就拦下空指针、双重释放与数据竞争！</p>
+<blockquote class="callout callout-warning"><strong>大白话类比</strong>：C/C++ 像“不配护栏的 F1 赛车”，速度快但稍不留神就野指针翻车；Java/Go 像“自带跟车清洁工（GC 垃圾回收）的商务车”，安全省心但偶尔会有 GC 停顿与额外内存开销；<strong>Rust 则是在出厂质检（编译期）就用借用检查器把安全隐患全部拦截</strong>，上路后既不用背 GC 包袱，又能跑出 C/C++ 级性能！</blockquote>
+<ul><li><strong>适用主战场</strong>：高性能 CLI（<code>ripgrep</code>/<code>uv</code>/<code>ruff</code>）、云原生网关、数据库引擎、AI 基础设施、WebAssembly 与嵌入式固件。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Win / macOS / Linux 三端安装 rustup 与 cargo"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Win / macOS / Linux 三端安装 <code>rustup</code> 与 <code>cargo</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>Windows：从 <a href="https://rustup.rs/" target="_blank" rel="noopener noreferrer">rustup.rs</a> 下载 <code>rustup-init.exe</code>（配 MSVC Build Tools）；</li><li>macOS / Linux：运行官方安装脚本后重启终端，验证 <code>rustc --version</code> 与 <code>cargo --version</code>。</li></ul>
+<ul><li><strong>Windows</strong>：从 <a href="https://rustup.rs/" target="_blank" rel="noopener noreferrer">rustup.rs</a> 下载官方 <code>rustup-init.exe</code>；首次安装必须按提示装好 Visual Studio C++ Build Tools（勾选“使用 C++ 的桌面开发”提供 <code>link.exe</code> 链接器），项目路径避免中文与空格。</li><li><strong>macOS / Linux</strong>：运行官方 <code>rustup</code> 安装脚本后重启终端，执行 <code>rustc --version</code>、<code>cargo --version</code> 验证成功；平时一条 <code>rustup update</code> 即可无缝升级工具链。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Cargo 工程管家与 Cargo.toml"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Cargo 工程管家与 <code>Cargo.toml</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>cargo new my_app</code> 一键生成工程，<code>cargo run</code> 编译运行，<code>cargo test</code> 跑单元测试，<code>cargo clippy</code> 自动挑毛病，<code>cargo fmt</code> 统一排版——工具链幸福感拉满！</p>
+<p>用过 C/C++ 手配 CMake/Makefile 的人一上手 <code>Cargo</code> 会感叹“太爽了”：</p>
+<ul><li><code>cargo new hello_rust</code>：一键生成标准目录（<code>Cargo.toml</code> 清单 + <code>src/main.rs</code>）；</li><li><code>cargo check</code>：只查类型和借用不生成机器码，毫秒级反馈；</li><li><code>cargo run</code> / <code>cargo build --release</code>：调试运行 / 开启最高优化打包生产二进制；</li><li><code>cargo test</code>、<code>cargo clippy</code>、<code>cargo fmt</code>：把测试、静态体检、代码排版一站打包内置！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 默认不可变、let mut 与基础类型"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 默认不可变、<code>let mut</code> 与基础类型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Rust 里变量默认不可变（防意外篡改）；要改必须显式写 <code>let mut x = 1;</code>；整数分明确位宽 <code>i32 / u64 / usize</code>，浮点数同样 <strong>绝不直接用来算金融金额！</strong></p>
+<ul><li><strong>默认不可变设计哲学</strong>：写 <code>let count = 10;</code> 后再改它编译器会报错，逼你只在真正需要变动的地方显式标 <code>let mut count = 10;</code>，阅读代码时一眼分清哪些数据绝不会被偷偷篡改！</li><li><strong>精确数值类型</strong>：整数明确带符号和位宽（<code>i32</code>、<code>u64</code>、<code>usize</code> 用于数组索引），浮点数（<code>f64</code>）同样<strong>严禁直接算钱</strong>（金融金额一律用整数“分”或 <code>rust_decimal</code>）。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：彻底攻克所有权、借用与生命周期（第 5–9 课）</h2></section>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 所有权三大铁律（Move vs Copy）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 所有权三大铁律（Move vs Copy）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li>每个值在同一时刻有且只有 <strong>1 个所有者</strong>；2) 所有者离开作用域立刻自动释放内存；3) 像 <code>i32</code> 这种栈上小值默认 <code>Copy</code>，像 <code>String</code>/<code>Vec</code> 这种堆内存默认 <strong><code>Move</code></strong>。</li></ol>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：把堆内存想象成一本绝版纸质书——同一时刻只能归 <strong>1 个人</strong> 保管（所有者），你把它借送给同事（<strong><code>Move</code></strong>）后，你手里就空了不能再翻，防止两人同时把书撕烂（双重释放 Double Free）！而像 <code>i32</code> 这种纯数字像报个电话号码，直接复制一份（<strong><code>Copy</code></strong>）零成本。</blockquote>
+<ul><li><strong>三条铁律</strong>：1) 每个值有且只有 1 个所有者；2) 同一时刻只能有 1 个所有者；3) 所有者离开作用域花括号 <code>}</code> 时，内存瞬间自动精准释放！亲手在下面实验台切换 Move / Borrow 感受编译器规则：</li></ul>
 <div class="widget-embed" id="widget-rust_ownership_lab"><div class="widget-box" id="rustOwnWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
     <strong style="font-size:15px;">Rust 所有权 / 借用规则交互判官（100% 离线）</strong>
@@ -373,16 +394,18 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 引用与借用：&amp;T 与 &amp;mut T"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 引用与借用：<code>&amp;T</code> 与 <code>&amp;mut T</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>口诀：<strong>“任意多个只读借用 <code>&amp;T</code>，或恰好 1 个可变借用 <code>&amp;mut T</code>，二者不可同时活跃。”</strong> 编译报错不是跟你作对，是在提前替你修半夜 3 点才炸的并发 Bug！</p>
+<blockquote class="callout callout-tip"><strong>大白话口诀</strong>（共享读写锁直觉）：<strong>同一作用域内，要么允许任意多个只读借用（<code>&amp;T</code>），要么只允许恰好 1 个独占可变借用（<code>&amp;mut T</code>），绝不能同时一边有人读、一边有人改！</strong></blockquote>
+<ul><li><strong>为什么这样救命</strong>：如果一边拿着 <code>Vec</code> 元素的只读引用，一边往 <code>Vec</code> 里 <code>push</code> 触发扩容搬家，旧指针就成了指向废内存的悬空指针！Rust 编译期直接毙掉这类隐蔽炸弹。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 切片（&amp;str vs String、&amp;[T] vs Vec&lt;T&gt;）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 切片（<code>&amp;str</code> vs <code>String</code>、<code>&amp;[T]</code> vs <code>Vec&lt;T&gt;</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>写函数参数时优先接收 <strong><code>&amp;str</code></strong> 和 <strong><code>&amp;[T]</code></strong>（借用切片），这样调用方不管传字面量还是 <code>String</code>/<code>Vec</code> 都能零拷贝通吃！</p>
+<ul><li><strong>核心区别</strong>：<code>String</code> / <code>Vec&lt;T&gt;</code> 是<strong>在堆上拥有所有权的可增长容器</strong>；<code>&amp;str</code> / <code>&amp;[T]</code> 是<strong>不拥有所有权的只读视图（指针 + 长度）</strong>。</li><li><strong>老师傅黄金习惯</strong>：函数入参如果不打算吃掉所有权，永远优先写 <code>fn parse(s: &amp;str)</code> 和 <code>fn sum(nums: &amp;[i32])</code>，这样调用方传字面量 <code>&quot;abc&quot;</code>、传 <code>&amp;my_string</code> 还是截取子串都能<strong>零拷贝通吃</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 生命周期注解 &#x27;a 的真实含义"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> 生命周期注解 <code>&#x27;a</code> 的真实含义</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>生命周期注解 <strong>不会延长任何变量的寿命</strong>，它只是告诉编译器：“返回值引用的存活时间，不会比输入参数里最短的那个更久。”</p>
+<ul><li><strong>打破最大误解</strong>：生命周期注解 <code>&#x27;a</code> <strong>绝不能延长任何变量的存活时间</strong>！它只是给编译器的一份“关系证明”：例如 <code>fn longest&lt;&#x27;a&gt;(x: &amp;&#x27;a str, y: &amp;&#x27;a str) -&gt; &amp;&#x27;a str</code> 意思是“返回的引用，寿命绝对不会超过 <code>x</code> 和 <code>y</code> 中较短的那一个”。</li><li><strong>实战心法</strong>：80% 常见函数编译器会自动推断（生命周期省略规则），无需手写；结构体里如果刚入门不想被 <code>&#x27;a</code> 绕晕，直接存拥有所有权的 <code>String</code> 最省心！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 智能指针速懂：Box、Rc、Arc、RefCell、Mutex"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 智能指针速懂：<code>Box</code>、<code>Rc</code>、<code>Arc</code>、<code>RefCell</code>、<code>Mutex</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>单线程共享只读用 <code>Rc&lt;T&gt;</code>；<strong>多线程跨线程共享用 <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> / <code>Arc&lt;RwLock&lt;T&gt;&gt;</code></strong>！</p>
+<p>一张表分清 5 个高频指针怎么选：</p>
+<div class="table-wrap"><table><thead><tr><th>智能指针</th><th>核心用途</th><th>线程安全？</th></tr></thead><tbody><tr><td><code>Box&lt;T&gt;</code></td><td>把数据放到堆上（递归树结构、大对象防爆栈）</td><td>视 <code>T</code> 而定</td></tr><tr><td><code>Rc&lt;T&gt;</code></td><td><strong>单线程</strong>多处共享只读所有权（引用计数）</td><td>❌ 仅单线程</td></tr><tr><td><code>Arc&lt;T&gt;</code></td><td><strong>多线程</strong>跨线程安全共享（原子引用计数 Atomic Rc）</td><td>✅ 跨线程</td></tr><tr><td><code>RefCell&lt;T&gt;</code></td><td>单线程“内部可变性”（运行期检查借用规则）</td><td>❌ 仅单线程</td></tr><tr><td><code>Mutex&lt;T&gt;</code> / <code>RwLock&lt;T&gt;</code></td><td>多线程互斥/读写锁，常与 <code>Arc</code> 组合成 <strong><code>Arc&lt;Mutex&lt;T&gt;&gt;</code></strong></td><td>✅ 跨线程</td></tr></tbody></table></div>
 <details class="qa-box">
 <summary>自测：为什么 Rust 编译器不让你同时持有同一个变量的 &amp;s 和 &amp;mut s？</summary><div class='qa-body'>
 <p>因为如果可变借用触发了 Vec/String 扩容搬家，只读借用就会变成指向已释放内存的悬空指针，或在多线程下引发数据竞争。</p>
@@ -390,51 +413,53 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：结构体、枚举与无崩溃错误处理（第 10–14 课）</h2></section>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 struct、impl 与方法"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> <code>struct</code>、<code>impl</code> 与方法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>struct</code> 建模数据，用 <code>impl</code> 挂方法（<code>&amp;self</code> 只读、<code>&amp;mut self</code> 可改、<code>self</code> 吃掉所有权）。</p>
+<ul><li>用 <code>struct User { name: String, age: u8 }</code> 组织字段，用 <code>impl User { ... }</code> 挂载关联函数（如 <code>User::new(...)</code> 构造器）与实例方法。</li><li><strong>方法第一个参数三选一</strong>：<code>&amp;self</code>（只读查看，最常用）、<code>&amp;mut self</code>（需要修改字段）、<code>self</code>（消费掉对象所有权，适合状态机流转防止旧状态被误用！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Rust 最强利器：enum 与 match 穷举"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Rust 最强利器：<code>enum</code> 与 <code>match</code> 穷举</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Rust 的枚举每个分支都能携带不同数据，配合 <code>match</code> 编译器强制你处理每一种可能——<strong>彻底消灭遗漏状态 Bug！</strong></p>
+<ul><li>别把 Rust 的 <code>enum</code> 当成 C/Java 的数字常量！Rust 枚举的<strong>每个变体都能自带不同类型的数据</strong>（如 <code>Message::Quit</code>、<code>Message::Move { x: i32, y: i32 }</code>、<code>Message::Text(String)</code>）。</li><li>搭配 <code>match</code> 模式匹配，编译器会强制检查你<strong>是否处理了每一种分支</strong>——以后新增一种订单状态时，全项目漏处理的地方编译期全部标红，彻底消灭漏判 Bug！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 告别 null 与异常：Option&lt;T&gt; 与 Result&lt;T, E&gt;"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 告别 <code>null</code> 与异常：<code>Option&lt;T&gt;</code> 与 <code>Result&lt;T, E&gt;</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>Option&lt;T&gt;</code>（<code>Some/None</code>）表达“可能没有”，用 <code>Result&lt;T, E&gt;</code>（<code>Ok/Err</code>）表达“可能失败”；配合 <strong><code>?</code> 运算符</strong> 优雅向上传播错误！<strong>生产代码远离随手 <code>.unwrap()</code></strong>（改用 <code>?</code>、<code>match</code> 或 <code>anyhow</code>/<code>thiserror</code>）。</p>
+<ul><li>Rust 没有十亿美元错误 <code>null</code> 指针，也没有到处乱飞的未捕获异常：<ul><li>可能没有值 → <code>Option&lt;T&gt;</code>（<code>Some(val)</code> 或 <code>None</code>）；</li><li>可能出错 → <code>Result&lt;T, E&gt;</code>（<code>Ok(val)</code> 或 <code>Err(err)</code>）。</li></ul></li><li><strong>优雅传播</strong>：用 <strong><code>?</code> 运算符</strong> 一行向上抛错；生产代码<strong>远离随手 <code>.unwrap()</code></strong>（一旦碰到 <code>None/Err</code> 整个进程当场 <code>panic</code> 崩溃！），业务应用配 <code>anyhow</code>，库作者配 <code>thiserror</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Trait 接口与泛型（零成本多态）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <code>Trait</code> 接口与泛型（零成本多态）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>类似其他语言的 interface，但可以在编译期“单态化”生成专属机器码，既有抽象优雅又零虚表性能损耗。</p>
+<ul><li><strong><code>Trait</code> 是 Rust 的接口与能力契约</strong>（如 <code>Display</code> 打印、<code>Clone</code> 拷贝、<code>Serialize</code> 序列化），还能直接通过 <code>#[derive(Debug, Clone, PartialEq)]</code> 让编译器自动生成样板代码！</li><li><strong>静态分发（泛型 <code>fn run&lt;T: Handler&gt;</code>）vs 动态分发（<code>&amp;dyn Handler</code>）</strong>：静态泛型会在编译期“单态化”为每种具体类型生成专属高速机器码，既有抽象优雅又零虚表开销；需要把不同具体类型装进同一个 <code>Vec&lt;Box&lt;dyn Handler&gt;&gt;</code> 时再选 <code>dyn</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 集合、迭代器与闭包（map/filter/collect）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 集合、迭代器与闭包（<code>map/filter/collect</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>链式迭代器常被编译器优化到和手写 C 循环一样快！</p>
+<ul><li>最常用三大集合：<code>Vec&lt;T&gt;</code>（动态数组）、<code>HashMap&lt;K, V&gt;</code>（哈希表）、<code>HashSet&lt;T&gt;</code>（去重集合）。</li><li><strong>零成本迭代器</strong>：<code>nums.iter().filter(|&amp;&amp;x| x &gt; 0).map(|x| x * 2).sum()</code> 不仅像函数式编程一样简洁，而且<strong>迭代器是惰性的</strong>，LLVM 编译优化后生成的汇编速度往往与手写 C <code>for</code> 循环一模一样！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：测试、并发与异步 Tokio（第 15–19 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 内置单元/集成测试与基准测试"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 内置单元/集成测试与基准测试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>#[cfg(test)]</code> 直接在源码旁写测试，<code>cargo test</code> 秒跑；文档注释里的代码示例也能当测试自动校验！</p>
+<ul><li>无需折腾第三方测试框架：在源码文件底部写 <code>#[cfg(test)] mod tests { #[test] fn it_works() { assert_eq!(2 + 2, 4); } }</code>，执行 <code>cargo test</code> 秒跑；<code>tests/</code> 目录放对外集成测试。</li><li><strong>文档即测试（Doc Test）</strong>：写在 <code>///</code> 文档注释里的 Rust 代码示例，<code>cargo test</code> 会自动编译运行，保证文档永不过期！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 无畏并发：std::thread、Send/Sync 与 Channel"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 无畏并发：<code>std::thread</code>、<code>Send</code>/<code>Sync</code> 与 Channel</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Rust 的类型系统会直接拦住“把非线程安全对象偷偷传进新线程”的错误；记住 Go/Rust 通用哲学：<strong>用消息通道（<code>mpsc</code>）共享内存。</strong></p>
+<ul><li><strong>编译期拦下数据竞争</strong>：<code>Send</code> 表示类型所有权可安全转移到另一线程，<code>Sync</code> 表示引用可被多线程共享；如果你不小心把单线程的 <code>Rc&lt;T&gt;</code> 传进 <code>thread::spawn</code>，编译器直接拒编译，绝不让隐患潜伏到线上！</li><li><strong>首选通信方式</strong>：优先用标准库 <code>std::sync::mpsc</code>（或高性能 <code>crossbeam-channel</code>）通过消息传递共享数据，减少手写锁死锁风险。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 异步 async/await 与 Tokio 运行时"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 异步 <code>async/await</code> 与 <code>Tokio</code> 运行时</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Rust 语言本身只定义了 <code>Future</code>，异步调度交给生态库 <strong><code>tokio</code></strong>。适合写超高并发网关、代理、微服务与 LLM 流式转发器。</p>
+<ul><li><strong>适用场景</strong>：IO 密集型高并发网络服务（API 网关、反向代理、IM 长连接、LLM SSE 流式转发），单机几万并发连接内存占用极低。</li><li><strong>两大必避坑</strong>：1) 异步函数内部<strong>严禁调用阻塞线程的同步操作</strong>（如 <code>std::thread::sleep</code> 或重 CPU 计算，应改用 <code>tokio::time::sleep</code> 或 <code>tokio::task::spawn_blocking</code>）；2) <strong>切勿把 <code>std::sync::Mutex</code> 锁跨过 <code>.await</code> 点</strong>，否则极易死锁！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 用 axum + serde 写现代高性能 Web API"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 用 <code>axum</code> + <code>serde</code> 写现代高性能 Web API</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>serde</code> 自动序列化/反序列化 JSON，<code>axum</code> 提供类型安全路由与中间件——安全、极省内存。</p>
+<ul><li><strong><code>serde</code></strong>：Rust 生态头号神器，结构体头顶加一行 <code>#[derive(Serialize, Deserialize)]</code>，JSON/YAML/TOML 序列化类型安全又飞快；</li><li><strong><code>axum</code></strong>（Tokio 官方团队维护）：基于 <code>tower</code> 中间件生态，路由提取器（<code>Json&lt;Payload&gt;</code>、<code>State&lt;AppState&gt;</code>）在编译期就能查出参数类型错误，内存占用常只有同功能 Java 服务的十分之一！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 unsafe 的正确打开方式"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> <code>unsafe</code> 的正确打开方式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>unsafe</code> <strong>不是关闭借用检查器</strong>，只是让你显式签字担保 5 类底层操作（如调 C FFI 接口）的内存安全。必须把 <code>unsafe</code> 圈进极小、有完整注释和测试的模块内。</p>
+<ul><li><strong>重要澄清</strong>：写 <code>unsafe { ... }</code> <strong>并不会关闭借用检查器</strong>！它只是打开 5 项底层超能力（解引用裸指针、调用 C/C++ FFI 函数等），由你人工向编译器签字担保满足内存安全不变量。</li><li><strong>工程铁律</strong>：把 <code>unsafe</code> 严密关进极小的私有模块内，每块顶部必写 <code>// SAFETY: ...</code> 注释阐明前提条件，并用 <strong><code>cargo miri test</code></strong> 扫描潜在未定义行为（UB）！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：跨界生态与求职实战（第 20–24 课）</h2></section>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 用 PyO3 给 Python 写百倍加速原生扩展"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 用 <code>PyO3</code> 给 Python 写百倍加速原生扩展</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>AI/数据行业最火的套路：<strong>Python 写胶水与算法调度，Rust（<code>ruff</code>、<code>uv</code>、<code>polars</code>、<code>tokenizers</code> 全这么干！）写性能热点核心！</strong></p>
+<ul><li><strong>AI 与数据工具链的黄金拍档</strong>：Python 生态无敌但纯循环慢；如今爆火的 <strong><code>ruff</code>、<code>uv</code>、<code>polars</code>、<code>pydantic-core</code>、<code>HuggingFace tokenizers</code></strong> 全是“外层 Python 写接口 + 底层 Rust 写热点核心”！</li><li>借助 <strong><code>PyO3</code> + <code>maturin</code></strong>，只需给 Rust 函数加 <code>#[pyfunction]</code>，一条 <code>maturin develop --release</code> 就能在 Python 里像普通包一样 <code>import</code> 调用，性能轻松提速 20–100 倍！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 Rust 与 WebAssembly / 嵌入式 / CLI"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> Rust 与 WebAssembly / 嵌入式 / CLI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>clap</code> 写超快单二进制 CLI、<code>wasm-pack</code> 编译到浏览器、<code>embassy</code> 写异步嵌入式固件。</p>
+<p>一次学会 Rust，通吃四大高价值方向：</p>
+<ul><li><strong>单文件极速 CLI</strong>：<code>clap</code>（命令行解析）+ <code>rayon</code>（一行 <code>.par_iter()</code> 吃满多核 CPU）；</li><li><strong>浏览器 WebAssembly</strong>：用 <code>wasm-bindgen</code> / <code>wasm-pack</code> 把音视频/图形/加密计算搬进浏览器；</li><li><strong>现代嵌入式</strong>：<code>embassy</code> 异步框架无 OS 跑 STM32 / ESP32；</li><li><strong>跨平台桌面</strong>：<code>Tauri</code>（Rust 后端 + 系统原生 WebView，安装包只有几 MB！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 依赖审计与供应链安全"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 依赖审计与供应链安全</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>cargo audit</code> 扫已知漏洞依赖，提交 <code>Cargo.lock</code> 锁版本，构建 Docker 多阶段镜像压到十几 MB。</p>
+<ul><li><strong>锁版本与漏洞扫描</strong>：应用类项目务必把 <strong><code>Cargo.lock</code></strong> 提交进 Git 锁定精确版本（库项目不提交）；CI 流水线接入 <strong><code>cargo audit</code></strong> 自动扫描 RustSec 已知 CVE 安全通告，搭配 <code>cargo deny</code> 核查开源许可证合规。</li><li><strong>极致轻量交付</strong>：用 Docker 多阶段构建 + <code>musl</code> 静态编译（或 <code>distroless</code> 镜像），把生产服务镜像体积压到 <strong>10–20MB</strong>，冷启动毫秒级且攻击面极小！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 Rust 面试高频题与学习避坑"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> Rust 面试高频题与学习避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>高频问：所有权/借用、生命周期、<code>String</code> vs <code>&amp;str</code>、<code>Rc/Arc/Mutex</code>、<code>Send/Sync</code>、<code>Result</code> vs <code>panic</code>。<strong>避坑</strong>：初学遇到借用报错先学会用 <code>.clone()</code> 跑通业务再回来优化零拷贝！</p>
+<ul><li><strong>面试必问清单</strong>：所有权与移动语义、借用规则、<code>String</code> vs <code>&amp;str</code>、生命周期省略、<code>Option/Result</code> 与 <code>?</code>、<code>Rc/Arc/RefCell/Mutex</code> 区别、<code>Send/Sync</code>、<code>async</code> 中不能跨 <code>.await</code> 持同步锁。</li><li><strong>新手破局第一铁律</strong>：刚开始学遇到借用报错卡住超过 15 分钟，<strong>先大大方方用 <code>.clone()</code> 或拥有所有权的类型把业务和测试跑通</strong>，等整体设计清晰后再听 <code>cargo clippy</code> 建议改成零拷贝借用——千万别一上来就和生命周期死磕到劝退！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【通关实战】 毕业小项目：并发日志关键词检索器（minigrep 进阶版）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【通关实战】</code> 毕业小项目：并发日志关键词检索器（<code>minigrep</code> 进阶版）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用 <code>clap</code> 解析参数 + <code>rayon</code>/<code>tokio</code> 并发扫描目录 + 优雅 <code>Result</code> 错误处理 + 至少 5 条单元测试，完成你的第一个可交付 Rust CLI 工具！</p>
+<p>亲手交付一个真正能在工作中派上用场的极速命令行工具：</p>
+<ol><li>用 <strong><code>clap</code></strong> 定义 <code>--pattern</code>、<code>--path</code>、<code>--ignore-case</code> 参数；</li><li>用 <strong><code>walkdir</code> + <code>rayon</code></strong> 多核并发遍历目录下所有日志文件并逐行匹配高亮输出；</li><li>全程用 <strong><code>Result</code> + <code>?</code></strong> 优雅处理文件无权限/非 UTF-8 编码错误（零 <code>.unwrap()</code> 崩溃）；</li><li>编写至少 <strong>5 条单元测试</strong> + 通过 <code>cargo clippy -- -D warnings</code> 零警告验收！</li></ol>
 <details class="qa-box">
 <summary>自测：刚学 Rust 写业务卡在借用检查器里 2 小时，最务实的破局办法是什么？</summary><div class='qa-body'>
 <p>先把结构理顺：优先传值或小范围 .clone() 让逻辑与测试跑通，再借助编译器提示与 clippy 逐步改成借用/切片优化，别在一开始陷入完美零拷贝死胡同。</p>
@@ -448,7 +473,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li><strong><code>value borrowed here after move</code></strong>：前面已转移所有权，改传 <code>&amp;val</code> 借用或 <code>.clone()</code>。</li><li><strong><code>cannot borrow as mutable</code></strong>：漏写 <code>let mut</code>，或同时存在活跃不可变借用。</li><li><strong><code>expected Result, found ...</code></strong>：函数返回 <code>Result</code> 时最后一行需用 <code>Ok(...)</code> 包裹。</li><li><strong>Windows <code>linker link.exe not found</code></strong>：安装官方 Visual Studio C++ Build Tools（MSVC）。</li><li><strong>滥用 <code>.unwrap()</code> 导致 panic 崩溃</strong>：生产代码改用 <code>?</code>、<code>match</code> 或 <code>unwrap_or_default()</code>。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>附录 C：可直接用 <code>cargo run</code> 验证的 Rust 核心模板</h2></section>
-<h3 id="sec-7-96" class="sub-h3">1. 所有权、借用与 <code>Result</code> <code>?</code> 优雅错误处理（拒绝盲目 <code>.unwrap()</code>！）</h3>
+<h3 id="sec-7-155" class="sub-h3">1. 所有权、借用与 <code>Result</code> <code>?</code> 优雅错误处理（拒绝盲目 <code>.unwrap()</code>！）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">use std::fs;
 use std::io;
 
@@ -463,7 +488,7 @@ fn main() {
         Err(e) =&gt; eprintln!(&quot;读取失败: {e}&quot;),
     }
 }</code></pre></div>
-<h3 id="sec-7-114" class="sub-h3">2. <code>enum</code> + <code>match</code> 状态机与 <code>Option</code> 空安全</h3>
+<h3 id="sec-7-173" class="sub-h3">2. <code>enum</code> + <code>match</code> 状态机与 <code>Option</code> 空安全</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">enum Job { Pending, Done(u32), Failed(String) }
 
 fn summarize(j: &amp;Job) -&gt; String {
@@ -473,20 +498,20 @@ fn summarize(j: &amp;Job) -&gt; String {
         Job::Failed(err) =&gt; format!(&quot;失败：{err}&quot;),
     }
 }</code></pre></div>
-<h3 id="sec-7-127" class="sub-h3">3. 新手高频 Cargo 体检命令</h3>
+<h3 id="sec-7-186" class="sub-h3">3. 新手高频 Cargo 体检命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cargo check           # 只检查类型借用不生成二进制，飞快！
 cargo clippy          # 官方代码洁癖建议器（强烈必跑！）
 cargo fmt             # 一键统一官方代码格式
 cargo test            # 运行全部单测与文档测试</code></pre></div>
 <section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-137" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-8-196" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>新手和借用检查器打架时别硬扛复杂生命周期标注：原型阶段适当 <code>.clone()</code> 先跑通语义，等 <code>cargo test</code> 全绿且 <code>perf</code> 真的证明是瓶颈后再改零拷贝借用！</li><li>生产代码严控 <code>.unwrap()</code> / <code>.expect()</code>，一律用 <strong><code>?</code> 传播错误</strong>（业务应用推荐 <code>anyhow</code>，开源库推荐 <code>thiserror</code>）；并发异步里切勿把同步 <code>std::sync::Mutex</code> 锁跨过 <code>.await</code>！</li><li>每天养成习惯跑 <strong><code>cargo clippy</code></strong>，它会手把手教你最地道的 Rust 零成本写法（简直是自带一位 10 年资深导师！）。</li></ol>
-<h3 id="sec-8-142" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-201" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：跟借用检查器硬刚随手狂加 <code>.clone()</code> 与 <code>Arc&lt;Mutex&lt;...&gt;&gt;</code> 甚至盲目写 <code>unsafe</code>，既丢了性能又藏进死锁。救火顺序：① 先停下看懂编译器指出的生命周期范围，通过缩小可变借用块解决；② <code>unwrap()</code> 全部换成 <code>?</code> 错误传播或显式处理；③ 严禁为绕过报错乱加 <code>unsafe</code>。</blockquote>
-<h3 id="sec-8-145" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-8-204" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>cargo clippy + cargo fmt（官方最强导师与自动排版）</li><li>cargo-nextest / cargo-audit（高速并行测试 + 依赖漏洞扫描）</li><li>cargo-flamegraph（一行生成 CPU 火焰图找真瓶颈）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：日常开发先写清晰所有权模型 → 编译前跑 <code>cargo clippy --all-targets</code> 听建议 → <code>cargo test</code> 配合 <code>miri</code>（如有 unsafe）排查 UB。</blockquote>
-<h3 id="sec-8-152" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-8-211" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：写出一段让编译器报错的“同时持有可变和不可变引用”代码，然后不用 <code>.clone()</code>，仅通过调整作用域顺序让它干净通过编译。</li></ul>
   </main>
 </div>

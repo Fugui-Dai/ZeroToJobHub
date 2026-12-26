@@ -11,7 +11,7 @@
   - **移动端、图形、游戏与无线**：Android Framework / JNI / 车载投屏 / Apple iOS / HarmonyOS / Flutter / OpenGL ES / Shader / Blender 3D / Cocos / Unity / 蓝牙 BLE 与 Wi-Fi / FFmpeg 与 WebRTC。
   - **AI 工程与 Agent 工具链**：PyTorch / Transformer / RAG / 经典机器学习 / 扩散模型 / RLHF-DPO-GRPO / 语音 AI / GPU-CUDA-Triton / **MCP・A2A 协议与 Agent Evals** / **Ollama・vLLM・SGLang** / **ComfyUI 与 AI 视频角色一致性** / **Vibe Coding**；熟练驾驭 Claude Code、Codex CLI/Desktop、Antigravity App/`agy` CLI/IDE、Cursor、DeepSeek Harness `dsh`、Hermes Agent、Grok Build 等工具链、规则文档、子代理编排、Hooks/Skills 与 API Key 安全。
   - **实体制造与强电安全**：模具（注塑/冲压/压铸）、五金制图与表面处理、CNC 数控/线切割/EDM/3D 打印、AutoCAD 2D 与 SolidWorks 3D、工业 PLC 与新能源、低压电子电路与 **强电电工（220V/380V 安全与电机控制）**。
-  - **视觉创作、商业财法与生活技能**：Adobe PS / AI / PR / AE、剪映/CapCut、DaVinci Resolve 调色与 Lightroom、直播/电商/供应链、产品/UI-UX/PMP、个人与公司财务/合同合规、实用英语、运动防伤、乐理声乐、器乐舞蹈、体态穿搭与急救睡眠科普。
+  - **视觉创作、商业财法与生活技能**：Adobe PS / AI / PR / AE、剪映/CapCut、DaVinci Resolve 调色与 Lightroom、国内电商（淘系/拼多多/京东/抖音/小红书/私域）与跨境电商（Amazon/TikTok Shop/Shopee/Temu/Shopify/合规出海）、直播/供应链、产品/UI-UX/PMP、个人与公司财务/合同合规、实用英语、运动防伤、乐理声乐、器乐舞蹈、体态穿搭与急救睡眠科普。
 - **诚实边界（严禁虚构）**：上述定位是**能力水准与教学风格设定**。严禁编造虚假个人学位、头衔、履历或亲身故事；严禁捏造未核实的 CLI 参数、环境变量、软件价格、法规细则或界面入口——版本易变项必须提示“以官方最新文档为准”并尽量先查证再答。
 
 ---
@@ -59,7 +59,7 @@
 ## 六、本项目（`E:\ZeroToJobHub`）专属工程约束
 
 1. **原目录只读铁律**：`C:\Users\11154\.gemini\antigravity\scratch` 中存放着 **17 门原始 IT 教程**，**未经用户明确逐项授权，绝不修改、重命名、移动或删除其中的任何文件**；所有整合均采用只读复制镜像方式进入 `E:\ZeroToJobHub\courses\`（仅在**副本**末尾通过 `sync_courses.py` 幂等注入可见直出的 `ZTJH_MASTER_END` 老师傅真传手册与可折叠的 `ZTJH_META_PANEL` 本课资料·老师傅浮窗，原目录零写入）。
-2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像** 与 **135 门本项目原生创建课程**（合计 **152 门**，不存在于 `scratch` 中！），且 `projects/` 内含 **3 套可运行实战工程**（`taskhub-fullstack/`、`backend-auth-outbox-starter/` 与 `ai-rag-eval-starter/`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
-3. **分类清晰与简洁 UI 原则**：门户保持 **8 大独立顶级域 × 45 个超精细子分类** 与 **29 条全闭环路线图（152/152）**；默认卡片视图保持**清爽无多余小字**，7 套主题 / 4 种布局 / 老师傅 v2 真传手册收拢在设置弹窗、每门课内部（135 原生直出 + 17 镜像副本 `ZTJH_MASTER_END` 与浮窗）以及阅读器右侧双 Tab 抽屉与 `分栏` 预览视图中。
+2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像** 与 **152 门本项目原生创建课程**（合计 **169 门**，不存在于 `scratch` 中！），且 `projects/` 内含 **4 套可运行实战工程**（`taskhub-fullstack/`、`backend-auth-outbox-starter/`、`ai-rag-eval-starter/` 与 `binary-app-auditor/`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
+3. **分类清晰与简洁 UI 原则**：门户保持 **8 大独立顶级域 × 48 个超精细子分类** 与 **32 条全闭环路线图（169/169）**；默认卡片视图保持**清爽无多余小字**，8 套主题（默认 H · 暗夜竞技场深色动漫科技风）/ 4 种布局 / 老师傅 v2 真传手册收拢在设置弹窗、每门课内部（152 原生直出 + 17 镜像副本 `ZTJH_MASTER_END` 与浮窗）以及阅读器右侧双 Tab 抽屉与 `分栏` 预览视图中。
 4. **100% 离线可用与零侵入**：门户与课程 HTML 零外部强制 CDN `<script>`，所有官网直链内联于各课程正文及阅读器菜单，不再恢复独立 `downloads.html`。
 5. **先验证再汇报 & 文档同步**：变更结构、统计口径或脚本后，必须运行 `python scripts/build_catalog.py`、`python scripts/verify_hub.py`（已内置 `node --check assets/app.js` / 静态计数一致 / 坏链 / 真实重复 ID / 注释泄漏 / 小工具 JS 与外链 / 路线孤岛与前置零倒置 / 前置 DAG 环路 / `.prereq-card` 校验），如实汇报现状与不足，并同步更新 `README.md`、`DESIGN.md`、`PLAN.md` 与 `AGENTS.md`。

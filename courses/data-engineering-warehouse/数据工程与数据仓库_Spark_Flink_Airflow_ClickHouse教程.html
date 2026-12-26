@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>数据工程与数据仓库：Spark / Flink / Airflow / ClickHouse（22 课 + 2 附录）</title>
 <style>
 :root {
@@ -55,6 +57,22 @@ html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) trans
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
 .lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -317,38 +335,45 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html">《数据分析 Excel/SQL/Pandas》</a> 与基础 <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a>/<a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux》</a>。数据分析师负责“看懂结果”，<strong>数据工程师负责铺好每天稳定流转亿级数据的管道和仓库！</strong></blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：数仓认知与经典分层（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 OLTP（业务库）vs OLAP（分析库）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> OLTP（业务库）vs OLAP（分析库）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>绝别直接在大几亿行的线上交易 MySQL 上跑全表 <code>GROUP BY</code> 报表——会把用户下单拖挂！业务库追求<strong>高并发单行读写（行存）</strong>，分析库追求<strong>海量聚合扫描（列存）</strong>。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：<strong>OLTP（线上交易库，如 MySQL/PG）</strong>像超市收银台，讲究每秒快速扫一笔条码、不能排队卡顿；<strong>OLAP（分析数仓，如 ClickHouse/Snowflake）</strong>像财务总账档案室，专门把一整年 5 亿张小票搬出来做品类统计。</blockquote>
+<ul><li><strong>核心存储差异</strong>：OLTP 按<strong>行存</strong>（读一个用户整行极快）；OLAP 按<strong>列存</strong>（只算“客单价总和”时只扫金额那一列，跳过其余 80 列，省下 95% 磁盘 IO！）。</li><li><strong>血泪红线</strong>：绝不能直接在线上主 MySQL 上跑跨月大表 <code>GROUP BY</code> 报表，会把缓冲池洗空、拖垮真实用户下单！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 ETL vs ELT 与现代数据栈"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> ETL vs ELT 与现代数据栈</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>以前先洗再存（ETL）；如今存储便宜，流行先抽进湖仓再靠 SQL/<code>dbt</code> 转换建模（ELT）。</p>
+<ul><li><strong>传统 ETL（Extract → Transform → Load）</strong>：先抽取 → 在专用计算集群里洗干净 → 再灌进昂贵的传统数仓。缺点是上游字段一改、清洗脚本挂了，原始数据还没落盘就得重新抽。</li><li><strong>现代 ELT（Extract → Load → Transform）</strong>：如今对象存储（S3/OSS）与云数仓极其便宜，直接把原始数据原封不动先落进湖仓（Raw/ODS），再靠 <strong>SQL + <code>dbt</code></strong> 在仓库内按需转换建模，随时可追溯重算！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 数仓经典四层架构（ODS → DWD → DWS → ADS）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 数仓经典四层架构（<code>ODS → DWD → DWS → ADS</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>ODS</code>（原汁原味贴源备份）→ <code>DWD</code>（清洗去重明细宽表）→ <code>DWS</code>（按天/品类轻度汇总）→ <code>ADS</code>（直接喂看板的应用指标层）。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：像餐厅后厨备菜流水线——绝不能客人点一份炒饭，厨师临时去菜市场现洗泥巴土豆！</blockquote>
+<div class="table-wrap"><table><thead><tr><th>层级</th><th>全称</th><th>后厨类比</th><th>职责与规范</th></tr></thead><tbody><tr><td><strong><code>ODS</code></strong></td><td>贴源原始层</td><td>刚进门的带泥食材</td><td>与上游业务库/日志保持一致，只做按天分区落盘，绝不瞎改原值</td></tr><tr><td><strong><code>DWD</code></strong></td><td>明细事实层</td><td>洗净切好的净菜</td><td>清洗脏值、统一时间/币种/枚举、去重、补齐维度外键</td></tr><tr><td><strong><code>DWS</code></strong></td><td>轻度汇总层</td><td>半成品预制汤底</td><td>按“天 × 门店 / 品类 / 用户”提前汇总公共指标，供多业务复用</td></tr><tr><td><strong><code>ADS</code></strong></td><td>应用数据层</td><td>端上桌的成品菜</td><td>直接喂给 BI 看板、经营周报、推荐特征的高性能结果表</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 维度建模：事实表、维度表与星型模型"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 维度建模：事实表、维度表与星型模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>订单流水是<strong>事实表</strong>（数字可加），商品/门店/日期是<strong>维度表</strong>（描述属性）。记住：<strong>指标口径必须写进统一字典，避免两个部门算出来的“GMV”差 300 万！</strong></p>
+<ul><li><strong>事实表（Fact Table）</strong>：记录“发生了什么业务动作”与可加度量值（如订单流水的金额、件数、下单时间），行数极多、字段精简。</li><li><strong>维度表（Dimension Table）</strong>：描述“谁、在哪、买了什么”（如用户表、商品类目表、门店表、日历表），用来做 <code>WHERE</code> 过滤和 <code>GROUP BY</code> 分组。</li><li><strong>星型模型 &amp; 指标口径</strong>：一张中心事实表连着周围几张维度表像一颗星星（少层 JOIN 查询飞快）。<strong>铁律</strong>：GMV、活跃用户等核心指标必须写进唯一口径字典（含退单、测试单怎么算），否则市场部和财务部算出的数能差 300 万！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 缓慢变化维（SCD Type 1 / Type 2）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 缓慢变化维（SCD Type 1 / Type 2）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>客户搬家换城市了，去年的历史订单算老城市还是新城市？用拉链表/SCD2 记录 <code>valid_from / valid_to</code> 即可精准回溯历史真相！</p>
+<blockquote class="callout"><strong>真实业务难题</strong>：VIP 客户张三去年住在上海、今年搬去深圳。如果直接把维度表里的城市覆盖成“深圳”（<strong>SCD Type 1</strong>），回头重跑去年华东大区财报时，去年的业绩会离奇少掉一截！</blockquote>
+<ul><li><strong>SCD Type 2（拉链表）解法</strong>：不覆盖老记录，而是新增一行并带上生效区间 <code>valid_from</code>、<code>valid_to</code>、<code>is_current</code>：<ul><li><code>张三 | 上海 | 2025-01-01 | 2026-03-01 | false</code></li><li><code>张三 | 深圳 | 2026-03-01 | 9999-12-31 | true</code></li></ul></li><li>查询历史某天订单时按 <code>order_date BETWEEN valid_from AND valid_to</code> 关联，即可 100% 还原历史真相！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：列存存储与批流引擎（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 现代文件格式：Parquet 与列式压缩"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 现代文件格式：<code>Parquet</code> 与列式压缩</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>相比 CSV，<strong>Parquet</strong> 按列存储 + 强压缩 + 自带 Schema 类型，查询只读需要的 2 列，速度常快 <strong>10–50 倍</strong>！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：CSV 像把 100 万张账单纯文本抄进记事本，找“总额”得从头翻到尾且全是字符串；<strong>Parquet</strong> 像按列装订的压缩账册，每个数据块顶部还标了“本块最大值/最小值（Min-Max 统计）”。</blockquote>
+<ul><li><strong>三大碾压优势</strong>：1) 同列数据类型一致，字典/RLE 压缩率极高（10GB CSV 常压成 1–2GB Parquet）；2) 只读 <code>SELECT amount</code> 时跳过其余列；3) 配合行组统计直接跳过无关数据块，查询速度常快 <strong>10–50 倍</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="plus" data-title="第 7 课 数据湖表格式（Iceberg / Delta / Hudi）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-plus">【进阶精通】</span> 数据湖表格式（<code>Iceberg</code> / <code>Delta</code> / <code>Hudi</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>给对象存储上的海量 Parquet 加上 ACID 事务、时间旅行回滚与 Schema 演化能力。</p>
+<ul><li><strong>裸 Parquet 的痛点</strong>：对象存储上堆几万个 Parquet 文件时，写一半崩了会留下一堆脏文件，还做不了 <code>UPDATE/DELETE</code> 和并发读写隔离。</li><li><strong>湖仓一体表格式（Apache Iceberg 等）</strong>：在 Parquet 上加了一层轻量元数据快照清单（Manifest），瞬间拥有 <strong>ACID 事务、Time Travel 时间旅行（一键查 2 小时前快照回滚误删！）、Schema 演化和隐藏分区</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 Apache Spark 分布式批处理直觉"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> <code>Apache Spark</code> 分布式批处理直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解 Driver / Executor、<code>Transformation</code>（懒加载）vs <code>Action</code>（真正触发计算）、宽依赖 <strong><code>Shuffle</code>（最慢瓶颈！）</strong> 与数据倾斜治理（加盐打散热点 Key）。</p>
+<ul><li><strong>架构角色</strong>：<code>Driver</code> 是总包工头（拆任务计划 DAG），<code>Executor</code> 是干活的分布式工人节点。</li><li><strong>懒加载与 Shuffle 瓶颈</strong>：<code>filter</code> / <code>map</code> 叫窄依赖 Transformation（只记笔记不动手），遇到 <code>count</code> / <code>write</code> 等 Action 才真正执行；一旦遇到 <code>groupBy</code> / <code>join</code> 触发跨机器网络洗牌 <strong><code>Shuffle</code></strong>，就是 80% 慢任务的元凶！</li><li><strong>数据倾斜救火</strong>：99 个 Task 10 秒跑完，最后 1 个 Task 卡死 2 小时（常见于 <code>user_id = NULL</code> 或某头部大主播占了 90% 流量）→ 先过滤空值，或给热点 Key 拼接随机盐（Salting）做两阶段聚合，或对小维表用 Broadcast Join 广播免 Shuffle！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 Apache Flink 实时流处理核心"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> <code>Apache Flink</code> 实时流处理核心</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>万物皆流：区分事件时间（Event Time）vs 处理时间、<code>Watermark</code> 水位线（处理网络迟到数据！）、窗口聚合与 Checkpoint 端到端一致性。</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：Spark 像每小时发一班的“定时货车”（批处理），<strong>Flink</strong> 像 24 小时永不停止的“机场行李传送带”（每来一条日志毫秒级算完！）。</blockquote>
+<ul><li><strong>四大必懂概念</strong>：</li></ul>
+<ol><li><strong>Event Time（事件时间）vs Processing Time（处理时间）</strong>：手机断网 5 分钟后补传的订单，必须按“实际下单时间”而非“服务器收到时间”算进对应小时窗口！</li><li><strong>Watermark（水位线）</strong>：允许网络迟到几秒的逻辑时钟，超过水位线才触发窗口结算。</li><li><strong>State（状态）</strong>：把每个用户的实时累计消费保存在 RocksDB 本地状态里。</li><li><strong>Checkpoint（检查点）</strong>：定时把状态快照落盘，节点挂了重启也能做到端到端 Exactly-Once 不重不漏！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 实时极速 OLAP：ClickHouse"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 实时极速 OLAP：<code>ClickHouse</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MergeTree 引擎 + 向量化执行，让十亿行日志/看板查询在毫秒到秒级返回！<strong>避坑</strong>：别把它当 MySQL 做高频单行 <code>UPDATE / DELETE</code>！</p>
+<ul><li><strong>为什么这么快</strong>：<code>MergeTree</code> 引擎 + 主键稀疏索引 + 列存压缩 + CPU SIMD 向量化批处理，十亿行宽表聚合也能百毫秒级响应，极适合用户行为分析、监控日志与实时经营看板。</li><li><strong>两大必避深坑</strong>：</li></ul>
+<ol><li><strong>绝不要拿 ClickHouse 做高频单行 <code>UPDATE / DELETE</code> 或高并发单条 <code>INSERT</code></strong>（会引发后台合并风暴 Part Explosion！写入必须攒批，每批数千到数万行）；</li><li>尽量在入库前把维度拼成大宽表（ClickHouse 多大表实时 JOIN 远不如单宽表快）。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 增量同步与 CDC（Debezium）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 增量同步与 CDC（<code>Debezium</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>监听数据库 binlog 捕获新增/变更/删除事件，零侵入实时推向 Kafka / 数仓。</p>
+<ul><li><strong>老式定时轮询之痛</strong>：每 5 分钟执行一次 <code>SELECT * FROM orders WHERE updated_at &gt; ...</code> 既给业务库加压力，又抓不到硬删除（<code>DELETE</code>）的记录！</li><li><strong>CDC（Change Data Capture，变更数据捕获）</strong>：用 <code>Debezium</code> / <code>Flink CDC</code> 直接订阅 MySQL <code>binlog</code> 或 PostgreSQL 逻辑复制槽，<strong>对业务零侵入、毫秒级捕获每一条 <code>INSERT / UPDATE / DELETE</code></strong> 推给 Kafka 或数仓！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么绝不应该在生产线上业务 MySQL 里直接跑跨半年的大表报表聚合？</summary><div class='qa-body'>
 <p>MySQL 行存引擎适合高频点查与事务，全表聚合会占满 CPU、磁盘 IO 与 Buffer Pool，直接拖慢甚至打死用户的正常下单与登录。</p>
@@ -356,38 +381,52 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：调度编排、转换与数据质量（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Apache Airflow DAG 任务编排"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Apache Airflow</code> DAG 任务编排</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>定义有向无环图（依赖关系、重试、告警、补数 Backfill）。<strong>铁律</strong>：每个任务必须设计成 <strong>幂等（重跑 3 次结果和跑 1 次完全一样，绝不把数据翻倍！）</strong>。</p>
+<ul><li><strong>什么是 DAG</strong>：有向无环图（Directed Acyclic Graph），清晰声明“先同步 ODS → 再洗 DWD → 最后算 DWS 和发企微日报”，支持失败自动重试、SLA 超时告警与历史日期一键补数（Backfill）。</li><li><strong>绝对铁律（幂等性）</strong>：每个调度节点必须做到<strong>重跑 10 次和跑 1 次结果一模一样</strong>（如按业务日期 <code>{{ ds }}</code> 先清空该分区再重算，严禁盲目 <code>INSERT</code> 追加把营业额翻倍！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 dbt（SQL 工程化转换）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <code>dbt</code>（SQL 工程化转换）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>像写软件一样写 SQL 数仓模型：Git 版本控制、Jinja 宏复用、自动依赖血缘图与断言测试！</p>
+<ul><li><strong>解决什么痛点</strong>：过去几百条数仓 SQL 散落在调度后台文本框里，没法 Code Review、不知道谁依赖谁、改字段全靠祈祷。</li><li><strong><code>dbt</code> 四大超能力</strong>：1) 每个模型就是一个受 Git 管理的 <code>.sql</code> 文件；2) 用 <code>{{ ref(&#x27;dwd_orders&#x27;) }}</code> 自动解析上下游依赖生成血缘图；3) 内置 <code>not_null</code> / <code>unique</code> / <code>accepted_values</code> 数据质量测试；4) 一条 <code>dbt docs generate</code> 生成交互式全库数据字典！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 数据质量 6 维度与防“静默脏数据”"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 数据质量 6 维度与防“静默脏数据”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>完整性、唯一性、准确性、一致性、及时性、有效性。每次产出自动校验：行数骤降 &gt; 30%、主键重复、核心字段出现 NULL，立刻阻断下游发报！</p>
+<p>比“任务报错挂了”更可怕的是<strong>任务显示绿灯，但流进老板看板的数字全是错的（静默脏数据）</strong>！在每层产出后必挂自动化门禁断言：</p>
+<ol><li><strong>完整性</strong>：核心主键/金额 <code>NULL</code> 率必须为 0；</li><li><strong>唯一性</strong>：订单明细表 <code>order_id</code> 绝无重复行；</li><li><strong>准确性 / 守恒性</strong>：DWD 汇总金额与 ODS 原始金额差值在容忍范围内；</li><li><strong>及时性</strong>：早上 8:30 前核心报表未产出立刻触发告警；</li><li><strong>一致性与有效性</strong>：行数环比前一日骤降 &gt; 30% 或暴涨 &gt; 200% 时自动熔断，阻止脏数据污染下游！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 数据血缘与元数据治理"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 数据血缘与元数据治理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>看板数字错了？靠血缘图 10 秒反查它依赖了哪 5 张上游表和哪段 SQL！</p>
+<blockquote class="callout"><strong>真实救火场景</strong>：早会老板突然问“今天看板上华东区复购率怎么跌了一半？”，没有血缘图你要翻 15 个脚本找两小时；有<strong>表级/字段级数据血缘</strong>（<code>dbt</code> / <code>OpenMetadata</code> / <code>DataHub</code>），10 秒就能顺藤摸瓜查清它上游依赖的 5 张表和最近一次 SQL 改动！</blockquote>
+<ul><li><strong>上游变更治理</strong>：改核心表字段前先查下游血缘影响面，提前通知消费方并保留过渡兼容期。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 数据安全与脱敏合规"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 数据安全与脱敏合规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>数仓最容易堆成“全公司隐私裸奔宝库”：入仓即做手机号/身份证哈希或掩码脱敏，按最小权限开列级/行级访问控制。</p>
+<p>数仓汇聚了全公司最值钱的数据，一旦失守就是最高级别合规事故：</p>
+<ol><li><strong>入仓即脱敏</strong>：手机号、身份证号、银行卡号在 <code>ODS → DWD</code> 阶段即做不可逆加盐哈希（供关联计数用）或掩码处理；</li><li><strong>最小权限分级</strong>：区分原始明细库与汇总分析库，普通分析师仅授予脱敏后的 DWS/ADS 只读权限，开启行列级权限控制（RBAC/RLS）与全量查询审计日志；</li><li><strong>严禁明文导全表到本地个人电脑</strong>，测试环境严禁直接拉生产未脱敏库！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 云数仓成本优化 4 招"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 云数仓成本优化 4 招</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>分区裁剪（只扫昨天分区！）、选对列存压缩、合并碎小文件（Small File Problem）、离线集群用完自动停机。</p>
+<p>云数仓按扫描量与计算时长计费，写错一条 SQL 一晚上能烧掉上万元：</p>
+<ol><li><strong>分区裁剪（Partition Pruning）</strong>：查询必带 <code>WHERE dt &gt;= &#x27;2026-12-01&#x27;</code>，严禁对分区列套函数（如 <code>DATE_FORMAT(dt, ...)</code> 会导致分区裁剪失效全表扫！）；</li><li><strong>列裁剪</strong>：禁用 <code>SELECT *</code>，只取报表真正需要的 5 列；</li><li><strong>治理碎小文件（Small File Problem）</strong>：实时写入每隔几秒生成 1 个 20KB 小文件，攒出百万个小文件会把元数据节点和查询拖垮，必须定时合并（Compaction）成 128MB–512MB 大文件；</li><li><strong>冷热分层与弹性停机</strong>：超过 1 年的冷数据自动归档至低频存储，离线计算集群跑完夜批自动缩容停机。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：选型、面试与通关实战（第 18–22 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 中小团队实用极简栈（别盲目抄大厂全家桶！）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 中小团队实用极简栈（别盲目抄大厂全家桶！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>日增量几百万行内：<strong>PostgreSQL / DuckDB / ClickHouse + Python/dbt + 定时脚本</strong> 就飞快好用，别一上来就硬堆 Hadoop 全家桶！</p>
+<blockquote class="callout"><strong>老师傅大实话</strong>：90% 中小公司日增数据量不到 500 万行、总库不到 1TB，硬抄大厂搭 HDFS + Hive + Spark + Presto + ZooKeeper，光运维集群就能累垮 3 个人！</blockquote>
+<ul><li><strong>高性价比分级选型</strong>：<ul><li><strong>&lt; 100GB</strong>：直接 <code>PostgreSQL</code> 只读从库 + <code>dbt</code>（或 <code>DuckDB</code>）就能秒出报表；</li><li><strong>100GB – 10TB</strong>：<code>ClickHouse</code>（或云托管数仓）+ <code>Python/dbt</code> + 轻量调度，极省钱又飞快；</li><li><strong>真到数十 TB / 百亿行高并发实时计算</strong>：再引入 <code>Spark / Flink + Iceberg</code> 湖仓体系。</li></ul></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 DuckDB：笔记本上的单机分析神器"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> <code>DuckDB</code>：笔记本上的单机分析神器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>免装服务器直接秒查 GB 级 CSV/Parquet，学习 SQL 数仓与数据清洗性价比无敌！</p>
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：SQLite 是“嵌入式 OLTP 小钢炮”，<strong>DuckDB</strong> 就是“嵌入式 OLAP 核弹”——无需装服务端，<code>pip install duckdb</code> 一行就能在普通笔记本上直接用标准 SQL 秒查几个 GB 的 CSV/Parquet/JSON！</blockquote>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
+res = duckdb.sql(&quot;&quot;&quot;
+  SELECT region, COUNT(*) AS orders, SUM(amount) AS gmv
+  FROM &#x27;ods_orders_*.parquet&#x27;
+  WHERE status = &#x27;PAID&#x27;
+  GROUP BY region ORDER BY gmv DESC
+&quot;&quot;&quot;).df()
+print(res)</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 批流一体 Lambda vs Kappa 架构演进"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 批流一体 Lambda vs Kappa 架构演进</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解历史双套维护痛点与现代流批统一趋势。</p>
+<ul><li><strong>Lambda 架构（历史双轨制）</strong>：同时维护一条离线批处理链路（T+1 准确）和一条实时流链路（秒级近似），最后把两边结果拼起来。<strong>最大痛点</strong>：同一套业务逻辑要写 Spark 和 Flink 两遍代码，口径极易打架！</li><li><strong>Kappa 架构（流批一体）</strong>：全部数据经消息队列（Kafka）由一套 Flink 流引擎统一处理，需要重算历史时直接重放历史流或读取 Iceberg/Paimon 流批一体表，<strong>只维护一套代码逻辑</strong>，大幅降低人力与口径偏差成本！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 数据工程师面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 数据工程师面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>数仓分层意义、幂等性怎么保证、Spark 数据倾斜排查、Flink Watermark 原理、ClickHouse 适用与不适用场景。</p>
+<ol><li><strong>为什么数仓要分 <code>ODS → DWD → DWS → ADS</code> 四层？</strong>：隔离源系统变化、复用公共计算、统一口径、降低单条 SQL 复杂度。</li><li><strong>怎么保证 ETL 任务重跑幂等？</strong>：按日期分区覆写（<code>DELETE + INSERT</code> / <code>INSERT OVERWRITE</code> / <code>MERGE</code>）+ 禁止盲目 append。</li><li><strong>Spark 发生数据倾斜怎么定位与解决？</strong>：看 Spark UI Task 耗时分布定位热点 Key → 过滤无效 NULL → 小表 Broadcast Join → 大表加盐两阶段聚合。</li><li><strong>Flink Watermark 是什么？</strong>：衡量事件时间进度的逻辑水位，用于在“允许迟到容忍度”与“实时低延迟”之间做权衡。</li><li><strong>ClickHouse 为什么快、哪些场景千万别用？</strong>：列存+稀疏索引+向量化极适合海量聚合；严禁用于高并发单行事务更新与频繁小批量写入。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 用 DuckDB + Python 搭一个“ODS→DWD→DWS→ADS”迷你数仓"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 用 DuckDB + Python 搭一个“ODS→DWD→DWS→ADS”迷你数仓</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>拿一份公开订单 CSV → 转存 Parquet（ODS）→ 清洗去重（DWD）→ 按日/地区聚合（DWS）→ 校验行数与金额守恒并输出 JSON/看板指标（ADS）！</p>
+<p>用笔记本 100% 本地跑通完整数据工程闭环：</p>
+<ol><li><strong>ODS 贴源</strong>：把公开电商订单 CSV 按下单日期 <code>dt</code> 分区转存为 <code>ods/dt=2026-12-26/orders.parquet</code>；</li><li><strong>DWD 清洗</strong>：用 DuckDB SQL 过滤测试单、去重 <code>order_id</code>、把金额转为整数分并补齐维度表；</li><li><strong>DWS 汇总 &amp; ADS 出表</strong>：按日 × 品类计算订单量与 GMV，写幂等覆写逻辑；</li><li><strong>质量门禁验真</strong>：用 Python 断言“连跑两次行数与总金额完全一致”且 <code>order_id</code> 零重复、核心字段零 NULL，输出一份干净的经营指标 JSON！</li></ol>
 <details class="qa-box">
 <summary>自测：什么叫数仓任务“幂等性”？不满足会引发什么事故？</summary><div class='qa-body'>
 <p>同一天数据因网络失败重跑 2 次后，结果与只跑 1 次完全一致（如先覆盖写入目标日期分区，而非盲目 append）。不幂等会导致报表金额翻倍！</p>
@@ -401,7 +440,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <ol><li>调度任务非幂等，重试一次销售额翻倍。</li><li>忽略“碎小文件问题”，几十万个 1KB 小文件把存储和查询拖死。</li><li>拿 ClickHouse 做高频单行事务更新。</li><li>缺数据质量拦截，上游字段改了空值静默流进 CEO 看板。</li><li>所有敏感明细原封不动放进公用数仓无权限隔离。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 C：数仓幂等增量 SQL 与 Airflow/dbt 实用模板</h2></section>
-<h3 id="sec-6-87" class="sub-h3">1. 幂等按日分区重跑（<code>DELETE + INSERT</code> / <code>MERGE</code>）</h3>
+<h3 id="sec-6-171" class="sub-h3">1. 幂等按日分区重跑（<code>DELETE + INSERT</code> / <code>MERGE</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 任意重跑 2026-12-26 多少次结果完全一致，绝不产生重复行！
 DELETE FROM dwd_orders_daily WHERE dt = &#x27;2026-12-26&#x27;;
 INSERT INTO dwd_orders_daily (dt, user_id, gmv_cents, order_cnt)
@@ -414,7 +453,7 @@ WHERE created_at &gt;= &#x27;2026-12-26 00:00:00&#x27;
   AND created_at &lt;  &#x27;2026-12-27 00:00:00&#x27;
   AND status = &#x27;PAID&#x27;
 GROUP BY user_id;</code></pre></div>
-<h3 id="sec-6-103" class="sub-h3">2. dbt 数据质量测试声明（<code>schema.yml</code>）</h3>
+<h3 id="sec-6-187" class="sub-h3">2. dbt 数据质量测试声明（<code>schema.yml</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">models:
   - name: dwd_orders_daily
     columns:
@@ -423,14 +462,14 @@ GROUP BY user_id;</code></pre></div>
       - name: gmv_cents
         tests: [not_null]</code></pre></div>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-116" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-7-200" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>数仓第一铁律：<strong>每张天级/小时级 ETL 任务必须“重跑幂等”！</strong>（如按分区先覆盖写 <code>DELETE/INSERT OVERWRITE</code>），否则重跑补数据一次就翻倍出假 GMV 报表！</li><li>严格分层 <code>ODS（原始贴源）→ DWD（明细清洗）→ DWS（轻度汇总）→ ADS（应用指标）</code>，<strong>绝不让报表直接 JOIN 几张几十亿行 ODS 裸表</strong>。</li><li>上游业务库悄悄改字段类型或删枚举是数仓头号杀手——务必挂 <strong>Schema 变更告警 + 行数波动/空值率/主键唯一断言</strong>！</li></ol>
-<h3 id="sec-7-121" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-7-205" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：ETL 任务重跑一次没有幂等覆盖结果把报表翻倍、小文件风暴把 HDFS/对象存储和 Spark 拖死、业务改个字段下游 20 张宽表全挂。救火顺序：① 先冻结下游报表防错数据扩散；② 查数据血缘与分区重写逻辑（按日分区 <code>INSERT OVERWRITE</code> 保幂等）；③ 开启小文件合并与上游 Schema 告警。</blockquote>
-<h3 id="sec-7-124" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-208" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>dbt（把 SQL 当软件工程管版本、宏复用、血缘图与质量测试！）</li><li>ClickHouse / DuckDB（十亿级宽表分析百毫秒聚合）</li><li>Airflow / Dagster（任务依赖调度与补数回填）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：数仓分层清晰（ODS→DWD→DWS→ADS）→ 所有批流任务强制幂等设计 + 数据质量断言（行数/空值/唯一键）→ 血缘变更必提前通知下游。</blockquote>
-<h3 id="sec-7-131" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-7-215" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：设计一段按 <code>dt</code> 日期分区跑批的 SQL/脚本，连续跑 2 次后证明最终表总行数和总金额与跑 1 次完全一致（零翻倍）。</li></ul>
   </main>
 </div>

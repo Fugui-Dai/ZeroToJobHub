@@ -1,0 +1,53 @@
+<style>
+.pz-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.pz-box h4{margin:0 0 6px;font-size:15px}
+.pz-sub{margin:0 0 12px;font-size:12.5px;color:var(--muted,#64748b)}
+.pz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.pz-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.pz-field input,.pz-field select{padding:6px 9px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px}
+.pz-log{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:9px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.7;white-space:pre-wrap}
+.pz-kpi{margin-top:10px;padding:10px 12px;border-left:4px solid #0284c7;background:var(--bg,#f8fafc);border-radius:7px;font-size:13px;line-height:1.6}
+</style>
+<div class="pz-box">
+  <h4>变量・条件・循环大白话可视化执行器（模拟“攒钱买耳机”小程序）</h4>
+  <p class="pz-sub">不用装任何软件，拖动下面 3 个数字，亲眼看电脑怎样一步一步执行变量赋值、循环累加与条件判断。</p>
+  <div class="pz-grid">
+    <label class="pz-field">目标价格 target（元）<input id="pzTarget" type="number" min="50" max="5000" step="50" value="300" /></label>
+    <label class="pz-field">每周存钱 weekly（元）<input id="pzWeekly" type="number" min="10" max="1000" step="10" value="80" /></label>
+    <label class="pz-field">最多存几周 maxWeeks<input id="pzWeeks" type="number" min="1" max="12" step="1" value="6" /></label>
+  </div>
+  <div class="pz-log" id="pzLog"></div>
+  <div class="pz-kpi" id="pzKpi"></div>
+</div>
+<script>
+(function(){
+  const tEl=document.getElementById("pzTarget");
+  const wEl=document.getElementById("pzWeekly");
+  const mEl=document.getElementById("pzWeeks");
+  const logEl=document.getElementById("pzLog");
+  const kpiEl=document.getElementById("pzKpi");
+  function run(){
+    const target=Math.max(1,Number(tEl.value)||300);
+    const weekly=Math.max(1,Number(wEl.value)||80);
+    const maxW=Math.min(12,Math.max(1,Number(mEl.value)||6));
+    let saved=0,reached=0;
+    const lines=["// 第 0 步（变量初始化）：saved = 0，target = "+target+"，weekly = "+weekly];
+    for(let week=1;week<=maxW;week++){
+      saved+=weekly;
+      if(saved>=target){
+        lines.push("第 "+week+" 周（循环 + 条件成立）：saved = "+saved+" >= "+target+" → 买下耳机，break 提前结束循环！");
+        reached=week;
+        break;
+      }else{
+        lines.push("第 "+week+" 周（循环 + 条件不成立）：saved = "+saved+" < "+target+" → 还差 "+(target-saved)+" 元，继续下一周");
+      }
+    }
+    logEl.textContent=lines.join("\n");
+    kpiEl.innerHTML=reached
+      ? "<strong>运行结论（分支 A）：</strong>第 <strong>"+reached+"</strong> 周就攒够了（余 "+(saved-target)+" 元），循环提前结束。这就是 <code>for</code> + <code>if</code> + <code>break</code> 的真实工作方式！"
+      : "<strong>运行结论（分支 B）：</strong>"+maxW+" 周结束共攒了 <strong>"+saved+"</strong> 元，距离目标还差 <strong>"+(target-saved)+"</strong> 元。试着调大每周存钱额或周数看看！";
+  }
+  [tEl,wEl,mEl].forEach(el=>el.addEventListener("input",run));
+  run();
+})();
+</script>

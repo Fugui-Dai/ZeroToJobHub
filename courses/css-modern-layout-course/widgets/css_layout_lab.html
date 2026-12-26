@@ -1,0 +1,55 @@
+<style>
+.cl-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.cl-box h4{margin:0 0 6px;font-size:15px}
+.cl-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.cl-ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+.cl-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.cl-field select,.cl-field input{padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:12.5px}
+.cl-stage{min-height:150px;padding:12px;border:2px dashed var(--border,#94a3b8);border-radius:10px;background:var(--bg,#f8fafc);margin-bottom:10px}
+.cl-item{padding:14px 18px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-weight:700;font-size:13px;text-align:center}
+.cl-code{padding:10px 12px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
+</style>
+<div class="cl-box">
+  <h4>Flexbox &amp; CSS Grid 实时排布演练台</h4>
+  <p class="cl-sub">自由切换 Flex / Grid 模式与对齐参数，立刻看到 5 个卡片如何排布，下方同步生成可直接复制的现代 CSS 代码。</p>
+  <div class="cl-ctrl">
+    <label class="cl-field">布局模式<select id="clMode"><option value="flex">Flexbox 一维弹性</option><option value="grid">CSS Grid 二维网格</option></select></label>
+    <label class="cl-field">主轴对齐 justify<select id="clJust"><option value="start">start</option><option value="center" selected>center</option><option value="space-between">space-between（Flex）</option><option value="stretch">stretch（Grid）</option><option value="space-evenly">space-evenly（Flex）</option></select></label>
+    <label class="cl-field">交叉轴 align<select id="clAlign"><option value="stretch">stretch</option><option value="center" selected>center</option><option value="start">start</option><option value="end">end</option></select></label>
+    <label class="cl-field">间距 gap：<strong id="clGapV">12px</strong><input id="clGap" type="range" min="0" max="28" value="12" /></label>
+    <label class="cl-field">Grid 列数 / Flex 换行<select id="clExtra"><option value="auto">自适应 / wrap</option><option value="2">2 列 / nowrap</option><option value="3" selected>3 列 / wrap</option></select></label>
+  </div>
+  <div class="cl-stage" id="clStage">
+    <div class="cl-item">卡片 1</div>
+    <div class="cl-item">卡片 2</div>
+    <div class="cl-item">卡片 3</div>
+    <div class="cl-item">卡片 4</div>
+    <div class="cl-item">卡片 5</div>
+  </div>
+  <div class="cl-code" id="clCode"></div>
+</div>
+<script>
+(function(){
+  const mEl=document.getElementById("clMode"),jEl=document.getElementById("clJust"),aEl=document.getElementById("clAlign"),gEl=document.getElementById("clGap"),gV=document.getElementById("clGapV"),eEl=document.getElementById("clExtra");
+  const st=document.getElementById("clStage"),co=document.getElementById("clCode");
+  function update(){
+    const mode=mEl.value,j=jEl.value,a=aEl.value,g=gEl.value+"px",ex=eEl.value;
+    if(gV)gV.textContent=g;
+    st.style.cssText="";
+    if(mode==="flex"){
+      const wrap=ex==="2"?"nowrap":"wrap";
+      const fj=j==="stretch"?"flex-start":(j==="start"?"flex-start":j);
+      const fa=a==="start"?"flex-start":(a==="end"?"flex-end":a);
+      st.style.display="flex";st.style.flexWrap=wrap;st.style.justifyContent=fj;st.style.alignItems=fa;st.style.gap=g;
+      co.textContent=".container {\n  display: flex;\n  flex-wrap: "+wrap+";\n  justify-content: "+fj+";\n  align-items: "+fa+";\n  gap: "+g+";\n}";
+    }else{
+      const cols=ex==="auto"?"repeat(auto-fit, minmax(110px, 1fr))":"repeat("+ex+", 1fr)";
+      const gj=(j==="space-between"||j==="space-evenly")?"stretch":j;
+      st.style.display="grid";st.style.gridTemplateColumns=cols;st.style.justifyItems=gj;st.style.alignItems=a;st.style.gap=g;
+      co.textContent=".container {\n  display: grid;\n  grid-template-columns: "+cols+";\n  justify-items: "+gj+";\n  align-items: "+a+";\n  gap: "+g+";\n}";
+    }
+  }
+  [mEl,jEl,aEl,gEl,eEl].forEach(el=>{el.addEventListener("input",update);el.addEventListener("change",update);});
+  update();
+})();
+</script>
