@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Android 基础 + Framework 大满贯离线完全体（20基础+70主修+11附录）</title>
+<title>Android 基础 + Framework 大满贯离线完全体（20基础+70主修+13附录）</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
@@ -413,6 +413,7 @@
   <button class="nav-tab" data-view="resume">简历模板</button>
   <button class="nav-tab" data-view="vendor">私有工具/模块</button>
   <button class="nav-tab" data-view="mock">模拟演练/版本</button>
+<button class="nav-tab" data-view="master">老师傅绝招</button>
   <button class="nav-tab" data-view="all">全书连读</button>
   <button class="nav-tab" id="glossTab">字典 (40)</button>
 </nav>
@@ -507,7 +508,9 @@ const WINMAC_HTML = "<p>Windows &amp; macOS &amp; Linux 三平台实战环境与
 const DEMOS_HTML = "<p>拿来就能跑的实战 Demo 代码包（3 个 Bug 复现 + 自定义系统服务）</p>\n<h3>包 1：第 46 课「故意造 3 个经典 Bug」Android Studio 最小工程模板</h3>\n<div class=\"callout\"><p>新建 Android Studio → <strong>Empty Views Activity</strong>（或勾选 Native C++），把以下 4 个核心文件拷进去即可分别复现 <strong>① 死锁型 ANR ② Native <code>SIGSEGV</code> 崩溃 ③ 主线程掉帧卡顿</strong>！（注意：<strong>仅用于自己学习调试！</strong>）</p></div>\n<h4>1. <code>app/src/main/java/com/demo/buglab/MainActivity.java</code></h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">java</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>package com.demo.buglab;\n\nimport android.os.Bundle;\nimport android.os.SystemClock;\nimport android.widget.Button;\nimport android.widget.LinearLayout;\nimport androidx.appcompat.app.AppCompatActivity;\n\npublic class MainActivity extends AppCompatActivity {\n    static { System.loadLibrary(&quot;buglab&quot;); }\n    private static native void triggerNativeCrash();\n\n    private final Object lockA = new Object();\n    private final Object lockB = new Object();\n\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        LinearLayout root = new LinearLayout(this);\n        root.setOrientation(LinearLayout.VERTICAL);\n\n        Button btnAnr = new Button(this);\n        btnAnr.setText(&quot;1. 触发死锁型 ANR（点完后连续点屏幕 5 秒）&quot;);\n        btnAnr.setOnClickListener(v -&gt; triggerDeadlockAnr());\n\n        Button btnCrash = new Button(this);\n        btnCrash.setText(&quot;2. 触发 Native SIGSEGV 崩溃（生成 Tombstone）&quot;);\n        btnCrash.setOnClickListener(v -&gt; triggerNativeCrash());\n\n        Button btnJank = new Button(this);\n        btnJank.setText(&quot;3. 模拟主线程掉帧卡顿（配合 Perfetto 录制）&quot;);\n        btnJank.setOnClickListener(v -&gt; simulateJank());\n\n        root.addView(btnAnr);\n        root.addView(btnCrash);\n        root.addView(btnJank);\n        setContentView(root);\n    }\n\n    // Bug 1：子线程先拿 A 等 B；主线程先拿 B 等 A → 经典环路死锁！\n    private void triggerDeadlockAnr() {\n        new Thread(() -&gt; {\n            synchronized (lockA) {\n                SystemClock.sleep(200);\n                synchronized (lockB) { /* 永远进不来 */ }\n            }\n        }, &quot;Worker-Deadlock&quot;).start();\n\n        SystemClock.sleep(100);\n        synchronized (lockB) {\n            SystemClock.sleep(200);\n            synchronized (lockA) { /* 主线程卡死在这里！ */ }\n        }\n    }\n\n    // Bug 3：每次点击故意在主线程连卡 6 帧（每帧约 60ms，远超 16.6ms！）\n    private void simulateJank() {\n        for (int i = 0; i &lt; 6; i++) {\n            SystemClock.sleep(60);\n        }\n    }\n}</code></pre></div>\n<h4>2. <code>app/src/main/cpp/native-lib.cpp</code></h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">cpp</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>#include &lt;jni.h&gt;\n#include &lt;cstdint&gt;\n\nstruct FakeNode {\n    int64_t a;\n    int64_t b;\n    int32_t value; // 偏移 0x10（16 字节），典型 Tombstone fault addr 0x10！\n};\n\nstatic volatile int32_t gSink = 0;\n\nextern &quot;C&quot; JNIEXPORT void JNICALL\nJava_com_demo_buglab_MainActivity_triggerNativeCrash(JNIEnv*, jclass) {\n    FakeNode* node = nullptr;   // 故意空指针\n    gSink = node-&gt;value;        // 触发 SIGSEGV (SEGV_MAPERR), fault addr 0x10\n}</code></pre></div>\n<h4>3. <code>app/src/main/cpp/CMakeLists.txt</code></h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">cmake</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>cmake_minimum_required(VERSION 3.22.1)\nproject(&quot;buglab&quot;)\nadd_library(buglab SHARED native-lib.cpp)\n# 保留调试符号，方便用 ndk-stack / llvm-addr2line 精确还原到 native-lib.cpp 行号！\ntarget_compile_options(buglab PRIVATE -g -O0)</code></pre></div>\n<h4>4. <code>app/build.gradle.kts</code> 关键片段</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">kotlin</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>android {\n    defaultConfig {\n        externalNativeBuild { cmake { cppFlags += &quot;&quot; } }\n    }\n    externalNativeBuild {\n        cmake { path = file(&quot;src/main/cpp/CMakeLists.txt&quot;) }\n    }\n}</code></pre></div>\n<h4>5. 三平台取证命令（点完对应按钮立刻跑）</h4>\n<ul><li><strong>Windows PowerShell</strong>：</li></ul>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">powershell</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>adb pull /data/anr/ .\\anr\\ ; Select-String -Path .\\anr\\* -Pattern &quot;waiting to lock|held by&quot;\nadb logcat -d -b crash &gt; crash.txt\n# 带符号 .so 位于 app\\build\\intermediates\\cxx\\Debug\\...\\obj\\arm64-v8a\\\nadb shell dumpsys gfxinfo com.demo.buglab | Select-String &quot;Janky frames&quot;</code></pre></div>\n<ul><li><strong>macOS（<code>zsh</code>）&amp; Linux（<code>bash</code>）</strong>：</li></ul>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>adb pull /data/anr/ ./anr/ &amp;&amp; grep -nE &quot;waiting to lock|held by&quot; ./anr/*\nadb logcat -d -b crash &gt; crash.txt\n# Linux NDK 符号还原工具目录含 linux-x86_64；macOS 含 darwin-x86_64（详情见附录六）\nadb shell dumpsys gfxinfo com.demo.buglab | grep &quot;Janky frames&quot;</code></pre></div>\n<hr>\n<h3>包 2：第 64 课「自定义系统服务 <code>PerfOverlayService</code>」完整 AOSP 模板</h3>\n<div class=\"callout\"><p>涵盖 <strong>AIDL + 系统服务 + <code>SystemServer</code> 注册 + SELinux 最小权限 + <code>atest</code> 单元测试</strong> 的完整闭环！</p></div>\n<h4>1. <code>frameworks/base/core/java/android/os/IPerfOverlayManager.aidl</code></h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">aidl</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>package android.os;\n\n/** @hide */\ninterface IPerfOverlayManager {\n    void setEnabled(boolean enabled);\n    boolean isEnabled();\n    String getSnapshot();\n}</code></pre></div>\n<h4>2. <code>frameworks/base/services/core/java/com/android/server/perf/PerfOverlayService.java</code></h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">java</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>package com.android.server.perf;\n\nimport android.content.Context;\nimport android.os.Binder;\nimport android.os.IPerfOverlayManager;\nimport android.os.SystemClock;\nimport com.android.server.SystemService;\nimport java.util.concurrent.atomic.AtomicBoolean;\n\npublic class PerfOverlayService extends SystemService {\n    public static final String SERVICE_NAME = &quot;perf_overlay&quot;;\n    private final AtomicBoolean mEnabled = new AtomicBoolean(false);\n    private final Object mLock = new Object();\n    private long mLastToggleMs = 0L;\n\n    public PerfOverlayService(Context context) {\n        super(context);\n    }\n\n    @Override\n    public void onStart() {\n        publishBinderService(SERVICE_NAME, mBinder);\n    }\n\n    private final IPerfOverlayManager.Stub mBinder = new IPerfOverlayManager.Stub() {\n        private void enforcePermission() {\n            // 仅允许拥有自定义 signature|privileged 权限的调用方使用！\n            getContext().enforceCallingOrSelfPermission(\n                    &quot;android.permission.MANAGE_PERF_OVERLAY&quot;,\n                    &quot;Need MANAGE_PERF_OVERLAY permission&quot;);\n        }\n\n        @Override\n        public void setEnabled(boolean enabled) {\n            enforcePermission();\n            final long token = Binder.clearCallingIdentity();\n            try {\n                synchronized (mLock) {\n                    mEnabled.set(enabled);\n                    mLastToggleMs = SystemClock.uptimeMillis();\n                }\n            } finally {\n                Binder.restoreCallingIdentity(token); // 铁律：务必在 finally 里恢复！\n            }\n        }\n\n        @Override\n        public boolean isEnabled() {\n            return mEnabled.get();\n        }\n\n        @Override\n        public String getSnapshot() {\n            synchronized (mLock) {\n                return &quot;enabled=&quot; + mEnabled.get() + &quot;, lastToggleMs=&quot; + mLastToggleMs;\n            }\n        }\n    };\n}</code></pre></div>\n<h4>3. <code>frameworks/base/services/java/com/android/server/SystemServer.java</code>（在 <code>startOtherServices()</code> 加入）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">java</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>t.traceBegin(&quot;StartPerfOverlayService&quot;);\nmSystemServiceManager.startService(com.android.server.perf.PerfOverlayService.class);\nt.traceEnd();</code></pre></div>\n<h4>4. <code>frameworks/base/core/res/AndroidManifest.xml</code>（声明自定义特权权限）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">xml</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>&lt;permission android:name=&quot;android.permission.MANAGE_PERF_OVERLAY&quot;\n    android:protectionLevel=&quot;signature|privileged&quot; /&gt;</code></pre></div>\n<h4>5. <code>system/sepolicy/</code> 最小权限 SELinux 规则（同步放到 <code>private/</code> 或产品对应目录）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">te</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># service.te — 定义新的服务安全标签\ntype perf_overlay_service, system_api_service, service_manager_type;\n\n# service_contexts — 把服务名绑定到标签\nperf_overlay    u:object_r:perf_overlay_service:s0\n\n# system_server.te — 允许 system_server 注册它\nallow system_server perf_overlay_service:service_manager { add find };\n\n# platform_app.te / system_app.te — 仅放行需要的系统 App 查找（别随便给 untrusted_app！）\nallow system_app perf_overlay_service:service_manager find;</code></pre></div>\n<h4>6. 配套 <code>JUnit</code> 单元测试模板（用 <code>atest</code> 一行验证！）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">java</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>@RunWith(AndroidJUnit4.class)\npublic class PerfOverlayLogicTest {\n    @Test\n    public void testToggleState() {\n        PerfOverlayService svc = new PerfOverlayService(\n                InstrumentationRegistry.getInstrumentation().getContext());\n        assertFalse(svc.isEnabledInternalForTest());\n    }\n}</code></pre></div>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># Linux / WSL2 / 云主机 AOSP 目录下运行：\nm PerfOverlayTests &amp;&amp; atest PerfOverlayTests</code></pre></div>\n<p><em>(若为纯框架单编验证，改完代码别忘了用 <code>git diff</code> 逐行检查权限、空指针与锁范围！)</em></p>\n<hr>";
 const RESUME_HTML = "<p>可直接填空的 1 页纸简历模板（校招应届版 + App 转岗社招版）</p>\n<div class=\"callout\"><p><strong>排版铁律</strong>：控制在 <strong>1 页 A4 PDF</strong>；所有经历按 <strong>「做了什么问题 → 用什么工具定位 → 根因是什么 → 怎么改 → 量化结果（%/ms/万分率）」</strong> 写；<strong>别只堆“熟悉/了解”！</strong></p></div>\n<h3>模板 A：应届生 / 校招版（Android Framework / 车机 AAOS 方向）</h3>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">markdown</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># 【姓名】\n📱 手机：138-xxxx-xxxx ｜ ✉️ 邮箱：xxx@xxx.com ｜ 🔗 GitHub / 博客：github.com/xxx\n🎯 求职意向：Android Framework 开发工程师（应届/校招，方向：通用系统 / 车机座舱 / OEM）\n\n## 教育背景\n**XX 大学** ｜ 计算机科学与技术（本科/硕士） ｜ 2023.09 – 2027.06\n- 相关课程：操作系统、计算机网络、数据结构与算法、C/C++ 程序设计 ｜ GPA / 获奖：XX（选填）\n\n## 专业技能\n- **Android 系统**：理解开机流程（init→Zygote→SystemServer）、Binder 一次拷贝与 AIDL、Handler 同步屏障、ATMS/AMS/PMS/WMS 协作及 `BLASTBufferQueue` / `SurfaceFlinger` / Input 主链路。\n- **编程语言与基础**：熟悉 Java（集合/JMM/并发）、Kotlin（协程/Flow）、够用级 C/C++（`sp/wp` 智能指针、锁、JNI）；掌握 Linux 进程/内存/`epoll`、TCP/IP 及常见算法（LeetCode 高频 150 题）。\n- **调试与工程工具**：熟练使用 `adb`、`logcat`、`dumpsys`、`Perfetto`、`traces.txt`、`Tombstone`/`addr2line`、Python 日志脚本，了解 `Repo/Gerrit`、`RRO`、`SELinux`、`atest`。\n\n## 核心项目经历\n### 1. 基于 AOSP 的系统级性能监控服务（PerfOverlayService） ｜ 个人自研项目 ｜ 2026.xx – 2026.xx\n- **项目内容**：在模拟器/Pixel AOSP 中从零实现运行于 `SystemServer` 的自定义系统服务，提供 `AIDL` 接口与 `SystemUI` 快捷开关联动。\n- **关键实现**：配置 `signature|privileged` 特权权限与最小权限 **SELinux** `.te` 规则（零 `avc: denied`）；利用 `Binder.clearCallingIdentity` 与原子锁保证并发安全，并编写 `JUnit` 用例通过 `atest` 验证。\n- **成果沉淀**：产出完整架构图、跨进程调用时序图与演示录像（附 GitHub 链接）。\n\n### 2. Android 系统稳定性故障复现与深度排查实战 ｜ 2026.xx – 2026.xx\n- **死锁 ANR**：构造双锁顺序反转死锁触发输入超时 ANR，通过 `events` 日志与 `traces.txt` 定位 `Blocked` 循环等待链并验证统一加锁顺序修复。\n- **Native Crash**：构造空指针偏移解引用引发 `SIGSEGV`（`fault addr 0x10`），使用 `ndk-stack`/`addr2line` 还原符号精确定位至 `.cpp` 行号。\n- **流畅度调优**：利用 **`Perfetto`** 对照 `VSync` / UI 线程 / `RenderThread` 泳道定位主线程阻塞，优化后滑屏掉帧率由 **XX% 降至 XX%**（附前后对比截图）。\n\n## 其他 / 校园经历（可选，简短 2 行）\n- XX 竞赛 / 实验室 / 开源技术博客（累计 XX 篇 AOSP 源码笔记，阅读量 XX）</code></pre></div>\n<hr>\n<h3>模板 B：App 开发转 Android Framework 社招版</h3>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">markdown</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># 【姓名】\n📱 手机：138-xxxx-xxxx ｜ ✉️ 邮箱：xxx@xxx.com ｜ 🔗 GitHub / 博客：github.com/xxx\n🎯 求职意向：Android Framework / 性能优化 / 智能座舱系统开发（X 年经验）\n\n## 个人优势（3 句话让 HR 秒看懂！）\n- X 年 Android 开发与底层性能优化经验，熟悉从 App UI 到 Framework/Native 的全链路排查。\n- 具备线上 **ANR / Crash / 卡顿 / 内存 / 冷启动** 治理闭环能力，善用 `Perfetto`、`Simpleperf`、`traces.txt`、`Tombstone` 拿数据说话。\n- 已完成 AOSP 自定义 `SystemService`（含 `AIDL` / SELinux / `RRO` / `atest`）端到端实践，可直接无缝切入系统级研发。\n\n## 工作经历\n### **XX 科技有限公司** ｜ Android 高级开发工程师 ｜ 202x.xx – 至今\n- **冷启动与流畅度专项**：通过 `Perfetto` 拆解冷启动主线程阻塞与 `doFrame` 耗时，引入 `Baseline Profile` + `IdleHandler` 懒加载并减少过度绘制；**冷启动 P90 从 XXXXms 降至 XXXXms（-XX%），核心列表掉帧率降至 X.X%**。\n- **稳定性（ANR/Crash）治理**：建立 `traces.txt` 与 `Tombstone` 排查 SOP，治理主线程同步 Binder 阻塞与锁竞争问题；**线上 ANR 率下降 XX%，Native Crash 率下降 XX%**。\n- **内存与功耗优化**：借助 `dumpsys meminfo` / `hprof` / `heapprofd` 排查 Bitmap 与 JNI 引用泄漏，**峰值 PSS 下降 XX MB**。\n- **工程提效**：编写 Python 自动化脚本批量解析多维度日志与输出对比报告，将单次压测复盘耗时从 2 小时缩短至 5 分钟。\n\n## 系统级项目 / AOSP 实战\n### 【同模板 A 的 PerfOverlayService 或你的业务定制项目，重点突出与目标岗位（车机 AAOS / 手机 OEM / APM）的契合点！】\n\n## 专业技能\n- **Framework 主干**：`ATMS/AMS/PMS/WMS`、`Binder`（`mmap`/线程池/`oneway`）、`Handler` 同步屏障、`BLASTBufferQueue` / `SurfaceFlinger` / `InputDispatcher`、`ART` GC 与混合编译、`AIDL HAL`、`SELinux`、`RRO`。\n- **语言与工程**：精通 Java/Kotlin（协程/Flow）；熟练掌握 C/C++ 智能指针与 JNI；熟悉 Linux/Git/Repo/Gerrit 流程，Windows（WSL2）、macOS 与 Linux 三平台调试环境。</code></pre></div>\n<hr>";
 const VENDOR_HTML = "<p>入职按组查阅：芯片厂私有工具与细分模块速查手册</p>\n<div class=\"callout\"><p>这一章平时<strong>不用死背</strong>，入职对应团队（基带/Modem、安全/生物识别、视频 DRM、车机以太网）时直接翻出来，10 分钟即可听懂老员工在聊什么。</p></div>\n<h3>1. 芯片厂私有抓包与调试工具</h3>\n<div class=\"table-wrap\"><table><thead><tr><th>平台</th><th>工具名称</th><th>大白话用途</th><th>典型产物 / 排查场景</th></tr></thead><tbody><tr><td><strong>高通 (Qualcomm)</strong></td><td><strong><code>QXDM</code></strong>（配 <strong><code>QCAT</code></strong> / <strong><code>QUTS</code></strong>）</td><td>给基带 Modem、射频、GPS、音频 DSP 抓底层二进制协议日志的“透视镜”</td><td><code>.isf</code> / <code>.qmdl</code> 日志；排查无信号、掉话、5G 切换异常、GPS 漂移、基带崩溃（<code>SSR</code> / <code>SubSystem Restart</code>）</td></tr><tr><td><strong>高通 (Qualcomm)</strong></td><td><strong><code>QPST</code> / <code>QFIL</code></strong></td><td>救砖烧录工具（连 <strong>9008 EDL</strong> 紧急下载模式）</td><td>手机连 <code>fastboot</code> 都进不去时，强刷分区镜像恢复</td></tr><tr><td><strong>联发科 (MediaTek)</strong></td><td><strong><code>MobileLog</code> / <code>MTKLogger</code></strong></td><td>MTK 手机上自带的“一键全量抓包 App”</td><td>同时录制 <code>AP Log</code>（Android/Kernel）、<code>MD Log</code>（Modem）、<code>BT/Wi-Fi Log</code>、<code>Network Log</code></td></tr><tr><td><strong>联发科 (MediaTek)</strong></td><td><strong><code>GAT</code></strong>（Generic Analysis Tool）</td><td>电脑端 MTK 官方综合分析器</td><td>解析 <code>DB</code> 异常数据库文件（<code>AEE</code> 捕获的 ANR/Crash/NE/KE）、查看内核与调度信息</td></tr><tr><td><strong>紫光展锐 (UNISOC)</strong></td><td><strong><code>ylog</code> / <code>Logel</code></strong></td><td>展锐平台系统与基带日志采集分析工具</td><td>类似 MTK <code>MobileLog</code> + <code>GAT</code>，区分 AP 侧与 CP（通信处理器）侧日志</td></tr></tbody></table></div>\n<div class=\"callout\"><p><strong>小提醒</strong>：这些私有工具大多为 Windows 桌面软件且需原厂授权/内部账号获取；入职前只需知道“AP 侧归 Android Framework 查（<code>logcat</code>/<code>Perfetto</code>/<code>Tombstone</code>），Modem/射频侧要同步抓私有日志提原厂工单”即可。</p></div>\n<hr>\n<h3>2. 四大细分冷门模块主链路速查</h3>\n<h4>模块 A：<code>NFC</code>（刷公交卡 / 门禁 / 碰一碰）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">text</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>App (NfcAdapter / HostApduService)\n  ↓ Binder\nNfcService (packages/apps/Nfc) + libnfc-nci（NCI 协议栈，多为 C++/Rust 演进中）\n  ↓ AIDL HAL (android.hardware.nfc)\nNFC 控制器芯片驱动 (/dev/pn553 等) → 线圈射频感应！</code></pre></div>\n<ul><li><strong>3 个核心词</strong>：<strong><code>NDEF</code></strong>（标准化小数据格式，如网址/名片）、<strong><code>HCE</code></strong>（Host-based Card Emulation，不靠实体 SIM 卡由 App 在软件里模拟门禁/公交卡）、<strong><code>eSE</code></strong>（独立安全芯片，银行卡/交通卡密钥放里面更安全）。</li><li><strong>常见排查入口</strong>：<code>adb shell dumpsys nfc</code>、抓 HCI/NCI 协议日志看轮询状态与卡片响应。</li></ul>\n<h4>模块 B：<code>Biometric</code> 生物识别（指纹 / 人脸解锁与支付）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">text</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>App (BiometricPrompt)\n  ↓ Binder\nBiometricService（统一仲裁：强/弱生物识别等级 Class 3/2/1 与防暴力尝试次数限制）\n  ↓\nFingerprintService / FaceService\n  ↓ AIDL HAL (android.hardware.biometrics.fingerprint / face)\nTEE（Trusted Execution Environment，可信执行环境 / TrustZone）\n  └── 指纹/人脸特征提取、加密存储、比对全部在 TEE 内隔离完成！</code></pre></div>\n<ul><li><strong>核心铁律（高频安全考点！）</strong>：原始指纹/人脸图像和特征模板<strong>绝不允许离开 TEE 进入普通 Android 系统内存</strong>！Android 侧只拿到一个“比对通过/失败”结果以及由硬件密钥签名背书的 <strong><code>HAT</code>（Hardware Authentication Token）</strong>，交给 <code>Keystore / KeyMint</code> 解锁支付密钥。</li><li><strong>常见排查入口</strong>：<code>adb shell dumpsys biometric</code>、<code>adb shell dumpsys fingerprint</code>。</li></ul>\n<h4>模块 C：<code>Widevine DRM</code>（高清正版视频加密）</h4>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">text</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>视频 App (ExoPlayer / Media3 → MediaDrm + MediaCrypto)\n  ↓\nDrmHal / MediaCas / drmserver (Widevine CDM 插件)\n  ↓\nL1（全硬件安全解码路径 → 渲染直达受保护显存，支持 1080p/4K HDR）\nvs\nL3（纯软件解密路径 → 安全性较低，通常最高只允许 480p 标清播放！）</code></pre></div>\n<ul><li><strong>日常现象秒懂</strong>：为什么有些手机解锁 Bootloader、刷机或 TEE 密钥丢失后，看 Netflix / Disney+ 突然变成模糊标清？因为 <strong>Widevine 认证等级从 <code>L1</code> 降级成了 <code>L3</code></strong>（且受保护画面截屏/录屏会变黑屏，因为 <code>Surface</code> 标了 <code>FLAG_SECURE</code>！）。</li><li><strong>常见排查入口</strong>：<code>adb shell dumpsys media.drm</code>、检查 <code>SurfaceFlinger</code> 图层是否带 <code>SECURE</code> 标志。</li></ul>\n<h4>模块 D：车载以太网协议（<code>SOME/IP</code> 与 <code>DoIP</code>）</h4>\n<p>随着新能源车电子电气架构向“中央计算 + 区域控制器”演进，百兆/千兆车载以太网正逐步替代低带宽的传统 CAN 总线：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>协议</th><th>全称与大白话</th><th>和 Android / CAN 的关系</th></tr></thead><tbody><tr><td><strong><code>SOME/IP</code></strong></td><td><strong>S</strong>calable service-<strong>O</strong>riented <strong>M</strong>iddlewar<strong>E</strong> over <strong>IP</strong>（跑在车内局域网上的“面向服务远程调用”）</td><td><strong>可以类比成“跨车机/域控芯片版的 Binder”！</strong>（支持请求/响应、事件订阅 <code>Pub/Sub</code>、以及 <strong><code>SOME/IP-SD</code></strong> 动态服务发现——谁上线了自动广播）。常通过 <code>VHAL</code> 桥接进 AAOS <code>CarService</code>！</td></tr><tr><td><strong><code>DoIP</code></strong></td><td><strong>D</strong>iagnostics <strong>o</strong>ver <strong>IP</strong>（ISO 13400，跑在以太网 TCP/UDP 上的车辆诊断与刷写协议）</td><td>过去靠低速 CAN（<code>UDS on CAN</code>）刷车机/ECU 固件要等很久；<code>DoIP</code> 跑在车载以太网上，<strong>吞吐量暴涨</strong>，支撑高速产线刷写、远程故障诊断（<code>DTC</code> 故障码）与整车 OTA！</td></tr></tbody></table></div>\n<hr>";
-const MOCK_HTML = "<p>开口模拟面试脚本、AOSP 版本差异表与 OJ 边界坑点清单</p>\n<h3>1. 开口演练：3 套完整 5 层连环追问模拟对话脚本</h3>\n<div class=\"callout\"><p>光默读答案很容易“以为自己会了”，<strong>请遮住回答大声说出来</strong>，卡壳的那一层就是你明天要重点补的！</p></div>\n<h4>演练组 A：Binder 深挖线（面试官最爱连追 5 问）</h4>\n<ul><li><strong>Q1. 面试官</strong>：你在简历里写了熟悉 Binder，先说说为什么 Android 不直接用 Linux 的管道或 Socket？<ul><li><strong>参考口述</strong>：“主要三点。第一是<strong>性能</strong>，传统管道和 Socket 需要两次数据拷贝，Binder 借助 <code>mmap</code> 做到一次拷贝；第二是<strong>安全</strong>，Binder 驱动在内核态自动附加调用方真实的 UID/PID，应用层没法伪造身份；第三是<strong>易用</strong>，它天然封装成 C/S 面向对象模型，配 AIDL 写跨进程调用像调本地方法一样。”</li></ul></li><li><strong>Q2. 面试官</strong>：你说一次拷贝，具体是哪一次拷贝、省掉了哪一次？<ul><li><strong>参考口述</strong>：“服务端初始化时会调 <code>mmap</code>，让内核缓冲和自己用户空间的虚拟地址映射同一块物理内存页。发消息时，只需要 <code>copy_from_user</code> 把发送方数据拷进内核缓冲这一次，服务端立刻就能从映射地址里读出来，省掉了 <code>copy_to_user</code> 的第二次拷贝。”</li></ul></li><li><strong>Q3. 面试官</strong>：那 Binder 能不能直接传一张 5MB 的高清图片？为什么？<ul><li><strong>参考口述</strong>：“不行，会报 <code>TransactionTooLargeException</code>。因为普通进程映射的 Binder 内核缓冲总大小约 <strong>1MB - 8KB</strong>，而且是该进程所有并发 Binder 事务共享的。如果方法标了 <code>oneway</code> 异步调用，异步事务更只共享一半（约 <strong>512KB</strong>）。大图片正确做法是写文件传 <code>Uri</code>/路径，或者用 <code>Ashmem</code>/<code>memfd</code> 共享内存只通过 Binder 传文件描述符 <code>fd</code>，实现零拷贝。”</li></ul></li><li><strong>Q4. 面试官</strong>：服务端如果同时涌来 50 个同步 Binder 请求，会发生什么？<ul><li><strong>参考口述</strong>：“Binder 驱动会唤醒服务端的 Binder 线程池并行处理，Java 层普通进程默认上限是 15 个工作线程（算上主发起侧常说 16 个，<code>SystemServer</code> 会调大如 31 个）。如果所有线程都被慢任务占满，剩下的请求只能在驱动队列里排队等待；如果调用方正好在主线程发起同步 Binder，等太久就会演变成级联 ANR。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果让你设计一个新系统服务，怎么保证不被恶意普通 App 随便调用？<ul><li><strong>参考口述</strong>：“三道防线叠加：第一，在 <strong>SELinux</strong> <code>.te</code> 里只放行 <code>system_app</code>/<code>platform_app</code> 等目标域 <code>find</code>；第二，在系统服务的 <code>Stub</code> 入口校验调用方权限（如 <code>enforceCallingOrSelfPermission</code> 配合 <code>signature|privileged</code> 自定义权限）；第三，涉及系统自身身份操作时使用 <code>clearCallingIdentity()</code>，且务必在 <code>finally</code> 里 <code>restoreCallingIdentity()</code>，同时注意别抱锁做耗时或反向跨进程调用。”</li></ul></li></ul>\n<h4>演练组 B：冷启动、生命周期与后台回收线</h4>\n<ul><li><strong>Q1. 面试官</strong>：从桌面点击微信图标到首页亮起，主干经过哪些进程？<ul><li><strong>参考口述</strong>：“桌面 <code>Launcher</code> 先通过 Binder 找 <code>system_server</code> 里的 <code>ATMS</code> 申请启动；<code>ATMS</code> 向 <code>PMS</code> 校验入口和权限并通知桌面 <code>onPause</code>；发现微信进程不在，<code>AMS</code> 就走 <strong>LocalSocket</strong> 找 <code>Zygote</code> <code>fork</code> 出新进程；微信进 <code>ActivityThread.main()</code> 启动主线程 <code>Looper</code> 并向 <code>AMS</code> 报到；最后 <code>AMS/ATMS</code> 下发 <code>ClientTransaction</code> 驱动微信完成 <code>Application</code> 创建与首页 <code>onCreate → onStart → onResume</code> 并开始第一帧绘制。”</li></ul></li><li><strong>Q2. 面试官</strong>：等一下，刚才你特意说了 <code>Zygote</code> 走 LocalSocket，为什么不用 Binder？<ul><li><strong>参考口述</strong>：“核心原因是 Linux 下对<strong>多线程进程执行 <code>fork()</code> 容易死锁</strong>——如果其他线程正拿着某把锁（比如内存分配锁）就被 <code>fork</code> 掉了，子进程拷贝了锁的锁定状态却没有持锁线程来解锁。Binder 机制会默认拉起多线程池，而 <code>Zygote</code> 必须保持单线程安全 <code>fork</code>，所以选了轻量的 Unix Domain Socket。”</li></ul></li><li><strong>Q3. 面试官</strong>：微信被用户按 Home 切回后台后，系统怎么管理它的 CPU 和内存？<ul><li><strong>参考口述</strong>：“<code>OomAdjuster</code> 会把它的 <code>oom_adj</code> 调高到 <code>900～999</code> 缓存档；几秒后 <code>Cached App Freezer</code> 通过 <code>cgroup freezer</code> 把它冻结，不占 CPU 省电但保留内存方便秒切回；一旦整机内存紧张、Linux <strong><code>PSI</code></strong> 内存压力指标超阈值，用户态 <strong><code>LMKD</code></strong> 就会按 <code>oom_adj</code> 从大到小果断杀掉缓存进程腾内存。”</li></ul></li><li><strong>Q4. 面试官</strong>：用户抱怨冷启动比竞品慢 400ms，你怎么下手定位？<ul><li><strong>参考口述</strong>：“我不会凭感觉改。先在固定测试机与常温状态下抓冷启动 <strong><code>Perfetto</code> Trace</strong>，按阶段切分时间：看 <code>fork</code> 到 <code>bindApplication</code>、还是 <code>Application.onCreate</code> 里的 SDK 初始化、还是首帧 <code>inflate/measure/layout</code>、还是缺页 I/O 拖慢了。定位后常用 <code>Baseline Profile</code>、<code>IdleHandler</code>/异步懒加载、精简首页布局以及减少主线程磁盘读写，改完同条件抓 10 次对比 P50/P90 收益。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果系统服务卡死 60 秒以上，整台手机会怎么样？<ul><li><strong>参考口述</strong>：“<code>SystemServer</code> 里跑着 <strong><code>Watchdog</code> 看门狗</strong>，定期检查核心线程（<code>main</code>/<code>fg</code>/<code>ui</code>/<code>io</code>/<code>display</code> 等）与核心锁是否响应。超过 60 秒未喂狗，<code>Watchdog</code> 会先抓全系统线程堆栈现场，然后主动杀掉 <code>SystemServer</code> 进程；<code>Zygote</code> 感知儿子死亡随之退出，最终由 <code>init</code> 拉起新的 <code>Zygote</code> 和 <code>SystemServer</code>，表现为软重启。”</li></ul></li></ul>\n<h4>演练组 C：渲染、触控与 ANR 排查线</h4>\n<ul><li><strong>Q1. 面试官</strong>：屏幕 60Hz 和 120Hz 刷新时，一帧时间预算分别是多少？超了会怎样？<ul><li><strong>参考口述</strong>：“60Hz 约 <strong>16.6ms</strong>，120Hz 约 <strong>8.3ms</strong>。<code>VSync</code> 心跳到来后，<code>Choreographer</code> 靠同步屏障 <code>SyncBarrier</code> 优先按『输入 → 动画 → 遍历绘制』调度。如果超预算没把新 Buffer 交到 <code>SurfaceFlinger</code>，屏幕只能重复显示上一帧，肉眼就会感觉到掉帧卡顿（Jank）。”</li></ul></li><li><strong>Q2. 面试官</strong>：<code>BLASTBufferQueue</code>（Android 12+）到底解决什么老问题？<ul><li><strong>参考口述</strong>：“以前旧 <code>BufferQueue</code> 里，App 提交画面 Buffer 和 WMS 修改窗口位置大小走的是两条不同通道，容易在窗口缩放、旋转或分屏动画瞬间出现黑边、拉伸或闪烁。<code>BLASTBufferQueue</code> 把 Buffer 直接并进 <code>SurfaceControl.Transaction</code>，让画面内容与几何属性<strong>原子同步</strong>到 <code>SurfaceFlinger</code>，彻底根治这类不同步闪屏。”</li></ul></li><li><strong>Q3. 面试官</strong>：视频播放场景用 <code>SurfaceView</code> 还是 <code>TextureView</code>？<ul><li><strong>参考口述</strong>：“优先评估视觉需求：全屏或常规固定播放页用 <strong><code>SurfaceView</code></strong>，它通过挖洞独占独立 <code>Surface</code>，能子线程渲染且常走 <strong><code>HWC</code> 硬件合成</strong>，延迟低还省电；如果是需要圆角裁剪、旋转、透明渐变或嵌入列表快速滑动的预览小窗，选 <strong><code>TextureView</code></strong>，代价是多一次 GPU 纹理合成开销。”</li></ul></li><li><strong>Q4. 面试官</strong>：手指点了下屏幕后弹了 Input ANR，完整怎么查？<ul><li><strong>参考口述</strong>：“先确认触发门槛是事件发进 <code>InputChannel</code> 后 <strong>5 秒</strong>未收到 <code>finishInputEvent</code> 且产生超时等待。排查按 5 步走：① 搜 <code>events</code>/<code>system</code> 日志确认 <code>ANR in</code>、时间点、Reason；② 先看 <strong><code>CPU usage</code></strong> 排除整机 CPU 飙满或 I/O 卡死；③ 读 <code>/data/anr/traces.txt</code> 里 <code>main</code> 线程状态（<code>Runnable</code> 查耗时函数、<code>Blocked</code> 顺着 <code>held by</code> 查锁/死锁、<code>Native talkWithDriver</code> 顺查同步 Binder 对端进程）；④ 若 <code>main</code> 空闲再查抓取滞后或 <code>system_server</code> Binder 线程池打满；⑤ 定位修复后同场景压测复验。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果一个 App 玩 20 分钟后突然变卡、帧率掉一半，除了代码泄漏还可能是什么？<ul><li><strong>参考口述</strong>：“第一时间查 <strong><code>ThermalService</code> 温控降频</strong>（<code>adb shell dumpsys thermalservice</code>），看是不是机身/芯片升温触发了 CPU 限频或屏幕刷新率回落锁 60Hz。排查性能问题一定要先控制测试环境温度和电量前提。”</li></ul></li></ul>\n<hr>\n<h3>2. AOSP 大版本关键架构变化速查表（防被老博客带偏！）</h3>\n<div class=\"table-wrap\"><table><thead><tr><th>Android 版本</th><th>重大架构/机制变化</th><th>对读源码与找工作的影响</th></tr></thead><tbody><tr><td><strong>Android 8 (O)</strong></td><td><code>Project Treble</code> + <code>HIDL</code> 分离 <code>system/vendor</code>；特权权限白名单</td><td><code>privapp-permissions</code> 漏配直接开机崩</td></tr><tr><td><strong>Android 9 (P)</strong></td><td>引入 <code>ClientTransaction</code> 生命周期事务机制；隐藏非 SDK 接口限反射</td><td>告别老的分散 <code>scheduleLaunchActivity</code></td></tr><tr><td><strong>Android 10 (Q)</strong></td><td>从 AMS 拆出 <strong><code>ATMS</code></strong>；动态分区 <code>super.img</code>；分区存储</td><td>找页面栈调度源码要去 <code>server/wm/</code>，别只翻 <code>am/</code>！</td></tr><tr><td><strong>Android 11 (R)</strong></td><td><code>Cached App Freezer</code> 进程冻结；包可见性 <code>&lt;queries&gt;</code>；开始推 <code>AIDL HAL</code></td><td>“杀后台/省电”与权限必考</td></tr><tr><td><strong>Android 12 (S)</strong></td><td><strong><code>BLASTBufferQueue</code></strong>；系统托管 <strong><code>SplashScreen</code></strong>；<code>AppOps</code>/隐私指示器</td><td>图形与启动屏高频新考点</td></tr><tr><td><strong>Android 13 (T)</strong></td><td><strong><code>Shell Transitions</code></strong>（<code>WMShell</code> 管转场动画）；预测性返回预览</td><td>OEM 定制、折叠屏与多窗口核心</td></tr><tr><td><strong>Android 14 (U)</strong></td><td><strong><code>BroadcastQueueModernImpl</code></strong> 按进程分队列；前台服务类型严控</td><td>告别老的全局广播串行队列结论</td></tr><tr><td><strong>Android 15 (V)</strong></td><td><strong><code>16KB Page Size</code></strong> 对齐支持；更严后台限制；端侧 AI / Mainline 持续解耦</td><td>老 <code>.so</code> 需升级 NDK 按 16KB 页重编对齐</td></tr><tr><td><strong>Android 16 (B, 2025)</strong></td><td><strong><code>GBL</code></strong> 通用引导、<code>CAP</code> AIDL HAL、16KB TLS 省 ~8KB、Desktop Windowing、<code>JobScheduler</code> 配额调整</td><td>多窗适配加强；源码推进 <code>Trunk Stable</code></td></tr><tr><td><strong>Android 17 (API 37, 2026-06)</strong></td><td><strong><code>AppFunctions</code>/MCP</strong> 智能体框架、<strong><code>MemoryLimiter</code></strong>、大屏强制自适应、后台音频加固、<code>VVC</code> 与后量子安全</td><td>AOSP 2026 起改为半年一发（Q2/Q4），推荐跟踪 <strong><code>android-latest-release</code></strong></td></tr><tr><td><strong>Android 17 QPR2 (SDK 37.2, 2026-12)</strong></td><td><strong><code>MemoryBudgetManager</code></strong>（<code>&lt;memory-budget&gt;</code> 冷页回收/zRAM）、<strong><code>AIBinder_addFrozenStateChangeCallback</code></strong>、统一 <strong><code>eBPF</code></strong> 遥测（不破 GKI/KMI）、<strong>彻底移除 <code>ION</code></strong></td><td>安全补丁级 <code>2026-12-01</code>；敏感快捷开关解锁保护、Tap-to-Share、早期 Auracast</td></tr></tbody></table></div>\n<div class=\"callout\"><p><strong>核对习惯</strong>：面对公司私有仓库（国内量产常见并行 Android 12/14/15/16/17 魔改基线），行号和分支细节务必以 <strong>手头代码 + <code>cs.android.com</code> + <code>source.android.com</code></strong> 为准。</p></div>\n<hr>\n<h3>3. 150 道算法 OJ 实测校验与高频边界翻车清单</h3>\n<div class=\"callout\"><p>附录九里的 <strong>150 份 Java 参考代码</strong>，已在本机 <strong>JDK 17</strong> 完成两轮实测验证：</p>\n<ol><li><strong>编译校验</strong>：<strong>150 / 150</strong> 全部通过 <code>javac</code>；</li><li><strong>运行级用例实测</strong>：编写统一测试桩逐题执行真实断言（覆盖空输入、单元素、负数、重复值、环、极端 <code>Integer.MIN/MAX</code> 等），<strong>150 / 150 全部通过</strong>，并已顺手修复 <code>#4</code>（二分求中点）、<code>#23</code> / <code>#347</code> / <code>#743</code>（比较器减法溢出改为 <code>Integer.compare</code>）共 <strong>4 处潜在溢出隐患</strong>。<em>正式冲刺仍建议亲自去 LeetCode 官网提交 AC，练手感与读题速度！</em></li></ol></div>\n<h4>刷题 &amp; 现场手撕最容易翻车的 8 个边界坑点</h4>\n<ol><li><strong>比较器减法溢出</strong>：写 <code>PriorityQueue</code> 或 <code>Arrays.sort</code> 千万别图省事写 <code>(a, b) -&gt; a - b</code>！遇到 <code>-2147483648</code> 减 <code>1</code> 直接正负反转算错——<strong>永远用 <code>Integer.compare(a, b)</code>！</strong></li><li><strong>二分求 <code>mid</code> 溢出</strong>：写 <code>l + (r - l) / 2</code>（不要 <code>(l + r) / 2</code>），平方判断强转 <code>(long) m * m &lt;= x</code>。</li><li><strong>空集合 / 单元素</strong>：数组长度 <code>0/1</code>、链表 <code>head == null</code> 或只有一个节点、树 <code>root == null</code>——写完先口算这 3 种！</li><li><strong>原地去重 / <code>removeDuplicates</code> 忘排序</strong>：三数之和、全排列 II、子集 II、组合总和 II 必须先 <code>Arrays.sort</code>。</li><li><strong>环形数组/链表与负余数</strong>：Java 里 <code>(-1) % n == -1</code> 不是 <code>n - 1</code>！循环下标注意 <code>(x % n + n) % n</code>。</li><li><strong>最小深度 <code>minDepth</code> (#111)</strong>：根只有右子树时不是 <code>1</code>（空左子树不是叶子！），必须沿非空子树走。</li><li><strong>字符串拼接性能</strong>：循环里拼字符串用 <code>StringBuilder</code>，不要用 <code>s += ch</code> 退化成 <code>O(n²)</code>。</li><li><strong>图论 DFS/BFS 漏判访问</strong>：网格泛洪或拓扑排序若忘了把当前格标 <code>&#x27;0&#x27;</code>/<code>&#x27;#&#x27;</code> 或漏入度 <code>vis</code>，直接无限死循环爆栈 <code>StackOverflowError</code>！</li></ol>\n<hr>";
+const MOCK_HTML = "<p>开口模拟面试脚本、AOSP 版本差异表与 OJ 边界坑点清单</p>\n<h3>1. 开口演练：3 套完整 5 层连环追问模拟对话脚本</h3>\n<div class=\"callout\"><p>光默读答案很容易“以为自己会了”，<strong>请遮住回答大声说出来</strong>，卡壳的那一层就是你明天要重点补的！</p></div>\n<h4>演练组 A：Binder 深挖线（面试官最爱连追 5 问）</h4>\n<ul><li><strong>Q1. 面试官</strong>：你在简历里写了熟悉 Binder，先说说为什么 Android 不直接用 Linux 的管道或 Socket？<ul><li><strong>参考口述</strong>：“主要三点。第一是<strong>性能</strong>，传统管道和 Socket 需要两次数据拷贝，Binder 借助 <code>mmap</code> 做到一次拷贝；第二是<strong>安全</strong>，Binder 驱动在内核态自动附加调用方真实的 UID/PID，应用层没法伪造身份；第三是<strong>易用</strong>，它天然封装成 C/S 面向对象模型，配 AIDL 写跨进程调用像调本地方法一样。”</li></ul></li><li><strong>Q2. 面试官</strong>：你说一次拷贝，具体是哪一次拷贝、省掉了哪一次？<ul><li><strong>参考口述</strong>：“服务端初始化时会调 <code>mmap</code>，让内核缓冲和自己用户空间的虚拟地址映射同一块物理内存页。发消息时，只需要 <code>copy_from_user</code> 把发送方数据拷进内核缓冲这一次，服务端立刻就能从映射地址里读出来，省掉了 <code>copy_to_user</code> 的第二次拷贝。”</li></ul></li><li><strong>Q3. 面试官</strong>：那 Binder 能不能直接传一张 5MB 的高清图片？为什么？<ul><li><strong>参考口述</strong>：“不行，会报 <code>TransactionTooLargeException</code>。因为普通进程映射的 Binder 内核缓冲总大小约 <strong>1MB - 8KB</strong>，而且是该进程所有并发 Binder 事务共享的。如果方法标了 <code>oneway</code> 异步调用，异步事务更只共享一半（约 <strong>512KB</strong>）。大图片正确做法是写文件传 <code>Uri</code>/路径，或者用 <code>Ashmem</code>/<code>memfd</code> 共享内存只通过 Binder 传文件描述符 <code>fd</code>，实现零拷贝。”</li></ul></li><li><strong>Q4. 面试官</strong>：服务端如果同时涌来 50 个同步 Binder 请求，会发生什么？<ul><li><strong>参考口述</strong>：“Binder 驱动会唤醒服务端的 Binder 线程池并行处理，Java 层普通进程默认上限是 15 个工作线程（算上主发起侧常说 16 个，<code>SystemServer</code> 会调大如 31 个）。如果所有线程都被慢任务占满，剩下的请求只能在驱动队列里排队等待；如果调用方正好在主线程发起同步 Binder，等太久就会演变成级联 ANR。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果让你设计一个新系统服务，怎么保证不被恶意普通 App 随便调用？<ul><li><strong>参考口述</strong>：“三道防线叠加：第一，在 <strong>SELinux</strong> <code>.te</code> 里只放行 <code>system_app</code>/<code>platform_app</code> 等目标域 <code>find</code>；第二，在系统服务的 <code>Stub</code> 入口校验调用方权限（如 <code>enforceCallingOrSelfPermission</code> 配合 <code>signature|privileged</code> 自定义权限）；第三，涉及系统自身身份操作时使用 <code>clearCallingIdentity()</code>，且务必在 <code>finally</code> 里 <code>restoreCallingIdentity()</code>，同时注意别抱锁做耗时或反向跨进程调用。”</li></ul></li></ul>\n<h4>演练组 B：冷启动、生命周期与后台回收线</h4>\n<ul><li><strong>Q1. 面试官</strong>：从桌面点击微信图标到首页亮起，主干经过哪些进程？<ul><li><strong>参考口述</strong>：“桌面 <code>Launcher</code> 先通过 Binder 找 <code>system_server</code> 里的 <code>ATMS</code> 申请启动；<code>ATMS</code> 向 <code>PMS</code> 校验入口和权限并通知桌面 <code>onPause</code>；发现微信进程不在，<code>AMS</code> 就走 <strong>LocalSocket</strong> 找 <code>Zygote</code> <code>fork</code> 出新进程；微信进 <code>ActivityThread.main()</code> 启动主线程 <code>Looper</code> 并向 <code>AMS</code> 报到；最后 <code>AMS/ATMS</code> 下发 <code>ClientTransaction</code> 驱动微信完成 <code>Application</code> 创建与首页 <code>onCreate → onStart → onResume</code> 并开始第一帧绘制。”</li></ul></li><li><strong>Q2. 面试官</strong>：等一下，刚才你特意说了 <code>Zygote</code> 走 LocalSocket，为什么不用 Binder？<ul><li><strong>参考口述</strong>：“核心原因是 Linux 下对<strong>多线程进程执行 <code>fork()</code> 容易死锁</strong>——如果其他线程正拿着某把锁（比如内存分配锁）就被 <code>fork</code> 掉了，子进程拷贝了锁的锁定状态却没有持锁线程来解锁。Binder 机制会默认拉起多线程池，而 <code>Zygote</code> 必须保持单线程安全 <code>fork</code>，所以选了轻量的 Unix Domain Socket。”</li></ul></li><li><strong>Q3. 面试官</strong>：微信被用户按 Home 切回后台后，系统怎么管理它的 CPU 和内存？<ul><li><strong>参考口述</strong>：“<code>OomAdjuster</code> 会把它的 <code>oom_adj</code> 调高到 <code>900～999</code> 缓存档；几秒后 <code>Cached App Freezer</code> 通过 <code>cgroup freezer</code> 把它冻结，不占 CPU 省电但保留内存方便秒切回；一旦整机内存紧张、Linux <strong><code>PSI</code></strong> 内存压力指标超阈值，用户态 <strong><code>LMKD</code></strong> 就会按 <code>oom_adj</code> 从大到小果断杀掉缓存进程腾内存。”</li></ul></li><li><strong>Q4. 面试官</strong>：用户抱怨冷启动比竞品慢 400ms，你怎么下手定位？<ul><li><strong>参考口述</strong>：“我不会凭感觉改。先在固定测试机与常温状态下抓冷启动 <strong><code>Perfetto</code> Trace</strong>，按阶段切分时间：看 <code>fork</code> 到 <code>bindApplication</code>、还是 <code>Application.onCreate</code> 里的 SDK 初始化、还是首帧 <code>inflate/measure/layout</code>、还是缺页 I/O 拖慢了。定位后常用 <code>Baseline Profile</code>、<code>IdleHandler</code>/异步懒加载、精简首页布局以及减少主线程磁盘读写，改完同条件抓 10 次对比 P50/P90 收益。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果系统服务卡死 60 秒以上，整台手机会怎么样？<ul><li><strong>参考口述</strong>：“<code>SystemServer</code> 里跑着 <strong><code>Watchdog</code> 看门狗</strong>，定期检查核心线程（<code>main</code>/<code>fg</code>/<code>ui</code>/<code>io</code>/<code>display</code> 等）与核心锁是否响应。超过 60 秒未喂狗，<code>Watchdog</code> 会先抓全系统线程堆栈现场，然后主动杀掉 <code>SystemServer</code> 进程；<code>Zygote</code> 感知儿子死亡随之退出，最终由 <code>init</code> 拉起新的 <code>Zygote</code> 和 <code>SystemServer</code>，表现为软重启。”</li></ul></li></ul>\n<h4>演练组 C：渲染、触控与 ANR 排查线</h4>\n<ul><li><strong>Q1. 面试官</strong>：屏幕 60Hz 和 120Hz 刷新时，一帧时间预算分别是多少？超了会怎样？<ul><li><strong>参考口述</strong>：“60Hz 约 <strong>16.6ms</strong>，120Hz 约 <strong>8.3ms</strong>。<code>VSync</code> 心跳到来后，<code>Choreographer</code> 靠同步屏障 <code>SyncBarrier</code> 优先按『输入 → 动画 → 遍历绘制』调度。如果超预算没把新 Buffer 交到 <code>SurfaceFlinger</code>，屏幕只能重复显示上一帧，肉眼就会感觉到掉帧卡顿（Jank）。”</li></ul></li><li><strong>Q2. 面试官</strong>：<code>BLASTBufferQueue</code>（Android 12+）到底解决什么老问题？<ul><li><strong>参考口述</strong>：“以前旧 <code>BufferQueue</code> 里，App 提交画面 Buffer 和 WMS 修改窗口位置大小走的是两条不同通道，容易在窗口缩放、旋转或分屏动画瞬间出现黑边、拉伸或闪烁。<code>BLASTBufferQueue</code> 把 Buffer 直接并进 <code>SurfaceControl.Transaction</code>，让画面内容与几何属性<strong>原子同步</strong>到 <code>SurfaceFlinger</code>，彻底根治这类不同步闪屏。”</li></ul></li><li><strong>Q3. 面试官</strong>：视频播放场景用 <code>SurfaceView</code> 还是 <code>TextureView</code>？<ul><li><strong>参考口述</strong>：“优先评估视觉需求：全屏或常规固定播放页用 <strong><code>SurfaceView</code></strong>，它通过挖洞独占独立 <code>Surface</code>，能子线程渲染且常走 <strong><code>HWC</code> 硬件合成</strong>，延迟低还省电；如果是需要圆角裁剪、旋转、透明渐变或嵌入列表快速滑动的预览小窗，选 <strong><code>TextureView</code></strong>，代价是多一次 GPU 纹理合成开销。”</li></ul></li><li><strong>Q4. 面试官</strong>：手指点了下屏幕后弹了 Input ANR，完整怎么查？<ul><li><strong>参考口述</strong>：“先确认触发门槛是事件发进 <code>InputChannel</code> 后 <strong>5 秒</strong>未收到 <code>finishInputEvent</code> 且产生超时等待。排查按 5 步走：① 搜 <code>events</code>/<code>system</code> 日志确认 <code>ANR in</code>、时间点、Reason；② 先看 <strong><code>CPU usage</code></strong> 排除整机 CPU 飙满或 I/O 卡死；③ 读 <code>/data/anr/traces.txt</code> 里 <code>main</code> 线程状态（<code>Runnable</code> 查耗时函数、<code>Blocked</code> 顺着 <code>held by</code> 查锁/死锁、<code>Native talkWithDriver</code> 顺查同步 Binder 对端进程）；④ 若 <code>main</code> 空闲再查抓取滞后或 <code>system_server</code> Binder 线程池打满；⑤ 定位修复后同场景压测复验。”</li></ul></li><li><strong>Q5. 面试官</strong>：如果一个 App 玩 20 分钟后突然变卡、帧率掉一半，除了代码泄漏还可能是什么？<ul><li><strong>参考口述</strong>：“第一时间查 <strong><code>ThermalService</code> 温控降频</strong>（<code>adb shell dumpsys thermalservice</code>），看是不是机身/芯片升温触发了 CPU 限频或屏幕刷新率回落锁 60Hz。排查性能问题一定要先控制测试环境温度和电量前提。”</li></ul></li></ul>\n<hr>\n<h3>2. AOSP 大版本关键架构变化速查表（防被老博客带偏！）</h3>\n<div class=\"table-wrap\"><table><thead><tr><th>Android 版本</th><th>重大架构/机制变化</th><th>对读源码与找工作的影响</th></tr></thead><tbody><tr><td><strong>Android 8 (O)</strong></td><td><code>Project Treble</code> + <code>HIDL</code> 分离 <code>system/vendor</code>；特权权限白名单</td><td><code>privapp-permissions</code> 漏配直接开机崩</td></tr><tr><td><strong>Android 9 (P)</strong></td><td>引入 <code>ClientTransaction</code> 生命周期事务机制；隐藏非 SDK 接口限反射</td><td>告别老的分散 <code>scheduleLaunchActivity</code></td></tr><tr><td><strong>Android 10 (Q)</strong></td><td>从 AMS 拆出 <strong><code>ATMS</code></strong>；动态分区 <code>super.img</code>；分区存储</td><td>找页面栈调度源码要去 <code>server/wm/</code>，别只翻 <code>am/</code>！</td></tr><tr><td><strong>Android 11 (R)</strong></td><td><code>Cached App Freezer</code> 进程冻结；包可见性 <code>&lt;queries&gt;</code>；开始推 <code>AIDL HAL</code></td><td>“杀后台/省电”与权限必考</td></tr><tr><td><strong>Android 12 (S)</strong></td><td><strong><code>BLASTBufferQueue</code></strong>；系统托管 <strong><code>SplashScreen</code></strong>；<code>AppOps</code>/隐私指示器</td><td>图形与启动屏高频新考点</td></tr><tr><td><strong>Android 13 (T)</strong></td><td><strong><code>Shell Transitions</code></strong>（<code>WMShell</code> 管转场动画）；预测性返回预览</td><td>OEM 定制、折叠屏与多窗口核心</td></tr><tr><td><strong>Android 14 (U)</strong></td><td><strong><code>BroadcastQueueModernImpl</code></strong> 按进程分队列；前台服务类型严控</td><td>告别老的全局广播串行队列结论</td></tr><tr><td><strong>Android 15 (V)</strong></td><td><strong><code>16KB Page Size</code></strong> 对齐支持；更严后台限制；端侧 AI / Mainline 持续解耦</td><td>老 <code>.so</code> 需升级 NDK 按 16KB 页重编对齐</td></tr><tr><td><strong>Android 16 (B, 2025)</strong></td><td><strong><code>GBL</code></strong> 通用引导、<code>CAP</code> AIDL HAL、16KB TLS 省 ~8KB、Desktop Windowing、<code>JobScheduler</code> 配额调整</td><td>多窗适配加强；源码推进 <code>Trunk Stable</code></td></tr><tr><td><strong>Android 17 (API 37, 2026-06)</strong></td><td><strong><code>AppFunctions</code>/MCP</strong> 智能体框架、<strong><code>MemoryLimiter</code></strong>、大屏强制自适应、后台音频加固、<code>VVC</code> 与后量子安全</td><td>AOSP 2026 起改为半年一发（Q2/Q4），推荐跟踪 <strong><code>android-latest-release</code></strong></td></tr><tr><td><strong>Android 17 QPR2 (SDK 37.2, 2026-12)</strong></td><td><strong><code>MemoryBudgetManager</code></strong>（<code>&lt;memory-budget&gt;</code> 冷页回收/zRAM）、<strong><code>AIBinder_addFrozenStateChangeCallback</code></strong>、统一 <strong><code>eBPF</code></strong> 遥测（不破 GKI/KMI）、<strong>彻底移除 <code>ION</code></strong></td><td>安全补丁级 <code>2026-12-01</code>；敏感快捷开关解锁保护、Tap-to-Share、早期 Auracast</td></tr></tbody></table></div>\n<div class=\"callout\"><p><strong>核对习惯</strong>：面对公司私有仓库（国内量产常见并行 Android 12/14/15/16/17 魔改基线），行号和分支细节务必以 <strong>手头代码 + <code>cs.android.com</code> + <code>source.android.com</code></strong> 为准。</p></div>\n<hr>\n<h3>3. 150 道算法 OJ 实测校验与高频边界翻车清单</h3>\n<div class=\"callout\"><p>附录九里的 <strong>150 份 Java 参考代码</strong>，已在本机 <strong>JDK 17</strong> 完成两轮实测验证：</p>\n<ol><li><strong>编译校验</strong>：<strong>150 / 150</strong> 全部通过 <code>javac</code>；</li><li><strong>运行级用例实测</strong>：编写统一测试桩逐题执行真实断言（覆盖空输入、单元素、负数、重复值、环、极端 <code>Integer.MIN/MAX</code> 等），<strong>150 / 150 全部通过</strong>，并已顺手修复 <code>#4</code>（二分求中点）、<code>#23</code> / <code>#347</code> / <code>#743</code>（比较器减法溢出改为 <code>Integer.compare</code>）共 <strong>4 处潜在溢出隐患</strong>。<em>正式冲刺仍建议亲自去 LeetCode 官网提交 AC，练手感与读题速度！</em></li></ol></div>\n<h4>刷题 &amp; 现场手撕最容易翻车的 8 个边界坑点</h4>\n<ol><li><strong>比较器减法溢出</strong>：写 <code>PriorityQueue</code> 或 <code>Arrays.sort</code> 千万别图省事写 <code>(a, b) -&gt; a - b</code>！遇到 <code>-2147483648</code> 减 <code>1</code> 直接正负反转算错——<strong>永远用 <code>Integer.compare(a, b)</code>！</strong></li><li><strong>二分求 <code>mid</code> 溢出</strong>：写 <code>l + (r - l) / 2</code>（不要 <code>(l + r) / 2</code>），平方判断强转 <code>(long) m * m &lt;= x</code>。</li><li><strong>空集合 / 单元素</strong>：数组长度 <code>0/1</code>、链表 <code>head == null</code> 或只有一个节点、树 <code>root == null</code>——写完先口算这 3 种！</li><li><strong>原地去重 / <code>removeDuplicates</code> 忘排序</strong>：三数之和、全排列 II、子集 II、组合总和 II 必须先 <code>Arrays.sort</code>。</li><li><strong>环形数组/链表与负余数</strong>：Java 里 <code>(-1) % n == -1</code> 不是 <code>n - 1</code>！循环下标注意 <code>(x % n + n) % n</code>。</li><li><strong>最小深度 <code>minDepth</code> (#111)</strong>：根只有右子树时不是 <code>1</code>（空左子树不是叶子！），必须沿非空子树走。</li><li><strong>字符串拼接性能</strong>：循环里拼字符串用 <code>StringBuilder</code>，不要用 <code>s += ch</code> 退化成 <code>O(n²)</code>。</li><li><strong>图论 DFS/BFS 漏判访问</strong>：网格泛洪或拓扑排序若忘了把当前格标 <code>&#x27;0&#x27;</code>/<code>&#x27;#&#x27;</code> 或漏入度 <code>vis</code>，直接无限死循环爆栈 <code>StackOverflowError</code>！</li></ol>\n<hr>\n<hr>";
+const BUILD_MD_HTML = "<p>AOSP 构建与启动脚本三件套：<code>Android.mk</code>、<code>Android.bp</code>、<code>init.rc</code></p>\n<div class=\"callout\"><p><strong>一句话结论</strong>：写 App 用 Gradle，改系统用这三样——<strong><code>Android.mk</code></strong>（老构建系统，GNU Make 语法）、<strong><code>Android.bp</code></strong>（新构建系统 Soong，声明式 JSON 风格语法，现在的主力）、<strong><code>init.rc</code></strong>（开机时 init 进程读的启动脚本，管「谁在什么时候被拉起来」）。前两个决定<strong>代码怎么编译、装到镜像哪个分区</strong>，第三个决定<strong>服务开机怎么跑</strong>。做系统 App 预装、定制 ROM、车机盒子、原厂项目，这三样天天见——第 15 课的开机流程看的是「init 怎么跑」，本附录补的是「init 读什么文件、服务怎么写」。</p></div>\n<h3>1. 先分清三者身份，别再用错</h3>\n<ul><li><strong><code>Android.mk</code></strong> —— 谁解析：旧 build 系统（<code>build/core</code>，GNU Make）；能写 <code>if</code> / <code>foreach</code> / 函数调用；放在任意模块目录；<strong>老 vendor 代码还在用，新代码不写</strong>。</li><li><strong><code>Android.bp</code></strong> —— 谁解析：Soong（<code>build/soong</code>，Go 写的）；声明式 JSON 风格，<strong>没有 if / for / 变量运算</strong>；放在任意模块目录；<strong>新模块一律用它</strong>。</li><li><strong><code>init.rc</code></strong> —— 谁解析：设备上的 <code>init</code> 进程（C++）；init 自己的小语言，只有 <code>on</code> / <code>service</code> / <code>import</code> 三类块；随模块装或放 <code>device/&lt;厂商&gt;/&lt;产品&gt;/</code>；<strong>加系统服务、开机脚本必写</strong>。</li><li><strong><code>*.te</code>（配套）</strong> —— 谁解析：SELinux；策略语言；放 <code>device/.../sepolicy/</code>；<strong>新服务必须配，否则起不来</strong>。</li></ul>\n<p>一个模块目录里 <code>Android.bp</code> 和 <code>Android.mk</code> 可以共存（Soong 会把两者一起解析），但<strong>同一个模块名不要在两处重复定义</strong>，否则报 <code>duplicate module</code>。</p>\n<h3>2. <code>Android.mk</code> 一页速成</h3>\n<p>骨架只有 5 步，所有变体都是在这个骨架上换「最后一行 include」：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">make</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># hardware/libmydemo/Android.mk\nLOCAL_PATH := $(call my-dir)          # 1. 定位当前目录，每个 mk 第一行都要有\ninclude $(CLEAR_VARS)                 # 2. 清空上一模块的 LOCAL_XXX 变量\n\nLOCAL_MODULE := libmydemo             # 3. 模块名（决定了产物文件名，so 要写 lib 前缀）\nLOCAL_SRC_FILES := mydemo.cpp util.cpp\nLOCAL_SHARED_LIBRARIES := liblog libcutils\nLOCAL_CFLAGS := -Wall -DDEBUG=0\nLOCAL_C_INCLUDES := $(LOCAL_PATH)/include\n\ninclude $(BUILD_SHARED_LIBRARY)       # 4. 选构建类型：动态库</code></pre></div>\n<p><strong>五种常用构建类型（换最后一行即可）</strong>：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>想产出</th><th>结尾 include</th><th>关键变量</th></tr></thead><tbody><tr><td>动态库 <code>.so</code></td><td><code>$(BUILD_SHARED_LIBRARY)</code></td><td><code>LOCAL_MODULE</code> 写 <code>libxxx</code></td></tr><tr><td>静态库 <code>.a</code></td><td><code>$(BUILD_STATIC_LIBRARY)</code></td><td>同上</td></tr><tr><td>可执行文件</td><td><code>$(BUILD_EXECUTABLE)</code></td><td><code>LOCAL_MODULE</code> 不要带 <code>lib</code></td></tr><tr><td>App（源码编译）</td><td><code>$(BUILD_PACKAGE)</code></td><td><code>LOCAL_PACKAGE_NAME</code>、<code>LOCAL_CERTIFICATE := platform</code></td></tr><tr><td>预编译 APK / so / bin</td><td><code>$(BUILD_PREBUILT)</code></td><td>还要写 <code>LOCAL_MODULE_CLASS</code>、<code>LOCAL_MODULE_SUFFIX</code>、<code>LOCAL_SRC_FILES</code></td></tr></tbody></table></div>\n<p><strong>预编译 APK 的完整写法</strong>（把第三方 APK 塞进系统镜像最常见）：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">make</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>include $(CLEAR_VARS)\nLOCAL_MODULE := MyVendorApp                              # 模块名，PRODUCT_PACKAGES 里写的也是它\nLOCAL_SRC_FILES := prebuilt/MyVendorApp.apk              # 相对本 mk 的路径\nLOCAL_MODULE_CLASS := APPS                               # 产物类别：APPS / SHARED_LIBRARIES / EXECUTABLES\nLOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)  # 后缀 .apk（预编译模块必须显式声明）\nLOCAL_CERTIFICATE := PRESIGNED          # 保持原签名，别用平台签名重签\nLOCAL_PRIVILEGED_MODULE := true         # 装到 priv-app，拿到系统级权限\nLOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_APPS)           # 明确装到 /vendor/app（Treble 分区要求）\ninclude $(BUILD_PREBUILT)                                # 预编译类型</code></pre></div>\n<p><strong>装到哪个分区，全靠路径变量</strong>：<code>$(TARGET_OUT_EXECUTABLES)</code>（system/bin）、<code>$(TARGET_OUT_VENDOR_EXECUTABLES)</code>（vendor/bin）、<code>$(TARGET_OUT_VENDOR_APPS)</code>、<code>$(TARGET_OUT_ETC)</code>。Android 8 以后有 Treble 分区限制，<strong>系统分区不能随便装 vendor 的东西</strong>，反过来也一样。</p>\n<p><code>LOCAL_MODULE_TAGS</code> 在新版本已基本失效，模块<strong>是否被编进镜像由 <code>PRODUCT_PACKAGES</code> 决定</strong>（在 <code>device/&lt;厂商&gt;/&lt;产品&gt;/device.mk</code> 里加名字）。这是最常踩的坑：mk 写好了、<code>mmm</code> 也能编，刷机后镜像里却没有。</p>\n<h3>3. <code>Android.bp</code> 一页速成</h3>\n<p><code>Android.bp</code> 是<strong>声明式</strong>的：没有变量、没有 <code>if</code>、没有循环、顺序不影响结果，就是一个「属性列表 + 大括号嵌套」。</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bp</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>// hardware/libmydemo/Android.bp\ncc_library_shared {                  // 块类型 = 产物类型：动态库（相当于 BUILD_SHARED_LIBRARY）\n    name: &quot;libmydemo&quot;,               // 模块名，全局唯一；so 必须带 lib 前缀\n    srcs: [&quot;mydemo.cpp&quot;, &quot;util.cpp&quot;], // 源文件列表，支持 &quot;src/**/*.cpp&quot; 通配\n    shared_libs: [&quot;liblog&quot;, &quot;libcutils&quot;], // 依赖的动态库（链接时用）\n    cflags: [&quot;-Wall&quot;, &quot;-DDEBUG=0&quot;],  // 编译参数，一条一个字符串\n    local_include_dirs: [&quot;include&quot;], // 自己的头文件目录（只给自己用）\n    vendor: true,              // 装到 vendor 分区\n}</code></pre></div>\n<p><strong>类型名对照表（mk 的 include → bp 的块名）</strong>：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>mk 写法</th><th>bp 块名</th></tr></thead><tbody><tr><td><code>BUILD_SHARED_LIBRARY</code></td><td><code>cc_library_shared</code></td></tr><tr><td><code>BUILD_STATIC_LIBRARY</code></td><td><code>cc_library_static</code></td></tr><tr><td><code>BUILD_EXECUTABLE</code></td><td><code>cc_binary</code></td></tr><tr><td><code>BUILD_PACKAGE</code></td><td><code>android_app</code></td></tr><tr><td><code>BUILD_PREBUILT</code>（so）</td><td><code>cc_prebuilt_library_shared</code></td></tr><tr><td><code>BUILD_PREBUILT</code>（bin）</td><td><code>cc_prebuilt_binary</code></td></tr><tr><td><code>BUILD_PREBUILT</code>（apk）</td><td><code>android_app_import</code></td></tr><tr><td><code>BUILD_JAVA_LIBRARY</code></td><td><code>java_library</code></td></tr></tbody></table></div>\n<p><strong>关键属性</strong>（记住这几个能改 90% 的 bp）：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>属性</th><th>含义</th><th>对应 mk</th></tr></thead><tbody><tr><td><code>name</code></td><td>模块名，全局唯一</td><td><code>LOCAL_MODULE</code></td></tr><tr><td><code>srcs</code></td><td>源文件列表，支持 <code>src/**/*.cpp</code> 通配</td><td><code>LOCAL_SRC_FILES</code></td></tr><tr><td><code>shared_libs</code> / <code>static_libs</code></td><td>依赖的动态 / 静态库</td><td><code>LOCAL_SHARED_LIBRARIES</code> / <code>LOCAL_STATIC_LIBRARIES</code></td></tr><tr><td><code>cflags</code></td><td>编译参数</td><td><code>LOCAL_CFLAGS</code></td></tr><tr><td><code>local_include_dirs</code> / <code>export_include_dirs</code></td><td>自己用 / 给别人用的头文件路径</td><td><code>LOCAL_C_INCLUDES</code></td></tr><tr><td><code>vendor: true</code></td><td>装进 <code>/vendor</code></td><td><code>LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_...)</code></td></tr><tr><td><code>proprietary: true</code></td><td>装进 <code>/odm</code></td><td>对应的 ODM 变量</td></tr><tr><td><code>product_specific: true</code></td><td>装进 <code>/product</code></td><td>同上</td></tr><tr><td><code>relative_install_path</code></td><td>装到该分区的子目录</td><td>手工拼路径</td></tr><tr><td><code>init_rc: [&quot;myd.rc&quot;]</code></td><td>顺带把 rc 装到 <code>/vendor/etc/init/</code></td><td><code>PRODUCT_COPY_FILES</code></td></tr><tr><td><code>visibility</code></td><td>谁能依赖它</td><td>mk 无此概念</td></tr><tr><td><code>strip: { none: true }</code></td><td>预编译 so 不裁剪符号</td><td><code>LOCAL_STRIP_MODULE := false</code></td></tr></tbody></table></div>\n<p><strong>预编译 APK 的 bp 写法</strong>：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bp</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>android_app_import {\n    name: &quot;MyVendorApp&quot;,                 // 模块名，与 PRODUCT_PACKAGES 里一致\n    apk: &quot;prebuilt/MyVendorApp.apk&quot;,     // 预编译 APK 路径（相对本 bp 文件）\n    presigned: true,                     // 保留原签名，不重签（第三方 App 必须开）\n    privileged: true,                    // 装进 priv-app，可申请系统级权限\n    certificate: &quot;PRESIGNED&quot;,            // 与 presigned 配套的证书声明\n}</code></pre></div>\n<p><strong>条件编译只能靠 <code>select()</code></strong>（bp 里写 <code>if</code> 直接语法错误，这是从 mk 迁移最不适应的地方）：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bp</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>cc_binary {                          // 可执行文件模块\n    name: &quot;mydaemon&quot;,                // 产物名：/system/bin/mydaemon 或 /vendor/bin/mydaemon\n    srcs: [&quot;main.cpp&quot;],              // 源文件\n    cflags: select(soong_config_variable(&quot;mydemo&quot;, &quot;debug&quot;), {   // 按产品变量选不同的宏（bp 没有 if）\n        true: [&quot;-DDEBUG=1&quot;],         // 变量为 true 时用这套编译参数\n        default: [&quot;-DDEBUG=0&quot;],      // 其它情况（含未设置）走这里，必须写 default 兜底\n    }),\n    arch: {                          // 按 CPU 架构加不同源文件\n        arm: { srcs: [&quot;arch32.cpp&quot;] },     // 32 位 arm\n        arm64: { srcs: [&quot;arch64.cpp&quot;] },   // 64 位 arm\n    },\n}</code></pre></div>\n<p>改完记得格式化：<code>bpfmt -w Android.bp</code>（Soong 自带格式化器，在 <code>build/soong/bpfmt</code>）。</p>\n<h3>4. 同一件事，两种写法逐行对照</h3>\n<div class=\"table-wrap\"><table><thead><tr><th>要做的事</th><th><code>Android.mk</code></th><th><code>Android.bp</code></th></tr></thead><tbody><tr><td>开一个动态库</td><td><code>include $(CLEAR_VARS)</code> + <code>include $(BUILD_SHARED_LIBRARY)</code></td><td><code>cc_library_shared { }</code></td></tr><tr><td>指定源文件</td><td><code>LOCAL_SRC_FILES := a.cpp b.cpp</code></td><td><code>srcs: [&quot;a.cpp&quot;, &quot;b.cpp&quot;]</code></td></tr><tr><td>通配目录下所有 java</td><td><code>$(call all-java-files-under, src)</code></td><td><code>srcs: [&quot;src/**/*.java&quot;]</code></td></tr><tr><td>装到 vendor/bin</td><td><code>LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_EXECUTABLES)</code></td><td><code>vendor: true</code></td></tr><tr><td>装 rc 文件</td><td><code>PRODUCT_COPY_FILES += ...:$(TARGET_COPY_OUT_VENDOR)/etc/init/x.rc</code></td><td><code>init_rc: [&quot;x.rc&quot;]</code></td></tr><tr><td>平台签名 App</td><td><code>LOCAL_CERTIFICATE := platform</code></td><td><code>certificate: &quot;platform&quot;</code></td></tr><tr><td>特权 App</td><td><code>LOCAL_PRIVILEGED_MODULE := true</code></td><td><code>privileged: true</code></td></tr><tr><td>条件编译</td><td><code>ifeq ($(TARGET_BUILD_VARIANT),user)</code></td><td><code>select(...)</code>，<strong>不能写 if</strong></td></tr></tbody></table></div>\n<h3>5. 从 mk 迁到 bp：<code>androidmk</code> 一把梭 + 8 个必须手改的点</h3>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># AOSP 根目录，先把环境跑起来\nsource build/envsetup.sh\nlunch aosp_arm64-userdebug\n\n# 自动转换（能转 80%，剩下手工改）\nandroidmk hardware/libmydemo/Android.mk &gt; hardware/libmydemo/Android.bp\nbpfmt -w hardware/libmydemo/Android.bp</code></pre></div>\n<p>必须手改的 8 处：① <code>ifeq/ifdef</code> 条件 → <code>select()</code> 或 <code>soong_config</code>；② <code>$(call all-*-files-under)</code> → <code>srcs</code> 通配；③ 自定义 make 变量 → 提到 <code>soong_config</code>；④ <code>LOCAL_MODULE_TAGS</code> 直接删（已无效）；⑤ 循环生成的多模块 → 拆成多个 bp 块或写 Soong 插件；⑥ <code>LOCAL_MODULE_PATH</code> 的复杂拼接 → <code>vendor/product_specific</code> + <code>relative_install_path</code>；⑦ <code>LOCAL_JAVA_LIBRARIES</code> → <code>libs</code>（不是 <code>shared_libs</code>）；⑧ 预编译模块要显式补 <code>strip</code>、<code>check_elf_files</code> 等行为（默认值和 mk 不完全一样）。</p>\n<h3>6. <code>init.rc</code> 一页速成：控制开机谁先跑</h3>\n<p><code>init.rc</code> 只有三类顶层块：<code>import</code>（引别的 rc）、<code>on &lt;触发条件&gt;</code>（什么时候做什么）、<code>service &lt;名字&gt; &lt;可执行文件路径&gt;</code>（起什么进程、什么身份跑）。</p>\n<p><strong>一个完整的服务定义</strong>：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">rc</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># /vendor/etc/init/mydaemon.rc\nservice mydaemon /vendor/bin/mydaemon --config /vendor/etc/myd.conf\n    class main                     # 归 main 类，随系统主阶段启动\n    user system                    # 以 system 身份跑，不要用 root\n    group system inet net_raw      # 需要的附加组\n    seclabel u:r:mydaemon:s0       # SELinux 域，必须和 te 里的 type 对上\n    socket myd_socket stream 0660 system system   # 创建 socket，服务启动后拿到该 fd\n    disabled                       # 先别自动起，等触发器\n    oneshot                        # 跑完退出，不要自动重启\n\n# 等系统启动完成后再拉起来（避免抢资源/抢节点）\non property:sys.boot_completed=1\n    start mydaemon\n\n# 进程异常退出时留个日志，方便现场排查\non property:init.svc.mydaemon=stopped\n    write /dev/kmsg &quot;mydaemon stopped unexpectedly&quot;</code></pre></div>\n<p><strong>触发时机怎么选</strong>：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>触发条件</th><th>何时执行</th><th>适合干什么</th></tr></thead><tbody><tr><td><code>on early-init</code></td><td>最早，分区还没挂完</td><td>建目录、改节点权限</td></tr><tr><td><code>on init</code></td><td>挂载 <code>/system</code>、<code>/vendor</code> 之后</td><td>读配置、建 socket 目录</td></tr><tr><td><code>on boot</code></td><td>系统服务开始启动，<code>class core</code> 在此拉起</td><td>依赖系统基础服务的进程</td></tr><tr><td><code>on property:sys.boot_completed=1</code></td><td>开机完成</td><td>大多数自研守护进程、UI 相关</td></tr><tr><td><code>on property:xxx=yyy</code></td><td>任意属性变化</td><td>动态启停、按场景切换</td></tr></tbody></table></div>\n<p><strong>服务块里的常用关键字</strong>：</p>\n<div class=\"table-wrap\"><table><thead><tr><th>关键字</th><th>作用</th></tr></thead><tbody><tr><td><code>class core/main/late_start</code></td><td>启动分组，<code>core</code> 最早，<code>main</code> 常规，<code>late_start</code> 等 <code>/data</code> 解密后</td></tr><tr><td><code>user</code> / <code>group</code></td><td>运行身份（<strong>别用 root</strong>，过不了安全评审）</td></tr><tr><td><code>oneshot</code></td><td>只跑一次，退出不重启</td></tr><tr><td><code>disabled</code></td><td>不随类自动启动，只能被 <code>start</code> 显式拉起</td></tr><tr><td><code>socket &lt;名&gt; &lt;类型&gt; &lt;权限&gt; &lt;用户&gt; &lt;组&gt;</code></td><td>建 socket，服务通过环境变量 <code>ANDROID_SOCKET_&lt;名&gt;</code> 拿 fd</td></tr><tr><td><code>onrestart &lt;命令&gt;</code></td><td>重启前执行的命令</td></tr><tr><td><code>priority</code></td><td>进程优先级（<code>-20</code>~<code>19</code>）</td></tr><tr><td><code>capabilities</code></td><td>精确授予能力，替代 root</td></tr></tbody></table></div>\n<p><strong><code>on</code> 块里的常用命令</strong>：<code>start</code> / <code>stop</code> / <code>restart</code>、<code>setprop</code>、<code>write &lt;路径&gt; &lt;值&gt;</code>、<code>chown</code>、<code>chmod</code>、<code>mkdir</code>、<code>copy</code>、<code>symlink</code>、<code>exec_start</code>（同步执行）、<code>exec_background</code>、<code>trigger</code>、<code>restorecon_recursive</code>。</p>\n<h3>7. 新加一个开机自启服务，完整 5 步（少一步就起不来）</h3>\n<ol><li><strong>编译出可执行文件</strong>：<code>Android.bp</code> 里写 <code>cc_binary { name: &quot;mydaemon&quot;, srcs: [...], vendor: true, init_rc: [&quot;mydaemon.rc&quot;] }</code>。</li><li><strong>写 rc</strong>：<code>service mydaemon /vendor/bin/mydaemon</code>，加 <code>class main</code>、<code>user system</code>、<code>seclabel</code>。</li><li><strong>写 SELinux 类型</strong>（<code>device/&lt;厂商&gt;/&lt;产品&gt;/sepolicy/mydaemon.te</code>）：</li></ol>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">te</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>type mydaemon, domain;                                          # 定义进程域（服务运行时的身份）\ntype mydaemon_exec, exec_type, vendor_file_type, file_type;     # 定义可执行文件的类型，归到 vendor_file\ninit_daemon_domain(mydaemon)                                    # 宏：允许 init 启动它 + 基本域转换与读写</code></pre></div>\n<ol><li><strong>登记文件上下文</strong>（<code>file_contexts</code>）：<code>/vendor/bin/mydaemon u:object_r:mydaemon_exec:s0</code>。</li><li><strong>让它进镜像</strong>：<code>device.mk</code> 里 <code>PRODUCT_PACKAGES += mydaemon</code>，然后 <code>m mydaemon</code> 或整包 <code>m</code>。</li></ol>\n<p>漏第 3、4 步的典型现象：服务反复重启，<code>logcat</code> 里一串 <code>avc: denied { execute } for ... scontext=u:r:init:s0 tcontext=u:object_r:vendor_file:s0</code>。</p>\n<h3>8. <code>avc: denied</code> 怎么读（三个字段就能定位）</h3>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">log</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>avc: denied { execute } for path=&quot;/vendor/bin/mydaemon&quot;\n  scontext=u:r:init:s0                 ← 谁在干（发起方域）\n  tcontext=u:object_r:vendor_file:s0   ← 对谁干（目标类型）\n  tclass=file permissive=0             ← 什么类型对象、是否宽容模式</code></pre></div>\n<p>读法：<code>{ execute }</code> 是动作，<code>scontext</code> 是「谁」，<code>tcontext</code> 是「对什么」，<code>tclass</code> 是「对象类型」。修法是在对应 <code>.te</code> 里补 <code>allow init vendor_file:file execute;</code>（更规范的是把目标类型改对，而不是放行所有）。</p>\n<p>快速生成规则（<strong>只用于本地调试，别直接提交</strong>）：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>adb shell dmesg | grep avc &gt; avc.log\naudit2allow -i avc.log          # 输出候选 allow 语句</code></pre></div>\n<p>另外两条硬限制：① Android 10 起<strong>属性命名受控</strong>，自定义 <code>vendor.myd.xxx</code> 属性必须在 <code>property_contexts</code> 里登记类型，否则 <code>setprop</code> 直接被拒；② 服务文件必须真的有 <code>execute</code> 权限位，<code>chmod 0755</code> 别忘。</p>\n<h3>9. 编译与验证命令清单</h3>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>source build/envsetup.sh          # 每个新终端都要 source\nlunch aosp_arm64-userdebug        # 选产品\nm mydaemon                        # 只编这一个模块（最快）\nmmm hardware/libmydemo            # 编某个目录下所有模块\nm                                 # 整包（慢，改完 bp/rc 建议先单编验证）\n\n# 验证产物落在哪\nls out/target/product/&lt;产品&gt;/vendor/bin/mydaemon\nls out/target/product/&lt;产品&gt;/vendor/etc/init/mydaemon.rc\n\n# 设备上验证服务\nadb shell getprop | grep init.svc.mydaemon   # 看是否 running\nadb shell ps -A | grep mydaemon\nadb logcat | grep -i mydaemon</code></pre></div>\n<h3>10. 三件套高频坑 15 条（现场踩过的）</h3>\n<ol><li><code>Android.mk</code> 第一行忘写 <code>LOCAL_PATH := $(call my-dir)</code>，后面所有相对路径全错。</li><li>忘写 <code>include $(CLEAR_VARS)</code>，模块继承了上一个模块的变量，编出来的东西莫名其妙。</li><li><code>LOCAL_MODULE</code> 写库时忘了 <code>lib</code> 前缀，链接时找不到 <code>-lmydemo</code>。</li><li><code>Android.bp</code> 里写了 <code>if</code> 或 <code>+=</code>，直接语法错误——bp 只有声明，没有语句。</li><li>bp 里 <code>srcs</code> 写了不存在的文件，报错只说 <code>no such file</code>，不告诉你是哪个模块，用 <code>m &lt;模块名&gt;</code> 缩小范围。</li><li><code>vendor: true</code> 和 <code>LOCAL_MODULE_PATH</code> 指到 system 分区互相矛盾，报 Treble 分区检查失败。</li><li>预编译 so 没写 <code>strip: { none: true }</code>，符号被裁，运行时 <code>undefined symbol</code>。</li><li><code>android_app_import</code> 忘了 <code>presigned: true</code>，被平台签名重签，第三方 SDK 校验失败。</li><li>rc 文件名和 <code>init_rc</code> 里写的不一致，装进去了但没人读。</li><li><code>service</code> 的路径写相对路径（<code>mydaemon</code> 而不是 <code>/vendor/bin/mydaemon</code>），init 找不到直接放弃。</li><li>服务没加 <code>seclabel</code>，跟着 init 的域跑，一访问自己的 socket 就被拒。</li><li><code>.te</code> 写了但 <code>file_contexts</code> 没登记，<code>restorecon</code> 之后标签还是错的。</li><li>rc 里改了 <code>on property:xxx</code> 的触发属性，但该属性根本没有被 <code>setprop</code>（或属性名没登记），永远不会触发。</li><li>用 <code>root</code> 跑服务，安全评审一票否决；正确做法是 <code>user system</code> + <code>capabilities</code>。</li><li>改完 rc 只 <code>adb push</code> 不重启 init（<code>adb shell stop; adb shell start</code> 或重启），看到的现象还是旧的。</li></ol>\n<div class=\"callout\"><p><strong>自测 3 问</strong>：① 新模块该写 <code>Android.mk</code> 还是 <code>Android.bp</code>？（答：新代码写 <code>Android.bp</code>，<code>mk</code> 只为兼容老 vendor 代码）② <code>Android.bp</code> 里想按「user / userdebug」编不同宏怎么办？（答：用 <code>select()</code>，bp 不支持 <code>if</code>）③ 自研服务起不来、logcat 一片 <code>avc: denied</code>，先看哪三个字段？（答：<code>{ 动作 }</code>、<code>scontext</code>（谁）、<code>tcontext</code>（对什么），据此在 <code>.te</code> 里补 <code>allow</code>）</p></div>";
+const MASTER_HTML = "<h2>老师傅压箱底：实战绝招与随身工具箱</h2>\n<p>这一节不讲体系，只讲<strong>上机就能用、5 分钟内见效</strong>的东西：5 个排障绝招、一份随身工具箱、3 个「一招验真」、6 条真实翻车复盘。全部命令有一半不需要 root，日常查 SystemServer / 系统服务 / SELinux 够用。</p>\n<h3>一、5 个当场见效的绝招</h3>\n<p><strong>绝招 1：<code>service list</code> + <code>dumpsys</code> 三连，判断「服务到底有没有起来」</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># ① 服务有没有注册进 ServiceManager（没输出 = 注册没成功，业务代码不用看了）\nadb shell service list | grep -i &quot;你的服务名&quot;\n\n# ② 该服务有没有实现 dump()，能不能被 dumpsys 摸到（-l 是列出所有可 dump 的服务）\nadb shell dumpsys -l | grep -i &quot;你的服务名&quot;\n\n# ③ 服务进程与绑定关系全景（谁在 bind、active 还是 cached）\nadb shell dumpsys activity services | head -60</code></pre></div>\n<p>判定口诀：<strong>①有 ②没有 → 服务注册了但 dump() 没实现；①②都没有 → 服务压根没被 SystemServer 拉起</strong>。这时别翻业务代码，先看 <code>SystemServer.java</code> 的 <code>startOtherServices()</code> 里有没有你的 <code>try { ... } catch (Throwable e) { Slog.e(...) }</code>，再查 SELinux 与 <code>ServiceManager.addService</code> 的权限。</p>\n<p><strong>绝招 2：<code>cmd</code> / <code>am</code> 直捅服务接口，不发一行 Java 代码就能验逻辑</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># 用 cmd 直接调系统服务（服务实现了 shellCommand 才能用，AOSP 里绝大多数都能）\nadb shell cmd -l                          # 列出所有可用的 cmd 子命令\nadb shell cmd wifi status                 # 例：Wi-Fi 当前状态\nadb shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.demo.app\nadb shell dumpsys deviceidle force-idle   # 例：强制进入 Doze，验证省电策略\n\n# 用 am 验证 Activity / Service / Broadcast 三条链路\nadb shell am start -W -n com.demo.app/.MainActivity      # -W 等启动完成并打印耗时\nadb shell am start-foreground-service -n com.demo.app/.MyService\nadb shell am broadcast -a com.demo.ACTION_TEST --es key value</code></pre></div>\n<p>心法：<strong>能用 <code>cmd</code> 验的，就不要先写 Demo App</strong>。服务端逻辑的正确性、参数校验、返回值，命令行一轮就筛完了。</p>\n<p><strong>绝招 3：SELinux <code>avc: denied</code> 五步读法（90% 的「服务起不来」都在这）</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># ① 抓 denied 原文（-b all 连 crash 一起看，时间戳才对得上）\nadb shell &quot;logcat -b all -d | grep -i &#x27;avc: *denied&#x27;&quot; | tail -20\n\n# ② 按 SELinux 官方姿势转成规则（把第①步的整行粘进去即可）\nadb shell &quot;logcat -b all -d | grep avc | audit2allow -i /dev/stdin&quot; 2&gt;/dev/null || \\\n  echo &quot;设备自带 audit2allow 时直接用；没有就把整行贴到主机上的 audit2allow -i&quot;\n\n# ③ 看当前进程实际跑在哪个域（决定 .te 该写哪两条规则）\nadb shell &quot;ps -A -Z | grep 你的进程名&quot;\n\n# ④ 确认策略真的编进去了（不是编了没刷）\nadb shell &quot;ls -lZ /system/etc/selinux/ /vendor/etc/selinux/&quot;\n\n# ⑤ 临时验证（eng/userdebug 可用，user 版无效，仅用于定位不用于交付）\nadb root; adb shell setenforce 0    # 关掉后能跑 = 就是 SELinux 问题\nadb shell setenforce 1              # 验完立刻打开，别带着 permissive 交付</code></pre></div>\n<p>一条 <code>avc: denied { 权限 } for scontext=源域 tcontext=目标类型 tclass=类</code>，翻译成人话就是：<strong>「源域」对「目标类型」的「类」缺少「权限」</strong>。<code>.te</code> 里补 <code>allow 源域 目标类型:类 权限;</code> 即可，缺 <code>file_contexts</code> 标签时先补标签再补规则。</p>\n<p><strong>绝招 4：perfetto / atrace 打上自己的 trace tag，卡顿定位从「猜」变「看」</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># 抓 10 秒系统级 trace（含 sched / freq / binder / 你自定义的 tag）\nadb shell perfetto -o /data/misc/perfetto-traces/trace.pftrace -t 10s \\\n  -a &#x27;sched freq idle am wm gfx view binder_driver hal dalvik camera input res&#x27; \\\n  -a &#x27;我的模块Tag&#x27;\n\nadb pull /data/misc/perfetto-traces/trace.pftrace .    # 拖进 ui.perfetto.dev 看</code></pre></div>\n<p>Java 侧打点（成对出现，漏一个 Trace 就断线）：</p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">java</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>// 打点必须成对：beginSection 与 endSection 之间才是你要量的那段\nTrace.beginSection(&quot;MyService#doHeavyWork&quot;);   // 开始标记，标签建议带类名便于筛选\ntry {\n    doHeavyWork();                              // 被测量的业务逻辑\n} finally {\n    Trace.endSection();                         // 结束标记，放 finally 里防异常漏关\n}</code></pre></div>\n<p><strong>绝招 5：<code>cs.android.com</code> + <code>aospxref</code> + <code>git log -S</code>，三件套溯源「这行是谁改的」</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># ① 看当前到底在哪个分支、哪个提交（对不上版本 = 白查一天）\nrepo info | head -20\n\n# ② 全局搜字符串改动历史（-S 找「新增/删除该字符串」的提交，最准）\ngit log -S &quot;startOtherServices&quot; --oneline -- frameworks/base/services/java/com/android/server/SystemServer.java\n\n# ③ 看某文件近 3 次改动与原因（commit message 常写着 bug id）\ngit log -3 -p -- frameworks/base/core/java/android/os/ServiceManager.java</code></pre></div>\n<p>心法：<strong>线上问题先对齐版本号（<code>ro.build.fingerprint</code> / <code>ro.build.version.incremental</code>），再查代码</strong>。版本对不上，读的是别人家的 AOSP。</p>\n<h3>二、随身工具箱（装机必备，全部免费）</h3>\n<div class=\"table-wrap\"><table><thead><tr><th>工具</th><th>干什么用的</th><th>一条命令上手</th></tr></thead><tbody><tr><td><code>cs.android.com</code></td><td>官方在线代码搜索，跳转、引用、跨版本对比最全</td><td>浏览器直接搜类名</td></tr><tr><td><code>aospxref.com</code></td><td>离线友好的 AOSP 交叉引用，老版本（8/9/10）覆盖好</td><td>浏览器搜 <code>SystemServer</code></td></tr><tr><td><code>dumpsys</code></td><td>系统服务状态「X 光机」，几乎每个服务都有</td><td><code>adb shell dumpsys -l</code></td></tr><tr><td><code>cmd</code></td><td>系统服务的命令行入口，比写 Demo 快 10 倍</td><td><code>adb shell cmd -l</code></td></tr><tr><td><code>logcat -b all</code></td><td>一次看 main/system/crash/events 四路日志</td><td><code>adb shell logcat -b all -d</code></td></tr><tr><td><code>perfetto</code></td><td>系统级性能抓取（systrace 的后继者）</td><td>见绝招 4</td></tr><tr><td><code>simpleperf</code></td><td>采样型 CPU 热点分析，找「谁在吃 CPU」</td><td><code>adb shell simpleperf record -p &lt;pid&gt; --duration 10</code></td></tr><tr><td><code>audit2allow</code></td><td>把 avc denied 翻译成 SELinux 规则</td><td>见绝招 3</td></tr><tr><td><code>jadx</code> / <code>apktool</code></td><td>反编译 APK，验证「App 侧到底传了什么」</td><td><code>jadx-gui app.apk</code></td></tr><tr><td><code>envsetup.sh</code> + <code>m/mm/mmm</code></td><td>AOSP 增量编译三件套</td><td><code>source build/envsetup.sh &amp;&amp; lunch &lt;target&gt;</code></td></tr><tr><td><code>atest</code></td><td>单模块跑测试，比整编 <code>make</code> 快一个数量级</td><td><code>atest MyServiceTest</code></td></tr></tbody></table></div>\n<h3>三、一招验真：3 个 5 秒判定法</h3>\n<p><strong>验真 1：我改的代码到底进没进系统？</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code># 改了 framework 里的类，先确认编译产物时间戳比你的改动新\nadb shell &quot;ls -l /system/framework/framework.jar /system/framework/services.jar&quot;\n\n# 再确认 system_server 是「重启过」的（PID 变了才说明真加载了新代码）\nadb shell &quot;ps -A -o PID,STIME,NAME | grep system_server&quot;\n\n# 最后用日志确认你的分支逻辑被走到（临时加一行 Log 最快，验完删掉）\nadb shell &quot;logcat -b all -d | grep -i &#x27;MyServiceTag&#x27;&quot;</code></pre></div>\n<p>判定：<strong>时间戳新 + PID 变 + 日志有 → 真的生效了</strong>；三者缺一，就是「编了没刷 / 刷了没重启 / 重启了不是这台设备」。</p>\n<p><strong>验真 2：这个 AOSP 仓库是不是我以为的那个版本？</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>adb shell getprop ro.build.fingerprint      # 设备实际固件指纹\nadb shell getprop ro.build.version.incremental  # 内部版本号，和编译服务器对得上才算同源\nrepo info | grep -E &quot;Manifest branch|Current branch&quot;  # 本地代码分支</code></pre></div>\n<p><strong>验真 3：这个「权限问题」到底是 SELinux 还是 Android 权限？</strong></p>\n<div class=\"code-wrap\"><div class=\"code-bar\"><span class=\"code-lang\">bash</span><button type=\"button\" class=\"copy-btn\" onclick=\"copyCode(this)\">复制</button></div><pre><code>adb shell setenforce 0 &amp;&amp; 复现一次     # 关 SELinux 后能跑 → SELinux\nadb shell setenforce 1                # 立刻恢复，不要带 permissive 交付\nadb shell dumpsys package com.demo.app | grep -A3 &quot;requested permissions&quot;  # 能跑但仍报 SecurityException → Android 运行时权限</code></pre></div>\n<h3>四、翻车复盘：6 条真实事故与根治</h3>\n<ol><li><strong>只改了 <code>Android.mk</code>，<code>Android.bp</code> 没改，编出来还是旧的。</strong> Soong 优先：同目录存在 <code>.bp</code> 时 <code>.mk</code> 被忽略（除 <code>BUILD_PREBUILT</code> 等少数例外）。根治：新模块一律写 <code>.bp</code>，改老模块先 <code>ls</code> 一眼看有没有同名 <code>.bp</code>。</li><li><strong>改了 framework 只跑了 <code>make</code>，没编到具体模块，增量漏编。</strong> 根治：改哪个模块就 <code>mmm frameworks/base</code> 或 <code>m services</code>，改完看产物时间戳（见验真 1）。</li><li><strong>SELinux 少了规则，服务「静默不启动」，不崩不报错。</strong> 原因：<code>init</code> 拉起服务被 deny 时只打 <code>avc</code>，进程直接退出。根治：<code>logcat -b all | grep avc</code> 一轮筛完，<code>.te</code> 与 <code>file_contexts</code> 一起补齐。</li><li><strong><code>init.rc</code> 的 service 名与已有服务重名，或 <code>class</code> 写错，导致 <code>init: cannot execve</code>。</strong> 根治：<code>adb shell getprop | grep init.svc</code> 看服务状态（<code>running</code>/<code>restarting</code>/空），重名换名，<code>class core</code> 与 <code>class main</code> 别乱放。</li><li><strong>可执行文件没有 <code>file_contexts</code> 标签，权限正确也起不来。</strong> 根治：<code>adb shell ls -lZ /system/bin/你的服务</code> 看域是不是 <code>u:object_r:system_file:s0</code>，错了就补 <code>file_contexts</code> 再 <code>restorecon</code>。</li><li><strong>带着 <code>setenforce 0</code> 出货，客户机器上全线异常。</strong> 根治：任何验证性 permissive 必须当场恢复 <code>setenforce 1</code>，并在提交前 <code>adb shell getenforce</code> 确认是 <code>Enforcing</code>。</li></ol>";
 
 const KEYS = {
   done: 'af_course_done_v1',
@@ -673,7 +676,7 @@ function renderToc() {
       });
       const label = document.createElement('div');
       label.className = 'toc-label';
-      label.innerHTML = `<span class="toc-num">B${String(b.num).padStart(2,'0')}.</span>${escHtml(b.title)}${hasNote ? '<span class="note-dot">📝</span>' : ''}`;
+      label.innerHTML = `<span class="toc-num">B${String(b.num).padStart(2,'0')}.</span>${escHtml(b.title)}`;
       row.appendChild(cb); row.appendChild(label);
       row.addEventListener('click', () => openBasic(b.num));
       itemsDiv.appendChild(row);
@@ -726,7 +729,7 @@ function renderToc() {
 
       const label = document.createElement('div');
       label.className = 'toc-label';
-      label.innerHTML = `<span class="toc-num">${String(l.num).padStart(2,'0')}.</span>${escHtml(l.title)}${hasNote ? '<span class="note-dot" title="已有笔记">📝</span>' : ''}`;
+      label.innerHTML = `<span class="toc-num">${String(l.num).padStart(2,'0')}.</span>${escHtml(l.title)}`;
       row.appendChild(cb);
       row.appendChild(label);
       row.addEventListener('click', () => openLesson(l.num));
@@ -754,14 +757,7 @@ function lessonCardHtml(l, showNav, showNotes) {
     ? `<button type="button" class="btn btn-primary" onclick="openLesson(${l.num + 1})">第 ${l.num + 1} 课 →</button>`
     : `<button type="button" class="btn btn-primary" onclick="setView('walkthrough')">看 5 大源码走读 →</button>`;
 
-  const notesHtml = showNotes ? `
-    <div class="notes-box">
-      <div class="notes-head">
-        <span>📝 我的学习笔记（第 ${l.num} 课）</span>
-        <span class="notes-status" id="noteStatus-${l.num}">${noteVal.trim() ? '已保存' : '随手记，自动存本地'}</span>
-      </div>
-      <textarea class="notes-area" data-note-num="${l.num}" placeholder="写下你的大白话理解、疑惑、或踩坑记录（可通过右上角「同步」导出备份）…">${escHtml(noteVal)}</textarea>
-    </div>` : '';
+  const notesHtml = '';
 
   return `
     <article class="lesson-card" id="lesson-${l.num}">
@@ -796,7 +792,7 @@ function renderHome() {
   return `
     <section class="hero">
       <h1>Android 基础 + Framework 大满贯离线完全体</h1>
-      <p class="hero-sub">从纯零基础写第一个 App（B1～B20，含 AGP 9 / Nav3），一路进阶到 Framework 70 课 + 11 大附录 · 2026 年 12 月最新（含 Android 16/17 QPR2 SDK 37.2）</p>
+      <p class="hero-sub">从纯零基础写第一个 App（B1～B20，含 AGP 9 / Nav3），一路进阶到 Framework 70 课 + 13 大附录 · 2026 年 12 月最新（含 Android 16/17 QPR2 SDK 37.2）</p>
       <div class="stats-grid">
         <div class="stat-card" onclick="openBasic(${state.basicNum})"><div class="stat-val">${state.basicsDone.size}/${BASICS.length}</div><div class="stat-lbl">Android基础课</div></div>
         <div class="stat-card" onclick="openLesson(${state.currentNum})"><div class="stat-val">${state.done.size}/${LESSONS.length}</div><div class="stat-lbl">Framework主修</div></div>
@@ -814,7 +810,8 @@ function renderHome() {
         <button type="button" class="btn" onclick="setView('interview')">100 题遮答案</button>
         <button type="button" class="btn" onclick="setView('vendor')">私有工具/模块</button>
         <button type="button" class="btn" onclick="setView('mock')">模拟演练/版本</button>
-        <button type="button" class="btn" onclick="openSync()">我的笔记 (${noteCnt} 课)</button>
+        <button type="button" class="btn" onclick="setView('buildscripts')">构建/启动脚本</button>
+        <button type="button" class="btn" onclick="setView('master')">老师傅绝招/翻车复盘</button>
       </div>
     </section>
     <section class="lesson-card"><div class="lesson-body">${INTRO_HTML}</div></section>
@@ -1018,14 +1015,7 @@ function basicCardHtml(b, showNav, showNotes) {
   const nextBtn = b.num < BASICS.length
     ? `<button type="button" class="btn btn-primary" onclick="openBasic(${b.num + 1})">第 B${b.num + 1} 课 →</button>`
     : `<button type="button" class="btn btn-primary" onclick="openLesson(1)">🎓 进入 Framework 第 1 课 →</button>`;
-  const notesHtml = showNotes ? `
-    <div class="notes-box">
-      <div class="notes-head">
-        <span>📝 我的学习笔记（第 B${b.num} 课）</span>
-        <span class="notes-status" id="noteStatus-${noteKey}">${noteVal.trim() ? '已保存' : '随手记，自动存本地'}</span>
-      </div>
-      <textarea class="notes-area" data-note-key="${noteKey}" placeholder="记下你跑 Demo 的问题、语法笔记或小练习心得…">${escHtml(noteVal)}</textarea>
-    </div>` : '';
+  const notesHtml = '';
   return `
     <article class="lesson-card" id="basic-${b.num}">
       <div class="lesson-kicker">阶段零：Android 应用开发零基础必修（前置第 B1～B20 课）</div>
@@ -1045,7 +1035,7 @@ function basicCardHtml(b, showNav, showNotes) {
 }
 
 function renderFullBook() {
-  let h = `<section class="hero"><h1>Android 基础 + Framework 大满贯完全体全书连读</h1><p class="hero-sub">包含阶段零 Android 基础 20 课（B1～B20）+ Framework 70 课 + 附录一至十一（2026 最新版）。</p><div class="hero-actions"><button type="button" class="btn" onclick="setView('basics')">切回基础精读</button><button type="button" class="btn" onclick="setView('lesson')">切回 Framework 精读</button></div></section>`;
+  let h = `<section class="hero"><h1>Android 基础 + Framework 大满贯完全体全书连读</h1><p class="hero-sub">包含阶段零 Android 基础 20 课（B1～B20）+ Framework 70 课 + 附录一至十二（2026 最新版）。</p><div class="hero-actions"><button type="button" class="btn" onclick="setView('basics')">切回基础精读</button><button type="button" class="btn" onclick="setView('lesson')">切回 Framework 精读</button></div></section>`;
   h += `<div class="stage-banner">阶段零：Android 应用开发零基础必修（第 B1～B20 课）</div>`;
   BASICS.forEach(b => { h += basicCardHtml(b, false, false); });
   STAGES.forEach(s => {
@@ -1064,6 +1054,7 @@ function renderFullBook() {
   h += `<div class="stage-banner">附录九：150 道高频 LeetCode Java 参考代码汇总（点击展开）</div><section class="lesson-card">${LC_ITEMS.map(x=>`<details class="lc-det"><summary>#${x.id} ${escHtml(x.title)}（${x.diff} · ${escHtml(x.topic)}）</summary><div class="code-wrap"><div class="code-bar"><span class="code-lang">java</span><button type="button" class="copy-btn" onclick="copyCode(this)">复制</button></div><pre><code>${escHtml(x.code)}</code></pre></div></details>`).join('')}</section>`;
   h += `<div class="stage-banner">附录十：芯片厂私有工具与细分模块速查手册</div><section class="lesson-card"><div class="lesson-body">${VENDOR_HTML}</div></section>`;
   h += `<div class="stage-banner">附录十一：开口模拟面试脚本、AOSP 版本差异表与 OJ 边界坑点清单</div><section class="lesson-card"><div class="lesson-body">${MOCK_HTML}</div></section>`;
+  h += `<div class="stage-banner">附录十二：AOSP 构建与启动脚本三件套（Android.mk / Android.bp / init.rc）</div><section class="lesson-card"><div class="lesson-body">${BUILD_MD_HTML}</div></section>`;
   return h;
 }
 
@@ -1113,7 +1104,9 @@ function renderContent() {
   else if (state.view === 'demos') el.innerHTML = renderSimpleDoc('附录七', '拿来就能跑的实战 Demo 代码包', '第 46 课 BugLab（3 个经典故障复现）+ 第 64 课 PerfOverlayService（完整 AOSP 系统服务、SELinux 与 atest 模板）。', DEMOS_HTML);
   else if (state.view === 'resume') el.innerHTML = renderSimpleDoc('附录八', '可直接填空的 1 页纸简历模板', '校招应届版 + App 转 Framework 社招版，全部按 STAR + 量化数据设计，直接复制修改即可投递！', RESUME_HTML);
   else if (state.view === 'vendor') el.innerHTML = renderSimpleDoc('附录十', '芯片厂私有工具与细分模块速查手册', '高通 QXDM / QPST、联发科 MobileLog / GAT、展锐 ylog，以及 NFC / Biometric (TEE) / Widevine DRM / SOME/IP / DoIP。', VENDOR_HTML);
+  else if (state.view === 'buildscripts') el.innerHTML = renderSimpleDoc('附录十二', 'AOSP 构建与启动脚本三件套：Android.mk / Android.bp / init.rc', '老构建系统 Android.mk、新构建系统 Android.bp（Soong）、开机启动脚本 init.rc，以及新服务必配的 .te 与 file_contexts，含 15 条现场坑。', BUILD_MD_HTML);
   else if (state.view === 'mock') el.innerHTML = renderSimpleDoc('附录十一', '开口模拟面试脚本、AOSP 版本差异与 OJ 边界清单', '3 套 5 层连环追问口述对话 + Android 8→17 QPR2（2026-12 最新）演进对照表 + 150 题实测验证说明与 8 大边界坑点。', MOCK_HTML);
+  else if (state.view === 'master') el.innerHTML = renderSimpleDoc('附录十三', '老师傅压箱底：实战绝招与随身工具箱', '5 个上机就能用的排障绝招 + 随身工具箱清单 + 3 个「一招验真」+ 6 条真实翻车复盘，全部 AOSP / SystemServer / SELinux 现场动作。', MASTER_HTML);
   else el.innerHTML = renderFullBook();
 }
 
@@ -1362,6 +1355,517 @@ updateProgress();
 renderToc();
 renderContent();
 </script>
+
+<!-- ZTJH_HL_START -->
+<script>
+/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
+(function () {
+  if (window.__ZTJH_HL__) return;
+  window.__ZTJH_HL__ = true;
+
+  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
+
+  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
+  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
+  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
+  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
+  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
+
+  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
+  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
+  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
+  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
+  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
+  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
+  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
+  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
+  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
+  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
+
+  var FAM = Object.create(null);
+  function fam(l) {
+    if (FAM[l]) return FAM[l];
+    var f = { kw: null };
+    if (l === "diff" || l === "patch") f.diff = true;
+    else if (RE_HTML.test(l)) f.html = true;
+    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
+    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
+    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
+    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
+    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
+    else if (RE_SLASH.test(l)) {
+      f.css = RE_CSS.test(l);
+      f.bc = true;
+      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
+      f.kw = f.css ? null : KW;
+      f.types = !f.css;
+      f.deco = !f.css;
+      f.bt = RE_BT.test(l);
+      f.cpre = RE_CPRE.test(l);
+    } else f.generic = true;
+    FAM[l] = f;
+    return f;
+  }
+
+  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
+
+  function famOf(lang, src) {
+    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
+    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
+      var f = fam(l);
+      if (!f.generic) return f;
+    }
+    if (SHELL_HINT.test(src)) return fam("bash");
+    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
+    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
+    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
+    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
+      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
+      return fam("js");
+    }
+    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
+    return fam("__generic");
+  }
+
+  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
+  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
+  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
+
+  function buildRe(f) {
+    var parts = [], types = [];
+    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
+    if (f.html) {
+      add("<!" + "--[\\s\\S]*?--" + ">", "c");
+      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
+      add(/\/?>/.source, "tg");
+      add(DQ, "s");
+      add(SQ, "s");
+      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
+      add(/&[#\w]+;/.source, "n");
+    } else {
+      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
+      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
+      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
+      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
+      if (f.lc) add(/\/\/[^\n]*/.source, "c");
+      if (f.dash) add(/--[^\n]*/.source, "c");
+      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
+      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
+      if (f.hc) add(/#[^\n]*/.source, "c");
+      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
+      add(DQ, "s");
+      if (!f.generic) add(SQ, "s");
+      if (f.bt) add(BT, "s");
+      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
+      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
+      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
+      add(/[A-Za-z_][\w]*/.source, "w");
+      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
+    }
+    return { re: new RegExp(parts.join("|"), "gm"), types: types };
+  }
+
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
+  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
+  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
+
+  function classify(t, tok, st, src, f) {
+    var end = st + tok.length;
+    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
+    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
+    if (t !== "w") return t;
+    if (CONST[tok]) return "n";
+    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
+    if (f.sh) {
+      var pre = linePrefix(src, st);
+      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
+      return "";
+    }
+    if (f.generic || f.sql || f.json || f.css) return "";
+    if (nextChar(src, end) === "(") return "f";
+    if (f.types && TYPES[tok]) return "t";
+    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
+    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
+    return "";
+  }
+
+  function tokenize(src, f) {
+    if (f.diff) {
+      return src.split("\n").map(function (ln) {
+        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
+        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
+      }).join("\n");
+    }
+    var R = f._R || (f._R = buildRe(f));
+    var re = R.re, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      var idx = 1;
+      while (idx < m.length && m[idx] === undefined) idx++;
+      var tok = m[0], st = m.index;
+      out += esc(src.slice(last, st));
+      last = st + tok.length;
+      var cls = classify(R.types[idx - 1], tok, st, src, f);
+      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+    }
+    return out + esc(src.slice(last));
+  }
+
+  function langOf(pre, code) {
+    var els = [code, pre];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
+      if (d) return d;
+      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
+      if (m) return m[1];
+    }
+    var cands = [pre.previousElementSibling];
+    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
+    for (var j = 0; j < cands.length; j++) {
+      var c = cands[j];
+      if (!c) continue;
+      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
+      if (lab) {
+        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
+        if (tx && tx.length < 20) return tx;
+      }
+    }
+    return "";
+  }
+
+  var DONE = new WeakMap();
+  function ownOnly(el) {
+    for (var i = 0; i < el.children.length; i++) {
+      var ch = el.children[i];
+      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
+    }
+    return true;
+  }
+  function bgOf(el) {
+    while (el && el.nodeType === 1) {
+      var c = getComputedStyle(el).backgroundColor;
+      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
+      el = el.parentElement;
+    }
+    return [255, 255, 255];
+  }
+  function tone(pre) {
+    var b = bgOf(pre);
+    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
+  }
+  function processPre(pre) {
+    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
+    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
+    var txt = el.textContent;
+    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
+    if (el.children.length && !ownOnly(el)) return;
+    try {
+      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
+      DONE.set(el, el.textContent);
+      pre.classList.add("zh-pre");
+      tone(pre);
+    } catch (e) { /* keep original plain text on any failure */ }
+  }
+
+  var CSS =
+    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
+    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
+    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
+    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
+    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
+    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
+    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
+
+  var timer = null;
+  function scan() {
+    timer = null;
+    var list = document.querySelectorAll("pre");
+    for (var i = 0; i < list.length; i++) processPre(list[i]);
+  }
+  function retone() {
+    var list = document.querySelectorAll("pre.zh-pre");
+    for (var i = 0; i < list.length; i++) tone(list[i]);
+  }
+  function start() {
+    if (!document.getElementById("ztjh-hl-css")) {
+      var s = document.createElement("style");
+      s.id = "ztjh-hl-css";
+      s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    scan();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
+      .observe(document.body || document.documentElement, { childList: true, subtree: true });
+    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_HL_END -->
+
+<!-- ZTJH_ORDER_START -->
+<script>
+/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
+(function () {
+  if (window.__ZTJH_ORDER__) return;
+  window.__ZTJH_ORDER__ = true;
+
+  var CIRCLED = [
+    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
+    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
+  ];
+
+  function fmt(n) {
+    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
+  }
+
+  function makeBadge(n, cls) {
+    var s = document.createElement("span");
+    var isCircled = (n >= 1 && n <= 20);
+    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
+    s.textContent = fmt(n);
+    s.setAttribute("data-ord", String(n));
+    return s;
+  }
+
+  function makeTag(label, cls) {
+    var s = document.createElement("span");
+    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
+    s.textContent = label;
+    return s;
+  }
+
+  function isAppendixText(txt) {
+    var t = (txt || "").trim();
+    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
+  }
+
+  function isLessonLikeText(txt) {
+    var t = (txt || "").trim();
+    if (!t || t.length < 2) return false;
+    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
+    if (isAppendixText(t)) return false;
+    return true;
+  }
+
+  var CSS =
+    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
+    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
+    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
+    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
+    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
+    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
+    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
+    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
+    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
+
+  function ensureCss() {
+    if (document.getElementById("ztjh-ord-css")) return;
+    var st = document.createElement("style");
+    st.id = "ztjh-ord-css";
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function addHint(container) {
+    if (!container || container.querySelector(".ztjh-ord-hint")) return;
+    var h = document.createElement("div");
+    h.className = "ztjh-ord-hint";
+    h.textContent = "学习顺序：① → ② → ③ 依次学";
+    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
+    if (controls && controls.parentNode === container) {
+      controls.insertAdjacentElement("afterend", h);
+    } else if (container.firstChild) {
+      container.insertBefore(h, container.firstChild);
+    } else {
+      container.appendChild(h);
+    }
+  }
+
+  var lessonOrderMap = Object.create(null);
+  var mirrorTitleToNum = Object.create(null);
+
+  function annotateNative() {
+    var tocNav = document.getElementById("tocNav");
+    if (!tocNav) return false;
+    var items = tocNav.querySelectorAll("li[data-toc-id]");
+    if (!items.length) return false;
+
+    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
+    if (sidebar) addHint(sidebar);
+
+    var stageIdx = 0;
+    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
+      if (sp.querySelector(".ztjh-ord-num")) return;
+      var txt = (sp.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
+      } else {
+        stageIdx++;
+        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
+      }
+    });
+
+    var seq = 0;
+    items.forEach(function (li) {
+      var id = li.getAttribute("data-toc-id") || "";
+      var txtEl = li.querySelector(".toc-text");
+      if (!txtEl) return;
+      var raw = (txtEl.textContent || "").trim();
+      var already = txtEl.querySelector(".ztjh-ord-num");
+      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
+        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { tag: "附" };
+      } else {
+        seq++;
+        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { num: seq };
+      }
+    });
+
+    var bStage = 0;
+    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
+      if (h2.querySelector(".ztjh-ord-num")) return;
+      var txt = (h2.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
+      } else {
+        bStage++;
+        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
+      }
+    });
+
+    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
+      var title = card.querySelector(".lesson-title");
+      if (!title || title.querySelector(".ztjh-ord-num")) return;
+      var info = lessonOrderMap[card.id];
+      if (!info) return;
+      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
+      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
+    });
+    return true;
+  }
+
+  function annotateMirror() {
+    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
+    if (!sidebar) return;
+
+    // Pick best matching lesson item selector for each mirror course's DOM
+    var selectors = [
+      ".toc-item .toc-label",
+      ".toc-lesson .toc-title",
+      ".toc-lesson a",
+      ".toc-lesson",
+      ".nav-lesson .nav-text",
+      ".nav-lesson",
+      ".nav-item .nav-text",
+      ".nav-item .nav-label",
+      ".nav-item",
+      ".lesson-link .lesson-link-title",
+      ".lesson-link",
+      ".toc-link",
+      ".nav-link",
+      ".toc-scroll a",
+      ".toc a"
+    ];
+
+    var nodes = [];
+    for (var i = 0; i < selectors.length; i++) {
+      var found = sidebar.querySelectorAll(selectors[i]);
+      if (found.length >= 10) {
+        nodes = Array.prototype.slice.call(found);
+        break;
+      }
+    }
+    if (!nodes.length) return;
+
+    addHint(sidebar);
+
+    var seq = 0;
+    var titleToNum = mirrorTitleToNum;
+    nodes.forEach(function (el) {
+      // Avoid double-wrapping nested elements
+      var txt = (el.textContent || "").trim();
+      var already = el.querySelector(".ztjh-ord-num");
+      if (already) {
+        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
+        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
+        return;
+      }
+      if (isAppendixText(txt)) return;
+      if (!isLessonLikeText(txt)) return;
+      // Avoid tagging container rows that hold sub-lists
+      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
+
+      seq++;
+      el.insertBefore(makeBadge(seq), el.firstChild);
+
+      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
+      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
+      if (clean) titleToNum[clean] = seq;
+      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
+      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
+    });
+
+    // Sync ordinal badge to currently displayed mirror lesson card header
+    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
+      if (h.querySelector(".ztjh-ord-num")) return;
+      var raw = (h.textContent || "").trim();
+      var ord = 0;
+      var m = raw.match(/第\s*(B?\d+)\s*课/);
+      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
+      if (!ord) {
+        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
+        if (titleToNum[stripped]) ord = titleToNum[stripped];
+      }
+      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
+    });
+  }
+
+  var timer = null;
+  var running = false;
+  function run() {
+    timer = null;
+    if (running) return;
+    running = true;
+    try {
+      ensureCss();
+      if (!annotateNative()) annotateMirror();
+    } catch (e) { /* never break course page */ }
+    running = false;
+  }
+
+  function start() {
+    run();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function (muts) {
+      if (running || timer) return;
+      for (var i = 0; i < muts.length; i++) {
+        var nodes = muts[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var nd = nodes[j];
+          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
+            timer = setTimeout(run, 90);
+            return;
+          }
+        }
+      }
+    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_ORDER_END -->
 
 <!-- ZTJH_META_PANEL_START -->
 <style>.ztjh-meta-root{position:fixed;right:18px;bottom:74px;z-index:2147483000;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}.ztjh-meta-btn{border:1px solid rgba(15,23,42,.18);border-radius:999px;padding:9px 14px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.24);display:inline-flex;align-items:center;gap:6px}.ztjh-meta-btn:hover{filter:brightness(1.12)}.ztjh-meta-drawer{display:none;position:fixed;right:18px;bottom:120px;width:min(420px,calc(100vw - 32px));max-height:70dvh;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 18px 46px rgba(15,23,42,.26);padding:14px 16px;text-align:left;line-height:1.55}.ztjh-meta-root.open .ztjh-meta-drawer{display:block}.ztjh-hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:800}.ztjh-x{border:none;background:transparent;font-size:16px;cursor:pointer;color:inherit;padding:2px 6px}.ztjh-sec{margin-bottom:12px}.ztjh-sec:last-child{margin-bottom:0}.ztjh-lbl{font-size:12px;font-weight:800;color:#475569;margin-bottom:4px;letter-spacing:.02em}.ztjh-p{margin:0 0 6px;font-size:13px}.ztjh-ul{margin:0;padding-left:18px;font-size:12.8px}.ztjh-ul li{margin:4px 0}.ztjh-chips{display:flex;flex-wrap:wrap;gap:6px}.ztjh-chip{display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid #cbd5e1;background:#f8fafc;color:#0369a1}.ztjh-chip:hover{border-color:#0284c7}.ztjh-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700}.ztjh-zero{background:#dcfce7;color:#047857}.ztjh-req{background:#fef3c7;color:#b45309}.ztjh-adv{background:#ede9fe;color:#6d28d9}html[data-theme='dark'] .ztjh-meta-drawer,html.dark .ztjh-meta-drawer,body.theme-dark .ztjh-meta-drawer{background:#0f172a;color:#e2e8f0;border-color:#334155}html[data-theme='dark'] .ztjh-hd,html.dark .ztjh-hd,body.theme-dark .ztjh-hd{border-color:#334155}html[data-theme='dark'] .ztjh-lbl,html.dark .ztjh-lbl,body.theme-dark .ztjh-lbl{color:#94a3b8}html[data-theme='dark'] .ztjh-chip,html.dark .ztjh-chip,body.theme-dark .ztjh-chip{background:#1e293b;border-color:#475569;color:#7dd3fc}html[data-theme='dark'] .ztjh-meta-btn,html.dark .ztjh-meta-btn,body.theme-dark .ztjh-meta-btn{background:#2563eb;border-color:rgba(255,255,255,.2)}@media print{.ztjh-meta-root{display:none!important}}</style><div class="ztjh-meta-root" id="ztjhMetaRoot"><div class="ztjh-meta-drawer" role="dialog" aria-label="本课资料与老师傅绝招"><div class="ztjh-hd"><span>本课资料 · 老师傅绝招</span><button type="button" class="ztjh-x" id="ztjhMetaClose" aria-label="关闭">✕</button></div><div class="ztjh-sec"><div class="ztjh-lbl">前置基础</div><p class="ztjh-p"><span class="ztjh-badge ztjh-adv">进阶</span> 需 Java/Kotlin 基础、Git 与面向对象编程 · Android Studio / Kotlin+Java</p><div class="ztjh-chips"><a class="ztjh-chip" href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">先学：Java 与 MyBatis →</a><a class="ztjh-chip" href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">先学：Git 与构建工具 →</a></div></div><div class="ztjh-sec"><div class="ztjh-lbl">老师傅压箱底绝招</div><ul class="ztjh-ul"><li>ANR（5 秒无响应）80% 死在主线程干重活：同步 IO、SharedPreferences <code>commit()</code>、超大 JSON 解析或死锁；第一时间拉 <code>/data/anr/traces.txt</code> 看 <code>main</code> 线程栈顶！</li><li>排查 Binder 跨进程 <code>TransactionTooLargeException</code>：单进程共享 Binder 缓冲区仅 <strong>~1MB</strong>，绝不要往 <code>Intent</code> 里塞大图 Bitmap 或巨型列表，只传 ID/URI！</li><li>做 Framework/Launcher 定制善用 <code>adb shell dumpsys activity top / window / meminfo</code> 与 <code>systrace/Perfetto</code>，看真实帧耗时远胜靠肉眼猜掉帧。</li></ul></div><div class="ztjh-sec"><div class="ztjh-lbl">翻车复盘 &amp; 救火顺序</div><p class="ztjh-p">翻车现场：在主线程做磁盘/网络 IO 触发 ANR、把 Activity <code>Context</code> 塞进静态单例导致整页泄漏、后台拉起 Service 直接报 <code>IllegalStateException</code>。救火顺序：① 立刻抓 <code>/data/anr/traces.txt</code> 或 Perfetto 看主线程锁等待/耗时栈；② 用 LeakCanary 找 GC Root 强引用链；③ 静态持有统一改 <code>applicationContext</code> 或弱引用。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">随身工具箱</div><ul class="ztjh-ul"><li>Perfetto（Google 官方系统级帧率/Binder/CPU 耗时火焰分析神器）</li><li>adb + scrcpy（低延迟投屏控真机与快速抓 dumpsys/logcat）</li><li>LeakCanary（调试包自动揪出 Activity/Context 内存泄漏）</li></ul><p class="ztjh-p" style="margin-top:6px"><strong>组合口诀：</strong>启动/卡顿必看 Perfetto 系统追踪 → 内存泄漏常驻 LeakCanary → UI 异常先查 <code>dumpsys activity top</code> 与 <code>logcat</code> 首个 <code>Caused by</code>。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">一招验真自检</div><p class="ztjh-p">故意写一个延迟 30 秒的匿名 <code>Handler</code>/静态引用泄漏 Activity，用 LeakCanary（或 Profiler）抓住引用链并改成生命周期安全写法。</p></div><div class="ztjh-sec"><div class="ztjh-lbl">本课独立演示与速查页</div><div class="ztjh-chips"><a class="ztjh-chip" href="android_layers.html">Android 分层互动图</a></div></div><div class="ztjh-sec"><div class="ztjh-lbl">官网与权威文档（核验 2026-12）</div><div class="ztjh-chips"><a class="ztjh-chip" href="https://developer.android.com/studio" target="_blank" rel="noopener noreferrer">Android Studio 官网 ↗</a><a class="ztjh-chip" href="https://adoptium.net/" target="_blank" rel="noopener noreferrer">Eclipse Temurin JDK ↗</a><a class="ztjh-chip" href="https://gradle.org/releases/" target="_blank" rel="noopener noreferrer">Gradle 官网 ↗</a><a class="ztjh-chip" href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git 官网 ↗</a></div></div></div><button type="button" class="ztjh-meta-btn" id="ztjhMetaToggle">本课资料 · 老师傅</button></div><script>(function(){var r=document.getElementById('ztjhMetaRoot'),b=document.getElementById('ztjhMetaToggle'),x=document.getElementById('ztjhMetaClose');if(!r||!b)return;b.addEventListener('click',function(e){e.stopPropagation();r.classList.toggle('open');});if(x)x.addEventListener('click',function(){r.classList.remove('open');});document.addEventListener('click',function(e){if(!r.contains(e.target))r.classList.remove('open');});})();</script>

@@ -28,17 +28,18 @@ errors: list[str] = []
 
 # 1. Check portal files (pure static website, no local server required)
 for req in [
-    "index.html", "assets/styles.css", "assets/app.js", "assets/vendor/tw-offline.css",
+    "index.html", "assets/styles.v4.css", "assets/app.js", "assets/vendor/tw-offline.css",
     "assets/logo.svg", "assets/logo-192.png", "assets/logo-512.png", "assets/favicon-32.png", "assets/favicon.ico",
-    "data/catalog.js", "data/search-index.js",
+    "data/catalog.js", "data/search-index.js", "scripts/code_highlight.js", "scripts/lesson_order_badges.js",
 ]:
     if not (HUB / req).exists():
         errors.append(f"Missing portal file: {req}")
 if (HUB / "cover-generations").exists():
     errors.append("Unreferenced bloat directory cover-generations/ still exists")
-js_chk = __import__("subprocess").run(["node", "--check", str(HUB / "assets" / "app.js")], capture_output=True, text=True)
-if js_chk.returncode != 0:
-    errors.append(f"assets/app.js syntax error: {js_chk.stderr.strip()}")
+for js_rel in ("assets/app.js", "scripts/code_highlight.js", "scripts/lesson_order_badges.js"):
+    js_chk = __import__("subprocess").run(["node", "--check", str(HUB / js_rel)], capture_output=True, text=True)
+    if js_chk.returncode != 0:
+        errors.append(f"{js_rel} syntax error: {js_chk.stderr.strip()}")
 
 # 2. Check all manifest courses & extras & keys
 courses = CATALOG["courses"]
@@ -115,12 +116,17 @@ for base_rel, target_rel in sibling_checks:
 # 4. Verify index.html has zero broken local assets & matches catalog stats
 idx_text = (HUB / "index.html").read_text(encoding="utf-8")
 for m in re.finditer(r'(?:src|href)=["\'](assets/[^"\']+|data/[^"\']+)["\']', idx_text):
-    if not (HUB / m.group(1)).exists():
+    # 允许 ?v=NN 版本号（防 file:// 缓存），校验磁盘真实文件
+    asset_rel = m.group(1).split("?", 1)[0].split("#", 1)[0]
+    if not (HUB / asset_rel).exists():
         errors.append(f"index.html missing asset: {m.group(1)}")
 if f'id="statTotalCourses">{len(courses)}<' not in idx_text:
     errors.append("index.html static statTotalCourses does not match catalog")
 if f'id="statTotalLessons">{CATALOG["stats"]["totalLessons"]:,}<' not in idx_text:
     errors.append("index.html static statTotalLessons does not match catalog")
+expected_footer = f"{len(courses)} 门课 / {CATALOG['stats']['totalLessons']:,} 节"
+if expected_footer not in idx_text:
+    errors.append(f"index.html footer count does not match catalog ({expected_footer})")
 
 # 5. Deep quality & closure checks (cross-course links, dup real IDs, leaks, widgets, roadmaps, prereq DAG)
 import subprocess
@@ -240,6 +246,10 @@ widgets_no_dark = []
 widget_css_bad = []
 meta_md_leak = []
 raw_latex_leaks = []
+missing_hl = []
+dup_injections = []
+notes_remnants = []
+notes_re = re.compile(r'我的学习笔记|class=["\'][^"\']*note-box|id=["\'][^"\']*lessonNote')
 
 for c in MANIFEST["courses"]:
     slug = c["slug"]
@@ -253,6 +263,16 @@ for c in MANIFEST["courses"]:
     if not mp.exists():
         continue
     ct = mp.read_text(encoding="utf-8", errors="ignore")
+    if "window.__ZTJH_HL__" not in ct:
+        missing_hl.append(slug)
+    if "window.__ZTJH_ORDER__" not in ct:
+        missing_hl.append(f"{slug}:order")
+    if ct.count("ZTJH_HL_START") != 1:
+        dup_injections.append((slug, "HL", ct.count("ZTJH_HL_START")))
+    if ct.count("ZTJH_ORDER_START") != 1:
+        dup_injections.append((slug, "ORDER", ct.count("ZTJH_ORDER_START")))
+    if notes_re.search(ct):
+        notes_remnants.append(slug)
     if c.get("source_dir"):
         if "ZTJH_META_PANEL_START" not in ct or "ZTJH_MASTER_END_START" not in ct:
             master_missing_inline.append(slug)
@@ -330,6 +350,12 @@ if meta_md_leak:
     errors.append(f"Manifest metadata fields containing raw markdown (` or **): {meta_md_leak[:10]}")
 if raw_latex_leaks:
     errors.append(f"Native HTML files containing raw unrendered LaTeX: {raw_latex_leaks[:10]}")
+if missing_hl:
+    errors.append(f"Courses missing offline code highlighter: {missing_hl[:10]}")
+if dup_injections:
+    errors.append(f"Courses with duplicate/missing ZTJH_HL or ZTJH_ORDER markers: {dup_injections[:10]}")
+if notes_remnants:
+    errors.append(f"Courses with leftover notes box remnants: {notes_remnants[:10]}")
 if dead_exp:
     errors.append(f"Dead expandedTracks IDs in app.js: {dead_exp}")
 

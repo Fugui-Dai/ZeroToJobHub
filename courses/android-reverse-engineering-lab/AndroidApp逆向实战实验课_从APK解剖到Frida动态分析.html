@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #16a34a;
+  --accent-soft: #dcfce7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Android App 逆向实战实验课（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础先把一个 APK 拆开（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 逆向一个 App 到底在看什么？先把 3 个问题写在纸上</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 零风险实验室：模拟器、快照与一张授权清单</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 第一刀：unzip 加目录解剖，30 秒判断打包形态</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 AndroidManifest.xml：二进制 XML 怎么读，一行命令看全组件</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 jadx 上手：把 dex 变成能读的 Java，搜索比通读重要 100 倍</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 apktool 上手：反编译成 smali 加资源，还要能编回去</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：读 smali、改一处、再装回去（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 smali 十条指令速成：只看这十个就够读 80% 的代码</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Java 一行对 smali 五行：把 Toast 拆开看</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 改一个开关：把 if (isVip) 改成恒真（自建演示 App）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 重打包必须重签名：zipalign 加 apksigner 标准流程</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 资源与字符串：resources.arsc 是密钥的高发地</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 原生层 .so：什么时候必须离开 Java 世界</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 为什么有的 APK 里没有代码？加固与脱壳认知</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：动态分析：让 App 自己把答案说出来（第 14–20 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 adb 五件套：不写一行代码也能看清 App 在干什么</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Hook Java 方法：打印参数、改返回值、看清调用栈</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Hook native 函数：Interceptor.attach 的用法与边界</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 objection 一把梭：常见动作一条命令</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 抓包三件套：mitmproxy 加系统证书加证书固定绕过</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 从抓包到重放：把「一次请求」变成「一个可复现的实验」</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：对抗认知、工程化与毕业实战（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 反调试、反 Frida、root 检测：常见手段与「为什么防不住」</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 工程化：apkid、MobSF 与一条批量体检流水线</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：给你的 App 写一份「逆向视角」的分析报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：官方文档与合法工具入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频名词速查与自测 10 问</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">拆包与 aapt2 → jadx 代码阅读 → smali 改一处与重签名 → Frida / objection 动态插桩 → mitmproxy 抓包与重放 → 对抗认知与毕业报告</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可学（会用电脑、能敲命令行即可）；全部实验只针对<strong>自有 / 授权 / 开源 App</strong> · Android API 35 + jadx 1.5 + apktool 2.11 + Frida 17（2026 基线）</span></div><div class="pr-links"><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a><a class="pr-link" href="../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html">顺手看：Android 应用开发实战 →</a></div></div>
+    
+    
+    <h1 id="top" class="book-title">Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析</h1>
+<blockquote class="callout callout-warning">本课所有实验对象只有三类：<strong>你自己写的演示 App</strong>、<strong>你自己公司拥有源码的 App</strong>、<strong>明确开源许可的 App</strong>。不分析他人商业 App、不绕过付费与授权、不制作外挂。所有样本在<strong>断网快照虚拟机/模拟器</strong>里跑，出问题直接回滚。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础先把一个 APK 拆开（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 逆向一个 App 到底在看什么？先把 3 个问题写在纸上"><div class="lesson-head"><h3 class="lesson-title">第 1 课 逆向一个 App 到底在看什么？先把 3 个问题写在纸上 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新手一上来就打开 jadx 翻几万行代码，三天劝退。真正要回答的只有 3 个问题：</p>
+<ol><li><strong>它是怎么打包的？</strong>（原生安卓 / Flutter / React Native / Unity / 加壳）</li><li><strong>它把关键东西放哪了？</strong>（硬编码密钥、接口地址、开关逻辑在 Java 层还是 native 层）</li><li><strong>它怎么跑起来的？</strong>（哪个 Activity 是入口、什么条件触发某段逻辑）</li></ol>
+<p>对应三条路：</p>
+<div class="table-wrap"><table><thead><tr><th>问题</th><th>手段</th><th>主课</th></tr></thead><tbody><tr><td>怎么打包的</td><td>看 APK 目录 + 文件魔数 + <code>lib/</code> 里有什么</td><td>第 3 课</td></tr><tr><td>关键东西放哪</td><td>静态搜索字符串 / 交叉引用（XREF）</td><td>第 5、11 课</td></tr><tr><td>怎么跑起来的</td><td>动态插桩：打日志、改返回值、看调用栈</td><td>第 15–18 课</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 标准工作流（每一步都有产物，别跳步）
+APK 到手
+ ├─ 1. 摸底：file / unzip -l / aapt2 dump badging      → 知道是什么App、什么架构
+ ├─ 2. 静态：jadx 搜索关键词、看 Manifest、找入口      → 画出「功能 → 类 → 方法」的草图
+ ├─ 3. 动态：装到模拟器、adb logcat、Frida 打点         → 验证草图对不对
+ └─ 4. 验证：改一处 → 重打包 → 装上跑                  → 结论闭环</code></pre></div>
+<p>记住一句话：<strong>静态负责「猜」，动态负责「验」</strong>，两个都对上才叫看懂了。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 零风险实验室：模拟器、快照与一张授权清单"><div class="lesson-head"><h3 class="lesson-title">第 2 课 零风险实验室：模拟器、快照与一张授权清单 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>角色</th><th>推荐</th><th>为什么</th></tr></thead><tbody><tr><td>分析机</td><td>独立虚拟机（VMware/VirtualBox）+ 快照</td><td>中招一键回滚，不污染主力机</td></tr><tr><td>安卓环境</td><td>Android Studio 自带 AVD（x86_64，Android 11 镜像）</td><td>可 root、可写系统分区，抓包/Frida 都顺</td></tr><tr><td>真机（可选）</td><td>一台闲置安卓机</td><td>有些 App 检测模拟器，真机更真实</td></tr></tbody></table></div>
+<p>开局三件事，少一件后面全是坑：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 关掉虚拟机网络共享，只留「NAT」或直接断网（分析陌生样本时必须断网）
+# 2. 拍一张干净快照，命名 clean-base，后面每次实验前回滚
+# 3. 授权清单写在笔记第一页：
+#    对象名称 / 来源 / 授权方式（自建・开源・公司授权）/ 分析目的 / 日期</code></pre></div>
+<blockquote class="callout callout-tip">「我自己的 App」也建议单独建一个工程专门用来练：故意写几个 <code>isVip</code>、<code>checkLicense()</code>、<code>encrypt()</code> 之类的假逻辑，练手最安全，也不会有任何合规问题。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 第一刀：unzip 加目录解剖，30 秒判断打包形态"><div class="lesson-head"><h3 class="lesson-title">第 3 课 第一刀：<code>unzip</code> 加目录解剖，30 秒判断打包形态 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>APK 本质就是一个 zip。先别急着上工具，用系统自带命令看骨架：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 看清「是不是标准安卓包、有没有 native、有没有加固特征」
+unzip -l demo.apk | head -40
+# 输出里重点盯这几行：
+#   classes.dex / classes2.dex ...   → Java/Kotlin 代码（可能被加固隐藏）
+#   lib/arm64-v8a/*.so               → native 代码，逆向难度立刻上一个档
+#   assets/                          → 资源、模型、离线网页、Flutter 的 flutter_assets
+#   META-INF/                        → 签名信息（v1 签名才在这里有文件）
+#   resources.arsc                   → 编译后的资源索引表
+#   AndroidManifest.xml              → 二进制 XML，不是纯文本，别用记事本打开</code></pre></div>
+<p>三种常见形态，一眼分清：</p>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>说明</th><th>后续动作</th></tr></thead><tbody><tr><td><code>lib/</code> 里有 <code>libflutter.so</code></td><td>Flutter 应用，Dart 代码编译进 <code>libapp.so</code></td><td>Java 层只是壳，重点在 <code>libapp.so</code>（第 12 课思路）</td></tr><tr><td><code>assets/index.android.bundle</code></td><td>React Native，JS 打包成一个 bundle</td><td>直接读 JS，比读 smali 舒服得多</td></tr><tr><td><code>classes.dex</code> 只有几十 KB 且名字很怪（如 <code>libjiagu.so</code>、<code>libshell*.so</code>）</td><td>大概率加了壳</td><td>先做脱壳认知（第 13 课），别硬啃</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 顺手确认文件真实格式，别被扩展名骗了
+file demo.apk
+# 输出类似：Zip archive data, at least v2.0 to extract</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 AndroidManifest.xml：二进制 XML 怎么读，一行命令看全组件"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <code>AndroidManifest.xml</code>：二进制 XML 怎么读，一行命令看全组件 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Manifest 决定「这个 App 有几个入口、要了哪些权限、能被谁唤起」。它是二进制 XML（AXML），要用 <code>aapt2</code> 解：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 看包名、版本、启动 Activity、支持的 ABI、权限清单
+aapt2 dump badging demo.apk | head -30
+# 输出里：
+#   package: name=&#x27;com.example.demo&#x27; versionCode=&#x27;1&#x27;   → 包名，后面 adb / Frida 全靠它
+#   launchable-activity: name=&#x27;com.example.demo.MainActivity&#x27;  → 入口，动态分析第一个点
+#   uses-permission: name=&#x27;android.permission.INTERNET&#x27;        → 联网权限，说明有网络行为
+#   native-code: &#x27;arm64-v8a&#x27; &#x27;x86_64&#x27;                          → 有哪些架构的 so
+
+# 2. 把二进制 Manifest 打成可读 XML（能看到 exported、intent-filter、meta-data）
+aapt2 dump xmltree demo.apk --file AndroidManifest.xml | head -60</code></pre></div>
+<p>读 Manifest 的三条铁律：</p>
+<ul><li><code>android:exported=&quot;true&quot;</code> 的组件 = <strong>别的 App 能直接唤起它</strong>，这是攻击面，也是你动态调试的入口。</li><li><code>android:debuggable=&quot;true&quot;</code> = 可以直接 <code>adb shell run-as</code> 拿私有目录（自己 debug 包才有）。</li><li><code>&lt;meta-data&gt;</code> 里常塞第三方 SDK 的 AppKey、渠道号，是「硬编码密钥」的高发区（第 11 课会搜）。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 3. 只想快速列权限，用老版 aapt 更省事（装了 Android SDK 就有）
+aapt dump permissions demo.apk</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 jadx 上手：把 dex 变成能读的 Java，搜索比通读重要 100 倍"><div class="lesson-head"><h3 class="lesson-title">第 5 课 jadx 上手：把 dex 变成能读的 Java，搜索比通读重要 100 倍 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 命令行反编译（推荐先用 CLI 出一份，方便全局 grep）
+jadx -d out_jadx demo.apk
+# 常用参数：
+#   --show-bad-code   不隐藏「反编译失败」的方法，方便知道哪里丢了信息
+#   -r                不导出资源，只要代码时更快
+#   --deobf           混淆过的包自动重命名成 a/b/c 之外的可读名（效果有限但有用）</code></pre></div>
+<p>GUI 里真正要会的只有 4 个操作：</p>
+<div class="table-wrap"><table><thead><tr><th>操作</th><th>快捷键</th><th>用途</th></tr></thead><tbody><tr><td>全局文本搜索</td><td><code>Ctrl+Shift+F</code></td><td>搜 <code>http</code>、<code>token</code>、<code>password</code>、<code>isVip</code>，一步定位</td></tr><tr><td>查找用法（XREF）</td><td>右键 → Find Usages</td><td>「谁调用了这个方法」，逆向的主干动作</td></tr><tr><td>跳转声明</td><td><code>Ctrl+左键</code></td><td>从调用点跳到实现</td></tr><tr><td>反混淆重命名</td><td>右键 → Rename</td><td>把 <code>a.b.c()</code> 改成 <code>checkLicense()</code>，越读越顺</td></tr></tbody></table></div>
+<p>新手最有效的三搜：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 在 jadx 搜索框里依次搜（搜完记得看「代码 / 资源 / 字符串」三个 tab）
+1. http            → 接口地址、测试环境、内网域名
+2. secret / appkey / sign / token  → 硬编码密钥与签名盐值
+3. isVip / isPro / expire / trial  → 会员与试用逻辑（自建演示App里练）</code></pre></div>
+<blockquote class="callout callout-tip">jadx 出来的代码有时 <code>// decompiled with errors</code>，不代表你错了，是控制流太花。遇到这种函数，直接跳到第 15 课用 Frida 打点验证，别死磕反编译结果。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 apktool 上手：反编译成 smali 加资源，还要能编回去"><div class="lesson-head"><h3 class="lesson-title">第 6 课 apktool 上手：反编译成 smali 加资源，还要能编回去 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>jadx 只能「看」，apktool 能「改」——它把 APK 拆成 smali（可编辑的字节码文本）+ 原始资源 + 可读 Manifest。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 反编译（d = decode）
+apktool d demo.apk -o demo_src
+#   -f     覆盖已有目录
+#   -s     不反编译 dex（只要资源时更快）
+#   -r     不反编译资源（只要 smali 时更快）
+
+# 目录结构长这样：
+#   demo_src/AndroidManifest.xml     ← 现在是纯文本了，可以直接改
+#   demo_src/smali/...               ← 主 dex 的 smali
+#   demo_src/smali_classes2/...      ← 第二个 dex
+#   demo_src/res/                    ← 资源（values/strings.xml 是明文！）
+#   demo_src/apktool.yml             ← 版本与编译参数，回编译靠它
+
+# 回编译（b = build）
+apktool b demo_src -o demo_patched.apk
+# 这一步出来的包「没有签名」，装不上，必须走第 10 课重签名</code></pre></div>
+<p>两个立刻能用的好处：</p>
+<ul><li><code>res/values/strings.xml</code> 是<strong>明文</strong>，所有界面文字、提示语、错误码都在里面，<code>Ctrl+F</code> 比读代码快。</li><li>Manifest 变成纯文本后，可以临时加 <code>android:debuggable=&quot;true&quot;</code>（<strong>仅限你自己的 App</strong>）来方便调试。</li></ul>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：读 smali、改一处、再装回去（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 smali 十条指令速成：只看这十个就够读 80% 的代码"><div class="lesson-head"><h3 class="lesson-title">第 7 课 smali 十条指令速成：只看这十个就够读 80% 的代码 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>smali 是 Dalvik 字节码的文本写法，看着吓人，其实高频指令就十个：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">smali</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-smali"># 寄存器：v0-v15 是本地寄存器，p0-pN 是参数寄存器（实例方法里 p0 = this）
+const/4 v0, 0x1              # v0 = 1（4 位常量，最常用）
+const-string v1, &quot;hello&quot;     # v1 = &quot;hello&quot;
+invoke-virtual {p0, v1}, Lcom/example/Demo;-&gt;log(Ljava/lang/String;)V  # 调用实例方法
+invoke-static {v1}, Ljava/lang/System;-&gt;out(Ljava/io/PrintStream;)...   # 调用静态方法
+iget-object v2, p0, Lcom/example/Demo;-&gt;name:Ljava/lang/String;         # 读字段
+iput-object v2, p0, Lcom/example/Demo;-&gt;name:Ljava/lang/String;         # 写字段
+if-eqz v0, :cond_0           # 如果 v0 == 0 跳到 :cond_0（eqz = equal zero）
+goto :goto_0                 # 无条件跳转
+return v0                    # 返回 v0
+return-void                  # 返回空</code></pre></div>
+<p>一句话记忆：<strong><code>i</code> 开头是「实例字段」，<code>s</code> 开头是「静态字段」，<code>invoke-</code> 后面跟的是调用类型（virtual/static/direct/interface）</strong>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">smali</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-smali"># 完整方法长这样：public boolean isVip() { return this.vip; }
+.method public isVip()Z
+    .registers 2              # 本方法一共用 2 个寄存器（p0 + v0）
+    iget-boolean v0, p0, Lcom/example/Demo;-&gt;vip:Z
+    return v0
+.end method</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Java 一行对 smali 五行：把 Toast 拆开看"><div class="lesson-head"><h3 class="lesson-title">第 8 课 Java 一行对 smali 五行：把 <code>Toast</code> 拆开看 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// Java 源码（你自己写的）
+Toast.makeText(this, &quot;欢迎回来&quot;, Toast.LENGTH_SHORT).show();</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">smali</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-smali"># 对应的 smali（节选，重点是「链式调用被拆成逐条 invoke」）
+const/4 v0, 0x0                                   # LENGTH_SHORT 的值就是 0
+const-string v1, &quot;欢迎回来&quot;                        # 字符串常量进常量池
+invoke-static {p0, v1, v0}, Landroid/widget/Toast;-&gt;makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+                                                  # 静态方法：makeText(context, text, duration) 返回 Toast 对象
+move-result-object v2                             # 上一条 invoke 的返回值放进 v2
+invoke-virtual {v2}, Landroid/widget/Toast;-&gt;show()V  # 再对 v2 调 show()</code></pre></div>
+<p>看懂这五行，你就掌握了逆向里 90% 的阅读动作：<strong>找常量 → 看参数 → 看返回值 → 看下一步对返回值做了什么</strong>。</p>
+<p>练习：在 jadx 里搜 <code>Toast.makeText</code>，随便点一个结果，切到 apktool 的 smali 对照着看同一个文件，两边来回切三次，从此不再怕 smali。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 改一个开关：把 if (isVip) 改成恒真（自建演示 App）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 改一个开关：把 <code>if (isVip)</code> 改成恒真（自建演示 App） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在自建演示 App 里写这段：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">// 自建演示 App：点按钮判断是不是会员
+public void onClick(View v) {
+    if (isVip()) {                       // ← 我们要改的就是这个判断
+        toast(&quot;会员专享内容已解锁&quot;);
+    } else {
+        toast(&quot;请先开通会员&quot;);
+    }
+}</code></pre></div>
+<p>改法有两条路，<strong>都能学到东西</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">路线 A（改 smali，推荐先练这条）
+  1. apktool d 拆包
+  2. 找到 onClick 方法（搜 &quot;会员专享&quot; 字符串最快）
+  3. 把 if-eqz / if-nez 改成无条件跳转：goto :cond_xxx
+  4. apktool b 回编译 → 重签名 → 装上验证
+
+路线 B（改返回值，更适合练逻辑）
+  isVip() 方法体改成：
+      const/4 v0, 0x1
+      return v0
+  → 无论原本什么状态，永远返回 true</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">smali</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-smali"># 改之前
+iget-boolean v0, p0, Lcom/example/Demo;-&gt;vip:Z
+if-eqz v0, :cond_else        # vip == 0 就跳去「请先开通」
+
+# 改之后（路线 A：删掉判断，直接走会员分支）
+iget-boolean v0, p0, Lcom/example/Demo;-&gt;vip:Z
+# if-eqz v0, :cond_else      ← 注释掉这一行，就永远不跳转</code></pre></div>
+<blockquote class="callout callout-warning">这条技能只对<strong>你自己拥有源码和著作权的 App</strong> 用。对别人的商业 App 做同样的动作，在我国属于修改作品、破坏技术措施，可能构成侵权甚至刑事风险，不要试。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 重打包必须重签名：zipalign 加 apksigner 标准流程"><div class="lesson-head"><h3 class="lesson-title">第 10 课 重打包必须重签名：<code>zipalign</code> 加 <code>apksigner</code> 标准流程 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>apktool 出来的包没签名，直接 <code>adb install</code> 会报 <code>INSTALL_PARSE_FAILED_NO_CERTIFICATES</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 生成自己的调试签名（只需一次，后面复用）
+keytool -genkeypair -v -keystore my.keystore -alias demo -keyalg RSA -keysize 2048 -validity 10000
+
+# 2. 对齐（4 字节对齐；-p 是页对齐，targetSdk 30+ 更稳）
+zipalign -p -f 4 demo_patched.apk demo_aligned.apk
+
+# 3. 签名（v2 方案自动按 targetSdk 选择，想同时保留 v1 就加 --v1-signing-enabled true）
+apksigner sign --ks my.keystore --ks-key-alias demo \
+  --out demo_signed.apk demo_aligned.apk
+
+# 4. 验证签名（顺手看看 v1/v2/v3 都开了没）
+apksigner verify --print-certs demo_signed.apk
+
+# 5. 安装（-r 覆盖安装；签名变了必须 -r 且先卸载旧版）
+adb install -r demo_signed.apk</code></pre></div>
+<p>三个必踩的坑：</p>
+<ul><li><strong>忘了卸载旧版</strong>：签名不同，覆盖安装必失败，报 <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>。</li><li><strong>先签名后对齐</strong>：顺序反了签名会失效，必须「先对齐再签名」。</li><li><strong>只签 v1</strong>：targetSdk ≥ 30 的机器会拒装，用 <code>apksigner</code> 让它自动带 v2。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 资源与字符串：resources.arsc 是密钥的高发地"><div class="lesson-head"><h3 class="lesson-title">第 11 课 资源与字符串：<code>resources.arsc</code> 是密钥的高发地 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 反编译出明文资源（apktool 已帮你做完）
+ls demo_src/res/values/
+cat demo_src/res/values/strings.xml | head -20
+# 常见敏感项：api_base_url、app_secret、channel_id、umeng_appkey
+
+# 2. 直接扫二进制里的可读字符串（对 .so 也管用）
+strings -n 6 lib/arm64-v8a/libnative.so | grep -Ei &#x27;http|key|token|secret&#x27;
+#   -n 6  只输出长度 ≥ 6 的字符串，过滤噪声
+#   -el   读 UTF-16 编码（Windows 上偶尔用得到）
+
+# 3. 全局正则搜（在 jadx 导出的 out_jadx 目录里）
+grep -rn --include=*.java -E &#x27;https?://[a-zA-Z0-9./_-]+&#x27; out_jadx | head -20</code></pre></div>
+<p>找到之后，用第 5 课的 XREF 反向确认：<strong>这个字符串被谁用了？</strong> 用法决定了它是「真密钥」还是「测试残留」。这一步能省掉一小时的瞎猜。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 原生层 .so：什么时候必须离开 Java 世界"><div class="lesson-head"><h3 class="lesson-title">第 12 课 原生层 <code>.so</code>：什么时候必须离开 Java 世界 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>只要看到 <code>System.loadLibrary(&quot;native&quot;)</code> 或 <code>native</code> 方法声明，逻辑就进了 C/C++：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 看 so 依赖和架构（判断是不是 Unity/Flutter 自带库）
+readelf -d lib/arm64-v8a/libnative.so | head -20
+file lib/arm64-v8a/libnative.so
+
+# 2. 看导出的 JNI 函数名（Java_包名_类名_方法名 是标准命名）
+nm -D --defined-only lib/arm64-v8a/libnative.so | grep Java_
+# 输出：Java_com_example_demo_Native_checkLicense
+#  → 直接告诉你哪个 native 方法对应哪个 JNI 实现
+
+# 3. 用 Ghidra 打开这个 so，搜索上面的函数名，F5 反编译看逻辑</code></pre></div>
+<p>判断标准很简单：<strong>关键校验写在 native 里、还加了字符串加密（<code>strings</code> 看不到明文），就说明对方在提高门槛，你该上 Ghidra 了（第 12 课到桌面课第 14–17 课继续）</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 为什么有的 APK 里没有代码？加固与脱壳认知"><div class="lesson-head"><h3 class="lesson-title">第 13 课 为什么有的 APK 里没有代码？加固与脱壳认知 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>加固的原理一句话：<strong>真正的 dex 被加密藏起来，壳的 dex 先运行，在内存里解密并动态加载真 dex</strong>。所以你用 jadx 只能看到壳。</p>
+<p>识别特征（<code>apkid</code> 一行就能给答案）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">apkid demo.apk
+# 输出示例：
+#   [*] APKiD 2.x
+#   [*] packer: 某某加固
+#   [*] anti_vm, anti_debug, obfuscator: ...</code></pre></div>
+<p>脱壳的合法场景只有两类：<strong>分析自己的 App 是否被误报/被二次打包</strong>、<strong>安全评估已获授权</strong>。常用手段是内存 dump（<code>frida-dexdump -U -f 包名</code>），本质是「等壳把真 dex 解密到内存后，把它抠出来」。</p>
+<blockquote class="callout callout-warning">脱壳工具本身不违法，但<strong>用它去获取他人未授权的代码</strong>就是另一回事。本课只讲到「知道有这个环节、知道怎么判断有没有壳」，不提供任何绕过商业保护的成品方案。</blockquote>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：动态分析：让 App 自己把答案说出来（第 14–20 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 adb 五件套：不写一行代码也能看清 App 在干什么"><div class="lesson-head"><h3 class="lesson-title">第 14 课 adb 五件套：不写一行代码也能看清 App 在干什么 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">adb devices                          # 设备连上了吗
+adb shell pm list packages | grep demo   # 装了什么（找包名）
+adb shell dumpsys package com.example.demo | head -40   # 版本、权限、组件、签名摘要
+adb shell am start -n com.example.demo/.MainActivity     # 直接拉起指定页面（跳过登录页神器）
+adb logcat -c &amp;&amp; adb logcat | grep -i demo               # 清空再抓，只看自己的日志</code></pre></div>
+<p>进阶两招，排障时救命：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 看当前在最前面的 Activity（不知道点到了哪一页时用）
+adb shell dumpsys activity activities | grep -E &#x27;mResumedActivity|topResumedActivity&#x27;
+
+# 2. 抓某个进程的所有 log（按 pid 过滤，避免刷屏）
+adb shell pidof com.example.demo
+adb logcat --pid=&lt;pid&gt;</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本"><div class="lesson-head"><h3 class="lesson-title">第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 电脑端装工具（Python 3.10+）
+pip install frida-tools
+
+# 2. 手机/模拟器端要跑 frida-server（版本必须和电脑端一致！）
+frida --version
+# 去 GitHub releases 下同版本的 frida-server-&lt;版本&gt;-android-arm64
+adb push frida-server /data/local/tmp/ &amp;&amp; adb shell &quot;chmod 755 /data/local/tmp/frida-server&quot;
+adb shell &quot;su -c /data/local/tmp/frida-server &amp;&quot;    # 需要 root（模拟器一般自带）
+
+# 3. 确认能看见进程
+frida-ps -Uai          # -U 是 USB 设备，-a 只列应用，-i 带 identifier</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// first.js —— 最经典的「五件套」：确认注入成功
+Java.perform(function () {                 // 所有 Java 层操作必须包在这里
+  console.log(&quot;[*] 注入成功，开始工作&quot;);
+  var Demo = Java.use(&quot;com.example.demo.Demo&quot;);   // 拿到类
+  console.log(&quot;[*] 找到类：&quot; + Demo);
+});</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 4. 启动并注入（-f 表示由 Frida 拉起进程，能抢在界面出现前 Hook）
+frida -U -f com.example.demo -l first.js
+#   按 q 退出；加 --no-pause 让 App 立刻继续跑</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Hook Java 方法：打印参数、改返回值、看清调用栈"><div class="lesson-head"><h3 class="lesson-title">第 16 课 Hook Java 方法：打印参数、改返回值、看清调用栈 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// hook_java.js
+Java.perform(function () {
+  var Demo = Java.use(&quot;com.example.demo.Demo&quot;);
+
+  // 1) Hook 一个普通方法：打印入参和返回值（最常用，先看清「输入什么、输出什么」）
+  Demo.isVip.implementation = function () {
+    var ret = this.isVip();               // 一定要先调原方法，否则会递归爆栈
+    console.log(&quot;[isVip] 返回 = &quot; + ret);
+    return ret;
+  };
+
+  // 2) 有重载（同名不同参）时必须写 overload，参数类型用 JNI 签名风格的类名
+  Demo.login.overload(&quot;java.lang.String&quot;, &quot;java.lang.String&quot;).implementation = function (u, p) {
+    console.log(&quot;[login] 账号=&quot; + u + &quot; 密码=&quot; + p);     // 只在自己 App 上这么干
+    var ok = this.login(u, p);
+    console.log(&quot;[login] 结果=&quot; + ok);
+    return ok;
+  };
+
+  // 3) 想改结果就直接返回常量（配合第 9 课的静态改法做对比实验）
+  Demo.isVip.implementation = function () {
+    console.log(&quot;[isVip] 强制返回 true&quot;);
+    return true;
+  };
+
+  // 4) 看调用栈：搞清楚「这个方法是谁在什么时候调的」
+  var Throwable = Java.use(&quot;java.lang.Throwable&quot;);
+  Demo.checkLicense.implementation = function () {
+    console.log(Java.use(&quot;android.util.Log&quot;).getStackTraceString(Throwable.$new()));
+    return this.checkLicense();
+  };
+});</code></pre></div>
+<blockquote class="callout callout-tip">Hook 不生效的三大原因：类名写错（内部分包名被混淆）、方法被内联/protected（用 <code>Java.choose</code> 或 hook 父类）、进程有反调试（第 21 课）。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Hook native 函数：Interceptor.attach 的用法与边界"><div class="lesson-head"><h3 class="lesson-title">第 17 课 Hook native 函数：<code>Interceptor.attach</code> 的用法与边界 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// hook_native.js —— 不依赖 Java 层，直接盯 so 里的导出函数
+var addr = Module.findExportByName(&quot;libnative.so&quot;, &quot;Java_com_example_demo_Native_checkLicense&quot;);
+if (addr === null) {
+  console.log(&quot;[!] 没找到导出符号，可能被 strip 或开了混淆&quot;);
+} else {
+  Interceptor.attach(addr, {
+    onEnter: function (args) {
+      // args[0] = JNIEnv*, args[1] = jobject, args[2..] = 真正的 Java 参数
+      console.log(&quot;[native] 进来了，arg2 = &quot; + args[2]);
+    },
+    onLeave: function (retval) {
+      console.log(&quot;[native] 返回 = &quot; + retval);   // jboolean 是 0/1
+      retval.replace(1);                          // 想改结果就在这里替换
+    }
+  });
+}</code></pre></div>
+<p>注意两件事：</p>
+<ul><li><strong>符号被 strip 就找不到名字</strong>：这时用 <code>Module.enumerateExports</code> 列一遍，或者先 <code>Interceptor.attach(Module.getBaseAddress(&quot;libnative.so&quot;).add(0x1234))</code> 按偏移打（偏移从 Ghidra 里读）。</li><li><strong>native 崩溃会直接把 App 带走</strong>，所以在模拟器里练，别在主力机上练。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 objection 一把梭：常见动作一条命令"><div class="lesson-head"><h3 class="lesson-title">第 18 课 objection 一把梭：常见动作一条命令 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">pip install objection
+
+# 进入交互式会话（-g 后面跟包名或 App 名）
+objection -g com.example.demo explore
+
+# 会话里最常用的几条（都在「自己的 App」上练）
+android root disable                  # 关掉 root 检测（演示用）
+android sslpinning disable            # 关掉证书固定（配合第 19 课抓包）
+android hooking list activities       # 列出所有 Activity
+android hooking watch class_method com.example.demo.Demo.isVip --dump-args --dump-return
+                                      # 实时打印某方法的入参和返回值，比手写 Frida 快
+android heap search instances com.example.demo.Demo   # 在堆里找对象实例</code></pre></div>
+<p>objection 的价值是<strong>把常用 Frida 脚本产品化</strong>：你不需要每次重写 Hook，但它覆盖不到的自定义逻辑，还是得回到第 16、17 课自己写。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 抓包三件套：mitmproxy 加系统证书加证书固定绕过"><div class="lesson-head"><h3 class="lesson-title">第 19 课 抓包三件套：mitmproxy 加系统证书加证书固定绕过 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>安卓 7.0 起，App 默认<strong>只信任系统证书</strong>，用户装的证书不认——这是新手抓不到包的第一原因。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 电脑上跑 mitmproxy（默认 8080 端口）
+mitmproxy -p 8080
+# 浏览器访问 http://mitm.it 下载 Android 证书（.pem）
+
+# 2. 让模拟器信任这张证书（两种方式，模拟器推荐方式 A）
+# A. 模拟器可写 /system 时：直接塞进系统证书目录
+adb root &amp;&amp; adb remount
+adb push mitmproxy-ca-cert.pem /system/etc/security/cacerts/9a1b2c3d.0   # 文件名必须是 &lt;hash&gt;.0
+adb shell chmod 644 /system/etc/security/cacerts/9a1b2c3d.0
+adb reboot
+# 证书 hash 用这条算：openssl x509 -inform PEM -subject_hash_old -in mitmproxy-ca-cert.pem | head -1
+
+# 3. 把手机代理指向电脑（模拟器 10.0.2.2 就是宿主机）
+adb shell settings put global http_proxy 10.0.2.2:8080
+# 用完记得清掉：adb shell settings put global http_proxy :0</code></pre></div>
+<p><strong>如果还是抓不到</strong>，说明撞上了证书固定（pinning）。自建 App 上做实验：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// unpin.js —— 演示原理：把常用的证书校验入口替换成「永远通过」
+Java.perform(function () {
+  var X509TrustManager = Java.use(&quot;javax.net.ssl.X509TrustManager&quot;);
+  // 只演示思路，实际项目请用成熟的 frida 反 pinning 脚本合集
+  console.log(&quot;[*] 已挂上 TrustManager 钩子（仅限自有 App 测试环境）&quot;);
+});</code></pre></div>
+<blockquote class="callout callout-warning">抓包只能抓<strong>你自己账号、你自己 App</strong> 的流量。抓别人 App 的通信、解密他人数据，属于违法行为。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 从抓包到重放：把「一次请求」变成「一个可复现的实验」"><div class="lesson-head"><h3 class="lesson-title">第 20 课 从抓包到重放：把「一次请求」变成「一个可复现的实验」 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>抓到包只是开始，能重放才算看懂协议：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. mitmproxy 里选中一条请求，按 r 重放；按 e 编辑参数再发
+# 2. 导出为 curl，方便脚本化
+#    在 mitmproxy 里按 : 输入 export.file 或直接右键 copy as curl
+
+# 3. 命令行重放（把变量抽出来，方便批量试）
+curl -X POST &#x27;https://api.example.com/v1/login&#x27; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -H &#x27;X-Sign: 8f3a...&#x27; \
+  -d &#x27;{&quot;user&quot;:&quot;demo&quot;,&quot;pass&quot;:&quot;123456&quot;}&#x27;</code></pre></div>
+<p>定位「签名参数」的标准四步：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 改一个字段，看签名变不变 → 变了说明签名覆盖该字段
+2. 在 jadx 搜字段名 / 搜 &quot;sign&quot; / 搜 MD5、SHA、HmacSHA256
+3. 找到签名函数后，用 Frida hook 它，把入参和结果打出来对照
+4. 用 Python 复现同样算法，能和 App 算出同一个值 → 协议通了</code></pre></div>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：对抗认知、工程化与毕业实战（第 21–24 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 反调试、反 Frida、root 检测：常见手段与「为什么防不住」"><div class="lesson-head"><h3 class="lesson-title">第 21 课 反调试、反 Frida、root 检测：常见手段与「为什么防不住」 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>检测手段</th><th>它在查什么</th><th>绕过思路（认知层面）</th></tr></thead><tbody><tr><td><code>Debug.isDebuggerConnected()</code></td><td>有没有调试器连着</td><td>Hook 该方法返回 false</td></tr><tr><td>检测 <code>/proc/self/maps</code> 里的 <code>frida</code>、<code>gum-js-loop</code></td><td>内存里有没有 Frida 痕迹</td><td>改端口/改名的 frida-server</td></tr><tr><td>检测 27042 端口（Frida 默认端口）</td><td>有没有在跑 frida-server</td><td>启动时 <code>-l 0.0.0.0:1234</code> 换端口</td></tr><tr><td>检测 root（<code>su</code>、<code>/system/xbin/su</code>、Magisk 包名）</td><td>设备是否被改过</td><td>用未 root 的真机 + 可调试包</td></tr><tr><td>完整性校验（自校验签名/文件 hash）</td><td>包有没有被改过</td><td>这是最狠的一类，静态改法会失效</td></tr></tbody></table></div>
+<p>结论要记住：<strong>客户端检测永远是「提高成本」，不是「绝对防住」</strong>。所以做正向开发时的正确姿势是——关键逻辑放服务端，客户端只做体验优化（第 23 课的正向加固）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃"><div class="lesson-head"><h3 class="lesson-title">第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">第 1 步  apkid 判断有没有壳、什么壳、有没有反调试     → 决定难度等级
+第 2 步  有壳：先跑起来，看 lib/ 下多出来的 so 是谁     → 判断壳的类型
+第 3 步  合法授权前提下，用 frida-dexdump 做内存 dump  → 拿到解密后的 dex
+第 4 步  拿到 dex 再回第 5 课用 jadx 读               → 进入正常流程
+第 5 步  如果 so 也被加固（VMP/ollvm），老实承认「到此为止」比硬啃更专业</code></pre></div>
+<blockquote class="callout callout-note">行业里 80% 的「分析不动」不是因为技术不够，而是因为<strong>目标选错了</strong>：拿一个商业加固 App 当练手对象，注定卡死。换成自己写的 App + 一个开源 App，一天能走完全流程。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 工程化：apkid、MobSF 与一条批量体检流水线"><div class="lesson-head"><h3 class="lesson-title">第 23 课 工程化：apkid、MobSF 与一条批量体检流水线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 单包体检：apkid 看壳、看混淆、看反调试
+apkid -r demo.apk
+
+# 2. MobSF：本地起一个 Web 界面，上传 APK 自动出静态报告（仅自有/授权包）
+docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf
+# 打开 http://127.0.0.1:8000 ，默认账号 mobsf/mobsf
+
+# 3. 批量：对 build 目录下所有产物跑一遍，输出汇总
+for f in build/*.apk; do
+  echo &quot;== $f&quot;; apkid -r &quot;$f&quot; | grep -E &#x27;packer|obfuscator|anti_&#x27;
+done &gt; apk_audit.txt</code></pre></div>
+<p>把这条流水线挂到 CI 的 release 阶段，就是<strong>正向团队的「出厂质检」</strong>：每次发版自动告诉你「这版有没有被误加壳、有没有引入反调试 SDK、签名配置对不对」。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业实战：给你的 App 写一份「逆向视角」的分析报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业实战：给你的 App 写一份「逆向视角」的分析报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>报告模板（也是面试时最能打的材料）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 目标与授权      自建 App / 开源项目，附仓库地址与版本号
+2. 包体概况        包名、体积、ABI、minSdk、签名方案（v1/v2/v3）
+3. 静态发现        Manifest 暴露组件 3 条、硬编码风险 2 条、第三方 SDK 清单
+4. 动态验证        Frida hook 了哪 3 个方法、抓到了哪 2 个接口、参数如何构造
+5. 结论与加固建议  按「高/中/低」分级，每条给出具体改法（不是空话）
+6. 附录            命令清单、脚本、脱敏后的截图</code></pre></div>
+<p>评分标准（自己给自己打分）：<strong>能不能让别人照你的报告，在 2 小时内复现出同样的结论</strong>。能，就是合格。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方文档与合法工具入口 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>用途</th><th>入口</th></tr></thead><tbody><tr><td>jadx</td><td>dex → Java 反编译</td><td>https://github.com/skylot/jadx</td></tr><tr><td>apktool</td><td>反编译/回编译 APK</td><td>https://apktool.org/</td></tr><tr><td>Frida</td><td>动态插桩</td><td>https://frida.re/docs/home/</td></tr><tr><td>objection</td><td>Frida 的常用操作封装</td><td>https://github.com/sensepost/objection</td></tr><tr><td>mitmproxy</td><td>抓包与重放</td><td>https://mitmproxy.org/</td></tr><tr><td>apkid</td><td>查壳/查混淆</td><td>https://github.com/rednaga/APKiD</td></tr><tr><td>MobSF</td><td>移动 App 静态+动态体检</td><td>https://github.com/MobSF/Mobile-Security-Framework-MobSF</td></tr><tr><td>Android 官方</td><td>aapt2 / adb / apksigner 文档</td><td>https://developer.android.com/tools</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频名词速查与自测 10 问"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频名词速查与自测 10 问 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>名词</th><th>一句话</th></tr></thead><tbody><tr><td>DEX</td><td>安卓可执行字节码文件，一个 APK 可以有多个</td></tr><tr><td>Smali</td><td>DEX 的文本汇编表示，可读可改</td></tr><tr><td>AXML</td><td>二进制 XML，Manifest 就是它</td></tr><tr><td>ARSC</td><td>编译后的资源索引表</td></tr><tr><td>XREF</td><td>交叉引用，回答「谁调用了它」</td></tr><tr><td>Pinning</td><td>证书固定，App 只认指定证书，防抓包</td></tr><tr><td>DBI</td><td>动态二进制插桩，Frida 属于这一类</td></tr><tr><td>壳（Packer）</td><td>把真代码加密藏起来、运行时再解密的包装层</td></tr><tr><td>ABI</td><td>CPU 架构，如 arm64-v8a / x86_64</td></tr><tr><td>Zipalign</td><td>让 APK 内资源按 4 字节对齐，提升加载效率</td></tr></tbody></table></div>
+<p>自测：</p>
+<ol><li>拿到一个 APK，30 秒内怎么判断它是不是 Flutter？</li><li><code>classes.dex</code> 只有 40KB，你会先怀疑什么？</li><li><code>aapt2 dump badging</code> 里哪一行告诉你入口 Activity？</li><li>jadx 和 apktool 各能干什么、不能干什么？</li><li>apktool 回编译后为什么装不上？</li><li><code>zipalign</code> 和 <code>apksigner</code> 的正确顺序？</li><li>Frida 里 <code>overload</code> 什么时候必须写？</li><li>安卓 7 以后为什么装了用户证书还是抓不到包？</li><li><code>Interceptor.attach</code> 找不到导出符号时怎么办？</li><li>遇到商业加固 + VMP 的目标，专业做法是什么？</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-658" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ul><li><strong>先搜字符串，再读代码</strong>：<code>&quot;会员&quot; &quot;登录失败&quot; &quot;签名错误&quot;</code> 这类提示语在 <code>strings.xml</code> 里是明文，定位速度比翻代码快 10 倍。</li><li><strong>一次只验证一个假设</strong>：改一处 → 重打包 → 装 → 看现象，四步一轮。同时改三处，出问题你永远不知道是哪一处。</li><li><strong>把所有命令存成脚本</strong>：<code>decompile.sh</code>、<code>repack.sh</code>、<code>hook.js</code> 各一份，下次换个 App 改两个变量就能跑。</li></ul>
+<h3 id="sec-6-664" class="sub-h3">二、新人最常「交学费」翻车复盘</h3>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>真因</th><th>救火顺序</th></tr></thead><tbody><tr><td><code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code></td><td>签名与旧版不同</td><td>先 <code>adb uninstall 包名</code> 再装</td></tr><tr><td>Frida 连不上</td><td>frida-server 版本与电脑端不一致</td><td>两端版本对齐，重启 server</td></tr><tr><td>Hook 不生效</td><td>类名/方法名被混淆，或方法被内联</td><td><code>Java.enumerateLoadedClasses</code> 找真实类名</td></tr><tr><td>抓包全是 CONNECT</td><td>只看到代理隧道，没解密</td><td>装系统证书 + 处理 pinning</td></tr><tr><td>改完闪退</td><td>smali 寄存器数量不对（<code>.registers</code>）</td><td>用 <code>jadx</code> 对照原方法，或改用 hook 而非改包</td></tr></tbody></table></div>
+<h3 id="sec-6-674" class="sub-h3">三、随身工具箱</h3>
+<p><code>jadx</code> · <code>apktool</code> · <code>frida-tools</code> · <code>objection</code> · <code>mitmproxy</code> · <code>apkid</code> · <code>adb</code> · <code>aapt2</code> · <code>apksigner</code> · <code>Ghidra</code>（啃 so 时）· 一台可回滚的模拟器。</p>
+<h3 id="sec-6-678" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<blockquote class="callout">随便给你一个自己写的 App，你能不能在没有源码的情况下，<strong>说出它的启动流程、找到一处硬编码、并用 Frida 证明你的判断</strong>？能，说明这套流程你真学会了。</blockquote>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "rev_android_v1_done";
+  const LS_THEME = "rev_android_v1_theme";
+  const LS_FONT = "rev_android_v1_font";
+  const LS_LAST = "rev_android_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "rev_android_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "rev_android_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+<!-- ZTJH_HL_START -->
+<script>
+/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
+(function () {
+  if (window.__ZTJH_HL__) return;
+  window.__ZTJH_HL__ = true;
+
+  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
+
+  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
+  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
+  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
+  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
+  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
+
+  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
+  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
+  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
+  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
+  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
+  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
+  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
+  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
+  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
+  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
+
+  var FAM = Object.create(null);
+  function fam(l) {
+    if (FAM[l]) return FAM[l];
+    var f = { kw: null };
+    if (l === "diff" || l === "patch") f.diff = true;
+    else if (RE_HTML.test(l)) f.html = true;
+    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
+    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
+    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
+    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
+    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
+    else if (RE_SLASH.test(l)) {
+      f.css = RE_CSS.test(l);
+      f.bc = true;
+      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
+      f.kw = f.css ? null : KW;
+      f.types = !f.css;
+      f.deco = !f.css;
+      f.bt = RE_BT.test(l);
+      f.cpre = RE_CPRE.test(l);
+    } else f.generic = true;
+    FAM[l] = f;
+    return f;
+  }
+
+  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
+
+  function famOf(lang, src) {
+    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
+    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
+      var f = fam(l);
+      if (!f.generic) return f;
+    }
+    if (SHELL_HINT.test(src)) return fam("bash");
+    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
+    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
+    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
+    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
+      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
+      return fam("js");
+    }
+    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
+    return fam("__generic");
+  }
+
+  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
+  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
+  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
+
+  function buildRe(f) {
+    var parts = [], types = [];
+    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
+    if (f.html) {
+      add("<!" + "--[\\s\\S]*?--" + ">", "c");
+      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
+      add(/\/?>/.source, "tg");
+      add(DQ, "s");
+      add(SQ, "s");
+      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
+      add(/&[#\w]+;/.source, "n");
+    } else {
+      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
+      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
+      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
+      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
+      if (f.lc) add(/\/\/[^\n]*/.source, "c");
+      if (f.dash) add(/--[^\n]*/.source, "c");
+      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
+      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
+      if (f.hc) add(/#[^\n]*/.source, "c");
+      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
+      add(DQ, "s");
+      if (!f.generic) add(SQ, "s");
+      if (f.bt) add(BT, "s");
+      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
+      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
+      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
+      add(/[A-Za-z_][\w]*/.source, "w");
+      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
+    }
+    return { re: new RegExp(parts.join("|"), "gm"), types: types };
+  }
+
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
+  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
+  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
+
+  function classify(t, tok, st, src, f) {
+    var end = st + tok.length;
+    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
+    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
+    if (t !== "w") return t;
+    if (CONST[tok]) return "n";
+    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
+    if (f.sh) {
+      var pre = linePrefix(src, st);
+      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
+      return "";
+    }
+    if (f.generic || f.sql || f.json || f.css) return "";
+    if (nextChar(src, end) === "(") return "f";
+    if (f.types && TYPES[tok]) return "t";
+    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
+    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
+    return "";
+  }
+
+  function tokenize(src, f) {
+    if (f.diff) {
+      return src.split("\n").map(function (ln) {
+        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
+        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
+      }).join("\n");
+    }
+    var R = f._R || (f._R = buildRe(f));
+    var re = R.re, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      var idx = 1;
+      while (idx < m.length && m[idx] === undefined) idx++;
+      var tok = m[0], st = m.index;
+      out += esc(src.slice(last, st));
+      last = st + tok.length;
+      var cls = classify(R.types[idx - 1], tok, st, src, f);
+      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+    }
+    return out + esc(src.slice(last));
+  }
+
+  function langOf(pre, code) {
+    var els = [code, pre];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
+      if (d) return d;
+      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
+      if (m) return m[1];
+    }
+    var cands = [pre.previousElementSibling];
+    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
+    for (var j = 0; j < cands.length; j++) {
+      var c = cands[j];
+      if (!c) continue;
+      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
+      if (lab) {
+        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
+        if (tx && tx.length < 20) return tx;
+      }
+    }
+    return "";
+  }
+
+  var DONE = new WeakMap();
+  function ownOnly(el) {
+    for (var i = 0; i < el.children.length; i++) {
+      var ch = el.children[i];
+      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
+    }
+    return true;
+  }
+  function bgOf(el) {
+    while (el && el.nodeType === 1) {
+      var c = getComputedStyle(el).backgroundColor;
+      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
+      el = el.parentElement;
+    }
+    return [255, 255, 255];
+  }
+  function tone(pre) {
+    var b = bgOf(pre);
+    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
+  }
+  function processPre(pre) {
+    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
+    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
+    var txt = el.textContent;
+    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
+    if (el.children.length && !ownOnly(el)) return;
+    try {
+      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
+      DONE.set(el, el.textContent);
+      pre.classList.add("zh-pre");
+      tone(pre);
+    } catch (e) { /* keep original plain text on any failure */ }
+  }
+
+  var CSS =
+    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
+    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
+    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
+    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
+    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
+    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
+    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
+
+  var timer = null;
+  function scan() {
+    timer = null;
+    var list = document.querySelectorAll("pre");
+    for (var i = 0; i < list.length; i++) processPre(list[i]);
+  }
+  function retone() {
+    var list = document.querySelectorAll("pre.zh-pre");
+    for (var i = 0; i < list.length; i++) tone(list[i]);
+  }
+  function start() {
+    if (!document.getElementById("ztjh-hl-css")) {
+      var s = document.createElement("style");
+      s.id = "ztjh-hl-css";
+      s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    scan();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
+      .observe(document.body || document.documentElement, { childList: true, subtree: true });
+    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script>
+/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
+(function () {
+  if (window.__ZTJH_ORDER__) return;
+  window.__ZTJH_ORDER__ = true;
+
+  var CIRCLED = [
+    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
+    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
+  ];
+
+  function fmt(n) {
+    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
+  }
+
+  function makeBadge(n, cls) {
+    var s = document.createElement("span");
+    var isCircled = (n >= 1 && n <= 20);
+    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
+    s.textContent = fmt(n);
+    s.setAttribute("data-ord", String(n));
+    return s;
+  }
+
+  function makeTag(label, cls) {
+    var s = document.createElement("span");
+    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
+    s.textContent = label;
+    return s;
+  }
+
+  function isAppendixText(txt) {
+    var t = (txt || "").trim();
+    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
+  }
+
+  function isLessonLikeText(txt) {
+    var t = (txt || "").trim();
+    if (!t || t.length < 2) return false;
+    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
+    if (isAppendixText(t)) return false;
+    return true;
+  }
+
+  var CSS =
+    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
+    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
+    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
+    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
+    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
+    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
+    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
+    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
+    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
+
+  function ensureCss() {
+    if (document.getElementById("ztjh-ord-css")) return;
+    var st = document.createElement("style");
+    st.id = "ztjh-ord-css";
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function addHint(container) {
+    if (!container || container.querySelector(".ztjh-ord-hint")) return;
+    var h = document.createElement("div");
+    h.className = "ztjh-ord-hint";
+    h.textContent = "学习顺序：① → ② → ③ 依次学";
+    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
+    if (controls && controls.parentNode === container) {
+      controls.insertAdjacentElement("afterend", h);
+    } else if (container.firstChild) {
+      container.insertBefore(h, container.firstChild);
+    } else {
+      container.appendChild(h);
+    }
+  }
+
+  var lessonOrderMap = Object.create(null);
+  var mirrorTitleToNum = Object.create(null);
+
+  function annotateNative() {
+    var tocNav = document.getElementById("tocNav");
+    if (!tocNav) return false;
+    var items = tocNav.querySelectorAll("li[data-toc-id]");
+    if (!items.length) return false;
+
+    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
+    if (sidebar) addHint(sidebar);
+
+    var stageIdx = 0;
+    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
+      if (sp.querySelector(".ztjh-ord-num")) return;
+      var txt = (sp.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
+      } else {
+        stageIdx++;
+        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
+      }
+    });
+
+    var seq = 0;
+    items.forEach(function (li) {
+      var id = li.getAttribute("data-toc-id") || "";
+      var txtEl = li.querySelector(".toc-text");
+      if (!txtEl) return;
+      var raw = (txtEl.textContent || "").trim();
+      var already = txtEl.querySelector(".ztjh-ord-num");
+      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
+        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { tag: "附" };
+      } else {
+        seq++;
+        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { num: seq };
+      }
+    });
+
+    var bStage = 0;
+    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
+      if (h2.querySelector(".ztjh-ord-num")) return;
+      var txt = (h2.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
+      } else {
+        bStage++;
+        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
+      }
+    });
+
+    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
+      var title = card.querySelector(".lesson-title");
+      if (!title || title.querySelector(".ztjh-ord-num")) return;
+      var info = lessonOrderMap[card.id];
+      if (!info) return;
+      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
+      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
+    });
+    return true;
+  }
+
+  function annotateMirror() {
+    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
+    if (!sidebar) return;
+
+    // Pick best matching lesson item selector for each mirror course's DOM
+    var selectors = [
+      ".toc-item .toc-label",
+      ".toc-lesson .toc-title",
+      ".toc-lesson a",
+      ".toc-lesson",
+      ".nav-lesson .nav-text",
+      ".nav-lesson",
+      ".nav-item .nav-text",
+      ".nav-item .nav-label",
+      ".nav-item",
+      ".lesson-link .lesson-link-title",
+      ".lesson-link",
+      ".toc-link",
+      ".nav-link",
+      ".toc-scroll a",
+      ".toc a"
+    ];
+
+    var nodes = [];
+    for (var i = 0; i < selectors.length; i++) {
+      var found = sidebar.querySelectorAll(selectors[i]);
+      if (found.length >= 10) {
+        nodes = Array.prototype.slice.call(found);
+        break;
+      }
+    }
+    if (!nodes.length) return;
+
+    addHint(sidebar);
+
+    var seq = 0;
+    var titleToNum = mirrorTitleToNum;
+    nodes.forEach(function (el) {
+      // Avoid double-wrapping nested elements
+      var txt = (el.textContent || "").trim();
+      var already = el.querySelector(".ztjh-ord-num");
+      if (already) {
+        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
+        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
+        return;
+      }
+      if (isAppendixText(txt)) return;
+      if (!isLessonLikeText(txt)) return;
+      // Avoid tagging container rows that hold sub-lists
+      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
+
+      seq++;
+      el.insertBefore(makeBadge(seq), el.firstChild);
+
+      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
+      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
+      if (clean) titleToNum[clean] = seq;
+      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
+      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
+    });
+
+    // Sync ordinal badge to currently displayed mirror lesson card header
+    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
+      if (h.querySelector(".ztjh-ord-num")) return;
+      var raw = (h.textContent || "").trim();
+      var ord = 0;
+      var m = raw.match(/第\s*(B?\d+)\s*课/);
+      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
+      if (!ord) {
+        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
+        if (titleToNum[stripped]) ord = titleToNum[stripped];
+      }
+      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
+    });
+  }
+
+  var timer = null;
+  var running = false;
+  function run() {
+    timer = null;
+    if (running) return;
+    running = true;
+    try {
+      ensureCss();
+      if (!annotateNative()) annotateMirror();
+    } catch (e) { /* never break course page */ }
+    running = false;
+  }
+
+  function start() {
+    run();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function (muts) {
+      if (running || timer) return;
+      for (var i = 0; i < muts.length; i++) {
+        var nodes = muts[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var nd = nodes[j];
+          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
+            timer = setTimeout(run, 90);
+            return;
+          }
+        }
+      }
+    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

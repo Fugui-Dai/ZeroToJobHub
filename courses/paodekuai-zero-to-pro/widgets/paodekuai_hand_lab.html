@@ -1,0 +1,97 @@
+<style>
+.pdk-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.pdk-box h4{margin:0 0 6px;font-size:15px}
+.pdk-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.pdk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pdk-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.pdk-tab.active{background:#059669;border-color:#059669;color:#fff}
+.pdk-out{border-left:4px solid #059669;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:8px;font-size:12.8px;line-height:1.65;margin-bottom:10px}
+.pdk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-top:8px}
+.pdk-key{border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:6px 4px;text-align:center;background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12.5px;font-weight:700;user-select:none}
+.pdk-key small{display:block;font-size:11px;font-weight:600;color:#059669;margin-top:2px}
+.pdk-key.zero{opacity:0.42}
+.pdk-key.zero small{color:var(--muted,#64748b)}
+.pdk-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted,#64748b)}
+.pdk-reset{padding:4px 10px;border-radius:7px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+</style>
+<div class="pdk-box">
+  <h4>跑得快 15 / 16 张规则对照与纯娱乐记牌器（不玩钱、不涉赌）</h4>
+  <p class="pdk-sub">切换查看 15 张与 16 张经典牌库差异；点击下方牌面按键逐张记录已出牌，练习“盯大牌、算炸弹”肌肉记忆。</p>
+  <div class="pdk-tabs" id="pdkModeTabs">
+    <button type="button" class="pdk-tab active" data-m="16">16 张经典规则（48 张）</button>
+    <button type="button" class="pdk-tab" data-m="15">15 张经典规则（45 张）</button>
+    <button type="button" class="pdk-tab" data-m="top">报单顶牌速查</button>
+  </div>
+  <div class="pdk-out" id="pdkRuleOut"></div>
+  <div class="pdk-bar">
+    <strong>离线练习记牌器（点击扣 1 张，右键或双击加回 1 张）：</strong>
+    <button type="button" class="pdk-reset" id="pdkResetBtn">重置牌库</button>
+  </div>
+  <div class="pdk-grid" id="pdkTracker"></div>
+</div>
+<script>
+(function(){
+  const g=id=>document.getElementById(id);
+  const RANKS=['2','A','K','Q','J','10','9','8','7','6','5','4','3'];
+  let mode='16';
+  let counts={};
+
+  function initCounts(){
+    counts={};
+    RANKS.forEach(r=>{
+      if(mode==='16'){
+        counts[r] = (r==='2') ? 1 : (r==='A' ? 3 : 4);
+      } else {
+        // 15-card classic (45 cards): remove 大小王 + 3个2 + 1个A + 3个K? Standard classic: remove 2,A,K partly: 3个2, 1个A, 3个K -> total 45
+        counts[r] = (r==='2' || r==='K') ? 1 : (r==='A' ? 3 : 4);
+      }
+    });
+    renderTracker();
+  }
+
+  function renderRule(){
+    const out=g('pdkRuleOut');
+    if(mode==='16'){
+      out.innerHTML='<b>16 张经典版（共 48 张，3 人各 16 张）</b><br/>• 抽牌：去掉 <b>大王、小王、3 张 2、1 张 A</b>（保留 <b>1 张 2 + 3 张 A</b>，常见留黑桃 2 与黑桃 A 或按开局约定）；<br/>• 大小顺序：<b>2 &gt; A &gt; K &gt; Q &gt; J &gt; 10 &gt; … &gt; 3</b>；<br/>• 核心铁律：通常<b>有牌必管（必压）</b>、下家报单时单张<b>必须顶最大</b>防放走包赔；是否允许三带二、四带二、红桃 3 先出、炸弹立即计分，开局 30 秒统一。';
+    } else if(mode==='15'){
+      out.innerHTML='<b>15 张经典版（共 45 张，3 人各 15 张，节奏更快！）</b><br/>• 抽牌：在 54 张基础上常见去掉 <b>大王、小王、3 张 2、1 张 A、3 张 K</b>（即保留 <b>1 张 2、3 张 A、1 张 K</b>，各地细分略有差异以开局约定为准）；<br/>• 特点：手牌少、大牌稀缺、<b>连对和顺子</b>极其关键，稍微算错一张 <b>A 或 K</b> 就容易被对手一口跑空！';
+    } else {
+      out.innerHTML='<b>下家报单（只剩 1 张牌）防包赔口诀</b><br/>1. <b>能出对子/顺子/三带，绝不出单张！</b>（直接堵死下家单张跑路通道）<br/>2. 被迫出单张时，<b>必须出手中最大的一张单牌</b>（俗称“顶大”），宁可拆掉手里一对大牌也要先顶住，除非你是当前桌最大且稳赢！<br/>3. 若下家已报单、轮到你出单却故意放小牌让下家走掉，通常判定为<b>“放走包赔”</b>。';
+    }
+  }
+
+  function renderTracker(){
+    const el=g('pdkTracker');
+    el.innerHTML=RANKS.map(r=>{
+      const left=counts[r]||0;
+      return `<button type="button" class="pdk-key ${left===0?'zero':''}" data-r="${r}"><span>${r}</span><small>剩 ${left}</small></button>`;
+    }).join('');
+  }
+
+  g('pdkModeTabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-m]');if(!b)return;
+    g('pdkModeTabs').querySelectorAll('.pdk-tab').forEach(x=>x.classList.toggle('active',x===b));
+    const nm=b.dataset.m;
+    if(nm==='15'||nm==='16'){ mode=nm; initCounts(); }
+    else { const prev=mode; mode='top'; renderRule(); mode=prev; return; }
+    renderRule();
+  });
+
+  g('pdkTracker').addEventListener('click',e=>{
+    const b=e.target.closest('[data-r]');if(!b)return;
+    const r=b.dataset.r;
+    if(counts[r]>0){ counts[r]--; renderTracker(); }
+  });
+  g('pdkTracker').addEventListener('contextmenu',e=>{
+    const b=e.target.closest('[data-r]');if(!b)return;
+    e.preventDefault();
+    const r=b.dataset.r;
+    const max=(r==='2')?1:(r==='A'?3:(mode==='15'&&r==='K'?1:4));
+    if(counts[r]<max){ counts[r]++; renderTracker(); }
+  });
+  g('pdkResetBtn').addEventListener('click',initCounts);
+
+  renderRule();
+  initCounts();
+})();
+</script>

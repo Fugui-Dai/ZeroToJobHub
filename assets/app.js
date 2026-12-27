@@ -28,19 +28,19 @@
   const coverUrl = (c) => courseCover(c);
 
   const THEMES = [
-    { id: "h", name: "暗夜竞技场", tag: "夜间", mode: "dark", meta: "#0d1017", bg: "linear-gradient(135deg,#1a1430,#0d1017 55%,#0f2027)" },
-    { id: "g", name: "动漫清新", tag: "日间", mode: "light", meta: "#eef2fb", bg: "linear-gradient(135deg,#e6ecff,#eef2fb 50%,#e3f4f7)" },
-    { id: "e", name: "极光液态玻璃", tag: "夜间", mode: "dark", meta: "#080c16", bg: "linear-gradient(135deg,#1e1b4b,#080c16 55%,#0f4c5c)" },
-    { id: "f", name: "曜石工作台", tag: "夜间", mode: "dark", meta: "#0c0e14", bg: "linear-gradient(135deg,#0c0e14 55%,#3b2f80)" },
-    { id: "a", name: "极简云白", tag: "日间", mode: "light", meta: "#f7f8fa", bg: "linear-gradient(135deg,#f7f8fa 65%,#111827)" },
-    { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#f1f5f1", bg: "linear-gradient(135deg,#f1f5f1 60%,#2b6b58)" },
-    { id: "c", name: "清爽暖白", tag: "日间", mode: "light", meta: "#faf9f6", bg: "linear-gradient(135deg,#faf9f6 60%,#3b5e78)" },
-    { id: "d", name: "柔和暗夜", tag: "夜间", mode: "dark", meta: "#11141c", bg: "linear-gradient(135deg,#11141c 58%,#3b82f6)" },
+    { id: "h", name: "暗夜竞技场", tag: "夜间", mode: "dark", meta: "#0c1018", accent: "#7c93ff", bg: "linear-gradient(135deg,#141a34,#0c1018 55%,#1b2340)", img: "covers/bg-anime-night.jpg" },
+    { id: "g", name: "动漫清新", tag: "日间", mode: "light", meta: "#eef3fd", accent: "#5b6cf5", bg: "linear-gradient(135deg,#dfeaff,#eef3fd 50%,#ffe6ef)", img: "covers/bg-anime-day.jpg" },
+    { id: "e", name: "极光液态玻璃", tag: "夜间", mode: "dark", meta: "#080c16", accent: "#6ee7d7", bg: "linear-gradient(135deg,#241f5c,#080c16 55%,#0f4c5c)", img: "covers/bg-anime-night.jpg" },
+    { id: "f", name: "曜石工作台", tag: "夜间", mode: "dark", meta: "#0b0e14", accent: "#8f7cf8", bg: "linear-gradient(135deg,#0b0e14 50%,#2c2560)", img: "covers/bg-anime-night.jpg" },
+    { id: "a", name: "极简云白", tag: "日间", mode: "light", meta: "#f7f8fb", accent: "#7f8aa3", img: "covers/bg-anime-day.jpg", thumbVeil: [0.6, 0.88], bg: "linear-gradient(135deg,#ffffff 55%,#c9d6ea)" },
+    { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#eff5f1", accent: "#4fae8a", bg: "linear-gradient(135deg,#e8f5ee,#eff5f1 55%,#cfe6d8)", img: "covers/bg-anime-day.jpg" },
+    { id: "c", name: "清爽暖白", tag: "日间", mode: "light", meta: "#faf9f6", accent: "#d9a86a", bg: "linear-gradient(135deg,#fffdf8,#faf9f6 55%,#e8dcc9)", img: "covers/bg-anime-day.jpg" },
+    { id: "d", name: "柔和暗夜", tag: "夜间", mode: "dark", meta: "#10141d", accent: "#6f8cd8", bg: "linear-gradient(135deg,#10141d 55%,#31518f)", img: "covers/bg-anime-night.jpg" },
   ];
   const themesById = new Map(THEMES.map((t) => [t.id, t]));
 
   const DEFAULT_PREFS = {
-    uiTheme: "h",
+    uiTheme: "g",
     lastLight: "g",
     lastDark: "h",
     layout: "grid",   // "grid" | "split" | "spines" | "list"
@@ -48,6 +48,7 @@
     size: "normal",   // "normal" | "large"
     density: "clean", // "clean" | "full"
     hero: "show",     // "show" | "hide"
+    scene: "strong",  // "strong" | "soft" | "off" —— 场景背景强度
   };
 
   const sanitizePrefs = (obj) => {
@@ -61,6 +62,7 @@
       if (["normal", "large"].includes(obj.size)) out.size = obj.size;
       if (["clean", "full"].includes(obj.density)) out.density = obj.density;
       if (["show", "hide"].includes(obj.hero)) out.hero = obj.hero;
+      if (["strong", "soft", "off"].includes(obj.scene)) out.scene = obj.scene;
     }
     return out;
   };
@@ -83,6 +85,62 @@
 
   const coursesBySlug = new Map(CATALOG.courses.map((c) => [c.slug, c]));
   const tracksById = new Map(CATALOG.tracks.map((t) => [t.id, t]));
+
+  // Compute strict intra-track learning order (topological prereqs -> 零基础/需先修/进阶 -> manifest order)
+  const LEVEL_RANK = { "零基础": 0, "需先修": 1, "进阶": 2 };
+  const CIRCLED_NUMS = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"];
+  const ordGlyph = (n) => (n >= 1 && n <= 20 ? CIRCLED_NUMS[n] : String(n));
+  const trackOrderMap = new Map();
+  const trackSortedCourses = new Map();
+  CATALOG.tracks.forEach((t) => {
+    const cs = CATALOG.courses.filter((c) => c.track === t.id);
+    const slugSet = new Set(cs.map((c) => c.slug));
+    const indeg = new Map();
+    const adj = new Map();
+    cs.forEach((c) => { indeg.set(c.slug, 0); adj.set(c.slug, []); });
+    cs.forEach((c) => {
+      (c.prerequisites || []).forEach((pr) => {
+        if (pr && slugSet.has(pr.slug) && pr.slug !== c.slug) {
+          adj.get(pr.slug).push(c.slug);
+          indeg.set(c.slug, indeg.get(c.slug) + 1);
+        }
+      });
+    });
+    const cmpSlug = (a, b) => {
+      const ca = coursesBySlug.get(a), cb = coursesBySlug.get(b);
+      const ra = LEVEL_RANK[ca?.prereqLevel || "零基础"] ?? 1;
+      const rb = LEVEL_RANK[cb?.prereqLevel || "零基础"] ?? 1;
+      if (ra !== rb) return ra - rb;
+      return CATALOG.courses.indexOf(ca) - CATALOG.courses.indexOf(cb);
+    };
+    const avail = cs.filter((c) => indeg.get(c.slug) === 0).map((c) => c.slug).sort(cmpSlug);
+    const sorted = [];
+    while (avail.length) {
+      const u = avail.shift();
+      sorted.push(coursesBySlug.get(u));
+      adj.get(u).forEach((v) => {
+        indeg.set(v, indeg.get(v) - 1);
+        if (indeg.get(v) === 0) avail.push(v);
+      });
+      avail.sort(cmpSlug);
+    }
+    if (sorted.length < cs.length) {
+      const seen = new Set(sorted.map((c) => c.slug));
+      cs.filter((c) => !seen.has(c.slug)).sort((a, b) => cmpSlug(a.slug, b.slug)).forEach((c) => sorted.push(c));
+    }
+    trackSortedCourses.set(t.id, sorted);
+    sorted.forEach((c, i) => trackOrderMap.set(c.slug, i + 1));
+  });
+  const ordBadge = (c, show) => {
+    if (!show) return "";
+    const n = trackOrderMap.get(c.slug);
+    if (!n) return "";
+    return `<span class="track-ord" title="本分类建议第 ${n} 门学习">${ordGlyph(n)}</span>`;
+  };
+  const sortByTrackOrder = (arr) => arr.slice().sort((a, b) => {
+    const ca = a.course || a, cb = b.course || b;
+    return (trackOrderMap.get(ca.slug) || 999) - (trackOrderMap.get(cb.slug) || 999);
+  });
   const domainsById = new Map(DOMAINS.map((d) => [d.id, d]));
   const indexBySlug = new Map(SEARCH_INDEX.map((x) => [x.slug, x.titles || []]));
   const termsBySlug = new Map(SEARCH_INDEX.map((x) => [x.slug, x.terms || ""]));
@@ -161,6 +219,7 @@
     "biz-media": '<rect x="2" y="6" width="15" height="12" rx="2"/><polygon points="22 8 17 12 22 16 22 8"/>',
     "biz-adobe-editing": '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     "life-fin-law": '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6M9 14h6"/>',
+    "fin-macro-invest": '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',
     "life-image": '<path d="M12 3a3 3 0 0 1 3 3c0 1.4-1.2 2-3 3l-8 5.5A1 1 0 0 0 4.6 16h14.8a1 1 0 0 0 .6-1.8L12 9"/>',
     "life-sports": '<polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/>',
     "life-health-rehab": '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -225,6 +284,7 @@
   const backupModal = document.getElementById("backupModal");
   const spineTip = document.getElementById("spineTip");
   const toastEl = document.getElementById("toast");
+  const todayRoot = document.getElementById("todayRoot");
 
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -246,6 +306,44 @@
     toast._t = setTimeout(() => toastEl.classList.remove("show"), 1900);
   };
 
+  // ---------- 今日视图所需：本地日期、连续天数、每日任务 ----------
+  const LS_DAYS = "hub_days_v1";
+  const LS_TODAY = "hub_today_v1";
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const todayKey = () => dayKey(new Date());
+  const readDays = () => {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LS_DAYS) || "[]");
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+    } catch (_) { return []; }
+  };
+  const markVisit = () => {
+    const k = todayKey();
+    const days = readDays();
+    if (!days.includes(k)) {
+      days.push(k);
+      try { localStorage.setItem(LS_DAYS, JSON.stringify(days.slice(-400))); } catch (_) {}
+    }
+  };
+  const streakDays = () => {
+    const set = new Set(readDays());
+    const d = new Date();
+    if (!set.has(todayKey())) d.setDate(d.getDate() - 1); // 今天还没学时，从昨天往回数
+    let n = 0;
+    while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+  const readTodayTasks = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(LS_TODAY) || "{}");
+      return o && o.date === todayKey() && Array.isArray(o.done) ? o.done : [];
+    } catch (_) { return []; }
+  };
+  const saveTodayTasks = (arr) => {
+    try { localStorage.setItem(LS_TODAY, JSON.stringify({ date: todayKey(), done: arr })); } catch (_) {}
+  };
+
   // Apply all preferences to <html>
   const applyPrefs = (reRenderShelf) => {
     const t = themesById.get(prefs.uiTheme) || THEMES[0];
@@ -255,6 +353,7 @@
     document.documentElement.setAttribute("data-size", prefs.size);
     document.documentElement.setAttribute("data-density", prefs.density);
     document.documentElement.setAttribute("data-hero", prefs.hero);
+    document.documentElement.setAttribute("data-scene", prefs.scene);
     const meta = document.getElementById("metaThemeColor");
     if (meta) meta.setAttribute("content", t.meta);
     const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -268,6 +367,7 @@
     document.querySelectorAll("[data-set-size]").forEach((b) => b.classList.toggle("active", b.dataset.setSize === prefs.size));
     document.querySelectorAll("[data-set-density]").forEach((b) => b.classList.toggle("active", b.dataset.setDensity === prefs.density));
     document.querySelectorAll("[data-set-hero]").forEach((b) => b.classList.toggle("active", b.dataset.setHero === prefs.hero));
+    document.querySelectorAll("[data-set-scene]").forEach((b) => b.classList.toggle("active", b.dataset.setScene === prefs.scene));
 
     if (syncTheme && readerOverlay.classList.contains("open")) applyThemeToIframe(t.mode);
     savePrefs();
@@ -286,13 +386,18 @@
 
   // Build Settings Theme Grid
   const renderThemeGrid = () => {
-    document.getElementById("themeGrid").innerHTML = THEMES.map((t) =>
-      `<button type="button" class="theme-swatch ${prefs.uiTheme === t.id ? "active" : ""}" data-set-theme="${t.id}">
-        <div class="swatch-preview" style="background:${t.bg}"></div>
-        <span class="swatch-name">${t.id.toUpperCase()} · ${esc(t.name)}</span>
+    document.getElementById("themeGrid").innerHTML = THEMES.map((t) => {
+      const veil = t.thumbVeil || (t.mode === "dark" ? [0.06, 0.62] : [0.04, 0.5]);
+      const overlay = t.mode === "dark"
+        ? `linear-gradient(165deg, rgba(4,8,18,${veil[0]}), rgba(4,8,18,${(veil[0] + veil[1]) / 2}) 62%, rgba(4,8,18,${veil[1]}))`
+        : `linear-gradient(165deg, rgba(255,255,255,${veil[0]}), rgba(255,255,255,${(veil[0] + veil[1]) / 2}) 62%, rgba(255,255,255,${veil[1]}))`;
+      const thumb = t.img ? `${overlay}, url('assets/${t.img}')` : t.bg;
+      return `<button type="button" class="theme-swatch ${prefs.uiTheme === t.id ? "active" : ""}" data-set-theme="${t.id}">
+        <div class="swatch-preview" style="background-image:${thumb};background-size:cover;background-position:center 45%"></div>
+        <span class="swatch-name"><i class="swatch-dot" style="background:${t.accent || "var(--accent)"}"></i>${t.id.toUpperCase()} · ${esc(t.name)}</span>
         <span class="swatch-tag">${esc(t.tag)}</span>
-      </button>`
-    ).join("");
+      </button>`;
+    }).join("");
   };
   renderThemeGrid();
 
@@ -327,7 +432,9 @@
     const db = e.target.closest("[data-set-density]");
     if (db) { prefs.density = db.dataset.setDensity; applyPrefs(false); return; }
     const hb = e.target.closest("[data-set-hero]");
-    if (hb) { prefs.hero = hb.dataset.setHero; applyPrefs(false); return; }
+    if (hb) { prefs.hero = hb.dataset.setHero; applyPrefs(false); setView(activeView); return; }
+    const scb = e.target.closest("[data-set-scene]");
+    if (scb) { prefs.scene = scb.dataset.setScene; applyPrefs(false); return; }
   });
   document.getElementById("resetSettingsBtn").addEventListener("click", () => {
     prefs = { ...DEFAULT_PREFS };
@@ -437,6 +544,188 @@
       const c = coursesBySlug.get(sl);
       return `<button type="button" class="recent-pill" data-open="${esc(sl)}"><span class="recent-dot" style="background:${esc(c.accent)}"></span><span>${esc(c.shortTitle.replace(/（.*?）/, ""))}</span></button>`;
     }).join("");
+  };
+
+  // ---------- 今日视图（新增主视图） ----------
+  const greeting = () => {
+    const h = new Date().getHours();
+    if (h < 5) return "夜深了";
+    if (h < 11) return "早上好";
+    if (h < 14) return "中午好";
+    if (h < 18) return "下午好";
+    return "晚上好";
+  };
+  const dateText = () => {
+    const d = new Date();
+    const wd = "日一二三四五六"[d.getDay()];
+    return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${wd}`;
+  };
+  const renderToday = () => {
+    if (!todayRoot) return;
+    markVisit();
+    const s = CATALOG.stats;
+    let doneTotal = 0;
+    CATALOG.courses.forEach((c) => { doneTotal += Math.min(getDoneCount(c), c.lessons); });
+    const globalPct = s.totalLessons ? Math.round((doneTotal / s.totalLessons) * 1000) / 10 : 0;
+    const finished = CATALOG.courses.filter((c) => c.lessons > 0 && getDoneCount(c) >= c.lessons).length;
+
+    const lastSlug = (() => { try { return localStorage.getItem(LS_LAST); } catch (_) { return null; } })();
+    const cont = (lastSlug && coursesBySlug.get(lastSlug))
+      || historyList.map((x) => coursesBySlug.get(x)).find(Boolean)
+      || CATALOG.courses.find((c) => c.slug === "computer-basics-first-mile")
+      || CATALOG.courses[0];
+    const contDone = Math.min(getDoneCount(cont), cont.lessons);
+    const contPct = cont.lessons ? Math.round((contDone / cont.lessons) * 100) : 0;
+
+    // 推荐：同一条分类学习顺序里的下一门未完成课（没有就退到零基础新课）
+    const trackList = trackSortedCourses.get(cont.track) || [];
+    const tIdx = trackList.findIndex((c) => c.slug === cont.slug);
+    let rec = trackList.slice(tIdx + 1).find((c) => c.slug !== cont.slug && getDoneCount(c) < c.lessons);
+    if (!rec) rec = trackList.find((c) => c.slug !== cont.slug && getDoneCount(c) < c.lessons);
+    if (!rec) rec = CATALOG.courses.find((c) => c.slug !== cont.slug && (c.prereqLevel || "零基础") === "零基础");
+    if (!rec) rec = CATALOG.courses.find((c) => c.slug !== cont.slug) || cont;
+
+    // 路线进度：优先取包含当前课程的路线
+    const roadmaps = CATALOG.roadmaps || [];
+    const rm = roadmaps.find((r) => (r.steps || []).includes(cont.slug))
+      || roadmaps.find((r) => r.group === cont.group) || roadmaps[0] || null;
+    const rmSteps = rm ? (rm.steps || []) : [];
+    const rmDone = rmSteps.filter((sl) => {
+      const c = coursesBySlug.get(sl);
+      return c && c.lessons > 0 && getDoneCount(c) >= c.lessons;
+    }).length;
+    const rmStepsHtml = rmSteps.slice(0, 5).map((sl, i) => {
+      const c = coursesBySlug.get(sl); if (!c) return "";
+      const isDone = c.lessons > 0 && getDoneCount(c) >= c.lessons;
+      const isOpt = Number.isInteger(rm.coreCount) && rm.coreCount > 0 && i >= rm.coreCount;
+      return `<button type="button" class="td-mini-row" data-open="${esc(sl)}">
+        <span class="td-node ${isDone ? "done" : (isOpt ? "opt" : "")}"></span>
+        <b>${i + 1}. ${esc(c.shortTitle.replace(/（.*?）/, ""))}</b>
+        <span class="muted">${isDone ? "✓ 已完成" : c.lessons + " 课"}</span>
+      </button>`;
+    }).join("");
+
+    // 今日任务
+    const doneTasks = readTodayTasks();
+    const tasks = [
+      { id: "continue", title: `继续《${cont.shortTitle.replace(/（.*?）/, "")}》`, sub: `第 ${contDone + 1} / ${cont.lessons} 课 · 从断点接着读`, slug: cont.slug },
+      { id: "new", title: `开一门新课：${rec.shortTitle.replace(/（.*?）/, "")}`, sub: `${rec.lessons} 课 · ${rec.prereqLevel || "零基础"} · 同分类顺序的下一门`, slug: rec.slug },
+      { id: "favs", title: favSet.size ? `整理收藏夹（${favSet.size} 门）` : "挑 3 门课加入收藏", sub: favSet.size ? "学完的移出，留下真正要补的" : "在书架点卡片右上角 ☆ 建立自己的清单", slug: "" },
+    ];
+    const tasksHtml = tasks.map((t) => `
+      <button type="button" class="td-task ${doneTasks.includes(t.id) ? "done" : ""}" data-td-task="${t.id}" data-td-open="${esc(t.slug)}">
+        <span class="td-task-box" data-td-check="${t.id}">✓</span>
+        <span><span class="td-task-title">${esc(t.title)}</span><span class="td-task-sub">${esc(t.sub)}</span></span>
+      </button>`).join("");
+
+    // 近 28 天学习热力（真实访问记录，从今天起始记录）
+    const daysSet = new Set(readDays());
+    let heatHtml = "";
+    for (let i = 27; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = dayKey(d);
+      heatHtml += `<i class="${daysSet.has(k) ? "on" : ""}" title="${k}${daysSet.has(k) ? " 有学习记录" : ""}"></i>`;
+    }
+    const recentRows = historyList.filter((x) => coursesBySlug.has(x)).slice(0, 3).map((sl) => {
+      const c = coursesBySlug.get(sl);
+      return `<button type="button" class="td-mini-row td-recent-row" data-open="${esc(sl)}"><img src="${coverUrl(c)}" onerror="this.onerror=null;this.src='${groupCover(c)}'" alt="" class="td-recent-thumb"><b>${esc(c.shortTitle.replace(/（.*?）/, ""))}</b><span class="muted">${Math.min(getDoneCount(c), c.lessons)}/${c.lessons}</span></button>`;
+    }).join("");
+
+    todayRoot.innerHTML = `
+      <div class="td-greet">
+        <div class="td-hello">
+          <h1>${greeting()}，<em>${dateText()}</em></h1>
+          <p>${lastSlug ? "上次停在《" + esc(cont.shortTitle.replace(/（.*?）/, "")) + "》" : "从零基础第一课开始就行"}
+            <span class="td-dot"></span>连续 ${streakDays()} 天
+            <span class="td-dot"></span>总进度 ${globalPct}%</p>
+        </div>
+        <div class="td-greet-actions">
+          <button type="button" class="btn btn-accent" data-open="${esc(cont.slug)}">${contDone > 0 ? "继续学习" : "开始学习"} →</button>
+          <button type="button" class="btn btn-ghost" id="tdShuffle">换一门</button>
+        </div>
+      </div>
+
+      <div class="td-strip">
+        <div class="td-chip"><span class="td-chip-ico">🔥</span><div><b>${streakDays()}</b><span>连续学习天数</span></div></div>
+        <div class="td-chip"><span class="td-chip-ico">◎</span><div><b>${globalPct}%</b><span>总进度 · ${doneTotal.toLocaleString()} / ${s.totalLessons.toLocaleString()} 节</span></div></div>
+        <div class="td-chip"><span class="td-chip-ico">✓</span><div><b>${finished}</b><span>门课已学完</span></div></div>
+        <div class="td-chip"><span class="td-chip-ico">★</span><div><b>${favSet.size}</b><span>门已收藏</span></div></div>
+      </div>
+
+      <div class="td-grid">
+        <article class="td-card td-main">
+          <div class="td-card-head">
+            <span class="td-kicker">继续学习</span>
+            <span class="td-badge">${esc(tracksById.get(cont.track)?.short || "课程")}</span>
+          </div>
+          <div class="td-main-body">
+            <div>
+              <h2>${esc(cont.shortTitle.replace(/（.*?）/, ""))}</h2>
+              <p class="td-meta">
+                <span>${esc(cont.prereqLevel || "零基础")}</span><span class="td-dot"></span>
+                <span>${contDone} / ${cont.lessons} 课</span><span class="td-dot"></span>
+                <span>${esc(cont.summary || "").slice(0, 42)}…</span>
+              </p>
+              <div class="td-progress">
+                <div class="card-prog-bar"><div class="card-prog-fill" style="width:${contPct}%;background:${esc(cont.accent)}"></div></div>
+                <span style="font-size:12px;color:var(--muted);white-space:nowrap">${contPct}%</span>
+              </div>
+              <div class="td-main-actions">
+                <button type="button" class="btn btn-accent" data-open="${esc(cont.slug)}">${contDone > 0 ? "接着上次读" : "开始第 1 课"} →</button>
+                <button type="button" class="btn btn-ghost" data-fav="${esc(cont.slug)}">${favSet.has(cont.slug) ? "★ 已收藏" : "☆ 收藏"}</button>
+              </div>
+            </div>
+            <div class="td-cover-wrap">
+              <img src="${coverUrl(cont)}" onerror="this.onerror=null;this.src='${groupCover(cont)}'" alt="${esc(cont.shortTitle)} 课程封面">
+            </div>
+          </div>
+        </article>
+
+        <article class="td-card td-side">
+          <div class="td-card-head">
+            <span class="td-kicker">今日任务</span>
+            <span class="td-badge">${doneTasks.length} / ${tasks.length}</span>
+          </div>
+          <div class="td-tasks">${tasksHtml}</div>
+          <div class="td-heat" aria-label="近 28 天学习记录">${heatHtml}</div>
+        </article>
+
+        <article class="td-card td-mini td-reco">
+          <div class="td-card-head"><h3>推荐下一门</h3><span class="td-badge">${esc(rec.prereqLevel || "零基础")}</span></div>
+          <div class="td-reco-thumb" data-open="${esc(rec.slug)}" role="button" tabindex="0" aria-label="打开 ${esc(rec.shortTitle)}">
+            <img src="${coverUrl(rec)}" onerror="this.onerror=null;this.src='${groupCover(rec)}'" alt="${esc(rec.shortTitle)} 课程封面">
+            <span class="td-reco-tag">${esc(tracksById.get(rec.track)?.short || "课程")}</span>
+          </div>
+          <div class="td-reco-info">
+            <h4>${esc(rec.shortTitle.replace(/（.*?）/, ""))}</h4>
+            <p>${rec.lessons} 课 · ${esc((rec.summary || "").slice(0, 40))}…</p>
+          </div>
+          <div class="td-reco-foot">
+            <button type="button" class="btn btn-accent" data-open="${esc(rec.slug)}">打开这门课 →</button>
+            <span class="set-hint">排在你当前课程之后</span>
+          </div>
+        </article>
+
+        <article class="td-card td-mini">
+          <div class="td-card-head"><h3>路线进度</h3><span class="td-badge">${rmDone} / ${rmSteps.length}</span></div>
+          <div class="td-mini-list">${rmStepsHtml || '<div class="set-hint">还没有路线数据。</div>'}</div>
+          ${rm ? `<button type="button" class="td-road-cta" id="tdRoadmapBtn" title="看完整路线：${esc(rm.title)}"><span>看完整路线</span><span class="td-road-cta-sub">${esc(rm.title)}</span></button>` : ""}
+        </article>
+
+        <article class="td-card td-mini">
+          <div class="td-card-head"><h3>最近阅读</h3><span class="td-badge">${historyList.length}</span></div>
+          <div class="td-mini-list">${recentRows || '<div class="set-hint">还没有阅读记录，先打开一门课试试。</div>'}</div>
+        </article>
+      </div>`;
+  };
+
+  const toggleTodayTask = (id) => {
+    const arr = readTodayTasks();
+    const i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1); else arr.push(id);
+    saveTodayTasks(arr);
+    if (activeView === "today") renderToday();
+    toast(i >= 0 ? "已取消该任务" : "任务打勾，继续保持");
   };
 
   document.getElementById("shufflePickBtn").addEventListener("click", () => {
@@ -581,7 +870,7 @@
   };
 
   // Card View
-  const renderCard = (c, hits) => {
+  const renderCard = (c, hits, showOrd) => {
     const done = Math.min(getDoneCount(c), c.lessons);
     const pct = c.lessons ? Math.round((done / c.lessons) * 100) : 0;
     const isFav = favSet.has(c.slug);
@@ -598,7 +887,7 @@
           <div class="card-squircle" aria-hidden="true">${svgIcon(c.track)}</div>
           <div class="card-top-right">${prereqBadge(c)}<button type="button" class="fav-btn ${isFav ? "active" : ""}" data-fav="${esc(c.slug)}" title="收藏">${isFav ? "★" : "☆"}</button></div>
         </div>
-        <h3 class="card-title" data-open="${esc(c.slug)}" role="button" tabindex="0">${esc(c.shortTitle.replace(/（.*?）/, ""))}</h3>
+        <h3 class="card-title" data-open="${esc(c.slug)}" role="button" tabindex="0">${ordBadge(c, showOrd)}${esc(c.shortTitle.replace(/（.*?）/, ""))}</h3>
         <p class="card-summary" title="${esc(c.summary)}">${esc(c.summary)}</p>
         ${prereqLine}
         ${tags.length ? `<div class="card-tags">${tags.join("")}</div>` : ""}
@@ -625,12 +914,13 @@
     const chList = allCh.slice(0, 32);
     const chMore = allCh.length > 32 ? `<button type="button" class="sp-ch" data-open="${esc(sel.slug)}" style="color:var(--accent-text);font-weight:600">… 还有 ${allCh.length - 32} 章，进入阅读器查看全部 →</button>` : "";
 
-    const listHtml = items.map(({ course: c }) => {
+    const showOrd = activeTrack !== "all";
+    const listHtml = (showOrd ? sortByTrackOrder(items) : items).map(({ course: c }) => {
       const cd = Math.min(getDoneCount(c), c.lessons);
       const cp = c.lessons ? Math.round((cd / c.lessons) * 100) : 0;
       return `<button type="button" class="split-item ${c.slug === splitSelectedSlug ? "active" : ""}" data-split-pick="${esc(c.slug)}">
         <div class="split-item-head">
-          <span class="split-item-title">${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>
+          <span class="split-item-title">${ordBadge(c, showOrd)}${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>
           <span style="font-size:11.5px;color:var(--muted)">${c.lessons}课</span>
         </div>
         <div class="split-item-sub">${esc(c.summary)}</div>
@@ -692,12 +982,13 @@
   };
 
   // Spines View
-  const renderSpines = (items) => {
+  const renderSpines = (items, showOrd) => {
     const spines = items.map(({ course: c }) => {
       const bh = Math.min(208, Math.max(156, 150 + Math.round(c.lessons * 0.5)));
       const bw = Math.min(58, Math.max(38, 36 + Math.round(c.lessons / 6)));
       const cleanTitle = c.shortTitle.replace(/（.*?）/, "");
       return `<button type="button" class="book-spine" data-open="${esc(c.slug)}" data-spine-slug="${esc(c.slug)}" style="--card-accent:${esc(c.accent)};--bh:${bh}px;--bw:${bw}px">
+        ${showOrd ? `<span class="spine-ord">${ordGlyph(trackOrderMap.get(c.slug) || 0)}</span>` : ""}
         <span class="spine-title">${esc(cleanTitle)}</span>
         <span class="spine-foot">${c.lessons}课</span>
       </button>`;
@@ -721,13 +1012,13 @@
   document.addEventListener("mouseout", (e) => { if (e.target.closest("[data-spine-slug]")) spineTip.classList.remove("show"); });
 
   // List View
-  const renderListRow = (c) => {
+  const renderListRow = (c, showOrd) => {
     const track = tracksById.get(c.track);
     const done = Math.min(getDoneCount(c), c.lessons);
     const isFav = favSet.has(c.slug);
     return `<div class="list-row">
       <button type="button" class="fav-btn ${isFav ? "active" : ""}" data-fav="${esc(c.slug)}">${isFav ? "★" : "☆"}</button>
-      <div class="list-title" data-open="${esc(c.slug)}" role="button" tabindex="0"><span>${esc(c.shortTitle.replace(/（.*?）/, ""))} ${prereqBadge(c)}</span><small>${esc(c.prereqNote || c.summary)}</small></div>
+      <div class="list-title" data-open="${esc(c.slug)}" role="button" tabindex="0"><span>${ordBadge(c, showOrd)}${esc(c.shortTitle.replace(/（.*?）/, ""))} ${prereqBadge(c)}</span><small>${esc(c.prereqNote || c.summary)}</small></div>
       <div class="list-muted list-hide-sm">${esc(track ? track.short : "")}</div>
       <div class="list-muted list-hide-sm">${!IS_FILE && done > 0 ? `${done}/${c.lessons}` : `${c.lessons} 课`}</div>
       <div class="list-actions"><button type="button" class="btn btn-accent" data-open="${esc(c.slug)}">阅读</button></div>
@@ -773,14 +1064,23 @@
       return;
     }
 
-    const wrap = (items) => {
-      if (prefs.layout === "spines") return renderSpines(items);
-      if (prefs.layout === "list") return `<div class="courses-list">${items.map((x) => renderListRow(x.course)).join("")}</div>`;
-      return `<div class="cards-grid">${items.map((x) => renderCard(x.course, x.hits)).join("")}</div>`;
+    const wrap = (items, showOrd) => {
+      const ordered = showOrd ? sortByTrackOrder(items) : items;
+      if (prefs.layout === "spines") return renderSpines(ordered, showOrd);
+      if (prefs.layout === "list") return `<div class="courses-list">${ordered.map((x) => renderListRow(x.course, showOrd)).join("")}</div>`;
+      return `<div class="cards-grid">${ordered.map((x) => renderCard(x.course, x.hits, showOrd)).join("")}</div>`;
     };
 
     if (activeTrack !== "all" || activeGroup === "favs" || activeLevel !== "all" || activeStatus !== "all" || q) {
-      shelfRoot.innerHTML = wrap(filtered);
+      const singleTrack = activeTrack !== "all" && tracksById.get(activeTrack);
+      if (singleTrack) {
+        shelfRoot.innerHTML = `<section>
+          <div class="section-heading"><h2>${esc(singleTrack.label)}</h2><span>${filtered.length > 1 ? "建议按 ① → ② 顺序学 · " : ""}${filtered.length} 门</span></div>
+          ${wrap(filtered, true)}
+        </section>`;
+      } else {
+        shelfRoot.innerHTML = wrap(filtered, false);
+      }
       return;
     }
 
@@ -790,8 +1090,8 @@
       const items = filtered.filter((x) => x.course.track === t.id);
       if (!items.length) return;
       sections.push(`<section>
-        <div class="section-heading"><h2>${esc(t.label)}</h2><span>${items.length} 门</span></div>
-        ${wrap(items)}
+        <div class="section-heading"><h2>${esc(t.label)}</h2><span>${items.length > 1 ? "① → ② 顺序 · " : ""}${items.length} 门</span></div>
+        ${wrap(items, true)}
       </section>`);
     });
     shelfRoot.innerHTML = sections.join("");
@@ -808,7 +1108,8 @@
           const c = coursesBySlug.get(sl); if (!c) return "";
           const done = getDoneCount(c) >= c.lessons && c.lessons > 0;
           const meta = c.lessons ? `${c.lessons} 课` : "";
-          return `<button type="button" class="step-node ${done ? "done" : ""} ${isOpt ? "opt" : ""}" data-open="${esc(sl)}"><span class="step-num">${done ? "✓" : i + 1}</span><span class="step-body"><span class="step-name">${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>${meta ? `<span class="step-meta">${meta}</span>` : ""}</span></button>`;
+          const isStart = i === 0 && !isOpt;
+          return `<button type="button" class="step-node ${done ? "done" : ""} ${isOpt ? "opt" : ""} ${isStart ? "start" : ""}" data-open="${esc(sl)}"><span class="step-num">${done ? "✓" : i + 1}</span><span class="step-body"><span class="step-name">${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>${meta ? `<span class="step-meta">${meta}${isStart ? " · 从这里开始" : ""}</span>` : ""}</span><span class="step-go" aria-hidden="true">→</span></button>`;
         };
         let stepsHtml = "";
         if (coreCount) {
@@ -819,7 +1120,25 @@
         } else {
           stepsHtml = `<div class="rm-phase">` + r.steps.map((sl, i) => renderStep(sl, i, false)).join("") + `</div>`;
         }
-        return `<div class="roadmap-card"><div class="rm-head"><div class="rm-head-main"><h3 class="roadmap-title">${esc(r.title)}</h3><p class="roadmap-desc">${esc(r.desc)}</p></div><span class="rm-badge">${r.steps.length} 门</span></div><div class="step-list">${stepsHtml}</div></div>`;
+        const doneCount = r.steps.filter((sl) => {
+          const c = coursesBySlug.get(sl);
+          return c && c.lessons > 0 && getDoneCount(c) >= c.lessons;
+        }).length;
+        const pct = r.steps.length ? Math.round((doneCount / r.steps.length) * 100) : 0;
+        return `<div class="roadmap-card">
+          <div class="rm-head">
+            <div class="rm-head-main">
+              <h3 class="roadmap-title">${esc(r.title)}</h3>
+              <p class="roadmap-desc">${esc(r.desc)}</p>
+              <div class="rm-prog" title="已完成 ${doneCount} / ${r.steps.length} 门">
+                <div class="rm-prog-bar"><i style="width:${pct}%"></i></div>
+                <span>${doneCount} / ${r.steps.length}</span>
+              </div>
+            </div>
+            <span class="rm-badge">${r.steps.length} 门</span>
+          </div>
+          <div class="step-list">${stepsHtml}</div>
+        </div>`;
       }).join("");
       return `<div class="section-heading"><h2>${esc(d.label)}学习路线</h2><span>${maps.length} 条</span></div><div class="roadmap-grid">${cards}</div>`;
     }).join("");
@@ -829,8 +1148,8 @@
   const orderedSlugs = CATALOG.courses.map((c) => c.slug);
   const populateSelect = () => {
     courseSelect.innerHTML = CATALOG.tracks.map((t) => {
-      const opts = CATALOG.courses.filter((c) => c.track === t.id)
-        .map((c) => `<option value="${esc(c.slug)}">${esc(c.shortTitle)}</option>`).join("");
+      const opts = (trackSortedCourses.get(t.id) || [])
+        .map((c, i) => `<option value="${esc(c.slug)}">${ordGlyph(i + 1)} ${esc(c.shortTitle)}</option>`).join("");
       return `<optgroup label="${esc(t.label)}">${opts}</optgroup>`;
     }).join("");
   };
@@ -917,7 +1236,9 @@
     readerFrame.src = course.href;
     try { localStorage.setItem(LS_LAST, course.slug); } catch (_) {}
     pushHistory(course.slug);
-    if (!fromHistory && location.hash !== `#read=${course.slug}`) history.pushState({ read: course.slug }, "", `#read=${course.slug}`);
+    if (!fromHistory && location.hash !== `#read=${course.slug}`) {
+      try { history.pushState({ read: course.slug }, "", `#read=${course.slug}`); } catch (_) {}
+    }
     renderStats(); renderSidebar();
   };
   const closeReader = (fromHistory) => {
@@ -926,9 +1247,13 @@
     document.body.classList.remove("reading");
     setDrawerOpen(false);
     readerFrame.src = "about:blank";
-    if (!fromHistory && location.hash.startsWith("#read=")) history.pushState(null, "", location.pathname + location.search);
+    if (!fromHistory && location.hash.startsWith("#read=")) {
+      try { history.pushState(null, "", location.pathname + location.search + `#/${activeView}`); } catch (_) {}
+    }
     renderStats();
-    if (activeView === "shelf") renderShelf(); else renderRoadmaps();
+    if (activeView === "shelf") renderShelf();
+    else if (activeView === "roadmap") renderRoadmaps();
+    else renderToday();
     renderSidebar();
   };
   window.addEventListener("popstate", () => {
@@ -979,6 +1304,23 @@
 
   // Delegated clicks & keyboard activation
   document.addEventListener("click", (e) => {
+    const chk = e.target.closest("[data-td-check]");
+    if (chk) { e.stopPropagation(); toggleTodayTask(chk.dataset.tdCheck); return; }
+    if (e.target.closest("#tdShuffle")) {
+      const c = CATALOG.courses[Math.floor(Math.random() * CATALOG.courses.length)];
+      if (c) openReader(c.slug);
+      return;
+    }
+    if (e.target.closest("#tdRoadmapBtn")) { setView("roadmap"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const td = e.target.closest("[data-td-task]");
+    if (td) {
+      const go = td.dataset.tdOpen;
+      if (go) { openReader(go); return; }
+      activeGroup = "favs"; activeTrack = "all"; activeLevel = "all"; activeStatus = "all";
+      setView("shelf"); renderGroupTabs(); renderTrackChips(); renderShelf();
+      toast("已跳到收藏夹，点卡片右上角 ☆ 收藏/取消");
+      return;
+    }
     const rf = e.target.closest("[data-reset-filters]");
     if (rf) { resetAllFilters(); toast("已重置全部筛选条件"); return; }
     const sp = e.target.closest("[data-split-pick]");
@@ -1006,31 +1348,48 @@
     activeGroup = "all"; activeTrack = "all"; activeLevel = "all"; activeStatus = "all";
     searchQuery = ""; searchInput.value = ""; searchClear.classList.remove("show");
     if (readerOverlay.classList.contains("open")) closeReader(false);
-    setView("shelf"); renderGroupTabs(); renderTrackChips(); renderShelf(); renderSidebar();
+    setView("today"); renderGroupTabs(); renderTrackChips();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   window.addEventListener("storage", () => {
     renderStats();
-    if (activeView === "shelf") renderShelf(); else renderRoadmaps();
+    if (activeView === "shelf") renderShelf();
+    else if (activeView === "roadmap") renderRoadmaps();
+    else renderToday();
     renderSidebar();
   });
 
   // View switches
   const setView = (view) => {
     activeView = view;
+    const isToday = view === "today";
     const isRoad = view === "roadmap";
+    const isShelf = view === "shelf";
     const heroEl = document.getElementById("heroSection");
-    if (heroEl) heroEl.classList.toggle("hidden", isRoad);
-    shelfRoot.classList.toggle("hidden", isRoad);
-    document.getElementById("filterPanel").classList.toggle("hidden", isRoad);
+    const filterEl = document.getElementById("filterPanel");
+    if (todayRoot) todayRoot.classList.toggle("hidden", !isToday);
+    if (heroEl) heroEl.classList.toggle("hidden", !isShelf || prefs.hero === "hide");
+    shelfRoot.classList.toggle("hidden", !isShelf);
+    if (filterEl) filterEl.classList.toggle("hidden", !isShelf);
     roadmapRoot.classList.toggle("hidden", !isRoad);
-    document.getElementById("viewShelfBtn").classList.toggle("active", !isRoad);
-    document.getElementById("viewRoadmapBtn").classList.toggle("active", isRoad);
-    if (isRoad) renderRoadmaps(); else renderShelf();
+    const bT = document.getElementById("viewTodayBtn");
+    const bS = document.getElementById("viewShelfBtn");
+    const bR = document.getElementById("viewRoadmapBtn");
+    if (bT) bT.classList.toggle("active", isToday);
+    if (bS) bS.classList.toggle("active", isShelf);
+    if (bR) bR.classList.toggle("active", isRoad);
+    if (isToday) renderToday();
+    else if (isRoad) renderRoadmaps();
+    else renderShelf();
     renderSidebar();
+    if (!location.hash.startsWith("#read=")) {
+      try { history.replaceState(null, "", location.pathname + location.search + `#/${view}`); } catch (_) {}
+    }
   };
   document.getElementById("viewShelfBtn").addEventListener("click", () => setView("shelf"));
   document.getElementById("viewRoadmapBtn").addEventListener("click", () => setView("roadmap"));
+  const viewTodayBtn = document.getElementById("viewTodayBtn");
+  if (viewTodayBtn) viewTodayBtn.addEventListener("click", () => setView("today"));
 
   // Search (debounced + lazy-loaded search-index.js)
   let searchTimer = null;
@@ -1114,6 +1473,25 @@
     reader.readAsText(f); e.target.value = "";
   });
 
+  // 设置面板里的备份 / 清空本机记录
+  const openBackupModal = () => backupModal.classList.add("open");
+  const settingsBackupBtn = document.getElementById("settingsBackupBtn");
+  if (settingsBackupBtn) settingsBackupBtn.addEventListener("click", () => { closeSettings(); openBackupModal(); });
+  const footerBackupBtn = document.getElementById("footerBackupBtn");
+  if (footerBackupBtn) footerBackupBtn.addEventListener("click", openBackupModal);
+  const settingsResetBtn = document.getElementById("settingsResetBtn");
+  if (settingsResetBtn) settingsResetBtn.addEventListener("click", () => {
+    if (!window.confirm("确定清除本机的学习进度、收藏与阅读记录吗？不可撤销，建议先导出备份。")) return;
+    const keys = [LS_PREFS, LS_LAST, LS_HISTORY, LS_FAVS, LS_DAYS, LS_TODAY, LS_SYNC_THEME];
+    CATALOG.courses.forEach((c) => (c.allKeys || []).forEach((k) => keys.push(k)));
+    try { keys.filter(Boolean).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+    prefs = { ...DEFAULT_PREFS };
+    favSet = new Set(); historyList = []; syncTheme = true;
+    applyPrefs(false); updateSyncBtnUI();
+    renderStats(); renderGroupTabs(); renderTrackChips(); setView(activeView); renderSidebar();
+    closeSettings(); toast("已清除本机记录与外观设置");
+  });
+
   // Sidebar
   const appShell = document.getElementById("appShell");
   const sidebarQuick = document.getElementById("sidebarQuick");
@@ -1149,14 +1527,14 @@
     sidebarNav.innerHTML = DOMAINS.map((d) => {
       const blocks = [];
       CATALOG.tracks.filter((t) => t.group === d.id).forEach((t) => {
-        const allIn = CATALOG.courses.filter((c) => c.track === t.id);
+        const allIn = trackSortedCourses.get(t.id) || [];
         const matched = q ? allIn.filter((c) => (c.shortTitle + " " + c.title + " " + c.slug + " " + t.label).toLowerCase().includes(q)) : allIn;
         if (q && !matched.length) return;
         const exp = q ? true : expandedTracks.has(t.id);
         const itemsHtml = matched.map((c) => {
-      const done = Math.min(getDoneCount(c), c.lessons);
-      return `<button type="button" class="sb-course ${currentCourse && currentCourse.slug === c.slug ? "active" : ""}" data-sb-open="${esc(c.slug)}">
-            <span class="sb-course-title">${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>
+          const done = Math.min(getDoneCount(c), c.lessons);
+          return `<button type="button" class="sb-course ${currentCourse && currentCourse.slug === c.slug ? "active" : ""}" data-sb-open="${esc(c.slug)}">
+            <span class="sb-course-title">${ordBadge(c, true)}${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>
             <span class="sb-marks">${favSet.has(c.slug) ? '<span class="sb-star">★</span>' : ""}${done > 0 ? '<span class="sb-done-dot"></span>' : ""}</span>
           </button>`;
         }).join("");
@@ -1189,12 +1567,10 @@
     const tb = e.target.closest("[data-sb-track]");
     if (tb) {
       const tid = tb.dataset.sbTrack;
-      if (e.target.closest(".sb-caret")) {
-        if (expandedTracks.has(tid)) expandedTracks.delete(tid); else expandedTracks.add(tid);
-      } else if (activeTrack === tid && activeView === "shelf") {
+      if (e.target.closest(".sb-caret") || (activeTrack === tid && activeView === "shelf")) {
         if (expandedTracks.has(tid)) expandedTracks.delete(tid); else expandedTracks.add(tid);
       } else {
-        if (expandedTracks.has(tid)) expandedTracks.delete(tid); else expandedTracks.add(tid);
+        expandedTracks.add(tid);
         const t = tracksById.get(tid); activeGroup = t ? t.group : "all"; activeTrack = tid;
         setView("shelf"); renderGroupTabs(); renderTrackChips(); renderShelf(); window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -1209,8 +1585,19 @@
   renderStats();
   renderGroupTabs();
   renderTrackChips();
-  renderShelf();
   renderSidebar();
+
+  const initialView = (() => {
+    const m = location.hash.match(/^#\/(today|shelf|roadmap)$/);
+    if (m) return m[1];
+    return "today";
+  })();
+  setView(initialView);
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#read=")) return;
+    const m = location.hash.match(/^#\/(today|shelf|roadmap)$/);
+    if (m && m[1] !== activeView) setView(m[1]);
+  });
 
   const m = location.hash.match(/^#read=([a-z0-9-]+)$/);
   if (m && coursesBySlug.has(m[1])) openReader(m[1], true);

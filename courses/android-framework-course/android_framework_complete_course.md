@@ -1,4 +1,4 @@
-# Android 基础 + Android Framework 从零到找工作：全栈大满贯完全体（基础 20 课 + Framework 70 课 + 11 大附录）
+# Android 基础 + Android Framework 从零到找工作：全栈大满贯完全体（基础 20 课 + Framework 70 课 + 12 大附录）
 
 > **这是一本可以直接从头读到尾、随时查、能 offline 带走的实战教程。**
 > 哪怕你今天完全没听过 `Binder`、`Zygote`、`SurfaceFlinger`，也能顺着生活比喻看懂每一课；同时把找工作、过面试、入职干活必须补齐的 **Java 并发、计算机网络、设计模式、RRO 量产定制、OTA 分区、Shell/Python 脚本、算法、车机/手机/APM/多媒体四大方向、atest/CTS 测试、UART 救砖、简历王牌项目** 全部写全。
@@ -6491,3 +6491,295 @@ L3（纯软件解密路径 → 安全性较低，通常最高只允许 480p 标�
 8. **图论 DFS/BFS 漏判访问**：网格泛洪或拓扑排序若忘了把当前格标 `'0'`/`'#'` 或漏入度 `vis`，直接无限死循环爆栈 `StackOverflowError`！
 
 ---
+
+---
+
+## 附录十二：AOSP 构建与启动脚本三件套：`Android.mk`、`Android.bp`、`init.rc`
+
+> **一句话结论**：写 App 用 Gradle，改系统用这三样——**`Android.mk`**（老构建系统，GNU Make 语法）、**`Android.bp`**（新构建系统 Soong，声明式 JSON 风格语法，现在的主力）、**`init.rc`**（开机时 init 进程读的启动脚本，管「谁在什么时候被拉起来」）。前两个决定**代码怎么编译、装到镜像哪个分区**，第三个决定**服务开机怎么跑**。做系统 App 预装、定制 ROM、车机盒子、原厂项目，这三样天天见——第 15 课的开机流程看的是「init 怎么跑」，本附录补的是「init 读什么文件、服务怎么写」。
+
+### 1. 先分清三者身份，别再用错
+
+- **`Android.mk`** —— 谁解析：旧 build 系统（`build/core`，GNU Make）；能写 `if` / `foreach` / 函数调用；放在任意模块目录；**老 vendor 代码还在用，新代码不写**。
+- **`Android.bp`** —— 谁解析：Soong（`build/soong`，Go 写的）；声明式 JSON 风格，**没有 if / for / 变量运算**；放在任意模块目录；**新模块一律用它**。
+- **`init.rc`** —— 谁解析：设备上的 `init` 进程（C++）；init 自己的小语言，只有 `on` / `service` / `import` 三类块；随模块装或放 `device/<厂商>/<产品>/`；**加系统服务、开机脚本必写**。
+- **`*.te`（配套）** —— 谁解析：SELinux；策略语言；放 `device/.../sepolicy/`；**新服务必须配，否则起不来**。
+
+一个模块目录里 `Android.bp` 和 `Android.mk` 可以共存（Soong 会把两者一起解析），但**同一个模块名不要在两处重复定义**，否则报 `duplicate module`。
+
+### 2. `Android.mk` 一页速成
+
+骨架只有 5 步，所有变体都是在这个骨架上换「最后一行 include」：
+
+```make
+# hardware/libmydemo/Android.mk
+LOCAL_PATH := $(call my-dir)          # 1. 定位当前目录，每个 mk 第一行都要有
+include $(CLEAR_VARS)                 # 2. 清空上一模块的 LOCAL_XXX 变量
+
+LOCAL_MODULE := libmydemo             # 3. 模块名（决定了产物文件名，so 要写 lib 前缀）
+LOCAL_SRC_FILES := mydemo.cpp util.cpp
+LOCAL_SHARED_LIBRARIES := liblog libcutils
+LOCAL_CFLAGS := -Wall -DDEBUG=0
+LOCAL_C_INCLUDES := $(LOCAL_PATH)/include
+
+include $(BUILD_SHARED_LIBRARY)       # 4. 选构建类型：动态库
+```
+
+**五种常用构建类型（换最后一行即可）**：
+
+| 想产出 | 结尾 include | 关键变量 |
+| --- | --- | --- |
+| 动态库 `.so` | `$(BUILD_SHARED_LIBRARY)` | `LOCAL_MODULE` 写 `libxxx` |
+| 静态库 `.a` | `$(BUILD_STATIC_LIBRARY)` | 同上 |
+| 可执行文件 | `$(BUILD_EXECUTABLE)` | `LOCAL_MODULE` 不要带 `lib` |
+| App（源码编译） | `$(BUILD_PACKAGE)` | `LOCAL_PACKAGE_NAME`、`LOCAL_CERTIFICATE := platform` |
+| 预编译 APK / so / bin | `$(BUILD_PREBUILT)` | 还要写 `LOCAL_MODULE_CLASS`、`LOCAL_MODULE_SUFFIX`、`LOCAL_SRC_FILES` |
+
+**预编译 APK 的完整写法**（把第三方 APK 塞进系统镜像最常见）：
+
+```make
+include $(CLEAR_VARS)
+LOCAL_MODULE := MyVendorApp                              # 模块名，PRODUCT_PACKAGES 里写的也是它
+LOCAL_SRC_FILES := prebuilt/MyVendorApp.apk              # 相对本 mk 的路径
+LOCAL_MODULE_CLASS := APPS                               # 产物类别：APPS / SHARED_LIBRARIES / EXECUTABLES
+LOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)  # 后缀 .apk（预编译模块必须显式声明）
+LOCAL_CERTIFICATE := PRESIGNED          # 保持原签名，别用平台签名重签
+LOCAL_PRIVILEGED_MODULE := true         # 装到 priv-app，拿到系统级权限
+LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_APPS)           # 明确装到 /vendor/app（Treble 分区要求）
+include $(BUILD_PREBUILT)                                # 预编译类型
+```
+
+**装到哪个分区，全靠路径变量**：`$(TARGET_OUT_EXECUTABLES)`（system/bin）、`$(TARGET_OUT_VENDOR_EXECUTABLES)`（vendor/bin）、`$(TARGET_OUT_VENDOR_APPS)`、`$(TARGET_OUT_ETC)`。Android 8 以后有 Treble 分区限制，**系统分区不能随便装 vendor 的东西**，反过来也一样。
+
+`LOCAL_MODULE_TAGS` 在新版本已基本失效，模块**是否被编进镜像由 `PRODUCT_PACKAGES` 决定**（在 `device/<厂商>/<产品>/device.mk` 里加名字）。这是最常踩的坑：mk 写好了、`mmm` 也能编，刷机后镜像里却没有。
+
+### 3. `Android.bp` 一页速成
+
+`Android.bp` 是**声明式**的：没有变量、没有 `if`、没有循环、顺序不影响结果，就是一个「属性列表 + 大括号嵌套」。
+
+```bp
+// hardware/libmydemo/Android.bp
+cc_library_shared {                  // 块类型 = 产物类型：动态库（相当于 BUILD_SHARED_LIBRARY）
+    name: "libmydemo",               // 模块名，全局唯一；so 必须带 lib 前缀
+    srcs: ["mydemo.cpp", "util.cpp"], // 源文件列表，支持 "src/**/*.cpp" 通配
+    shared_libs: ["liblog", "libcutils"], // 依赖的动态库（链接时用）
+    cflags: ["-Wall", "-DDEBUG=0"],  // 编译参数，一条一个字符串
+    local_include_dirs: ["include"], // 自己的头文件目录（只给自己用）
+    vendor: true,              // 装到 vendor 分区
+}
+```
+
+**类型名对照表（mk 的 include → bp 的块名）**：
+
+| mk 写法 | bp 块名 |
+| --- | --- |
+| `BUILD_SHARED_LIBRARY` | `cc_library_shared` |
+| `BUILD_STATIC_LIBRARY` | `cc_library_static` |
+| `BUILD_EXECUTABLE` | `cc_binary` |
+| `BUILD_PACKAGE` | `android_app` |
+| `BUILD_PREBUILT`（so） | `cc_prebuilt_library_shared` |
+| `BUILD_PREBUILT`（bin） | `cc_prebuilt_binary` |
+| `BUILD_PREBUILT`（apk） | `android_app_import` |
+| `BUILD_JAVA_LIBRARY` | `java_library` |
+
+**关键属性**（记住这几个能改 90% 的 bp）：
+
+| 属性 | 含义 | 对应 mk |
+| --- | --- | --- |
+| `name` | 模块名，全局唯一 | `LOCAL_MODULE` |
+| `srcs` | 源文件列表，支持 `src/**/*.cpp` 通配 | `LOCAL_SRC_FILES` |
+| `shared_libs` / `static_libs` | 依赖的动态 / 静态库 | `LOCAL_SHARED_LIBRARIES` / `LOCAL_STATIC_LIBRARIES` |
+| `cflags` | 编译参数 | `LOCAL_CFLAGS` |
+| `local_include_dirs` / `export_include_dirs` | 自己用 / 给别人用的头文件路径 | `LOCAL_C_INCLUDES` |
+| `vendor: true` | 装进 `/vendor` | `LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_...)` |
+| `proprietary: true` | 装进 `/odm` | 对应的 ODM 变量 |
+| `product_specific: true` | 装进 `/product` | 同上 |
+| `relative_install_path` | 装到该分区的子目录 | 手工拼路径 |
+| `init_rc: ["myd.rc"]` | 顺带把 rc 装到 `/vendor/etc/init/` | `PRODUCT_COPY_FILES` |
+| `visibility` | 谁能依赖它 | mk 无此概念 |
+| `strip: { none: true }` | 预编译 so 不裁剪符号 | `LOCAL_STRIP_MODULE := false` |
+
+**预编译 APK 的 bp 写法**：
+
+```bp
+android_app_import {
+    name: "MyVendorApp",                 // 模块名，与 PRODUCT_PACKAGES 里一致
+    apk: "prebuilt/MyVendorApp.apk",     // 预编译 APK 路径（相对本 bp 文件）
+    presigned: true,                     // 保留原签名，不重签（第三方 App 必须开）
+    privileged: true,                    // 装进 priv-app，可申请系统级权限
+    certificate: "PRESIGNED",            // 与 presigned 配套的证书声明
+}
+```
+
+**条件编译只能靠 `select()`**（bp 里写 `if` 直接语法错误，这是从 mk 迁移最不适应的地方）：
+
+```bp
+cc_binary {                          // 可执行文件模块
+    name: "mydaemon",                // 产物名：/system/bin/mydaemon 或 /vendor/bin/mydaemon
+    srcs: ["main.cpp"],              // 源文件
+    cflags: select(soong_config_variable("mydemo", "debug"), {   // 按产品变量选不同的宏（bp 没有 if）
+        true: ["-DDEBUG=1"],         // 变量为 true 时用这套编译参数
+        default: ["-DDEBUG=0"],      // 其它情况（含未设置）走这里，必须写 default 兜底
+    }),
+    arch: {                          // 按 CPU 架构加不同源文件
+        arm: { srcs: ["arch32.cpp"] },     // 32 位 arm
+        arm64: { srcs: ["arch64.cpp"] },   // 64 位 arm
+    },
+}
+```
+
+改完记得格式化：`bpfmt -w Android.bp`（Soong 自带格式化器，在 `build/soong/bpfmt`）。
+
+### 4. 同一件事，两种写法逐行对照
+
+| 要做的事 | `Android.mk` | `Android.bp` |
+| --- | --- | --- |
+| 开一个动态库 | `include $(CLEAR_VARS)` + `include $(BUILD_SHARED_LIBRARY)` | `cc_library_shared { }` |
+| 指定源文件 | `LOCAL_SRC_FILES := a.cpp b.cpp` | `srcs: ["a.cpp", "b.cpp"]` |
+| 通配目录下所有 java | `$(call all-java-files-under, src)` | `srcs: ["src/**/*.java"]` |
+| 装到 vendor/bin | `LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_EXECUTABLES)` | `vendor: true` |
+| 装 rc 文件 | `PRODUCT_COPY_FILES += ...:$(TARGET_COPY_OUT_VENDOR)/etc/init/x.rc` | `init_rc: ["x.rc"]` |
+| 平台签名 App | `LOCAL_CERTIFICATE := platform` | `certificate: "platform"` |
+| 特权 App | `LOCAL_PRIVILEGED_MODULE := true` | `privileged: true` |
+| 条件编译 | `ifeq ($(TARGET_BUILD_VARIANT),user)` | `select(...)`，**不能写 if** |
+
+### 5. 从 mk 迁到 bp：`androidmk` 一把梭 + 8 个必须手改的点
+
+```bash
+# AOSP 根目录，先把环境跑起来
+source build/envsetup.sh
+lunch aosp_arm64-userdebug
+
+# 自动转换（能转 80%，剩下手工改）
+androidmk hardware/libmydemo/Android.mk > hardware/libmydemo/Android.bp
+bpfmt -w hardware/libmydemo/Android.bp
+```
+
+必须手改的 8 处：① `ifeq/ifdef` 条件 → `select()` 或 `soong_config`；② `$(call all-*-files-under)` → `srcs` 通配；③ 自定义 make 变量 → 提到 `soong_config`；④ `LOCAL_MODULE_TAGS` 直接删（已无效）；⑤ 循环生成的多模块 → 拆成多个 bp 块或写 Soong 插件；⑥ `LOCAL_MODULE_PATH` 的复杂拼接 → `vendor/product_specific` + `relative_install_path`；⑦ `LOCAL_JAVA_LIBRARIES` → `libs`（不是 `shared_libs`）；⑧ 预编译模块要显式补 `strip`、`check_elf_files` 等行为（默认值和 mk 不完全一样）。
+
+### 6. `init.rc` 一页速成：控制开机谁先跑
+
+`init.rc` 只有三类顶层块：`import`（引别的 rc）、`on <触发条件>`（什么时候做什么）、`service <名字> <可执行文件路径>`（起什么进程、什么身份跑）。
+
+**一个完整的服务定义**：
+
+```rc
+# /vendor/etc/init/mydaemon.rc
+service mydaemon /vendor/bin/mydaemon --config /vendor/etc/myd.conf
+    class main                     # 归 main 类，随系统主阶段启动
+    user system                    # 以 system 身份跑，不要用 root
+    group system inet net_raw      # 需要的附加组
+    seclabel u:r:mydaemon:s0       # SELinux 域，必须和 te 里的 type 对上
+    socket myd_socket stream 0660 system system   # 创建 socket，服务启动后拿到该 fd
+    disabled                       # 先别自动起，等触发器
+    oneshot                        # 跑完退出，不要自动重启
+
+# 等系统启动完成后再拉起来（避免抢资源/抢节点）
+on property:sys.boot_completed=1
+    start mydaemon
+
+# 进程异常退出时留个日志，方便现场排查
+on property:init.svc.mydaemon=stopped
+    write /dev/kmsg "mydaemon stopped unexpectedly"
+```
+
+**触发时机怎么选**：
+
+| 触发条件 | 何时执行 | 适合干什么 |
+| --- | --- | --- |
+| `on early-init` | 最早，分区还没挂完 | 建目录、改节点权限 |
+| `on init` | 挂载 `/system`、`/vendor` 之后 | 读配置、建 socket 目录 |
+| `on boot` | 系统服务开始启动，`class core` 在此拉起 | 依赖系统基础服务的进程 |
+| `on property:sys.boot_completed=1` | 开机完成 | 大多数自研守护进程、UI 相关 |
+| `on property:xxx=yyy` | 任意属性变化 | 动态启停、按场景切换 |
+
+**服务块里的常用关键字**：
+
+| 关键字 | 作用 |
+| --- | --- |
+| `class core/main/late_start` | 启动分组，`core` 最早，`main` 常规，`late_start` 等 `/data` 解密后 |
+| `user` / `group` | 运行身份（**别用 root**，过不了安全评审） |
+| `oneshot` | 只跑一次，退出不重启 |
+| `disabled` | 不随类自动启动，只能被 `start` 显式拉起 |
+| `socket <名> <类型> <权限> <用户> <组>` | 建 socket，服务通过环境变量 `ANDROID_SOCKET_<名>` 拿 fd |
+| `onrestart <命令>` | 重启前执行的命令 |
+| `priority` | 进程优先级（`-20`~`19`） |
+| `capabilities` | 精确授予能力，替代 root |
+
+**`on` 块里的常用命令**：`start` / `stop` / `restart`、`setprop`、`write <路径> <值>`、`chown`、`chmod`、`mkdir`、`copy`、`symlink`、`exec_start`（同步执行）、`exec_background`、`trigger`、`restorecon_recursive`。
+
+### 7. 新加一个开机自启服务，完整 5 步（少一步就起不来）
+
+1. **编译出可执行文件**：`Android.bp` 里写 `cc_binary { name: "mydaemon", srcs: [...], vendor: true, init_rc: ["mydaemon.rc"] }`。
+2. **写 rc**：`service mydaemon /vendor/bin/mydaemon`，加 `class main`、`user system`、`seclabel`。
+3. **写 SELinux 类型**（`device/<厂商>/<产品>/sepolicy/mydaemon.te`）：
+
+```te
+type mydaemon, domain;                                          # 定义进程域（服务运行时的身份）
+type mydaemon_exec, exec_type, vendor_file_type, file_type;     # 定义可执行文件的类型，归到 vendor_file
+init_daemon_domain(mydaemon)                                    # 宏：允许 init 启动它 + 基本域转换与读写
+```
+
+4. **登记文件上下文**（`file_contexts`）：`/vendor/bin/mydaemon u:object_r:mydaemon_exec:s0`。
+5. **让它进镜像**：`device.mk` 里 `PRODUCT_PACKAGES += mydaemon`，然后 `m mydaemon` 或整包 `m`。
+
+漏第 3、4 步的典型现象：服务反复重启，`logcat` 里一串 `avc: denied { execute } for ... scontext=u:r:init:s0 tcontext=u:object_r:vendor_file:s0`。
+
+### 8. `avc: denied` 怎么读（三个字段就能定位）
+
+```log
+avc: denied { execute } for path="/vendor/bin/mydaemon"
+  scontext=u:r:init:s0                 ← 谁在干（发起方域）
+  tcontext=u:object_r:vendor_file:s0   ← 对谁干（目标类型）
+  tclass=file permissive=0             ← 什么类型对象、是否宽容模式
+```
+
+读法：`{ execute }` 是动作，`scontext` 是「谁」，`tcontext` 是「对什么」，`tclass` 是「对象类型」。修法是在对应 `.te` 里补 `allow init vendor_file:file execute;`（更规范的是把目标类型改对，而不是放行所有）。
+
+快速生成规则（**只用于本地调试，别直接提交**）：
+
+```bash
+adb shell dmesg | grep avc > avc.log
+audit2allow -i avc.log          # 输出候选 allow 语句
+```
+
+另外两条硬限制：① Android 10 起**属性命名受控**，自定义 `vendor.myd.xxx` 属性必须在 `property_contexts` 里登记类型，否则 `setprop` 直接被拒；② 服务文件必须真的有 `execute` 权限位，`chmod 0755` 别忘。
+
+### 9. 编译与验证命令清单
+
+```bash
+source build/envsetup.sh          # 每个新终端都要 source
+lunch aosp_arm64-userdebug        # 选产品
+m mydaemon                        # 只编这一个模块（最快）
+mmm hardware/libmydemo            # 编某个目录下所有模块
+m                                 # 整包（慢，改完 bp/rc 建议先单编验证）
+
+# 验证产物落在哪
+ls out/target/product/<产品>/vendor/bin/mydaemon
+ls out/target/product/<产品>/vendor/etc/init/mydaemon.rc
+
+# 设备上验证服务
+adb shell getprop | grep init.svc.mydaemon   # 看是否 running
+adb shell ps -A | grep mydaemon
+adb logcat | grep -i mydaemon
+```
+
+### 10. 三件套高频坑 15 条（现场踩过的）
+
+1. `Android.mk` 第一行忘写 `LOCAL_PATH := $(call my-dir)`，后面所有相对路径全错。
+2. 忘写 `include $(CLEAR_VARS)`，模块继承了上一个模块的变量，编出来的东西莫名其妙。
+3. `LOCAL_MODULE` 写库时忘了 `lib` 前缀，链接时找不到 `-lmydemo`。
+4. `Android.bp` 里写了 `if` 或 `+=`，直接语法错误——bp 只有声明，没有语句。
+5. bp 里 `srcs` 写了不存在的文件，报错只说 `no such file`，不告诉你是哪个模块，用 `m <模块名>` 缩小范围。
+6. `vendor: true` 和 `LOCAL_MODULE_PATH` 指到 system 分区互相矛盾，报 Treble 分区检查失败。
+7. 预编译 so 没写 `strip: { none: true }`，符号被裁，运行时 `undefined symbol`。
+8. `android_app_import` 忘了 `presigned: true`，被平台签名重签，第三方 SDK 校验失败。
+9. rc 文件名和 `init_rc` 里写的不一致，装进去了但没人读。
+10. `service` 的路径写相对路径（`mydaemon` 而不是 `/vendor/bin/mydaemon`），init 找不到直接放弃。
+11. 服务没加 `seclabel`，跟着 init 的域跑，一访问自己的 socket 就被拒。
+12. `.te` 写了但 `file_contexts` 没登记，`restorecon` 之后标签还是错的。
+13. rc 里改了 `on property:xxx` 的触发属性，但该属性根本没有被 `setprop`（或属性名没登记），永远不会触发。
+14. 用 `root` 跑服务，安全评审一票否决；正确做法是 `user system` + `capabilities`。
+15. 改完 rc 只 `adb push` 不重启 init（`adb shell stop; adb shell start` 或重启），看到的现象还是旧的。
+
+> **自测 3 问**：① 新模块该写 `Android.mk` 还是 `Android.bp`？（答：新代码写 `Android.bp`，`mk` 只为兼容老 vendor 代码）② `Android.bp` 里想按「user / userdebug」编不同宏怎么办？（答：用 `select()`，bp 不支持 `if`）③ 自研服务起不来、logcat 一片 `avc: denied`，先看哪三个字段？（答：`{ 动作 }`、`scontext`（谁）、`tcontext`（对什么），据此在 `.te` 里补 `allow`）

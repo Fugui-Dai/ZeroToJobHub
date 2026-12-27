@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Windows 桌面软件逆向实战实验课：PE → x64dbg → Ghidra → 授权逻辑（24 课 + 2 附录）</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn-bg: #fff7ed;
+  --warn-border: #f97316;
+  --tip-bg: #f0fdf4;
+  --tip-border: #16a34a;
+  --code-bg: #0f172a;
+  --code-head: #1e293b;
+  --code-fg: #e2e8f0;
+  --sidebar-w: 310px;
+  --font-size: 16px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #263348;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --warn-bg: rgba(249, 115, 22, 0.14);
+  --warn-border: #fb923c;
+  --tip-bg: rgba(22, 163, 74, 0.14);
+  --tip-border: #4ade80;
+  --code-bg: #020617;
+  --code-head: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
+.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
+.formula-box {
+  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
+}
+.formula-box code {
+  background: transparent; padding: 0; color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+  font-weight: 600; white-space: pre-wrap;
+}
+.formula-inline {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 54px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.menu-btn, .ctrl-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.progress-pill {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.layout { display: flex; min-height: calc(100vh - 54px); }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 54px; height: calc(100vh - 54px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.sidebar-collapsed .sidebar { display: none; }
+.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.search-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
+.toc-group { margin-bottom: 6px; }
+.toc-stage-head {
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface-2); color: var(--text);
+}
+.toc-stage-head::-webkit-details-marker { display: none; }
+.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
+.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
+.toc-link {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.toc-link:hover { background: var(--surface-2); color: var(--text); }
+.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toc-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent;
+}
+.toc-dot.done { background: var(--ok); border-color: var(--ok); }
+.toc-stage-only { padding: 4px 0; }
+.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
+.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
+.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
+.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tool-pill {
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tool-pill:hover { filter: brightness(0.95); }
+.stage-banner {
+  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-left: 5px solid var(--accent);
+}
+.stage-banner h2 { margin: 0; font-size: 1.35rem; }
+.lesson-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.lesson-card.is-done { border-color: var(--ok); }
+.lesson-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.done-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted); user-select: none;
+}
+.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
+.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
+.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; vertical-align: middle; margin-left: 4px;
+}
+.badge-core { background: #dbeafe; color: #1d4ed8; }
+.badge-plus { background: #ede9fe; color: #6d28d9; }
+.badge-career { background: #fef3c7; color: #b45309; }
+.badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
+html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
+li { margin-bottom: 5px; }
+li.task-item { list-style: none; margin-left: -1.2em; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
+}
+.copy-btn {
+  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+}
+.code-block pre {
+  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+  font-size: 0.87rem; line-height: 1.55;
+}
+.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
+.callout {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
+  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
+}
+.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
+.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 700; }
+.qa-box {
+  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); overflow: hidden;
+}
+.qa-box > summary {
+  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
+}
+.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.widget-embed {
+  margin: 18px 0; padding: 18px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.back-top {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.search-status { font-size: 12px; color: var(--muted); }
+.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
+.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
+.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
+html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
+html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+.pr-text { color: var(--text); }
+.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+.pr-link:hover { border-color: var(--accent); }
+.hidden { display: none !important; }
+hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 54px; z-index: 45;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
+  }
+  body:not(.sidebar-open-mobile) .sidebar { display: none; }
+  .main { padding: 18px 14px 72px; }
+  .lesson-card { padding: 16px; }
+  .ctrl-hide-sm { display: none; }
+}
+@media print {
+  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
+  .main { max-width: none; padding: 0; }
+  .lesson-card { break-inside: avoid; box-shadow: none; }
+  details.qa-box { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Windows 桌面逆向实战实验课（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 26</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">26 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：先当一个「验尸官」——认识目标（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 桌面逆向的四层观察法：从看界面到看指令</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 实验室与红线：快照、断网、只用自有程序</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 PE 结构速成：用 PE-bear 亲手摸一遍</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 三件套摸底：strings、DIE 查壳、Sigcheck 验签</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 语言与框架指纹：先认出「它是什么写的」，再选刀</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 静态侦察：PEStudio 指标面板与「可疑度打分」</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：调试器上手——跟着程序一步步走（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 x64dbg 六个窗格：先认清屏幕，再动手</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 三种断点怎么选：硬件、内存、消息</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 跟一个「输入密码」的自写程序：从字符串到比较函数</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 读汇编：cmp / test / jz 三件套与 x64 调用约定</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 改内存 vs 打补丁：两种「改」的本质区别</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 循环与算法还原：从汇编反推一个校验算法</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 反调试手段与绕过思路：知道对手怎么防你</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：反编译器与高级静态分析（第 14–19 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Ghidra 全流程：导入、分析、改名、交叉引用</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 IDA 与 Ghidra 怎么选：免费够用，商业版强在细节</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 从二进制还原 C：函数边界、调用约定与结构体偏移</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 C++ 还原：this 指针、虚表与 std::string 的真面目</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 .NET 程序：dnSpy / ILSpy 直接把 C# 源码端上来</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 打包形态专项：Electron / PyInstaller / Go 三招拆解</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：真实场景与正向加固（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 授权与试用逻辑的典型写法（只在自己程序上练）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 网络校验与内存取证：抓包加内存搜索定位凭据</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 壳与虚拟化保护：UPX 能脱，VMP 只能认</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 给自家软件加固：把「防破解」变成「设计问题」</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：工具清单与官方入口</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：高频名词速查与自测 10 问</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">PE 结构实操 → strings / DIE / Sigcheck 摸底 → x64dbg 三类断点跟到校验函数 → Ghidra 与 IDA 还原 C → .NET / Electron / PyInstaller / Go → 壳与正向加固</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>零基础可学（会装软件、能看懂命令行输出即可）；全部靶子都是<strong>自己编译的程序 / 自己的 .NET 项目 / 开源软件</strong> · Windows 11 + x64dbg 2025 + Ghidra 11 + DIE 3.0（2026 基线）</span></div><div class="pr-links"><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a><a class="pr-link" href="../desktop-binary-analysis-defense-course/电脑端软件二进制分析崩溃排障与恶意样本取证教程.html">下一级：电脑端软件分析与恶意取证 →</a></div></div>
+    
+    
+    <h1 id="top" class="book-title">Windows 桌面软件逆向实战实验课：PE → x64dbg → Ghidra → 授权逻辑</h1>
+<blockquote class="callout callout-warning">全部实验对象：<strong>你自己编译的 C/C++ 程序</strong>、<strong>你自己的 .NET 项目</strong>、<strong>开源软件</strong>。不碰商业软件破解、不制作注册机、不绕过他人授权。所有样本在<strong>断网快照虚拟机</strong>里跑。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：先当一个「验尸官」——认识目标（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 桌面逆向的四层观察法：从看界面到看指令"><div class="lesson-head"><h3 class="lesson-title">第 1 课 桌面逆向的四层观察法：从看界面到看指令 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一个 exe 摆在面前，能看的层次只有四层，从便宜到昂贵：</p>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>你看到什么</th><th>工具</th><th>成本</th></tr></thead><tbody><tr><td>行为层</td><td>点一下发生了什么、弹了什么窗、发了什么请求</td><td>Procmon、Wireshark</td><td>最低</td></tr><tr><td>字符串层</td><td>界面文案、报错信息、URL、注册表路径</td><td><code>strings</code>、PEStudio</td><td>低</td></tr><tr><td>汇编层</td><td>函数、跳转、比较、循环</td><td>x64dbg、IDA、Ghidra</td><td>中</td></tr><tr><td>内存层</td><td>运行时的变量值、解密后的字符串、对象</td><td>x64dbg 内存窗、Frida</td><td>高</td></tr></tbody></table></div>
+<p><strong>新手最容易犯的错：跳过前三层直接看汇编。</strong> 正确顺序永远是从上往下，能停就停：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">问题：这个程序怎么判断我有没有注册？
+1. 行为层：点「未注册」提示 → 弹窗文案是什么？→ 记下来
+2. 字符串层：strings 搜这句文案 → 找到它的地址 → 通常是提示函数
+3. 汇编层：在提示函数上下断点 → 往回看谁调用了它 → 那个 if 就是判断点
+4. 内存层：在比较指令上停住，看两个操作数到底在比什么</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 实验室与红线：快照、断网、只用自有程序"><div class="lesson-head"><h3 class="lesson-title">第 2 课 实验室与红线：快照、断网、只用自有程序 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">必备三件套
+1. 虚拟机：VMware / VirtualBox，Windows 10 或 11，装好常用工具后拍快照 clean-base
+2. 断网：分析陌生样本时，网卡设为「仅主机」或直接禁用
+3. 样本管理：samples/ 目录按日期命名，每个样本先算 hash（certutil -hashfile x.exe SHA256）</code></pre></div>
+<p>三条红线，写进笔记第一页：</p>
+<ul><li>只分析<strong>自己写的、开源的、书面授权的</strong>程序。</li><li>不分析、不修改他人商业软件的授权校验逻辑。</li><li>不在公司电脑上跑来源不明的样本（勒索软件最爱开发机，因为权限高、数据全）。</li></ul>
+<blockquote class="callout callout-tip">最好的练习靶子是自己写：让 C 语言老师出个「输入序列号，对就提示成功」的作业，编译成 exe，然后你反过来拆它。安全、免费、还能反复练。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 PE 结构速成：用 PE-bear 亲手摸一遍"><div class="lesson-head"><h3 class="lesson-title">第 3 课 PE 结构速成：用 PE-bear 亲手摸一遍 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>PE 就是 Windows 的「可执行文件集装箱」，结构固定得像一栋楼：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">MZ 头（DOS Header，64 字节）
+  └─ 偏移 0x3C 有个 e_lfanew，指向真正的 PE 头
+PE 签名  &quot;PE\0\0&quot;
+COFF 头  机器类型(x86/x64)、节区数量、时间戳
+可选头   入口地址 AddressOfEntryPoint、镜像基址 ImageBase、子系统(窗口/控制台)
+节区表   .text 代码 / .rdata 只读数据 / .data 全局变量 / .rsrc 资源 / .reloc 重定位
+数据目录 导入表、导出表、资源、TLS、异常表、调试信息……</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 命令行也能看，装 Visual Studio 或 Windows SDK 就有 dumpbin
+dumpbin /headers demo.exe | more        # 看节区、入口点、子系统、是否 x64
+dumpbin /imports demo.exe | more        # 看它调了哪些 DLL 的哪些函数
+dumpbin /exports demo.dll | more        # 导出表（写 DLL 时用）</code></pre></div>
+<p>读 PE 只要抓三个数：<strong>入口点（程序从哪开始）、导入表（它靠谁干活）、节区（数据放哪）</strong>。其余细节用到再查。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 三件套摸底：strings、DIE 查壳、Sigcheck 验签"><div class="lesson-head"><h3 class="lesson-title">第 4 课 三件套摸底：strings、DIE 查壳、Sigcheck 验签 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 可读字符串（Windows 上常要 -el 读 UTF-16，中文软件几乎都是宽字符）
+strings -n 6 demo.exe | findstr /i &quot;http key token reg&quot;
+strings -el -n 6 demo.exe | more        # 宽字符版本
+
+# 2. Detect It Easy：查编译器、查壳、查是否 .NET/Go/Rust（GUI 工具，拖进去就看）
+#    输出示例：Microsoft Visual C++(19.3x) / 未加壳 / 64-bit
+
+# 3. Sigcheck（Sysinternals 官方）：验证数字签名与版本信息
+sigcheck -a demo.exe
+#   关键字段：Verified（签名是否有效）、Publisher、Product、CompanyName</code></pre></div>
+<p>判断表（决定后面用哪把刀）：</p>
+<div class="table-wrap"><table><thead><tr><th>特征</th><th>结论</th><th>下一步</th></tr></thead><tbody><tr><td><code>.NET</code> 字样 / CLR 头存在</td><td>C#/VB.NET 托管程序</td><td>dnSpy / ILSpy（第 18 课）</td></tr><tr><td>熵值接近 7.9、节区名怪（<code>.vmp0</code>、UPX0）</td><td>加壳</td><td>第 22 课，先脱壳</td></tr><tr><td>有 <code>app.asar</code> 或 <code>resources/app</code></td><td>Electron</td><td>第 19 课，直接读 JS</td></tr><tr><td>有 <code>PYZ-00.pyz</code>、<code>python3x.dll</code></td><td>PyInstaller</td><td>第 19 课，拆回 pyc</td></tr><tr><td>符号里一堆 <code>runtime.</code> <code>gopclntab</code></td><td>Go</td><td>第 19 课，GoReSym</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 语言与框架指纹：先认出「它是什么写的」，再选刀"><div class="lesson-head"><h3 class="lesson-title">第 5 课 语言与框架指纹：先认出「它是什么写的」，再选刀 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>语言/框架</th><th>指纹</th><th>首选工具</th></tr></thead><tbody><tr><td>C/C++ (MSVC)</td><td>导入 <code>MSVCP140.dll</code>、<code>VCRUNTIME140.dll</code>，函数名有 <code>?</code>（C++ 修饰）</td><td>x64dbg + Ghidra/IDA</td></tr><tr><td>C/C++ (MinGW)</td><td>导入 <code>msvcrt.dll</code>、<code>libgcc_s_*.dll</code></td><td>同上，符号更好读</td></tr><tr><td>.NET / C#</td><td>DIE 显示 <code>.NET</code>，节区 <code>.text</code> 里有 CLR 头</td><td>dnSpy / ILSpy（能直接出源码）</td></tr><tr><td>Go</td><td>体积大、字符串里有 <code>runtime.gopanic</code>、<code>go1.x</code></td><td>GoReSym + IDA/Ghidra</td></tr><tr><td>Rust</td><td>字符串里有 <code>core::panicking</code>、<code>rust_panic</code></td><td>Ghidra + 手动认符号</td></tr><tr><td>Electron</td><td>目录里有 <code>app.asar</code>、<code>chrome_100_percent.pak</code></td><td><code>asar extract</code> 直接看 JS</td></tr><tr><td>Python 打包</td><td><code>python3*.dll</code>、<code>PYZ-00.pyz</code></td><td>pyinstxtractor + pycdc</td></tr><tr><td>加壳</td><td>节区名怪、导入表极小、熵值高</td><td>DIE 确认 → 第 22 课</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 一次性看清「它依赖谁」，比猜语言准得多
+dumpbin /dependents demo.exe</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 静态侦察：PEStudio 指标面板与「可疑度打分」"><div class="lesson-head"><h3 class="lesson-title">第 6 课 静态侦察：PEStudio 指标面板与「可疑度打分」 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>PEStudio 免费版会把一个 exe 拆成「指标（indicators）」列表，红黄绿三色分级，新手用它入门最省力：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">看四块就够：
+1. file / hashes        → 体积、哈希、编译时间（编译时间可伪造，别全信）
+2. libraries            → 导入了哪些 DLL，出现 ws2_32(网络)/crypt32(加密) 要留意
+3. imports              → 具体函数：CreateRemoteThread、VirtualAllocEx 这类是高危信号
+4. strings              → 内嵌 URL、IP、注册表路径、可疑命令行</code></pre></div>
+<p>自己写程序时也建议跑一遍：<strong>你会亲眼看到「编译器的默认行为」和「恶意行为」在指标上有什么差别</strong>，这个直觉比背 100 条规则值钱。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：调试器上手——跟着程序一步步走（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 x64dbg 六个窗格：先认清屏幕，再动手"><div class="lesson-head"><h3 class="lesson-title">第 7 课 x64dbg 六个窗格：先认清屏幕，再动手 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打开 x64dbg 载入 demo.exe，界面就六块：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">反汇编窗（CPU）   当前指令、跳转箭头、函数调用（call）
+寄存器窗           RAX RBX RCX RDX RSI RDI RSP RBP R8-R15 + ZF/CF 等标志位
+栈窗               [rsp] 往上，函数参数与返回地址都在这
+内存转储窗（Dump） 十六进制看数据，右键「Follow in Dump」从寄存器/地址跳过来
+断点窗             所有断点列表，双击可禁用
+命令栏（最下面）   可以直接敲命令：bp、run、step、dump</code></pre></div>
+<p>快捷键先记 6 个，够用一整年：</p>
+<div class="table-wrap"><table><thead><tr><th>键</th><th>作用</th><th>什么时候按</th></tr></thead><tbody><tr><td><code>F2</code></td><td>在当前行下断点</td><td>想让程序停在这</td></tr><tr><td><code>F7</code></td><td>单步进入（step into）</td><td>想看 call 里面发生了什么</td></tr><tr><td><code>F8</code></td><td>单步跳过（step over）</td><td>不关心 call 内部，只要结果</td></tr><tr><td><code>F9</code></td><td>运行</td><td>继续跑到下一个断点</td></tr><tr><td><code>Ctrl+G</code></td><td>跳到表达式/地址</td><td>知道地址直接飞过去</td></tr><tr><td><code>Ctrl+F9</code></td><td>执行到返回</td><td>快速跳出当前函数</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 三种断点怎么选：硬件、内存、消息"><div class="lesson-head"><h3 class="lesson-title">第 8 课 三种断点怎么选：硬件、内存、消息 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>断点</th><th>怎么下</th><th>适合什么</th></tr></thead><tbody><tr><td>软件断点（<code>F2</code>，改 0xCC）</td><td>在指令行按 F2</td><td>常规停靠；但会被自校验发现</td></tr><tr><td>硬件断点（调试 → 硬件断点，最多 4 个）</td><td>对<strong>地址/内存</strong>设「读/写/执行」</td><td>找不到谁改了某个变量时；不修改代码，反调试较难发现</td></tr><tr><td>内存断点（Dump 窗右键 → 断点 → 内存访问）</td><td>对一整片内存设读写断</td><td>「谁访问了这个字符串/这个结构体」——逆向里最好用的一招</td></tr><tr><td>消息断点</td><td>对窗口消息设断</td><td>想知道「点这个按钮触发了哪段代码」</td></tr></tbody></table></div>
+<p>实战里最常用的是<strong>字符串内存断点</strong>：把提示语在 Dump 窗里找到，设「内存访问」断点，点一下按钮，程序立刻停在读取该字符串的指令上。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 跟一个「输入密码」的自写程序：从字符串到比较函数"><div class="lesson-head"><h3 class="lesson-title">第 9 课 跟一个「输入密码」的自写程序：从字符串到比较函数 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自写靶子（C 语言，编译成 exe）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// demo.c —— 编译：cl demo.c  或  gcc demo.c -o demo.exe
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+int check(char *in) {                       // ← 我们要找到并读懂这个函数
+    return strcmp(in, &quot;RE2026&quot;) == 0;       // 1 = 正确，0 = 错误
+}
+int main() {
+    char buf[64];
+    printf(&quot;请输入序列号：&quot;);
+    scanf(&quot;%63s&quot;, buf);
+    if (check(buf)) printf(&quot;注册成功\n&quot;);
+    else            printf(&quot;序列号无效\n&quot;);   // ← 用这句文案当锚点
+    return 0;
+}</code></pre></div>
+<p>跟练步骤（每一步都要看寄存器，不要光看代码）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 用 strings 找到「序列号无效」的地址（或 x64dbg 里 Ctrl+G 搜字符串）
+2. 在引用该字符串的指令附近找 call（那就是 printf/输出函数）
+3. 往上翻 3-10 行，会看到一个 test eax,eax / cmp / jz 结构 → 这就是 if 判断
+4. 在判断前一行下断点，重新运行，输入任意密码
+5. 停下时看 RAX：那是 check() 的返回值 → 0 表示失败，1 表示成功
+6. 从 call check 那行按 F7 进去，就站在 check 函数第一行了</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 读汇编：cmp / test / jz 三件套与 x64 调用约定"><div class="lesson-head"><h3 class="lesson-title">第 10 课 读汇编：<code>cmp</code> / <code>test</code> / <code>jz</code> 三件套与 x64 调用约定 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 判断 if (check(buf)) —— 典型编译结果（x64 MSVC）
+call   demo.140001000        ; 调用 check，返回值放在 RAX（x64 约定：返回值走 RAX）
+test   eax, eax              ; 等价于 cmp eax,0，只看结果是否为 0
+je     demo.140001050        ; ZF=1（也就是 eax==0）就跳到「失败」分支
+lea    rcx, [&quot;注册成功&quot;]      ; 成功分支
+call   printf
+jmp    demo.140001070</code></pre></div>
+<p>x64 传参铁律（<code>fastcall</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">第 1 个参数 → RCX
+第 2 个参数 → RDX
+第 3 个参数 → R8
+第 4 个参数 → R9
+第 5 个及以后 → 从 [rsp+0x20]、[rsp+0x28]… 取（调用者预留 0x20 字节 shadow space）
+返回值      → RAX（浮点走 XMM0）</code></pre></div>
+<p>看到 <code>test eax,eax</code> + <code>je/jne</code>，基本可以断言：<strong>上面那个 call 返回了一个布尔值</strong>。这个模式在逆向里出现频率高到离谱，认准它就赢一半。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 改内存 vs 打补丁：两种「改」的本质区别"><div class="lesson-head"><h3 class="lesson-title">第 11 课 改内存 vs 打补丁：两种「改」的本质区别 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">改内存（运行时）
+  在 x64dbg 里直接把 ZF 标志改成 1，或把 RAX 改成 1 → 程序这次就走成功分支
+  特点：不改文件，重启就没了；适合验证「这个判断就是关键点」
+
+打补丁（改文件）
+  把 je（74 xx）改成 jne（75 xx），或把条件跳转直接 NOP 掉（90 90）
+  特点：永久生效；但会破坏数字签名，且可能触发自校验</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 补丁示例：让「失败跳转」永远不成立
+; 改前
+test eax, eax
+je   失败分支          ; 74 0E  （短跳转，0E 是偏移）
+; 改后（方案一：反转条件）
+jne  失败分支          ; 75 0E
+; 改后（方案二：无条件跳过判断）
+jmp  成功分支          ; EB 0C</code></pre></div>
+<p>三个必知细节：</p>
+<ul><li><strong>PE 校验和（CheckSum）</strong>：普通 exe 改了通常不影响运行（系统只在驱动等场景严格校验），但 <code>sigcheck</code> 会显示签名失效。</li><li><strong>改完要另存</strong>：x64dbg 补丁后右键「复制到可执行文件 → 保存文件」，别在原文件上覆盖。</li><li><strong>自校验</strong>：如果程序启动就闪退，多半有文件 hash/大小校验，回到第 6 课看导入表有没有 <code>CryptHashData</code>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 循环与算法还原：从汇编反推一个校验算法"><div class="lesson-head"><h3 class="lesson-title">第 12 课 循环与算法还原：从汇编反推一个校验算法 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自写靶子：把输入的每位字符异或 <code>0x5A</code> 后累加，再和一个常量比。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 反推过程：先认循环骨架，再认操作，最后写成 C
+xor    ecx, ecx              ; i = 0（ecx 是累加器/计数器）
+mov    eax, 0                ; sum = 0
+loop_start:
+movzx  edx, byte ptr [rbx+rcx]   ; edx = s[i]
+xor    edx, 5Ah                  ; edx = s[i] ^ 0x5A   ← 关键运算
+add    eax, edx                  ; sum += edx
+inc    ecx                       ; i++
+cmp    ecx, 8                    ; i &lt; 8 ?
+jl     loop_start                ; 循环体结束
+cmp    eax, 3F2h                 ; sum == 0x3F2 ?         ← 比较常量
+jne    失败</code></pre></div>
+<p>还原成 C（这就是「算法还原」的成品）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 由上面 8 条汇编反推出来的算法
+int verify(const char *s) {
+    int sum = 0;
+    for (int i = 0; i &lt; 8; i++) sum += (unsigned char)s[i] ^ 0x5A;
+    return sum == 0x3F2;
+}</code></pre></div>
+<p>心法：<strong>认循环看 <code>inc/cmp/jl</code>，认运算看 <code>xor/add/shl</code>，认常量看 <code>cmp</code> 后面那个立即数</strong>。三条都拿到，算法就出来了。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 反调试手段与绕过思路：知道对手怎么防你"><div class="lesson-head"><h3 class="lesson-title">第 13 课 反调试手段与绕过思路：知道对手怎么防你 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>手段</th><th>原理</th><th>观察点</th></tr></thead><tbody><tr><td><code>IsDebuggerPresent</code></td><td>读 PEB 的 <code>BeingDebugged</code> 字节</td><td>导入表能看到；返回值强制改 0</td></tr><tr><td><code>CheckRemoteDebuggerPresent</code></td><td>查是否有调试器附加</td><td>同上</td></tr><tr><td><code>NtQueryInformationProcess</code></td><td><code>ProcessDebugPort</code>(0x7) 非 0 说明被调试</td><td>该 API 被调用就是信号</td></tr><tr><td>时间差检测</td><td><code>rdtsc</code> 或 <code>GetTickCount</code> 前后差过大</td><td>单步时程序突然判定「超时」</td></tr><tr><td>异常检测</td><td>故意触发异常，看调试器是否接管</td><td>反汇编里出现 <code>int 3</code> 陷阱</td></tr><tr><td>窗口/进程名扫描</td><td>枚举进程找 <code>x64dbg.exe</code>、<code>ollydbg.exe</code></td><td>Procmon 能看到 <code>Process32First</code></td></tr></tbody></table></div>
+<blockquote class="callout callout-note">这一课的定位是<strong>认知</strong>：知道对方会怎么防，你才知道自己写的软件该怎么防（第 23 课正向加固），也才知道调试时为什么会「莫名退出」。不做成品对抗工具。</blockquote>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：反编译器与高级静态分析（第 14–19 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Ghidra 全流程：导入、分析、改名、交叉引用"><div class="lesson-head"><h3 class="lesson-title">第 14 课 Ghidra 全流程：导入、分析、改名、交叉引用 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. File → New Project → Non-Shared Project，建一个分析库
+2. File → Import File 选 demo.exe（Ghidra 会自动识别 PE 格式）
+3. 双击打开 → 弹窗问 &quot;Analyze?&quot; → 选 Yes，默认选项即可（会跑几分钟）
+4. 左侧 Symbol Tree 找 functions，中间 Listing 是汇编，右侧 Decompile 是伪 C
+5. 光标放在函数上按 F 重新识别函数；按 L 重命名（改成 checkLicense 这类可读名）
+6. 在伪 C 里选中变量按 Ctrl+L 改变量名，读起来立刻顺
+7. 找谁调用了它：右键 → References → Show References to
+8. 想找字符串：Search → For Strings，双击跳到引用处
+9. 改字节：右键 → Patch Instruction，改完 File → Export Program 导出新 exe</code></pre></div>
+<p>Ghidra 的价值就是<strong>免费 + 反编译质量足够读逻辑</strong>。新手先用它把「汇编 → C」这层心理门槛打掉，之后再上 IDA 会轻松很多。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 IDA 与 Ghidra 怎么选：免费够用，商业版强在细节"><div class="lesson-head"><h3 class="lesson-title">第 15 课 IDA 与 Ghidra 怎么选：免费够用，商业版强在细节 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Ghidra</th><th>IDA Pro</th><th>IDA Free</th></tr></thead><tbody><tr><td>价格</td><td>免费开源</td><td>商业授权（贵）</td><td>免费</td></tr><tr><td>反编译</td><td>自带（质量不错）</td><td>Hex-Rays，业界标杆</td><td>通常不含反编译</td></tr><tr><td>调试</td><td>有限</td><td>强（本地/远程）</td><td>有限</td></tr><tr><td>生态</td><td>插件多、脚本用 Java/Python</td><td>插件生态最成熟（IDAPython）</td><td>同上但受限</td></tr><tr><td>适合</td><td>学习、日常分析、预算有限</td><td>专业逆向、漏洞研究</td><td>只看汇编、看结构</td></tr></tbody></table></div>
+<p>结论：<strong>学习阶段 Ghidra 完全够用</strong>；工作里遇到 IDA 就学它的三件事——<code>F5</code> 反编译、<code>N</code> 改名、<code>X</code> 看交叉引用。这三个动作和 Ghidra 一一对应，切换零成本。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 从二进制还原 C：函数边界、调用约定与结构体偏移"><div class="lesson-head"><h3 class="lesson-title">第 16 课 从二进制还原 C：函数边界、调用约定与结构体偏移 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>反编译出来的代码常有 <code>undefined8</code>、<code>param_1</code>、<code>*(int *)(param_1 + 0x10)</code>，看着难受。三步收拾干净：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 原始反编译输出（难读）
+undefined8 check(long param_1) {
+  if (*(int *)(param_1 + 0x10) == 3) return 1;
+  return 0;
+}
+
+// 第 1 步：认出 param_1 是结构体指针 → 定义结构体
+typedef struct {
+    char name[16];   // 偏移 0x00
+    int  level;      // 偏移 0x10  ← 对应 +0x10
+} User;
+
+// 第 2 步：套进去，改成人话
+int check(User *u) {
+    return u-&gt;level == 3;   // 等级等于 3 就通过
+}</code></pre></div>
+<p>技巧清单：</p>
+<ul><li>偏移是 4 的倍数 → 很可能是 <code>int</code>/指针；是 1 的倍数且连续 → 字符数组。</li><li>出现 <code>*(char *)(x + 0x10)</code> 且 x 来自 <code>malloc</code> → <code>std::string</code> 的内部指针（SSO 布局，第 17 课）。</li><li>反复出现的同一个偏移 → 一定是结构体成员，值得建类型。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 C++ 还原：this 指针、虚表与 std::string 的真面目"><div class="lesson-head"><h3 class="lesson-title">第 17 课 C++ 还原：<code>this</code> 指针、虚表与 <code>std::string</code> 的真面目 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 调用虚函数 obj-&gt;speak() 的典型形态（x64）
+mov  rax, qword ptr [rcx]        ; rax = *(void***)this → 取虚表指针
+call qword ptr [rax + 0x10]      ; 调用虚表里第 3 个函数（0x10/8 = index 2）</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 反推：C++ 对象内存布局（前 8 字节是虚表指针）
+typedef struct {
+    void **vtable;     // +0x00 虚表
+    int    hp;         // +0x08
+    char   name[32];   // +0x0C
+} Monster;</code></pre></div>
+<p><code>std::string</code> 的坑：MSVC 下小字符串（≤15 字符）直接存在对象内部（SSO），超过才去堆上分配。所以你会看到「有时读 <code>+0x10</code> 是字符数组，有时是指针」——不是你看错了，是它在切换。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 .NET 程序：dnSpy / ILSpy 直接把 C# 源码端上来"><div class="lesson-head"><h3 class="lesson-title">第 18 课 .NET 程序：dnSpy / ILSpy 直接把 C# 源码端上来 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>.NET 程序编译成 IL（中间语言），元数据完整保留，所以<strong>几乎等于拿到源码</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 用 DIE 确认是 .NET → 拖进 dnSpy（或 ILSpy）
+2. 左侧树形展开命名空间 → 类 → 方法，右侧直接显示反编译的 C#
+3. 右键「编辑方法」可以直接改 C# 再保存（dnSpy 支持回写，仅限自有程序）
+4. 想看 IL 就点工具栏的 IL 视图，理解「C# 一行 = 几条 IL」</code></pre></div>
+<p>混淆怎么办（认知）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">常见 .NET 混淆：类名/方法名变成乱码、控制流混淆、字符串加密（ConfuserEx 最常见）
+判断：DIE 显示 ConfuserEx / 方法体里出现大量 switch + 无意义运算
+处理：de4dot 这一类工具能还原一部分；遇到新版混淆，老实承认性价比低</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 打包形态专项：Electron / PyInstaller / Go 三招拆解"><div class="lesson-head"><h3 class="lesson-title">第 19 课 打包形态专项：Electron / PyInstaller / Go 三招拆解 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. Electron：核心逻辑在 app.asar 里，本质是个打包的 JS 目录
+npx @electron/asar extract resources/app.asar app_out
+# 拿到 app_out/main.js、package.json → 直接读 JS，不需要任何逆向功底
+
+# 2. PyInstaller：解出 pyc 再反编译回 py
+python pyinstxtractor.py demo.exe        # 产出 demo.exe_extracted/
+# 里面 主脚本.pyc 用 pycdc / decompyle3 反编译
+pycdc demo.exe_extracted/main.pyc &gt; main.py
+
+# 3. Go：符号表信息丰富，用 GoReSym 恢复函数名
+GoReSym.exe -t -d demo.exe &gt; demo_sym.json
+# 拿到符号后用 IDA/Ghidra 打开，函数名不再是 sub_xxx</code></pre></div>
+<p>这三类的共同点：<strong>它们都不是「机器码逆向」，而是「打包格式逆向」</strong>。认对了形态，难度立刻从地狱级降到读代码级。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：真实场景与正向加固（第 20–24 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 授权与试用逻辑的典型写法（只在自己程序上练）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 授权与试用逻辑的典型写法（只在自己程序上练） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 教科书式的「错误示范」：全部校验都在客户端本地
+int is_registered(void) {
+    // 1) 读注册表里的试用起始时间
+    RegOpenKeyEx(HKEY_CURRENT_USER, &quot;Software\\Demo&quot;, 0, KEY_READ, &amp;hKey);
+    RegQueryValueEx(hKey, &quot;FirstRun&quot;, NULL, NULL, (BYTE*)buf, &amp;size);
+    // 2) 试用 30 天
+    if (now - first_run &gt; 30 * 86400) return 0;
+    // 3) 再校验一个写死的注册码
+    return strcmp(input_code, &quot;DEMO-2026-XXXX&quot;) == 0;
+}</code></pre></div>
+<p>逆向视角看，这段代码有四个「一改就过」的点：注册表时间、天数常量、<code>strcmp</code> 参数、返回值。</p>
+<p>正向视角看，正确做法（第 23 课展开）：<strong>关键授权判断放服务端</strong>，客户端只缓存一个服务端签发的、带过期时间的 token，并且每次启动都校验签名。</p>
+<blockquote class="callout callout-warning">本课只讲「典型实现长什么样、为什么它不安全」，用于写自己软件的防御设计。任何针对他人软件的授权绕过都不在本课范围内。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 网络校验与内存取证：抓包加内存搜索定位凭据"><div class="lesson-head"><h3 class="lesson-title">第 21 课 网络校验与内存取证：抓包加内存搜索定位凭据 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">场景：程序启动时向服务器要一个 token，之后每次请求都带上它。
+
+步骤 1 抓包：Wireshark 或 Fiddler 抓启动瞬间的请求 → 看到 token 的形态（长度、是否 JWT）
+步骤 2 内存搜索：x64dbg 里 Ctrl+B 搜字符串片段（ASCII/Unicode 都试）→ 找到内存中的 token
+步骤 3 下内存断点：对该地址设「写入」断点 → 重新启动 → 停在写入处
+步骤 4 看调用栈：Alt+K 打开调用栈 → 一眼看到是哪个函数、哪个网络库（WinHTTP / libcurl）</code></pre></div>
+<p>这一步的产出通常是一张「数据流图」：<code>配置读取 → 请求构造 → 签名 → 发送 → 缓存</code>。有了它，第 22 课的加固才有针对性。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 壳与虚拟化保护：UPX 能脱，VMP 只能认"><div class="lesson-head"><h3 class="lesson-title">第 22 课 壳与虚拟化保护：UPX 能脱，VMP 只能认 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># UPX 是最友好的一种壳：自带解壳功能
+upx -d packed.exe -o unpacked.exe
+# 脱完再 dumpbin /headers 看节区名，UPX0/UPX1 应该消失
+
+# 判断有没有壳：DIE 看「保护器」一栏；或看节区名/熵值
+#   正常 exe 熵值 6.0-6.5；接近 7.9 基本就是加密/压缩过的</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>保护类型</th><th>特征</th><th>处理难度</th></tr></thead><tbody><tr><td>压缩壳（UPX、ASPack）</td><td>节区名固定、体积明显变小</td><td>低，工具能脱</td></tr><tr><td>加密壳（Themida、VMProtect）</td><td>节区 <code>.vmp0</code>、导入表极小、启动慢</td><td>高，通常需要专用手段</td></tr><tr><td>虚拟化（VMProtect 的 VM 段）</td><td>一段代码被翻译成自定义字节码</td><td>极高，实战中通常放弃</td></tr><tr><td>.NET 混淆（ConfuserEx）</td><td>DIE 直接报名字</td><td>中，de4dot 能救一部分</td></tr></tbody></table></div>
+<p><strong>职业判断力比技术更重要</strong>：评估一个目标「值不值得继续啃」，也是面试官爱问的题。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 给自家软件加固：把「防破解」变成「设计问题」"><div class="lesson-head"><h3 class="lesson-title">第 23 课 给自家软件加固：把「防破解」变成「设计问题」 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">优先级从高到低（这是行业共识，不是技巧）：
+1. 关键逻辑上云：授权判断、额度计算、内容解密密钥，全部服务端做
+2. 客户端只存「服务端签发的凭证」：带过期时间 + 签名，本地只验签不生成
+3. 完整性：启动时校验自身签名/关键文件 hash，异常则降级运行（不是直接崩）
+4. 反调试/反注入：只作为「提高成本」的辅助，别当主防线
+5. 混淆与字符串加密：让静态分析变慢，但一定有办法绕过
+6. 灰度与水印：给不同客户发不同水印的包，泄露能溯源</code></pre></div>
+<p>一句话总结：<strong>客户端安全的目标不是「不可破解」，而是「破解的成本 &gt; 正版的价格」</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 目标与授权      自建 exe / 开源项目，附源码仓库与编译参数
+2. 文件画像        架构、编译器、是否加壳、签名状态、导入表要点
+3. 关键逻辑定位    用哪种断点、停在哪个地址、看到什么寄存器值（贴截图，脱敏）
+4. 算法还原        从汇编还原出的 C 代码 + 验证用例（输入 → 期望输出）
+5. 风险评级        按「可被静态改 / 可被动态绕 / 需服务端配合」三档分类
+6. 加固方案        每条风险对应一条改法，写清楚改哪个文件哪一行
+7. 附录            命令、脚本、工具版本</code></pre></div>
+<p>面试加分项：把你的报告做成 2 页 PDF，第 1 页结论，第 2 页证据。<strong>能讲清「我怎么找到的」比「我找到了」值钱十倍。</strong></p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：工具清单与官方入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：工具清单与官方入口 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>用途</th><th>入口</th></tr></thead><tbody><tr><td>x64dbg</td><td>Windows 调试器（免费开源）</td><td>https://x64dbg.com/</td></tr><tr><td>Ghidra</td><td>反汇编 + 反编译（免费）</td><td>https://ghidra-sre.org/</td></tr><tr><td>PE-bear / CFF Explorer</td><td>PE 结构查看</td><td>https://github.com/hasherezade/pe-bear</td></tr><tr><td>Detect It Easy</td><td>查壳/查编译器</td><td>https://github.com/horsicq/Detect-It-Easy</td></tr><tr><td>PEStudio</td><td>静态指标面板</td><td>https://www.winitor.com/</td></tr><tr><td>Sysinternals（Sigcheck/Procmon）</td><td>签名核验、行为监控</td><td>https://learn.microsoft.com/sysinternals/</td></tr><tr><td>ILSpy / dnSpy</td><td>.NET 反编译</td><td>https://github.com/icsharpcode/ILSpy</td></tr><tr><td>pyinstxtractor / pycdc</td><td>PyInstaller 拆包</td><td>https://github.com/extremecoders-re/pyinstxtractor</td></tr><tr><td>GoReSym</td><td>Go 符号恢复</td><td>https://github.com/mandiant/GoReSym</td></tr><tr><td>UPX</td><td>压缩壳（也能脱）</td><td>https://upx.github.io/</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频名词速查与自测 10 问"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频名词速查与自测 10 问 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>名词</th><th>一句话</th></tr></thead><tbody><tr><td>PE</td><td>Windows 可执行文件格式（exe/dll/sys 都是）</td></tr><tr><td>节区（Section）</td><td>PE 内部按用途切块：代码、只读数据、资源</td></tr><tr><td>IAT</td><td>导入地址表，记录「我要用别人哪些函数」</td></tr><tr><td>入口点（OEP）</td><td>程序开始执行的第一条指令地址</td></tr><tr><td>RVA / VA</td><td>相对虚拟地址 / 绝对虚拟地址</td></tr><tr><td>调用约定</td><td>参数放哪、谁清栈（x64 默认 RCX/RDX/R8/R9）</td></tr><tr><td>虚表（vtable）</td><td>C++ 多态的实现，对象前 8 字节指向它</td></tr><tr><td>补丁（Patch）</td><td>直接改二进制字节，永久生效但破坏签名</td></tr><tr><td>加壳（Packer）</td><td>运行时自解压/自解密的包装层</td></tr><tr><td>混淆（Obfuscation）</td><td>让代码难读，但不改变功能</td></tr></tbody></table></div>
+<p>自测：</p>
+<ol><li><code>MZ</code> 和 <code>PE\0\0</code> 分别在哪、<code>e_lfanew</code> 干什么用？</li><li><code>dumpbin /imports</code> 里出现 <code>ws2_32.dll</code> 说明什么？</li><li>软件断点为什么会被自校验发现？硬件断点为什么不容易？</li><li>x64 下第 3 个参数放在哪个寄存器？</li><li><code>test eax,eax</code> + <code>je</code> 通常在表达什么？</li><li>想找「谁读取了这段字符串」，该用哪种断点？</li><li>UPX 壳怎么脱？VMP 为什么脱不了？</li><li>反编译里出现 <code>*(int *)(param_1 + 0x10)</code> 你第一步做什么？</li><li>Electron 程序的核心逻辑在哪个文件里？</li><li>为什么说「客户端安全的目标是提高破解成本」？</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-6-543" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ul><li><strong>永远先从字符串下手</strong>：90% 的定位都是从一句提示语开始的，<code>strings</code> 比读汇编快得多。</li><li><strong>一次只改一个字节，改完立刻验证</strong>：改多了出问题，你连「哪次改坏的」都不知道。</li><li><strong>把「我不知道」写进笔记</strong>：逆向最怕自我欺骗。写下「这里没看懂」，第二天往往一眼就通了。</li></ul>
+<h3 id="sec-6-549" class="sub-h3">二、新人最常「交学费」翻车复盘</h3>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>真因</th><th>救火顺序</th></tr></thead><tbody><tr><td>一启动就退出</td><td>反调试（<code>IsDebuggerPresent</code>）或自校验</td><td>先在入口点断下，看第一个判断跳去哪</td></tr><tr><td>断点打不上</td><td>目标地址是动态生成/解压出来的</td><td>用「内存断点」或「硬件执行断点」</td></tr><tr><td>补丁后程序拒绝运行</td><td>PE 校验和/签名校验</td><td>恢复备份，改用运行时改内存验证思路</td></tr><tr><td>反编译一片红</td><td>选错架构（x86 当成 x64）或文件加壳</td><td>回第 4 课重新用 DIE 确认</td></tr><tr><td>找不到 main</td><td>Go/Rust/加壳程序入口被重写</td><td>用 GoReSym 或从 <code>entry</code> 往下跟</td></tr></tbody></table></div>
+<h3 id="sec-6-559" class="sub-h3">三、随身工具箱</h3>
+<p><code>x64dbg</code> · <code>Ghidra</code> · <code>PE-bear</code> · <code>DIE</code> · <code>PEStudio</code> · <code>Sigcheck</code> · <code>Procmon</code> · <code>strings</code> · <code>ILSpy/dnSpy</code> · <code>UPX</code> · 一台能回滚的虚拟机。</p>
+<h3 id="sec-6-563" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<blockquote class="callout">给你一个自己编译的 exe，你能不能做到：<strong>不联网、不猜、在 30 分钟内说出它「判断成功的条件」并给出汇编证据？</strong> 能，这套功夫就上身了。</blockquote>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+(function() {
+  const LS_DONE = "rev_desktop_lab_v1_done";
+  const LS_THEME = "rev_desktop_v1_theme";
+  const LS_FONT = "rev_desktop_v1_font";
+  const LS_LAST = "rev_desktop_v1_last";
+  const TOTAL = 26;
+
+  let doneSet = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
+    if (Array.isArray(raw)) doneSet = new Set(raw);
+  } catch (_) {}
+
+  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
+
+  // Theme
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+  };
+  const savedTheme = localStorage.getItem(LS_THEME);
+  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(cur);
+  });
+
+  // Font size
+  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
+  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
+  const applyFont = () => {
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    localStorage.setItem(LS_FONT, String(fontSize));
+  };
+  applyFont();
+  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
+  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
+
+  // Sidebar toggle
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      document.body.classList.toggle("sidebar-open-mobile");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  });
+
+  // Progress render
+  const cards = [...document.querySelectorAll(".lesson-card")];
+  const updateProgress = () => {
+    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
+    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
+    document.getElementById("progFill").style.width = pct + "%";
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const done = doneSet.has(id);
+      card.classList.toggle("is-done", done);
+      const cb = card.querySelector("[data-done-check]");
+      if (cb) cb.checked = done;
+      const dot = document.querySelector('[data-dot="' + id + '"]');
+      if (dot) dot.classList.toggle("done", done);
+    });
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-done-check]");
+    if (!cb) return;
+    const id = cb.dataset.doneCheck;
+    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
+    saveDone();
+    updateProgress();
+    applyFilter();
+  });
+
+  // Filter & Search
+  let curFilter = "all";
+  const searchInput = document.getElementById("searchInput");
+  const searchStatus = document.getElementById("searchStatus");
+
+  const applyFilter = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const id = card.dataset.lesson;
+      const tag = card.dataset.tag || "core";
+      const matchTag = curFilter === "all"
+        || (curFilter === "todo" && !doneSet.has(id))
+        || (curFilter === tag);
+      const matchText = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchTag && matchText;
+      card.classList.toggle("hidden", !show);
+      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
+      if (tocLi) tocLi.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    searchStatus.textContent = q || curFilter !== "all"
+      ? "匹配到 " + visible + " / " + TOTAL + " 课"
+      : "共 " + TOTAL + " 节课程 / 附录";
+  };
+
+  document.getElementById("filterRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    curFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    applyFilter();
+  });
+  searchInput.addEventListener("input", applyFilter);
+
+  // Copy code (with execCommand fallback for file:// / restricted contexts)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
+  document.getElementById("tocNav").addEventListener("click", (e) => {
+    const a = e.target.closest(".toc-link");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    localStorage.setItem(LS_LAST, href);
+    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
+    a.classList.add("active");
+    if (href.startsWith("#")) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        e.preventDefault();
+        // Expand hidden ancestor if filtered
+        if (target.classList.contains("hidden")) {
+          curFilter = "all";
+          searchInput.value = "";
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+          applyFilter();
+        }
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
+    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
+  });
+
+  // Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = {
+      course: "rev_desktop_v1",
+      exportedAt: new Date().toISOString(),
+      done: [...doneSet],
+      theme: document.documentElement.getAttribute("data-theme"),
+      fontSize: fontSize
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "rev_desktop_v1_progress.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || "{}"));
+        if (Array.isArray(obj.done)) {
+          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
+          doneSet = new Set(clean);
+          saveDone();
+          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
+          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
+          updateProgress();
+          applyFilter();
+          alert("进度已成功导入：" + doneSet.size + " 课已完成");
+        }
+      } catch (err) { alert("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Shortcuts & Back to top
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      searchInput.value = ""; applyFilter(); searchInput.blur();
+    }
+  });
+  const backTopBtn = document.getElementById("backTop");
+  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
+  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
+  onScrollTopBtn();
+
+  updateProgress();
+})();
+</script>
+<!-- ZTJH_HL_START -->
+<script>
+/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
+(function () {
+  if (window.__ZTJH_HL__) return;
+  window.__ZTJH_HL__ = true;
+
+  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
+
+  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
+  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
+  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
+  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
+  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
+
+  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
+  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
+  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
+  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
+  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
+  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
+  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
+  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
+  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
+  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
+
+  var FAM = Object.create(null);
+  function fam(l) {
+    if (FAM[l]) return FAM[l];
+    var f = { kw: null };
+    if (l === "diff" || l === "patch") f.diff = true;
+    else if (RE_HTML.test(l)) f.html = true;
+    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
+    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
+    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
+    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
+    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
+    else if (RE_SLASH.test(l)) {
+      f.css = RE_CSS.test(l);
+      f.bc = true;
+      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
+      f.kw = f.css ? null : KW;
+      f.types = !f.css;
+      f.deco = !f.css;
+      f.bt = RE_BT.test(l);
+      f.cpre = RE_CPRE.test(l);
+    } else f.generic = true;
+    FAM[l] = f;
+    return f;
+  }
+
+  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
+
+  function famOf(lang, src) {
+    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
+    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
+      var f = fam(l);
+      if (!f.generic) return f;
+    }
+    if (SHELL_HINT.test(src)) return fam("bash");
+    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
+    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
+    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
+    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
+      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
+      return fam("js");
+    }
+    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
+    return fam("__generic");
+  }
+
+  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
+  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
+  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
+
+  function buildRe(f) {
+    var parts = [], types = [];
+    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
+    if (f.html) {
+      add("<!" + "--[\\s\\S]*?--" + ">", "c");
+      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
+      add(/\/?>/.source, "tg");
+      add(DQ, "s");
+      add(SQ, "s");
+      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
+      add(/&[#\w]+;/.source, "n");
+    } else {
+      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
+      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
+      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
+      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
+      if (f.lc) add(/\/\/[^\n]*/.source, "c");
+      if (f.dash) add(/--[^\n]*/.source, "c");
+      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
+      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
+      if (f.hc) add(/#[^\n]*/.source, "c");
+      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
+      add(DQ, "s");
+      if (!f.generic) add(SQ, "s");
+      if (f.bt) add(BT, "s");
+      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
+      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
+      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
+      add(/[A-Za-z_][\w]*/.source, "w");
+      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
+    }
+    return { re: new RegExp(parts.join("|"), "gm"), types: types };
+  }
+
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
+  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
+  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
+
+  function classify(t, tok, st, src, f) {
+    var end = st + tok.length;
+    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
+    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
+    if (t !== "w") return t;
+    if (CONST[tok]) return "n";
+    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
+    if (f.sh) {
+      var pre = linePrefix(src, st);
+      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
+      return "";
+    }
+    if (f.generic || f.sql || f.json || f.css) return "";
+    if (nextChar(src, end) === "(") return "f";
+    if (f.types && TYPES[tok]) return "t";
+    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
+    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
+    return "";
+  }
+
+  function tokenize(src, f) {
+    if (f.diff) {
+      return src.split("\n").map(function (ln) {
+        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
+        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
+      }).join("\n");
+    }
+    var R = f._R || (f._R = buildRe(f));
+    var re = R.re, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      var idx = 1;
+      while (idx < m.length && m[idx] === undefined) idx++;
+      var tok = m[0], st = m.index;
+      out += esc(src.slice(last, st));
+      last = st + tok.length;
+      var cls = classify(R.types[idx - 1], tok, st, src, f);
+      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+    }
+    return out + esc(src.slice(last));
+  }
+
+  function langOf(pre, code) {
+    var els = [code, pre];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
+      if (d) return d;
+      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
+      if (m) return m[1];
+    }
+    var cands = [pre.previousElementSibling];
+    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
+    for (var j = 0; j < cands.length; j++) {
+      var c = cands[j];
+      if (!c) continue;
+      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
+      if (lab) {
+        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
+        if (tx && tx.length < 20) return tx;
+      }
+    }
+    return "";
+  }
+
+  var DONE = new WeakMap();
+  function ownOnly(el) {
+    for (var i = 0; i < el.children.length; i++) {
+      var ch = el.children[i];
+      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
+    }
+    return true;
+  }
+  function bgOf(el) {
+    while (el && el.nodeType === 1) {
+      var c = getComputedStyle(el).backgroundColor;
+      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
+      el = el.parentElement;
+    }
+    return [255, 255, 255];
+  }
+  function tone(pre) {
+    var b = bgOf(pre);
+    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
+  }
+  function processPre(pre) {
+    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
+    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
+    var txt = el.textContent;
+    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
+    if (el.children.length && !ownOnly(el)) return;
+    try {
+      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
+      DONE.set(el, el.textContent);
+      pre.classList.add("zh-pre");
+      tone(pre);
+    } catch (e) { /* keep original plain text on any failure */ }
+  }
+
+  var CSS =
+    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
+    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
+    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
+    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
+    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
+    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
+    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
+
+  var timer = null;
+  function scan() {
+    timer = null;
+    var list = document.querySelectorAll("pre");
+    for (var i = 0; i < list.length; i++) processPre(list[i]);
+  }
+  function retone() {
+    var list = document.querySelectorAll("pre.zh-pre");
+    for (var i = 0; i < list.length; i++) tone(list[i]);
+  }
+  function start() {
+    if (!document.getElementById("ztjh-hl-css")) {
+      var s = document.createElement("style");
+      s.id = "ztjh-hl-css";
+      s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    scan();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
+      .observe(document.body || document.documentElement, { childList: true, subtree: true });
+    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script>
+/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
+(function () {
+  if (window.__ZTJH_ORDER__) return;
+  window.__ZTJH_ORDER__ = true;
+
+  var CIRCLED = [
+    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
+    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
+  ];
+
+  function fmt(n) {
+    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
+  }
+
+  function makeBadge(n, cls) {
+    var s = document.createElement("span");
+    var isCircled = (n >= 1 && n <= 20);
+    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
+    s.textContent = fmt(n);
+    s.setAttribute("data-ord", String(n));
+    return s;
+  }
+
+  function makeTag(label, cls) {
+    var s = document.createElement("span");
+    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
+    s.textContent = label;
+    return s;
+  }
+
+  function isAppendixText(txt) {
+    var t = (txt || "").trim();
+    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
+  }
+
+  function isLessonLikeText(txt) {
+    var t = (txt || "").trim();
+    if (!t || t.length < 2) return false;
+    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
+    if (isAppendixText(t)) return false;
+    return true;
+  }
+
+  var CSS =
+    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
+    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
+    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
+    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
+    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
+    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
+    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
+    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
+    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
+
+  function ensureCss() {
+    if (document.getElementById("ztjh-ord-css")) return;
+    var st = document.createElement("style");
+    st.id = "ztjh-ord-css";
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function addHint(container) {
+    if (!container || container.querySelector(".ztjh-ord-hint")) return;
+    var h = document.createElement("div");
+    h.className = "ztjh-ord-hint";
+    h.textContent = "学习顺序：① → ② → ③ 依次学";
+    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
+    if (controls && controls.parentNode === container) {
+      controls.insertAdjacentElement("afterend", h);
+    } else if (container.firstChild) {
+      container.insertBefore(h, container.firstChild);
+    } else {
+      container.appendChild(h);
+    }
+  }
+
+  var lessonOrderMap = Object.create(null);
+  var mirrorTitleToNum = Object.create(null);
+
+  function annotateNative() {
+    var tocNav = document.getElementById("tocNav");
+    if (!tocNav) return false;
+    var items = tocNav.querySelectorAll("li[data-toc-id]");
+    if (!items.length) return false;
+
+    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
+    if (sidebar) addHint(sidebar);
+
+    var stageIdx = 0;
+    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
+      if (sp.querySelector(".ztjh-ord-num")) return;
+      var txt = (sp.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
+      } else {
+        stageIdx++;
+        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
+      }
+    });
+
+    var seq = 0;
+    items.forEach(function (li) {
+      var id = li.getAttribute("data-toc-id") || "";
+      var txtEl = li.querySelector(".toc-text");
+      if (!txtEl) return;
+      var raw = (txtEl.textContent || "").trim();
+      var already = txtEl.querySelector(".ztjh-ord-num");
+      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
+        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { tag: "附" };
+      } else {
+        seq++;
+        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = { num: seq };
+      }
+    });
+
+    var bStage = 0;
+    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
+      if (h2.querySelector(".ztjh-ord-num")) return;
+      var txt = (h2.textContent || "").trim();
+      if (isAppendixText(txt)) {
+        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
+      } else {
+        bStage++;
+        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
+      }
+    });
+
+    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
+      var title = card.querySelector(".lesson-title");
+      if (!title || title.querySelector(".ztjh-ord-num")) return;
+      var info = lessonOrderMap[card.id];
+      if (!info) return;
+      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
+      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
+    });
+    return true;
+  }
+
+  function annotateMirror() {
+    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
+    if (!sidebar) return;
+
+    // Pick best matching lesson item selector for each mirror course's DOM
+    var selectors = [
+      ".toc-item .toc-label",
+      ".toc-lesson .toc-title",
+      ".toc-lesson a",
+      ".toc-lesson",
+      ".nav-lesson .nav-text",
+      ".nav-lesson",
+      ".nav-item .nav-text",
+      ".nav-item .nav-label",
+      ".nav-item",
+      ".lesson-link .lesson-link-title",
+      ".lesson-link",
+      ".toc-link",
+      ".nav-link",
+      ".toc-scroll a",
+      ".toc a"
+    ];
+
+    var nodes = [];
+    for (var i = 0; i < selectors.length; i++) {
+      var found = sidebar.querySelectorAll(selectors[i]);
+      if (found.length >= 10) {
+        nodes = Array.prototype.slice.call(found);
+        break;
+      }
+    }
+    if (!nodes.length) return;
+
+    addHint(sidebar);
+
+    var seq = 0;
+    var titleToNum = mirrorTitleToNum;
+    nodes.forEach(function (el) {
+      // Avoid double-wrapping nested elements
+      var txt = (el.textContent || "").trim();
+      var already = el.querySelector(".ztjh-ord-num");
+      if (already) {
+        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
+        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
+        return;
+      }
+      if (isAppendixText(txt)) return;
+      if (!isLessonLikeText(txt)) return;
+      // Avoid tagging container rows that hold sub-lists
+      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
+
+      seq++;
+      el.insertBefore(makeBadge(seq), el.firstChild);
+
+      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
+      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
+      if (clean) titleToNum[clean] = seq;
+      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
+      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
+    });
+
+    // Sync ordinal badge to currently displayed mirror lesson card header
+    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
+      if (h.querySelector(".ztjh-ord-num")) return;
+      var raw = (h.textContent || "").trim();
+      var ord = 0;
+      var m = raw.match(/第\s*(B?\d+)\s*课/);
+      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
+      if (!ord) {
+        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
+        if (titleToNum[stripped]) ord = titleToNum[stripped];
+      }
+      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
+    });
+  }
+
+  var timer = null;
+  var running = false;
+  function run() {
+    timer = null;
+    if (running) return;
+    running = true;
+    try {
+      ensureCss();
+      if (!annotateNative()) annotateMirror();
+    } catch (e) { /* never break course page */ }
+    running = false;
+  }
+
+  function start() {
+    run();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function (muts) {
+      if (running || timer) return;
+      for (var i = 0; i < muts.length; i++) {
+        var nodes = muts[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var nd = nodes[j];
+          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
+            timer = setTimeout(run, 90);
+            return;
+          }
+        }
+      }
+    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

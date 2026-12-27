@@ -243,7 +243,8 @@ def parse_all(md_text: str, lc_code_map: dict):
     demos_md = split_section(md_text, "## 附录七：", ["\n## 附录八："])
     resume_md = split_section(md_text, "## 附录八：", ["\n## 附录九："])
     vendor_md = split_section(md_text, "## 附录十：", ["\n## 附录十一："])
-    mock_md = split_section(md_text, "## 附录十一：", [])
+    mock_md = split_section(md_text, "## 附录十一：", ["\n## 附录十二："])
+    build_md = split_section(md_text, "## 附录十二：", [])
 
     # Intro + Stage 0 (Android Basics B1..B20) + Stages 1..11 (Framework 1..70)
     basics_start = main_md.index("## 阶段零：")
@@ -420,12 +421,18 @@ def parse_all(md_text: str, lc_code_map: dict):
     resume_html = md_to_html(resume_md)
     vendor_html = md_to_html(vendor_md)
     mock_html = md_to_html(mock_md)
+    build_md_html = md_to_html(build_md)
+
+    # 附录十三：老师傅压箱底（统一内容标准：绝招 / 一招验真 / 翻车复盘）
+    master_md_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_master_md.txt")
+    with open(master_md_path, "r", encoding="utf-8") as mf:
+        master_html = md_to_html(mf.read())
 
     return (
         intro_html, basics, stages, lessons, walkthroughs,
         lc_topics, lc_items, iq_modules, iq_items,
         plan_sections, glossary, winmac_html, demos_html, resume_html,
-        vendor_html, mock_html
+        vendor_html, mock_html, build_md_html, master_html
     )
 
 
@@ -439,7 +446,7 @@ def build():
         intro_html, basics, stages, lessons, walkthroughs,
         lc_topics, lc_items, iq_modules, iq_items,
         plan_sections, glossary, winmac_html, demos_html, resume_html,
-        vendor_html, mock_html
+        vendor_html, mock_html, build_md_html, master_html
     ) = parse_all(md_text, lc_code_map)
 
     assert [b["num"] for b in basics] == list(range(1, 21)), f"Basics count {len(basics)}"
@@ -453,6 +460,8 @@ def build():
     assert len(glossary) == 40
     assert len(winmac_html) > 500 and len(demos_html) > 500 and len(resume_html) > 500
     assert len(vendor_html) > 500 and len(mock_html) > 500
+    assert len(build_md_html) > 500
+    assert len(master_html) > 2000
 
     def sj(obj):
         return json.dumps(obj, ensure_ascii=False).replace("</script>", "<\\/script>")
@@ -462,7 +471,7 @@ def build():
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Android 基础 + Framework 大满贯离线完全体（20基础+70主修+11附录）</title>
+<title>Android 基础 + Framework 大满贯离线完全体（20基础+70主修+13附录）</title>
 <style>
   *, *::before, *::after {{ box-sizing: border-box; }}
   html, body {{
@@ -872,6 +881,7 @@ def build():
   <button class="nav-tab" data-view="resume">简历模板</button>
   <button class="nav-tab" data-view="vendor">私有工具/模块</button>
   <button class="nav-tab" data-view="mock">模拟演练/版本</button>
+<button class="nav-tab" data-view="master">老师傅绝招</button>
   <button class="nav-tab" data-view="all">全书连读</button>
   <button class="nav-tab" id="glossTab">字典 (40)</button>
 </nav>
@@ -963,6 +973,8 @@ const DEMOS_HTML = {sj(demos_html)};
 const RESUME_HTML = {sj(resume_html)};
 const VENDOR_HTML = {sj(vendor_html)};
 const MOCK_HTML = {sj(mock_html)};
+const BUILD_MD_HTML = {sj(build_md_html)};
+const MASTER_HTML = {sj(master_html)};
 
 const KEYS = {{
   done: 'af_course_done_v1',
@@ -1128,7 +1140,7 @@ function renderToc() {{
       }});
       const label = document.createElement('div');
       label.className = 'toc-label';
-      label.innerHTML = `<span class="toc-num">B${{String(b.num).padStart(2,'0')}}.</span>${{escHtml(b.title)}}${{hasNote ? '<span class="note-dot">📝</span>' : ''}}`;
+      label.innerHTML = `<span class="toc-num">B${{String(b.num).padStart(2,'0')}}.</span>${{escHtml(b.title)}}`;
       row.appendChild(cb); row.appendChild(label);
       row.addEventListener('click', () => openBasic(b.num));
       itemsDiv.appendChild(row);
@@ -1181,7 +1193,7 @@ function renderToc() {{
 
       const label = document.createElement('div');
       label.className = 'toc-label';
-      label.innerHTML = `<span class="toc-num">${{String(l.num).padStart(2,'0')}}.</span>${{escHtml(l.title)}}${{hasNote ? '<span class="note-dot" title="已有笔记">📝</span>' : ''}}`;
+      label.innerHTML = `<span class="toc-num">${{String(l.num).padStart(2,'0')}}.</span>${{escHtml(l.title)}}`;
       row.appendChild(cb);
       row.appendChild(label);
       row.addEventListener('click', () => openLesson(l.num));
@@ -1209,14 +1221,7 @@ function lessonCardHtml(l, showNav, showNotes) {{
     ? `<button type="button" class="btn btn-primary" onclick="openLesson(${{l.num + 1}})">第 ${{l.num + 1}} 课 →</button>`
     : `<button type="button" class="btn btn-primary" onclick="setView('walkthrough')">看 5 大源码走读 →</button>`;
 
-  const notesHtml = showNotes ? `
-    <div class="notes-box">
-      <div class="notes-head">
-        <span>📝 我的学习笔记（第 ${{l.num}} 课）</span>
-        <span class="notes-status" id="noteStatus-${{l.num}}">${{noteVal.trim() ? '已保存' : '随手记，自动存本地'}}</span>
-      </div>
-      <textarea class="notes-area" data-note-num="${{l.num}}" placeholder="写下你的大白话理解、疑惑、或踩坑记录（可通过右上角「同步」导出备份）…">${{escHtml(noteVal)}}</textarea>
-    </div>` : '';
+  const notesHtml = '';
 
   return `
     <article class="lesson-card" id="lesson-${{l.num}}">
@@ -1251,7 +1256,7 @@ function renderHome() {{
   return `
     <section class="hero">
       <h1>Android 基础 + Framework 大满贯离线完全体</h1>
-      <p class="hero-sub">从纯零基础写第一个 App（B1～B20，含 AGP 9 / Nav3），一路进阶到 Framework 70 课 + 11 大附录 · 2026 年 12 月最新（含 Android 16/17 QPR2 SDK 37.2）</p>
+      <p class="hero-sub">从纯零基础写第一个 App（B1～B20，含 AGP 9 / Nav3），一路进阶到 Framework 70 课 + 13 大附录 · 2026 年 12 月最新（含 Android 16/17 QPR2 SDK 37.2）</p>
       <div class="stats-grid">
         <div class="stat-card" onclick="openBasic(${{state.basicNum}})"><div class="stat-val">${{state.basicsDone.size}}/${{BASICS.length}}</div><div class="stat-lbl">Android基础课</div></div>
         <div class="stat-card" onclick="openLesson(${{state.currentNum}})"><div class="stat-val">${{state.done.size}}/${{LESSONS.length}}</div><div class="stat-lbl">Framework主修</div></div>
@@ -1269,7 +1274,8 @@ function renderHome() {{
         <button type="button" class="btn" onclick="setView('interview')">100 题遮答案</button>
         <button type="button" class="btn" onclick="setView('vendor')">私有工具/模块</button>
         <button type="button" class="btn" onclick="setView('mock')">模拟演练/版本</button>
-        <button type="button" class="btn" onclick="openSync()">我的笔记 (${{noteCnt}} 课)</button>
+        <button type="button" class="btn" onclick="setView('buildscripts')">构建/启动脚本</button>
+        <button type="button" class="btn" onclick="setView('master')">老师傅绝招/翻车复盘</button>
       </div>
     </section>
     <section class="lesson-card"><div class="lesson-body">${{INTRO_HTML}}</div></section>
@@ -1473,14 +1479,7 @@ function basicCardHtml(b, showNav, showNotes) {{
   const nextBtn = b.num < BASICS.length
     ? `<button type="button" class="btn btn-primary" onclick="openBasic(${{b.num + 1}})">第 B${{b.num + 1}} 课 →</button>`
     : `<button type="button" class="btn btn-primary" onclick="openLesson(1)">🎓 进入 Framework 第 1 课 →</button>`;
-  const notesHtml = showNotes ? `
-    <div class="notes-box">
-      <div class="notes-head">
-        <span>📝 我的学习笔记（第 B${{b.num}} 课）</span>
-        <span class="notes-status" id="noteStatus-${{noteKey}}">${{noteVal.trim() ? '已保存' : '随手记，自动存本地'}}</span>
-      </div>
-      <textarea class="notes-area" data-note-key="${{noteKey}}" placeholder="记下你跑 Demo 的问题、语法笔记或小练习心得…">${{escHtml(noteVal)}}</textarea>
-    </div>` : '';
+  const notesHtml = '';
   return `
     <article class="lesson-card" id="basic-${{b.num}}">
       <div class="lesson-kicker">阶段零：Android 应用开发零基础必修（前置第 B1～B20 课）</div>
@@ -1500,7 +1499,7 @@ function basicCardHtml(b, showNav, showNotes) {{
 }}
 
 function renderFullBook() {{
-  let h = `<section class="hero"><h1>Android 基础 + Framework 大满贯完全体全书连读</h1><p class="hero-sub">包含阶段零 Android 基础 20 课（B1～B20）+ Framework 70 课 + 附录一至十一（2026 最新版）。</p><div class="hero-actions"><button type="button" class="btn" onclick="setView('basics')">切回基础精读</button><button type="button" class="btn" onclick="setView('lesson')">切回 Framework 精读</button></div></section>`;
+  let h = `<section class="hero"><h1>Android 基础 + Framework 大满贯完全体全书连读</h1><p class="hero-sub">包含阶段零 Android 基础 20 课（B1～B20）+ Framework 70 课 + 附录一至十二（2026 最新版）。</p><div class="hero-actions"><button type="button" class="btn" onclick="setView('basics')">切回基础精读</button><button type="button" class="btn" onclick="setView('lesson')">切回 Framework 精读</button></div></section>`;
   h += `<div class="stage-banner">阶段零：Android 应用开发零基础必修（第 B1～B20 课）</div>`;
   BASICS.forEach(b => {{ h += basicCardHtml(b, false, false); }});
   STAGES.forEach(s => {{
@@ -1519,6 +1518,7 @@ function renderFullBook() {{
   h += `<div class="stage-banner">附录九：150 道高频 LeetCode Java 参考代码汇总（点击展开）</div><section class="lesson-card">${{LC_ITEMS.map(x=>`<details class="lc-det"><summary>#${{x.id}} ${{escHtml(x.title)}}（${{x.diff}} · ${{escHtml(x.topic)}}）</summary><div class="code-wrap"><div class="code-bar"><span class="code-lang">java</span><button type="button" class="copy-btn" onclick="copyCode(this)">复制</button></div><pre><code>${{escHtml(x.code)}}</code></pre></div></details>`).join('')}}</section>`;
   h += `<div class="stage-banner">附录十：芯片厂私有工具与细分模块速查手册</div><section class="lesson-card"><div class="lesson-body">${{VENDOR_HTML}}</div></section>`;
   h += `<div class="stage-banner">附录十一：开口模拟面试脚本、AOSP 版本差异表与 OJ 边界坑点清单</div><section class="lesson-card"><div class="lesson-body">${{MOCK_HTML}}</div></section>`;
+  h += `<div class="stage-banner">附录十二：AOSP 构建与启动脚本三件套（Android.mk / Android.bp / init.rc）</div><section class="lesson-card"><div class="lesson-body">${{BUILD_MD_HTML}}</div></section>`;
   return h;
 }}
 
@@ -1568,7 +1568,9 @@ function renderContent() {{
   else if (state.view === 'demos') el.innerHTML = renderSimpleDoc('附录七', '拿来就能跑的实战 Demo 代码包', '第 46 课 BugLab（3 个经典故障复现）+ 第 64 课 PerfOverlayService（完整 AOSP 系统服务、SELinux 与 atest 模板）。', DEMOS_HTML);
   else if (state.view === 'resume') el.innerHTML = renderSimpleDoc('附录八', '可直接填空的 1 页纸简历模板', '校招应届版 + App 转 Framework 社招版，全部按 STAR + 量化数据设计，直接复制修改即可投递！', RESUME_HTML);
   else if (state.view === 'vendor') el.innerHTML = renderSimpleDoc('附录十', '芯片厂私有工具与细分模块速查手册', '高通 QXDM / QPST、联发科 MobileLog / GAT、展锐 ylog，以及 NFC / Biometric (TEE) / Widevine DRM / SOME/IP / DoIP。', VENDOR_HTML);
+  else if (state.view === 'buildscripts') el.innerHTML = renderSimpleDoc('附录十二', 'AOSP 构建与启动脚本三件套：Android.mk / Android.bp / init.rc', '老构建系统 Android.mk、新构建系统 Android.bp（Soong）、开机启动脚本 init.rc，以及新服务必配的 .te 与 file_contexts，含 15 条现场坑。', BUILD_MD_HTML);
   else if (state.view === 'mock') el.innerHTML = renderSimpleDoc('附录十一', '开口模拟面试脚本、AOSP 版本差异与 OJ 边界清单', '3 套 5 层连环追问口述对话 + Android 8→17 QPR2（2026-12 最新）演进对照表 + 150 题实测验证说明与 8 大边界坑点。', MOCK_HTML);
+  else if (state.view === 'master') el.innerHTML = renderSimpleDoc('附录十三', '老师傅压箱底：实战绝招与随身工具箱', '5 个上机就能用的排障绝招 + 随身工具箱清单 + 3 个「一招验真」+ 6 条真实翻车复盘，全部 AOSP / SystemServer / SELinux 现场动作。', MASTER_HTML);
   else el.innerHTML = renderFullBook();
 }}
 
@@ -1820,6 +1822,14 @@ renderContent();
 </body>
 </html>
 """
+
+    # --- 统一注入：离线代码高亮脚本（与其余原生课一致的 ZTJH_HL 块）---
+    hl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_hl_block.txt")
+    if os.path.exists(hl_path):
+        with open(hl_path, encoding="utf-8") as hf:
+            hl_block = hf.read().strip()
+        if hl_block and "window.__ZTJH_HL__" not in html_doc:
+            html_doc = html_doc.replace("</body>", "\n" + hl_block + "\n</body>", 1)
 
     with open(HTML_PATH, "w", encoding="utf-8") as f:
         f.write(html_doc)

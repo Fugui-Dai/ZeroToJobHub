@@ -15,6 +15,21 @@ import sys
 from pathlib import Path
 
 
+HUB_SCRIPTS_DIR = Path(__file__).resolve().parent
+
+
+def _load_highlighter_js() -> str:
+    """Load the zero-dependency offline syntax highlighter to inline into every native course."""
+    hp = HUB_SCRIPTS_DIR / "code_highlight.js"
+    return hp.read_text(encoding="utf-8").strip() if hp.exists() else ""
+
+
+def _load_order_js() -> str:
+    """Load the zero-dependency offline lesson-order badge script (① ② ③ ...)."""
+    op = HUB_SCRIPTS_DIR / "lesson_order_badges.js"
+    return op.read_text(encoding="utf-8").strip() if op.exists() else ""
+
+
 def _clean_latex_expr(expr: str) -> str:
     """Convert common LaTeX math tokens into clean offline Unicode/HTML readable by zero-foundation learners."""
     s = expr.strip()
@@ -1212,6 +1227,16 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 24px 0; }}
   updateProgress();
 }})();
 </script>
+<!-- ZTJH_HL_START -->
+<script>
+{_load_highlighter_js()}
+</script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script>
+{_load_order_js()}
+</script>
+<!-- ZTJH_ORDER_END -->
 </body>
 </html>
 """

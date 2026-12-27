@@ -1,0 +1,125 @@
+<style>
+.aa-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.aa-box h4{margin:0 0 6px;font-size:15px}
+.aa-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
+.aa-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.aa-tab{padding:5px 12px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.aa-tab.active{background:#b45309;border-color:#b45309;color:#fff}
+.aa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+.aa-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.aa-field input{padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:100%}
+.aa-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;border:1px solid var(--border,#cbd5e1);margin-bottom:10px}
+.aa-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.aa-kpi{padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:9px;background:var(--bg,#f8fafc)}
+.aa-kpi span{display:block;font-size:11.5px;color:var(--muted,#64748b);margin-bottom:3px}
+.aa-kpi strong{font-size:15.5px;color:var(--text,#0f172a)}
+.aa-note{border-left:4px solid #b45309;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.5px;line-height:1.65}
+</style>
+<div class="aa-box">
+  <h4>家庭资产配置、最大回撤压力测试 &amp; 房贷对比器（纯科普演示）</h4>
+  <p class="aa-sub">仅用于风险波动直觉训练与数学测算，绝非投资建议或具体产品推荐。</p>
+  <div class="aa-tabs" id="aaTabs">
+    <button type="button" class="aa-tab active" data-t="alloc">配置与压力测试</button>
+    <button type="button" class="aa-tab" data-t="dd">回撤与回本速查</button>
+    <button type="button" class="aa-tab" data-t="mort">房贷等额本息 vs 本金</button>
+  </div>
+  <div id="aaPanelAlloc">
+    <div class="aa-grid">
+      <label class="aa-field">可配置总资金（元）<input id="aaTotal" type="number" min="1000" step="10000" value="300000" /></label>
+      <label class="aa-field">活钱/应急金占比（%）<input id="aaCash" type="number" min="0" max="100" value="20" /></label>
+      <label class="aa-field">稳钱/债券定存占比（%）<input id="aaBond" type="number" min="0" max="100" value="50" /></label>
+      <label class="aa-field">长钱/权益波动占比（%）<input id="aaEq" type="number" min="0" max="100" value="30" /></label>
+    </div>
+    <div class="aa-bar" id="aaBar"></div>
+    <div class="aa-res" id="aaRes"></div>
+    <div class="aa-note" id="aaNote"></div>
+  </div>
+  <div id="aaPanelDd" style="display:none">
+    <div class="aa-grid">
+      <label class="aa-field">模拟亏损/回撤幅度（%）<input id="aaLoss" type="number" min="1" max="95" value="30" /></label>
+      <label class="aa-field">本金（元）<input id="aaCap" type="number" min="100" step="10000" value="100000" /></label>
+    </div>
+    <div class="aa-res" id="aaDdRes"></div>
+    <div class="aa-note" id="aaDdNote"></div>
+  </div>
+  <div id="aaPanelMort" style="display:none">
+    <div class="aa-grid">
+      <label class="aa-field">贷款总额（万元）<input id="aaLoan" type="number" min="1" step="10" value="100" /></label>
+      <label class="aa-field">年利率（%）<input id="aaRate" type="number" min="0.5" max="10" step="0.1" value="3.5" /></label>
+      <label class="aa-field">贷款年限（年）<input id="aaYrs" type="number" min="1" max="30" step="1" value="30" /></label>
+    </div>
+    <div class="aa-res" id="aaMortRes"></div>
+    <div class="aa-note" id="aaMortNote"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const g=id=>document.getElementById(id);
+  const fmt=v=>'¥'+Math.round(v).toLocaleString();
+  function calcAlloc(){
+    const tot=Math.max(0,+g('aaTotal').value||0);
+    const wC=Math.max(0,+g('aaCash').value||0);
+    const wB=Math.max(0,+g('aaBond').value||0);
+    const wE=Math.max(0,+g('aaEq').value||0);
+    const sum=wC+wB+wE || 1;
+    const pC=wC/sum, pB=wB/sum, pE=wE/sum;
+    g('aaBar').innerHTML=
+      `<div style="width:${(pC*100).toFixed(1)}%;background:#0ea5e9" title="活钱"></div>`+
+      `<div style="width:${(pB*100).toFixed(1)}%;background:#10b981" title="稳钱"></div>`+
+      `<div style="width:${(pE*100).toFixed(1)}%;background:#f59e0b" title="长钱权益"></div>`;
+    // Illustrative stress test: equity -35%, bond -4%, cash 0%
+    const stressDrop = tot * (pE*0.35 + pB*0.04);
+    const stressPct = (stressDrop/(tot||1))*100;
+    const eqPct=(pE*100).toFixed(0);
+    g('aaRes').innerHTML=
+      `<div class="aa-kpi"><span>活钱/应急金（蓝）</span><strong>${fmt(tot*pC)} (${(pC*100).toFixed(0)}%)</strong></div>`+
+      `<div class="aa-kpi"><span>稳健固收/定存（绿）</span><strong>${fmt(tot*pB)} (${(pB*100).toFixed(0)}%)</strong></div>`+
+      `<div class="aa-kpi"><span>高波动权益长钱（橙）</span><strong>${fmt(tot*pE)} (${eqPct}%)</strong></div>`+
+      `<div class="aa-kpi"><span>极端熊市账面浮亏估算</span><strong>-${fmt(stressDrop)} (-${stressPct.toFixed(1)}%)</strong></div>`;
+    const sumWarn=(Math.abs((wC+wB+wE)-100)>0.1)?`（提示：三项输入合计 ${wC+wB+wE}%，已自动归一化展示）<br/>`:'';
+    g('aaNote').innerHTML=`${sumWarn}假设遭遇极端行情（权益跌 35%、债市跌 4%、现金不变），你这套组合账面可能瞬间浮亏 <b>${fmt(stressDrop)}</b>。问自己一句：<b>如果今晚亏掉这么多，你还能睡得着觉、不低位割肉吗？</b> 如果不能，就把橙色权益比例往下调！`;
+  }
+  function calcDd(){
+    const L=Math.min(95,Math.max(1,+g('aaLoss').value||1))/100;
+    const cap=Math.max(0,+g('aaCap').value||0);
+    const rem=cap*(1-L);
+    const need=((1/(1-L))-1)*100;
+    g('aaDdRes').innerHTML=
+      `<div class="aa-kpi"><span>回撤后剩余本金</span><strong>${fmt(rem)}</strong></div>`+
+      `<div class="aa-kpi"><span>实际亏损金额</span><strong>-${fmt(cap-rem)}</strong></div>`+
+      `<div class="aa-kpi"><span>回本所需涨幅</span><strong>+${need.toFixed(1)}%</strong></div>`;
+    g('aaDdNote').innerHTML=`<b>亏损不对称铁律</b>：跌 <b>${(L*100).toFixed(0)}%</b> 后需要涨 <b>+${need.toFixed(1)}%</b> 才能回到原点！跌 50% 要涨 100%，跌 80% 要涨 400%——这就是为什么永远要把“控回撤、不乱加杠杆、不重仓押单一票”排在“追暴利”前面！`;
+  }
+  function calcMort(){
+    const P=Math.max(1,+g('aaLoan').value||1)*10000;
+    const mr=Math.max(0.0001,(+g('aaRate').value||3.5)/100/12);
+    const n=Math.max(12,Math.round((+g('aaYrs').value||30)*12));
+    // 等额本息
+    const pow=Math.pow(1+mr,n);
+    const payEq=P*mr*pow/(pow-1);
+    const intEq=payEq*n-P;
+    // 等额本金
+    const prinMo=P/n;
+    const firstPayPrin=prinMo+P*mr;
+    const lastPayPrin=prinMo+prinMo*mr;
+    const intPrin=(n+1)*P*mr/2;
+    g('aaMortRes').innerHTML=
+      `<div class="aa-kpi"><span>等额本息 · 每月固定月供</span><strong>${fmt(payEq)}</strong></div>`+
+      `<div class="aa-kpi"><span>等额本息 · 总利息</span><strong>${fmt(intEq)}</strong></div>`+
+      `<div class="aa-kpi"><span>等额本金 · 首月/末月月供</span><strong>${fmt(firstPayPrin)} → ${fmt(lastPayPrin)}</strong></div>`+
+      `<div class="aa-kpi"><span>等额本金 · 总利息（省）</span><strong>${fmt(intPrin)}（省 ${fmt(intEq-intPrin)}）</strong></div>`;
+    g('aaMortNote').innerHTML=`两者<b>年利率其实完全一样</b>！等额本金总利息更少，只是因为你“前期还本金更快、占银行钱时间更短”；如果前期月供压力大或手头资金有更稳妥用途，选等额本息也完全合理，按真实家庭现金流定夺。`;
+  }
+  g('aaTabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-t]');if(!b)return;
+    g('aaTabs').querySelectorAll('.aa-tab').forEach(x=>x.classList.toggle('active',x===b));
+    g('aaPanelAlloc').style.display=b.dataset.t==='alloc'?'':'none';
+    g('aaPanelDd').style.display=b.dataset.t==='dd'?'':'none';
+    g('aaPanelMort').style.display=b.dataset.t==='mort'?'':'none';
+  });
+  ['aaTotal','aaCash','aaBond','aaEq'].forEach(id=>g(id).addEventListener('input',calcAlloc));
+  ['aaLoss','aaCap'].forEach(id=>g(id).addEventListener('input',calcDd));
+  ['aaLoan','aaRate','aaYrs'].forEach(id=>g(id).addEventListener('input',calcMort));
+  calcAlloc();calcDd();calcMort();
+})();
+</script>

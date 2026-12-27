@@ -1,0 +1,156 @@
+## 老师傅压箱底：实战绝招与随身工具箱
+
+这一节不讲体系，只讲**上机就能用、5 分钟内见效**的东西：5 个排障绝招、一份随身工具箱、3 个「一招验真」、6 条真实翻车复盘。全部命令有一半不需要 root，日常查 SystemServer / 系统服务 / SELinux 够用。
+
+### 一、5 个当场见效的绝招
+
+**绝招 1：`service list` + `dumpsys` 三连，判断「服务到底有没有起来」**
+
+```bash
+# ① 服务有没有注册进 ServiceManager（没输出 = 注册没成功，业务代码不用看了）
+adb shell service list | grep -i "你的服务名"
+
+# ② 该服务有没有实现 dump()，能不能被 dumpsys 摸到（-l 是列出所有可 dump 的服务）
+adb shell dumpsys -l | grep -i "你的服务名"
+
+# ③ 服务进程与绑定关系全景（谁在 bind、active 还是 cached）
+adb shell dumpsys activity services | head -60
+```
+
+判定口诀：**①有 ②没有 → 服务注册了但 dump() 没实现；①②都没有 → 服务压根没被 SystemServer 拉起**。这时别翻业务代码，先看 `SystemServer.java` 的 `startOtherServices()` 里有没有你的 `try { ... } catch (Throwable e) { Slog.e(...) }`，再查 SELinux 与 `ServiceManager.addService` 的权限。
+
+**绝招 2：`cmd` / `am` 直捅服务接口，不发一行 Java 代码就能验逻辑**
+
+```bash
+# 用 cmd 直接调系统服务（服务实现了 shellCommand 才能用，AOSP 里绝大多数都能）
+adb shell cmd -l                          # 列出所有可用的 cmd 子命令
+adb shell cmd wifi status                 # 例：Wi-Fi 当前状态
+adb shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.demo.app
+adb shell dumpsys deviceidle force-idle   # 例：强制进入 Doze，验证省电策略
+
+# 用 am 验证 Activity / Service / Broadcast 三条链路
+adb shell am start -W -n com.demo.app/.MainActivity      # -W 等启动完成并打印耗时
+adb shell am start-foreground-service -n com.demo.app/.MyService
+adb shell am broadcast -a com.demo.ACTION_TEST --es key value
+```
+
+心法：**能用 `cmd` 验的，就不要先写 Demo App**。服务端逻辑的正确性、参数校验、返回值，命令行一轮就筛完了。
+
+**绝招 3：SELinux `avc: denied` 五步读法（90% 的「服务起不来」都在这）**
+
+```bash
+# ① 抓 denied 原文（-b all 连 crash 一起看，时间戳才对得上）
+adb shell "logcat -b all -d | grep -i 'avc: *denied'" | tail -20
+
+# ② 按 SELinux 官方姿势转成规则（把第①步的整行粘进去即可）
+adb shell "logcat -b all -d | grep avc | audit2allow -i /dev/stdin" 2>/dev/null || \
+  echo "设备自带 audit2allow 时直接用；没有就把整行贴到主机上的 audit2allow -i"
+
+# ③ 看当前进程实际跑在哪个域（决定 .te 该写哪两条规则）
+adb shell "ps -A -Z | grep 你的进程名"
+
+# ④ 确认策略真的编进去了（不是编了没刷）
+adb shell "ls -lZ /system/etc/selinux/ /vendor/etc/selinux/"
+
+# ⑤ 临时验证（eng/userdebug 可用，user 版无效，仅用于定位不用于交付）
+adb root; adb shell setenforce 0    # 关掉后能跑 = 就是 SELinux 问题
+adb shell setenforce 1              # 验完立刻打开，别带着 permissive 交付
+```
+
+一条 `avc: denied { 权限 } for scontext=源域 tcontext=目标类型 tclass=类`，翻译成人话就是：**「源域」对「目标类型」的「类」缺少「权限」**。`.te` 里补 `allow 源域 目标类型:类 权限;` 即可，缺 `file_contexts` 标签时先补标签再补规则。
+
+**绝招 4：perfetto / atrace 打上自己的 trace tag，卡顿定位从「猜」变「看」**
+
+```bash
+# 抓 10 秒系统级 trace（含 sched / freq / binder / 你自定义的 tag）
+adb shell perfetto -o /data/misc/perfetto-traces/trace.pftrace -t 10s \
+  -a 'sched freq idle am wm gfx view binder_driver hal dalvik camera input res' \
+  -a '我的模块Tag'
+
+adb pull /data/misc/perfetto-traces/trace.pftrace .    # 拖进 ui.perfetto.dev 看
+```
+
+Java 侧打点（成对出现，漏一个 Trace 就断线）：
+
+```java
+// 打点必须成对：beginSection 与 endSection 之间才是你要量的那段
+Trace.beginSection("MyService#doHeavyWork");   // 开始标记，标签建议带类名便于筛选
+try {
+    doHeavyWork();                              // 被测量的业务逻辑
+} finally {
+    Trace.endSection();                         // 结束标记，放 finally 里防异常漏关
+}
+```
+
+**绝招 5：`cs.android.com` + `aospxref` + `git log -S`，三件套溯源「这行是谁改的」**
+
+```bash
+# ① 看当前到底在哪个分支、哪个提交（对不上版本 = 白查一天）
+repo info | head -20
+
+# ② 全局搜字符串改动历史（-S 找「新增/删除该字符串」的提交，最准）
+git log -S "startOtherServices" --oneline -- frameworks/base/services/java/com/android/server/SystemServer.java
+
+# ③ 看某文件近 3 次改动与原因（commit message 常写着 bug id）
+git log -3 -p -- frameworks/base/core/java/android/os/ServiceManager.java
+```
+
+心法：**线上问题先对齐版本号（`ro.build.fingerprint` / `ro.build.version.incremental`），再查代码**。版本对不上，读的是别人家的 AOSP。
+
+### 二、随身工具箱（装机必备，全部免费）
+
+| 工具 | 干什么用的 | 一条命令上手 |
+| --- | --- | --- |
+| `cs.android.com` | 官方在线代码搜索，跳转、引用、跨版本对比最全 | 浏览器直接搜类名 |
+| `aospxref.com` | 离线友好的 AOSP 交叉引用，老版本（8/9/10）覆盖好 | 浏览器搜 `SystemServer` |
+| `dumpsys` | 系统服务状态「X 光机」，几乎每个服务都有 | `adb shell dumpsys -l` |
+| `cmd` | 系统服务的命令行入口，比写 Demo 快 10 倍 | `adb shell cmd -l` |
+| `logcat -b all` | 一次看 main/system/crash/events 四路日志 | `adb shell logcat -b all -d` |
+| `perfetto` | 系统级性能抓取（systrace 的后继者） | 见绝招 4 |
+| `simpleperf` | 采样型 CPU 热点分析，找「谁在吃 CPU」 | `adb shell simpleperf record -p <pid> --duration 10` |
+| `audit2allow` | 把 avc denied 翻译成 SELinux 规则 | 见绝招 3 |
+| `jadx` / `apktool` | 反编译 APK，验证「App 侧到底传了什么」 | `jadx-gui app.apk` |
+| `envsetup.sh` + `m/mm/mmm` | AOSP 增量编译三件套 | `source build/envsetup.sh && lunch <target>` |
+| `atest` | 单模块跑测试，比整编 `make` 快一个数量级 | `atest MyServiceTest` |
+
+### 三、一招验真：3 个 5 秒判定法
+
+**验真 1：我改的代码到底进没进系统？**
+
+```bash
+# 改了 framework 里的类，先确认编译产物时间戳比你的改动新
+adb shell "ls -l /system/framework/framework.jar /system/framework/services.jar"
+
+# 再确认 system_server 是「重启过」的（PID 变了才说明真加载了新代码）
+adb shell "ps -A -o PID,STIME,NAME | grep system_server"
+
+# 最后用日志确认你的分支逻辑被走到（临时加一行 Log 最快，验完删掉）
+adb shell "logcat -b all -d | grep -i 'MyServiceTag'"
+```
+
+判定：**时间戳新 + PID 变 + 日志有 → 真的生效了**；三者缺一，就是「编了没刷 / 刷了没重启 / 重启了不是这台设备」。
+
+**验真 2：这个 AOSP 仓库是不是我以为的那个版本？**
+
+```bash
+adb shell getprop ro.build.fingerprint      # 设备实际固件指纹
+adb shell getprop ro.build.version.incremental  # 内部版本号，和编译服务器对得上才算同源
+repo info | grep -E "Manifest branch|Current branch"  # 本地代码分支
+```
+
+**验真 3：这个「权限问题」到底是 SELinux 还是 Android 权限？**
+
+```bash
+adb shell setenforce 0 && 复现一次     # 关 SELinux 后能跑 → SELinux
+adb shell setenforce 1                # 立刻恢复，不要带 permissive 交付
+adb shell dumpsys package com.demo.app | grep -A3 "requested permissions"  # 能跑但仍报 SecurityException → Android 运行时权限
+```
+
+### 四、翻车复盘：6 条真实事故与根治
+
+1. **只改了 `Android.mk`，`Android.bp` 没改，编出来还是旧的。** Soong 优先：同目录存在 `.bp` 时 `.mk` 被忽略（除 `BUILD_PREBUILT` 等少数例外）。根治：新模块一律写 `.bp`，改老模块先 `ls` 一眼看有没有同名 `.bp`。
+2. **改了 framework 只跑了 `make`，没编到具体模块，增量漏编。** 根治：改哪个模块就 `mmm frameworks/base` 或 `m services`，改完看产物时间戳（见验真 1）。
+3. **SELinux 少了规则，服务「静默不启动」，不崩不报错。** 原因：`init` 拉起服务被 deny 时只打 `avc`，进程直接退出。根治：`logcat -b all | grep avc` 一轮筛完，`.te` 与 `file_contexts` 一起补齐。
+4. **`init.rc` 的 service 名与已有服务重名，或 `class` 写错，导致 `init: cannot execve`。** 根治：`adb shell getprop | grep init.svc` 看服务状态（`running`/`restarting`/空），重名换名，`class core` 与 `class main` 别乱放。
+5. **可执行文件没有 `file_contexts` 标签，权限正确也起不来。** 根治：`adb shell ls -lZ /system/bin/你的服务` 看域是不是 `u:object_r:system_file:s0`，错了就补 `file_contexts` 再 `restorecon`。
+6. **带着 `setenforce 0` 出货，客户机器上全线异常。** 根治：任何验证性 permissive 必须当场恢复 `setenforce 1`，并在提交前 `adb shell getenforce` 确认是 `Enforcing`。

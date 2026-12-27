@@ -1,0 +1,90 @@
+<style>
+.fm-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
+.fm-box h4{margin:0 0 6px;font-size:15px}
+.fm-sub{margin:0 0 12px;font-size:12.5px;color:var(--muted,#64748b)}
+.fm-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.fm-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
+.fm-btn.active{background:#b45309;border-color:#b45309;color:#fff}
+.fm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+.fm-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.fm-field input{padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--bg,#f8fafc);color:var(--text,#0f172a);font-size:13px;width:100%}
+.fm-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.fm-kpi{padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:9px;background:var(--bg,#f8fafc)}
+.fm-kpi span{display:block;font-size:11.5px;color:var(--muted,#64748b);margin-bottom:3px}
+.fm-kpi strong{font-size:16px;color:var(--text,#0f172a)}
+.fm-kpi.ok strong{color:#15803d}
+.fm-kpi.warn strong{color:#b45309}
+.fm-note{border-left:4px solid #b45309;background:var(--bg,#f8fafc);padding:10px 12px;border-radius:7px;font-size:12.5px;line-height:1.65}
+</style>
+<div class="fm-box">
+  <h4>复利增长、定投与通胀购买力缩水模拟器（纯数学科普）</h4>
+  <p class="fm-sub">对比“账面金额（名义值）”与“扣除通胀后的今天购买力（实际值）”，直观理解时间、利率与通胀的三方拉锯。</p>
+  <div class="fm-presets" id="fmPresets">
+    <button type="button" class="fm-btn active" data-p="cash">10 万死存活期（通胀吞噬）</button>
+    <button type="button" class="fm-btn" data-p="deposit">定期/稳健固收（2.0% 年化）</button>
+    <button type="button" class="fm-btn" data-p="dca">每月定投 2,000（长期 6%）</button>
+    <button type="button" class="fm-btn" data-p="debt">高息负债警示（18% 年化）</button>
+  </div>
+  <div class="fm-grid">
+    <label class="fm-field">初始本金（元）<input id="fmInit" type="number" min="0" step="1000" value="100000" /></label>
+    <label class="fm-field">每月追加/定投（元）<input id="fmMonth" type="number" min="0" step="200" value="0" /></label>
+    <label class="fm-field">名义年化利率（%）<input id="fmRate" type="number" min="0" max="36" step="0.2" value="0.3" /></label>
+    <label class="fm-field">年均通胀预估（%）<input id="fmInf" type="number" min="0" max="15" step="0.2" value="2.0" /></label>
+    <label class="fm-field">持有年限（年）<input id="fmYears" type="number" min="1" max="50" step="1" value="20" /></label>
+  </div>
+  <div class="fm-res" id="fmRes"></div>
+  <div class="fm-note" id="fmNote"></div>
+</div>
+<script>
+(function(){
+  const P={
+    cash:{init:100000,month:0,rate:0.3,inf:2.0,years:20},
+    deposit:{init:100000,month:0,rate:2.0,inf:2.0,years:20},
+    dca:{init:20000,month:2000,rate:6.0,inf:2.0,years:20},
+    debt:{init:50000,month:0,rate:18.0,inf:2.0,years:5}
+  };
+  const g=id=>document.getElementById(id);
+  const ids=['fmInit','fmMonth','fmRate','fmInf','fmYears'];
+  function fmt(v){return '¥'+Math.round(v).toLocaleString();}
+  function calc(){
+    const init=Math.max(0,+g('fmInit').value||0);
+    const mo=Math.max(0,+g('fmMonth').value||0);
+    const r=Math.max(0,(+g('fmRate').value||0)/100);
+    const inf=Math.max(0,(+g('fmInf').value||0)/100);
+    const y=Math.max(1,Math.min(50,+g('fmYears').value||1));
+    const n=y*12;
+    const mr=r/12;
+    let nominal=init*Math.pow(1+mr,n);
+    if(mo>0){
+      nominal += mr>0 ? mo*((Math.pow(1+mr,n)-1)/mr) : mo*n;
+    }
+    const principal=init+mo*n;
+    const deflator=Math.pow(1+inf,y);
+    const realVal=nominal/deflator;
+    const realRate=((1+r)/(1+inf)-1)*100;
+    const rule72=r>0 ? (72/(r*100)) : Infinity;
+    const gainReal=realVal-principal;
+
+    g('fmRes').innerHTML=
+      `<div class="fm-kpi"><span>累计投入本金</span><strong>${fmt(principal)}</strong></div>`+
+      `<div class="fm-kpi"><span>${y} 年后账面名义金额</span><strong>${fmt(nominal)}</strong></div>`+
+      `<div class="fm-kpi ${gainReal>=0?'ok':'warn'}"><span>折合今天真实购买力</span><strong>${fmt(realVal)}</strong></div>`+
+      `<div class="fm-kpi ${realRate>=0?'ok':'warn'}"><span>扣除通胀后实际年化</span><strong>${realRate>=0?'+':''}${realRate.toFixed(2)}%</strong></div>`;
+
+    const r72txt=isFinite(rule72)?`<b>72 法则</b>：按 ${(r*100).toFixed(1)}% 年化估算，单笔本金翻倍约需 <b>${rule72.toFixed(1)} 年</b>。`:'利率为 0% 时本金永远不会翻倍。';
+    const warn=realRate<0
+      ? `⚠️ <b>隐形缩水提醒</b>：账面钱看似多了，但年化收益率跑输通胀 ${(inf*100).toFixed(1)}%，折合今天购买力实际少掉 <b>${fmt(Math.max(0,principal-realVal))}</b>。`
+      : `💡 <b>复利是把双刃剑</b>：正收益靠它滚雪球，但如果你背负 18% 高息网贷/信用卡循环利息，它同样会在 <b>4 年内把欠款翻一倍</b>！`;
+    g('fmNote').innerHTML=`${r72txt}<br/>${warn}<br/><small>注：此模拟器仅作固定利率数学原理演示，真实市场收益会波动、存款与产品实际利率请以官方公布为准，不构成投资建议。</small>`;
+  }
+  g('fmPresets').addEventListener('click',e=>{
+    const b=e.target.closest('[data-p]');if(!b)return;
+    g('fmPresets').querySelectorAll('.fm-btn').forEach(x=>x.classList.toggle('active',x===b));
+    const d=P[b.dataset.p];
+    g('fmInit').value=d.init;g('fmMonth').value=d.month;g('fmRate').value=d.rate;g('fmInf').value=d.inf;g('fmYears').value=d.years;
+    calc();
+  });
+  ids.forEach(id=>g(id).addEventListener('input',calc));
+  calc();
+})();
+</script>

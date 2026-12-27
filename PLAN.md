@@ -1,6 +1,6 @@
 # ZeroToJobHub 实施进度与后续优化计划
 
-> **更新日期**：2026-12-27（已扩充至 **169 门 · 4,889 课 · 42.31 MB + 8 大独立域 × 48 超细分类 · 32 条全部零基础起步且零前置倒置路线图 · 专属品牌 Logo 图标 · 4 套可运行实战项目 · 纯静态免服务架构**）  
+> **更新日期**：2026-12-27（已扩充至 **171 门 · 4,937 课 · 45.33 MB + 8 大独立域 × 49 超细分类 · 33 条全部零基础起步且零前置倒置路线图 · 专属品牌 Logo 图标 · 全站离线代码高亮 · 4 套可运行实战项目 · 纯静态免服务架构**）  
 > **红线提醒**：`C:\Users\11154\.gemini\antigravity\scratch` 全程**只读不改**；`E:\ZeroToJobHub\courses\` 内 **152 门原生课程**及 `projects/` 下 **4 套实战工程**不在 `scratch` 中，任何脚本不得误删。
 
 ---
@@ -66,21 +66,50 @@
 | **Phase 56** | **全站代码审计修 Bug + 7 门零基础/拆分补课 + 28 门薄弱课全量补厚 + 32/32 路线零基础闭环 + 品牌 Logo 图标套件** | 落盘提示词 `prompts/full_audit_beginner_closure_logo_prompt.md`；**代码与小工具修 Bug**：修复 `app.js` 默认主题 `g→h` 首屏闪变、封面兜底回退、空筛选提示与「零基础直达」按钮激活态/防空轨、`.level-chips`/`.status-chips` 桌面与手机 Flex 排布、`sync_courses.py` Python 3.11 f-string 语法错、`verify_hub.py` 跨用户兼容及增强型公式/小工具转义回归防线、`build_catalog.py` 消除 139+ 封面 404、`hobby_book_builder.py` 完整离线 LaTeX 块/行内公式渲染（含 `\Longleftrightarrow`/`\Delta`/`\text{}`/`$O(n)$`/`$p=90\%$` 全清零）与全站课程 Favicon 注入、`git_rescue_sim.html` HTML 未转义吞占位符 Bug 与 `css_layout_lab.html` Grid 对齐失效 Bug；**新增与拆分 7 门课 + 7 工具**：`programming-zero-primer` / `git-zero-to-pro` / `sql-zero-to-pro` / `css-modern-layout-course` / `android-app-zero-to-pro` / `harmonyos-arkts-course` / `ai-ml-zero-foundation`，并把 **28/28 门偏薄讲义全部补厚**至 `>200` 字/课（消灭全部单句提纲课）；**全路线闭环**：**32/32** 全从 `零基础` 起步零倒置；**品牌 Logo**：设计生成并接入 `assets/logo.svg`、`logo-512.png`、`logo-192.png`、`favicon-32.png`、`favicon.ico` | ✅ 已完成 |
 | **Phase 57** | **补齐蓝队取证与逆向安全求职全栈 5 大拼图（164 → 168 门 · 48 子类 · 4 套实战工程）** | 新增独立子分类 `dev-dfir-crypto`（`Windows 取证、流量抓包与实用密码学` + 专属锁形图标，全站 **8 域 × 48 类**），升级 `reverse-binary-defense` 路线为 7 门求职闭环（`coreCount=5`，零基础起步）；落地 4 门核心实战课 + 4 个主题自适应离线工具：`windows-internals-dfir-course`（24 课 + Event ID 速查与应急向导）、`wireshark-network-forensics-course`（24 课 + Wireshark 过滤器生成器）、`applied-cryptography-encoding-course`（24 课 + 编码转换与算法特征速查台）、`python-sec-automation-course`（24 课 + DevSecOps CI 安全门禁生成器）；并在 `projects/` 新增第 4 套零依赖可运行求职作品集工程 **`projects/binary-app-auditor/`**（PE/ELF/Mach-O/APK 魔数/熵值/RWX/Zip-Slip/脱敏密钥审计 + JSON/Markdown 报告与 CI 门禁退出码） | ✅ 已完成 |
 | **Phase 58** | **补齐 DBI/Frida 防御认知 + 市场主流多形态软件分析、固件审计与 GitHub REA 协同工作流（168 → 169 门 · 4,889 课）** | 为 `mobile-app-analysis-hardening-course` 扩充 2 节合规 DBI/Frida 观测与防插桩架构课（24 → 26 课）；新增旗舰进阶课 **`modern-re-ecosystem-rea-course`**（24 课 + 2 附录 + 离线工具 `modern_re_selector.html` 路由决策器），系统覆盖 `.NET/IL/NativeAOT`、`Java JAR`、`Electron/ASAR`、`PyInstaller/Nuitka`、`WebAssembly`、嵌入式/IoT 固件（`Binwalk`/`Unblob`/`QEMU`）、`BinDiff` 二进制差分、`libFuzzer/ASan` 防御左移、符号执行/污点分析概念、`HAR` 脱敏审计及 GitHub 开源 **REA（`morluto/rea`）** 本地 MCP/CLI 证据驱动工作流；`reverse-binary-defense` 路线升级为 8 门全栈闭环 | ✅ 已完成 |
+| **Phase 59** | **Android 课补 Kotlin / Java 双写法 + 构建课补 Groovy DSL / Kotlin DSL 双写法（169 门 · 4,889 课不变 · 附录 332 → 335）** | 给 `android-app-zero-to-pro` 新增 **附录 C《Android 里 Kotlin 写法与 Java 写法逐项对照》**（20 场景速查表 + Activity 骨架 / findViewById 与点击 / 线程与协程 / data class / 单例 / Room DAO / Compose 只能 Kotlin / 6 条互操作规则 / kapt-vs-KSP 编译配置 / 迁移决策，附双击对照代码块）与 **附录 D《Android 工程的 Gradle 双写法：build.gradle.kts 与 build.gradle 全套配置》**（`settings` / 根 build / 模块 build / `gradle.properties` / 版本目录 五个文件的取舍 + `settings` 与根 build 逐块双版本 + 模块 build 全文双版本 + 13 项差异表 + 签名 / flavor / packaging 三处翻车点 + 老式 `buildscript`/`apply plugin` 历史写法对照），以及 **附录 E《AOSP 构建与启动脚本三件套：Android.mk、Android.bp、init.rc》**（三者身份与解析器对照 + `Android.mk` 五步骨架/五种构建目标/预编译 APK 全文 + `Android.bp` 类型与属性对照/`select()` 条件编译/`bpfmt` + `androidmk` 迁移与 8 处手改点 + `init.rc` 服务块全文写法/触发时机表/新服务完整 5 步（含 `.te` 与 `file_contexts`）/`avc: denied` 三段读法 + 编译验证命令 + 15 条现场坑）；给 `maven-gradle-build-course` 新增 **附录 C《Groovy DSL 与 Kotlin DSL 逐块对照》**（同一 JVM 模块全文双版本 + 19 项差异表 + `ext` vs `extra` + `settings` 对照 + 版本目录 + 迁移 7 步 + 何时仍用 Groovy），原「附录 C 模板」顺延为 **附录 D**；两课 TOC 分组、`TOTAL` 进度总数（26→28 / 22→23）、`N 节` 计数、页内标题与 `course.json`/`courses.manifest.json` 标题计数同步；重跑 `build_catalog.py`（169 门 / 4,889 课不变，search-index 7,544 标题）；**其中附录 E 后经用户纠正已从应用课移出，改放 Framework 课（见 Phase 60）** | ✅ 已完成 |
+
+| **Phase 60** | **AOSP 构建/启动脚本三件套移入 Framework 课（Framework 11 → 12 附录）+ 回滚后恢复应用课附录 C/D** | 按用户纠正，把 `Android.mk` / `Android.bp` / `init.rc` 从 `android-app-zero-to-pro` 整块移出（删 `### 附录 E` 至「老师傅压箱底」之间的 md、删 `<article id="lesson-29">` 与对应 TOC 项，`TOTAL` 29→28、`toc-count` 5→4、标题「24 课 + 5 附录」→「24 课 + 4 附录」，`course.json` 与 `courses.manifest.json` 同步），改写为 **`android-framework-course` 附录十二《AOSP 构建与启动脚本三件套：Android.mk、Android.bp、init.rc》**（10 节：三者身份对照 / Android.mk 五步骨架+五种构建目标+预编译 APK / Android.bp 类型与属性对照+`select()`+`bpfmt` / 两写法逐行对照表 / `androidmk` 迁移与 8 处手改点 / init.rc 服务块+触发时机表+关键字表 / 新服务完整 5 步（含 `.te` 与 `file_contexts`）/ `avc: denied` 三段读法+`audit2allow` / 编译验证命令 / 15 条现场坑+自测 3 问）；改该课自有构建器 `scripts/build_html.py` 8 处（新增 `build_md`→`BUILD_MD_HTML` const、`parse_all` 元组、断言、全书连读 banner、`buildscripts` 路由、顶部「构建/启动脚本」按钮、hero 文案一至十二）并重跑 `python build_html.py`（`722,927 bytes`，Basics=20 / Stages=11 / Lessons=70 / LC=150 / IQ=100 全断言通过）；另修窄屏把 `Android.mk` 折断的问题（原 5 列表格改为 4 条要点列表）、`<title>` 与 hero「11 附录」统一为 12，`courses.manifest.json` 的 `meta_tag` 同步为 `20基础+70主修+12附录`；**同期发现用户本地回滚把应用课附录 C（Kotlin vs Java）与 D（工程级 Gradle 双写法）、Gradle 课附录 C（Groovy vs Kotlin DSL）一并回退**，用 `chunks/` 内原文重渲并二次插入恢复：应用课回到 **28 节（24 课 + 4 附录）**、`TOTAL=28`、TOC 附录 4；Gradle 课回到 **23 节（20 课 + 3 附录 + 模板速查）**、`TOTAL=23`、附录 D 模板补回 Groovy `build.gradle` 版；两课正文大标题与 `course.json` 计数同步，`build_catalog.py` 重跑（169 门 / 4,889 课，`45.02 MB`，search-index `684.2 KB` / `7,545` 标题） | ✅ 已完成 |
+
+| **Phase 61** | **新写附录补逐行注释（Kotlin/Java、Gradle 双写法、mk/bp/rc）** | 用户反馈「代码和配置看不懂」，给四处新增附录的每段代码逐个补中文行内注释：应用课附录 C（Activity 骨架、点击、线程/协程、data class、单例、Room×2、kts 依赖）、附录 D（settings×2、根 build×2、老式 buildscript、app/build 全文×2、签名×2、flavor×2、packaging×2、gradle.properties、libs.versions.toml）、Gradle 课附录 C（JVM 脚本×2、ext/extra、settings×2、toml）、Framework 课附录十二（预编译 APK 的 mk、bp 主块、android_app_import、select 块、`.te`）；另把附录十二首表 5 列改回要点列表（窄屏会把 `Android.mk` 折断）并同步 project md、重跑 `build_html.py`（724,746 → 725,1xx bytes，断言全过）与 `build_catalog.py` | ✅ 已完成 |
+| **Phase 62a** | **新增金融知识与宏观/资产配置双专精课 + 身份文档全面同步（169 → 171 门 · 49 子类 · 33 路线）** | 全面更新 `AGENTS.md` 与 `prompts/mentor_persona.md`（补齐金融通识、169→171 门漏写领域、逆向/金融/棋牌/医疗安全红线）；升级 `finance` 域为 `金融、财税与法务` 并新增独立子分类 `fin-macro-invest`（专属趋势折线图标）及路线 `finance-literacy-path`（零基础起步）；落地 2 门零荐股纯科普课程 + 2 个暗黑自适应离线模拟器：`finance-macro-economics-course`（24 课 + 2 附录 + 复利/定投/通胀购买力缩水模拟器）与 `asset-allocation-investing-basics`（24 课 + 2 附录 + 四笔钱配置/最大回撤/房贷对比器）；同步编译新课、重建目录索引与 `index.html` 静态数字 | ✅ 已完成 |
+
+| **Phase 62b** | **逆向工程实战线补齐（Android / Windows 两门实验课）+ 五级阶梯路线（171 → 173 门 · 34 路线）** | 按用户「逆向 app 和电脑端软件、新手看得懂、零基础到深入」的要求：先写 `REVERSE_ENGINEERING_TRACK_PLAN.md`（现状盘点、缺口、五级阶梯、名词四层表、2026 技术地图、REA 模型选型、验收标准）；新增 `android-reverse-engineering-lab`（24 课 + 2 附录：aapt2/jadx/apktool/smali/Frida/objection/mitmproxy/查壳认知/毕业报告）与 `desktop-reverse-engineering-lab`（24 课 + 2 附录：PE/x64dbg 三类断点/Ghidra 与 IDA/.NET/Electron/PyInstaller/Go/壳/正向加固）；两门课均以自建程序为靶子、代码块全带中文注释、零外链；生成两张明亮日系动漫无人物封面并接入；manifest 新增 roadmap `reverse-engineering-five-steps`（7 步，必修 5） | ✅ 已完成 |
+
+| **Phase 63** | **全站视觉系统 v4 重写 + 页面骨架重构 + 新增「今日」工作台视图（174 门 · 5,009 课）** | 新建 `assets/styles.v4.css`（约 1,090 行）作为唯一主样式（旧 `assets/styles.css` 原样保留可一键回滚）：4px 基数间距 `--s1..--s7`、圆角 8/14/20/22/26、`--accent:#5b6cf5` + `--accent-2:#ff9dc2` + `--accent-3:#4fd1b5` 三色渐变；新增 `.scene` 场景层（动漫背景图 + 纱幕 + 颗粒，`html` 承载底色、`body` 透明以修复背景被遮住）；顶栏 64px + 分段控件（今日/书架/路线），侧栏改浮动圆角面板；卡片圆角 22、封面 158px；设置面板改双栏（左：主题 / 场景强度；右：布局 / 字体 / 字号 / 密度 / 欢迎栏 / 快捷键 / 数据与备份）。
+**新增两张 1600×900 日系动漫背景**（`assets/covers/bg-anime-day.jpg` 校园屋顶云海、`bg-anime-night.jpg` 城市夜景星空，均无人物无文字，各约 190–210 KB），日间主题配日图、夜间主题配夜图，并新增「场景背景强度：清晰 / 柔化 / 关闭」三档（`hub_prefs_v1.scene`）。
+**`index.html` 骨架重构**：新增 `<section id="todayRoot">` 今日视图、`◆ 今日 / 书架 / 路线` 三视图切换（`#/today`、`#/shelf`、`#/roadmap` hash 路由）、阅读器顶栏 54px、备份弹窗、环形进度 SVG 渐变。
+**`assets/app.js` 新功能**：`renderToday()` 今日工作台（按时段问候 + 中文日期、连续天数 / 总进度 / 已学完 / 收藏四枚指标、继续学习主卡、今日三条任务可打勾（`hub_today_v1`）、28 天学习热力（`hub_days_v1`）、推荐下一门（封面 + 一键进入）、路线进度（前 5 步 + 完成度）、最近阅读）；`setView()` 重写与 hash 路由；新增「清除本机进度」。
+**本轮同时修掉**：`body` 实色背景盖住负 z-index 场景层、书架 hero 主卡被拉伸变形、设置面板只显示单栏、今日迷你卡文字横向溢出、路线「看完整路线」按钮溢出、状态筛选胶囊用深色底与浅色主题冲突、主题缩略图夜间四款难区分（加主题色圆点 + 降低蒙层）、页脚写死 `173 门 / 4,989 节` → 已改为 `174 门 / 5,009 节`、`styles.v4.css` / `app.js` 加 `?v=5` 防缓存。**路线视图再升级**：每条路线加完成度进度条、起点高亮、步进卡片箭头与渐变连接线、阶段标签加渐变圆点。截图存档 `docs/upgrade-v5/`（今日上/下、书架、路线、设置、夜间 共 6 张） | ✅ 已完成
 
 **当前实测快照**：
-- **总课程**：**169 门**（技术/AI/硬件/制造 **123 门** + 起步/商业产品创作/财务法务/生活艺术与娱乐 **46 门**）
-- **总正课**：**4,889 节正课** + 332+ 附录 + 115 个原生离线互动工具 + 10 个镜像部件 + **4 套可运行实战工程**（`taskhub-fullstack` + `backend-auth-outbox-starter` + `ai-rag-eval-starter` + `binary-app-auditor`）+ **1,521 项老师傅 v2 真传条目**
-- **分类与路线**：**8 大独立顶级域 × 48 个超精细子分类**，**32 条全从零基础起步学习路线图（169/169 全闭环）**，**169/169 含官网/权威入口**
-- **总体积**：`42.31 MB`（`courses/`），`assets/covers/` 封面与背景约 `0.94 MB`，`data/catalog.js` `584.3 KB`，`data/search-index.js` `684.2 KB`（`7,541` 标题 + 正文高频术语，搜索时懒加载）
-- **自动化验证**：`python scripts/verify_hub.py` 全量通过（295 个 HTML 扫描、零外链/零 LaTeX 泄漏/零未转义小工具脚本/Logo 资产完备/169/169 进度键唯一/32/32 路线零基础起步零倒置/`node --check assets/app.js` PASS）。
+- **总课程**：**174 门**（技术/AI/硬件/制造 **125 门** + 起步/商业产品创作/金融财税法务/生活艺术与娱乐 **49 门**；含 17 门 `scratch` 只读镜像 + 157 门原生课程）
+- **总正课**：**5,009 节正课** + 340+ 附录 + **118 个原生离线互动工具 + 10 个镜像部件** + **4 套可运行实战工程**（`taskhub-fullstack` + `backend-auth-outbox-starter` + `ai-rag-eval-starter` + `binary-app-auditor`）+ **1,566 项老师傅 v2 真传条目**
+- **分类与路线**：**8 大独立顶级域 × 49 个超精细子分类**，**34 条全从零基础起步学习路线图（174/174 全闭环，含「逆向五级阶梯」）**
+- **总体积**：`47.52 MB`（`courses/`），`assets/covers/` 封面与背景 **`20.38 MB`**（含 174 门专属封面 + 8 域兜底横幅 + 2 张日夜背景），`data/catalog.js` **`603.4 KB`**，`data/search-index.js` **`701.3 KB`**（**`7,720`** 标题 + 高频术语，搜索时懒加载）
+- **自动化验证**：`python scripts/verify_hub.py` 全量通过（**303 个 HTML** 扫描、`styles.v4.css` 校验、3 份 JS `node --check`、174/174 离线高亮与 `① ②` 序号精确单次注入、零笔记框残留、零外链/零 LaTeX 泄漏/零未转义小工具脚本/Logo 资产完备/进度键 174/174 唯一/34/34 路线零基础起步零倒置零孤岛）。
 
 ---
 
 ## 二、P0 / P1 / P2 清单状态
 
-- [x] **补充 `.gitignore`**、加固 `assets/app.js` 白名单备份恢复、升级 `AGENTS.md`（152 门原生课与 4 套参考工程防误删红线）
-- [x] **纯静态免服务架构**：删除 `start.bat`、`start.ps1`、`scripts/serve_hub.py`、`cover-generations/` 与 5 份过时历史计划文档，升级版 `verify_hub.py`（全站 HTML + `node --check` + 路线前置零倒置 + 离线公式与小工具回归防线）
-- [x] **收藏夹、8 套主题（默认 H · 暗夜竞技场）/ 4 种布局 / 手机 H5、懒加载正文术语检索、`Esc`/后退返回书架、双 Tab 抽屉、169/169 老师傅 v2 真传手册、8 域封面横幅、专属品牌 Logo 图标套件**
-- [x] **文档同步**：`AGENTS.md`、`README.md`、`DESIGN.md`、`PLAN.md` 已全部对齐 169 门纯静态实测口径
+- [x] **补充 `.gitignore`**、加固 `assets/app.js` 白名单备份恢复、升级 `AGENTS.md`（157 门原生课与 4 套参考工程防误删红线）
+- [x] **纯静态免服务架构**：删除 `start.bat`、`start.ps1`、`scripts/serve_hub.py`、`cover-generations/` 与 5 份过时历史计划文档，升级版 `verify_hub.py`（全站 HTML + `styles.v4.css` + 3 份 JS `node --check` + 高亮/序号精确单次注入 + 零笔记框 + 路线前置零倒置 + 离线公式与小工具回归防线）
+- [x] **收藏夹、视觉系统 v4（今日/书架/路线三视图 + 日夜背景）/ 4 种布局 / 手机 H5、懒加载正文术语检索、`Esc`/后退返回原视图、双 Tab 抽屉、174/174 老师傅 v2 真传手册、双层 `① ② ③` 顺序编号、174 门专属封面 + 8 域兜底横幅、专属品牌 Logo 图标套件**
+- [x] **文档同步**：`AGENTS.md`、`README.md`、`DESIGN.md`、`PLAN.md` 已全部对齐 174 门纯静态实测口径
 - [x] **全站 28/28 门偏薄讲义补厚**：已将剩余 16 门进阶/专题/棋牌原生讲义（`graphics-shader-webgl-course`、`rl-llm-alignment-course`、`data-engineering-warehouse`、`design-patterns-ddd-course`、`regex-compiler-ast-course`、`cv-embodied-ai-course`、`diffusion-image-ai-course`、`pytorch-ai-engineering-course`、`gpu-cuda-triton-infra`、`quantum-computing-intro`、`poker-cards-zero-to-pro`、`automotive-electronics-adas`、`rust-systems-course`、`av-ffmpeg-webrtc-course`、`ai-livestreaming-course`、`mahjong-zero-to-pro`）全部补厚至 `>200` 字/课并重编通过
 - [ ] **可选后续扩展（P2）**：如需公开推送 GitHub，清理 `prompts/` 内极少数旧绝对路径引用；可在真实桌面/移动端浏览器做一次视觉与交互终验。
+
+## Phase 64 · 全站升级收尾（2026-12-27 夜间）
+
+- 两门逆向实验课补 `.prereq-card` 前置卡片（零基础可学 + 合法边界 + 工具基线 + 先修课链接），desktop 课完成态键由 `rev_desktop_v1_done` 更正为 `rev_desktop_lab_v1_done` 并同步 manifest。
+- 路线 `reverse-engineering-five-steps` 调整步骤顺序（去掉前置倒置），`verify_hub.py` 判定通过。
+- Framework 课（自有构建器）补齐统一标准：新增**附录十三「老师傅压箱底：实战绝招与随身工具箱」**（5 绝招 / 工具箱表 / 3 个一招验真 / 6 条翻车复盘，正文源 `courses/android-framework-course/scripts/_master_md.txt`）；构建器 `build_html.py` 增补离线高亮块注入（`_hl_block.txt`）与附录十三渲染、导航 tab、首页入口；重建后页内 `__ZTJH_HL__` / `__ZTJH_ORDER__` / META 面板齐备。
+- `python scripts\verify_hub.py` 全绿：**ZeroToJobHub static portal passed all checks**（174 门 / 5,009 节 / 34 路线 / 47.52 MB）。
+- 回归截图归档：`docs/upgrade-v5/10-today.png`、`11-shelf.png`、`12-roadmap.png`、`13-framework-master.png`。
+
+## Phase 65 · 双层 `① ② ③` 编号、跑得快专精课与全仓深度审查清理（2026-12-27）
+
+- 新增 `scripts/lesson_order_badges.js`（课内阶段/课时 `①–⑳` 编号）并在门户侧以拓扑排序 `trackSortedCourses` 为子分类内课程加上 `① ② ③` 序号；去除扑克/字牌/麻将中的家庭角色措辞，新增 `paodekuai-zero-to-pro`（20 课 + 2 附录 + 15/16 张规则与记牌器小工具）。
+- 修复 `assets/app.js`：`openReader` / `closeReader` 保护 `history.pushState` 并在关闭阅读器时恢复 `#/${activeView}`；`setView` 保留 `location.search`；精简并修正侧栏分类点击切换逻辑（从其他分类/视图切入时展开而非意外收起）；`index.html` 升版 `assets/app.js?v=6`。
+- 清理根目录过期/高危临时脚本 `__plan2.py` 与 `__titles.py`（保留被 `PLAN.md` Phase 63 明确留作回滚的 `assets/styles.css` 与 `build_catalog.py` 引用的 8 域兜底封面）。
+- 升级 `scripts/verify_hub.py`：主样式改检 `assets/styles.v4.css`、补齐 3 份 JS `node --check`、补页脚计数一致性检查、强制 `ZTJH_HL_START`/`ZTJH_ORDER_START` 精确单次注入与零笔记框残留防线；同步更新 `README.md` / `DESIGN.md` / `AGENTS.md` / `PLAN.md` 并修正 Phase 62 重号（`62a` / `62b`）。

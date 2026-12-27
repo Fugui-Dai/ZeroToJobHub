@@ -341,6 +341,93 @@ def inject_master_end(dst_file: Path, course: dict, dry_run: bool) -> bool:
     return False
 
 
+def inject_highlighter(dst_file: Path, dry_run: bool) -> bool:
+    """Idempotently inject zero-dependency offline syntax highlighter before </body>."""
+    hl_path = HUB_ROOT / "scripts" / "code_highlight.js"
+    if not hl_path.exists():
+        return False
+    js_code = hl_path.read_text(encoding="utf-8").strip()
+    snippet = f"\n<!-- ZTJH_HL_START -->\n<script>\n{js_code}\n</script>\n<!-- ZTJH_HL_END -->\n"
+    text = dst_file.read_text(encoding="utf-8")
+    pat = re.compile(r"\n?<!-- ZTJH_HL_START -->.*?<!-- ZTJH_HL_END -->\n?", re.S)
+    stripped = pat.sub("", text)
+    m = re.search(r"</body>", stripped, re.I)
+    if not m:
+        return False
+    new_text = stripped[:m.start()] + snippet + stripped[m.start():]
+    if new_text != text:
+        if not dry_run:
+            dst_file.write_text(new_text, encoding="utf-8")
+        return True
+    return False
+
+
+def inject_order_badges(dst_file: Path, dry_run: bool) -> bool:
+    """Idempotently inject zero-dependency offline lesson order badges (① ② ③ ...) before </body>."""
+    op = HUB_ROOT / "scripts" / "lesson_order_badges.js"
+    if not op.exists():
+        return False
+    js_code = op.read_text(encoding="utf-8").strip()
+    snippet = f"\n<!-- ZTJH_ORDER_START -->\n<script>\n{js_code}\n</script>\n<!-- ZTJH_ORDER_END -->\n"
+    text = dst_file.read_text(encoding="utf-8")
+    pat = re.compile(r"\n?<!-- ZTJH_ORDER_START -->.*?<!-- ZTJH_ORDER_END -->\n?", re.S)
+    stripped = pat.sub("", text)
+    m = re.search(r"</body>", stripped, re.I)
+    if not m:
+        return False
+    new_text = stripped[:m.start()] + snippet + stripped[m.start():]
+    if new_text != text:
+        if not dry_run:
+            dst_file.write_text(new_text, encoding="utf-8")
+        return True
+    return False
+
+
+def strip_notes_boxes(dst_file: Path, slug: str, dry_run: bool) -> bool:
+    """Remove per-lesson '📝 我的学习笔记' .notes-box widgets from mirrored HTML copies (idempotent)."""
+    if slug not in ("android-framework-course", "apple-dev-course", "postgresql-course"):
+        return False
+    text = dst_file.read_text(encoding="utf-8")
+    new_text = text
+    if slug == "android-framework-course":
+        new_text = re.sub(
+            r"const notesHtml = showNotes \? `\s*<div class=\"notes-box\">.*?</div>` : '';",
+            "const notesHtml = '';",
+            new_text,
+            flags=re.S,
+        )
+        new_text = re.sub(
+            r"\n\s*<button type=\"button\" class=\"btn\" onclick=\"openSync\(\)\">我的笔记 \(\$\{noteCnt\} 课\)</button>",
+            "",
+            new_text,
+        )
+        new_text = re.sub(r"\$\{hasNote \? '<span class=\"note-dot\"[^>]*>📝</span>' : ''\}", "", new_text)
+    elif slug == "apple-dev-course":
+        new_text = re.sub(
+            r"\n\s*'<div class=\"stat-box\"><div class=\"num\">' \+ notesCount \+ ' 篇</div><div class=\"lbl\">我的课堂笔记</div></div>' \+",
+            "",
+            new_text,
+        )
+        new_text = re.sub(
+            r"\n\s*\(standalone \? \(\s*'<div class=\"notes-box\">'.*?</div>'\s*\) : ''\) \+",
+            "",
+            new_text,
+            flags=re.S,
+        )
+    elif slug == "postgresql-course":
+        new_text = re.sub(
+            r"const notesBlock =\s*`<div class=\"notes-box\">`.*?`</div>`;",
+            'const notesBlock = "";',
+            new_text,
+            flags=re.S,
+        )
+    if new_text != text:
+        if not dry_run:
+            dst_file.write_text(new_text, encoding="utf-8")
+        return True
+    return False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Read-only sync of scratch IT tutorials into ZeroToJobHub.")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without copying files.")
@@ -422,7 +509,12 @@ def main() -> None:
                         patched += 1
                 elif rel_key in WIDGET_PATCHES and args.dry_run:
                     patched += 1
+                if rel_key == "c-zero-to-job/cheatsheet.html" and dst_file.exists():
+                    inject_highlighter(dst_file, args.dry_run)
                 if (rel_dir / fname).as_posix() == course["main_html"] and dst_file.exists():
+                    strip_notes_boxes(dst_file, course["slug"], args.dry_run)
+                    inject_highlighter(dst_file, args.dry_run)
+                    inject_order_badges(dst_file, args.dry_run)
                     if inject_meta_panel(dst_file, course, by_slug, args.dry_run):
                         meta_patched += 1
                     if inject_master_end(dst_file, course, args.dry_run):
