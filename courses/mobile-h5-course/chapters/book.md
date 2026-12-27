@@ -204,6 +204,95 @@ button, a { touch-action: manipulation; }
 }
 ```
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录给一个**纯离线单文件 `mobile_h5_lab.html`**（无 CDN/无外链/无框架）可直接双击 Chrome/Edge 打开，也可投到手机。
+- **未打开浏览器、没有真机/微信 WebView 实测**：`100dvh`/软键盘/`safe-area-inset`/XWeb 行为随 iOS/Android 微信版本会变，**以 Apple/微信官方文档和真机复测为准**。本课 `prereq_level=需先修`。**零原始 LaTeX**。
+- 真机验证时才用微信开发者工具/真机；没验证就不要把“我改好了”当最终结论。
+
+#### C2 阶梯实验（4 个递进：viewport/safe-area → 16px/100dvh → 微信 WebView → 调试/预算）
+
+**实验 1：viewport + `safe-area-inset-bottom`（刘海/全面屏底部栏避让）**
+
+```html
+<!-- mobile_h5_lab.html 的核心头部（可复制整段保存） -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); /* 避让 iPhone 底部横条 */
+    padding-top: 12px; background: #fff;
+  }
+  /* 老 iOS 之前写 constant(safe-area-inset-bottom)；现在 env() 为主 */
+</style>
+```
+**没有 `viewport-fit=cover` 时 `env(...)` 是 0**，刘海/底部横条会盖住按钮；不加 `safe-area` 底部固定按钮被 home 条挡住一半。检查：DevTools device toolbar 选 iPhone带有刘海→看 `padding-bottom` 是否算上 34px。**失败路径**：漏 `viewport-fit=cover`→safe-area=0白写；写 `--safe-bottom` 但 calc 没用。
+
+**实验 2：iOS `16px` 输入框防自动放大 + `100dvh` 软键盘遮挡对照**
+
+```html
+<input id="search" style="font-size:16px">  <!-- <16px iOS 聚焦会自动放大页面！ -->
+<style>
+  .hero { min-height: 100vh; min-height: 100dvh; } /* 旧回退 + 动态视口：地址栏收放不顶出滚动条 */
+  .overlay { overscroll-behavior: contain; }          /* 阻止滚动穿透 */
+</style>
+<script>
+  // 软键盘弹起 iOS 的 100dvh 不一定缩：用 visualViewport 取真实可视高度
+  const vv = window.visualViewport;
+  function fit(){ document.documentElement.style.setProperty('--vvh', vv ? vv.height + 'px' : '100dvh'); }
+  vv && vv.addEventListener('resize', fit); window.addEventListener('resize', fit); fit();
+</script>
+```
+**预期**：`font-size:16px`（或以上）输入框聚焦不触发 iOS 缩放；`100dvh` 高是动态视口。**失败路径**：`font-size:14px` 必自动放大→用户界面被撑；只 `100vh` 软键盘弹后底部按钮被挡→用 `100dvh` + `visualViewport.height` / `scrollIntoView`；取消 `user-scalable=no` 对无障碍不友好（尽量不）。
+
+**实验 3：微信 WebView / `XWeb` 踩坑清单（逐项背）**
+- **视频内联**：`<video src="..." playsinline webkit-playsinline x5-video-player-type="h5-page" controls preload="metadata"></video>`——漏 `playsinline` iOS 会全屏；旧 X5 要 `x5-video-player-type="h5-page"`（新 XWeb 支持原生）。
+- **点击 300ms 延迟**：加 `touch-action: manipulation`（现代浏览器/微信已修；旧 WebView 可加 fastclick）；别全靠 hover（移动无 hover，`:hover` 粘住）。
+- **滚动穿透**：弹层打开时背景还能滚 → body `overflow:hidden` + `.overlay{overscroll-behavior:contain}` + 弹出层自身滚动；用 `position:fixed` 记 scrollY。
+- **缓存版本**：`<script src="app.js?v=20261227"></script>` 改 `?v=` 或 contenthash；微信强缓存/离线包要清，别人还在旧版先查缓存。
+- **其他**：`position:fixed` 键盘弹起后错位、`localStorage` 被清、`prompt` 被 XWeb 限、刘海 `safe-area`、字体缩放 `text-size-adjust:100%`。
+
+**实验 4：真机调试与性能预算（无浏览器/无真机 → 诚实写明）**
+- **真机调试**：微信开发者工具「真机调试」/vConsole（web 端 `vconsole`）/ `chrome://inspect` 仅 Android；iOS Safari Web Inspector（需 Mac）。**未在本机执行**。
+- **性能预算**：首屏 LCP ≤2.5s、CLS ≤0.1、INP ≤200ms（以 Web Vitals 官方为准）；首屏 JS≤170KB、图片用 WebP/AVIF+懒加载 `loading=lazy`；`requestAnimationFrame` 不阻塞；布局动画只用 transform/opacity。
+- **自检**：DevTools Lighthouse/Performance 录屏；**没有真机数据就写“待真机复测”，不编 FPS**。失败路径：只看开发桌面 Chrome→真机微信一片糊/卡。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| iphone 聚焦输入框自动放大 | font-size<16px | DevTools 看 input computed | `font-size:16px`；不随意禁缩放 |
+| 底部按钮被 home 条挡 | 没 safe-area | 看 env() 是否0 | `viewport-fit=cover` + padding-bottom env(...) |
+| 手机底部一截滚不到/多滚 | 100vh 按旧视口 | 看地址栏 | `100dvh`；visualViewport.height |
+| iOS 视频一播放就全屏 | 缺 playsinline | 看 video 属性 | `playsinline webkit-playsinline x5-video-player-type="h5-page"` |
+| 弹层后面还能滚 | 滚动穿透 | 看 body/overlay CSS | overscroll-behavior:contain+overflow hidden |
+| 别人还在旧版 JS | 缓存 | 看 URL `?v=` | 文件名 contenthash/`?v=` 改版号 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. `viewport-fit=cover` 和 safe-area 什么关系？</summary>
+要 `viewport-fit=cover` 后 `env(safe-area-inset-bottom)` 才会给真实值（否则0）。底部固定条 `padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))`；老 iOS 加 `constant()`。漏了会被 home 条盖住。
+</details>
+
+<details>
+<summary>2. 为什么 iOS 输入框要 font-size 16px？100dvh 解决什么？</summary>
+iOS Safari <16px 聚焦自动 zoom 页面 → 设 16px 起。`100dvh` 是动态视口高度，地址栏收放变化就跟着变（100vh会多滚动）。软键盘不一定会改 dvh → 用 `visualViewport.height` + resize。失败：14px 放大；只100vh被挡。
+</details>
+
+<details>
+<summary>3. 微信 WebView 四个坑及对策？</summary>
+① video 缺 `playsinline`/`x5-video-player-type="h5-page"`→全屏；② 点击 300ms→touch-action:manipulation；③ 滚动穿透→overscroll-behavior:contain + overflow hidden；④ 旧缓存→`?v=`/contenthash。其它：fixed 键盘错位/localStorage 被清。
+</details>
+
+<details>
+<summary>4. 性能预算有哪些指标？没真机怎么做才诚实？</summary>
+Core Web Vitals：LCP≤2.5s、CLS≤0.1、INP≤200ms；首屏 JS≤170KB、图片 WebP+loading=lazy。用 Lighthouse/DevTools/微信开发者工具真机调试；没有真机数据就写“待真机复测，未测不编 FPS”。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

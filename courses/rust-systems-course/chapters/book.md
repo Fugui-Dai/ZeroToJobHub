@@ -192,6 +192,117 @@ cargo fmt             # 一键统一官方代码格式
 cargo test            # 运行全部单测与文档测试
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- **本机探测：`rustc` / `cargo` 均 NOT FOUND → 本附录 Rust 代码是依据 Rust 官方文档语法写的静态示例，未在本机编译运行**（没有真的报出编译器原文）。错误码 E0382/E0499/E0502/E0106 与报错文案以 Rust 官方文档/`rustc --explain` 为准。
+- 没有伪造“编译通过截图”或 cargo 测试结果。等你装了 Rust 工具链：`rustc --explain E0382` 可看完整解释。本课 `prereq_level=需先修`。**零原始 LaTeX**。
+
+#### D2 阶梯实验（4 个递进：Move → 借用冲突 → 生命周期 → Result/?）
+
+**实验 1：所有权 Move 报错 E0382——`let t = s` 后 `s` 不能再用**
+
+```rust
+// 画重点：Rust「同一份堆内存只有一个主人」；赋值 String 是 Move 不是 copy
+fn main() {
+    let s = String::from("hello");
+    let t = s;                       // 所有权从 s 移到 t（s 变“已移动”）
+    println!("{}", s);               // ✗ error[E0382]: borrow of moved value: `s`
+    println!("{}", t);               // t 可用
+}
+```
+**报错（官方错误码）**：`error[E0382]: borrow of moved value: `s`` → help: consider cloning...。
+**怎么改**：① `let t = s.clone();`（深拷贝一份堆数据，两个都能用）；② `let t = &s;`（借用，不转所有权，`&String` 可读）；③ 明确函数 `fn take(s: String)` 后不能再把 `s` 用第二次 → 改 `fn take(s: &String)` / 用完传回。
+**失败路径**：在 loop 里 `let x = vec;` 下一轮还用 → 同上；把 Copy 类型（i32）也当移动吓自己（数值/布尔 Copy，可用）；要改用 `&mut`。
+
+**实验 2：可变/不可变借用冲突 E0499 / E0502（同一时刻：多个共享借用 OK，或一个独占，不能混）**
+
+```rust
+// E0499: cannot borrow `s` as mutable more than once at a time
+fn main() {
+    let mut s = String::from("hello");
+    let r1 = &mut s;                 // 第一个可变借用
+    let r2 = &mut s;                 // ✗ error[E0499]: cannot borrow `s` as mutable more than once
+    println!("{}, {}", r1, r2);
+}
+```
+```rust
+// E0502: cannot borrow `s` as mutable because it is also borrowed as immutable
+fn main() {
+    let mut s = String::from("hello");
+    let r1 = &s;                     // 不可变借用还活着…
+    s.push_str(" world");            // ✗ error[E0502]: cannot borrow `s` as mutable because ...
+    println!("{}", r1);              // r1 之后还在用 → 借用到这
+}
+```
+**怎么改**：缩短借用作用域——把 `println!` 的读放前面，再 `s.push_str(...)`（NLL 会算）；或者 `let r1 = &s; let n = r1.len(); // 用完` 再改；要多个改 → `RefCell`/单线程内部可变（知道代价）；分两阶段 `let mut s` 的 mutable borrow 后不能同时 immutable。
+**失败路径**：以为“和 C 一样随便混写指针” → borrow checker 拒；同一个 vec 边遍历 `for x in &v` 边 `v.push()` → E0502（改 `collect` 后/换索引/克隆）。
+
+**实验 3：生命周期标注 E0106——`missing lifetime specifier`**
+
+```rust
+// ✗ 返回值引用来自哪个入参？编译器不知道
+fn longest(x: &str, y: &str) -> &str {      // error[E0106]: missing lifetime specifier
+    if x.len() > y.len() { x } else { y }
+}
+// ✓ 加 'a 告诉编译器：返回的引用活得和两个入参里短的一样久
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() { x } else { y }
+}
+```
+**怎么改**：返回引用必须能追溯到入参 → 加 `<'a>` 并用 `&'a str`（多个入参用相同 'a：返回只能活得 ≤ 二者较短）；报 lifetime 不懂。**失败路径**：试图用 `'static` 骗（返回局部变量字符串会 E0515）；只标 `&str` 漏 `'a` 就是 E0106；没有引用就不用标。生命周期不是延长存活，只是给编译器标注“约束”。
+
+**实验 4：`Result<T, E>` / `?` 错误传播——别盲用 `.unwrap()` 导致 panic**
+
+```rust
+use std::num::ParseIntError;
+fn parse_add_one(s: &str) -> Result<i32, ParseIntError> {
+    let n: i32 = s.parse()?;       // 出错? 自动 return Err(e) 给调用者（不 panic）
+    Ok(n + 1)                       // 成功包 Ok
+}
+fn main() {
+    match parse_add_one("abc") { Ok(v) => println!("{}", v), Err(e) => eprintln!("错误: {}", e) }
+    let n: i32 = "abc".parse::<i32>().unwrap(); // ✗ thread 'main' panicked ... Result::unwrap() on an Err value
+}
+```
+**预期（概念）**：`parse_add_one("41")` → `Ok(42)`；`"abc"` → `Err(ParseIntError { kind: InvalidDigit })` 被 `match` 打成 `错误: invalid digit found in string`；`.unwrap()` → `thread 'main' panicked at ... called Result::unwrap() on an Err value: ParseIntError ...`。
+**失败路径**：用 `?` 的函数必须返回 `Result`/`Option`（否则 E0277）；`unwrap` everywhere → 输入 `abc` 直接 panic 在生产炸；`expect("more context")` 至少日志；`main` 返回 `Result<(), Box<dyn Error>>` 或 `?` 配合；不要吞 `let _ = result`。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| E0382 borrow of moved value | 把 String 赋值/传参=Move | 看 move occurs/ moved here 注释 | clone 或借 `&`/`&mut` |
+| E0499 cannot borrow mutable more than once | 同时两个 `&mut` | 看两个 r 的 scope | 缩短作用域/单次借 |
+| E0502 immutable 后想改 | immutable borrow 还活着 | 看 println 使用点 | 用完读再改/NLL |
+| E0106 missing lifetime specifier | 返回引用没标 `'a` | 看函数签名 | `fn f<'a>(x:&'a str)->&'a str` |
+| 输入一小错就 panic | `.unwrap()` 满屏 | 搜 unwrap/expect | `Result`+`?` 返回给调用者 |
+| `?` 编译但报 `?` cannot use | 函数返回不是 Result | 看 fn 返回类型 | 改 `-> Result<T,E>`/Option |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. `let s=String::from("hi"); let t=s; println!("{}",s);` 报什么？怎么改？</summary>
+E0382 borrow of moved value: `s`（赋值是 move）。改 `let t=s.clone()` 深拷，或 `let t=&s` 借用，或函数取 `&String`。Copy 的 i32 不會 move。
+</details>
+
+<details>
+<summary>2. E0499 和 E0502 分别什么时候出现？一句话规则？</summary>
+E0499：同一变量同时两个 `&mut`；E0502：已有 `&` 还活着又 `&mut` 写。规则：同一时刻只能有「多个只读」或「一个可写」，不能混。改：缩作用域/读完再改/RefCell。
+</details>
+
+<details>
+<summary>3. `fn longest(x:&str,y:&str)->&str` 为什么 E0106？</summary>
+函数返回引用编译器不知道追溯到哪个入参→missing lifetime specifier。加泛型 `<'a>` 并 `&'a str`（返回寿命≤两入参短者）。生命周期不延长生命，只是标注约束。
+</details>
+
+<details>
+<summary>4. `?` 和 `.unwrap()` 区别？用 `?` 有啥约束？</summary>
+`?` 出错 early return Err(e) 给调用者（优雅传播），`.unwrap()` 出错直接 panic（thread main panicked）。`?` 只能用在返回 Result/Option 的 fn 内。可 main->Result<(),E>；`expect` 加日志；别吞 Err。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

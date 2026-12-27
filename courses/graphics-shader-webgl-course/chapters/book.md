@@ -145,6 +145,96 @@ void main() {
 ```
 > **关键技巧**：`smoothstep` 是 Shader 抗锯齿与柔和光晕的灵魂函数，避免 `if (d < 0.0)` 产生的锯齿与 GPU 分支发散！
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的 **Gamma 数值、smoothstep、UV 旋转**全部只用 Python 标准库 `math`，**本机 Python 3 可实跑**（输出在下）。
+- **本机没有 WebGL GPU / 浏览器 / GLSL 编译器**：未跑过 shader、没测 FPS/overdraw；`gl.getShaderInfoLog` 等 API 行为以 WebGL/OpenGL ES 官方文档为准。本课 `prereq_level=需先修`。**零原始 LaTeX**。
+- 数值是概念校验，不是渲染实测。
+
+#### D2 阶梯实验（4 个递进：Gamma → smoothstep/UV → NaN 排错 → 片元预算）
+
+**实验 1：Gamma ↔ 线性空间转换误差——别把 sRGB 直接混进线性光照公式**
+
+```python
+import math
+def s2l(c): return c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4   # sRGB→线性
+def l2s(c): return c*12.92 if c<=0.0031308 else 1.055*(c**(1/2.4))-0.055 # 线性→sRGB
+print('sRGB 0.5 -> linear %.4f -> back %.4f'%(s2l(0.5),l2s(s2l(0.5))))
+print('proper: l2s(s2l(0.5)*s2l(0.5)) = %.4f'%l2s(s2l(0.5)**2))
+print('wrong 直接乘 sRGB: 0.5*0.5 = 0.25  （应为 %.4f）'%l2s(s2l(0.5)**2))
+for v in (0.05,0.2,0.5,0.8): print('v=%s s2l=%.4f'%(v,s2l(v)))
+```
+**预期输出**：`sRGB 0.5 -> linear 0.2140 -> back 0.5000`；proper `0.2370` vs wrong `0.25`；v=.05→.0039、.2→.0331、.5→.2140、.8→.6038（直接当 linear 的误差暗部 -92.1%）。
+**失败路径**：在线性光照里直接拿 sRGB 值乘 → 暗部发脏/过亮（低值差 4–24 倍）；贴图设 `SRGBColorSpace`（three.js）/ `GL_SRGB8_ALPHA8`，输出做 gamma；`pow(color,2.2)` 近似别当精确定义。
+
+**实验 2：UV 平铺/旋转矩阵与抗锯齿 `smoothstep` 数值验证**
+
+```python
+import math
+def smoothstep(a,b,x):
+    t=max(0.0,min(1.0,(x-a)/(b-a))); return t*t*(3-2*t)   # Hermite 平滑
+print([(x,round(smoothstep(.45,.55,x),2)) for x in (.40,.45,.475,.50,.525,.55,.60)])
+print('硬 step:',[0 if x<.5 else 1 for x in [.40,.45,.475,.50,.525,.55,.60]])
+ang=math.radians(90); c=math.cos(ang); s=math.sin(ang)
+def uvrot(uv): return (c*uv[0]-s*uv[1], s*uv[0]+c*uv[1])  # 2D 旋转矩阵
+print('UV (1,0) 转90° ->',tuple(round(x,3) for x in uvrot((1,0))),'; tile ×(2,3) ->',(2*1,3*0))
+```
+**预期输出**：smoothstep [0.0,0.0,0.16,0.5,0.84,1.0,1.0]，硬 step [0,0,0,1,1,1,1]；UV (1,0)→(0,1)，tile×(2,3)→(2,0)。
+**失败路径**：抗锯齿直接 `step` → 边缘锯齿（smoothstep 在 .475→.16/.525→.84 过渡）；UV 旋转用错顺序（先转再 tile vs 先 tile 再转）图变歪；tile 缩放 `fract(uv*N)` 无 mipmap → 摩尔纹。
+
+**实验 3：WebGL 黑块三道坑：NPOT 纹理 / 未绑定 Uniform / 除零 NaN**
+
+```python
+import math
+x=float('nan'); print('NaN: isnan',math.isnan(x),'x==x',x==x)
+try: print(1/0)
+except Exception as e: print('CPU 1/0 ->',type(e).__name__,'。GLSL 中 ÷0 = inf/NaN -> 全屏黑块')
+```
+**预期输出**：`NaN: isnan True x==x False`；`CPU 1/0 -> ZeroDivisionError 。GLSL 中 ÷0 = inf/NaN -> 全屏黑块`。
+**失败路径**：**NPOT 纹理**（宽高非2的幂）在 WebGL1 上用 `REPEAT`/mipmap→不完整纹理黑；WebGL2 也照规范要满足；**未绑定 Uniform**默认 0 → 矩阵全零→全黑；**除零**：`normalize(0)`/`dot(n,n)=0` → NaN → 整块像素黑；`discard` 后 NaN undefined。**排查**：`gl.getError()`、`gl.getShaderInfoLog`、帧缓冲完整性 `checkFramebufferStatus`、逐项赋值 uniform/`gl.uniformMatrix4fv`、`isnan` 防 0 归一化。**修**：NPOT 改 2 的幂或 `CLAMP_TO_EDGE`+无 mip；uniform 一定 set；分母 `max(eps)`。
+
+**实验 4：Overdraw 与片元指令预算优化清单（`pow` / `discard` / `branch` 坑）**
+- **Overdraw**：透明层叠/全屏 `alpha` 越多像素 shader 跑多次；用不透明先画前→Z cull；合并；`gl.blendFunc` 少混；量 `gl.getParameter(SAMPLES)`? 用 RenderDoc/浏览器 paint flashing 看。
+- **片元指令**：`pow(x,2)` 改 `x*x`（`pow` 很贵）；能顶点算就别片元算（varying 传）；`discard` 阻止 early-z 会变慢；`if (dynamic)` 分支→用 `mix/step` 无分支；`sin/cos` 每片元改查表；`textureLod` 再预计算；限制 `for` 循环次数。
+- **预算**：以目标设备 GPU 的 fragment 指令数/带宽为准（用 GPU inspector 实测，未测只写经验）。
+- **失败**：全屏后处理链 8 层 + 每层 `pow`→手机烫/掉帧；`discard` 在 alpha test→ early-z 失效。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 画面暗部脏/过亮 | sRGB 当线性乘 | 算 s2l 0.5=.214 vs .5 | 贴图 sRGB、光照线性、输出 gamma |
+| 边缘锯齿/过渡硬 | 用 step 非 smoothstep | 打印 .475=.16 .525=.84 | smoothstep(a,b,x)；dx 导数抗锯齿 |
+| 纹理全黑 | NPOT 纹理+REPEAT/mip | 宽高是否2^N | 2的幂或CLAMP_TO_EDGE,无mip |
+| 一片黑块 | 除零→NaN | isnan/glGetError | max(eps) 防normalize0; uniform全set |
+| 全屏黑无shader错 | uniform 没绑=0 | 打印各uniform值 | gl.uniform* 设值；link后getUniformLocation |
+| 手机烫/掉帧 | overdraw/片元指令 | GPU inspector | 降透明层、pow→x*x、去discard/branch |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 为什么 sRGB 0.5 不能当线性 0.5 直接乘？数值多少？</summary>
+sRGB 非线性：s2l(0.5)=0.2140。proper l2s(.2140²)=0.2370，而 0.5²=.25，差；暗部 v=.05→.0039 差 -92%。在线性光照中直接乘 sRGB 会暗部脏/过亮。修：贴图 sRGB、光照线性、输出 gamma。
+</details>
+
+<details>
+<summary>2. smoothstep 和 step 差在哪？UV 旋转矩阵？</summary>
+smoothstep:t*(3-2t) 给平滑过渡（.475=.16,.5=.5,.525=.84）；step 硬切 [0,0,0,1..] 有锯齿。UV 旋转 [[cos,-sin],[sin,cos]]： (1,0)→(0,1)，tile(scaled)算 UV=uv*N。注意旋转/tile 顺序。
+</details>
+
+<details>
+<summary>3. WebGL 黑块常见三因？怎么排？</summary>
+①NPOT纹理用REPEAT/mip(不完整)→2的幂或CLAMP_TO_EDGE无mip；②uniform未绑定默认0（矩阵全0）→lookup后 gl.uniformMatrix4fv 赋值并打印；③除零/ normalize(0)→NaN 全屏黑→max(eps) 防除0 + isnan + gl.getError 检查。gl.getShaderInfoLog 看编译。
+</details>
+
+<details>
+<summary>4. Overdraw/片元指令优化三招？pow/discard/branch 坑？</summary>
+不透明先画+Z cull；合并层少透明。pow→x*x；能顶点算的用varying；discard 阻止 early-z → 应用 alpha test 用 alphaToCoverage；动态分支用mix/step 代替。用 GPU inspector 看，不编 FPS。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

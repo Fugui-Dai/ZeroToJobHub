@@ -139,6 +139,67 @@ H.265 是高压缩交付编码，每拖动一帧 CPU/GPU 都要做复杂的帧�
 .prproj 只是轻量的时间线与指令索引文件，并不包含原始视频/音频/图片素材；直接单发会导致对方打开全部显示“媒体脱机”红屏，必须通过“文件 → 项目管理器”收集打包全部引用素材。
 </details>
 
+### 附录 C：商业交付工作流、导出自检与版权红线（含翻车排查）
+
+#### C1 诚实边界与正版/版权红线
+
+- 本附录的**码率估算 Python 脚本**只用标准库、**本机 Python 3 可实跑**（输出见下）；**未在本机启动 Adobe Premiere Pro / Media Encoder，没做实际剪辑/导出**。界面、菜单与编码选项以 Adobe 官方最新版为准。
+- **严禁盗版 / 破解 / 激活补丁**：官网订阅或合法免费替代 **DaVinci Resolve**（免费版）、Shotcut、Kdenlive。
+- **商用版权红线**：**严禁未授权字体、音乐、音效、图片、视频素材、肖像**；商用音乐要有授权、人像要有肖像权授权；AI 生成标 **AI 标识**。
+
+#### C2 四步可复现交付练手单（代理剪辑 → 响度 → 导出 → 归档）
+
+| 步骤 | 做什么 | 关键参数 / 命令 |
+|---|---|---|
+| 1 新建/代理 | 4K 原片太卡 → 建 **Proxy 代理** | 1/2 分辨率、H.264 2–5Mbps；Premiere「创建代理」→ 剪完 **切换回原片** 导出 |
+| 2 剪辑+声音 | 序列 1920×1080 或 3840×2160；口播净化 | **目标 -14 LUFS** 互联网交付（积分响度）；**True Peak ≤ -1 dBTP**；超了用 limiter |
+| 3 导出对照 | 按平台选编码码率 | H.264 1080p30 10Mbps（≈4.4GB/h）、1080p60 20Mbps（≈8.8GB/h）、H.265 4K30 20Mbps（≈8.8GB/h）、**ProRes 422 HQ 4K30 880Mbps≈386.7GB/h**、ProRes 4444 1320Mbps≈580GB/h |
+| 4 归档 | **Project Manager → Collect Files** | 复制全部媒体+生成报告；检查 **Offline Media**（红条）；拷到新电脑前先重连 |
+
+```python
+# pr_export_calc.py — 只用标准库：码率→文件大小估算
+def gb(mbps, minutes): return mbps*minutes*60/8/1024
+profiles=[('H.264 1080p30',10),('H.264 1080p60',20),('H.265 4K30',20),('ProRes 422 HQ 4K30',880),('ProRes 4444 4K30',1320)]
+for name,mbps in profiles: print('%-22s %4d Mbps -> %.1f GB/小时, %.1f GB/10分钟'%(name,mbps,gb(mbps,60),gb(mbps,10)))
+print('1小时 H.264 1080p30 10Mbps = %.1f GB; 比 ProRes 422HQ 880Mbps = %.1f GB'%(gb(10,60),gb(880,60)))
+```
+**预期输出（本机实跑）**：`H.264 1080p30 10 Mbps -> 4.4 GB/小时, 0.7 GB/10分钟`；`H.264 1080p60 20 -> 8.8/1.5`；`H.265 4K30 20 -> 8.8/1.5`；`ProRes 422 HQ 4K30 880 -> 386.7/64.5`；`ProRes 4444 1320 -> 580.1/96.7`。
+**失败路径（参数设错→返工）**：4K 原片不建代理→时间线放一格卡三秒；切回原片忘了→导出还是 1/2 分辨率糊；响度没测，-8 LUFS 爆音→平台压小、忽大忽小；**导出后素材离线**→换电脑红条 Offline Media，必须 Project Manager 收集素材；无授权音乐/字体→下架。**导出前必看：分辨率/帧率、码率、响度、Offline红条、授权**。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 4K 时间线卡成PPT | 没建 Proxy | 看文件名有 Proxy/代理切换 | 建 1/2 分辨率 H.264 2–5Mbps Proxy；导出切原片 |
+| 导出变糊 | 用了 Proxy 没切回 | 看序列分辨率/文件 | 切换原片导出/Full Res |
+| 爆音/忽大忽小 | 没看 LUFS | 看响度表 | 目标 -14 LUFS，TP≤-1dBTP，limiter |
+| 换电脑素材离线 | 没 collective | 看红条 Offline Media | Project Manager→Collect Files 复制媒体+报告 |
+| 4K 导出 386GB | 用 ProRes 未压缩母版 | 看 GPU/size | 常规用H.264/H.265；母版才ProRes |
+| 上传/宣发侵权 | 音乐字体素材没授权 | 查凭证 | 用授权素材留证；AI标AI |
+
+#### C4 交付判断自测题（4 题，先答再看）
+
+<details>
+<summary>1. 代理剪辑工作流是什么？最易犯的错？</summary>
+4K原片→创建代理(1/2分辨率,H.264 2–5Mbps)→用代理剪→导出切回原片。错：忘切回→导出还是糊的1/2；忘建→时间线卡。
+</details>
+
+<details>
+<summary>2. 1080p30 10Mbps 一小时多大？ProRes422HQ 4K30 呢？</summary>
+10×3600/8/1024=4.4GB/h。ProRes422HQ4K30 880Mbps=386.7GB/h。H.264 1080p60 20Mbps=8.8GB/h。码率×时长÷8。
+</details>
+
+<details>
+<summary>3. -14 LUFS 是什么？True Peak 要求？</summary>
+互联网交付积分响度目标 -14 LUFS；峰值 True Peak≤-1 dBTP；防爆音/忽大忽小用 limiter；Loudness Range 看动态。
+</details>
+
+<details>
+<summary>4. Project Manager 归档怎么防 Offline Media？</summary>
+Media Encoder/Project Manager→Collect Files 复制全部素材并生成报告，检查红条 Offline Media；把整包拷走重连。免费替代 DaVinci Resolve；版权红线同前。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

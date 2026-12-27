@@ -126,6 +126,58 @@ resource "aws_s3_bucket" "assets" {
 ## 附录 B：配套阅读
 - 上游基础：[《Linux 运维》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html) · [《Docker 容器》](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html) · [《Kubernetes 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
 
+## 附录 D：五级阶梯通关实验（可跑 · 可验）
+
+正文讲完 24 课概念，这一页给你 4 个能拿给面试官看的小产物。**按阶梯一档一档做，做不出就停在当前级。**
+
+### 阶梯 1（零基础 → 入门）：用 20 行 Python 算清 SLA 与错误预算
+
+```python
+# sla_budget.py — 只用标准库，直接 python sla_budget.py
+def error_budget(nines: str) -> str:
+    pct = float(nines)
+    seconds = 365 * 24 * 3600 * (1 - pct / 100)
+    return f"{nines}% → 一年允许停 {seconds:.1f} 秒 ≈ {seconds/60:.1f} 分钟 / {seconds/3600:.2f} 小时"
+
+for n in ("99", "99.9", "99.99", "99.999"):
+    print(error_budget(n))
+```
+
+预期输出（前两行）：`99% → 一年允许停 315360.0 秒 ≈ 5256.0 分钟 / 87.60 小时`；`99.9% → 一年允许停 31536.0 秒 ≈ 525.6 分钟 / 8.76 小时`。
+**验收**：合上笔记说出「99.9% 一年能停 8.76 小时」；把 99.99 再跑一遍。
+
+### 阶梯 2（入门 → 进阶）：用 `ipaddress` 做一张 VPC 子网表
+
+```python
+import ipaddress
+net = ipaddress.ip_network("10.20.0.0/16")
+subnets = list(net.subnets(new_prefix=24))
+print(len(subnets), subnets[0], subnets[-1])          # 256 10.20.0.0/24 10.20.255.0/24
+h = list(ipaddress.ip_network("10.20.1.0/24").hosts())
+print(h[0], h[-1], len(h))                              # 10.20.1.1 10.20.1.254 254
+```
+
+**验收**：在一张表里写出 1 个 VPC `/16`、3 个私有子网、2 个公有子网与可用主机数；说清为什么不是 256 个可用（网络地址/广播地址）。
+
+### 阶梯 3（进阶 → 深入）：写一份能开评审会的 VPC 上云设计单
+
+照下面 6 栏填自己的小项目（能说清每栏的取舍才算过）：
+1. 地域 + 可用区（为什么选它）；2. VPC CIDR 与子网划分（公有/私有/数据库层）；3. 路由表：Internet Gateway、NAT、VPC Peering 走哪条；4. 安全组：入站只开 443，SSH 只放管理 IP，数据库只信私网安全组；5. 出网与成本：NAT 按量 vs 自建 NAT；6. 失败时：一个 AZ 挂了流量怎么过去。
+**验收**：写出来源/假设/日期，任何一条「0.0.0.0/0 放 22 端口」直接判不通过。
+
+### 阶梯 4（深入 → 精通）：做一次「一个可用区挂了」的演练复盘
+
+| 项 | 要写什么 |
+|---|---|
+| 故障假设 | 单 AZ 部署的服务不可用；受影响范围 |
+| 预案 | 多 AZ、健康检查、DNS 切换、数据副本的恢复时间 |
+| 观测证据 | 切换前后 `curl -w "%{http_code}"` 的日志、RTO 实测秒数 |
+| 复盘 | 哪一步失败、改哪条配置、谁的责任边界、哪些还没有证据 |
+
+**验收**：一页 500 字以内 + 至少 1 份命令输出。做不到就说「当前最高：进阶」，别自称精通。
+
+---
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

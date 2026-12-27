@@ -71,9 +71,27 @@
 `400 Bad Request` 或 `422 Unprocessable Entity`（友好参数错误，绝不应报 `500` 未捕获服务崩溃！）。
 </details>
 ### 第 8 课：Postman / Apifox / Bruno 接口调试与集合变量`【核心必学】`
-学会用 **环境变量（`{{base_url}}`、`{{token}}`）** 分隔本地/测试/预发环境；登录后自动提取 Token 存变量传递给后续接口；绝不要把真实生产密钥和线上密码写进团队导出的公开集合 JSON！
+**一句话人话**：接口调试工具就是「不带前端页面的浏览器」——自己填 Method、URL、Header、Body，就能把接口测个遍并保存成可复用集合。
 
-**5 分钟练习**：列出 `Bruno`（Git 友好纯文本）与 `Postman` / `Apifox` 的各自适用场景。
+**三款工具怎么选**
+
+| 工具 | 特点 | 适合 |
+| --- | --- | --- |
+| **Apifox** | 接口设计 + 调试 + 文档 + Mock + 自动化测试一体，中文界面，可直接导入 OpenAPI/Swagger | 国内团队 / 零基础首选 |
+| **Postman** | 老牌，社区和集合多 | 外企 / 社区教程多 |
+| **Bruno** | 集合存本地纯文本（Git 友好） | 想把接口集合进 Git 的团队 |
+
+**Apifox 上手 8 步（菜单名和版本以 apifox.com 官网最新版为准）**
+1. 官网 `apifox.com` 下载桌面端 → 注册 → 新建项目。
+2. 新建「环境」`dev`：变量 `base_url = http://localhost:8000`；登录后再加 `token`。
+3. 新建接口：选 `POST`，URL 写 `{{base_url}}/api/tasks`，`Body → JSON` 填 `{"title":"买牛奶"}` → 点发送 → 看右下角状态码和响应 JSON。
+4. 「后置操作 → 提取变量」：把登录响应里的 `token` 存进环境变量 `token`；下一接口的 Header 写 `Authorization: Bearer {{token}}`。
+5. 「接口文档」：填好入参、返回示例和错误码；也可用「导入 → OpenAPI/Swagger URL」直接读 FastAPI 的 `http://localhost:8000/openapi.json` 自动生成。
+6. 「Mock」：按返回示例生成本地 Mock URL，前端不等后端就能联调。
+7. 「自动化测试」：建用例，写断言（状态码 200、`$.id` 存在、未带 token 必须 401），跑整个集合。
+8. 「团队」：环境变量里放本地/测试地址，**绝不要把真实生产密钥和线上密码写进公开导出的集合 JSON！**
+
+**5 分钟练习**：用 Apifox 对本地待办 API 建 4 个请求（`POST` 创建 → 提取 `id` → `GET` 查 → `DELETE` 删），保存成「接口用例」并切换 `{{base_url}}` 验证一次通过。
 <details>
 <summary>自测：为什么要把 `http://localhost:8000` 抽成集合变量 `{{base_url}}` 而不是写死在 50 个接口里？</summary>
 切到测试环境或预发环境时只需改 1 处变量，免去手改 50 次出错。

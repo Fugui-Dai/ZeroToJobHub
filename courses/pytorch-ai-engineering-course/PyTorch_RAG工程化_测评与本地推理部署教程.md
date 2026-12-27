@@ -184,6 +184,107 @@ with torch.inference_mode(): # 比 no_grad() 更省开销！
 model.eval() 会关闭 Dropout 随机丢弃并固定 BatchNorm 统计量以保证输出稳定；inference_mode() 会禁止构建计算图并省掉大量梯度显存，显著提速并防 OOM。
 </details>
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的**显存预算估算、Tensor 广播 shape 检查、zero_grad 累计模拟**全部只用 Python 标准库，**本机 Python 3 可实跑**。
+- **本机未安装 PyTorch / CUDA，无 GPU，也没有训练模型**：这些是笔算/逻辑模拟——**不是 `torch.cuda.memory_allocated()` 实测、不是训练曲线/loss 实测**。真实显存受框架、activation checkpoint、内存碎片影响，以 `nvidia-smi`/PyTorch 文档实测为准；PyTorch API 以官方最新文档为准。
+- 本课 `prereq_level=进阶`。**零原始 LaTeX**。
+
+#### D2 阶梯实验（4 个递进：显存预算 → 广播 shape → 模式/梯度清 → 可复现）
+
+**实验 1：显存预算估算器——参数量×精度 + 梯度 + AdamW 状态 + 激活 rough（含 OOM 阈值）**
+
+```python
+# torch_engineering_lab.py（节选） — 只用标准库（无 torch）
+BYTES={'fp32':4,'fp16':2,'bf16':2,'int4':0.5}
+def estimate_gb(params_b, dtype, batch=1, seq=1024, hidden=4096, layers=32, train=True):
+    w=params_b*1e9*BYTES[dtype]/1024**3              # 权重显存
+    grad=w if train else 0                           # 梯度同精度一份(简化)
+    opt=params_b*1e9*12/1024**3 if train else 0      # AdamW: m+v+fp32 master ≈12B/参数
+    act=batch*seq*hidden*layers*2*2/1024**3           # 激活粗估(2 tensors×2B)
+    return w+grad+opt+act
+print("== 1.5B 全参训练 seq1024 hidden4096 layers32 vs 24GB 卡 ==")
+for dt in ('fp32','fp16','bf16','int4'):
+    v=estimate_gb(1.5,dt); print(dt,round(v,1),'GB','→','OOM' if v>24 else 'OK')
+print("推理只算权重 fp16",round(1.5*1e9*2/1024**3,1),'GB; int4',round(1.5e9*.5/1024**3,1),'GB')
+print("LoRA 1.5M 可训参数 optimizer≈",round(1.5e6*12/1024**3,3),'GB')
+```
+**预期输出（实跑）**：`fp32 28.4 GB → OOM`；`fp16 22.9 GB → OK`；`bf16 22.9 GB → OK`；`int4 18.7 GB → OK`；推理 fp16 `2.8 GB`、int4 `0.7 GB`；LoRA optimizer `0.017 GB`。
+**失败路径**：只算权重忘梯度+AdamW → 1.5B fp16 看成 2.8GB 就上 24GB 卡 → 实际 22.9GB 只剩 1GB 随时 OOM；`batch/seq` 翻倍先爆 activation。**砍显存：FP16/BF16（2B）、INT4（0.5B）、梯度累积小 batch、LoRA 只训0.1%→optimizer 0.017GB、checkpoint/offload**。
+
+**实验 2：Tensor 广播 / 维度不匹配模拟排查（`[B,T,C]` 常见 shape 翻车）**
+
+```python
+def broadcast(a,b):                       # 右对齐规则：同维相等或1才可broadcast
+    n=max(len(a),len(b)); a=(1,)*(n-len(a))+a; b=(1,)*(n-len(b))+b; out=[]
+    for x,y in zip(a,b):
+        if x==y: out.append(x)
+        elif x==1: out.append(y)
+        elif y==1: out.append(x)
+        else: raise ValueError(f"shape mismatch {a} vs {b}")
+    return tuple(out)
+for a,b in [((4,10,64),(64,)),((4,10,64),(1,10,64)),((4,10,64),(4,64)),((4,10,64),(4,10,32))]:
+    try: print("broadcast",a,b,"->",broadcast(a,b))
+    except Exception as e: print("broadcast",a,b,"->",type(e).__name__,e)
+```
+**预期输出**：`(4,10,64),(64,) -> (4,10,64)`；`(4,10,64),(1,10,64)->(4,10,64)`；`(4,10,64),(4,64) -> ValueError shape mismatch (4,10,64) vs (1,4,64)`；`(4,10,64),(4,10,32) -> ValueError ...`。
+**失败路径**：把 `[B,T,C]` 的 bias 写成 `[B,C]` → 右对齐成 `[1,B,C]` 与 T 不等 ValueError；`Linear` 要求输入最后一维==in_features，忘 flatten `x.view(B*T,C)`；mask `[B,T]` 应 `[B,1,1,T]` 加 attention scores `[B,H,T,T]`，别乱配。**排查**：打印 `.shape`，逐维右对齐看（相等或1），不知就看报错里的两个 shape。
+
+**实验 3：训练/评估模式切换与梯度清零检查清单（忘 zero_grad / eval() / no_grad 的典型症状）**
+
+```python
+g=0.0
+for step in range(1,4):
+    grad=(1*2-6)*2           # toy: 损失对 w 的梯度 (w*x-y)*x = -8
+    g += grad                # ✗ 没 zero_grad，直接累加
+    print(" step",step,"未清零 grad=",g)
+print("正确: 每步 optimizer.zero_grad(); 后每步 grad=-8 一样")
+```
+**预期输出**：`step1 -8.0 / step2 -16.0 / step3 -24.0`（越积越大）；正确每步 -8。
+**失败路径**：忘 `optimizer.zero_grad()` → 梯度累加、等效步长忽大、loss 抖；`model.eval()` 忘调 → dropout 随机/BN 更新错误验证分数假；预测忘 `torch.no_grad()` → 建图爆显存；`loss.backward()` 在 eval 前；多 optimizer 共享参数要分别 zero；grad accumulation 用 `loss.backward()` 每 micro step 后别 optimize。**清单**：`model.train()` 训练前、`model.eval()` 验证前、`with torch.no_grad()` 验证/推理前、`optimizer.zero_grad()`、`loss.backward()`、`optimizer.step()`、`scheduler.step()`（按版本）。
+
+**实验 4：可复现性清单（种子 / 确定性 / checkpoint）**
+1. `torch.manual_seed(42)`、`numpy.random.seed`、`random.seed`；`torch.use_deterministic_algorithms(True)` / cudnn.deterministic=True（会慢，要写清）。
+2. DataLoader 的 shuffle/generator 用固定 seed；数据划分固定并物化；版本（git commit、pip freeze）。
+3. **checkpoint 必存 model_state_dict + optimizer.state_dict()（AdamW 的 m/v 丢了训练重来）＋ scheduler + epoch + scaler + 随机状态**；不只存权重。
+4. 记录超参/环境/硬件；随机种子结果可复现——做 A/B 改一个变量。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| CUDA out of memory | 忘了梯度+AdamW状态 | 用 estimate_gb 先算；nvidia-smi | 降batch/seq、FP16/BF16/INT4、LoRA、grad accum |
+| 报 shape mismatch | 广播不合法（右对齐维度不等） | 打印 .shape；对右对齐 | 加/减维1、unsqueeze/expand、mask[size]对了没 |
+| loss 抖/不收敛 | 忘 zero_grad 梯度累加 | 打 grad 值看是否倍增 | 每步 optimizer.zero_grad() |
+| 验证分数怪好 | 忘了 model.eval() | 看 dropout/BN 是否训练态 | 验证前 model.eval(); 推理 torch.no_grad() |
+| 推理吃显存 | 没 no_grad 建了计算图 | 看显存 | with torch.no_grad() / inference_mode |
+| 重跑结果不一样 | 随机性没固定/没存optimizer | 看 seed/checkpoint | manual_seed、deterministic、存 optimizer.state |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 1.5B 全参训练 24GB 卡，候选 FP32/FP16/INT4 各多少？为什么不是只算权重？</summary>
+公式=权重+梯度+AdamW(12B/param)+激活。实测估算：fp32 28.4→OOM；fp16/bf16 22.9→OK；int4 18.7→OK。只算权重 fp16 2.8GB 会漏掉 grad2.8+opt16.8+激活。LoRA 1.5M可训→optimizer .017GB。
+</details>
+
+<details>
+<summary>2. [B,T,C] 与 [B,C] 相加为什么错？怎么改？</summary>
+右对齐 [B,T,C] 对 [1,B,C]，T vs B 不等 → ValueError（示例输出指出）。要让 bias 按特征维广播得 `unsqueeze(1)` 成 [B,1,C]（或直接用 [C] 广播到末尾）。常见还忘 view→Linear 的 in_features、mask 缺 head 维。
+</details>
+
+<details>
+<summary>3. 忘 zero_grad / eval() / no_grad 各出什么症状？</summary>
+zero_grad 忘：梯度 -8→-16→-24 累加、loss 抖；eval() 忘：dropout/BN 在训练态，验证分数飘；no_grad 忘：保留计算图→显存爆。清单：train()→zero_grad→backward→step；eval→no_grad。
+</details>
+
+<details>
+<summary>4. 要真正可复现 checkpoint 应存什么？</summary>
+model_state_dict + optimizer.state_dict()（Adam m/v）− 必须含！+ scheduler + epoch + scaler + 随机状态；固定 manual_seed/numpy/random、determinism、git commit、pip freeze。只存权重会导致重训 optimizer 重置。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -128,6 +128,97 @@ Blender 界面按钮密密麻麻别慌，第 1 周只背这 6 个键就能行云
 4. XR 体验做剧烈摇晃的过山车镜头且帧率不稳，让体验者 30 秒头晕反胃。
 5. 给假数据 3D 大屏贴上“数字孪生”高价标签盲目烧钱。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录 **纹理/顶点显存、坐标系、帧预算** 的 Python 数字实验只用标准库、**本机 Python 3 可实跑**（输出见下）。
+- **本机没有 Blender（未安装）、没有 OpenXR 头显 / GPU，没启动 Blender、没导出过 `.glb`、没测过 FPS**：只是手算预算和公式校验，**不是 Blender 实测**。Blender 导出设置与 OpenXR 运行时以官方文档为准。本课 `零基础`。
+- 下文所有 MiB/ms 是估算/算术，不是设备实测。
+
+#### C2 阶梯实验（4 个递进：预算 → 坐标转换 → 帧预算 → .glb 体检）
+
+**实验 1：三维面数/显存/纹理尺寸预算器（1K/2K/4K + 未压缩爆显存）**
+
+```python
+# xr_budget.py（节选） — 只用标准库
+def tex_mb(size, channels=4, b=1, mips=True):   # RGBA8 = 4 字节/像素
+    base=size*size*channels*b/1024**2
+    return round(base*(4/3 if mips else 1),1)   # mipmap 约 ×4/3
+for s in (1024,2048,4096):
+    print('纹理 %d: %.1f MiB (含mip %.1f)'%(s,tex_mb(s,mips=False),tex_mb(s)))
+print('未压缩 4K×8张 含mip: %.1f MiB -> 爆显存失败路径'%(tex_mb(4096)*8))
+for tris in (50000,100000,500000):
+    vbytes=tris*3*(12+12+8)   # 无索引上界：3顶点×(pos12+normal12+uv8)
+    print('tri %d -> 顶点缓冲 %.1f MiB; Draw Call=材质数×网格数 例 200mesh×3mat=%d'%(tris,vbytes/1024**2,200*3))
+```
+**预期输出**：`1024:4.0/5.3 MiB`、`2048:16.0/21.3`、`4096:64.0/85.3`；4K×8 张=**682.4 MiB**；`50k→4.6 MiB`、`100k→9.2`、`500k→45.8`；Draw Call 例 `200×3=600`。
+**失败路径**：未压缩 4K×8 张 →682.4MiB 直接爆显存；纹理别超场景预算→用 1K/2K 或 **ASTC/ETC2 压缩**；Draw Call 600 太多→合批/合并材质/GPU instancing；三角面 `500k→45.8MiB` 移动 XR 要减面 LOD。**预算先行：三角面数+贴图+Draw Call 三项一起算**。
+
+**实验 2：左右手坐标系转换校验（Blender Z-up → glTF/WebGL Y-up）**
+
+```python
+def b2g(p): return (p[0], p[2], -p[1])   # Blender Z-up 右手 → glTF/WebGL Y-up 右手: (x,z,-y)
+def g2b(q): return (q[0], -q[2], q[1])   # 逆变换
+p=(1.0,2.0,3.0); q=b2g(p)
+print('Blender',p,'-> glTF',q,'长度同?',round(sum(x*x for x in p)**.5,3)==round(sum(x*x for x in q)**.5,3),'回转同?',g2b(q)==p)
+print('Unity(左手 Y-up): 常用映射 (-x,z,y)=%s; 左手系需翻转一轴, 以导出器为准'%str((-p[0],p[2],p[1])))
+```
+**预期输出**：`Blender (1.0,2.0,3.0) -> glTF (1.0,3.0,-2.0) 长度同? True 回转同? True`；Unity `(-1.0,3.0,2.0)`。
+**失败路径**：Blender 里加旋转 −90°X 再导出（“补偿”）→ 场景转歪；只换 y↔z 不翻符号 → 右手系 reflector 镜像（法线/面剔除反）；Unity 左手系还要翻一轴。**统一用 glTF 导出器 + 验证点坐标/长度/包围盒**，别手写乱转。
+
+**实验 3：OpenXR/VR 晕动症帧率红线清单（72Hz=13.9ms / 90Hz=11.1ms）**
+
+```python
+for hz in (72,90,120):
+    print('%dHz 帧预算 %.1f ms (80%%安全线 %.1f ms)'%(hz,1000/hz,1000/hz*0.8))
+```
+**预期输出**：`72Hz 帧预算 13.9 ms (80%安全线 11.1 ms)`；`90Hz 11.1 ms (8.9)`；`120Hz 8.3 ms (6.7)`。
+**红线清单**：VR 单帧必须 **≤ 1000/刷新率**（72Hz 13.9ms、90Hz 11.1ms）→ 留 20% = 11.1/8.9ms；画面拖影/掉帧 → 晕动症；使用 **72/90Hz 固定帧率+reprojection**；移动用 teleport 或 vignette，别强制加速/镜头摇晃；每眼分辨率/超采样预算一起测。失败：桌面测 60fps 觉得 OK→头显 90Hz 掉帧恶心想吐；仅“平均值”好→1% low 差照样晕。
+
+**实验 4：导出 `.glb` 前 6 项体检（逐项勾）**
+1. **Apply Scale**（Ctrl+A 应用 Scale/Rotation）→ 变换 1,1,1，别把 0.01 缩放带进物理。
+2. **法线朝向**：`Shift+N` 重算法线朝外，背面剔除不穿帮；不对 → 黑面/透明。
+3. **UV 越界**：UV 是否在 0–1（或你要的 tiling），无叠到别的图/无乱。
+4. **材质兼容**：只用 Principled BSDF + 贴图路径 valid，glTF 不支持节点别用（烘焙成贴图）。
+5. 三角化/移除隐藏物体/应用修改器；面数≤预算，无孤立点/非流形。
+6. 原点/pivot 在脚底/物体中心；命名规范；打 ABC 导出 glTF 2.0 `.glb` 勾 embedded。
+**失败路径**：不 Apply Scale → 导入 Unity 大小差 100 倍；法线向内→看不见/黑；UV out → 纹理拉伸。**导出后回导看：尺度、法线、UV、材质、面数、包围盒**。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 头显卡顿/晕 | 没按帧预算 72/90Hz | 看 1000/hz 13.9/11.1ms | 降至 11.1/8.9 安全线、reprojection |
+| 一转视角模型大小错 | 没 Apply Scale | 看物体 scale 值 | Ctrl+A Apply Scale，单位常 1 |
+| 模型黑面 | 法线朝向错/没重算 | Flips normals | Shift+N 朝外；材质单面/双面 |
+| 显存爆 | 4K 未压缩贴图多 | 预算器算4K×8=682.4MiB | 降 1K/2K、ASTC/ETC2 压缩 |
+| Draw Call 太高 | 材质mesh 多 | stats 看 | 合批/合并材质/instancing |
+| 导出到 Unity 坐标歪 | Z-up/Y-up/左右手 | 看 b2g 变换 | (x,z,-y)；Unity (-x,z,y)；用导出器 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 4K RGBA8 未压缩单张多大？含mip？8张呢？</summary>
+4K=1024²×4=64.0MiB；含mip×4/3=85.3；8张=682.4MiB→暴显存。1K 4.0/5.3、2K16/21.3；修：减分辨率/压缩。
+</details>
+
+<details>
+<summary>2. Blender Z-up→glTF Y-up怎么换？Unity 左手系？</summary>
+`b2g(p)=(x,z,-y)`（右手保手性，长度同；逆 `(x,-z,y)`）；Unity 左手常用 `(-x,z,y)` 需翻转一轴。失败：只对调 y/z 不翻符号致镜像。
+</details>
+
+<details>
+<summary>3. 72/90Hz 帧预算多少？晕动症清单？</summary>
+72Hz 13.9ms、90Hz 11.1ms（80% 线 11.1/8.9）。要≤帧预算、reprojection、传送式移动、vignette、别镜头晃；看1% low 不只看均值。
+</details>
+
+<details>
+<summary>4. .glb 导出前 6 项体检？</summary>
+①Apply Scale主旋/缩放；②法线朝外Shift+N；③UV 0–1 无越界；④材质只 Principled BSDF/烘焙；⑤三角化/清隐藏/应用修改器/在面数预算；⑥pivot原点/命名/glTF2.0 .glb。逐项导出回读。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -7,7 +7,7 @@
 > - **跨境电商出海专精（Amazon / TikTok Shop / Shopee / Temu / 独立站）** → **[跨境电商出海实战（26 课）](../cross-border-ecommerce-course/跨境电商出海实战_Amazon_TikTok_Shopee与独立站教程.html)**
 > - 产品主图与短视频拍摄调色 → **[拍照调参与视频剪辑（22 课）](../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html)** / **[AI 生成视频（22 课）](../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html)**
 > - 直播带货话术与 OBS 搭建 → **[直播操盘与 OBS（22 课）](../livestreaming-zero-to-pro/直播零基础到商业操盘与OBS教程.html)**
-> - 跨境外贸邮件与贸易术语 → **[实用英语三场景（24 课）](../practical-english-course/实用英语_交流软件与外贸全套教程.html)**
+> - 跨境外贸邮件与贸易术语 → **[英语零基础到职场精通（72 课）](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html)**
 
 > ⚠️ **诚实声明**：各电商平台保证金、扣点佣金、类目资质、退货规则与税务政策会定期调整，**实操前一律以平台官方规则中心与最新法律法规为准**。
 
@@ -233,7 +233,7 @@ $$\text{真实净利润} = \text{留存成交额} - \text{货本} - \text{快递
 - **独立站（如 Shopify）**：品牌自主度高、数据自己管，但**零基础冷启动必须自己买流量**（Google/Meta/TikTok 广告）！
 - **文化/合规避坑**：欧美对电源认证（CE/FCC/UL）、儿童玩具安全、环保包装、隐私法规（GDPR）与外观专利审查极严！
 
-**5 分钟练习**：衔接 **[实用英语课（第 19–23 课外贸模块）](../practical-english-course/实用英语_交流软件与外贸全套教程.html)**，确认你是否熟悉 `MOQ / FOB / CIF / DDP`。
+**5 分钟练习**：衔接 **[英语零基础到职场精通（第 56 / 65 / 70 课外贸与 Incoterms 模块）](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html)**，确认你是否熟悉 `MOQ / FOB / CIF / DDP`。
 <details>
 <summary>自测：新手做跨境电商，直接买域名搭个独立站就等着老外自然来下单现实吗？</summary>
 非常不现实！独立站没有平台自然搜索池，必须有清晰的社媒内容种草或付费投流能力配合。

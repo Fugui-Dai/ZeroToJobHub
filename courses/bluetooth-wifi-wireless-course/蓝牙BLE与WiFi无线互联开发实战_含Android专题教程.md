@@ -53,33 +53,49 @@ Profile（应用规范，如心率）
 商用产品严禁使用早已秒破的 `WEP` 或默认通用弱密码（如所有设备热点密码都是 `12345678`！）。
 
 ## 阶段四：**Android 蓝牙与 Wi-Fi 开发重磅专题**（第 15–21 课）
+
 ### 第 15 课 `【核心必学】` **Android 12+（API 31）蓝牙权限适配生死线**
 **历史巨坑**：Android 11 及以下扫蓝牙必须申请 `ACCESS_FINE_LOCATION` 且系统定位开关得打开！**Android 12+** 拆分出 3 个全新运行时权限：
+
 ```xml
 <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
     android:usesPermissionFlags="neverForLocation" />
 <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 ```
+
 切记：**如果只是连设备不需要推断地理位置，加上 `neverForLocation` 用户体验更好且审核更易过！**
+
+
 ### 第 16 课 `【核心必学】` Android BLE 扫描最佳实践（防被系统限流封杀！）
 - **按 `ScanFilter`（Service UUID）精准过滤**，别无脑空扫所有附近设备！
 - 扫描极耗电，**找到目标立刻 `stopScan()`**，并设 10–15 秒扫描超时；
 - **Android 隐形限制**：30 秒内启停扫描超过 5 次会被系统静默限流导致扫不到任何设备！
+
+
 ### 第 17 课 `【核心必学】` Android **`BluetoothGatt` 四大血泪深坑**
 1. **单线程串行操作坑（第 1 杀手！）**：`readCharacteristic`、`writeCharacteristic`、`writeDescriptor` **必须等上一次回调（`onCharacteristicWrite` 等）返回后才能发下一条！** 连续连发 3 条写操作，后 2 条会被系统 **静默丢弃返回 false！** 务必自己写一个 **指令串行队列**！
 2. **开 Notify 必须做两步**：先 `gatt.setCharacteristicNotification(ch, true)`，**还要向 `0x2902` (CCCD) Descriptor 写入 `ENABLE_NOTIFICATION_VALUE`！**
 3. **Android 13 (API 33+) 新签名**：写特征值/描述符改用带 `ByteArray` 与 `writeType` 参数的新重载方法，别只用已弃用老 API！
 4. **防泄漏**：断开后务必调用 **`gatt.close()`**（Android 系统全局 GATT 客户端连接数极其有限，漏关几次后全 App 再也连不上蓝牙！）。
+
+
 ### 第 18 课 `【核心必学】` Android 经典蓝牙（`BluetoothSocket`）与后台重连
 SPP 连接 `socket.connect()` 是**阻塞调用**，必须放 IO 线程，且连接前先 `cancelDiscovery()`（扫描期间连经典蓝牙速度暴跌且易失败！）；监听 `ACTION_ACL_DISCONNECTED` 与 `ACTION_STATE_CHANGED`。
+
+
 ### 第 19 课 `【核心必学】` **Android Wi-Fi 新旧 API 分水岭（Android 10+！）**
 从 Android 10 (API 29) 起，**系统禁止普通 App 随意开关系统 Wi-Fi 或用老 `addNetwork()` 强切网络！**
+
 - **临时点对点连设备热点（如行车记录仪/打印机）**：使用 **`WifiNetworkSpecifier` + `ConnectivityManager.requestNetwork()`**；
 - **推荐系统保存并自动连商业 Wi-Fi**：使用 **`WifiNetworkSuggestion`**；
 - **重要坑点**：连上了一个 **不能上外网的设备热点** 后，Android 会觉得“它没网”而偷偷把你的 HTTP/Socket 流量仍切回 4G/5G 蜂窝网！**务必调用 `connectivityManager.bindProcessToNetwork(network)`（或用 `network.socketFactory`）** 才能真正通设备！
+
+
 ### 第 20 课 `【核心必学】` Android `WifiP2pManager`（Wi-Fi Direct）与 `NsdManager`
 通过 `discoverPeers()` → `connect()` → `requestConnectionInfo()` 拿到 `groupOwnerAddress` 建立高速 TCP/UDP 通道；配合 `NsdManager` 做零配置局域网服务发现。
+
+
 ### 第 21 课 `【进阶精通】` **串联车载投屏：无线 Android Auto / CarPlay / HiCar 怎么连的？**
 全行业通用双通道套路：
 1. 上车瞬间 **手机通过蓝牙 Classic / BLE 自动重连车机**；
@@ -120,6 +136,103 @@ Android 底层蓝牙栈同一时刻只允许 1 个未完成的 GATT 异步操作
 4. **Android 12+ 崩溃 `SecurityException`**：漏申请 `BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT`。
 5. **Android 10+ 切设备热点失败或请求超时**：改用 `WifiNetworkSpecifier` + `bindProcessToNetwork(network)`。
 6. **BLE 扫描什么都扫不到**：查定位权限/开关（旧系统）、`neverForLocation`、或 30 秒内反复启停超 5 次被限流。
+
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 **BLE 广播 AD 解析 + MTU 分包/吞吐 Python 标准库脚本**是本机 Python 3 实跑输出；**本机没有 Android 真机，也没有 BLE 外设/蓝牙芯片**，所有 Android API 写法与数值只是按官方文档的教学示例——**未在真机无线芯片上执行/未测实吞吐**，API 细节以 Android 官方最新文档为准。
+- 本课 `prereq_level=需先修`。吞吐数字带「假设」字样，不能当你的设备的实测值。
+
+#### C2 阶梯实验（4 个递进：广播解码 → MTU 分包 → 权限矩阵 → 断连排查）
+
+**实验 1（Python 直跑）：解析一段 BLE 广播 AD Structure（[len][type][data]）**
+
+```python
+# ble_mtu_lab.py — 只用标准库 math
+import math
+
+def parse_adv(buf: bytes):                    # BLE 广播 = 串起来的 AD Structure
+    out = []; i = 0
+    while i < len(buf):
+        ln = buf[i]                           # 本 AD 结构长度（含 type 1 字节）
+        typ = buf[i+1]; data = buf[i+2:i+1+ln]
+        out.append({"len": ln, "type": hex(typ), "data": data.hex()})
+        i += ln + 1
+    return out
+
+raw = bytes.fromhex("02010608094d7950686f6e6503030d18")  # Flags + 名字 MyPhone + 0x180D
+for i, ad in enumerate(parse_adv(raw)):
+    print("AD%d: len=%d type=%s data=%s" % (i, ad["len"], ad["type"], ad["data"]))
+```
+
+**预期输出（本机实跑）**：`AD0: len=2 type=0x1 data=06`、`AD1: len=8 type=0x9 data=4d7950686f6e65`、`AD2: len=3 type=0x3 data=0d18`。
+**含义**：0x01=Flags，0x09=Complete Local Name（hex 读出 `MyPhone`），0x03=16 位 Service UUID 列表（`0d18` 小端 = 0x180D 心率服务）。**失败路径**：把长度字节当数据跳过/大小端读反 → UUID 认错；广播超 31 字节必须截短（Legacy Adv ≤31B），塞不下改 Scan Response 或扩展广播。
+
+**实验 2（Python 直跑）：ATT MTU 分包 / 吞吐估算**
+
+```python
+def split_mtu(total: int, mtu: int):          # ATT 头占 3 字节 → 有效 payload = mtu-3
+    payload = mtu - 3
+    return payload, math.ceil(total / payload)
+
+for mtu in (23, 247, 512):
+    p, n = split_mtu(100, mtu)
+    print("payload=100B MTU=%d: payload/包=%d 包数=%d" % (mtu, p, n))
+print("超长不分包失败: 50B 塞进 MTU23 的 1 包? 50 > 20 → 必须分成 3 包")
+print("吞吐粗算: MTU247 payload244B ×6包/连接间隔÷7.5ms = %.1f KB/s" % (244*6*1000/7.5/1024))
+print("同式 MTU23 payload20B ×1/15ms = %.1f KB/s" % (20*1*1000/15/1024))
+```
+
+**预期输出**：`MTU23 → payload 20 包数 5`、`MTU247 → 244 包数1`、`MTU512 →509 包数1`；`吞吐粗算 ... 190.6 KB/s`；`MTU23 ... 1.3 KB/s`。
+**失败路径**：把 50 字节一次性写 `writeCharacteristic` 到 MTU23 连接 → 超过 20B payload，**必须自己按 `MTU-3` 分包**（Android `requestMtu(247)` 先协商）；不分包会写失败/被截断。吞吐是「假设每连接间隔 6 包/7.5ms」的估算，**不是实测**。
+
+**实验 3：Android 运行时权限矩阵（API 31+ vs 旧版）**
+
+| 场景 | Android 12+ (API 31+) | Android 11 及以下 |
+|---|---|---|
+| 扫描 BLE | **`BLUETOOTH_SCAN`**（运行时）+ 只需连设备不需定位则声明 **`neverForLocation`** | `ACCESS_FINE_LOCATION` 运行时 + 系统定位开关打开 |
+| 连接/读 GATT | **`BLUETOOTH_CONNECT`**（运行时） | 通常只需 `BLUETOOTH`/`BLUETOOTH_ADMIN`（普通权限） |
+| 广播外设 | `BLUETOOTH_ADVERTISE`（运行时） | 同上旧普通权限 |
+| 不申请 | 漏申请 → SecurityException 或扫描空；API31+ 可 `neverForLocation` | 没开定位开关 → 扫描空 |
+
+**失败路径**：只把权限写进 Manifest 没做运行时 `requestPermissions`→直接异常/扫空；API31+ 还用 `ACCESS_FINE_LOCATION`（不申请新权限）→ 被拒；`neverForLocation` 声明后断言无法推地理（Google 审核要求，不能说“靠它猜位置”）。
+
+**实验 4：常见断连/配对/扫描为空排查**：`GATT 133`（Android GATT_ERROR）→ 常见是 1) 扫描期间连（先 `stopScan`）2) 未串行化 GATT 操作 3) 连接超时/信号弱；重试前 `gatt.close()`。**权限**→查上表 + 系统定位开关/蓝牙开；**省电**→厂商后台杀进程→白名单/前台服务；**2.4GHz 干扰**→Wi-Fi 2.4G、微波炉、多设备，用 5GHz Wi-Fi/缩短距离；**扫描为空**→加 `ScanFilter(Service UUID)` 不对/超过 30 秒 5 次扫描被限流→ `stopScan` 冷却。**排查命令**：`adb logcat | grep -iE 'Bluetooth|GATT'`、`adb shell dumpsys bluetooth_manager`、nRF Connect。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 扫描一直空 | 权限缺/扫描超限/过滤错 | 看 `adb logcat`；查 `BLUETOOTH_SCAN` 是否授 | requestPermissions + 30秒≤5次扫描+ScanFilter |
+| GATT 返回 133 | 扫描没停就 connect / GATT 操作并发 | logcat 搜 133、看调用时序 | stopScan 后再连；GATT 操作串行队列；失败 gatt.close() |
+| API31 一调就 SecurityException | 漏运行时 `BLUETOOTH_CONNECT/SCAN` | 看 logcat SecurityException | 运行时 requestPermissions；加 neverForLocation（不是定位用途） |
+| 写特征值失败/漏包 | payload 超 MTU-3 未分包 | 打 log 看 mtu/长度 | requestMtu(247) 并按 MTU-3 分包重发 |
+| 息屏几分钟就断 | 省电/后台限制 | `adb shell dumpsys deviceidle whitelist` | 前台服务 + 关省电优化/白名单 |
+| 安卓10+ 热点连接仍走4G | 未绑定网络 | 看 `ConnectivityManager` 网络绑定 | `bindProcessToNetwork`/`network.socketFactory` |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 100 字节 payload，MTU 23 要分几包？MTU 247 呢？</summary>
+MTU23：每包 ATT 有效 payload=MTU−3=20B → `ceil(100/20)=5` 包；MTU247：244B → 1 包。忘减 3 个字节头 / 直接一次 write 50B 到 MTU23 → 写到超长失败。依据：实验2。
+</details>
+
+<details>
+<summary>2. Android 12+ 扫 BLE 要哪些权限？`neverForLocation` 是什么？</summary>
+`BLUETOOTH_SCAN`（运行时）+连设备要 `BLUETOOTH_CONNECT`（广播外设要 ADVERTISE）；若确实不用于推断位置，在权限上声明 `neverForLocation`。Android 11 及以下仍旧要 `ACCESS_FINE_LOCATION`+定位开关。
+</details>
+
+<details>
+<summary>3. GATT 133 和扫描为空各先查什么？</summary>
+133：先 `stopScan()` 再 connect、所有 GATT 操作串行队列、失败 `gatt.close()` 释放连接数；扫描空：先检查权限/定位开关/`ScanFilter`，再看是否 30 秒内启停>5 次被系统限流。logcat 搜 `BluetoothGatt`。
+</details>
+
+<details>
+<summary>4. 为什么「只加了 neverForLocation 就以为能定位」不对？</summary>
+neverForLocation 表示声明不用于推断地理位置，是为了隐私/过审；若要定位得用老定位权限且系统允许。另 BLE 广播中要真正解析 Service Data 的字节序/类型，不能把长度当数据。
+</details>
+
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

@@ -149,6 +149,128 @@ db.events
   .explain("executionStats");
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的 Python 3 标准库脚本（`hashlib` / `bisect` / `collections`）是**本机实跑**的输出；它验证**算法与选型直觉**。
+- **不是真实集群**：本机没有真实的 MongoDB 多节点副本集/分片集群，也没有跑真实数据迁移与故障演练；MongoDB 的 `$match` 聚合、索引语法只是照官方文档的示意，**未在本机 mongod 上执行**。容量公式是手算估算，不替代压测。不能把本附录称作「生产级精通」。
+- 真正上线前必须用 3 节点以上副本集 + `mongos` 分片集群做 `explain("executionStats")`、负载压测和故障切换演练（以 MongoDB 官方文档为准）。
+
+#### D2 阶梯实验（4 个递进：取模 vs 一致性哈希 → 倾斜 → 文档建模 → 容量估算）
+
+**实验 1+2：3→4 节点扩容迁移率 + 分片键选型与热点倾斜计算（直接跑）**
+
+```python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# shard_lab.py — 只用标准库：hashlib/bisect/collections
+import hashlib, bisect
+from collections import Counter
+
+KEYS = [f"user:{i}" for i in range(100_000)]       # 10 万个模拟 key
+def h(s: str) -> int:                                # 统一哈希到 32-bit 整数
+    return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
+
+def shard_mod(key, n): return h(key) % n             # 朴素取模：node = hash(key)%N
+
+def build_ring(nodes, vnodes=200):                   # 每个物理节点 200 个虚拟节点
+    return sorted((h(f"{node}#{v}"), node) for node in nodes for v in range(vnodes))
+def shard_ch(key, ring):                             # 顺时针找第一个 vnode
+    i = bisect.bisect_left([x[0] for x in ring], h(key))  # ring 已按 hash 排序
+    return ring[i % len(ring)][1]
+
+r3, r4 = build_ring(["A","B","C"]), build_ring(["A","B","C","D"])
+mig_mod = sum(shard_mod(k,3)!=shard_mod(k,4) for k in KEYS)/len(KEYS)*100  # 取模迁移
+mig_ch  = sum(shard_ch(k,r3)!=shard_ch(k,r4) for k in KEYS)/len(KEYS)*100  # 一致性哈希
+print("3→4 节点扩容：取模迁移 %.1f%% / 一致性哈希(200 虚拟节点) 迁移 %.1f%%" % (mig_mod, mig_ch))
+
+def skew(fn, keys=KEYS):                             # 最大单片占比 = 最热分片占比
+    return max(Counter(fn(k) for k in keys).values())/len(keys)*100
+def bad_low_card(k, n=4):                            # 低基数：90% 的 key 都是同一 status
+    return 0 if int(k.split(":")[1]) < 90000 else int(k.split(":")[1]) % n
+print("低基数分片键（90%% 同值）最大单片占比 %.1f%%" % skew(bad_low_card))
+def bad_monotonic(k, n=4):                           # 时间/自增 id 单调递增 → 新数据全挤末尾
+    return min(int(k.split(":")[1]) * n // 100000, n-1)
+print("单调递增时间分片键 最近 1 万条新增 最大单片占比 %.1f%%" % skew(bad_monotonic, KEYS[90000:]))
+print("高基数 user_id 取模 最大单片占比 %.1f%%" % skew(lambda k: h(k)%4))
+```
+
+**预期输出（本机 Python 3 实跑，真实粘贴）**
+
+```text
+3→4 节点扩容：取模迁移 74.7% / 一致性哈希(200 虚拟节点) 迁移 20.5%
+低基数分片键（90% 同值）最大单片占比 92.5%
+单调递增时间分片键 最近 1 万条新增 最大单片占比 100.0%
+高基数 user_id 取模 最大单片占比 25.2%
+```
+
+- **失败路径 1（取模扩容）**：3→4 节点有 **74.7%** key 要搬家（几乎全迁）；一致性哈希只有 **20.5%**（约 1/4，虚拟节点把波动压小）。
+- **失败路径 2（低基数）**：按 `status` 分片 90% 同值 → 单片 **92.5%**，一台机器热死。**选错分片键 = 白分片**。
+- **失败路径 3（单调时间）**：用 `created_at`/自增 id 分片，最近 1 万条新增全落最后一片 → **100%** 写爆。应当用高基数、均匀、有局部性的 `user_id`（高基数取模约 25.2%）。
+
+**实验 3：文档「嵌入 vs 引用」的 16MB 硬上限（Python 实跑）**
+
+```python
+# doc_model_lab.py — 每条评论约 500 字节的粗略体量估算
+for n in (100, 10_000, 50_000):
+    size = n * 500                               # 字节
+    print(n, "条评论 =", round(size/1024/1024, 2), "MB", ">16MB?" , size > 16*1024*1024)
+# 订单 + 订单项（一对少）适合内嵌；文章 + 无限评论（一对多、无限增长）必须拆独立集合 reference + article_id 索引
+```
+
+预期：`100 → 0.05MB False`、`10000 → 4.77MB False`、`50000 → 23.84MB True`（超过 MongoDB 单文档 16MB 硬上限）。
+**规则**：一对少且一起读 → 内嵌（订单项）；一对多无限长/独立更新 → 引用（评论单独集合 `post_id` 建索引 + 分页）；库存扣减用单文档原子 `$inc` 或条件更新，不做读-改-写。
+
+**实验 3b：Redis Key 命名与大 Key / 热 Key 建模正反例对照**
+
+- **好名字**：`业务:对象:ID:字段`，如 `user:1001:profile`、`order:20261227001:items`、`cart:u:1001`——可读、可 grep、可设 TTL，集群同 slot 可用 `{userId}` hash tag。
+- **✗ 反例：大 Key（Big Key）**——把一个 `users:all` 的 String 装全站 10 万用户 JSON（读一次锁全网卡、删/过期时阻塞主线程）。✓ 正解：拆 `user:{id}:profile` 小 Hash + `HSCAN` 分批；大集合改 ZSET/分页。
+- **✗ 反例：热 Key（Hot Key）**——秒杀 `stock:hot:1` 单 key 被 10 万 QPS 打穿单核。✓ 正解：本地缓存 + 拆分 `stock:hot:1:{0..9}` 多副本 + 限流。
+- **✗ 反例：永不过期的巨列表**——`LPUSH feed:global` 无限长（内存爆、O(N) 查改）。✓ 改 `ZSET` + `ZREMRANGEBYRANK` 只留最近 500 条 + TTL。
+- **口诀**：键名有命名空间、单 key 体积可控、热 key 分片打散、冷数据设 TTL；上线前用 `redis-cli --bigkeys` / `--hotkeys` 先扫一遍。
+
+**实验 4：ESR 索引 + 容量估算公式**
+
+- **ESR**：复合索引字段顺序 `Equality → Sort → Range`。例如 `db.orders.find({status:"PAID"}).sort({created_at:-1})` → 建 `{status:1, created_at:-1}`（等值字段在前=第一个 E，排序字段 S）；把顺序反过来成 `{created_at:1,status:1}` 会走低效扫描。
+- **容量公式**：`需要容量 = 日增数据量 × 留存天数 × 副本数 ÷（单机可用容量 ×（1−安全余量））`。
+- 实算（可自己敲）：`daily=20GB, days=365, copies=3, cap=2000GB, usage=0.7` → `20×365×3 = 21900GB`，单机可用 `2000×0.7=1400GB` → **15.6 台**。
+- **失败路径**：按 `status` 建单字段索引、或只存 `created_at` 不存范围字段；或忘记副本数 3 倍与 30% 安全余量，买到装不下。
+
+#### D3 常见踩坑排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 加 1 台机 80% key 都搬家 | 用 `hash(key)%N` 取模分片 | 看分片迁移日志；跑本附录脚本 | 一致性哈希 + 虚拟节点 or 预分桶 |
+| 一个分片 CPU 100% 其他空转 | 低基数/热点 key 分片（status/城市） | `db.collection.getShardDistribution()`；看最大片 | 改高基数分片键：user_id；热点加随机前缀 |
+| 新数据全写最后一片 | 用自增 ID/时间戳单调 key | 看分片数据量分布与写入热点 | 避免单调键，用 `_id hashed` 或散列前缀 |
+| 文档越来越大直到报 16MB | 把无限评论嵌进文章数组 | `Object.bsonsize(doc)`；看 `$push` 增长 | 改引用：comments 独立集合 + post_id 索引 |
+| 查询很慢 `COLLSCAN` | 缺索引/索引前缀没按 ESR | `explain("executionStats")` 看 COLLSCAN | 按 ESR 建复合索引并核对 `totalDocsExamined` |
+| 容量估算买小/买大 | 忘副本数/安全余量/索引体积 | 套公式 `日增×天数×副本÷(单机可用×0.7)` | 留 30% 余量并压测后再扩容 |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 3 台扩到 4 台：取模分片和一致性哈希各迁移多少？为什么？</summary>
+本附录实测 **取模 74.7%**（因为 `hash%N` 的 N 变了几乎所有桶号都变）；**一致性哈希 20.5%**（≈1/4，只有落在新增节点的虚拟节点区间的 key 要搬）。设计取舍：一致性哈希虚拟节点多、实现复杂但扩容省搬数据；小规模可用预分桶。
+</details>
+
+<details>
+<summary>2. 用 status（90% 都是 PAID）做分片键会出什么问题？怎么修？</summary>
+**最大单片占比 92.5%**，形成热点，单机 CPU/IO 打满。改选高基数、均匀、有局部性的 `user_id` 等；热点大 key 可加 hash 前缀/拆桶。用本附录 `skew()` 或真实 `getShardDistribution()` 复测。
+</details>
+
+<details>
+<summary>3. 为什么文章下的评论量大了不能一直嵌在文章文档里？</summary>
+**MongoDB 单文档硬上限 16MB**，实验里 5 万条×500B=23.84MB 直接超限；还会使文档写放大、缓存污染。改引用：`comments` 独立集合 + `post_id` 索引 + 分页查询（`{post_id:1, created_at:-1}`）。一对少且一起读（订单项）才内嵌。
+</details>
+
+<details>
+<summary>4. `db.orders.find({status:"PAID"}).sort({created_at:-1})` 应建什么索引？顺序怎么写？</summary>
+按 **ESR**：等值 E（status）在前、排序 S（created_at）在后 → `{status:1, created_at:-1}`。可 `explain("executionStats")` 看 `totalDocsExamined` 是否大减；顺序颠倒会变低效扫描。设计取舍：复合索引有写入成本，别为每个查询都堆。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

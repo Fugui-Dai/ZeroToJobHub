@@ -139,6 +139,71 @@ uptime && free -h && df -h
 iostat -xz 1 3
 ```
 
+## 附录 D：五级阶梯通关实验（可跑 · 可验）
+
+把你从「知道 cProfile 三个字」带到「手里有证据」。四个阶梯的代码都用标准库，直接复制运行。
+
+### 阶梯 1（零基础 → 入门）：用 `cProfile` 找出最慢的函数
+
+```python
+# profile_demo.py — python -X utf8 profile_demo.py
+import cProfile, pstats, io
+
+def slow_sum(n):
+    total = 0
+    for i in range(n):
+        total += i * i
+    return total
+
+pr = cProfile.Profile(); pr.enable()
+slow_sum(300_000)
+pr.disable()
+s = io.StringIO()
+pstats.Stats(pr, stream=s).sort_stats("cumulative").print_stats(5)
+print("\n".join(s.getvalue().splitlines()[:10]))
+```
+
+预期：`ncalls` 一行显示 `slow_sum` 累计时间最高（本机约 0.1 秒，数字不必一样）。
+**验收**：不看输出，说出 `tottime` 和 `cumtime` 的区别；把 `sort_stats` 改成 `"tottime"` 再跑。
+
+### 阶梯 2（入门 → 进阶）：用 `tracemalloc` 看「内存涨了多少」
+
+```python
+import tracemalloc
+tracemalloc.start()
+a = [bytearray(1024) for _ in range(10_000)]   # 故意创建约 10MB 存活对象
+cur, peak = tracemalloc.get_traced_memory()
+print(round(cur/1024/1024,1), "MB current,", round(peak/1024/1024,1), "MB peak")
+```
+
+预期：`10.4 MB current, 10.4 MB peak`（内存分配/GC 有差异）。**验收**：删掉 `a` 后重新 `get_traced_memory` 或 `gc.collect()` 看数字回落，说出「内存泄漏 vs 正常缓存」怎么区分。
+
+### 阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验
+
+```python
+import sqlite3, time
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)")
+conn.executemany("INSERT INTO orders(user_id, title) VALUES (?, ?)",
+                 [(i % 5000, f"order-{i}") for i in range(50000)])
+q = "SELECT count(*) FROM orders WHERE user_id = 777"
+print("before:", conn.execute("EXPLAIN QUERY PLAN " + q).fetchall())   # 看到 SCAN orders
+t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter()-t, 4), "s")
+conn.execute("CREATE INDEX idx_orders_user ON orders(user_id)")
+print("after: ", conn.execute("EXPLAIN QUERY PLAN " + q).fetchall())   # SEARCH ... USING ... INDEX
+t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter()-t, 4), "s")
+```
+
+预期：before 是 `SCAN orders`；CREATE INDEX 后变 `SEARCH ... USING ... INDEX idx_orders_user`，时间明显下降（具体数字看机器，别背）。**验收**：写下「为什么会全表扫」「索引为什么可能失效」各一条。
+
+### 阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘
+
+- **止血 5 步**（照着填自己项目）：① 确认影响面（错误率/延迟/是否付款）；② 回滚或限流（先做能让用户恢复的）；③ 留现场（`jstack` / `pprof` / 慢日志快照）；④ 关掉最可疑的新变更；⑤ 通知 + 记录时间线。
+- **复盘模板**：时间线 / 影响 / 根因 / 为什么没更早发现 / 改什么（有 owner、有日期）/ 哪些指标能证明修好了。
+**验收**：提交 1 份带你**自己项目**数字的复盘（没有就写 `未验证`），能讲清「修复前 P99 → 修复后 P99」。做不到就说「当前最高：进阶」。
+
+---
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

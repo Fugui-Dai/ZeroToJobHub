@@ -138,6 +138,114 @@ def math_reward(model_output: str, gold_answer: str) -> float:
 ```
 > **⚠️ 避坑**：Reward Hacking（模型为了拿高分疯狂说废话/凑长度）真实存在！务必搭配 **KL 散度约束 + 长度惩罚 + 独立盲测集 Evals**。
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录 **DPO 损失手算、奖励黑客、JSONL 校验、KL 直觉** 实验只用 Python 标准库（`math` / `json`），**本机 Python 3 可实跑**。
+- **未在本机安装 PyTorch / HuggingFace Transformers，无 GPU，也没训练任何模型**：这里的 `log π` 是手填的玩具 log-prob，**不是真实模型输出，不是训练曲线，也不是刷分**。真 DPO/GRPO 工程要按 TRL/官方文档，显存与训练成本远非本页可证。
+- 本课 `prereq_level=进阶`；**零原始 LaTeX**（公式用 Unicode/代码：β、π、log）。
+
+#### D2 阶梯实验（4 个递进：DPO 损失 → 奖励黑客 → 偏好 JSONL 校验 → 选型/KL）
+
+**实验 1：DPO 偏好损失数值手算 + β 敏感性（β 过大/数值溢出失败路径）**
+
+```python
+# rl_alignment_lab.py（节选） — 只用标准库 math
+import math
+def sigmoid(x):
+    if x >= 0: return 1/(1+math.exp(-x))   # 数值稳定的 sigmoid
+    e=math.exp(x); return e/(1+e)
+def dpo_loss(margin, beta):                 # margin = [log πw−log πref_w] − [log πl−log πref_l]
+    return -math.log(sigmoid(beta*margin))  # DPO: -log σ(β·margin)
+print("== margin=0.4 的 β 敏感性 ==")
+for beta in (0.01,0.1,1.0,10.0,100.0):
+    print("β=%6.2f loss=%.6g" % (beta, dpo_loss(0.4,beta)))
+try: print(math.exp(800))                   # ✗ 数值溢出失败路径
+except OverflowError as e: print("数值溢出失败路径:", type(e).__name__)
+```
+
+**预期输出（实跑）**：β0.01 `loss=0.691149`；0.1 `0.673347`；1.0 `0.513015`；10.0 `0.0181499`；100.0 `loss=-0`（≈0）；`数值溢出失败路径: OverflowError`。
+**失败路径**：β 过大 → loss 趋 0、梯度饱和 → 对噪声偏好过拟合/崩；β 过小 → 几乎不训；`math.exp(800)` 直接 OverflowError → 用稳定 log-sigmoid（`log1p(exp(-|x|))`）。**β 常从 0.1 起调**。margin 的四个 log 项：先算 `log πw − log πref_w` 与 `log πl − log πref_l`，两者相减（别把 log 比写反）。
+
+**实验 2：Reward Hacking 最小模拟——只优化“表面长度分”会奖励废话**
+
+```python
+cands=[("答案：B。",6,True),("答案：B。另外我要补充说明"+"啊"*200,217,False),("答案：B。"+"总之综上所述"*50,306,True)]
+def reward(t): return len(t)*0.01     # 只按长度给分：表面指标
+print([(round(reward(t),2),ok,len(t)) for t,_,ok in cands])
+best=max(cands,key=lambda c:reward(c[0]))
+print("被选中的最“高分”答案:", best[0][:30],"… len",len(best[0]))
+print("→ 长度分↑但内容注水; 修复: 加正确性/可验证 reward、KL 约束、人工抽检")
+```
+
+**预期输出**：`[(0.05, True, 5), (2.13, False, 213), (3.05, True, 305)]`；被选中是 305 字注水答案。
+**失败路径**：奖励只看长度 → 模型学的是“写长废话”而非答对（**Reward Hacking**）；修复：加可验证正确性 reward / 黄金评测、KL 约束、人工抽检；不要单一可刷指标当 reward。
+
+**实验 3：偏好对 JSONL 数据校验器（拦截 chosen == rejected / 空串 / 缺字段）**
+
+```python
+import json
+lines=['{"prompt":"1+1?","chosen":"2","rejected":"3"}', '{"prompt":"2+2?","chosen":"4","rejected":"4"}', '{"prompt":"q","chosen":"","rejected":"a"}', '{"prompt":"q","chosen":"a"}']
+def validate(line):
+    e=[]
+    try: o=json.loads(line)
+    except Exception: return ["JSON parse error"]
+    for k in ("prompt","chosen","rejected"):
+        if k not in o: e.append("缺字段:"+k)
+    if o.get("chosen") and o.get("chosen")==o.get("rejected"): e.append("chosen == rejected(相同被拒)")
+    if isinstance(o.get("chosen"),str) and not o["chosen"].strip(): e.append("chosen 空字符串")
+    if isinstance(o.get("rejected"),str) and not o["rejected"].strip(): e.append("rejected 空字符串")
+    return e
+for i,l in enumerate(lines,1): print(i,validate(l) or "OK")
+```
+
+**预期输出**：`1 OK`；`2 ['chosen == rejected(相同被拒)']`；`3 ['chosen 空字符串']`；`4 ['缺字段:rejected']`。
+**失败路径**：chosen 与 rejected 一样 → 偏好对无信息；空串/缺字段会在 tokenize/logprob 时炸或全零 loss。**每条样本必须 `prompt/chosen/rejected` 非空且不同**，dump 前去重/长度过滤/敏感信息过滤。
+
+**实验 4：SFT → DPO / GRPO 选型与 KL 散度约束（手算 KL）**
+
+```python
+import math
+def kl(p,q): return sum(x*math.log(x/y) for x,y in zip(p,q) if x>0)
+print("KL(p||q) =", round(kl([.7,.2,.1],[.5,.3,.2]),4), " → KL(πθ||πref) 超预算就加 β/早停")
+```
+**预期输出**：`KL(p||q) = 0.0851`。**选型**：`SFT` 先教格式（有标注示教）→ `DPO` 吃离线偏好对、无需 reward model、稳；`GRPO` 在线组内相对优势、要可验证 reward（数学/代码），要有 rollout 成本；**KL 约束**：`KL(πθ||πref)` 过大会跑偏/失语，过小像没训；用 β 控制与参考模型的偏差、设预算早停、监控 reward 与 KL 双曲线。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| DPO loss 一直是 0 | β 太大/数据偏好相同 | 看 loss、checked chosen == rejected | β 从0.1调；校验去重；稳定 sigmoid |
+| 模型越长越好全是废话 | Reward Hacking | 看长度与正确率相关 | 可验证 reward、KL、人工抽检 |
+| 偏好数据报 KeyError | JSONL 缺字段 | 跑 validate() 看报错 | 必有 prompt/chosen/rejected 且非空 |
+| KL 越训越大 | 没 KL 约束/β 太小 | 打 KL(πθ||πref) | 加 β、早停、设 KL 预算 |
+| 把 GRPO loss 用成 cross entropy | SFT/DPO/GRPO 混用 | 看算法公式 | SFT CE → DPO preference → GRPO group advantage |
+| math.exp 溢出 | sigmoid 直接 exp(大) | 打印异常 | 用 stable: x>=0 分支 / log1p |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. DPO 的 loss 怎么写？margin 哪四项？β 起多少？</summary>
+`L=-log σ(β·margin)`，margin=[log πw−log πref_w]−[log πl−log πref_l]（4 个 log）。β=0.1→.6733；β=1→.5130；β=10→.0181（趋0梯度饱）。β从0.1起调，过大过拟合。
+</details>
+
+<details>
+<summary>2. 只按答案长度设 reward 出什么？怎么修？</summary>
+Reward Hacking：长度 5→305 的注水答案得分最高（0.05→3.05）但内容错。加正确性可验证 reward、KL 约束、人工抽检，别用单一易刷指标。
+</details>
+
+<details>
+<summary>3. 偏好 JSONL 必须校验哪三样？</summary>
+① 必填 prompt/chosen/rejected 均存在且非空；② chosen != rejected（相同被拒无信息）；③ JSON 可 parse/类型对。示例第2条 chosen == rejected，第3条 chosen 空串，第4条缺 rejected。
+</details>
+
+<details>
+<summary>4. SFT → DPO → GRPO 什么时候用哪个？KL 怎么控？</summary>
+SFT 给格式/示教（有标注）；DPO 用离线偏好对、不需要 reward model；GRPO 在线组内相对优势，要可验证 reward 和 rollout 预算。KL(πθ||πref) 用 β 控制并有预算早停；太大失语、太小像没训/招 Reward Hacking。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

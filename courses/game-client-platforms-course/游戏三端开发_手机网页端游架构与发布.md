@@ -227,6 +227,104 @@ GPU 满载功耗飙升、啸叫发热白耗电。
 | 越玩内存越涨最后闪退 | 贴图/AB 包/事件监听/协程卸载泄漏 |
 | 首屏加载超 10 秒 | 首包塞入过多非必需资源与未压缩大图 |
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的**包体/纹理/首屏加载/帧预算** 数值脚本只用 Python 标准库，**本机 Python 3 可实跑**（是假设演算，不是实测）。
+- **本机没有微信小游戏/Android/iOS 真机、没打包、没跑过游戏引擎**：**不伪造实测包体、FPS、启动耗时**。平台包体上限、隐私清单/审核政策、目标 API 要求**均以微信官方最新公告与 Apple/Google 官方审核政策为准**。本课 `prereq_level=进阶`。**零原始 LaTeX**。
+
+#### C2 阶梯实验（4 个递进：包体/纹理 → 审核适配 → 异常状态机 → 帧预算）
+
+**实验 1：微信小游戏 / Android / iOS 三端包体与首屏加载预算计算器**
+
+```python
+# game_budget_lab.py（节选） — 只用标准库
+def mb(x): return round(x/1024/1024,2)
+print('== 纹理压缩对比 (1024×1024) ==')
+for name,bpp in [('RGBA8',4),('ETC2 RGB 4bpp',0.5),('ASTC 4x4',1.0)]:
+    print('%s: %.2f MB'%(name,mb(1024*1024*bpp)))  # 4.00 / 0.50 / 1.00 MB
+main=[('code.js',1.6),('assets/main.json',0.9),('audio.bin',0.7),('texture.atlas',1.3)] # MB 假设
+total=sum(v for _,v in main); print('主包合计 %.1f MB -> %s'%(total,'REJECT: >4MB 微信主包上限(以官方为准)' if total>4 else 'OK'))
+for bw in (1,5,20): print('4MB @ %dMbps 首屏理论 %.1f 秒'%(bw,4*8/bw))
+print('分包: 主包4MB内只放首屏必需; 其余 js 分包异步预加载 -> 开屏先渲染')
+```
+**预期输出**：RGBA8 4.00MB / ETC2 4bpp 0.50MB / ASTC 4x4 1.00MB；主包 4.5MB → `REJECT: >4MB 微信主包上限`；4MB@1/5/20Mbps 首屏 32.0/6.4/1.6秒；分包预加载。
+**失败路径**：主包超 4MB 拒审→把非首屏放分包`subpackages`异步 preload；原生纹理 4.0→用 ETC2 0.50 压 8×（ASTC 1.0 质量好）；弱网 1Mbps 4MB 要 32s→首屏只留必需/用 CDN 缓存。**上限具体数值以微信官方公告为准。**
+
+**实验 2：iOS 隐私清单 / 审核红线与 Android 64 位 / 目标 API 适配清单（以官方最新为准）**
+
+| 平台 | 必查清单（以官方最新政策为准） |
+|---|---|
+| iOS | `PrivacyInfo.xcprivacy` 隐私清单（收集数据/追踪声明、API 使用理由）；不存在private API；App Tracking Transparency 弹窗（如追踪）；App Privacy 营养标签；IAP 虚拟支付；用户可删账号；UGC 有举报拉黑 |
+| Android | **64 位**（arm64-v8a）原生 so 必须；`targetSdkVersion` 跟上年度要求（Google Play 每年升）；AAB；Data safety 表；权限最小；`android:exported` 显式；16 KB page size 新要求（看官方） |
+| 微信小游戏 | 主包大小上限/分包数、版号/备案、隐私协议、内容合规、`onMemoryWarning` 等 API（看官方） |
+
+**失败路径**：iOS 漏 PrivacyInfo 或写错 collected 数据 → App Store 拒；Android 只带 armeabi-v7a 32 位 → Play 应用因 64 位下架；target 旧 → 不受理；权限乱要→隐私拒。
+**备注**：审核政策每年变，**必须以 Apple/Google/微信官方最新公告为准，不照抄旧经验**。
+
+**实验 3：弱网 / 切后台 / 低内存告警（`onMemoryWarning`）状态机与防丢档策略**
+
+```python
+# 状态机：正常→弱网(降级重试)→切后台(暂停+立刻存档)→内存告警(清缓存+存档)
+class GameState:
+    def __init__(self): self.state='PLAY'; self.dirty=False
+    def save(self): self.dirty=False; print('  SAVE: 写本地+云端(带版本号/时间戳)')
+    def event(self,e):
+        print('EVENT',e,'->')
+        if e=='WEAK_NET': print('  降级: 断线重连退避、单机继续、不再请求' ); 
+        elif e=='BACKGROUND': self.save(); print('  暂停并立刻存档, 回前台重拉状态')
+        elif e=='onMemoryWarning': print('  清非必需纹理/音频缓存'); self.save(); print('  降级画质, 防被系统杀')
+        elif e=='LOW_MEMORY': self.save(); print('  LRU 丢缓存, 只保留核心')
+g=GameState(); g.event('WEAK_NET'); g.event('BACKGROUND'); g.event('onMemoryWarning'); g.event('LOW_MEMORY')
+```
+**预期输出**：每个事件打印相应「降级/暂停+SAVE/清缓存+存档」；`onMemoryWarning` → 清非必需缓存 + 立刻 SAVE。
+**失败路径**：切后台不 save→系统 kill→丢进度；`onMemoryWarning` 只弹窗不释放→OOM 被杀；弱网重试无上限→耗电/炸；存档要：**本地原子写+版本号+云端带时间戳冲突合并**，重要节点立即存档；回前台重连校验。**iOS/Android生命周期回调按平台文档。**
+
+**实验 4：帧预算 `16.6ms (60fps)` / `33.3ms (30fps)` 与 GC 卡顿排查表**
+
+```python
+for fps in (60,30): print('%dfps 帧预算 %.1f ms'%(fps,1000/fps))
+print('GC 卡顿: 一帧 new 1万个对象 ×16ms -> 突刺; 对象池复用/避免循环内alloc')
+```
+**预期输出**：60fps 16.7ms（常写 16.6ms=1/60 秒）；30fps 33.3ms；`GC 一帧 new 1万对象→突刺`。
+**失败路径**：每帧 `new` 对象/字符串拼接→GC 尖峰掉帧→对象池/预分配/避免循环 alloc；只看平均 FPS→看 **1% low**；`draw call`多→合批/图集；大图未压缩→ETC2/ASTC；`setInterval` 抖动→`requestAnimationFrame`。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 微信包体被拒 | 主包>4MB | 算主包总和 | 非首屏放分包、ETC2/ASTC压缩 |
+| 首屏 30 秒白屏 | 弱网 4MB 全下 | 4MB@1Mbps=32s | 主包精简、CDN、预加载、显示进度 |
+| iOS 审核被拒 | 缺隐私清单 | 对照 PrivacyInfo | 补 xcprivacy/ATT/隐私标签 |
+| Android 被下架 | 只32位/旧target | 查lib目录/target | arm64-v8a + 最新 target API |
+| 切后台回来丢进度 | 没 save | 看生命周期日志 | 切后台立刻 save 本地+云 |
+| 玩久了闪退 | onMemoryWarning 没清 | logcat 看 lowmemory | 清缓存+降画质+存盘 |
+| 每秒卡一下 | GC / 帧预算 16.6ms | 看1% low/帧时 | 对象池、少 alloc、合批、降drawcall |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 1024×1024 纹理 RGBA8 / ETC2 / ASTC 多大？主包 4.5MB 怎么办？</summary>
+RGBA8 4.00MB、ETC2 RGB 4bpp 0.50MB、ASTC 4x4 1.00MB。主包 4.5>4MB → REJECT；非首屏移分包异步预加载、纹理用压缩。4MB@1Mbps 32s → 首屏精简。
+</details>
+
+<details>
+<summary>2. iOS 隐私清单 / Android 64 位 / target API 各自红线？</summary>
+iOS: PrivacyInfo.xcprivacy、无 private API、ATT、隐私营养标签；Android: arm64-v8a 64位、targetSdk 跟年度、AAB、data safety；微信小游戏: 主包上限/备案；**以 Apple/Google/微信官方最新政策为准**。
+</details>
+
+<details>
+<summary>3. onMemoryWarning 和切后台怎么防丢档？</summary>
+onMemoryWarning → 清非必需纹理/音频缓存、降画质、立刻 save；切后台→暂停+立刻存档（本地原子+云带版本/时间戳）；回前台重拉。避免只弹窗不释放→OOM。
+</details>
+
+<details>
+<summary>4. 60/30fps 帧预算多少？GC 卡顿怎么查？</summary>
+60fps 16.6ms(16.7 =1000/60)、30fps 33.3ms。看 1% low 不是平均；每帧 new对象=>GC尖峰→对象池/预分配/避免循环alloc；合批、ETC2、rAF。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -37,7 +37,8 @@ html[data-theme="dark"] {
   --text: #e2e8f0;
   --muted: #94a3b8;
   --border: #263348;
-  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent: #8bb8ea;
+  --accent-soft: rgba(139, 184, 234, 0.16);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.15);
   --warn-bg: rgba(249, 115, 22, 0.14);
@@ -193,8 +194,9 @@ body.sidebar-collapsed .sidebar { display: none; }
 .badge-plus { background: #ede9fe; color: #6d28d9; }
 .badge-career { background: #fef3c7; color: #b45309; }
 .badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
 html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
 html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
 html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
 p { margin: 0 0 12px; }
@@ -265,7 +267,7 @@ th { background: var(--surface-2); font-weight: 700; }
 .pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
 html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
 html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
 .pr-text { color: var(--text); }
 .pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
@@ -655,10 +657,14 @@ async function requestJson&lt;T&gt;(
 
 // 使用示例：
 interface Todo { id: number; title: string }
-const isTodo = (v: unknown): v is Todo =&gt;
-  typeof v === &quot;object&quot; &amp;&amp; v !== null &amp;&amp; typeof (v as Record&lt;string, unknown&gt;).id === &quot;number&quot;;
+const isTodo = (v: unknown): v is Todo =&gt; {
+  if (typeof v !== &quot;object&quot; || v === null) return false;
+  const t = v as Record&lt;string, unknown&gt;;
+  return typeof t.id === &quot;number&quot; &amp;&amp; Number.isFinite(t.id) &amp;&amp; typeof t.title === &quot;string&quot;;
+};
+// 可复跑：isTodo({ id: 123 }) → false（只验 id 的写法会误放行）；isTodo({ id: 123, title: &quot;写作业&quot; }) → true
 // const result = await requestJson(&quot;https://jsonplaceholder.typicode.com/todos/1&quot;, isTodo);</code></pre></div>
-<p><strong>新手最容易踩的坑</strong>：封装请求函数时为了偷懒写成 <code>async function request&lt;T&gt;(url: string): Promise&lt;T&gt;</code> 然后直接 <code>return res.json() as T</code>——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 <code>validate</code> 守卫（或 Zod Schema）接进边界里！</p>
+<p><strong>新手最容易踩的坑</strong>：封装请求函数时为了偷懒写成 <code>async function request&lt;T&gt;(url: string): Promise&lt;T&gt;</code> 然后直接 <code>return res.json() as T</code>——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 <code>validate</code> 守卫（或 Zod Schema）接进边界里！（注意 <code>isTodo</code> 必须同时验 <code>id</code> 与 <code>title</code>，只验 <code>id</code> 的写法会被 <code>{id:123}</code> 骗过。）</p>
 <details class="qa-box">
 <summary>自测：any 和 unknown 的核心区别是什么？</summary><div class='qa-body'>
 <p>any 会彻底关闭类型检查让你对它做任何操作；unknown 保留类型安全，必须先经过 typeof / instanceof / 自定义守卫收窄后才能安全使用。</p>
@@ -672,7 +678,7 @@ const isTodo = (v: unknown): v is Todo =&gt;
 <ol><li>满屏 <code>any</code> 或无脑 <code>as SomeType</code> 假装安全。</li><li>关掉 <code>strict: true</code>。</li><li>以为 TS 能在运行时拦住脏 JSON。</li><li>在简单业务里过度堆砌晦涩类型体操。</li><li>忽略 <code>undefined</code> 空值分支直接用 <code>!</code> 强行断言。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 C：工程高频 TypeScript 类型实战片段</h2></section>
-<h3 id="sec-5-488" class="sub-h3">1. 判别联合类型 + <code>never</code> 穷尽检查（改需求编译器自动帮你找漏网处！）</h3>
+<h3 id="sec-5-492" class="sub-h3">1. 判别联合类型 + <code>never</code> 穷尽检查（改需求编译器自动帮你找漏网处！）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type ApiResult&lt;T&gt; =
   | { ok: true; data: T }
   | { ok: false; code: &quot;TIMEOUT&quot; | &quot;UNAUTHORIZED&quot; | &quot;UNKNOWN&quot;; message: string };
@@ -689,7 +695,7 @@ function handle&lt;T&gt;(res: ApiResult&lt;T&gt;): T | null {
     }
   }
 }</code></pre></div>
-<h3 id="sec-5-508" class="sub-h3">2. <code>unknown</code> 安全校验替代 <code>any</code> + 实用工具类型</h3>
+<h3 id="sec-5-512" class="sub-h3">2. <code>unknown</code> 安全校验替代 <code>any</code> + 实用工具类型</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface User { id: string; name: string; email: string; role: &quot;admin&quot; | &quot;user&quot; }
 type UserCreateDTO = Omit&lt;User, &quot;id&quot;&gt;;
 type UserPatchDTO  = Partial&lt;Pick&lt;User, &quot;name&quot; | &quot;email&quot;&gt;&gt;;
@@ -697,7 +703,7 @@ type UserPatchDTO  = Partial&lt;Pick&lt;User, &quot;name&quot; | &quot;email&quo
 function isUser(v: unknown): v is User {
   return typeof v === &quot;object&quot; &amp;&amp; v !== null &amp;&amp; &quot;id&quot; in v &amp;&amp; &quot;email&quot; in v;
 }</code></pre></div>
-<h3 id="sec-5-519" class="sub-h3">3. 推荐 <code>tsconfig.json</code> 严格基线（新项目第 1 天必开）</h3>
+<h3 id="sec-5-523" class="sub-h3">3. 推荐 <code>tsconfig.json</code> 严格基线（新项目第 1 天必开）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
   &quot;compilerOptions&quot;: {
     &quot;target&quot;: &quot;ES2022&quot;,
@@ -708,14 +714,14 @@ function isUser(v: unknown): v is User {
   }
 }</code></pre></div>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-534" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-538" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>新项目第 1 天务必开 <strong><code>strict: true</code> + <code>noUncheckedIndexedAccess: true</code></strong>——现在严一点，将来线上少 90% 的 <code>Cannot read properties of undefined</code>！</li><li>把 <code>any</code> 当红色警报！外部 JSON 接口响应先接成 <strong><code>unknown</code></strong>，再配合 <strong>Zod / 类型守卫</strong> 运行时校验后变身强类型。</li><li>别为了炫技写出 8 层递归泛型让人看不懂；判别联合类型 + <strong><code>never</code> 穷尽检查</strong> 才是团队 ROI 最高的日常超能力！</li></ol>
-<h3 id="sec-6-539" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-543" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：图省事满屏写 <code>any</code> 和 <code>as</code> 强转，编译器全绿上线却 <code>Cannot read properties of undefined</code>、把接口外部 JSON 直接当可信类型。救火顺序：① <code>tsconfig.json</code> 必开 <code>strict: true</code> 与 <code>noUncheckedIndexedAccess</code>；② 把 <code>any</code> 换成 <code>unknown</code> 并做类型守卫收敛；③ 外部 API 用 Zod 运行时校验。</blockquote>
-<h3 id="sec-6-542" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-546" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Zod / Valibot（一份 Schema 同时得到 TS 类型与运行时接口校验）</li><li>TypeScript Playground（在线快速测复杂类型推导并分享复现链接）</li><li>tsc --noEmit（CI 类型门禁，比 IDE 波浪线靠谱）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先定义清晰的数据联合类型（判别联合）→ 绝不用 <code>!</code> 非空断言掩盖风险 → CI 里跑 <code>tsc --noEmit</code> 做零类型错误门禁。</blockquote>
-<h3 id="sec-6-549" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-553" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：把一段接收外部 <code>JSON.parse()</code> 的 <code>any</code> 函数改成 <code>unknown</code> + 手写类型守卫（或 Zod Schema），验证传入缺失字段时会被安全拦截。</li></ul>
   </main>
 </div>
@@ -1187,7 +1193,6 @@ function isUser(v: unknown): v is User {
 })();
 </script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
 <script>
 /* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */

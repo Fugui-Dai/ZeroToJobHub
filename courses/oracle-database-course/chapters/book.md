@@ -146,6 +146,96 @@ END;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'));
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的 Python **sqlite3** 脚本是**本机 Python 3 可实跑的真实输出**，但它只做「教学对照」——**SQLite 不是 Oracle，输出不能冒充 Oracle 执行结果！** 例如：SQLite 的 `'' IS NULL` 为 0，**Oracle 里 `''` 就是 `NULL`，`'' IS NULL` 为 TRUE**——两者相反，正文会逐条标出。
+- **未在真实 Oracle 23ai/19c 实例执行过**：`EXPLAIN PLAN` / `DBMS_XPLAN.DISPLAY` 的语法模板只是按官方文档写的静态示例（未实际运行），版本行为以 Oracle 官方最新文档为准。
+- 本课 `prereq_level=需先修`（不是零基础）。
+
+#### D2 阶梯实验（4 个递进：NULL/空串 → 隐式转换/绑定 → 索引计划 → 分页）
+
+**实验 1（sqlite3 实跑教学对照）：`''` 与 `NULL` 不是一回事（SQLite）**
+```python
+# oracle_diff_lab.py —— 只用 Python 标准库 sqlite3
+import sqlite3
+c = sqlite3.connect(":memory:")
+print("SQLite: '' IS NULL ->", c.execute("SELECT '' IS NULL").fetchone()[0], "; NULL IS NULL ->", c.execute("SELECT NULL IS NULL").fetchone()[0])
+print("SQLite: '' = '' ->", c.execute("SELECT '' = ''").fetchone()[0])
+# 注意：Oracle 里 '' 就是 NULL（'' IS NULL 为 TRUE）！SQLite 输出只是教学对照，不是 Oracle 的答案
+```
+**预期输出（SQLite 本机实跑）**：`SQLite: '' IS NULL -> 0 ; NULL IS NULL -> 1`；`SQLite: '' = '' -> 1`。
+**Oracle 对照（官方语法，未在本机 Oracle 执行）**：`SELECT '' IS NULL FROM dual;` → TRUE；`INSERT INTO t VALUES('')` 存进去其实是 NULL → `COUNT(列)` 不数它、`= ''` 永远查不到。**失败路径**：把 `WHERE name = ''` 当“查空串”在 Oracle 里永远 0 行（该用 `IS NULL`）。
+
+**实验 2（sqlite3 实跑）：隐式类型转换 vs 参数化绑定（含 SQL 注入失败路径）**
+```python
+c.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, phone TEXT UNIQUE)")
+c.executemany("INSERT INTO users(phone) VALUES(?)", [("13800000001",),("13800000002",),("0512-8888",)])
+print("WHERE phone=13800000001（隐式转换）->", c.execute("SELECT count(*) FROM users WHERE phone = 13800000001").fetchone()[0])
+print("WHERE phone=? 绑定 ->", c.execute("SELECT count(*) FROM users WHERE phone = ?", ("13800000001",)).fetchone()[0])
+name = "' OR '1'='1"
+q = "SELECT count(*) FROM users WHERE phone = '" + name + "'"      # ✗ 字符串拼接 = 注入
+print("拼接注入 -> count:", c.execute(q).fetchone()[0])            # 3 → 全表被捞出来
+print("绑定同样输入 -> count:", c.execute("SELECT count(*) FROM users WHERE phone = ?", (name,)).fetchone()[0])  # 0
+```
+**预期输出（SQLite 实跑）**：`隐式转换 -> 1`、`绑定 -> 1`、`拼接注入 -> count: 3`、`绑定同样输入 -> count: 0`。
+**Oracle 要点（未执行）**：**数字字面量对 VARCHAR2 列做隐式转换 → Oracle 把列转成 NUMBER，索引直接失效（全表扫）**；应写 `phone = '13800000001'`（带引号字符串）+ **绑定变量** `:phone`（`EXECUTE IMMEDIATE ... USING`）避免硬解析。SQLite 的 EXPLAIN 结果可能与 Oracle 不同——**不能拿它当 Oracle 执行证据**。
+
+**实验 3（sqlite3 看计划，仅 SQLite 版）+ Oracle EXPLAIN PLAN 语法模板**
+```python
+c.execute("CREATE INDEX idx_phone ON users(phone)")
+print("参数化查询计划:", c.execute("EXPLAIN QUERY PLAN SELECT * FROM users WHERE phone=?", ("13800000001",)).fetchall())
+```
+**SQLite 实跑输出**：`[(2, 0, 0, 'SEARCH users USING COVERING INDEX sqlite_autoindex_users_1 (phone=?)')]`。
+**Oracle 语法模板（未在真 Oracle 跑）**：
+```sql
+EXPLAIN PLAN FOR
+SELECT * FROM users WHERE phone = :phone;      -- 用绑定变量，不要字面量
+SET LINESIZE 200
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'BASIC +COST'));
+```
+**解读**：看 `Operation` 列——`TABLE ACCESS FULL` = 全表扫（索引没走上，检查隐式转换/函数包列）；`INDEX RANGE SCAN` = 走索引 OK；`Cost` / `Rows` 为代价与估计行数。**失败路径**：`WHERE TO_CHAR(phone)=...` 或 `phone = 13800000001` → `TABLE ACCESS FULL`。
+
+**实验 4（Oracle 语法模板）：`ROWNUM` vs `FETCH FIRST` 分页 + 绑定变量防硬解析**
+- **✗ 经典错法**：`SELECT * FROM t WHERE ROWNUM <= 10 ORDER BY salary DESC` —— `ROWNUM` 在 **ORDER BY 之前**分配，先随便拿 10 行再排序（不是 Top10）。正确先子查询排序再外层筛 `ROWNUM`，或 12c+ 用 `ORDER BY salary DESC FETCH FIRST 10 ROWS ONLY`。
+- **绑定变量**：`SELECT ... WHERE id=:id` 一条 SQL 反复用，避免每条字面量 SQL 变一个硬解析（library cache 塞爆）。**绝不把用户值拼进 SQL 字符串**（同实验 2 注入）。
+- **DDL 自动提交**：Oracle 的 `CREATE/ALTER/DROP/TRUNCATE` 会**先提交当前事务再执行**（前后隐式提交），没法用 `ROLLBACK` 撤销——DDL 要单独审、别跟业务 DML 混一个事务；**Oracle `NULL` 与 `''` 同义**（`LENGTH('') IS NULL`），`NOT IN (含 NULL 子查询)` 永远不会返回行/误空，改 `NOT EXISTS` 或排除 NULL。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| `WHERE name=''` 永远查不到 | Oracle 中 `''` 就是 NULL | `SELECT '' IS NULL FROM dual;` | 改 `WHERE name IS NULL`；写入空值设为 NULL 并显式处理 |
+| 建了索引还是全表扫 | 列被隐式转换/函数包住 | `EXPLAIN PLAN` 看 `TABLE ACCESS FULL` | 字面量写对类型（带引号），去 `NVL/TO_CHAR`，用函数索引 |
+| 分页带 ORDER BY 拿错记录 | ROWNUM 先于 ORDER BY 分配 | 比 `ROWNUM<=10 ... ORDER BY` 结果 | 子查询先排序，或 `FETCH FIRST 10 ROWS ONLY` |
+| CPU 高/游标多（硬解析） | SQL 字面量每条都不同 | 查 `v$sql` 同语句多版本 | 用 `:id` 绑定变量、共享 SQL |
+| DDL 不能回滚 | Oracle DDL 会隐式提交 | 想 rollback 建表失败 | DDL 与事务分开，审后再执行 |
+| `NOT IN` 子查询无结果 | 子查询含 NULL | 单查有没有 NULL | 改 `NOT EXISTS` 或 WHERE 加 IS NOT NULL |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. Oracle 里 `'' IS NULL` 是 TRUE 还是 FALSE？和 SQLite 一样吗？</summary>
+**Oracle TRUE**（空串即 NULL）；SQLite 的 `'' IS NULL` 是 `0`（FALSE）——这正是 SQLite 教学输出不能冒充 Oracle 的例证。查询“空”用 `IS NULL`。
+</details>
+
+<details>
+<summary>2. 为什么 VARCHAR2 列写 `WHERE phone = 13800000001` 会不走索引？怎么改？</summary>
+数字字面量让 Oracle 对列做隐式 `TO_NUMBER(phone)`，函数包列 → 索引失效全表扫。写成带引号字符串并用绑定变量 `phone = :phone`。用 `EXPLAIN PLAN` 看 `TABLE ACCESS FULL`→`INDEX RANGE SCAN`。
+</details>
+
+<details>
+<summary>3. `SELECT * FROM t WHERE ROWNUM<=10 ORDER BY salary DESC` 为什么不是 Top10？</summary>
+ROWNUM 在 ORDER BY 之前分配：先取任意 10 行再排。正确：子查询先 `ORDER BY salary DESC` 再外层 `ROWNUM<=10`，或 12c+ `ORDER BY ... FETCH FIRST 10 ROWS ONLY`。
+</details>
+
+<details>
+<summary>4. Oracle DDL 与绑定变量各有什么坑？</summary>
+DDL（CREATE/ALTER/DROP/TRUNCATE）**前后隐式提交**，不能回滚，别跟业务 DML 混事务；SQL 用 `:name` 绑定变量防硬解析、也防注入（永远别拼字符串）。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

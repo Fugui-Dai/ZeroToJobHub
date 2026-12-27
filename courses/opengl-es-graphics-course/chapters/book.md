@@ -89,6 +89,124 @@ Android 摄像头或 `MediaCodec` 解码出来的 YUV 帧，通过 `SurfaceTextu
 5. 跨线程误调 GL 函数（`EGLContext` 线程独占！）。
 6. Android 退后台切回未重建丢失的纹理/Shader 资源。
 
+### 附录 C：可复现阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 下面的 **4×4 矩阵 / 顶点变换 Python 脚本**是**本机 Python 3 标准库可实跑**的（真的能算、输出可对照）。
+- **未在 Android/EGL 真机或 GPU 上下文运行**：GLSL ES 3.00 代码是依据 Khronos 官方规范写的静态骨架，**没有经 `glCompileShader` 实编、也没有测过 FPS**；具体 GLSL 版本/扩展语法以 Khronos 官方最新规范与设备 GPU 支持为准。不能把本页当「真机跑通」的证明。
+- 本课标 `进阶`（不是零基础）。
+
+#### C2 阶梯实验（4 个递进：矩阵验算 → GLSL 骨架 → 状态机排黑屏 → 性能预算）
+
+**实验 1（Python 直跑）：4×4 矩阵/顶点变换验算**
+
+```python
+# mvp_check.py —— 只用 Python 标准库 math / 手写 4×4 矩阵
+import math
+def mul(A, B):                        # 4×4 矩阵乘法：C[i][j] = Σ A[i][k]*B[k][j]
+    return [[sum(A[i][k]*B[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+def mul_vec(M, v):                    # 矩阵乘「列向量」：结果 = M × v
+    return [sum(M[i][k]*v[k] for k in range(4)) for i in range(4)]
+def perspective(fovy_deg, aspect, near, far):  # 标准透视投影矩阵（右手系，行主序）
+    f = 1.0 / math.tan(math.radians(fovy_deg)/2)
+    return [[f/aspect,0,0,0], [0,f,0,0], [0,0,(far+near)/(near-far),2*far*near/(near-far)], [0,0,-1,0]]
+
+I = [[1 if i==j else 0 for j in range(4)] for i in range(4)]
+T = [row[:] for row in I]; T[0][3]=2.0; T[1][3]=3.0; T[2][3]=-4.0  # 平移：x+2 y+3 z-4
+p = [1.0, 1.0, 0.0, 1.0]
+print("平移后齐次坐标:", mul_vec(T, p))
+P = perspective(90, 1.0, 1.0, 10.0)
+q = mul_vec(P, [1.0, 1.0, -2.0, 1.0])
+print("投影后齐次:", [round(x,3) for x in q])
+print("除以 w → NDC:", [round(q[i]/q[3],3) for i in range(3)])
+print("在 [-1,1] 内吗？", all(-1 <= q[i]/q[3] <= 1 for i in range(3)))
+print("结合律一致:", mul_vec(mul(P,T),p) == mul_vec(P,mul_vec(T,p)))
+```
+
+**预期输出（本机 Python 3 实跑）**
+
+```text
+平移后齐次坐标: [3.0, 4.0, -4.0, 1.0]
+投影后齐次: [1.0, 1.0, 0.222, 2.0]
+除以 w → NDC: [0.5, 0.5, 0.111]
+在 [-1,1] 内吗？ True
+结合律一致: True
+```
+
+**失败路径**：把投影后的 `x/w` 当像素坐标（应是 NDC 的 `[-1,1]`，不是 0–1920）；忘记除以 `w` 坐标全错；先算 `M*V` 还是 `V*M` 搞反 → 渲染空。用上面脚本逐点对答案。
+
+**实验 2（静态 GLSL ES 3.00 最小骨架，逐行中文注释）**
+
+```glsl
+// —— 顶点着色器 vertex.glsl（#version 必须第一行，不能有空行/空格）——
+#version 300 es
+precision highp float;                // 顶点阶段要求声明默认浮点精度
+layout(location = 0) in vec3 aPos;    // 位置属性：VBO 里每个顶点 3 个 float 的 xyz
+layout(location = 1) in vec2 aUV;     // 纹理坐标属性 uv
+uniform mat4 uMVP;                    // CPU 每帧算好并传入的 Model×View×Projection 矩阵
+out vec2 vUV;                         // 传给片元着色器（须同名同类型）
+void main() {
+    gl_Position = uMVP * vec4(aPos, 1.0);   // 4×4 × 4×1 → 裁剪空间坐标，必须在 [-1,1]
+    vUV = aUV;                              // 原样传给片元
+}
+```
+
+```glsl
+// —— 片元着色器 fragment.glsl ——
+#version 300 es
+precision mediump float;              // 片元阶段必须自己声明精度（否则编译报错）
+in vec2 vUV;                          // 与顶点 out 同名同类型才能接上
+uniform sampler2D uTex;               // 绑到纹理单元 0 的纹理采样器
+out vec4 outColor;                    // ES 3.00 必须自己声明 out（不能用旧 gl_FragColor！）
+void main() {
+    outColor = texture(uTex, vUV);     // 用 uv 采样；整片纯红可写 vec4(1.0,0.0,0.0,1.0)
+}
+```
+
+**失败路径（黑屏第一现场）**：`#version 300 es` 前有空白/注释 → 编译失败；片元里用 `gl_FragColor`（ES1 写法）→ 编译错误；`in/out` 名字类型不一致 → 链接失败；漏 `precision` → 编译报错。**必看 `glGetShaderiv(GL_COMPILE_STATUS)` 与 `glGetShaderInfoLog()`（可用 `glGetProgramInfoLog`）的编译日志，别瞎猜**。
+**实验 3（状态机/VAO/VBO 最小顺序 + 常见黑屏）**：`glCreateShader→glShaderSource→glCompileShader→查日志→glCreateProgram→attach→glLinkProgram→查日志→glUseProgram→glGenVertexArrays/glBindVertexArray→glGenBuffers/glBindBuffer(GL_ARRAY_BUFFER)→glBufferData→glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,stride,0)→glEnableVertexAttribArray(0)→每帧 glClear→glDrawArrays(GL_TRIANGLES,0,3)→swapBuffers`。
+- **绕序/剔除**：默认 `GL_CCW` 为正面、`glEnable(GL_CULL_FACE)` 会剔除背面；三角形顶点顺时针写成了逆时针 → 整个被剔掉黑屏。
+- **坐标超 [-1,1]**：裁剪空间之外被裁掉 → 黑屏；先设 `gl_Position = vec4(aPos,1.0)` 画个三角形。
+- **VAO/VBO 漏绑**：`glVertexAttribPointer` 时没绑正确 VAO/VBO / 没 `glEnableVertexAttribArray` → 属性为空。
+- **窗口/视口**：忘 `glViewport`、清屏颜色对(黑)、深度缓冲没清→不显示。
+
+**实验 4（性能排查清单，不含实测 FPS）**：`Draw Call` 用 RenderDoc 帧计数看（合并材质/实例化）；`Overdraw` 用 GPU 调试工具（AGI）看 draw count；纹理用 **ETC2（Android GLES3 必支持）** / **ASTC** 压缩（省内存/带宽）；小图合并图集；避免每帧切换 shader/纹理状态。**没有本机实测数据，不写“跑出多少 FPS”。**
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 全黑，无任何图形 | 顶点在裁剪空间外/漏绑 VAO/没 enable attrib | 先 `glGetError()`，用 `gl_Position=vec4(aPos,1)` 验证 | 查 MVP/坐标[-1,1]；补 VAO/VBO/Enable 顺序 |
+| 报错 shader 编译失败 | `#version 300 es` 非第一行/用了 `gl_FragColor`/漏 precision | 打 `glGetShaderInfoLog` 原文 | 版本行置顶；声明 `out vec4`；补 precision |
+| 三角形只剩半/背面看不见 | 顶点绕序反了 + 开了背面剔除 | 关 `GL_CULL_FACE` 试；看三角形顺逆时针 | 统一 CCW；`glFrontFace(GL_CCW)` |
+| 画面拉伸/切边 | 没 `glViewport` 或 aspect 未传给投影 | 打 log 看 viewport/window 尺寸 | `glViewport(0,0,w,h)`; aspect=w/h |
+| 手机大图卡顿/发热 | 未压缩纹理+overdraw高 | Android GPU Inspector / RenderDoc 的 tile/draw 计数 | ETC2/ASTC 纹理+合批+减 overdraw |
+| 纹理解不出来（白/黑） | 纹理绑定单元与 sampler 不一致/没生成 mipmap | 检查 `glActiveTexture(GL_TEXTURE0)`/uniform 值 | 统一纹理单元 0，`glGenerateMipmap` 按需 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 顶点着色器输出 `gl_Position=(2,0,0,1)`，会显示吗？为什么？</summary>
+不会。裁剪空间 NDC 必须在 x/y/z ∈ [-1,1]；x=2 被裁剪掉→黑屏。先 `gl_Position = vec4(aPos,1.0)` 验证，再查 MVP/坐标有没有算错。设计取舍：裁剪是 GPU 免费做的，但坐标要按裁剪空间给。
+</details>
+
+<details>
+<summary>2. 片元着色器写 `gl_FragColor` 编译报错，为什么？</summary>
+GLSL ES 3.00 删了 `gl_FragColor`；要 `out vec4 outColor;` 在 `main` 里赋值，并写 `#version 300 es` + `precision mediump float;`。用官方 `getShaderInfoLog` 日志确认，不要凭猜。
+</details>
+
+<details>
+<summary>3. 开了背面剔除以后三角形不见了，常见原因？</summary>
+顶点绕序（winding）反了：默认正面是 CCW（逆时针）；你写成了 CW，背面被剔掉。统一逆时针或用 `glFrontFace(GL_CW)`。可暂关 `GL_CULL_FACE` 验证。
+</details>
+
+<details>
+<summary>4. 手机上高分辨率纹理很卡，怎么排查和优化？</summary>
+先看 RenderDoc/AGI 的 draw call / overdraw；纹理改 ETC2（GLES3 必须支持）/ASTC 压缩；合批/实例化降 draw call；减少透明 overdraw。GPU 具体数据必须真机量，不能编 FPS。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

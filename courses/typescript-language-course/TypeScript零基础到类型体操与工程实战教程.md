@@ -461,12 +461,16 @@ async function requestJson<T>(
 
 // 使用示例：
 interface Todo { id: number; title: string }
-const isTodo = (v: unknown): v is Todo =>
-  typeof v === "object" && v !== null && typeof (v as Record<string, unknown>).id === "number";
+const isTodo = (v: unknown): v is Todo => {
+  if (typeof v !== "object" || v === null) return false;
+  const t = v as Record<string, unknown>;
+  return typeof t.id === "number" && Number.isFinite(t.id) && typeof t.title === "string";
+};
+// 可复跑：isTodo({ id: 123 }) → false（只验 id 的写法会误放行）；isTodo({ id: 123, title: "写作业" }) → true
 // const result = await requestJson("https://jsonplaceholder.typicode.com/todos/1", isTodo);
 ```
 
-**新手最容易踩的坑**：封装请求函数时为了偷懒写成 `async function request<T>(url: string): Promise<T>` 然后直接 `return res.json() as T`——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 `validate` 守卫（或 Zod Schema）接进边界里！
+**新手最容易踩的坑**：封装请求函数时为了偷懒写成 `async function request<T>(url: string): Promise<T>` 然后直接 `return res.json() as T`——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 `validate` 守卫（或 Zod Schema）接进边界里！（注意 `isTodo` 必须同时验 `id` 与 `title`，只验 `id` 的写法会被 `{id:123}` 骗过。）
 
 <details>
 <summary>自测：any 和 unknown 的核心区别是什么？</summary>

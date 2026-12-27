@@ -182,6 +182,112 @@ SELECT * FROM ranked WHERE rk <= 10;
 - **当前时间**：MySQL/PG 用 `NOW()` / `CURRENT_TIMESTAMP`，SQLite 用 `datetime('now', 'localtime')`。
 - **分页**：MySQL/PG/SQLite 均支持 `LIMIT n OFFSET m`，SQL Server 用 `OFFSET m ROWS FETCH NEXT n ROWS ONLY`。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录用 **Python 内置的 `sqlite3`**：**不用装任何数据库、10 秒就能跑**——最适合零基础建立 SQL 直觉。**SQLite 语法与 MySQL/PostgreSQL 有方言差异**（日期函数、自增、`LIMIT`、字符串拼接等），换库请按对应官方文档。
+- 下面所有输出都是本机 SQLite 实跑；**不是 MySQL/PG 的实测**。本课 `零基础`，照抄就能跑。
+- **底线**：只用自己的样例库玩；别把 SQL 学到“会 SELECT * 就算会”（以下 4 个实验专治常见翻车）。
+
+#### C2 阶梯实验（4 个递进：JOIN 放大 → WHERE/HAVING → 窗口函数 ROW_NUMBER() / SUM() OVER / LAG() → 索引进阶）
+
+先把下面整段保存 `sql_lab.py`，`python -X utf8 sql_lab.py` 一键跑（建表+数据+4 个实验全包含）：
+
+```python
+# sql_lab.py — 只用 Python 内置 sqlite3（零安装）搭迷你业务库：用户/订单/订单项
+import sqlite3
+c = sqlite3.connect(":memory:")
+c.executescript("""
+CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, created_at TEXT, amount_cents INTEGER);
+CREATE TABLE order_items(id INTEGER PRIMARY KEY, order_id INTEGER, product TEXT, qty INTEGER, unit_price_cents INTEGER);
+INSERT INTO users VALUES(1,'张三'),(2,'李四'),(3,'王五');
+INSERT INTO orders VALUES(1,1,'2026-12-01',3000),(2,1,'2026-12-15',5000),(3,2,'2026-12-02',2000),(4,2,'2026-11-20',4000),(5,3,'2026-12-05',1000);
+INSERT INTO order_items VALUES(1,1,'鼠标',2,500),(2,1,'键盘',1,2000),(3,2,'显示器',1,5000),(4,3,'鼠标',2,500),(5,3,'键盘',1,1000),(6,4,'显示器',1,4000),(7,5,'耳机',1,1000);
+""")
+
+print("== ① JOIN 重复行放大金额 ==")   # 订单1 的 amount=3000，被它 2 行订单项 JOIN 成 2 行 → SUM 变 6000
+rows=c.execute("SELECT o.id, o.amount_cents, COUNT(*) cnt, SUM(o.amount_cents) s FROM orders o JOIN order_items oi ON oi.order_id=o.id GROUP BY o.id").fetchall()
+print(rows)
+print("错误总金额:", c.execute("SELECT SUM(o.amount_cents) FROM orders o JOIN order_items oi ON oi.order_id=o.id").fetchone()[0], "应为:", c.execute("SELECT SUM(amount_cents) FROM orders").fetchone()[0])
+print("修复(先去重/子查询):", c.execute("SELECT SUM(amount) FROM (SELECT o.id, MAX(o.amount_cents) amount FROM orders o JOIN order_items oi ON oi.order_id=o.id GROUP BY o.id)").fetchone()[0])
+
+print("== ② WHERE vs HAVING ==") # WHERE 在分组前筛行；HAVING 在 GROUP BY 后筛组
+print(c.execute("SELECT u.name, SUM(o.amount_cents) total FROM users u JOIN orders o ON o.user_id=u.id GROUP BY u.id HAVING total>3000").fetchall())
+try: c.execute("SELECT u.name, SUM(o.amount_cents) total FROM users u JOIN orders o ON o.user_id=u.id WHERE SUM(o.amount_cents)>3000 GROUP BY u.id")
+except Exception as e: print("WHERE 里用聚合函数 →", type(e).__name__, str(e))
+
+print("== ③ 窗口函数：ROW_NUMBER / SUM OVER / LAG ==")
+for r in c.execute("SELECT user_id, id, amount_cents, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn FROM orders ORDER BY user_id, rn").fetchall(): print("RN",r)
+for r in c.execute("SELECT user_id, id, SUM(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at) run FROM orders ORDER BY user_id, created_at").fetchall(): print("RUN",r)
+for r in c.execute("SELECT user_id, id, amount_cents, amount_cents - COALESCE(LAG(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at),0) diff FROM orders ORDER BY user_id, created_at").fetchall(): print("LAG",r)
+
+print("== ④ EXPLAIN QUERY PLAN：加索引前后 ==")
+print("before:", c.execute("EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id=1 ORDER BY created_at").fetchall())
+c.execute("CREATE INDEX idx_orders_user_created ON orders(user_id, created_at)")
+print("after: ", c.execute("EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id=1 ORDER BY created_at").fetchall())
+```
+
+**预期输出（本机 Python 3 实跑，照抄）**
+
+```text
+== ① JOIN 重复行放大金额 ==
+[(1, 3000, 2, 6000), (2, 5000, 1, 5000), (3, 2000, 2, 4000), (4, 4000, 1, 4000), (5, 1000, 1, 1000)]
+错误总金额: 20000 应为: 15000
+修复(先去重/子查询): 15000
+== ② WHERE vs HAVING ==
+[('张三', 8000), ('李四', 6000)]
+WHERE 里用聚合函数 → OperationalError misuse of aggregate: SUM()
+== ③ 窗口函数：ROW_NUMBER / SUM OVER / LAG ==
+RN (1, 2, 5000, 1) ...（张三按金额降序：5000第1、3000第2）
+RN (2, 4, 4000, 1) ... / RN (3, 5, 1000, 1)
+RUN ... RUN (1,2,8000) / RUN (2,3,6000) / RUN (3,5,1000)
+LAG ... LAG (1,2,5000,2000) / LAG (2,3,2000,-2000)
+== ④ EXPLAIN QUERY PLAN：加索引前后 ==
+before: [(3,0,0,'SCAN orders'),(14,0,0,'USE TEMP B-TREE FOR ORDER BY')]
+after:  [(4,0,0,'SEARCH orders USING INDEX idx_orders_user_created (user_id=?)')]
+```
+（第③段全量 14 行见你本机输出；重点是 RN/RUN/LAG 每行语义。）
+
+**失败路径**：① 把 `orders.amount_cents` 和 `order_items` 多行 JOIN 后直接求和 → 3000 变 6000、全表 20000 应为15000；必须先在子查询按 order 去重（或别对主表金额 SUM）；② `WHERE SUM(...)>3000` 报 `misuse of aggregate`——聚合先把 WHERE 筛完才能按组分 HAVING；③ `LAG` 第一个分区首个为 NULL 用 COALESCE 补0；④ 没建索引前 `SCAN orders` + 临时排序，建 `(user_id, created_at)` 后 `SEARCH ... USING INDEX`。
+
+**SQLite vs MySQL/PG**：日期用 `date('now')` 和 MySQL`NOW()`不同；自增 `INTEGER PRIMARY KEY` 不是 MySQL `AUTO_INCREMENT`；窗口语法三者基本通用（PG/MySQL8+也支持）。以各自官方文档为准。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 一 JOIN 订单就金额翻倍 | 一对多 JOIN 放大行数 | 比 `COUNT(*)` 与父表行数 | 先子查询按主表去重再 JOIN；别 SUM 主表金额 |
+| `misuse of aggregate: SUM()` | 在 WHERE 里用聚合 | 看报错原文 | 改 WHERE 筛行、HAVING 筛组 |
+| 每组拿不到第一行 | 不会窗口函数 | 用 `ROW_NUMBER() OVER(PARTITION BY..ORDER BY..)` | 包一层 `WHERE rn<=N` 做 Top-N |
+| 累计数不对/首行为 NULL | 没用 OVER 的 ORDER BY / LAG 首行 NULL | 看 `SUM OVER (PARTITION ... ORDER BY ...)` | 按时间排序 + COALESCE(LAG(...),0) |
+| 明明有索引还是很慢 | 没建对复合索引/排序字段 | `EXPLAIN QUERY PLAN` 看 SCAN | 建 `(user_id, created_at)` 复合索引 → SEARCH |
+| 换 MySQL 跑不通 | 方言差异 | 对比函数/自增/引号 | 日期、AUTO_INCREMENT 按 MySQL 官方文档改 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. `SELECT SUM(o.amount_cents) FROM orders o JOIN order_items ...` 为什么 15000 变 20000？</summary>
+一对多 JOIN 让订单 1 的两行 items 复制了整条 order：每行 3000 被计 2 次→6000；全表 15000→20000。修法：先在子查询按 order 去重（MAX）或直接对 orders 表 SUM，再与明细分开算。
+</details>
+
+<details>
+<summary>2. WHERE 和 HAVING 谁先？为什么 WHERE 不能写 SUM(...)>? </summary>
+WHERE 在分组前对行筛（不能看到聚合值）；HAVING 在 GROUP BY 之后对组筛。`WHERE SUM(...)` 报 `misuse of aggregate`；改 `GROUP BY ... HAVING SUM(...)>3000`（先 WHERE 再 GROUP BY 再 HAVING）。
+</details>
+
+<details>
+<summary>3. 用窗口函数写「每用户金额前 2 的订单」/累计/环比。</summary>
+`ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn` 子查询取 rn<=2；累计 `SUM(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at)`；环比 `amount - COALESCE(LAG(amount) OVER (... ),0)`。
+</details>
+
+<details>
+<summary>4. `EXPLAIN QUERY PLAN` 看到 SCAN orders 说明什么？怎么变 SEARCH？</summary>
+SCAN = 全表扫描（+TEMP B-TREE FOR ORDER BY）；建 `CREATE INDEX idx_orders_user_created ON orders(user_id, created_at)` 后应看到 `SEARCH orders USING INDEX ... (user_id=?)`。WHERE user_id 等值在前接 ORDER BY created_at，复合索引顺序要对。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

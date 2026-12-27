@@ -197,6 +197,108 @@ module.exports = function bannerLoader(source) {
 };
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的**微型 Bundler、依赖收集/作用域包裹/产物拼接**全部使用 **Node.js 标准库 `fs` / `path`（零 npm 依赖）**，Node v24 本机实跑，输出见下。
+- **本机没有安装 webpack / npm 包，没有真实构建生产包，也没测过 bundle 体积或构建时间**：下面只是原理演示，**不是 webpack 实测**；真实 webpack 5 的 loader/plugin 配置与行为以官方最新文档为准。本课 `prereq_level=需先修`。**零原始 LaTeX**。
+
+#### D2 阶梯实验（4 个递进：手写 Bundler → Loader/Plugin → 构建排查 → 安全红线）
+
+**实验 1：手写 30 行微型 Bundler——依赖收集 → 作用域包裹 → 产物拼接**
+
+```javascript
+// webpack_micro_lab.cjs — 只用 Node.js 标准库 fs/path（零 npm）
+const fs = require('fs'), path = require('path');
+function build(entry) {
+  const modules = []; const idOf = new Map(); let next = 0;
+  function walk(file) {                             // 递归收集 require 依赖
+    const abs = path.resolve(file);
+    if (idOf.has(abs)) return idOf.get(abs);        // 已访问→返回 id（循环依赖防无限）
+    const id = next++; idOf.set(abs, id);
+    const src = fs.readFileSync(abs, 'utf8');
+    const code = src.replace(/require\(['"](.+?)['"]\)/g, (m, spec) => {  // 找 require('./x')
+      let dep;
+      try { dep = walk(path.join(path.dirname(abs), spec)); }
+      catch (e) { throw new Error('找不到模块: ' + spec + ' from ' + path.basename(abs)); }
+      return 'require(' + dep + ')';                 // 把路径换成数字模块 id
+    });
+    modules[id] = { code }; return id;
+  }
+  const eid = walk(entry);
+  let out = 'const modules = [\n';                 // 产物拼接：每个模块包成函数(作用域隔离)
+  for (const m of modules) out += '  (require, module, exports) => {\n' + m.code + '\n  },\n';
+  out += '];\nconst cache = {};\nfunction require(id){ if(cache[id]) return cache[id].exports;\n  const m = cache[id] = {exports:{}}; modules[id](require, m, m.exports); return m.exports; }\nrequire(' + eid + ');\n';
+  return out;
+}
+console.log(build(process.argv[2]));               // 需要先有 entry.js 和 msg.js
+eval(build(path.join(process.argv[2], 'entry.js'))); // 运行 → Hello World
+```
+**配套两个小文件**：`entry.js` = `const {hi}=require('./msg.js'); console.log(hi('World'));`；`msg.js` = `exports.hi = (n) => 'Hello ' + n;`。命令 `node webpack_micro_lab.cjs <目录>`。
+**预期输出**：`const modules = [` 列表里 **require(1)** 已被数字 id 替换；`--- run bundle ---` 后 `Hello World`。
+**失败路径**：`require('./nope.js')` → `Error: 找不到模块: ./nope.js from entry.js`；循环依赖 a↔b 若**不复用缓存**→无限递归 stack overflow；本代码的 `idOf` + `cache` 会得 `from b a.name= a / from a b.name= b`。`eval` 只作教学（生产不用 eval，见安全红线）。
+
+**实验 2：Loader vs Plugin 职责对照表（背表）**
+
+| | Loader | Plugin |
+|---|---|---|
+| 干什么 | 把单个文件**转换**成能进 bundle 的模块（如 ts→js、sass→css、图片→URL） | 挂到**构建生命周期**做全局的事（产出文件、清目录、注入变量） |
+| 运行时机 | 模块加载时，从右到左串联 `use:[{loader:'babel-loader'}]` | `compiler.hooks.*`（emit/afterEmit/done）等 |
+| 输入/输出 | 文件内容→文件内容（`source`）| 整个 compilation/assets |
+| 例子 | `babel-loader`、`css-loader`、`file-loader` | `HtmlWebpackPlugin`、`MiniCssExtractPlugin`、`DefinePlugin` |
+| 失败路径 | 顺序写反（css先/ts后） | 插件没 `new`、hook 未注册 |
+
+**实验 3：常见构建慢/包太大排查清单（SourceMap / Tree Shaking / import() / contenthash）**
+- **SourceMap 选型**：开发 `eval-cheap-module-source-map`（快）；**生产禁用 `eval-*`/`eval-source-map`**（eval 也会把源码/路径泄出去）；生产用 `source-map`/`hidden-source-map`（上报不暴露）或 `nosources-source-map`。别把 devtool "列清楚"。
+- **Tree Shaking 失效原因**：`package.json` `"sideEffects": false` 没声明/有副作用模块引了 `import './polyfill'`；用 CommonJS `require`；`babel` 转成了 CommonJS（要 `modules:false`）；`mode:'production'` 未开。用 `webpack --analyze`/`stats` 看未用导出。
+- **动态 `import()` 分包**：`const mod = await import('./heavy.js')` → 生成 chunk 按需加载，别全打包进 main；`splitChunks.cacheGroups` 提公共包。
+- **`[contenthash]` 缓存**：文件名 `[name].[contenthash:8].js`，内容变才变哈希 → 浏览器/ CDN 强缓存；用 `[hash]`/写死名每次全失效。
+- **量**：`stats: {preset:'errors-warnings', assets:true}` / `webpack-bundle-analyzer` 找大包；没实测就写「以实测为准」不编数字。
+
+**实验 4：生产配置安全红线（逐项打勾）**
+
+1. **禁止把 `eval-source-map` / 任何 eval-sourcemap 放生产**（源代码/密钥被泄漏），生产 devtool 用 `hidden-source-map` 或 false。
+2. **禁止把私钥/环境变量打进前端产物**：`DefinePlugin` 只能注 `process.env.NODE_ENV`/公开字段；`dotenv` 全量注入 = PUBLIC 泄漏（`API_KEY` 不能进 `import.meta.env`）；前端默认公开。
+3. `mode:'production'`、`optimization.minimize:true`、`splitChunks`。
+4. `devServer` 只 `localhost` 不 `0.0.0.0` 裸；`allowedHosts` 白名单。
+5. CSP 禁 `unsafe-eval`（devtool eval 与 CSP 打架）；下线 SourceMap 文件权限控制。
+6. 上线前 `grep` build 目录找 secret。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| bundle 巨大 | 全量打包/无 Tree Shaking | `stats`/analyzer 看大模块 | `import()` 分包、sideEffects:false、生产模式 |
+| 改了代码浏览器还是旧 | 文件名没contenthash | 看产物文件名 | `[name].[contenthash:8].js` |
+| 生产 leaked 源码 | `eval-source-map` | 查 devtool 配置 | 生产 `hidden-source-map`/false |
+| 构建慢 30s+ | sourcemap eval、全量 loader | `--profile`/time | dev cheap-source-map、cache:filesystem、排除 node_modules |
+| Tree Shaking 没生效 | package.json 没 sideEffects/CommonJS 转换 | 看 stats 未用 | `"sideEffects":false`、babel modules:false |
+| 打包结果带出 API_KEY | DefinePlugin/dotenv 全量 | build 目录 grep | 只公开 env、密钥放服务端、轮换 |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 微型 bundler 的三步是什么？循环依赖怎么不炸？</summary>
+① 从 entry 递归 `require()` 依赖（正则找）并编号；② 每个模块包成 `(require,module,exports)=>{...}`（作用域隔离，不互污染）；③ 生成 modules 数组+cache+require(id) 的产物并 `require(entryId)`。`idOf` 已访问返回 id + cache 防无限；否则 stack overflow。缺模块抛 `找不到模块: ./nope.js`。
+</details>
+
+<details>
+<summary>2. Loader 和 Plugin 区别？各举一例。</summary>
+Loader 处理**单个文件内容**转换（babel-loader、css-loader，从右到左）；Plugin 挂**整个构建生命周期**做全局事（HtmlWebpackPlugin、MiniCssExtractPlugin，`new Plugin()` 放 plugins）。一个转文件、一个管流程。
+</details>
+
+<details>
+<summary>3. Tree Shaking 为什么没生效？动态 import() 和 contenthash 有什么用？</summary>
+常见：package.json 没 `"sideEffects":false`、用了 CommonJS、babel 转成 commonjs。`import('./heavy')` 生成异步 chunk 按需加载；`[contenthash]` 保证内容不变缓存命中、内容变才换文件名。
+</details>
+
+<details>
+<summary>4. 生产配置安全红线至少 3 条？</summary>
+①禁 `eval-source-map`（源码泄漏）→hidden-source-map/false；②禁把私钥/ API_KEY 打前端（DefinePlugin/dotenv 全量；前端硬编码=公开）；③ devServer 不 0.0.0.0 裸、CSP 禁 unsafe-eval、上线前 grep build 找 secret；`mode:production` 开压缩。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

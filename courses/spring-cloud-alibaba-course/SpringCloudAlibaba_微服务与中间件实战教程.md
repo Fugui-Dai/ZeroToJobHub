@@ -303,6 +303,142 @@ spring:
                 fallbackUri: forward:/fallback/orders
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- 本附录的 Python 标准库脚本（令牌桶/滑动窗口、熔断三态、SQLite Outbox）**本机 Python 3 可实跑**，验证的是**核心算法与一致性直觉**。
+- **本机无 JVM、无 Nacos / Sentinel / Seata 集群、也没有启动 Spring Cloud 服务**：所有 Spring Cloud 版本矩阵、配置项与组件行为只是按官方文档的说明，**未在本机运行**；以 Spring Cloud Alibaba / Nacos / Sentinel 官方最新文档为准。画个 Seata AT 图不等于原子事务跑通。
+- 本课 `prereq_level=进阶`。
+
+#### D2 阶梯实验（4 个递进：限流 → 熔断 → Outbox → 线上排查）
+
+**实验 1+2：令牌桶 & 滑动窗口限流（放行 vs 超限 429）**
+
+```python
+# rate_cb_outbox_lab.py（节选）— 只用标准库
+class TokenBucket:
+    def __init__(self, capacity, refill_per_sec):
+        self.cap=capacity; self.rate=refill_per_sec; self.tokens=capacity; self.last=0.0
+    def allow(self, now):                    # 用虚拟时间，方便复现
+        self.tokens=min(self.cap, self.tokens + (now-self.last)*self.rate); self.last=now
+        if self.tokens>=1: self.tokens-=1; return True   # 有令牌 → 放行
+        return False                                    # 没令牌 → 429 Too Many Requests
+b=TokenBucket(5,1.0)                          # 桶容量5、每秒补1个
+print("令牌桶 t=0 连发7次:", [b.allow(0) for _ in range(7)])  # 前5 True，后2 False(429)
+print("令牌桶 t=1 再试:", b.allow(1))           # 补1个 → True
+
+class SlidingWindow:
+    def __init__(self, limit, window=1.0): self.limit=limit; self.window=window; self.hits=[]
+    def allow(self, now):
+        self.hits=[t for t in self.hits if now-t < self.window]  # 滑掉窗口外
+        if len(self.hits)<self.limit: self.hits.append(now); return True
+        return False
+sw=SlidingWindow(3)
+print("滑动窗口(1秒3次) t=0:", [sw.allow(0) for _ in range(4)])  # T T T F→429
+print("滑动窗口 t=1:", sw.allow(1.0))                         # 旧记录过期→True
+```
+
+**预期输出**：`[True, True, True, True, True, False, False]`；`t=1 再试 True`；`[True, True, True, False]`；`滑动窗口 t=1: True`。
+**失败路径**：不设限流 → 突发打爆下游 503；窗口按固定整分钟切（漏掉跨分钟双倍流量）→用滑动窗口；只限流不熔断 → 下游已死还反复打（见下）。**配置落点**：Sentinel 规则（流控 QPS/线程数）**要持久化到 Nacos 数据源**，不要只在控制台点、重启就丢（**Sentinel 规则持久化**）。
+
+**实验 3：熔断器三态状态机 `CLOSED → OPEN → HALF_OPEN → CLOSED`**
+
+```python
+class CB:
+    def __init__(self, fail=3, cooldown=2.0): self.state='CLOSED'; self.fail=fail; self.cool=cooldown; self.nfail=0; self.opened=-1
+    def call(self, now, ok):
+        if self.state=='OPEN':
+            if now-self.opened >= self.cool: self.state='HALF_OPEN'   # 冷却到 → 半开探一次
+            else: print('  [OPEN] fast-fail 429/503(不调用下游)'); return 'FAIL'
+        if self.state=='HALF_OPEN':
+            if ok: self.state='CLOSED'; self.nfail=0; print('  探测成功 -> CLOSED'); return 'OK'
+            else: self.state='OPEN'; self.opened=now; print('  探测失败 -> OPEN'); return 'FAIL'
+        if ok: self.nfail=0; return 'OK'
+        self.nfail+=1
+        if self.nfail>=self.fail: self.state='OPEN'; self.opened=now; print('  连续失败%d -> OPEN'%self.nfail)
+        return 'FAIL'
+cb=CB(fail=3,cooldown=2.0)
+print("CLOSED 3连败:", [cb.call(0,False) for _ in range(3)], cb.state)        # ['FAIL','FAIL','FAIL'] OPEN
+print("OPEN 冷却中:", cb.call(0.5,True), cb.state)                           # FAIL OPEN
+print("冷却后 HALF_OPEN 成功:", cb.call(2.5,True), cb.state)                  # OK CLOSED
+print("恢复后再调:", cb.call(3.0,True), cb.state)                             # OK CLOSED
+```
+
+**预期输出**：`连续失败3 -> OPEN`；`CLOSED 3连败: ['FAIL', 'FAIL', 'FAIL'] OPEN`；`OPEN 冷却中: FAIL OPEN`；`冷却后 HALF_OPEN 成功: OK CLOSED`（过程中打印 探测成功 -> CLOSED）。
+**失败路径**：阈值太低→刚抖就熔断；冷却期还调下游→打垮；HALF_OPEN 探测失败→必须回 OPEN（别直接放行）；没有熔断→雪崩。状态机要线程安全/原子更新。
+
+**实验 4：SQLite 本地事务 + Outbox 消息表 + 幂等消费（替代“画个 Seata 图就完事”）**
+
+```python
+import sqlite3
+c=sqlite3.connect(':memory:')
+c.executescript('''CREATE TABLE orders(id INTEGER PRIMARY KEY,status TEXT);
+CREATE TABLE outbox(event_id TEXT PRIMARY KEY,type TEXT,payload TEXT,state TEXT DEFAULT 'PENDING');
+CREATE TABLE consumed(event_id TEXT PRIMARY KEY);''')
+def pay(order_id):
+    with c:                                  # 同一本地事务：改订单 + 写 outbox，要么都成
+        c.execute("UPDATE orders SET status='PAID' WHERE id=?",(order_id,))
+        c.execute("INSERT INTO outbox(event_id,type,payload) VALUES(?,?,?)",(f"evt-{order_id}","ORDER_PAID",str(order_id)))
+c.execute("INSERT INTO orders VALUES(1,'PENDING')"); pay(1)
+print("事务内订单+outbox:", c.execute('select status from orders where id=1').fetchone()[0], c.execute("select count(*) from outbox where state='PENDING'").fetchone()[0])
+def consume():
+    for (eid,) in c.execute("select event_id from outbox where state='PENDING'").fetchall():
+        r=c.execute('INSERT OR IGNORE INTO consumed(event_id) VALUES(?)',(eid,))
+        print('  消费成功' if r.rowcount==1 else '  幂等跳过', eid)   # 第2次被 PK 拦 → 不重复给钱
+        c.execute("UPDATE outbox SET state='DONE' WHERE event_id=?",(eid,))
+consume(); consume()
+print('consumed count:', c.execute('select count(*) from consumed').fetchone()[0])
+```
+
+**预期输出**：`事务内订单+outbox: PAID 1`；`消费成功 evt-1`；第二次 `consume()` 无 PENDING → `consumed count: 1`（不重复）。
+**失败路径**：只改订单、另起连接写 MQ（无同一事务）→ 中间崩订单已 PAID 消息丢 → 永远对不上（用 Outbox）；消费端 `INSERT` 无唯一键→重复消费发两次券→**幂等消费** `consumed(event_id PK)` `INSERT OR IGNORE`；outbox 必须和业务同一本地事务提交。
+
+**实验 4b：线上微服务排查清单（Nacos / Sentinel / Gateway / TraceId）**
+
+| 症状 | 排查步骤 |
+|---|---|
+| 服务找不到实例 | Nacos 命名空间/Group/集群是否一致；看「服务列表→实例数」；健康检查是否 **临时实例→失联心跳** |
+| 规则改了没生效/重启丢 | Sentinel 规则是否**持久化**到 Nacos 数据源（datasource 配置） |
+| 网关 404/500 | Gateway 路由 predicate/path 是否匹配；StripPrefix；**鉴权透传** header（token）有没有丢；白名单 |
+| 一个请求一条链查不动 | header 带 **TraceId**（W3C traceparent）、日志 MDC、Sleuth/Micrometer tracing + Zipkin/SkyWalking 全链路串联 |
+| 反复重启/级联雪崩 | Nacos 健康、Sentinel 熔断/降级规则、线程池/超时/重试全链路；看 metrics |
+| 配置读不到 | Nacos namespace/group/dataId 三元组 + 环境 profile 别搞错 |
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 突发流量把服务打挂 | 无限流 | 看 QPS、线程数；看 Sentinel 规则 | 令牌桶/滑动窗口，超限 429 |
+| 下游挂了还把上游拖死 | 无熔断 | 连续失败→看熔断状态 | CLOSED→OPEN→HALF_OPEN，冷却+探测 |
+| 订单改了消息丢 | 非同一事务 | 比订单状态 vs 消息表 | 本地事务写 Outbox 再异步发 |
+| 同一消息消费两次 | 无幂等 | 查 consumed 表/日志 | event_id 唯一键 INSERT OR IGNORE |
+| 改规则重启丢失 | Sentinel 未持久化 | 看 datasource 配置 | 规则持久化 Nacos |
+| 链路查不到 TraceId | 没透传/没接入 | 看 header 与 MDC | 网关把 TraceId 透传全链路 |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 令牌桶 vs 滑动窗口怎么选？被限流返回什么码？</summary>
+令牌桶允许突发（桶内 token 一次性放）、平滑补令牌；滑动窗口严格按近 N 秒计数。超限返回 **429 Too Many Requests**（可带 Retry-After）。脚本结果：容量5连发7→前5 True后2 False；滑动1秒3次第4 False。
+</details>
+
+<details>
+<summary>2. 熔断器三态流转？冷却期为什么 FAST_FAIL？</summary>
+CLOSED 连续失败达阈值→OPEN（直接 fast-fail，不打下游）；到冷却时间→HALF_OPEN 放1个试探，成功→CLOSED、失败→回 OPEN。fast-fail 保护下游不被继续打爆。
+</details>
+
+<details>
+<summary>3. 为什么用 Outbox 能解决“订单已支付但消息丢失”？</summary>
+把“改订单状态”和“insert outbox 消息”放同一本地事务，要么都成；异步 relay 用 outbox→MQ（至少一次）。消费端：`consumed(event_id PK)` + INSERT OR IGNORE 做幂等消费，重复消息不重复发券。这也叫最终一致性。
+</details>
+
+<details>
+<summary>4. 微服务排查清单最少记哪 4 项？</summary>
+① Nacos 注册中心/命名空间+Group 隔离；② Sentinel 规则**持久化**；③ Gateway 路由+鉴权**透传** header；④ **TraceId** 全链路（traceparent/MDC/SkyWalking）。还要看健康检查、超时重试、熔断降级。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -428,6 +428,7 @@ jobs:
 4. 依赖冲突触发运行时 `NoSuchMethodError`。
 5. 把下载残缺的 `.lastUpdated` 缓存留着不清理重试。
 
+
 ### 附录 C Groovy DSL 与 Kotlin DSL 逐块对照（`build.gradle` ↔ `build.gradle.kts`）
 
 > **一句话结论**：Gradle 支持两种写脚本的语言 —— **Groovy DSL** 写在 `build.gradle` / `settings.gradle` 里，**Kotlin DSL** 写在 `build.gradle.kts` / `settings.gradle.kts` 里。两者调用的是同一套 Gradle API、产出完全一样的构建结果，区别只在「语言语法」和「类型检查时机」：Groovy 是动态语言，写错名字要到执行时才报；Kotlin 是静态语言，IDE 里就能标红。**同一模块二选一，不同模块可以各自不同。**
@@ -607,7 +608,7 @@ include(":app", ":core", ":feature:login")             // 括号 + 逗号，模�
 
 > **自测 3 问**：① `compileSdk 34` 在 `.kts` 里为什么报错？（答：Kotlin 没有「省略 `=` 的赋值」，必须 `compileSdk = 34`）② `signingConfigs.release` 在 `.kts` 里该怎么写？（答：`signingConfigs.getByName("release")`）③ 老的 `task hello << { }` 为什么不能用了？（答：`<<` 操作符在 Gradle 5 被移除，改用 `doLast { }`）
 
-## 附录 D：可直接复制使用的 `pom.xml` 与 `build.gradle.kts` 模板
+## 附录 D：可直接复制使用的 `pom.xml`、`build.gradle.kts` 与 `build.gradle` 模板
 
 ### 1. Maven 核心 `pom.xml` 与高频命令
 ```xml
@@ -684,6 +685,7 @@ application { mainClass = 'com.example.Main' }
 <summary>自测：团队项目里为什么强烈推荐用 ./gradlew 或 ./mvnw Wrapper 脚本，而不是让每人本机自己装全局 Gradle/Maven？</summary>
 Wrapper 会把项目精确锁定的构建工具版本记录在配置文件中并自动下载一致版本，彻底消除“我电脑能打包、同事电脑报错版本不兼容”的经典环境事故。
 </details>
+
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

@@ -347,6 +347,52 @@ def delete_note(note_id: int):
         return {"deleted": note_id}
 ```
 
+
+第二个文件 `test_notes.py`（与 `app.py` 同目录）：
+
+```python
+# test_notes.py — 需先 pip install fastapi httpx（unittest 属标准库）
+import os
+import tempfile
+import unittest
+
+from fastapi.testclient import TestClient
+
+import app as notes_app
+
+
+class NotesApiTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old_db = notes_app.DB
+        notes_app.DB = os.path.join(self.tmp.name, "notes_test.db")
+        notes_app.init_db()
+        self.client = TestClient(notes_app.app)
+
+    def tearDown(self):
+        self.client.close()
+        notes_app.DB = self.old_db
+        self.tmp.cleanup()
+
+    def test_create_then_list(self):
+        r = self.client.post("/notes", json={"title": "  第一条笔记  "})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()["title"], "第一条笔记")
+        self.assertEqual(self.client.get("/notes").json()[0]["title"], "第一条笔记")
+
+    def test_empty_title_rejected(self):
+        self.assertEqual(self.client.post("/notes", json={"title": ""}).status_code, 422)
+
+    def test_delete_missing_returns_404(self):
+        self.assertEqual(self.client.delete("/notes/99999").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+运行：`python -m unittest test_notes -v`（需先 `pip install fastapi httpx`）。
+
 **运行与排错要点**：
 - 启动：`uvicorn app:app --reload --port 8000` → 打开 `http://127.0.0.1:8000/docs` 直接网页测试接口。
 - 常见报错 `TypeError: Object of type Row is not JSON serializable` → 忘记把 `sqlite3.Row` 转成 `dict(r)`。

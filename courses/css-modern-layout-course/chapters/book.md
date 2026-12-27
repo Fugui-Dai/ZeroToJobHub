@@ -129,6 +129,127 @@
 2. 点击元素的 `flex` / `grid` 蓝色小徽章，直接在页面上点亮网格辅助线；
 3. 若页面出现莫名横向滚动条，在控制台临时加 `* { outline: 1px solid red; }` 一秒揪出撑出屏幕的罪魁祸首！
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 下面是一个**纯离线单文件 `layout_lab.html`**（无 CDN、无任何外链、无 JS 依赖）：复制到桌面双击就能用 Chrome/Edge 打开看效果。**零基础友好**，每行关键 CSS 都有中文注释。
+- 本附录**未打开浏览器实测**（遵循交付约定）；给你的是「按 DevTools 30 秒验证步骤自己看」的静态实验页。真机 Safari/微信 WebView 的 `dvh`、容器查询支持与行为可能有差异——**以一线的 Can I Use / 官方文档为准**。这不是“精通 CSS”的证书，只是一个可动手的阶梯实验。
+
+#### C2 阶梯实验（3 个递进：Flex min-width:0 → Grid 自适应 → 100dvh/容器查询/无障碍）
+
+**把下面整段保存为 `layout_lab.html`，双击 Chrome/Edge 打开。**
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS 现代布局三件套实验</title>
+<style>
+  /* ① 重置：* 所有盒子 width 都含 padding/border，打开后尺寸不再越算越大 */
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; }
+
+  /* ① Flex：主轴（row 从左到右）/交叉轴（align-items 上下居中） */
+  .flex-demo { display: flex; align-items: center; gap: 12px;
+               border: 1px dashed #888; padding: 8px; }
+  .flex-label { flex: 0 0 90px; background: #dbeafe; }   /* 不放大不缩小，固定 90px */
+  .flex-text  { flex: 1 1 auto; min-width: 0;            /* ★ 关键：允许 flex 子项缩到最小内容以下 */
+                overflow-wrap: anywhere; }
+  .flex-text-bad { flex: 1 1 auto; }                     /* ✗ 反例：故意不写 min-width:0 */
+  .flex-bad-box { display: flex; gap: 12px; border: 1px dashed #dc2626; padding: 8px; }
+  /* ↑ 把长 URL 放进 .flex-text-bad，会撑破整行（横向溢出）；.flex-text 加了 min-width:0 就不会 */
+
+  /* ② Grid 自适应卡片墙：自动换列，一行能放 220px 宽的卡就尽量放 */
+  .cards { display: grid; gap: 12px;
+           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .card { border: 1px solid #94a3b8; border-radius: 10px; padding: 16px; }
+
+  /* ③ 移动端视口：100dvh 动态视口（地址栏弹出/收起会跟着变） */
+  .hero { height: 100vh;      /* 旧浏览器回退 */
+          height: 100dvh;     /* 新：Safari/微信地址栏伸缩后不顶出滚动条 */
+          display: grid; place-items: center; border: 1px solid #888; }
+
+  /* ③ 容器查询：父容器声明 container-type，@container 按“父容器宽度”换样式 */
+  .wrap { container-type: inline-size; }
+  @container (min-width: 420px) { .card { outline: 2px solid #16a34a; } }
+
+  /* ③ 无障碍：系统开启「减少动态效果」→ 关闭所有动画/过渡 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  .pulse { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+  <section class="flex-demo">
+    <div class="flex-label">标签</div>
+    <div class="flex-text">https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div>
+  </section>
+
+  <section class="flex-bad-box">
+    <div class="flex-label">反例</div>
+    <div class="flex-text-bad">https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div>
+  </section>
+
+  <div class="wrap">
+    <div class="cards">
+      <div class="card">卡片 1</div><div class="card">卡片 2</div><div class="card">卡片 3</div>
+    </div>
+  </div>
+
+  <section class="hero"><p>我是 100dvh（不是被 100vh 顶出滚动条的）</p></section>
+</body>
+</html>
+```
+
+**预期（肉眼可验证）**：正例 flex 的长 URL 自动换行不撑破；反例那块会把页面**横向撑出滚动条**（这就是没有 `min-width: 0` 的经典失败）。卡片墙在 1000px 宽约 4 列、400px 宽 1 列（`repeat(auto-fit, minmax(220px, 1fr))` 自动算列）。`@container (min-width: 420px)` 时卡片出现绿边；系统“减少动态效果”时 `.pulse` 动画停止。
+
+**DevTools 30 秒验证步骤**
+1. F12 / Elements：选中 `.flex-text` → **Computed** 面板 → 看 **盒模型**（width 已含 padding/border）；把 `min-width: 0` 勾掉/取消看它立刻撑破（失败路径），再加回来。
+2. Elements 面板小齿轮 → 勾 Show **Flex**/Grid **叠加层（overlay）**：看主轴/交叉轴的线，确认 `justify-content` 控主轴、`align-items` 控交叉轴。
+3. Ctrl+Shift+M 切设备工具栏，**切换手机宽度 375px → 768px → 1200px** 看断点/列数；Console 输入 `document.documentElement.scrollWidth > innerWidth` 为 true 说明有横向溢出（应 false）。
+4. DevTools → Rendering → 勾 `prefers-reduced-motion: reduce`，看动画是否被关。
+
+**失败路径演示**：① 删掉 `.flex-text` 的 `min-width: 0` → 长 URL 撑爆 → 出现横向滚动；② 把 `repeat(auto-fit, minmax(220px, 1fr))` 写死成 `repeat(3, 1fr)` 在 375px 手机 3 列挤成一团（改成 auto-fit）；③ 只写 `height: 100vh` 在手机 Safari/微信地址栏展开时多出一截滚动 → 换 `100dvh`；④ 用 `@media` 而不是 `@container` 做组件自适应 → 换容器/侧栏宽度时失效。
+
+#### C3 常见踩坑排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 一行文字把容器撑出横向滚动条 | flex 子项默认 `min-width:auto`，长串单词不换行 | Console 看 `scrollWidth>innerWidth`；Computed 查 min-width | 子项加 `min-width: 0; overflow-wrap: anywhere;` |
+| 卡片墙小屏也强制 3 列挤爆 | 写死 `repeat(3,1fr)` | Device Toolbar 375px 看 | `repeat(auto-fit, minmax(220px,1fr))` |
+| 手机上 100vh 多出可滚动条 | 地址栏收回前 vh 按最大高度算 | 手机/模拟看底部多白/滚动 | 用 `100dvh`（并保留 100vh 回退） |
+| 容器查询没生效 | 父级没设 `container-type: inline-size` | Elements 看能不能点 `@container` | 父容器设 `container-type:inline-size` |
+| 系统开了减少动效仍狂闪 | 缺 `prefers-reduced-motion` 兜底 | DevTools Rendering 模拟 | 加 `@media (prefers-reduced-motion: reduce)` 关闭动画 |
+| 盒子设 width:200 加 padding 变成 240 | 默认 `content-box` | Computed 盒模型看 | `*{box-sizing:border-box}` |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 一根长 URL 把 flex 容器撑爆，最可能缺哪一行？为什么？</summary>
+缺 `min-width: 0;`（flex 子项默认 `min-width:auto` = 最小内容宽度，长串不肯换行就撑爆）。给子项加 `min-width:0; overflow-wrap:anywhere;`。设计取舍：全局 flex 子项都设 min-width:0 可能让内容过窄，按需加给“应允许收缩”的那项。
+</details>
+
+<details>
+<summary>2. `repeat(auto-fit, minmax(220px, 1fr))` 和 `repeat(3, 1fr)` 的区别？</summary>
+auto-fit 会按容器宽度尽量放 220px 的列并自动换列（手机 1 列、900px 约4列），列少时 1fr 拉伸填满；固定 3 列在 375px 会挤爆。设计取舍：auto-fit 灵活，auto-fill 保留空列；卡片墙 220–260 常用。
+</details>
+
+<details>
+<summary>3. 为什么移动端用 `100dvh` 代替 `100vh`？旧浏览器怎么办？</summary>
+手机浏览器地址栏展开/收起会改变**动态视口**，100vh 按最大视口算会多出滚动条；100dvh 跟随动态高度。先写 `height:100vh; height:100dvh;` 回退，再以官方兼容表为准。设计取舍：dvh 可能因地址栏伸缩导致布局轻微跳动。
+</details>
+
+<details>
+<summary>4. `@container` 相比 `@media` 在组件自适应上有什么好处？怎样开启？</summary>
+@container 按**父容器**宽度（不是整个视口）换样式，更适合可放侧栏/主区的卡片组件；父级要 `container-type:inline-size`。设计取舍：容器查询更组件化，但支持较新，需看目标浏览器（Can I Use）。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

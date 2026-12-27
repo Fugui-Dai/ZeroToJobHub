@@ -268,6 +268,115 @@ sealed interface UiState<out T> {
 5. **Android 主线程报错 `NetworkOnMainThreadException`**：网络/DB 耗时调用切到 `withContext(Dispatchers.IO)`。
 6. **Java 调 Kotlin 找不到默认参数方法**：给 Kotlin 函数加上 `@JvmOverloads`。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- **本机探测：`kotlinc` / `kotlin` 均 NOT FOUND** → 下面的 Kotlin 代码是**依据 Kotlin 官方公开语法写的静态示例，未在本机编译运行**（`javac` 有但不等 Kotlin 编译器）。以 Kotlin 官方文档为准。
+- 本附录另附一个 **Node 24 可实跑**的“空安全链式求值 vs 强解包崩溃”对照（`?.`/`??` 的 JS 语法和 Kotlin 的 `?.`/`?:` 心智一致），输出为真实运行输出。
+- 本课 `零基础`：先会「安全调用」再记语法。
+
+#### C2 阶梯实验（4 个递进：空安全 → data class → 集合链 → 协程/Platform Type）
+
+**实验 1：空安全 `?` / `?.` / `?:` vs 滥用 `!!` → NullPointerException 失败路径**
+
+```kotlin
+// Kotlin 语法示意（未在本机编译；kotlinc 未安装）
+data class Profile(val name: String?)
+data class User(val profile: Profile?)
+val user: User? = null
+val a: String = user?.profile?.name ?: "匿名游客"   // ?. 遇 null 短路 → ?: 取默认值（不崩）
+val b: String = user!!.profile!!.name!!            // ✗ !! 强解包 → NullPointerException 崩溃
+```
+```javascript
+// kotlin_null_safety_demo.mjs — Node 24 实跑（与 Kotlin ?. ?: !! 心智一致）
+const user = null;                                      // val user: User? = null
+console.log("① ?. + ?: 兜底:", user?.profile?.name ?? "匿名游客"); // 匿名游客
+const u2 = { profile: { name: "小满" } };
+console.log("② 有值时:", u2?.profile?.name ?? "匿名游客");          // 小满
+try { const bad = user.profile.name; }                // 等于 Kotlin 的 user!!.profile.name
+catch (e) { console.log("③ !! 强解包 =>", e.name + ": " + e.message); }
+function loadName(u){ if(u==null) return "匿名游客"; return u.profile?.name ?? "匿名游客"; }
+console.log("④ 早返回兜底:", loadName(user));
+console.log("⑤ 安全链再调方法:", user?.profile?.name?.toUpperCase() ?? "匿名游客".toUpperCase());
+```
+**预期输出**：`① ?. + ?: 兜底: 匿名游客`；`② 有值时: 小满`；`③ !! 强解包 => TypeError: Cannot read properties of null (reading 'profile')`；`④ 早返回兜底: 匿名游客`；`⑤ 安全链再调方法: 匿名游客`。
+**失败路径**：能空的对象用 `!!` 强解包 → 运行时 `NullPointerException`（Kotlin 的 NPE 根本羞耻）；`safeCall` 后没用 `?:` 兜底仍给 String 非空赋值 → 编译报错。**规则：能空就 `?`，调用链用 `?.`，末了 `?:` 给默认；`!!` 只当“确证非空”的例外并写注释。**
+
+**实验 2：`data class` vs Java POJO（为什么少写 80 行）**
+
+| | `data class User(val id: Long, val name: String)` | Java POJO（手写） |
+|---|---|---|
+| 构造+字段 | 一行 | 字段+构造+getter/setter |
+| equals/hashCode | 自动 | 手写好几段 |
+| toString | 自动 | 手写 |
+| 复制改字段 | `u.copy(name="x")` | new 一个 + 逐字段 |
+| 解构 | `val (id,name)=u` | 没有 |
+
+**失败路径**：data class 里只有 `var` 又 mutable 放 HashMap 当 key（hashCode 变了下标找不到）→ key 用不可变字段；`copy()` 是浅拷贝 → 嵌套对象共享引用；data class 必须至少 1 个主构造参数；`equals` 默认按字段值比。
+
+**实验 3：集合链式操作（filter/map/sorted/take 不产生中间 list）**
+
+```kotlin
+// 静态示意（未编译）
+val names = users.filter { it.active }   // 只留活跃
+                 .sortedBy { it.score }   // 按分排
+                 .map { it.name }       // 取名字
+                 .take(3)              // 取前3
+                 .toList()             // 终止操作才真算
+// 误区：每一步都 .toList() → 中间集合翻倍；应惰性序列/链式一步到底
+```
+**失败路径**：在集合里 `list.add` 未初始化 null；链式里用 `!!` 又撞 null；只调 `map` 不终止（Sequence 懒）不执行；把 `filter` 写成 `map` 返回 Boolean。
+
+**实验 4：协程 `suspend` / 结构化并发心智模型 + 互操作 Platform Type 防雷**
+
+```kotlin
+// 静态示意（未在本机编译）
+suspend fun loadUser(id: Long): User? = withContext(Dispatchers.IO) { api.get(id) }
+viewModelScope.launch {          // 结构化并发：viewModel 销毁 → 子协程自动取消
+   val u = loadUser(1) ?: return@launch
+   text = u.name
+}
+// 父作用域里 coroutineScope { async{} }：一个子抛异常 -> 兄弟全取消；不要 GlobalScope（泄漏）
+val s: String = javaObj.getName()   // ✗ Platform Type 平台类型 String! 可 null → 付给非空 String 不会报，运行时 NPE!
+val t: String? = javaObj.getName()  // ✓ 接成可空，再 ?: 兜底或 requireNotNull
+```
+**失败路径**：`GlobalScope.launch` 无父结构化 → 泄漏/不自动取消；`launch{}` 的异常不传播给父（用 `coroutineScope` 或 `async.await`）；从 Java 拿的 `Platform Type`（`String!`）当非空 → 中招 NPE；阻塞调用 `Thread.sleep` 占主线程 → `withContext(Dispatchers.IO)`。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 运行时 NullPointerException | 滥用了 `!!`；Platform Type 当非空 | 看栈里哪行 `!!`/Java 返回 | `?.` 链 + `?:` 默认；接 `String?` 不接 `String` |
+| 编译报 “Type mismatch: inferred type String?” | 可空没处理就赋非空 | 看报错类型带? | `?:` elvis 或早返回 `if(x==null)` |
+| data class 放 HashMap 丢了 | 用了可变字段/没重写 | 查 hashCode | key 用不可变 val；copy() 是浅拷 |
+| 集合链空 result | 没终止算子/中间 `.toList()` | 打断点看是不是 Sequence | 一次链式；别每步 toList |
+| 协程异常整个崩/泄漏 | GlobalScope/异常没传播 | 看 job 层级/CoroutineExceptionHandler | viewModelScope/structured；coroutineScope 包；`supervisorScope` |
+| Java 方法返回值偶发 NPE | Platform Type（String!）可为 null | 看 Java 是否有 @Nullable | 变量声明 String?；`requireNotNull`/`?:` |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. `?.`、`?:`、`!!` 各是什么？为什么 `!!` 是坑？</summary>
+`?.` 安全调用（左侧null就短路返回null）；`?:` elvis 左侧null就给默认（`name ?: "匿名游客"`）；`!!` 强说不为null，若是null→NullPointerException。本机Node例输出 ③ `TypeError...reading 'profile'`，① 兜底 匿名游客。能空就 ?、用 ?.、末了 ?:。
+</details>
+
+<details>
+<summary>2. data class 比 Java POJO 多了什么？copy 浅拷贝注意什么？</summary>
+自动生成 equals/hashCode/toString/copy/componentN；例 `u.copy(name="x")`。copy 是**浅拷贝**，嵌套对象共享引用→改嵌套会影响原对象（需深 copy）；`var` 作 HashMap key 变哈希会查不到→用不可变 val。
+</details>
+
+<details>
+<summary>3. 结构化并发是什么？为什么不要 GlobalScope？</summary>
+`viewModelScope.launch{}` / `coroutineScope{}` 的子协程随父生命周期，父取消→子取消，子异常→兄弟取消；GlobalScope 无父、活到进程结束→泄漏、无法取消、异常没法收。`suspend fun` 只能协程里调；`withContext(Dispatchers.IO)` 切 IO 线程。
+</details>
+
+<details>
+<summary>4. 什么是 Platform Type？怎么防雷？</summary>
+从 Java 来的类型编译器不能判可空（显示 `String!`）——可能 null 但提醒弱。不要直接赋给非空 `String`，声明 `String?` 并用 `?:`/`requireNotNull`/`@Nullable` 校验。本机 `kotlinc` 未装，Kotlin 片段未编译，以上依官方语法；Node 演示已实跑。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -249,6 +249,7 @@ raw_latex_leaks = []
 missing_hl = []
 dup_injections = []
 notes_remnants = []
+appendix_drift: list[str] = []
 notes_re = re.compile(r'我的学习笔记|class=["\'][^"\']*note-box|id=["\'][^"\']*lessonNote')
 
 for c in MANIFEST["courses"]:
@@ -263,6 +264,20 @@ for c in MANIFEST["courses"]:
     if not mp.exists():
         continue
     ct = mp.read_text(encoding="utf-8", errors="ignore")
+    # 4b. 源-产物附录漂移：原生课程 chapters/book.md 与主 HTML 的附录标题字母集合须一致
+    if not c.get("source_dir"):
+        bp = HUB / "courses" / slug / "chapters" / "book.md"
+        if bp.exists():
+            bt = bp.read_text(encoding="utf-8", errors="ignore")
+            b_apps = set(re.findall(r"^#{2,3}\s*附录\s*([A-Z])", bt, re.M))
+            h_apps: set[str] = set()
+            for hm in re.finditer(r"<h[23]\b[^>]*>(.*?)</h[23]>", ct, re.S):
+                plain = re.sub(r"<[^>]+>", "", hm.group(1)).strip()
+                am = re.match(r"附录\s*([A-Z])\b", plain)
+                if am:
+                    h_apps.add(am.group(1))
+            if b_apps != h_apps:
+                appendix_drift.append(f"{slug}: book={sorted(b_apps)} html={sorted(h_apps)}")
     if "window.__ZTJH_HL__" not in ct:
         missing_hl.append(slug)
     if "window.__ZTJH_ORDER__" not in ct:
@@ -354,6 +369,8 @@ if missing_hl:
     errors.append(f"Courses missing offline code highlighter: {missing_hl[:10]}")
 if dup_injections:
     errors.append(f"Courses with duplicate/missing ZTJH_HL or ZTJH_ORDER markers: {dup_injections[:10]}")
+if appendix_drift:
+    errors.append(f"Appendix source/HTML drift (book.md vs main HTML): {appendix_drift[:10]}")
 if notes_remnants:
     errors.append(f"Courses with leftover notes box remnants: {notes_remnants[:10]}")
 if dead_exp:

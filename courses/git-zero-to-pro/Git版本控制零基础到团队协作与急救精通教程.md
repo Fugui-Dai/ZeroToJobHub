@@ -199,6 +199,106 @@ Git 之所以快且极难丢数据，是因为它本质上是一个**不可变�
 4. **几周不 commit 憋大招**：写完一个小功能点就提交，小步快跑才有退路。
 5. **用 `git reset --hard` 回滚已经推上去的公共代码**：已推送公共分支一律用 `git revert`。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 Git 命令是**在临时目录用本机真实 git（git version 2.53.0.windows.3）实跑**出的真实输出（2026-12-27）；**跑完整个临时目录已删，绝不留在你的仓库里**。你的 commit hash、行号会不同（正常）。Git 版本不同输出可能略有差异，以 `git help` 为准。
+- 本附录**不是在你的项目仓库里跑**：请自己新建一个空临时目录照着做（`mkdir git-lab; cd git-lab; git init -b main`），不要拿正在做的项目练 `reset --hard`。大白话、零基础可抄。
+- 全程没有 push。**已推送的共享分支绝不要 `push --force`**（会覆盖别人的提交）；更多以官方 Git 文档为准。
+
+#### C2 阶梯实验（4 个递进：最小闭环 → 冲突 → 三类撤销 → reflog/.env）
+
+**实验 1：从 `git init` → add → commit → status / log 最小闭环**
+
+```powershell
+mkdir git-lab; cd git-lab
+git init -b main                         # 建仓库，主分支叫 main
+Set-Content README.md '# Git 入门'       # 写一个文件（相当于记事本）
+git status --short                        # ?? README.md → 还没被 Git 跟踪（问号）
+git add README.md                         # 放入暂存区（候车室）
+git status --short                        # A  README.md → 已暂存(待提交)
+git commit -m "初始提交：添加 README"     # 提交成为快照
+Add-Content README.md '第二行'; git add README.md; git commit -m "第二课：追加一行"
+git log --oneline --graph --all           # 看提交图
+```
+**预期输出（本机实跑节选）**：`Initialized empty Git repository in .../.git/` → `?? README.md` → `A  README.md` → `[main (root-commit) 26e6c13] 初始提交：添加 README` → `[main e12c7db] 第二课：追加一行` → 两行图 `* e12c7db 第二课：追加一行 / * 26e6c13 初始提交：添加 README`。
+**失败路径**：忘 `git init` 就 commit → `not a git repository`；文件没 add 就 commit → 空提交；写错文件名 → 什么都没提交。先 `git status` 看清“问号 vs A”。
+
+**实验 2：分支冲突制造与手动解决（看 `<<<<<<<` / `=======` / `>>>>>>>`）**
+
+```powershell
+git switch -c feature                  # 建并切到 feature 分支
+# 把 README 的“第二行”改成“这行将被 feature 改” → add → commit
+git switch main                        # 切回 main
+# 把同一行改成“这行将被 main 改” → add → commit
+git merge feature                      # 合并 feature → 冲突！
+git status --short                      # UU README.md   (both modified)
+Get-Content README.md                   # 看冲突标记
+# <<<<<<< HEAD / 这行将被 main 改 / ======= / 这行将被 feature 改 / >>>>>>> feature
+# 手动改成想要的结果 → git add README.md → git commit -m "解决冲突：合并 feature"
+```
+**预期输出（实跑）**：`Auto-merging README.md`、`CONFLICT (content): Merge conflict in README.md`、`Automatic merge failed; fix conflicts and then commit the result.`；`git status --short` 显示 `UU README.md`；文件里 `<<<<<<< HEAD`（你的当前分支）→`=======`→`>>>>>>> feature`（对方）。解决后 `git log --oneline --graph --all` 出现菱形 merge 行。
+**失败路径**：只看冲突慌/直接 `git merge --abort` 放弃 → 先打开文件找三行标记；**必须删掉标记行**、留下合并后内容 → `git add` → commit；漏删 `=======` 会留在源码里。
+
+**实验 3：三类救命撤销对照——未 add `restore`；已 add `restore --staged`；已 commit `revert` vs `reset`**
+
+| 场景 | 命令（在 temp 实跑） | 差异 / 红线 |
+|---|---|---|
+| 未 add 的工作区改动 | `git status --short` 是 ` M README.md` → `git restore README.md` → 状态变干净 | 只丢工作区改动，安全 |
+| 已 add（暂存） | `git status --short` 是 `M  README.md` → `git restore --staged README.md` → 变 ` M README.md` | 退暂存，不改文件内容 |
+| 已 commit，想反向抵消 | `git revert --no-edit HEAD` → `[main 46b27f2] Revert "待撤销的提交"`（新增反向提交） | **不改历史，已推送也能安全用** |
+| 已 commit，本地只回退指针 | `git reset --hard HEAD~1` → `HEAD is now at 3a1eceb 待撤销的提交` | **重写历史**，别在共享已推送分支用；**严禁 push --force** |
+
+**实跑输出**：` M README.md`（未 add）→`git restore` 后空；`M  README.md`→`git restore --staged`→` M README.md`；`git revert` 新 commit `46b27f2 Revert "待撤销的提交"`。**红线**：`reset --hard` 会丢未提交修改；共享分支已 push 后又 `push --force` 会覆盖别人的提交 → 用 `revert`；必须先把本地工作区保管好。
+
+**实验 4：`reflog` 找回误删提交 + `.gitignore` 误提交 `.env` 密钥处置红线**
+
+```powershell
+git reset --hard HEAD~1         # 模拟误删最后一个提交 → HEAD is now at 3a1eceb 待撤销的提交
+git reflog -4                   # 3a1eceb HEAD@{0}: reset: moving to HEAD~1
+                                # 46b27f2 HEAD@{1}: revert: Revert "待撤销的提交"
+                                # 3a1eceb HEAD@{2}: commit: 待撤销的提交
+git reset --hard 'HEAD@{1}'     # 按 reflog 找回 → 回到 46b27f2 Revert ...
+git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
+```
+**实跑输出**：`git reflog -4` 能看到被删 commit 的 `HEAD@{1}`，`git reset --hard 'HEAD@{1}'` 后 `git log` 恢复。
+**`.env` 误提交**：`git add -f .env` → commit `20a376f 误提交 .env` → `git rm --cached .env`（输出 `rm '.env'`）→ 写 `.gitignore` 含 `.env` → commit `d767598`；`git ls-files .env` 报 `error: pathspec '.env' did not match any file(s) known to git`。**但 `git rm --cached` 只从索引删，历史里还在**（`git log --all -- .env` 还能看到）——**一旦推送，必须立刻轮换密钥（当作已泄露）；光删文件不够！** 并检查 `git log -p`/泄露扫描。**红线**：永远不要把 `.env`/私钥进 Git；push 之后立刻换 key，通知安全。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| `not a git repository` | 没 `git init`/目录错 | `pwd`、`git status` | `git init -b main` 在项目根 |
+| commit 说 nothing to commit | 文件没 `git add` | `git status --short` 看 ?? | 先 add 再 commit |
+| merge 报 CONFLICT (content) | 两边改了同一行 | 看文件 `<<<<<<< ======= >>>>>>>` | 删标记留最终文本→add→commit |
+| `reset --hard` 后提交没了 | 指针被移走 | `git reflog` 有记录 | `git reset --hard HEAD@{n}` 找回 |
+| force push 把同事提交弄没 | 已推送共享分支用了 push --force | `git log`/`git reflog` | 立刻告知；改 `git revert`，禁 force |
+| `.env` 被 commit/push 了 | .gitignore 没写/已入库 | `git ls-files | findstr .env` | `git rm --cached .env`+`.gitignore`，**立刻轮换密钥** |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 从空目录到第一次 commit，最少哪几步？`git status --short` 的 ?? 和 A 是什么？</summary>
+`git init -b main` → 写文件 → `git status`（?? 未跟踪）→ `git add`（A 已暂存）→ `git commit -m`。`??`=untracked 未跟踪；`A`=已暂存待提交；` M`=工作区改；`M `=暂存区改。
+</details>
+
+<details>
+<summary>2. 合并冲突长什么样？怎么解决？</summary>
+`CONFLICT (content): Merge conflict in README.md` / `UU README.md`；文件有 `<<<<<<< HEAD`（当前分支）→`=======`→`>>>>>>> feature`（对方）。把三行标记删掉、留合并后的文本 → `git add README.md` → `git commit`。不要直接 merge --abort 除非放弃。
+</details>
+
+<details>
+<summary>3. 三类撤销各用什么命令？为什么共享分支禁 push --force？</summary>
+未add：`git restore file`；已add：`git restore --staged file`（变回 M）；已commit：`git revert HEAD`（新增反向提交，可推）；`git reset --hard HEAD~1` 只本地重写历史，已推送共享分支用会覆盖别人 → **严禁 push --force**。
+</details>
+
+<details>
+<summary>4. 误 reset 丢了 commit 怎么救？误提交 .env 后只 git rm --cached 够吗？</summary>
+`git reflog -4` 找 `HEAD@{1}` → `git reset --hard HEAD@{1}` 找回。.env：`git rm --cached .env`+`.gitignore` 只清索引，历史还在；**一旦推送必须立刻轮换密钥**，并考虑历史清理/扫描。永远别把 .env/私钥进 Git。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -140,6 +140,68 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+## 附录 D：五级阶梯通关实验（可跑 · 可验）
+
+正文 24 课是地图；这 4 个小实验是「我真的动过手」的证据。全部只用 Python 标准库。
+
+### 阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账
+
+```python
+for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
+    print(conns, "连接 ×", buf_kb, "KB =", round(conns * buf_kb / 1024, 1), "MB")
+```
+
+预期：`10000 × 8KB = 78.1 MB`；`1,000,000 × 8KB = 7812.5 MB`（这就是为什么 C10M 不能一连接一线程）。
+**验收**：不看答案说清「C10K 的瓶颈不是 CPU，而是什么」。
+
+### 阶梯 2（入门 → 进阶）：20 行 `selectors` 单线程 echo server
+
+```python
+import selectors, socket
+sel = selectors.DefaultSelector()
+ls = socket.socket(); ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+ls.bind(("127.0.0.1", 9000)); ls.listen(); ls.setblocking(False)
+sel.register(ls, selectors.EVENT_READ)
+while True:
+    for key, _ in sel.select():
+        if key.fileobj is ls:
+            c, _ = ls.accept(); c.setblocking(False); sel.register(c, selectors.EVENT_READ)
+        else:
+            data = key.fileobj.recv(1024)
+            if not data: sel.unregister(key.fileobj); key.fileobj.close()
+            else: key.fileobj.sendall(data)
+```
+
+**验收**：开两个终端 `python echo_selectors.py` 与 `nc 127.0.0.1 9000` 发一句话能回显；说清「单线程为什么能同时服务多个连接」「阻塞在 recv 会怎样」。
+
+### 阶梯 3（进阶 → 深入）：`asyncio.Semaphore` 限流 + 别阻塞事件循环
+
+```python
+import asyncio, time
+
+async def worker(sem, i):
+    async with sem:              # 同时最多 5 个在跑
+        await asyncio.sleep(0.01) # 模拟 IO；绝不能在事件循环里 time.sleep 或同步查库！
+        return i
+
+async def main():
+    sem = asyncio.Semaphore(5)
+    t = time.perf_counter()
+    await asyncio.gather(*(worker(sem, i) for i in range(20)))
+    print(round(time.perf_counter() - t, 3), "s")
+
+asyncio.run(main())
+```
+
+预期：20 个任务 / 并发 5 → 约 `0.04 s`（分 4 批 ×10ms）。把 `Semaphore(5)` 改 20 → 约 0.01s。**验收**：解释 Semaphore 与 TCP 全连接队列的区别；说出把 `time.sleep` 塞进协程为什么会卡死所有人。
+
+### 阶梯 4（深入 → 精通）：交一份能复跑的压测小报告
+
+用 `wrk` / `k6` 压你的接口，必须记录：并发数、持续时间、**P99**（不是只报平均）、错误率、实际 QPS；再加一组压测前后对照：改了什么（如连接池、keep-alive、索引）→ P99 从多少到多少；以及失败时 `ss -s` / `ss -lnt` 看到的现象。
+**验收**：一份不超过 1 页的 Markdown（命令 + 原始输出 + 自己结论 + 尚未验证项）。没有实测数字，不要写「高并发」；做不到就写「当前最高：进阶」。
+
+---
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

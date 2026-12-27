@@ -121,6 +121,152 @@ ArkUI 用 `@Component struct MyCard { build() { ... } }` 描述界面，样式�
 4. 选照片选文件，优先调系统 Picker 少申权限。
 5. 路由选 `Navigation`，别再在新项目里堆旧 `router`！
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 **Node.js 状态心智模型小演示** 在 Node 24 实跑过、贴的是真实输出；它只演示「值拷贝 vs 引用共享」的 JS 语言语义。
+- **重要边界：以下 ArkTS 代码依据华为开发者官网公开语法与教材编写，未在本机 DevEco Studio 编译运行，也未有鸿蒙真机/模拟器；API 细节、装饰器版本（V1/V2）与可编译性以华为开发者官网最新文档为准。** 绝不假装「真机跑通」或「生产性能数据」。
+- 本课 `prereq_level=需先修`，不是零基础课。
+
+#### C2 阶梯实验（4 个递进：值拷贝 vs 引用 → 严格类型 → 状态流选型 → LazyForEach）
+
+**实验 1（Node.js 可实跑）：状态单向数据流的心智模型——值拷贝 vs 引用共享**
+
+```javascript
+// state_model.mjs — 在 Node 24 下 `node state_model.mjs` 直接跑
+// 1) 基本类型：赋值的是「值」，改副本不影响原值
+let a = 1; let b = a; b = 2;
+console.log("primitive:", a, b);                    // 1 2
+// 2) 对象：变量存的是「引用」，两个变量指向同一个对象
+const s1 = { count: 0 }; const s2 = s1;
+s2.count += 1;
+console.log("object shared:", s1.count, s2.count);  // 1 1
+// 3) 想各改各的：要浅拷贝出新对象（... 只复制第一层）
+const s3 = { count: 0 }; const s4 = { ...s3 };
+s4.count += 1;
+console.log("shallow copy:", s3.count, s4.count);    // 0 1
+// 4) 浅拷贝里嵌套对象仍共享（“深一层”的坑：@State 嵌套对象/数组常见）
+const nested = { user: { name: "小明" } };
+const clone = { ...nested }; clone.user.name = "小红";
+console.log("nested shared:", nested.user.name);     // 小红
+```
+
+**真实输出（Node 24，实测）**
+
+```text
+primitive: 1 2
+object shared: 1 1
+shallow copy: 0 1
+nested shared: 小红
+```
+
+**读法**：`@Prop` 是父→子的**单向值拷贝**（子改不影响父）；`@Link` 是**双向引用共享**（子改父也变）；`AppStorage` 是全局单例。**把「共享一份引用」误当成『各改各的副本』是最常见状态 bug 之源**。
+
+**实验 2（ArkTS，静态示例·未在本机编译）：禁用 any 的严格类型写法 vs 弱类型 JS 写法**
+
+```ts
+// ✗ 弱类型 JS 写法（ArkTS 编译器会报错）：any 失去类型检查、动态增属性不行
+let x: any = 1;
+let obj = {};
+obj["dynamicKey"] = 1;            // ✗ ArkTS 禁止给对象动态增删属性
+for (const k in obj) { ... }      // ✗ for..in 禁止
+
+// ✓ ArkTS 严格类型写法：先定接口，再写字段；字典用 Map
+interface User { id: number; name: string; }
+const u: User = { id: 1, name: "小明" };   // 对象字面量必须有明确类型
+const score = new Map<string, number>();
+score.set("小明", 98);
+```
+
+**失败路径**：写 `any`/`unknown` 滥用、`obj[动态key]`、`for..in`、对象展开 `...obj` → DevEco 编译报 `arkts-no-any-unknown` / 动态属性类错误；改 `interface`+类字段/`Map` 就好（API 与报错原文以官方文档为准）。
+
+**实验 3（ArkTS，静态示例·未在本机编译）：@State / @Prop / @Link / AppStorage 选型矩阵**
+
+| 装饰器 | 方向 | 谁能改 | 典型场景（选型） |
+|---|---|---|---|
+| `@State` | 本组件私有状态 | 只有本组件 | 本页输入框、弹窗开关；父传入初值后子改不回传 |
+| `@Prop` | 父 → 子 单向（值拷贝） | 父可变，子只读 | 展示型子组件、卡片标题（子改不影响父） |
+| `@Link` | 父 ↔ 子 双向（同一份） | 父与子都可改 | 子组件表单回写父状态、折叠面板 |
+| `AppStorage` | 全局单例（`@StorageLink`/`@StorageProp`） | 全应用共享 | 主题、登录用户、跨页面全局设置 |
+| V2 `@ComponentV2` + `@Local` / `@Param` | V2 新模型 | `@Local` 本组件可变；`@Param` 父传入只读 | 新项目优先 V2；`@ObservedV2` + `@Trace` 处理深层对象 |
+
+```ts
+// 简化示意（未在本机编译 · 以官方最新文档为准）
+@Entry @Component struct Parent {
+  @State count: number = 0;                      // 本组件私有状态
+  build() {
+    Column() {
+      Text(`父: ${this.count}`)
+      Child({ value: this.count, onAdd: () => { this.count++; } }) // @Param 父传入 + @Event 回调
+      LinkChild({ count: $count })               // @Link 传 $count：子改父子一起变
+    }
+  }
+}
+@Component struct LinkChild {
+  @Link count: number;                           // 双向绑定：子改父也变
+  build() { Button("+1").onClick(() => { this.count++; }) }
+}
+```
+
+**失败路径**：子组件用 `@Prop count` 改 `this.count++` → **父组件不会变**（只改了本地拷贝）；要父子同步必须换 `@Link` 或 `@Event` 回调。V1 的 `@State` 只能修饰本组件（不能 `@State` 传参）；V2 用 `@ComponentV2` + `@Local`/`@Param`，别把 V1 和 V2 装饰器混写。
+**V1→V2 迁移认知**：`@Component`→`@ComponentV2`；`@State`→`@Local`；`@Prop`→`@Param`（只读）；`@Link`→`@Param`+`@Event` 或用 `@Provider/@Consumer`；`@Observed/@ObjectLink`→`@ObservedV2`+`@Trace`。以官方迁移文档为准，逐组件迁、别全仓一刀切。
+
+**实验 4（ArkTS，静态示例·未在本机编译）：`ForEach` 全量渲染 vs `LazyForEach` 懒加载**
+
+```ts
+// ✗ 反例：10000 条数据用 ForEach 一次全建 → 首屏卡死、滚动掉帧
+ForEach(this.items, (item: Item) => { ItemCard({ item: item }) })
+
+// ✓ 正例：LazyForEach 只渲染可见项 + 数据源实现 IDataSource
+class MyDataSource implements IDataSource {
+  private data: Item[] = [];
+  totalCount(): number { return this.data.length; }
+  getData(index: number): Item { return this.data[index]; }
+  registerDataChangeListener(listener: DataChangeListener): void { /* 注册 */ }
+  unregisterDataChangeListener(listener: DataChangeListener): void { /* 注销 */ }
+}
+LazyForEach(this.dataSource,
+  (item: Item) => { ListItem() { ItemCard({ item: item }) } },
+  (item: Item) => item.id.toString())   // 第三个 keyGenerator：稳定 key 防复用错乱
+```
+
+**失败路径**：`ForEach` 一万条 + 每项图片 → 启动慢/掉帧；`LazyForEach` 的 `IDataSource` 没实现 `totalCount/getData/registerDataChangeListener` → 编译/运行不显示；`keyGenerator` 用 index → 数据变更后列表复用错位。**以 DevEco Profiler 的帧率/内存实测为准（本机未跑，不能编数字）**。
+
+#### C3 常见踩坑排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 子组件改了数字，父组件文本不变 | `@Prop` 是单向值拷贝 | 看装饰器；打日志看 this.count | 父↔子都要改 → `@Link` 或 `@Event` 回调 |
+| 改深层对象界面不刷新 | `@State` 只观察第一层；嵌套对象还是同一引用 | DevEco 日志；看是否改了嵌套字段 | 换新对象（`{...old, key:new}`）或 V2 `@ObservedV2`+`@Trace` |
+| 列表 10000 条启动卡 | `ForEach` 全量渲染 | DevEco Profiler 看首帧耗时 | 换 `LazyForEach`+`IDataSource`+稳定 keys |
+| 编译报 `any/unknown` 类错误 | 写了 `any`、动态增属性、`for..in` | DevEco Build 报错原文 | 显式 `interface`/类/`Map`，逐字段写 |
+| 页面变量丢失/刷新回 0 | 把全局当 `@State` 放页内；没进 AppStorage | 看变量声明位置 | 全局用 `AppStorage` + `@StorageLink`；这页只留 `@State` |
+| V1/V2 装饰器混写报错 | `@Component` 里用了 `@Local/@Param` | 看组件声明 | V2 用 `@ComponentV2` 配套 `@Local/@Param`，别混 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 为什么 `@State count` 里改嵌套对象的字段有时不刷新？</summary>
+`@State` 只能观察第一层赋值；只改嵌套对象内部字段，引用没变 → 不触发刷新。办法：替换整个对象（`this.obj = {...this.obj, field: v}`）或用 V2 `@ObservedV2` + `@Trace`。设计取舍：浅层替换简单但大对象有成本；V2 深层观察更强。
+</details>
+
+<details>
+<summary>2. 父组件传值给子组件，子组件改了要回传，`@Prop` 还是 `@Link`？</summary>
+要回传必须 **`@Link`**（双向共享同一份）或 `@Event` 回调；`@Prop` 是**单向值拷贝**，子改只改本地副本，父不会变。设计取舍：@Prop 单向更可控，@Link 方便但双边耦合强，数据流向要可控。
+</details>
+
+<details>
+<summary>3. 10000 条列表用 `ForEach` 卡顿，怎么改？</summary>
+改 `LazyForEach` + `IDataSource`（`totalCount/getData/registerDataChangeListener`），并提供稳定 `keyGenerator`（如 item.id）；只渲染可见项。依据：本附录实验4；性能数字要自己 DevEco Profiler 实跑，不能编。
+</details>
+
+<details>
+<summary>4. V1 到 V2 的 `@State` / `@Prop` 大致怎么对应？</summary>
+`@Component`→`@ComponentV2`；`@State`→`@Local`；`@Prop`→`@Param`（只读）；`@Link` 可用 `@Param`+`@Event` 或 `@Provider/@Consumer`；`@Observed/@ObjectLink`→`@ObservedV2`+`@Trace`。以华为开发者官网最新迁移文档为准、逐组件迁。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

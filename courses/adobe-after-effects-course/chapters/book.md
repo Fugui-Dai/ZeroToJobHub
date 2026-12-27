@@ -119,6 +119,86 @@ AE 渲染队列优先输出 **`ProRes 422 / 4444` 高质量母版**，或点击 
 - 矢量素材源头 → [《Adobe Illustrator（AI）》](../adobe-illustrator-course/Adobe_Illustrator_AI_矢量绘图与Logo印刷教程.html)
 - 3D 渲染与空间建模 → [《Blender 3D 与空间计算》](../spatial-3d-blender-xr/空间计算_Blender3D建模与数字孪生OpenXR入门教程.html)
 
+### 附录 C：商业交付工作流、导出自检与版权红线（含翻车排查）
+
+#### C1 诚实边界与正版/版权红线
+
+- 本附录是**离线图文流程、表达式骨架与参数清单**：**本机没有安装/启动 Adobe After Effects 或 Media Encoder，没做过实际合成/渲染/导出**；表达式**未在 AE 实跑**，以 Adobe 官方表达式参考与你 AE 版本为准。
+- **严禁盗版 / 破解 / 激活补丁**：官网订阅或合法替代 **Blender（合成/剪辑）、Natron（节点合成免费）**。
+- **商用版权红线**：**未授权字体、音乐、音效、视频、图片、肖像一律不能商用**；人像要授权、AI 内容标 **AI 标识**；商用素材留授权凭证。
+
+#### C2 四步可复现交付练手单（动效包装：表达式 + 透明通道导出）
+
+| 步骤 | 做什么 | 关键参数（示例，官方默认可能有差异） |
+|---|---|---|
+| 1 新建合成 | 1920×1080、30fps、10s | `合成→新建合成`；工作色彩 sRGB；背景透明勾选；像素长宽比方形 |
+| 2 做动效 | 关键帧 + 表达式；预合成分块 | 4 条表达式见下；改参数只改表达式的常量 |
+| 3 校验 | 看 alpha/边缘/速度 | 预览分辨率 **Half/Quarter**；看透明背景 alpha 是否真的透明 |
+| 4 导出 | Render Queue 或 Media Encoder | **有透明→ QuickTime 的 ProRes 4444 + RGB+Alpha** 或 **PNG 序列（RGBA）**；**H.264 无透明→黑底/黑块（失败）** |
+
+**4 条常用表达式实用骨架（中文行内注释，未在 AE 实跑）**
+```javascript
+// ① wiggle：位置抖动。每秒2次、最大偏移30像素
+wiggle(2, 30)
+
+// ② loopOut：关键帧循环（"cycle" 循环 / "pingpong" 来回 / "continue" 继续）
+loopOut("cycle")
+
+// ③ time：随时间线性变化（time 是秒。此处每秒钟转90度）
+time * 90
+
+// ④ 弹性缓动：最后一个关键帧后带衰减的回弹（贴到有速度的层）
+amp = 0.15; freq = 3; decay = 5;   // 幅度/频率/衰减
+if (numKeys > 0) { n = nearestKey(time).index; if (key(n).time > time) n--; }
+if (n > 0) { t = time - key(n).time; v = velocityAtTime(key(n).time - thisComp.frameDuration); value + v*amp*Math.sin(freq*t*2*Math.PI)/Math.exp(decay*t); } else { value; }
+```
+**失败路径（参数/导出设错→返工）**：**用 H.264 导带透明通道的动效 → alpha 不支持→黑底/黑块**（改 **ProRes 4444** 或 **PNG 序列**）；要透明却选 `RGB` 不加 Alpha；`ProRes 4444` 要选 **Straight/Unmatted** 与下游一致，否则边缘黑边（Premultiplied 用错）；表达式用绝对像素值换分辨率就歪。
+
+**渲染队列 vs Media Encoder（透明通道对照）**
+
+| 格式 | 支持 Alpha？ | 用途 |
+|---|---|---|
+| QuickTime **ProRes 4444**（RGB+Alpha） | ✅ 是 | 高清带透明母版交剪辑/合成 |
+| **PNG 序列** RGBA | ✅ 是 | 透明序列/存档逐帧 |
+| H.264（mp4） | ❌ **不支持** | 普通预览/发布 → 带透明会黑底 |
+| Media Encoder | 同渲染队列格式 | 排队批渲；设好 Output Module 的 Channels=RGB+Alpha |
+
+**缓存爆盘 / 预览卡顿排查**：`编辑→首选项→媒体与磁盘缓存` 看 **Disk Cache** 路径/上限→清缓存/移到快盘；`预合成`（Precompose）大工程分块、关不用的图层、预览分辨率 Half；`内存/多帧渲染`不兼容就旁路；效果太多/粒子→预渲染缓存。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 导出带透明变黑底/黑块 | 用 H.264（无 alpha） | 看输出格式/通道 | 用 ProRes 4444+RGB+Alpha 或 PNG 序列 |
+| 透明边缘黑边 | premultiplied 不对 | 看 Alpha 设置 | 与下游一致用 Straight/Unmatted 或预乘 |
+| 预览很卡 | 显示全分辨率/缓存小 | 改 Quarter/Half | 预合成、清 Disk Cache、预渲染 |
+| C盘爆满 | Disk Cache 默认 | 看首选项媒体缓存 | 改限大小/迁快盘/清缓存 |
+| 表达式报错/无效 | 复制错/属性类型错 | 看表达式错误提示 | 贴到 Position/ Rotation 对应属性；语法括弧全 |
+| 缩放后动画位移不对 | 表达式写死像素 | 看时间轴 | 用相对值/图层宽度非绝对 |
+
+#### C4 交付判断自测题（4 题，先答再看）
+
+<details>
+<summary>1. 4 条表达式骨架各是什么？ wiggle 参数意义？</summary>
+wiggle(freq,amp) 频率次/秒、幅度像素（wiggle(2,30)）；loopOut("cycle")循环关键帧；time*90 每秒转90度；弹性缓动用 amp/freq/decay+Math.exp 回弹。未在 AE 实跑，以官方参考为准。
+</details>
+
+<details>
+<summary>2. 要透明通道怎么导出？为什么 H.264 不行？</summary>
+H.264 不支持 Alpha→带透明变黑底。带透明用 **QuickTime ProRes 4444（RGB+Alpha）** 或 **PNG 序列 RGBA**；Media Encoder 同样设置 Channels=RGB+Alpha；Straight/Unmatted 与下游一致。
+</details>
+
+<details>
+<summary>3. 预览卡/Disk Cache 爆盘怎么办？</summary>
+首选项→媒体与磁盘缓存看 Disk Cache 路径/上限→清/换快盘；预览分辨率改 Half/Quarter；预合成 Precompose 分块；预渲染缓存。不是买显卡就完。
+</details>
+
+<details>
+<summary>4. 盗版/版权红线？替代软件？</summary>
+严禁盗版/破解/激活补丁；合法替代 Blender、Natron。未授权字体/音乐/音效/素材/肖像不能商用，人像要授权，AI 标 AI 标识。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

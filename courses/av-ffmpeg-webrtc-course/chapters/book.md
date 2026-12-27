@@ -157,6 +157,109 @@ ffmpeg -i web_ok.mp4 -c copy -hls_time 4 -hls_list_size 0 out.m3u8
 4. 线上 WebRTC 只见自己看不见别人 → 排查 `HTTPS`、`STUN/TURN` 与 `SDP/ICE` 交换日志。
 5. 闭源商业软件直接静态链接了 GPL 版 FFmpeg → 立刻排查编译开关合规风险！
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的**码率/文件大小、GOP 帧数、ICE 候选决策、PTS/DTS 漂移** 是 Python 标准库数字演算，**本机 Python 3 可实跑**（假设参数已写明，不是实测）。
+- 本机探测：**`ffmpeg` / `ffprobe` 有（`ffmpeg version 8.1-full_build-www.gyan.dev`，只跑了 `ffmpeg -version`）**；但**没有对真实视频素材跑这些命令**、没有 WebRTC 信令服务/摄像头/浏览器；不伪造实测延迟/码率/FPS。FFmpeg 参数以 `ffmpeg -h` / 官方文档为准。本课 `prereq_level=进阶`。**零原始 LaTeX**。
+
+#### C2 阶梯实验（4 个递进：码率/GOP → ICE → PTS/DTS → FFmpeg 命令）
+
+**实验 1：视频码率/文件大小与 GOP 关键帧估算器**
+
+```python
+# av_budget_lab.py（节选） — 只用标准库
+print('== 码率->文件大小 (MB = Mbps×秒/8) ==')
+for name,mbps in [('1080p@8Mbps',8),('4K@25Mbps',25),('4K@50Mbps',50)]:
+    per_h=mbps*3600/8
+    print('%s: %.1f MB/小时, %.1f GB /2小时'%(name,per_h,per_h*2/1024))
+print('GOP: 30fps 2s -> 60帧/keyframe; 10s -> 300帧; 首帧/seek要回退上个关键帧最多10s -> 拖动卡')
+for g in (2,5,10): print('gop=%ds @30fps = %d 帧; seek 最坏 %d ms'%(g,g*30,g*1000))
+```
+**预期输出**：1080p@8Mbps `3600.0 MB/小时, 7.0 GB/2小时`；4K@25 `11250MB/h,22.0GB/2h`；4K@50 `22500MB/h,43.9GB/2h`；GOP 2s→60帧/2.0s、5s→150/5s、10s→300帧/10s。
+**失败路径**：GOP 10s 太大→首帧/拖动要一直解到上一个关键帧（最多 10s 卡）；太小→码率涨。**经验 GOP=1–2s**；`-g 60 -keyint_min 60 -sc_threshold 0` 固定关键帧；`ffprobe -skip_frame nokey` 看真实 pts。
+
+**实验 2：WebRTC 连接建立 / ICE / STUN / TURN 状态排查（候选类型决策表）**
+
+```python
+print('类型优先级: host 126 > prflx 110 > srflx 100 > relay 0（RFC8445 推荐）')
+for nat in ('无NAT同局域网','普通NAT','对称NAT/严格防火墙','全部超时'):
+    print('NAT=%s -> %s'%(nat, {'无NAT同局域网':'host 直连','普通NAT':'srflx(STUN) 公网映射','对称NAT/严格防火墙':'relay(TURN) 兜底','全部超时':'ICE failed 重连/查 STUN/TURN 端口'}[nat]))
+print('candidate 文本例: candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host')
+```
+**预期输出**：优先级 host126>prflx110>srflx100>relay0；NAT 决定 host→srflx→relay→ICE failed 的路径；candidate 行含 `typ host`。
+**失败路径**：只配 STUN 无 TURN → 对称 NAT 连接失败；ICE candidate 全是空→没交换 SDP / 防火墙；`iceConnectionState failed` → 查 STUN/TURN 的 3478/5349 端口、凭证；`disconnected`→网络抖动。**排查**：`chrome://webrtc-internals` 看 candidate pair 的 `succeeded/nominated`、RTT/loss；`addr` 看 SDP trickle。
+
+**实验 3：音画同步 PTS/DTS 漂移模拟**
+
+```python
+fps=30; dur=3600
+print('video: %d 帧 × 33.333ms = %.1fs'%(fps*dur,dur))
+for err in (0.0001,0.001,0.01):
+    print('音频时钟偏 %+.2f%% -> 1小时后漂 %.2f 秒'%(err*100,dur*err))
+print('video PTS 秒=frame/30; B帧DTS=decode order（显示顺序写PTS）; A/V差>100ms轻微,>300ms明显口型不对')
+```
+**预期输出**：`108000帧×33.333ms=3600.0s`；偏0.01%→0.36s、0.10%→3.60s、1.00%→36.00s；`PTS 秒=frame/30`。
+**失败路径**：用解码顺序当显示→B帧画面抖；音频时钟偏 0.1% 一小时漂3.6秒→口型不对；先解音频后解视频没按 `start_time` 对齐→起点 offset。**修**：按 PTS 对齐、`aresample`/`-async 1`/`-vsync cfr`；`ffprobe -show_entries stream=start_time,duration,time_base`；A/V差>100ms 微、300ms 明显。
+
+**实验 4：FFmpeg 常用 5 条命令（本机版本已查；未对真实素材执行）**
+
+```bash
+# 0) 先看版本/能力（本机：ffmpeg version 8.1-full_build-www.gyan.dev）
+ffmpeg -version
+
+# 1) 转码：H.264 CRF 质量模式 + AAC 音频（CRF 越小越清晰/越大文件）
+ffmpeg -i input.mp4 -c:v libx264 -preset medium -crf 23 -c:a aac -b:a 128k out.mp4
+
+# 2) 无损剪切（-c copy 不重编码，GOP 边界会对齐到关键帧）
+ffmpeg -ss 00:00:30 -i input.mp4 -to 00:00:10 -c copy cut.mp4
+
+# 3) 流式播放优化：moov 移到文件头（faststart），网页秒开
+ffmpeg -i in.mp4 -c copy -movflags +faststart web.mp4
+
+# 4) 查关键帧/关键帧间隔：只列关键帧（nokey skip）
+ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=pts_time -of csv=p=0 in.mp4
+
+# 5) 排错：全解码一遍，只报错误（有错 stderr 会显示）
+ffmpeg -v error -i in.mp4 -f null -
+```
+**失败路径**：`-ss` 放在 `-i` 前和后的差别（前快但不准；精确放后）；`-c copy`剪切起于非关键帧→画面前黑/花；`-movflags +faststart` 忘→网页等整个下载；`-f null -`没输出=能解码；有 err 按日志定位。**以 ffmpeg 官方文档/ffmpeg -h 为准。**
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 视频 4K 一小时 10 多 GB | 码率太高/不看预算 | mbps×3600/8 | 按预算码率、H.264/HEVC CRF |
+| 拖动进度条卡 10s | GOP 太大 | ffprobe nokey 看间隔 | GOP 1–2s、`-g 60` |
+| 对称 NAT 通话连不上 | 只配 STUN 没 TURN | chrome webrtc-internals candidate | 上 TURN relay 3478/5349 |
+| 口型越播越不齐 | 音频时钟漂 | ffprobe start_time | aresample/-async、PTS对齐 |
+| web 播放要等下完 | moov 在尾 | 看文件结构 | `-movflags +faststart` |
+| ffmpeg 报错不知哪 | 全屏滚 | `-v error ... -f null -` | 看第一行 err，按官方 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 1080p@8Mbps 1小时多大？GOP 10s@30fps 多少帧？有什么坑？</summary>
+8×3600/8=3600MB=3.6GB（2h 7.0GB）。GOP10s=300帧，seek最坏回退10s→拖动卡。修 GOP1–2s（60帧/30fps）or 固定 `-g 60`。
+</details>
+
+<details>
+<summary>2. host/srflx/relay 是什么？对称 NAT 该用什么？</summary>
+host=本机接口候选（局域网直连）；srflx=经 STUN 得到的公网映射；relay=经 TURN 中继的转发候选（最后兜底）。优先级 host126>prflx110>srflx100>relay0。对称 NAT 必须 TURN relay；都超时→ICE failed 查端口/凭据。
+</details>
+
+<details>
+<summary>3. PTS 和 DTS 差在哪？音频时钟偏 0.1% 一小时会怎样？</summary>
+DTS 是解码顺序，PTS 是显示时间（B帧要重排）。音频时钟偏0.1%→3600×0.001=3.6s 漂移→口型不对。修 PTS 对齐、resample/-async、ffprobe start_time。
+</details>
+
+<details>
+<summary>4. 5 条 FFmpeg 命令分别干嘛？本机有 ffmpeg 吗？</summary>
+版本 → 转码 `-c:v libx264 -crf 23 -c:a aac` → 无损剪 `-c copy`（看关键帧）→ `-movflags +faststart` → `ffprobe -skip_frame nokey`关键帧 → `-v error -f null -` 全解码排错。本机 ffmpeg8.1 有但只挂了 -version，未对真实素材执行。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

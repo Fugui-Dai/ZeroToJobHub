@@ -162,6 +162,118 @@ FROM orders
 WHERE id = :order_id AND tenant_id = :ctx_tenant_id AND user_id = :ctx_user_id;
 ```
 
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- **仅作自有系统的防御教学**：下面所有「攻击演示」只在本地内存脚本/你自己的系统里用于理解风险，**严禁对未授权目标做绕过、爆破或未授权测试**。
+- 本附录的 **PKCE / JWT alg:none / RBAC IDOR Python 标准库脚本** 本机 Python 3 可实跑；**不是生产级 IAM/OIDC 认证审计**（真实系统还要看非对称签名、JWKS 轮换、时钟、revocation、CORS……）。本课 `需先修`。
+- `OAuth 2.1 + PKCE` 的 `S256` 算法是 RFC 7636 标准示例；oidc secret 等以官方最新文档为准。
+
+#### D2 阶梯实验（4 个递进：PKCE → JWT 伪造 → IDOR/提权 → Cookie 对照）
+
+**实验 1（Python 直跑）：OAuth 2.1 + PKCE —— code_verifier → S256 code_challenge**
+
+```python
+# auth_lab.py（节选） — 只用标准库 base64/hashlib
+import base64, hashlib
+def b64u(b: bytes) -> str: return base64.urlsafe_b64encode(b).decode().rstrip("=")  # base64url 无 padding
+def sha256(s: str) -> bytes: return hashlib.sha256(s.encode()).digest()
+verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"   # 43–128 字符的随机串（RFC7636 示例）
+challenge = b64u(sha256(verifier))
+print("verifier 长度:", len(verifier), "(要求 43–128 字符)")
+print("code_challenge:", challenge)
+print("核验:", b64u(sha256(verifier)) == challenge)          # 授权服务器：回头拿 verifier 重算比 challenge
+print("错 verifier 核验:", b64u(sha256(verifier+"x")) == challenge)
+```
+
+**预期输出（本机实跑）**：`verifier 长度: 43 (要求 43–128 字符)`；`code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`；`核验: True`；`错 verifier 核验: False`。
+**要点**：先由 App 生成随机 `code_verifier`（42–128 字符），把 `S256` 哈希 `code_challenge` 放授权请求；换 token 时再出示原 `code_verifier`，服务器重算比对。**失败路径**：明文存 `code_verifier` 与 challenge 相等（违背 PKCE）、把 challenge 原样当 verifier 发、用 `plain` 代替 S256 都降低防护。
+
+**实验 2（Python 直跑）：JWT 伪造失败路径 —— `alg:none`、未验签名、过期、弱硬编码密钥**
+
+```python
+# JWT 的 header.payload.signature 都是 base64url；下面演示为什么"只读 payload 不验签"会被骗
+import base64, json, hmac, hashlib
+def b64u_bytes(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
+def b64u_json(o): return b64u_bytes(json.dumps(o,separators=(",",":")).encode())
+h = {"alg":"none","typ":"JWT"}; p = {"sub":"u1","role":"admin","exp":9999999999}
+tok = b64u_json(h)+"."+b64u_json(p)+"."       # alg:none → 签名部分为空
+print("攻击者拼的 alg:none token:", tok)
+print("只 decode payload 的角色:", json.loads(base64.urlsafe_b64decode(tok.split(".")[1]+"=="))["role"])
+def naive_accept(t):
+    hh = json.loads(base64.urlsafe_b64decode(t.split(".")[0]+"=="))
+    return hh.get("alg") == "none"             # ✗ 错误：把 alg:none 当合法
+print("天真地接受 none:", naive_accept(tok))
+def safe_verify(t, secret=b"real-secret"):
+    a,b,c = t.split("."); hh=json.loads(base64.urlsafe_b64decode(a+"=="))
+    if hh.get("alg") != "HS256": return False    # 只允许白名单算法，绝不允许 none
+    payload=json.loads(base64.urlsafe_b64decode(b+"=="))
+    if payload.get("exp",0) < 9999999998: return False   # 过期必须拒
+    sig=hmac.new(secret,(a+"."+b).encode(),hashlib.sha256).digest()
+    return hmac.compare_digest(sig, base64.urlsafe_b64decode(c+"==") if c else b"")
+print("安全验证 alg:none:", safe_verify(tok))
+```
+
+**预期输出（本机实跑）**：`攻击者拼的 alg:none token: ...`；`只 decode payload 的角色: admin`；`天真地接受 none: True`；**`安全验证 alg:none: False`**。
+**失败路径**：① `alg:none` 空签名被接受 → 直接改 `role=admin`；② 不验 `exp` → 过期 token 永久可用；③ 密钥硬编码在代码/短弱（`secret123`）→ 离线爆破后自签合法 token；④ `jwt.decode(..., verify_signature=False)` 只看 payload。**修复**：算法白名单（HS256/RS256）、验签 `compare_digest`、必查 `exp/nbf/aud/iss`、长随机密钥放 KMS、改 key id/轮换、登出黑名单。
+
+**实验 3（sqlite3 直跑）：RBAC 水平越权 IDOR / 垂直提权最小复现与修复**
+
+```python
+import sqlite3
+c=sqlite3.connect(":memory:"); c.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, body TEXT)")
+c.executemany("INSERT INTO notes VALUES(?,?,?)", [(1,"alice","alice日记"),(2,"bob","bob秘密")])
+print("IDOR 只看id: alice 查 2 →", c.execute("SELECT body FROM notes WHERE id=?", (2,)).fetchone())
+print("修复带owner: alice 查 2 →", c.execute("SELECT body FROM notes WHERE id=? AND owner=?", (2,"alice")).fetchone())
+```
+
+**预期输出**：`IDOR 只看id: alice 查 2 → ('bob秘密',)`；`修复带owner: alice 查 2 → None`。
+**垂直提权对照**：普通用户直接调 `/admin/deleteUser` 没有角色校验=越权；修法：后端每个敏感接口强制 `@require_role("ADMIN")`（不能信前端隐藏按钮）。**失败路径**：只靠前端隐藏菜单（改 URL 就打）；把 `user_id` 从 body 取不校 current；只查 id 不 `AND owner_id = current_user`。**固定套路**：所有对象归属查询 `WHERE id=? AND owner_id=?` + 路由级权限 + 越权集成测试。
+
+**实验 4：Cookie 属性 vs localStorage 风险对照（背表）**
+
+| 存放 | 是否自动随请求带 | XSS 可读 | CSRF 风险 | 正确用法 |
+|---|---|---|---|---|
+| Cookie `HttpOnly; Secure; SameSite=Lax/Strict` | 是（同域） | **不可**（HttpOnly 挡） | SameSite/CSRF token 防 | 会话/refresh token 首选 |
+| localStorage | 否（要 JS 手填 header） | **可被 JS 偷** | 无自动带 | 仅非敏感、短时内存态；**别存 token** |
+
+**失败路径**：把 JWT 放 localStorage → XSS 一行 `localStorage.getItem` 全偷；Cookie 不设 HttpOnly → JS 读；不设 Secure → HTTP 明文带；不设 SameSite → 跨站被带 CSRF。Cookie 要设置 `Secure`、`HttpOnly`、`SameSite=Lax/Strict` 三件套。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 伪造 token 里 role=admin 生效 | 信 `alg:none`/不验签 | 解 header 看 alg；用篡改 token 测 | 算法白名单、verify 签名、拒 none |
+| 过期 token 仍能访问 | 没校验 exp | 用 expired token 调接口 | 校验 exp/nbf；时钟容差 ≤60s |
+| 同一接口看别人订单 | IDOR：只查 id | 用 A 的 token 改 id 请求 | `WHERE id=? AND owner_id=?`；越权测试 |
+| 普通用户能删用户 | 垂直提权：无角色检查 | 用普通 token 调 admin 接口 | 服务端 RBAC `require_role`；别信前端隐藏 |
+| XSS 后 token 被盗 | localStorage 存 JWT | Check Application localStorage；XSS 复现 | 换 HttpOnly+Secure+SameSite Cookie |
+| PKCE 没防住截码 | 未 S256/verifier 泄漏 | 看授权请求 code_challenge_method | S256 + 随机 verifier 43–128；不重用 code |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. OAuth 2.1 为什么必须 PKCE？code_verifier 和 code_challenge 怎么对上的？</summary>
+防授权码被截获后换 token。App 先随机 `code_verifier`（43–128 字符），发授权请求带 `code_challenge = BASE64URL(SHA256(verifier))` 与 method=S256；换 token 时交回原 verifier，服务器重算比对。依据：实验1。
+</details>
+
+<details>
+<summary>2. 收到 alg:none 的 JWT，安全验证为什么必须拒？还需要验什么？</summary>
+alg:none 的 signature 空，谁都能改 payload（如 role=admin），必须只 allowlist algorithm（HS256/RS256），验签 + 校验 exp/nbf/aud/iss + 密钥放 KMS 不硬编码。实验2 安全验证 none: False。
+</details>
+
+<details>
+<summary>3. 水平越权和垂直提权各举一例并给修法？</summary>
+水平 IDOR：A 用 `/notes/2` 看 B 的 → SQL 加 `AND owner_id=当前用户`；垂直：普通用户调 `/admin/delete` → 后端 `@require_role('ADMIN')` 角色校验（不能只信前端隐藏）。
+</details>
+
+<details>
+<summary>4. 会话 token 放 Cookie 还是 localStorage？三种 Cookie 属性各防什么？</summary>
+首选 Cookie：`HttpOnly` 防 JS/XSS 读；`Secure` 只在 HTTPS 发；`SameSite=Lax/Strict` 防跨站 CSRF。localStorage 会被 XSS 一行偷走；若用它就别放长期 token。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

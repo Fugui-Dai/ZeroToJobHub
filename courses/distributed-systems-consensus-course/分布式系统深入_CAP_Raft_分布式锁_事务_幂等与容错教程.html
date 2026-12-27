@@ -37,7 +37,8 @@ html[data-theme="dark"] {
   --text: #e2e8f0;
   --muted: #94a3b8;
   --border: #263348;
-  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent: #8bb8ea;
+  --accent-soft: rgba(139, 184, 234, 0.16);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.15);
   --warn-bg: rgba(249, 115, 22, 0.14);
@@ -193,8 +194,9 @@ body.sidebar-collapsed .sidebar { display: none; }
 .badge-plus { background: #ede9fe; color: #6d28d9; }
 .badge-career { background: #fef3c7; color: #b45309; }
 .badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
 html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
 html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
 html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
 p { margin: 0 0 12px; }
@@ -265,7 +267,7 @@ th { background: var(--surface-2); font-weight: 700; }
 .pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
 html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
 html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
 .pr-text { color: var(--text); }
 .pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
@@ -324,7 +326,8 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：多活架构、背压与混沌验证（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 负载均衡算法与一致性哈希</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 同城双活 vs 异地多活（单元化 Set 架构）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 混沌工程与故障注入演练（验证容错不是 PPT）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 架构权衡评审模板（如何写一份让 CTO 点头的 RFC）</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：核心概念一句话速查</a></div>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录 B：配套阅读</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -525,15 +528,55 @@ CREATE TABLE processed_events (
     conn.commit()
     return True</code></pre></div>
 </div></article>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-177" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
+<p>前面 24 课把名词讲清楚了；下面的 4 个实验让你有「我做过、能讲」的证据。全部只用 Python 标准库。</p>
+<h3 id="sec-8-179" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def quorum(n: int) -&gt; int:
+    return n // 2 + 1
+
+for n in (3, 4, 5, 7):
+    print(n, &quot;节点 → 多数派&quot;, quorum(n), &quot;，可容忍挂&quot;, n - quorum(n), &quot;台&quot;)</code></pre></div>
+<p>预期：<code>3 → 2 可容忍 1</code>、<code>4 → 3 可容忍 1</code>（4 台并不比 3 台强！）、<code>5 → 3 容忍 2</code>、<code>7 → 4 容忍 3</code>。 <strong>验收</strong>：不看答案说出「为什么共识集群爱用奇数台」。</p>
+<h3 id="sec-8-192" class="sub-h3">阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def lamport(events):
+    t = 0
+    out = []
+    for e in events:
+        t += 1          # 每发生一个本地事件，时钟 +1
+        out.append((e, t))
+    return out
+
+for e, t in lamport([&quot;下单&quot;, &quot;扣库存&quot;, &quot;写消息&quot;]):
+    print(e, t)</code></pre></div>
+<p><strong>验收</strong>：说出「两台电脑的墙钟同一毫秒怎么办」「为什么不能用物理时间给分布式事件排序」；能画出 3 个事件的全序。</p>
+<h3 id="sec-8-209" class="sub-h3">阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
+conn = sqlite3.connect(&quot;:memory:&quot;)
+conn.execute(&quot;CREATE TABLE idem(k TEXT PRIMARY KEY, v TEXT)&quot;)
+
+def handle(key, value):
+    try:
+        conn.execute(&quot;INSERT INTO idem(k, v) VALUES(?, ?)&quot;, (key, value))
+        return &quot;created&quot;
+    except sqlite3.IntegrityError:
+        return &quot;duplicate → 直接返回第一次的结果&quot;
+
+print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # created
+print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # duplicate → 直接返回第一次的结果</code></pre></div>
+<p><strong>验收</strong>：解释「为什么先 SELECT 再 INSERT 在并发下不行」「幂等键存哪、TTL 多长、冲突返回 200 还是 409」；再用同表写一条 <code>outbox</code> 的 SQL 练习（见附录 C）。</p>
+<h3 id="sec-8-229" class="sub-h3">阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单</h3>
+<div class="table-wrap"><table><thead><tr><th>项</th><th>填写</th></tr></thead><tbody><tr><td>注入什么</td><td>下游超时 / 重复消费 / 丢响应 / 锁过期</td></tr><tr><td>在哪注入</td><td>本地 docker、单测里 mock，还是预发</td></tr><tr><td>预期现象</td><td>错误率、延迟、重试量、是否数据错乱</td></tr><tr><td>如何判定成功</td><td>从日志/指标里读到什么（具体字段和阈值）</td></tr><tr><td>结果与复盘</td><td>修复前后对比；哪些没有验证（写 <code>未验证</code>）</td></tr></tbody></table></div>
+<p><strong>验收</strong>：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。</p>
+<hr />
+<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-9-245" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>遇到跨服务超时别以为“肯定失败了”，它可能是“<strong>对方已扣款但回包丢了</strong>”！一切写操作先设计 <code>Idempotency-Key</code> 幂等，再谈安全重试。</li><li>Redis 分布式锁不是银弹：GC 停顿或主从切换可能导致锁失效双写；<strong>凡涉钱与强一致，务必靠存储层唯一约束 / 乐观版本号 / Fencing Token 兜底！</strong></li><li>重试必带 <strong>指数退避 + 随机 Jitter</strong> 且<strong>只在调用链单层重试</strong>（A→B→C 各重试 3 次 = 9 倍雪崩风暴！）；共识集群永远部署奇数节点（3 / 5，别用 4！）。</li></ol>
-<h3 id="sec-8-182" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-250" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：拿普通 <code>SETNX</code> 没加唯一值和续期当分布式锁，GC 停顿后两台机器同时进临界区双扣款；把分布式事务误当零成本套在所有小接口。救火顺序：① 能单库事务解决绝不上分布式事务；② 分布式锁仅用于降耗而非唯一正确性保证（底层 DB 必挂唯一键/乐观锁兜底）；③ 跨服务一致性优先 Outbox + 异步幂等重试。</blockquote>
-<h3 id="sec-8-185" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-253" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>raft.github.io（交互可视化秒懂 Leader 选举与日志复制）</li><li>Debezium + Outbox（零跨库锁实现高可靠最终一致）</li><li>toxiproxy / Chaos Mesh（本地注入延迟/断网演练容错预案不是 PPT）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：核心写链路先画失败分支（网络超时≠对方失败！）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。</blockquote>
-<h3 id="sec-8-192" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-9-260" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：用一张纸画清“A 扣完库，调 B 超时，但其实 B 已经成功执行”时，你的接口靠什么机制防止重发请求扣两次钱或漏掉状态。</li></ul>
   </main>
 </div>
@@ -1005,7 +1048,6 @@ CREATE TABLE processed_events (
 })();
 </script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
 <script>
 /* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */

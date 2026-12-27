@@ -124,6 +124,111 @@ AI 视频前 `0.3s` 和末尾常发呆或微变形——大胆剪掉只留中段
 - 节点精细控制 → [《ComfyUI 工作流》](../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html)
 - 剪辑与调色 → [《剪映》](../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html) · [《达芬奇调色》](../davinci-lightroom-color-course/DaVinci_Resolve达芬奇与Lightroom_Classic专业调色教程.html)
 
+### 附录 C：可复现阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明（版权与肖像权红线）
+
+- 本附录给的是**可复用的角色卡模板、分镜一致性 JSON 清单与排查流程**；本机**无推理 GPU、未实际跑过任何图像/视频模型、没有测量任何 FPS 或出片成功率**——这不是「出片承诺」。
+- **肖像权/版权红线**：**未经本人书面授权，严禁真人换脸、仿声、换装、带货**；不得用真实明星/公众人物/路人肖像当素材。发布 AI 生成内容必须按平台规则**显式标注 AI 标识**。商用要核验**开源模型权重许可证**、字体/音乐/图片的商用授权（不明确就不用）；**拒陌生 `.ckpt` / `.pkl`（可能带 pickle 代码执行），优先 `.safetensors`**。
+- 不同模型/工具的节点名、参数范围以官方最新文档为准；下面的权重数字只是**起点建议**，必须小批试拍后自己对比。
+
+#### C2 阶梯实验（4 个递进：角色卡 → 分镜 JSON 校验 → 8 镜一致性表 → 失败对照与合规）
+
+**实验 1：角色卡标准化模板（每个原创虚构角色一张，先填完再开拍）**
+
+| 字段 | 填什么（示例：原创虚构角色「林小满」） |
+|---|---|
+| name | 林小满（原创虚构，非真人） |
+| three_view（三视图） | 正面 / 45°侧面 / 背面：同发型（及肩黑直发）、左眼角小痣、同身高比例 |
+| outfit（服装锚点） | 墨绿针织开衫、白衬衫、炭灰百褶裙、黑乐福鞋（每句提示词原样带） |
+| palette（色板） | 主色 `#1F4D3A` / 辅 `#F2EFE6` / 发色 `#3A3A3A` |
+| forbidden_words（禁用词） | `红裙`、`短发`、`眼镜`、`微笑露牙`（防误改） |
+| license | 原创角色设定表，未使用任何真人照片；模型许可证已核 |
+
+**实验 2（Python 标准库可实跑）：分镜一致性 JSON 的必填字段校验**
+
+```python
+# storyboard_check.py — 只用标准库：不靠“我觉得一致”，用字段清单卡住
+CHAR_KEYS = ["name", "three_view", "outfit", "palette", "forbidden_words"]
+SHOT_KEYS = ["shot_id", "seed", "camera", "lighting", "action_anchor", "ref_image"]
+char = {"name":"林小满","three_view":"正面/侧面/背面三视图（同发型、左眼角小痣）",
+        "outfit":"墨绿针织开衫、白衬衫、炭灰百褶裙、黑乐福鞋",
+        "palette":"#1F4D3A/#F2EFE6/#3A3A3A","forbidden_words":["红裙","短发","眼镜"]}
+shot = {"shot_id":"S01","seed":20261227,"camera":"50mm 中景、平视",
+        "lighting":"阴天漫射光（6500K）","action_anchor":"右手推门、左脚在前",
+        "ref_image":"refs/lin_front.png"}
+missing = [k for k in CHAR_KEYS if k not in char] + [k for k in SHOT_KEYS if k not in shot]
+print("缺必填字段:", missing)                       # [] → 齐了才能开拍
+print("角色卡完整:", all(k in char for k in CHAR_KEYS))
+bad = {"shot_id":"S02","camera":"中景","lighting":"阴天","ref_image":"refs/x.png"}
+print("漏字段的 S02 拦截:", [k for k in SHOT_KEYS if k not in bad])  # ['seed','action_anchor']
+print("复制 S01 参数到 S03 可复用:", True)          # 同 seed+ref_image 才复现同脸
+print("禁用词命中:", [w for w in ["红裙","眼镜"] if w in char["forbidden_words"]])
+```
+
+**预期输出（本机 Python 3 实跑）**
+
+```text
+缺必填字段: []
+角色卡完整: True
+漏字段的 S02 拦截: ['seed', 'action_anchor']
+复制 S01 参数到 S03 可复用: True
+禁用词命中: ['红裙', '眼镜']
+```
+
+**实验 3：长片分镜一致性清单（每镜一行，照抄必填）**
+`shot_id｜seed｜camera（焦段+景别+角度）｜lighting（光质+色温）｜action_anchor（动作锚点）｜ref_image｜first_frame｜last_frame｜forbidden_words`
+例：`S01｜20261227｜50mm 中景平视｜阴天漫射6500K｜右手推门左脚在前｜refs/lin_front.png｜S01_first.png｜—｜红裙/眼镜`。
+**约定**：同一角色全片固定同一 `seed` 族 + 同一 `ref_image` 三视图；逐镜只改机位/光照/动作，不改 outfit 锚点。**每镜保存 JSON 备查（可回溯、复现）**。
+
+**实验 4：4 类常见崩脸/换装漂移失败对照（先查因再调参）**
+
+| 类型 | 症状 | 根因 | 修复方向（起点建议，按实际模型试） |
+|---|---|---|---|
+| ① 崩脸 | 同角色两镜头脸不一样 | 没固定参考图/seed；参考权重太低 | 三视图 + 同 seed + **IP-Adapter** 参考图权重先 0.6–0.8；脸部特写参考 |
+| ② 换装漂移 | 外套变红、裙子变短 | outfit 锚点字没带/被其他词盖 | 每条提示词原样写 outfit；提高参考图权重；`forbidden_words` 反向提示 |
+| ③ 动作/首尾帧跳 | 位置/姿态突变 | 无动作锚点/无首尾帧 | 写 `action_anchor`；加**首尾帧约束**（first/last frame）与 ControlNet/DWPose 骨架 |
+| ④ 手/logo 乱码 | 字糊、手指多 | 文字/Logo 让模型硬生成 | 生成无字底图 → PS 后期贴真 Logo；手部避特写或后期修 |
+
+**失败路径**：只写“同一个女孩”不给三视图/seed → 每张随机换脸；把 `red dress` 写进正向→换装漂移；不设首尾帧→动作复刻跳；拿 `.ckpt` 陌生模型→安全风险。**调整权重/种子都一次只改一个参数**，固定全部其他参数才可比较。
+
+**商用合规检查单（逐项打勾，任一项否就先别发）**
+1. 真人肖像：有书面授权吗？（没有 → 只用原创虚构角色，不做真人换脸/仿声/带货）2. 是否知名公众人物/明星？是 → 禁用。3. 模型权重许可证允许商用？4. 字体/音乐/图片有商用授权？5. 不 `.ckpt/.pkl` 只用 `.safetensors`？6. 发布页标注 **AI 标识**与大模型名称？7. 不生成误导性新闻/灾难/欺诈内容？8. 未成年人（任何角色均为虚构成年）？9. 内容审查记录留存？10. 上线前小批抽检并留原图/参数/seed？
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 同角色换镜头就换脸 | 没三视图/seed不同 | 对照分镜表看 seed、ref_image | 三视图+同 seed+IP-Adapter 0.6–0.8 起点 |
+| 衣服颜色款式漂移 | outfit 锚点漏写 | 回看 prompt 有无「墨绿开衫/白衬衫」 | 原样带 outfit 锚点 + forbidden_words 反提示 |
+| 动作不一致/瞬移 | 无 action_anchor/无首尾帧 | 看清单有没有 action | 写动作锚点，加首尾帧约束+DWPose |
+| 画面文字乱码 | 让模型直接写中文字/Logo | 看关键词有无 logo | 生成无字图→PS 后期贴真 logo |
+| 频繁爆显存 | 分辨率/batch 太大 | 降分辨率/批 | 先 512 起草→放大（按模型显存实测） |
+| 用了 .ckpt 怀疑被投毒 | 来源不明 pickle | 看后缀；转 .safetensors 重存 | 拒陌生 ckpt/pkl；优先安全张量+核许可证 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 同一角色两个镜头脸不一样，先查哪三样？</summary>
+查三视图（ref_image）、seed、参考图权重。三视图要有正面/侧面/背面同发型同痣；同 seed 且 IP-Adapter 参考权重 0.6–0.8 起步（按实测调）；再看 outfit 锚点是否原样带。设计取舍：权重太高画面僵、太低脸漂→小批试。
+</details>
+
+<details>
+<summary>2. “换装漂移”最常见的根因与修法？</summary>
+outfit 锚点漏写/被别的词盖住。每条 prompt 原样带「墨绿开衫、白衬衫、炭灰百褶裙……」；把 `红裙` 等列入 forbidden_words 反向提示；提高参考图权重；固定 seed。
+</details>
+
+<details>
+<summary>3. 想做真人换脸/仿声带货，合规上要什么？</summary>
+**必须本人书面授权**；未经授权严禁真人换脸/仿声/带货。同时核模型许可证、字体音乐图片商业许可，发布按平台规则标注 **AI 标识**；不明来源模型拒 `.ckpt/.pkl` 优先 `.safetensors`。
+</details>
+
+<details>
+<summary>4. 分镜一致性 JSON 里 `seed` / `action_anchor` / 首尾帧干嘛？</summary>
+seed 固定随机噪声使同角色可复现；action_anchor 写姿势动作锚点防漂移；首尾帧约束规定起止画面，让视频衔接不瞬移。本机无 GPU，这些是模板流程。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

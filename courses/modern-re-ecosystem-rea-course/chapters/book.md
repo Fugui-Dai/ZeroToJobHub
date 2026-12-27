@@ -241,6 +241,130 @@ npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-o
 先跑只读 `doctor` 和 `--dry-run` 能在改动本机配置前看清路径与依赖缺口，避免误改配置或盲目重装环境；区分“直接观察 / 推论 / 未知”并绑定 Evidence ID，能彻底防止 AI 产生幻觉、把未经证实的静态猜测当成运行时结论写入正式报告。
 </details>
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+> **合规红线（置顶）：仅限自有资产、明确书面授权的目标、防御审计与合法靶场。严禁破解商业授权 / 制作外挂 / 未授权渗透 / 绕过 DRM。** 本附录不读任何外部二进制，只对「字节串现场构造的迷你样本」做标准库演示，属防御分析方法教学。
+
+#### C1 诚实证据边界声明
+
+- 本附录的 Python 标准库脚本（魔数分流 / 香农熵 / ZIP-Slip 拦截）**可在本机 Python 3 直接实跑**；样本都是 `bytes` 现场构造，**未读取任何真实安装包**。
+- **未在本机执行 Binwalk / QEMU / IDA / Frida**，**未接任何真实商业样本/固件**。它只演示多格式分流与防御逻辑，不代表「已经会逆向某商业软件」。
+- 本课 `prereq_level=进阶`。
+
+#### C2 阶梯实验（4 个递进：魔数分流 → 熵初筛 → Zip-Slip 拦截 → 证据报告清单）
+
+**实验 1（Python 直跑）：多格式魔数识别分流器（未知格式必须回退失败）**
+
+```python
+# rea_lab.py — 只用标准库；所有样本 bytes 现场构造，不读外部文件
+SAMPLES = {
+ "PE(MZ)": b"MZ\x90\x00" + b"\x00"*60,
+ "ELF": b"\x7fELF\x02\x01\x01" + b"\x00"*50,
+ "Mach-O": b"\xcf\xfa\xed\xfe" + b"\x00"*50,
+ "ZIP/APK/JAR": b"PK\x03\x04" + b"\x00"*50,
+ "WASM": b"\x00asm\x01\x00\x00\x00" + b"\x00"*30,
+ "JavaClass": b"\xca\xfe\xba\xbe" + b"\x00"*40,
+ "UNKNOWN": b"hello world" + b"\x00"*20,
+}
+def guess(b: bytes):
+    if b[:2]==b"MZ": return "PE"
+    if b[:4]==b"\x7fELF": return "ELF"
+    if b[:4] in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce"): return "Mach-O"
+    if b[:4]==b"PK\x03\x04": return "ZIP/APK/JAR"
+    if b[:4]==b"\x00asm": return "WebAssembly"
+    if b[:4]==b"\xca\xfe\xba\xbe": return "JavaClass"
+    return "UNKNOWN → 回退：问清来源 / 交人工，不硬猜"
+for name, b in SAMPLES.items(): print(name, "->", guess(b), "| magic", b[:4].hex())
+```
+
+**预期输出**：`PE(MZ) -> PE | magic 4d5a9000`；`ELF -> ELF | 7f454c46`；`Mach-O -> Mach-O | cffaedfe`；`ZIP/APK/JAR -> ZIP/APK/JAR | 504b0304`；`WASM -> WebAssembly | 0061736d`；`JavaClass -> JavaClass | cafebabe`；`UNKNOWN -> UNKNOWN → 回退… | 68656c6c`。
+**失败路径**：只信扩展名 `.exe`（改后缀就骗过你）→ 必须看魔数；看到未知就硬猜一个格式 → 应回退「交人工/问来源」；Mach-O 只认一种字节序会漏 32/64 位。
+
+**实验 2（Python 直跑）：香农熵高熵区段初筛（疑似压缩/加密 vs 普通文本）**
+
+```python
+import math
+from collections import Counter
+def entropy(b: bytes) -> float:   # -Σ p·log2 p，0~8
+    p=Counter(b); n=len(b)
+    return -sum((c/n)*math.log2(c/n) for c in p.values()) if n else 0.0
+print("plain entropy: %.2f" % entropy(b"hello world, this is plain text. "*20))  # ~3.8 普通文本
+print("高熵 entropy: %.2f" % entropy(bytes(range(256))*4))                       # 8.0 随机=疑似压缩/加密
+print("零熵: %.2f" % entropy(b"\x00"*512))                                         # ~0 填充
+print("判定: >7.5 疑似压缩/加密；3-7 普通；接近0 填充")
+```
+
+**预期输出**：`plain entropy: 3.80`；`高熵 entropy: 8.00`；`零熵: -0.00`（浮点显示为 -0.00 也写作 0.00）。
+**失败路径**：把「高熵=一定加密」当实锤 → 压缩数据/图片也高熵，只能**初筛**不能定性；熵按全文件算会被大段零填充稀释 → 要**分块/按区段**算。
+
+**实验 3（Python 直跑）：ZIP/APK 安全解压——Zip-Slip（`../`）拦截失败路径**
+
+```python
+import zipfile, io, os
+def safe_zip_extract(zf, dest):
+    for zi in zf.infolist():
+        tgt=os.path.realpath(os.path.join(dest, zi.filename))   # 解析后的真实路径
+        if not tgt.startswith(os.path.realpath(dest)+os.sep):
+            print("  拦截 Zip-Slip:", zi.filename); continue     # 想写到 dest 外 → 拒
+        print("  SAFE:", zi.filename)
+buf=io.BytesIO()
+with zipfile.ZipFile(buf,"w") as z:
+    z.writestr("good.txt","hello"); z.writestr("../../evil.txt","PWNED")   # 恶意路径
+buf.seek(0)
+with zipfile.ZipFile(buf) as z: safe_zip_extract(z, "/tmp/sandbox_rea_extract")
+```
+
+**预期输出**：`SAFE: good.txt` 然后 `拦截 Zip-Slip: ../../evil.txt`。
+**失败路径**：直接 `ZipFile.extractall()` → `../../evil.txt` 可以写到解压目录外（覆盖系统文件）；修复：对每个 `infolist().filename` 做 `realpath` 前缀检查/拒绝 `..` 与绝对路径；还有 symlink 攻击、解压炸弹（限制大小）。
+
+**实验 4：证据驱动分析报告清单模板（对应 REA 工作流规范）**
+
+```
+1. 样本 SHA256: ____ (输入文件名/来源/授权状态=自有或书面授权)
+2. 工具版本: ____ (名称/版本/命令/CVE 已知?)
+3. 原始证据定位: 文件偏移/节区/字符串地址/截图 hash
+4. 观察到的事实(实锤): ____  (只写原始输出可复现)
+5. 推断(待验证): ____  (标注置信度与依据；不能写成实锤)
+6. 待验证项: ____  (下一步怎么证/证伪，谁负责)
+7. 结论: ____ (含局限、时间、复核人)
+```
+
+**失败路径**：把「推断」写「实锤」（比如“一定加了 VMP”没证据）；不记 SHA256/工具版本=不可复现；只写结论不留原始证据定位=无法复核。**REA 规范：先证据→后假设→再验证，报告分清 事实 / 推断 / 待验证**。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 把一个 APK 误当 PE | 只按扩展名 | 看前 4 字节魔数 | `PK\x03\x04` → ZIP 系再找 AndroidManifest.xml |
+| 未知格式硬猜 | 经验主义 | 十六进制 `XXD` 看魔数 | 回退 UNKNOWN，问来源/交人工 |
+| 高熵就喊“加密” | 压缩/图片也高熵 | `entropy()` 分块算 | 仅初筛；再查节区/字符串佐证 |
+| 解压后系统文件被覆盖 | Zip-Slip 路径穿越 | 看 `infolist()` 是否有 `../` | realpath 前缀校验+拒 `..`；限大小 |
+| 报告结论被问就崩 | 没留原始证据/版本 | 查报告有没有 SHA256/偏移 | 按 4 段模板如实写 事实/推断/待验证 |
+| 一分析就被反杀 | 未授权/恶意样本 | 看授权书/隔离环境 | 只能自有资产/书面授权/合法靶场，断网沙箱 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 只给扩展名能不能信？PE/ELF/WASM/ZIP 各看什么魔数？</summary>
+不能（改后缀就骗过）。看 `b[:2]==b"MZ"`→PE；`b[:4]==b"\x7fELF"`→ELF；`b[:4]==b"\x00asm"`→WASM；`b[:4]==b"PK\x03\x04"`→ZIP/APK/JAR；Mach-O 4 种字节序；未知→回退。实验1输出 4d5a9000/7f454c46/0061736d/504b0304。
+</details>
+
+<details>
+<summary>2. 香农熵 8.0 说明什么？能直接说“加密”吗？</summary>
+高熵（接近8）→ 疑似压缩/加密/随机数据，但压缩图片也是高熵 → **只能初筛**、不能定性；要按区段算（防大段零填充稀释）并结合节区、字符串等证据。
+</details>
+
+<details>
+<summary>3. Zip-Slip 怎么发生？防护关键是什么？</summary>
+恶意 zip 条目名含 `../`（或绝对路径/symlink）→ 解压时写出目标目录之外覆盖系统文件。关键：逐个 `infolist().filename` 做 `realpath` 前缀校验+拒绝 `..` 绝对路径，再限制解压大小。实验3 会打印 `拦截 Zip-Slip: ../../evil.txt`。
+</details>
+
+<details>
+<summary>4. 一份证据驱动分析报告必须有什么？</summary>
+输入 SHA256/授权状态；工具版本；原始证据定位（偏移/节区/哈希）；**事实（实锤）与推断（待验证）分开**；待验证项与下一步；结论局限/时间/复核人。任何“我觉得”都不当实锤。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

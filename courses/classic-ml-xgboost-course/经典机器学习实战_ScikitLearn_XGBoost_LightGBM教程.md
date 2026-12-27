@@ -146,6 +146,107 @@ print(f"5-Fold PR-AUC: mean={scores.mean():.3f}, std={scores.std():.3f}")
 4. 还没清洗数据和做业务特征，就先花 10 小时暴力网格搜超参数。
 5. 上线后从不监控特征分布 `PSI` 与线上真实转化退化。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 Gini/信息增益、数据泄漏对照、时序切分、指标口径实验**只用 Python 标准库**，本机 Python 3 实跑。
+- **未在本机安装 scikit-learn / XGBoost / LightGBM / Pandas，也无 GPU**：本附录没有调用任何真实模型库、不是真实数据上的跑分；只是从零手算**核心概念与踩坑**。真库 API/参数以官方最新文档为准。
+- 本课 `prereq_level=进阶`。**先看懂概念，再去调用真库**——不要伪造 `sklearn.metrics` 输出。
+
+#### C2 阶梯实验（4 个递进：分裂手算 → 数据泄漏 → 时序切分 → 指标口径）
+
+**实验 1：基尼不纯度 / 信息增益手算决策树分裂**
+
+```python
+# ml_tabular_lab.py（节选）— 只用标准库 math
+import math
+def gini(ys):
+    n=len(ys); return 1-sum((ys.count(c)/n)**2 for c in set(ys)) if n else 0
+def entropy(ys):
+    n=len(ys); return -sum((ys.count(c)/n)*math.log2(ys.count(c)/n) for c in set(ys)) if n else 0
+root=[0,0,1,1]
+print("root Gini=%.3f entropy=%.3f"%(gini(root),entropy(root)))     # .500 1.000
+for name,left,right in [("A(完美分)",[0,0],[1,1]),("B(各半)",[0,1],[0,1])]:
+    w=(len(left)*gini(left)+len(right)*gini(right))/len(root)
+    print(name,"weighted Gini=%.3f Gini gain=%.3f info gain=%.3f"%(w,gini(root)-w,entropy(root)-(len(left)*entropy(left)+len(right)*entropy(right))/len(root)))
+```
+
+**预期输出**：`root Gini=0.500 entropy=1.000`；`A(完美分) weighted Gini=0.000 Gini gain=0.500 info gain=1.000`；`B(各半) weighted Gini=0.500 Gini gain=0.000 info gain=0.000`。
+**失败路径**：只看节点纯度不看加权（子节点样本少不算权重）→ 选错分裂；信息增益偏向多取值特征（用增益率 C4.5 或限深度）；忘了基尼/熵要对同一集合。
+
+**实验 2：数据泄漏——先全局标准化/填缺失再切分 vs 训练集 fit → 测试集 transform**
+
+```python
+train=[1.0,2.0,3.0]; test=[100.0,101.0,102.0]
+def fit(xs): m=sum(xs)/len(xs); return m,(sum((x-m)**2 for x in xs)/len(xs))**0.5
+mt,st=fit(train); allv=train+test; ma,sa=fit(allv)
+print("正确 fit只train: mu=%.2f sigma=%.2f"%(mt,st)); print(" transform test:",[round((x-mt)/st,2) for x in test])
+print("泄漏 先全局fit: mu=%.2f sigma=%.2f"%(ma,sa)); print(" transform test:",[round((x-ma)/sa,2) for x in test])
+```
+
+**预期输出**：正确 `mu=2.00 sigma=0.82` → `transform test: [120.02, 121.25, 122.47]`；泄漏 `mu=51.50 sigma=49.51` → `transform test: [0.98, 1.0, 1.02]`。
+**失败路径**：先在整个数据集 `fit` 标准化/均值填缺失/选特征再做 CV → 测试集（甚至验证集）的均值方差被算进训练 → 分数虚高。**正确顺序**：`train_test_split`（先切）→ 只在训练集 `fit`（scaler/ imputer）→ 同一 `transform` 测试集 → 交叉验证用折叠内 fit（`Pipeline`）。**时间序列更不能随机切**（下条）。
+
+**实验 3：时间序列防未来函数——`TimeSeriesSplit` 扩张窗口，严禁随机 KFold**
+
+```python
+# 12 个月数据：每次用过去训练，只对紧接的未来验证（expanding）
+for i in range(1,4):
+    cut=3*i
+    print("fold",i,"train=1..%d"%cut,"val=%d..%d"%(cut+1,cut+3))
+print("✗ 随机 KFold 会 train 含未来: 例 train含 t=12, val含 t=1 -> 未来泄露")
+```
+
+**预期输出**：`fold1 train1..3 val4..6`；`fold2 train1..6 val7..9`；`fold3 train1..9 val10..12`；随机 KFold 把未来样本放进训练 → 未来函数。
+**失败路径**：时间和随机 KFold 混用、随机打乱时间戳、用全期均值做特征 → 用未来预测过去；要按日期排序滚动切、做时序差/滞后特征只能用当时可得信息（lag/rolling 不许 center）。**scikit-learn 用 `TimeSeriesSplit`**（不是 StratifiedKFold）。
+
+**实验 4：指标口径——极端不平衡下 PR-AUC vs ROC-AUC**
+
+```python
+TP,FN,TN,FP=8,2,970,20
+prec=TP/(TP+FP); rec=TP/(TP+FN); f1=2*prec*rec/(prec+rec)
+print("准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f"%((TP+TN)/(TP+TN+FN+FP)*100,prec,rec,f1))
+print("ROC-AUC 可被 TN 撑很高(0.99)；PR-AUC 看正类 precision/recall -> 正类极稀有更该看 PR-AUC")
+```
+
+**预期输出**：`准确率 97.8% 精确率 0.29 召回 0.80 F1 0.42`；说明 ROC-AUC 因 TN 大容易看似完美，**正类极端不平衡看 PR-AUC（平均精度 AP）/召回**。
+**失败路径**：只看 ROC-AUC 0.99 就上线→正类只10个、误报20=precision 0.29 实际不可用；阈值的选取要看业务代价（漏报/误报）。**真实工程清单（未在机跑）**：`sklearn.model_selection.StratifiedKFold/TimeSeriesSplit`、`Pipeline`+`ColumnTransformer`（fit on train）、`sklearn.metrics.average_precision_score/roc_auc_score/confusion_matrix`、XGBoost `eval_metric=['aucpr','auc']`、`scale_pos_weight`、`early_stopping_rounds`、`train_test_split(stratify=y,random_state=42)`、全流程 seed 固定。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| CV分数爆高线上差 | 数据泄漏：全局 fit | 检查 scaler.fit 在全量？ | 先切分，train fit / test transform，Pipeline |
+| 时间序列预测离谱高 | 随机 KFold 用未来 | 看 fold 的日期范围 | TimeSeriesSplit，lag/rolling只看过去 |
+| 98%准确却没用 | 不平衡只看 accuracy | 打混淆矩阵 | 看 precision/recall/F1、PR-AUC |
+| 决策树选错分裂 | 没加权/增益偏向 | 手算 weighted Gini | 加权 Gini、增益率、限深度 |
+| 调参越调越差 | 在验证集反复调 | 看是否用测试 | 划分valid/test, nested CV |
+| 换随机种子结果乱 | 没固定 random_state | 看随机种子 | 固定 seed + 多seed 均值 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. Gini 0.5 怎么来的？A 分裂的 Gini gain 是多少？</summary>
+root [0,0,1,1]：1−(0.5²+0.5²)=0.5。A 左右纯[0,0]/[1,1]，加权Gini=0 → gain0.5；B 各半 gain0。选 A。信息增益同 A=1.0。
+</details>
+
+<details>
+<summary>2. 标准化先做全量再切分错在哪？正确顺序？</summary>
+全量 fit 的 μ/σ 把测试集信息混进来（实例：正确 μ2 σ0.82 → test 120；泄漏 μ51.5 σ49.5 → test 0.98），CV 分虚高。正确：先 split → 仅 train fit → 同 scaler transform test → Pipeline 在每折内 fit。
+</details>
+
+<details>
+<summary>3. 为什么时间序列不能随机 KFold？</summary>
+随机切会让训练折包含未来日期（如 train t12, val t1）→ 未来函数 score 虚高、上线崩。用 TimeSeriesSplit expanding：fold1 train1..3 val4..6 等；特征只能用当时过去的 lag/rolling（rolling 不加 center）。
+</details>
+
+<details>
+<summary>4. 正类 1%、ROC-AUC 0.99 该信吗？看什么？</summary>
+只看 ROC-AUC 会被 TN 撑高（本例 97.8% 准但 precision .29）；极端不平衡要看 PR-AUC（average_precision）/召回/precision 与业务代价。scikit 用 average_precision_score，XGB 用 scale_pos_weight + eval aucpr。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

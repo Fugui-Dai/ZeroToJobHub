@@ -21,6 +21,7 @@
 
 typedef struct {
     int fd;
+    unsigned long gen; /* 每次 accept 递增：fd 被复用后旧工作线程凭旧 gen 失效，不会误操作新连接 */
     char req_buf[HTTP_REQ_MAX];
     size_t req_len;
 } ConnState;
@@ -28,6 +29,7 @@ typedef struct {
 typedef struct {
     int epfd;
     int fd;
+    unsigned long gen;
     ConnState *conn;
     const char *doc_root;
 } WorkerCtx;
@@ -64,36 +66,60 @@ static void close_client(int epfd, ConnState *c) {
     c->req_len = 0;
 }
 
+/* 工作线程专用：先比对 gen，再 close——防止 fd 已被新 accept 复用后误关新连接。 */
+static void close_client_gen(int epfd, ConnState *c, unsigned long gen) {
+    if (c == NULL || c->fd < 0 || c->gen != gen) {
+        return;
+    }
+    (void)epoll_ctl(epfd, EPOLL_CTL_DEL, c->fd, NULL);
+    close(c->fd);
+    c->fd = -1;
+    c->req_len = 0;
+}
+
 static void handle_client_task(void *arg) {
     WorkerCtx *ctx = (WorkerCtx *)arg;
     ConnState *c = ctx->conn;
     int epfd = ctx->epfd;
+    int fd = ctx->fd;
+    unsigned long gen = ctx->gen;
     const char *doc_root = ctx->doc_root;
     free(ctx);
 
+    /* 进了线程池后，fd 可能被主循环回收并重新 accept 给新连接：每次使用前核对 gen。 */
+    if (c->fd != fd || c->gen != gen) {
+        return;
+    }
+
     while (1) {
+        if (c->fd != fd || c->gen != gen) {
+            return;
+        }
         size_t avail = HTTP_REQ_MAX - c->req_len;
         if (avail == 0) {
             http_send_error(c->fd, 431, "Request Header Fields Too Large");
-            close_client(epfd, c);
+            close_client_gen(epfd, c, gen);
             return;
         }
         ssize_t n = recv(c->fd, c->req_buf + c->req_len, avail, 0);
         if (n > 0) {
             c->req_len += (size_t)n;
         } else if (n == 0) {
-            close_client(epfd, c);
+            close_client_gen(epfd, c, gen);
             return;
         } else if (errno == EINTR) {
             continue;
         } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
             break; /* 当前可读数据已读光，稍后检查是否收齐完整请求头 */
         } else {
-            close_client(epfd, c);
+            close_client_gen(epfd, c, gen);
             return;
         }
     }
 
+    if (c->fd != fd || c->gen != gen) {
+        return;
+    }
     HttpRequest req;
     HttpParseStatus st = http_parse_request(c->req_buf, c->req_len, &req);
     if (st == HTTP_PARSE_INCOMPLETE) {
@@ -102,17 +128,17 @@ static void handle_client_task(void *arg) {
     }
     if (st == HTTP_PARSE_TOO_LARGE) {
         http_send_error(c->fd, 431, "Request Header Fields Too Large");
-        close_client(epfd, c);
+        close_client_gen(epfd, c, gen);
         return;
     }
     if (st != HTTP_PARSE_OK) {
         http_send_error(c->fd, 400, "Bad Request");
-        close_client(epfd, c);
+        close_client_gen(epfd, c, gen);
         return;
     }
 
     http_handle_response(c->fd, doc_root, &req);
-    close_client(epfd, c);
+    close_client_gen(epfd, c, gen);
 }
 
 static int create_listen_socket(int port) {
@@ -235,6 +261,7 @@ int main(int argc, char *argv[]) {
                         close(cli);
                         continue;
                     }
+                    conns[cli].gen += 1;
                     conns[cli].fd = cli;
                     conns[cli].req_len = 0;
                     struct epoll_event cev = {0};
@@ -257,6 +284,7 @@ int main(int argc, char *argv[]) {
                 }
                 ctx->epfd = epfd;
                 ctx->fd = fd;
+                ctx->gen = conns[fd].gen;
                 ctx->conn = &conns[fd];
                 ctx->doc_root = doc_root;
                 if (tp_submit(pool, handle_client_task, ctx) != 0) {

@@ -136,6 +136,129 @@ OFFSET 1000000 需要数据库先扫描并排序前 1000020 条记录再把前 1
 - 分布式锁与事务深入见 [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)；
 - 财务报表与发票对账逻辑见 [《公司财务与创业财税》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html)。
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 4 个实验都是**本机 Python 3 标准库（sqlite3 / hmac / hashlib / json）可实跑**的最小实验——复制代码保存为 `.py` 后 `python -X utf8 文件名.py` 即可看到真实输出。
+- **它们不是生产级**：没有接微信/支付宝/Stripe 官方 SDK、公网 HTTPS、平台证书轮换、异步队列、分布式事务锁、日志监控与压测；真实资金系统必须由持证安全/支付工程师接入官方文档并做对账演练。本附录只帮你建立「幂等、整数分、HMAC、对账」四条最基本直觉，**不能当作“生产级精通”的证据**。
+
+#### C2 阶梯实验（4 个递进：整数分 → 幂等 → 验签 → 对账）
+
+**实验 1：用 `float` 算钱会丢分（先看失败）**
+
+```python
+# money_float_bug.py —— 只用标准库
+print("0.1 + 0.2 =", 0.1 + 0.2)                 # 0.30000000000000004
+print("0.1 + 0.2 == 0.3 ?", (0.1 + 0.2) == 0.3) # False —— 用 float 算钱会丢分
+# 正确做法：整数「分」存 BIGINT；currency 一起存（日元无小数位）
+cents = 10 + 20                                  # 10 分 + 20 分
+print("整数分:", cents, "=", f"{cents/100:.2f} 元") # 30 = 0.30 元
+```
+
+预期输出：`0.1 + 0.2 = 0.30000000000000004`、`0.1 + 0.2 == 0.3 ? False`、`整数分: 30 = 0.30 元`。
+**失败路径**：把数据库字段设成 FLOAT，0.1+0.2 比较不相等；永远用最小货币单位整数（分）或 DECIMAL 并带 currency。
+
+**实验 2–4：一张标准库脚本跑「HMAC 验签 + event_id 唯一键幂等 + 对账差异」**
+
+```python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# backend_business_lab.py — 本机可跑：sqlite3 + hmac + hashlib + json（零第三方）
+import sqlite3, hmac, hashlib, json
+
+SECRET = b"demo-webhook-secret"   # 演示密钥；生产放 KMS/环境变量，绝不硬编码
+conn = sqlite3.connect(":memory:") # 内存库：只作演示；真实数据库要事务锁/唯一索引落盘
+conn.execute("CREATE TABLE payments(order_no TEXT PRIMARY KEY, amount_cents INTEGER NOT NULL, paid INTEGER DEFAULT 0)")
+conn.execute("CREATE TABLE webhook_events(event_id TEXT PRIMARY KEY, order_no TEXT, amount_cents INTEGER, state TEXT)")
+conn.execute("INSERT INTO payments VALUES('ORDER-1', 1000, 0)")  # 订单应收 1000 分
+
+def sign(body: bytes) -> str:      # 用共享密钥对原始 body 算 HMAC-SHA256
+    return hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+
+def handle_webhook(body: bytes, signature: str):
+    if not hmac.compare_digest(sign(body), signature):   # ①先验签：伪造签名直接拒
+        return ("REJECTED", "bad_signature")
+    p = json.loads(body)
+    try:   # ② event_id 是唯一主键：同一回调重放只能插成功一次 → 幂等
+        conn.execute("INSERT INTO webhook_events(event_id,order_no,amount_cents,state) VALUES(?,?,?,?)",
+                     (p["event_id"], p["order_no"], p["amount_cents"], "PROCESSED")); conn.commit()
+    except sqlite3.IntegrityError:
+        return ("DUPLICATE", p["event_id"])
+    row = conn.execute("SELECT amount_cents FROM payments WHERE order_no=?", (p["order_no"],)).fetchone()
+    if row is None or row[0] != p["amount_cents"]:      # ③服务端按 DB 应收金额核对，不信前端
+        return ("REJECTED", "amount_mismatch")
+    conn.execute("UPDATE payments SET paid=1 WHERE order_no=? AND paid=0", (p["order_no"],)); conn.commit()
+    return ("OK", p["event_id"])
+
+body = json.dumps({"event_id":"evt-1","order_no":"ORDER-1","amount_cents":1000}).encode(); sig = sign(body)
+print("1 正常回调      ->", handle_webhook(body, sig))       # ('OK', 'evt-1')
+print("2 同一回调重放  ->", handle_webhook(body, sig))       # ('DUPLICATE', 'evt-1') 幂等
+print("3 改金额旧签名  ->", handle_webhook(body.replace(b"1000", b"1"), sig))  # ('REJECTED','bad_signature')
+bad = json.dumps({"event_id":"evt-2","order_no":"ORDER-1","amount_cents":1}).encode()
+print("4 签名对但少 1 分 ->", handle_webhook(bad, sign(bad))) # ('REJECTED','amount_mismatch')
+print("paid 状态 ->", conn.execute("SELECT paid FROM payments WHERE order_no='ORDER-1'").fetchone()[0]) # 1
+
+# 实验4：对账差异定位（把平台账单 CSV 与本地流水逐笔比）
+local = {"A":1000, "B":500, "C":800}; platform = {"A":1000, "B":499, "D":200}
+print("漏单(本地有平台无):", sorted(set(local)-set(platform)))     # ['C']
+print("多单(平台有本地无):", sorted(set(platform)-set(local)))     # ['D']
+print("金额不符:", sorted(k for k in local.keys() & platform.keys() if local[k]!=platform[k]))  # ['B']
+```
+
+**预期输出（本机 Python 3 实跑，实际粘贴）**
+
+```text
+1 正常回调      -> ('OK', 'evt-1')
+2 同一回调重放  -> ('DUPLICATE', 'evt-1')
+3 改金额旧签名  -> ('REJECTED', 'bad_signature')
+4 签名对但少 1 分 -> ('REJECTED', 'amount_mismatch')
+paid 状态 -> 1
+漏单(本地有平台无): ['C']
+多单(平台有本地无): ['D']
+金额不符: ['B']
+```
+
+- **失败路径 1 伪造签名**：把第 3 行改成拿错密钥/改过 body 仍传旧 sig → 返回 `('REJECTED', 'bad_signature')`，订单仍 `paid=0`。
+- **失败路径 2 重复回调**：第 2 次同一 `evt-1` → 唯一主键 `IntegrityError` 分支返回 DUPLICATE，不会重复加会员/发券。
+- **失败路径 3 金额不符**：正确签名但金额少 1 分 → `('REJECTED','amount_mismatch')`；不能信前端 amount。
+- **失败路径 4 只对总额**：漏单+多单可能总额恰好相等；必须按三分类逐笔查。
+- **生产必须补**：接平台官方 SDK 验签/证书、公网 HTTPS、异步队列削峰、数据库事务锁与唯一索引落盘、告警和幂等过期策略。
+
+#### C3 常见踩坑排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 对账差 1 分钱、两边总额不等 | 用 float 存钱 / 四舍五入 | `print(0.1+0.2)` 复现；查金额字段类型 | 改整数分(BIGINT)或 DECIMAL + 同存 currency |
+| 同一回调重放发了两次券 | 无幂等键/先查再插有并发窗口 | 查 `webhook_events` 唯一键；看日志 event_id | `event_id UNIQUE` / `INSERT ... ON CONFLICT DO NOTHING` |
+| 伪造回调变成已支付 | 没验签或先 io 再验签 | 打印 `hmac.compare_digest` 前后；签名重算 | 先验签 + 校金额 + 幂等，再用事务改订单 |
+| 回调超时 5s 平台一直重试 | 处理里同步发券/发短信 | 日志看耗时；看重试队列 | 先快速 200 入队，异步处理；幂等兜底 |
+| 对账只比总额漏了问题单 | 只对 sum 不对明细 | 按 order_no 做 set 差：漏/多/金额不符 | 三分类逐笔出清单 + 告警 |
+| 多租户看到了别人订单 | 查询漏 `tenant_id` | 查 SQL WHERE / 看测试用例 | 全查询强制 tenant_id + 越权用例 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 0.1 + 0.2 == 0.3 为什么是 False？生产该怎么存钱？</summary>
+**float 二进制无法精确表示 0.1/0.2**，结果是 0.30000000000000004。生产用**最小货币单位整数（分）的 BIGINT**或 DECIMAL，同时存 currency。设计取舍：整数快又精确；日元等零小数位币种要按单位换算。
+</details>
+
+<details>
+<summary>2. 支付回调为什么「先验签 → 查金额 → 幂等 → 流水」不能换顺序？</summary>
+不验签就能被伪造；不查金额可被 1 分钱买 1000 元；不幂等重放会重复发货；不记流水出事无法对账。应先验签（HMAC compare_digest），再以 DB 金额核对，然后唯一键幂等，最后记流水/改订单。
+</details>
+
+<details>
+<summary>3. 同一事件 callback 第一次成功、第二次为什么是 DUPLICATE 而不是 OK？</summary>
+`webhook_events.event_id` 是 PRIMARY KEY，第二次 INSERT 抛 IntegrityError → 返回 DUPLICATE（幂等成功），**不重复执行副作用**；应返回 200 让平台停止重试。
+</details>
+
+<details>
+<summary>4. 对账：local={A:1000,B:500,C:800} / platform={A:1000,B:499,D:200}，怎么找差异？</summary>
+漏单 C（本地有平台无）、多单 D（平台有本地无）、金额不符 B（1000 vs 999? 这里是 500 vs 499）。按 order_no 做集合差后再比金额，不能只比总额；输出三类清单存档告警。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

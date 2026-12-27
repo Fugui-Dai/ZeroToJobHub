@@ -28,10 +28,10 @@
   const coverUrl = (c) => courseCover(c);
 
   const THEMES = [
-    { id: "h", name: "暗夜竞技场", tag: "夜间", mode: "dark", meta: "#0c1018", accent: "#7c93ff", bg: "linear-gradient(135deg,#141a34,#0c1018 55%,#1b2340)", img: "covers/bg-anime-night.jpg" },
+    { id: "h", name: "暗夜竞技场", tag: "夜间", mode: "dark", meta: "#0c1018", accent: "#6b9be0", bg: "linear-gradient(135deg,#141f34,#0c1018 55%,#142636)", img: "covers/bg-anime-night.jpg" },
     { id: "g", name: "动漫清新", tag: "日间", mode: "light", meta: "#eef3fd", accent: "#5b6cf5", bg: "linear-gradient(135deg,#dfeaff,#eef3fd 50%,#ffe6ef)", img: "covers/bg-anime-day.jpg" },
-    { id: "e", name: "极光液态玻璃", tag: "夜间", mode: "dark", meta: "#080c16", accent: "#6ee7d7", bg: "linear-gradient(135deg,#241f5c,#080c16 55%,#0f4c5c)", img: "covers/bg-anime-night.jpg" },
-    { id: "f", name: "曜石工作台", tag: "夜间", mode: "dark", meta: "#0b0e14", accent: "#8f7cf8", bg: "linear-gradient(135deg,#0b0e14 50%,#2c2560)", img: "covers/bg-anime-night.jpg" },
+    { id: "e", name: "极光液态玻璃", tag: "夜间", mode: "dark", meta: "#080c16", accent: "#5fa9cc", bg: "linear-gradient(135deg,#12243a,#080c16 55%,#0f3d47)", img: "covers/bg-anime-night.jpg" },
+    { id: "f", name: "曜石工作台", tag: "夜间", mode: "dark", meta: "#0b0e14", accent: "#6f94cc", bg: "linear-gradient(135deg,#0b0e14 50%,#1d2c46)", img: "covers/bg-anime-night.jpg" },
     { id: "a", name: "极简云白", tag: "日间", mode: "light", meta: "#f7f8fb", accent: "#7f8aa3", img: "covers/bg-anime-day.jpg", thumbVeil: [0.6, 0.88], bg: "linear-gradient(135deg,#ffffff 55%,#c9d6ea)" },
     { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#eff5f1", accent: "#4fae8a", bg: "linear-gradient(135deg,#e8f5ee,#eff5f1 55%,#cfe6d8)", img: "covers/bg-anime-day.jpg" },
     { id: "c", name: "清爽暖白", tag: "日间", mode: "light", meta: "#faf9f6", accent: "#d9a86a", bg: "linear-gradient(135deg,#fffdf8,#faf9f6 55%,#e8dcc9)", img: "covers/bg-anime-day.jpg" },
@@ -43,7 +43,6 @@
     uiTheme: "g",
     lastLight: "g",
     lastDark: "h",
-    layout: "grid",   // "grid" | "split" | "spines" | "list"
     font: "sans",     // "sans" | "serif"
     size: "normal",   // "normal" | "large"
     density: "clean", // "clean" | "full"
@@ -57,7 +56,6 @@
       if (themesById.has(obj.uiTheme)) out.uiTheme = obj.uiTheme;
       if (themesById.has(obj.lastLight)) out.lastLight = obj.lastLight;
       if (themesById.has(obj.lastDark)) out.lastDark = obj.lastDark;
-      if (["grid", "split", "spines", "list"].includes(obj.layout)) out.layout = obj.layout;
       if (["sans", "serif"].includes(obj.font)) out.font = obj.font;
       if (["normal", "large"].includes(obj.size)) out.size = obj.size;
       if (["clean", "full"].includes(obj.density)) out.density = obj.density;
@@ -193,7 +191,9 @@
     "dev-db-mq": '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>',
     "dev-linux-ops": '<rect x="2" y="3" width="20" height="7" rx="1"/><rect x="2" y="14" width="20" height="7" rx="1"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>',
     "dev-k8s-sec": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    "dev-reverse-sec": '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 13h4M13 13h4"/><path d="M8 21h8M12 18v3"/>',
+    "dev-sec-defense": '<path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/>',
+    "dev-reverse-theory": '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 13h4M13 13h4"/><path d="M8 21h8M12 18v3"/>',
+    "dev-reverse-lab": '<path d="M9 3h6M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M8.5 14h7"/>',
     "dev-dfir-crypto": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.3"/>',
     "dev-tools": '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 8.6L15.4 15.4"/><circle cx="18" cy="6" r="3"/><path d="M18 9v6"/>',
     "dev-qa-career": '<path d="M9 3h6v4l4 8a2 2 0 0 1-1.8 3H6.8A2 2 0 0 1 5 15l4-8z"/>',
@@ -201,12 +201,14 @@
     "dev-design-comp": '<polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/>',
     "dev-product": '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
     "mob-android": '<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
-    "mob-ios-cross": '<rect x="3" y="4" width="10" height="16" rx="2"/><rect x="15" y="7" width="6" height="13" rx="1.5"/>',
+    "mob-ios-native": '<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 18h.01"/>',
+    "mob-harmony-flutter": '<rect x="3" y="4" width="10" height="16" rx="2"/><rect x="15" y="7" width="6" height="13" rx="1.5"/>',
     "mob-wireless-av": '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/>',
     "gfx-3d-xr": '<polygon points="12 2 2 7 12 12 22 7 12 2"/><path d="M2 7v10l10 5 10-5V7"/><line x1="12" y1="12" x2="12" y2="22"/>',
     "game-dev": '<rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/>',
     "ai-agent-app": '<path d="M12 3l1.9 4.9L19 10l-5.1 2.1L12 17l-1.9-4.9L5 10l5.1-2.1z"/>',
     "ai-dl-llm": '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 7l8 4M8 17l8-4M6 8.2v7.6"/>',
+    "ai-infra-local": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>',
     "ai-multimodal": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/>',
     "data-ml": '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
     "hw-chip-iot": '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
@@ -217,7 +219,8 @@
     "biz-ecom": '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
     "biz-crossborder": '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
     "biz-media": '<rect x="2" y="6" width="15" height="12" rx="2"/><polygon points="22 8 17 12 22 16 22 8"/>',
-    "biz-adobe-editing": '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    "biz-adobe-design": '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    "biz-video-editing": '<rect x="2" y="5" width="15" height="14" rx="2"/><polygon points="17 10 22 7 22 17 17 14"/>',
     "life-fin-law": '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6M9 14h6"/>',
     "fin-macro-invest": '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',
     "life-image": '<path d="M12 3a3 3 0 0 1 3 3c0 1.4-1.2 2-3 3l-8 5.5A1 1 0 0 0 4.6 16h14.8a1 1 0 0 0 .6-1.8L12 9"/>',
@@ -226,6 +229,7 @@
     "life-music-vocal": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>',
     "life-instruments": '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     "life-board-cards": '<rect x="3" y="4" width="12" height="16" rx="2"/><rect x="9" y="2" width="12" height="16" rx="2"/><path d="M15 7v6M12 10h6"/>',
+    "life-daily-skills": '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   };
   const svgIcon = (trackId) =>
     `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[trackId] || '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'}</svg>`;
@@ -239,7 +243,6 @@
   let activeDrawerTab = "info";
   let searchQuery = "";
   let currentCourse = null;
-  let splitSelectedSlug = null;
   // Default syncTheme ON so dark-mode users never hit a jarring white iframe; respect explicit "0" override
   let syncTheme = (() => { try { return localStorage.getItem(LS_SYNC_THEME) !== "0"; } catch (_) { return true; } })();
   let historyList = (() => {
@@ -282,7 +285,6 @@
   const syncThemeBtn = document.getElementById("syncThemeBtn");
   const settingsModal = document.getElementById("settingsModal");
   const backupModal = document.getElementById("backupModal");
-  const spineTip = document.getElementById("spineTip");
   const toastEl = document.getElementById("toast");
   const todayRoot = document.getElementById("todayRoot");
 
@@ -359,10 +361,8 @@
     const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (appleMeta) appleMeta.setAttribute("content", t.mode === "dark" ? "black-translucent" : "default");
 
-    // Sync view switch & settings modal active states
-    document.querySelectorAll(".view-btn").forEach((b) => b.classList.toggle("active", b.dataset.layout === prefs.layout));
+    // Sync settings modal active states
     document.querySelectorAll("[data-set-theme]").forEach((b) => b.classList.toggle("active", b.dataset.setTheme === prefs.uiTheme));
-    document.querySelectorAll("[data-set-layout]").forEach((b) => b.classList.toggle("active", b.dataset.setLayout === prefs.layout));
     document.querySelectorAll("[data-set-font]").forEach((b) => b.classList.toggle("active", b.dataset.setFont === prefs.font));
     document.querySelectorAll("[data-set-size]").forEach((b) => b.classList.toggle("active", b.dataset.setSize === prefs.size));
     document.querySelectorAll("[data-set-density]").forEach((b) => b.classList.toggle("active", b.dataset.setDensity === prefs.density));
@@ -423,8 +423,6 @@
       }
       return;
     }
-    const lb = e.target.closest("[data-set-layout]");
-    if (lb) { prefs.layout = lb.dataset.setLayout; applyPrefs(true); return; }
     const fb = e.target.closest("[data-set-font]");
     if (fb) { prefs.font = fb.dataset.setFont; applyPrefs(false); return; }
     const sb = e.target.closest("[data-set-size]");
@@ -771,7 +769,7 @@
     });
   }
 
-  // Tabs & Layout Switcher
+  // Tabs
   const renderGroupTabs = () => {
     const tabs = [
       { id: "all", label: "全部", count: CATALOG.courses.length },
@@ -787,13 +785,6 @@
     if (!tab) return;
     activeGroup = tab.dataset.group; activeTrack = "all";
     renderGroupTabs(); renderTrackChips(); renderShelf(); renderSidebar();
-  });
-
-  document.querySelector(".view-switch").addEventListener("click", (e) => {
-    const b = e.target.closest(".view-btn");
-    if (!b) return;
-    prefs.layout = b.dataset.layout;
-    applyPrefs(true);
   });
 
   const renderTrackChips = () => {
@@ -817,7 +808,6 @@
       <button type="button" class="status-chip ${activeLevel === "进阶" ? "active" : ""}" data-level="进阶">进阶深入</button>
     </div>`;
     const statusHtml = IS_FILE ? "" : `<div class="status-chips" role="group" aria-label="学习状态">
-      <button type="button" class="status-chip ${activeStatus === "all" ? "active" : ""}" data-status="all">全部</button>
       <button type="button" class="status-chip ${activeStatus === "doing" ? "active" : ""}" data-status="doing">在学</button>
       <button type="button" class="status-chip ${activeStatus === "todo" ? "active" : ""}" data-status="todo">未开始</button>
       <button type="button" class="status-chip ${activeStatus === "done" ? "active" : ""}" data-status="done">已学完</button>
@@ -831,7 +821,7 @@
     const lv = e.target.closest("[data-level]");
     if (lv) { activeLevel = lv.dataset.level; renderTrackChips(); renderShelf(); return; }
     const st = e.target.closest("[data-status]");
-    if (st) { activeStatus = st.dataset.status; renderTrackChips(); renderShelf(); return; }
+    if (st) { activeStatus = activeStatus === st.dataset.status ? "all" : st.dataset.status; renderTrackChips(); renderShelf(); return; }
     const btn = e.target.closest(".chip");
     if (!btn || !btn.dataset.track) return;
     activeTrack = btn.dataset.track;
@@ -901,132 +891,7 @@
     `;
   };
 
-  // Option F: 3-Zone Live Split-Pane Studio!
-  const renderSplitView = (items) => {
-    if (!splitSelectedSlug || !items.some((x) => x.course.slug === splitSelectedSlug)) {
-      splitSelectedSlug = items[0].course.slug;
-    }
-    const sel = coursesBySlug.get(splitSelectedSlug);
-    const done = Math.min(getDoneCount(sel), sel.lessons);
-    const pct = sel.lessons ? Math.round((done / sel.lessons) * 100) : 0;
-    const isFav = favSet.has(sel.slug);
-    const allCh = indexBySlug.get(sel.slug) || [];
-    const chList = allCh.slice(0, 32);
-    const chMore = allCh.length > 32 ? `<button type="button" class="sp-ch" data-open="${esc(sel.slug)}" style="color:var(--accent-text);font-weight:600">… 还有 ${allCh.length - 32} 章，进入阅读器查看全部 →</button>` : "";
-
-    const showOrd = activeTrack !== "all";
-    const listHtml = (showOrd ? sortByTrackOrder(items) : items).map(({ course: c }) => {
-      const cd = Math.min(getDoneCount(c), c.lessons);
-      const cp = c.lessons ? Math.round((cd / c.lessons) * 100) : 0;
-      return `<button type="button" class="split-item ${c.slug === splitSelectedSlug ? "active" : ""}" data-split-pick="${esc(c.slug)}">
-        <div class="split-item-head">
-          <span class="split-item-title">${ordBadge(c, showOrd)}${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>
-          <span style="font-size:11.5px;color:var(--muted)">${c.lessons}课</span>
-        </div>
-        <div class="split-item-sub">${esc(c.summary)}</div>
-        <div class="split-item-bar"><div class="card-prog-bar" style="flex:1"><div class="card-prog-fill" style="width:${cp}%;background:${esc(c.accent)}"></div></div><span>${cp}%</span></div>
-      </button>`;
-    }).join("");
-
-    const linksHtml = (sel.officialLinks || []).map((l) =>
-      `<a class="sp-link-pill" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`
-    ).join("");
-    const prPrefix = sel.prereqLevel === "零基础" ? "顺手看：" : "先学：";
-    const prereqPills = (sel.prerequisites || []).map((pr) =>
-      `<button type="button" class="sp-prereq-pill" data-open="${esc(pr.slug)}">${prPrefix}${esc(pr.label)} →</button>`
-    ).join("");
-    const prereqBox = `<div class="sp-prereq-box">
-      <div class="sp-prereq-line">${prereqBadge(sel)}<span>${esc(sel.prereqNote || "无需先修基础")}</span></div>
-      ${prereqPills ? `<div class="sp-prereq-pills">${prereqPills}</div>` : ""}
-    </div>`;
-
-    const chaptersHtml = chList.length
-      ? chList.map((h) => `<button type="button" class="sp-ch" data-open="${esc(sel.slug)}" title="${esc(h)}">${esc(h)}</button>`).join("") + chMore
-      : `<div style="color:var(--muted);font-size:13px">进入阅读器查看章节与工具。</div>`;
-    const tipsBlock = (sel.masterTips && sel.masterTips.length)
-      ? `<div class="sp-prereq-box" style="margin-top:8px">
-          <div class="sp-prereq-line"><strong>老师傅绝招与随身工具</strong></div>
-          <ul style="margin:6px 0 6px 18px;padding:0;font-size:12.5px;line-height:1.55;color:var(--text-soft)">${sel.masterTips.map((t) => `<li>${fmtInline(t)}</li>`).join("")}</ul>
-          ${sel.masterPitfall ? `<div style="margin:5px 0;font-size:12.2px;line-height:1.5;color:var(--text-soft)"><strong>翻车救火：</strong>${fmtInline(sel.masterPitfall)}</div>` : ""}
-          ${sel.masterTools && sel.masterTools.length ? `<div style="font-size:12px;color:var(--muted)"><strong>工具：</strong>${sel.masterTools.map((t) => fmtInline(t)).join(" · ")}</div>` : ""}
-          ${sel.masterWorkflow ? `<div style="margin-top:4px;font-size:12px;color:var(--muted)"><strong>组合口诀：</strong>${fmtInline(sel.masterWorkflow)}</div>` : ""}
-          ${sel.masterCheck ? `<div style="margin-top:4px;font-size:12px;color:var(--text-soft)"><strong>一招验真：</strong>${fmtInline(sel.masterCheck)}</div>` : ""}
-        </div>`
-      : "";
-
-    return `<div class="split-shell">
-      <div class="split-list">${listHtml}</div>
-      <div class="split-preview">
-        <img class="sp-cover" src="${coverUrl(sel)}" onerror="this.onerror=null;this.src='${groupCover(sel)}'" alt="课程封面" loading="lazy">
-        <div class="sp-head">
-          <div>
-            <h2 class="sp-title">${esc(sel.title)}</h2>
-            <p class="sp-desc">${esc(sel.summary)}</p>
-          </div>
-          <div class="sp-actions">
-            <button type="button" class="btn btn-ghost" data-fav="${esc(sel.slug)}">${isFav ? "★ 已收藏" : "☆ 收藏"}</button>
-            <button type="button" class="btn btn-accent" data-open="${esc(sel.slug)}">进入全屏阅读 →</button>
-          </div>
-        </div>
-        ${prereqBox}
-        ${tipsBlock}
-        <div style="display:flex;align-items:center;gap:12px">
-          <div class="card-prog-bar" style="height:7px"><div class="card-prog-fill" style="width:${pct}%;background:${esc(sel.accent)}"></div></div>
-          <span style="font-size:12.5px;color:var(--muted);white-space:nowrap">${done} / ${sel.lessons} 课 (${pct}%)</span>
-        </div>
-        ${linksHtml ? `<div class="sp-links">${linksHtml}</div>` : ""}
-        <div class="sp-chapters-head">章节目录（${(indexBySlug.get(sel.slug) || []).length}）</div>
-        <div class="sp-chapters">${chaptersHtml}</div>
-      </div>
-    </div>`;
-  };
-
-  // Spines View
-  const renderSpines = (items, showOrd) => {
-    const spines = items.map(({ course: c }) => {
-      const bh = Math.min(208, Math.max(156, 150 + Math.round(c.lessons * 0.5)));
-      const bw = Math.min(58, Math.max(38, 36 + Math.round(c.lessons / 6)));
-      const cleanTitle = c.shortTitle.replace(/（.*?）/, "");
-      return `<button type="button" class="book-spine" data-open="${esc(c.slug)}" data-spine-slug="${esc(c.slug)}" style="--card-accent:${esc(c.accent)};--bh:${bh}px;--bw:${bw}px">
-        ${showOrd ? `<span class="spine-ord">${ordGlyph(trackOrderMap.get(c.slug) || 0)}</span>` : ""}
-        <span class="spine-title">${esc(cleanTitle)}</span>
-        <span class="spine-foot">${c.lessons}课</span>
-      </button>`;
-    }).join("");
-    return `<div class="shelf-case"><div class="spine-row">${spines}</div><div class="shelf-plank"></div></div>`;
-  };
-
-  document.addEventListener("mouseover", (e) => {
-    const sp = e.target.closest("[data-spine-slug]");
-    if (!sp) return;
-    const c = coursesBySlug.get(sp.dataset.spineSlug);
-    if (!c) return;
-    spineTip.innerHTML = `<strong>${esc(c.shortTitle)}</strong>${esc(c.summary.slice(0, 66))}…`;
-    spineTip.classList.add("show");
-  });
-  document.addEventListener("mousemove", (e) => {
-    if (!spineTip.classList.contains("show")) return;
-    spineTip.style.left = Math.max(10, Math.min(window.innerWidth - 295, e.clientX + 14)) + "px";
-    spineTip.style.top = Math.max(10, e.clientY - 100) + "px";
-  });
-  document.addEventListener("mouseout", (e) => { if (e.target.closest("[data-spine-slug]")) spineTip.classList.remove("show"); });
-
-  // List View
-  const renderListRow = (c, showOrd) => {
-    const track = tracksById.get(c.track);
-    const done = Math.min(getDoneCount(c), c.lessons);
-    const isFav = favSet.has(c.slug);
-    return `<div class="list-row">
-      <button type="button" class="fav-btn ${isFav ? "active" : ""}" data-fav="${esc(c.slug)}">${isFav ? "★" : "☆"}</button>
-      <div class="list-title" data-open="${esc(c.slug)}" role="button" tabindex="0"><span>${ordBadge(c, showOrd)}${esc(c.shortTitle.replace(/（.*?）/, ""))} ${prereqBadge(c)}</span><small>${esc(c.prereqNote || c.summary)}</small></div>
-      <div class="list-muted list-hide-sm">${esc(track ? track.short : "")}</div>
-      <div class="list-muted list-hide-sm">${!IS_FILE && done > 0 ? `${done}/${c.lessons}` : `${c.lessons} 课`}</div>
-      <div class="list-actions"><button type="button" class="btn btn-accent" data-open="${esc(c.slug)}">阅读</button></div>
-    </div>`;
-  };
-
   const renderShelf = () => {
-    spineTip.classList.remove("show");
     const q = searchQuery.trim().toLowerCase();
     const filtered = [];
     CATALOG.courses.forEach((c) => {
@@ -1058,16 +923,8 @@
       return;
     }
 
-    if (prefs.layout === "split") {
-      if (!searchIndexLoaded) ensureSearchIndex(() => { if (prefs.layout === "split" && activeView === "shelf") renderShelf(); });
-      shelfRoot.innerHTML = renderSplitView(filtered);
-      return;
-    }
-
     const wrap = (items, showOrd) => {
       const ordered = showOrd ? sortByTrackOrder(items) : items;
-      if (prefs.layout === "spines") return renderSpines(ordered, showOrd);
-      if (prefs.layout === "list") return `<div class="courses-list">${ordered.map((x) => renderListRow(x.course, showOrd)).join("")}</div>`;
       return `<div class="cards-grid">${ordered.map((x) => renderCard(x.course, x.hits, showOrd)).join("")}</div>`;
     };
 
@@ -1097,7 +954,7 @@
     shelfRoot.innerHTML = sections.join("");
   };
 
-  // Roadmaps
+  // Roadmaps (compact horizontal flow)
   const renderRoadmaps = () => {
     roadmapRoot.innerHTML = DOMAINS.map((d) => {
       const maps = CATALOG.roadmaps.filter((r) => r.group === d.id);
@@ -1107,18 +964,21 @@
         const renderStep = (sl, i, isOpt) => {
           const c = coursesBySlug.get(sl); if (!c) return "";
           const done = getDoneCount(c) >= c.lessons && c.lessons > 0;
-          const meta = c.lessons ? `${c.lessons} 课` : "";
           const isStart = i === 0 && !isOpt;
-          return `<button type="button" class="step-node ${done ? "done" : ""} ${isOpt ? "opt" : ""} ${isStart ? "start" : ""}" data-open="${esc(sl)}"><span class="step-num">${done ? "✓" : i + 1}</span><span class="step-body"><span class="step-name">${esc(c.shortTitle.replace(/（.*?）/, ""))}</span>${meta ? `<span class="step-meta">${meta}${isStart ? " · 从这里开始" : ""}</span>` : ""}</span><span class="step-go" aria-hidden="true">→</span></button>`;
+          const metaParts = [];
+          if (isStart) metaParts.push("起点");
+          if (c.lessons) metaParts.push(`${c.lessons}课`);
+          const title = c.shortTitle.replace(/（.*?）/, "");
+          return `<button type="button" class="step-node ${done ? "done" : ""} ${isOpt ? "opt" : ""} ${isStart ? "start" : ""}" data-open="${esc(sl)}" title="${esc(c.shortTitle)}"><span class="step-num">${done ? "✓" : i + 1}</span><span class="step-name">${esc(title)}</span>${metaParts.length ? `<span class="step-meta">${metaParts.join(" · ")}</span>` : ""}</button>`;
         };
+        const joinSteps = (list, offset, isOpt) =>
+          list.map((sl, i) => renderStep(sl, offset + i, isOpt)).filter(Boolean).join(`<span class="step-sep" aria-hidden="true">›</span>`);
         let stepsHtml = "";
         if (coreCount) {
-          stepsHtml = `<div class="rm-phase"><div class="rm-phase-label">必修主线 <span>${coreCount} 门</span></div>`
-            + r.steps.slice(0, coreCount).map((sl, i) => renderStep(sl, i, false)).join("") + `</div>`
-            + `<div class="rm-phase opt"><div class="rm-phase-label opt">进阶选修 / 深入专精 <span>${r.steps.length - coreCount} 门</span></div>`
-            + r.steps.slice(coreCount).map((sl, i) => renderStep(sl, coreCount + i, true)).join("") + `</div>`;
+          stepsHtml = `<div class="rm-phase"><span class="rm-phase-label">必修主线 <b>${coreCount}</b></span><div class="rm-track">${joinSteps(r.steps.slice(0, coreCount), 0, false)}</div></div>`
+            + `<div class="rm-phase opt"><span class="rm-phase-label opt">进阶选修 <b>${r.steps.length - coreCount}</b></span><div class="rm-track">${joinSteps(r.steps.slice(coreCount), coreCount, true)}</div></div>`;
         } else {
-          stepsHtml = `<div class="rm-phase">` + r.steps.map((sl, i) => renderStep(sl, i, false)).join("") + `</div>`;
+          stepsHtml = `<div class="rm-phase"><div class="rm-track">${joinSteps(r.steps, 0, false)}</div></div>`;
         }
         const doneCount = r.steps.filter((sl) => {
           const c = coursesBySlug.get(sl);
@@ -1130,12 +990,14 @@
             <div class="rm-head-main">
               <h3 class="roadmap-title">${esc(r.title)}</h3>
               <p class="roadmap-desc">${esc(r.desc)}</p>
+            </div>
+            <div class="rm-head-right">
               <div class="rm-prog" title="已完成 ${doneCount} / ${r.steps.length} 门">
                 <div class="rm-prog-bar"><i style="width:${pct}%"></i></div>
-                <span>${doneCount} / ${r.steps.length}</span>
+                <span>${doneCount}/${r.steps.length}</span>
               </div>
+              <span class="rm-badge">${r.steps.length} 门</span>
             </div>
-            <span class="rm-badge">${r.steps.length} 门</span>
           </div>
           <div class="step-list">${stepsHtml}</div>
         </div>`;
@@ -1215,9 +1077,7 @@
   const openReader = (slug, fromHistory) => {
     const course = coursesBySlug.get(slug);
     if (!course) return;
-    spineTip.classList.remove("show");
     currentCourse = course;
-    splitSelectedSlug = course.slug;
     courseSelect.value = course.slug;
     openTabLink.href = course.href;
     buildExtrasMenu(course);
@@ -1323,13 +1183,6 @@
     }
     const rf = e.target.closest("[data-reset-filters]");
     if (rf) { resetAllFilters(); toast("已重置全部筛选条件"); return; }
-    const sp = e.target.closest("[data-split-pick]");
-    if (sp) {
-      splitSelectedSlug = sp.dataset.splitPick;
-      if (!searchIndexLoaded) ensureSearchIndex(() => renderShelf());
-      renderShelf();
-      return;
-    }
     const fav = e.target.closest("[data-fav]");
     if (fav) { e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
     const btn = e.target.closest("[data-open]");

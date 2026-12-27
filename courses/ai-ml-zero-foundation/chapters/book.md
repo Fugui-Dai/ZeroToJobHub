@@ -139,6 +139,113 @@
 3. “模型离线准确率 99% 就能直接上线” → 先查类别不平衡、数据泄漏和真实用户分布漂移！
 4. “从网上随便下陌生 `.pkl` / `.ckpt` 模型权重直接加载” → Python pickle 反序列化可执行恶意代码，一律优先选安全的 **`.safetensors`** 格式！
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明
+
+- 本附录的 4 个实验**只用 Python 标准库（math / random 都没有）**，**零安装、复制即跑**：本机 Python 3 实跑输出就在下面。
+- **未在本机安装 scikit-learn / PyTorch / TensorFlow，也没有 GPU**：我们是从零手写“最小号”的梯度下降与混淆矩阵来建立直觉，**不是调用真实 ML 库、不是跑大数据集、更不是刷榜成绩**。真库有大量工程细节，以官方文档为准。
+- 本课是 `零基础` 大白话课：看不懂公式没关系，先把代码跑起来看数字。
+
+#### C2 阶梯实验（4 个递进：梯度下降 → 学习率发散 → 过拟合 → 准确率陷阱）
+
+**实验 1：一维线性回归梯度下降——手写 20 行看 Loss 一路下降**
+
+```python
+# ml_lab.py（节选） — 只用 Python 标准库 math
+import math
+xs=[1.0,2.0,3.0,4.0,5.0]; ys=[3.0,5.0,7.0,9.0,11.0]   # 真规律 y=2x+1
+w=0.0; b=0.0; lr=0.01; n=len(xs)
+def mse(w,b): return sum((w*x+b-y)**2 for x,y in zip(xs,ys))/n   # 均方误差：越小越好
+print("初始 MSE:", round(mse(w,b),2))
+for ep in range(400):
+    dw=2/n*sum((w*x+b-y)*x for x,y in zip(xs,ys))   # 对 w 的梯度（往哪边调）
+    db=2/n*sum((w*x+b-y) for x,y in zip(xs,ys))      # 对 b 的梯度
+    w-=lr*dw; b-=lr*db                             # 朝梯度反方向走一小步
+    if ep in (0,1,4,19,99,399): print("epoch %3d: w=%.4f b=%.4f MSE=%.4f"%(ep,w,b,mse(w,b)))
+print("学到的 w,b ≈", round(w,3), round(b,3))
+```
+
+**预期输出（本机实跑）**：`初始 MSE: 57.0` → `epoch 0: w=0.5000 b=0.1400 MSE=33.2296` → `epoch 1: w=0.8816 b=0.2472 MSE=19.3773` → `epoch 4 ... 3.8589` → `epoch 19 ... 0.0284` → `epoch 99 ... 0.0159` → `epoch399: w=2.0296 b=0.8931 MSE=0.0021` → `w,b ≈ 2.03 0.893`（逼近 2 和 1）。
+**失败路径**：想直接解方程不会算梯度 → 用 ∂MSE/∂w=2/n·Σ((wx+b−y)x) 这行；忘乘 2/n 只是步长不同；数据量纲没统一就难调。
+
+**实验 2：学习率过大 → Loss 爆炸/NaN（同段代码改 lr=1.1）**
+
+```python
+wr=0.0; br=0.0; lrs=1.1        # 把学习率从0.01改成1.1 → 每步越跳越远
+for ep in range(12):
+    dw=2/n*sum((wr*x+br-y)*x for x,y in zip(xs,ys)); db=2/n*sum((wr*x+br-y) for x,y in zip(xs,ys))
+    wr-=lrs*dw; br-=lrs*db
+    if ep in (0,1,2,3,5,11): print(ep, wr, br, mse(wr,br))
+```
+
+**预期输出（实跑数值）**：`ep0 w=55.0 b=15.4 MSE=35685.56` → `ep1 w=-1322.64 ... MSE=22353623.26` → `ep2 ...1.4e10` → `ep3 ...8.7e12` → `ep5 ...3.44e18` → `ep11 ...2.08e35`（继续到 inf/NaN）。
+**失败路径**：学习率太大会每步“跳过谷底越滚越大”→ 数字指数膨胀成 `inf` / `nan`，模型学不到东西；应减小 lr（或标准化特征/先看 loss 曲线）。**不要**看到 NaN 还怪数据。
+
+**实验 3：过拟合直觉——训练集全对 ≠ 真会了（1-NN 死记硬背）**
+
+```python
+train_x=[0,1,2,3,4,5,6,7,8,9]; train_y=[0,1,0,1,1,0,1,0,1,0]  # 带噪声的标签
+test_x=[10,11,12,13,14]; test_y=[0,1,0,1,0]
+def nn(x): return train_y[min(range(len(train_x)), key=lambda i:abs(train_x[i]-x))]
+print("1-NN 训练集准确率:", sum(nn(x)==y for x,y in zip(train_x,train_y))/len(train_x))
+print("1-NN 测试集准确率:", sum(nn(x)==y for x,y in zip(test_x,test_y))/len(test_x))
+```
+
+**预期输出**：训练集准确率 `1.0`，测试集准确率 `0.6`。
+**失败路径**：只看训练集 100% 就宣布“模型成了” → 新数据一塌糊涂（过拟合）；要留独立测试集、看泛化误差；别拿训练题当考卷。
+
+**实验 4：混淆矩阵与准确率陷阱——99% 准但一个病人都查不出来**
+
+```python
+TP=FN=TN=FP=0; total=1000; actual_pos=10
+for i in range(total):
+    actual=1 if i<actual_pos else 0; pred=0      # 傻瓜模型：全部猜“正常(0)”
+    if actual==1 and pred==1: TP+=1
+    elif actual==1 and pred==0: FN+=1
+    elif actual==0 and pred==0: TN+=1
+    else: FP+=1
+print("混淆矩阵: TP=%d FN=%d TN=%d FP=%d"%(TP,FN,TN,FP))
+print("准确率=%.1f%%  召回率=%.1f%%"%((TP+TN)/total*100, TP/(TP+FN)*100))
+```
+
+**预期输出**：`混淆矩阵: TP=0 FN=10 TN=990 FP=0`；`准确率=99.0%  召回率=0.0%`。
+**失败路径**：只看准确率 99% 就爱上模型 → 10 个病人全漏掉（召回率0）。**查全/查准要看混淆矩阵**（TP 真阳/FN 漏报/TN 真阴/FP 误报），不平衡数据要看召回率/F1或 PR-AUC。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| Loss 不降反升/NaN | 学习率过大、特征没标准化 | 打印每轮 loss；从 lr 0.001 试 | 减 lr、标准化、看梯度 |
+| 训练 100% 测试差 | 过拟合/死记 | 留独立测试集 | 正则化/更多数据/交叉验证 |
+| 准确率超好却没用 | 类别不平衡（99% 正常） | 打混淆矩阵看 TP/FN | 看召回率、F1、PR-AUC |
+| MSE 越学越大 | 梯度算错符号 | 手算 (wx+b−y)*x | 负号：w-=lr*dw |
+| 学到的 w,b 不对 | 迭代太少/数据错 | 打印前几步 loss | 多迭代；核对真规律 y=2x+1 |
+| 一说“AI”就上头 | 没先跑通最小例 | 先看本附录 4 个 | 从数据/指标/基线开始，不信术语 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 线性回归里 w-=lr*dw 的负号是什么意思？</summary>
+梯度告诉我们“Loss 变大方向”，所以要顺着负梯度反方向走一小步（lr 步长）。lr 0.01 时 MSE 从57→33.2→19.4→0.0021；lr 1.1 时爆炸成 inf。设计取舍：lr太小慢、太大散。
+</details>
+
+<details>
+<summary>2. 训练集准确率 100% 为什么不能高兴？</summary>
+可能只是过拟合/1-NN 把题死记了。本实验训练1.0测试0.6；留独立测试集+交叉验证看泛化。只看训练分=把练习册答案背下来。
+</details>
+
+<details>
+<summary>3. 1000 个样本只有 10 个病人，全猜“正常”的准确率、召回率各多少？</summary>
+准确率 99.0%（990/1000 对），但召回率 0.0%（TP=0，10个病人全漏）。要看混淆矩阵 TP/FN/TN/FP，不平衡数据看召回/PR-AUC，不能只看 accuracy。
+</details>
+
+<details>
+<summary>4. 用 Python 标准库手写实验，能算“学完机器学习”了吗？</summary>
+不能：这里只建立梯度下降/过拟合/混淆矩阵的直觉；未装 scikit-learn/PyTorch、无 GPU、无大数据。真正工程还要练库、数据清洗、评估。可先照本附录跑通再进库。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -86,9 +86,10 @@ MySQL 行存引擎适合高频点查与事务，全表聚合会占满 CPU、磁�
 比“任务报错挂了”更可怕的是**任务显示绿灯，但流进老板看板的数字全是错的（静默脏数据）**！在每层产出后必挂自动化门禁断言：
 1. **完整性**：核心主键/金额 `NULL` 率必须为 0；
 2. **唯一性**：订单明细表 `order_id` 绝无重复行；
-3. **准确性 / 守恒性**：DWD 汇总金额与 ODS 原始金额差值在容忍范围内；
-4. **及时性**：早上 8:30 前核心报表未产出立刻触发告警；
-5. **一致性与有效性**：行数环比前一日骤降 > 30% 或暴涨 > 200% 时自动熔断，阻止脏数据污染下游！
+3. **准确性**：DWD 汇总金额与 ODS 原始金额、口径定义与业务规则一致，差值在容忍范围内；
+4. **一致性**：同一指标在不同层、不同报表的数值对得上；行数环比前一日骤降 > 30% 或暴涨 > 200% 时自动熔断，阻止脏数据污染下游；
+5. **及时性**：早上 8:30 前核心报表未产出立刻触发告警；
+6. **有效性**：字段格式、取值范围与枚举合法（如手机号 11 位、日期可解析、状态值在枚举内）。
 
 ### 第 15 课 `【核心必学】` 数据血缘与元数据治理
 > **真实救火场景**：早会老板突然问“今天看板上华东区复购率怎么跌了一半？”，没有血缘图你要翻 15 个脚本找两小时；有**表级/字段级数据血缘**（`dbt` / `OpenMetadata` / `DataHub`），10 秒就能顺藤摸瓜查清它上游依赖的 5 张表和最近一次 SQL 改动！
@@ -195,6 +196,147 @@ models:
       - name: gmv_cents
         tests: [not_null]
 ```
+
+### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+
+#### D1 诚实证据边界声明
+
+- **直接回应「承诺 > 成品」旧账**：本附录给的是**带内置 21 行脏订单数据、只用 Python 标准库 sqlite3 十秒可实跑**的完整 **ODS→DWD→DWS→ADS** 端到端小实验（还有幂等重跑 + 3 条 DQ 断言）。不是「画个分层图就完事」。
+- **未在本机部署任何真实分布式组件**：Hive / Spark / Flink / Airflow / ClickHouse 全部没装也没跑；SQLite 仅验证数据建模与 SQL 逻辑，**不能冒充生产级数仓集群**。真实集群还要数据量、集群调优、调度重试、血缘/权限治理（以官方文档为准）。
+- 本课 `prereq_level=进阶`（进阶课，不是零基础）。
+
+#### D2 阶梯实验（4 个递进：ODS→DWD → DWS/ADS → 幂等重跑 → DQ 断言）
+
+**先看数据：21 行脏订单（重复 / NULL / 测试单 / 负数 / 空品类 / 时区混合 / 千分位文本）**
+
+```python
+# dw_lab.py — 只用 Python 标准库：sqlite3 + datetime + decimal
+import sqlite3
+from datetime import datetime, timezone, timedelta
+from decimal import Decimal
+
+RAW = [
+ ("O1001","u001","数码","1200.50","2026-12-01T10:00:00+08:00","PAID"),
+ ("O1001","u001","数码","1200.50","2026-12-01T02:00:00Z","PAID"),            # 同订单重复(时区不同)
+ ("O1002","u002","服饰","89.90","2026-12-01T23:30:00+08:00","PAID"),
+ ("O1003","u003","食品","45.00","2026-12-02T08:15:00+08:00","REFUNDED"),
+ ("O1004","u004","数码",None,"2026-12-02T09:00:00+08:00","PAID"),             # NULL 金额
+ ("O1005","u005","家居","199.00","2026-12-02T11:20:00+08:00","PAID"),
+ ("O1005","u005","家居","199.00","2026-12-02T11:20:00+08:00","PAID"),        # 完全重复
+ ("O1006","u006","服饰","59.90","2026-12-03T00:10:00+08:00","PAID"),
+ ("O1007","TEST","测试单","999.00","2026-12-03T09:00:00+08:00","PAID"),      # 测试单
+ ("O1008","u008","食品","-30.00","2026-12-03T10:00:00+08:00","PAID"),         # 负数脏
+ ("O1009","u009","","88.00","2026-12-04T12:00:00+08:00","PAID"),             # 空品类
+ ("O1010","u010","数码","300.00","2026-12-04T13:00:00+08:00","REFUNDED"),
+ ("O1011","u011","食品","20.00","2026-12-05T05:00:00Z","PAID"),
+ ("O1012","u012","服饰","150.00","2026-12-05T20:00:00-05:00","PAID"),        # 时区→北京次日
+ ("O1013","u013","家居","420.00","2026-12-06T07:00:00+08:00","PAID"),
+ ("O1014","u014","数码","99.99","2026-12-06T08:00:00+08:00","PAID"),
+ ("O1015","u015","食品","12.30","2026-12-06T09:00:00+08:00","REFUNDED"),
+ ("O1016","u016","服饰","66.00","2026-12-06T10:00:00+08:00","PAID"),
+ ("O1017","u017","家居","233.00","2026-12-06T11:00:00+08:00","PAID"),
+ ("O1018","u018","数码","777.00","2026-12-06T12:00:00+08:00","CANCELLED"),
+ ("O1020","u020","数码","1,200.50","2026-12-06T14:00:00+08:00","PAID"),
+]
+
+def to_cents(x):                                  # "1,200.50" → 120050 分（整数，不用 float）
+    if x is None: return None
+    return int(Decimal(str(x).replace(',', '').strip()) * 100)
+def to_bjdate(t):                                 # 全部转北京时间（UTC+8）的日期
+    dt = datetime.fromisoformat(t.replace('Z', '+00:00'))
+    if dt.tzinfo is None: dt = dt.replace(tzinfo=timezone(timedelta(hours=8)))
+    return dt.astimezone(timezone(timedelta(hours=8))).date().isoformat()
+
+c = sqlite3.connect(':memory:')
+c.execute('CREATE TABLE ods_orders(order_id TEXT, user_id TEXT, category TEXT, amount_text TEXT, order_time TEXT, status TEXT)')
+c.executemany('INSERT INTO ods_orders VALUES(?,?,?,?,?,?)', RAW)      # ① ODS 原样入，不洗不改
+print('ODS 原样行数:', c.execute('SELECT count(*) FROM ods_orders').fetchone()[0])
+
+c.execute('CREATE TABLE stg_orders(order_id TEXT,user_id TEXT,category TEXT,amount_cents INTEGER,order_date TEXT,status TEXT,is_null_amount INTEGER)')
+for oid,uid,cat,amt,ts,st in RAW:                # Python 归一：分 / 北京日期 / 空品类→未分类
+    c.execute('INSERT INTO stg_orders VALUES(?,?,?,?,?,?,?)', (oid, uid, (cat or '').strip() or '未分类', to_cents(amt) if amt is not None else 0, to_bjdate(ts), st, 1 if amt is None else 0))
+
+c.execute('CREATE TABLE dwd_orders(order_id TEXT PRIMARY KEY,user_id TEXT,category TEXT,amount_cents INTEGER NOT NULL,order_date TEXT,status TEXT,is_null_amount INTEGER)')
+c.execute("""INSERT INTO dwd_orders                 -- ② DWD：ROW_NUMBER 去重 + 过滤 TEST/CANCELLED/负数 + 空值兜底
+ WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY order_date) rn
+            FROM stg_orders
+            WHERE user_id <> 'TEST' AND status <> 'CANCELLED' AND amount_cents >= 0)
+ SELECT order_id,user_id,category,amount_cents,order_date,status,is_null_amount FROM r WHERE rn=1""")
+print('DWD 行数:', c.execute('SELECT count(*) FROM dwd_orders').fetchone()[0])
+
+c.execute("""CREATE TABLE dws_daily_category AS         -- ③ DWS：按 日×品类 轻度汇总
+ SELECT order_date, category, COUNT(*) orders,
+   SUM(CASE WHEN status='PAID' THEN amount_cents ELSE 0 END) gmv_cents,
+   SUM(CASE WHEN status='REFUNDED' THEN amount_cents ELSE 0 END) refund_cents
+ FROM dwd_orders GROUP BY 1,2""")
+print('DWS rows:', c.execute('SELECT count(*) FROM dws_daily_category').fetchone()[0])
+
+c.execute("""CREATE TABLE ads_summary AS               -- ④ ADS：GMV / 退款率 / 客单价
+ SELECT ROUND(SUM(CASE WHEN status='PAID' THEN amount_cents ELSE 0 END)/100.0,2) gmv_yuan,
+  ROUND(SUM(CASE WHEN status='REFUNDED' THEN amount_cents ELSE 0 END)*100.0/SUM(CASE WHEN status='PAID' THEN amount_cents ELSE 0 END),2) refund_rate_pct,
+  ROUND(SUM(CASE WHEN status='PAID' THEN amount_cents ELSE 0 END)/100.0/(SELECT COUNT(*) FROM dwd_orders WHERE status='PAID'),2) avg_order_yuan
+ FROM dwd_orders""")
+print('ADS:', c.execute('SELECT * FROM ads_summary').fetchone())
+
+def snap(): return c.execute('SELECT count(*), COALESCE(SUM(amount_cents),0) FROM dwd_orders').fetchone()
+s1=snap(); c.execute("DELETE FROM dwd_orders")      # ⑤ 幂等重跑：清后重装（或 UPSERT），两次一致
+c.execute("""INSERT INTO dwd_orders WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY order_date) rn FROM stg_orders WHERE user_id <> 'TEST' AND status <> 'CANCELLED' AND amount_cents >= 0) SELECT order_id,user_id,category,amount_cents,order_date,status,is_null_amount FROM r WHERE rn=1""")
+print('幂等重跑 before/after:', s1, snap(), 'same=', s1==snap())
+print('DQ1 主键唯一(0=通过):', c.execute('SELECT COUNT(*)-COUNT(DISTINCT order_id) FROM dwd_orders').fetchone()[0])
+print('DQ2 总额守恒(paid=382679):', c.execute("SELECT SUM(amount_cents) FROM dwd_orders WHERE status='PAID'").fetchone()[0])
+print('DQ3 非负(0=通过):', c.execute('SELECT COUNT(*) FROM dwd_orders WHERE amount_cents<0').fetchone()[0])
+c.execute('INSERT INTO dwd_orders SELECT order_id||"_copy",user_id,category,amount_cents,order_date,status,is_null_amount FROM dwd_orders')
+print('直接重复 INSERT 就翻倍 ->', snap())
+```
+
+**预期输出（本机 Python 3 实跑，关键行）**
+
+```text
+ODS 原样行数: 21
+DWD 行数: 16
+DWS rows: 13
+ADS: (3826.79, 9.34, 294.37)
+幂等重跑 before/after: (16, 418409) (16, 418409) same= True
+DQ1 主键唯一(0=通过): 0
+DQ2 总额守恒(paid=382679): 382679
+DQ3 非负(0=通过): 0
+直接重复 INSERT 就翻倍 -> (32, 836818)
+```
+**失败路径**：① 跳过 `ROW_NUMBER()` 去重 → O1001/O1005 各算两次；② 不滤 TEST/CANCELLED/负数 → DWD 多脏行；③ 不做时区转北京日期 → O1012 的 12-05 20:00-05:00 被 `date()` 掉到 12-06 之前/错日；④ 每次 `INSERT` 不清旧 → DWD 16→32 行、总额 418409→836818 翻倍；⑤ DQ 断言：`COUNT(*)-COUNT(DISTINCT order_id)=0`（主键唯一）、`SUM(paid)=382679`（总额守恒）、`COUNT(amount<0)=0`（非负）。
+
+#### D3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| 跑两次总额翻倍 | 全量 INSERT 没幂等 | 看 `count(*),sum(amount)` 对两次 | `DELETE/TRUNCATE`+重装 或 UPSERT/分区覆盖；幂等键 |
+| 行数比原单多 | 没去重（重复行/多表 JOIN） | `COUNT(*)-COUNT(DISTINCT order_id)` | `ROW_NUMBER() OVER(PARTITION BY order_id ORDER BY ...)` 取 rn=1 |
+| 日期跨天/日报错 | 时区混杂（+08:00/Z/-05:00） | 看 `order_time`/`typeof` | `datetime.fromisoformat` 后统一转 UTC+8 的 date |
+| 金额 0.1 误差 | 用 REAL/float 算钱 | 查 amount 类型 | `Decimal`→整数分（`ROUND(x*100)`） |
+| 空值报错/汇总偏小 | NULL 参与 SUM/比较 | `WHERE amount IS NULL`、`COALESCE` | `COALESCE(amount,0)`+`is_null_amount` 打标 |
+| 查询慢 `SCAN` | 未建索引/分区剪裁 | `EXPLAIN QUERY PLAN` | 按 `order_date` 分区/建 `(order_date,category)` 索引 |
+
+#### D4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. ODS→DWD 里为什么必须用 ROW_NUMBER() 去重？</summary>
+同一 order_id 的来源重复（本数据 O1001/O1005）会让 SUM 翻倍。`ROW_NUMBER() OVER(PARTITION BY order_id ORDER BY order_date)=1` 只留一行；再滤 TEST/CANCELLED/负数。没有唯一定义就会“同一订单多次算钱”。
+</details>
+
+<details>
+<summary>2. 为什么金额用整数分不用 float？时区怎么统一？</summary>
+float 0.1+0.2 会有 0.30000000000000004 误差；用 `Decimal('1200.50')*100→120050` 整数分。时区：`fromisoformat(Z→+00:00)`，aware→astimezone(UTC+8).date()；否则 O1012 跨日会算错。
+</details>
+
+<details>
+<summary>3. “幂等重跑”怎么验？直接 INSERT 为什么翻倍？</summary>
+跑两次 snapshot：`(16,418409)` 两次相等→幂等。直接 INSERT 不清旧表 → (32,836818) 翻倍；修法：删旧重装（同一分区覆盖）/UPSERT 主键。幂等是数仓重跑的前提。
+</details>
+
+<details>
+<summary>4. 列出 3 条 DQ 断言及预期值。</summary>
+① 主键唯一 `COUNT(*)-COUNT(DISTINCT order_id)=0`；② 总额守恒 `SUM(paid amount_cents)=382679`（对 DWD 清洗后）；③ 非负 `COUNT(amount_cents<0)=0`。任何一条非0/不等 → 停下查数据，别让错报表。
+</details>
+
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

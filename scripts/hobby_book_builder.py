@@ -723,7 +723,8 @@ html[data-theme="dark"] {{
   --text: #e2e8f0;
   --muted: #94a3b8;
   --border: #263348;
-  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent: #8bb8ea;
+  --accent-soft: rgba(139, 184, 234, 0.16);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.15);
   --warn-bg: rgba(249, 115, 22, 0.14);
@@ -879,8 +880,9 @@ body.sidebar-collapsed .sidebar {{ display: none; }}
 .badge-plus {{ background: #ede9fe; color: #6d28d9; }}
 .badge-career {{ background: #fef3c7; color: #b45309; }}
 .badge-opt {{ background: #e2e8f0; color: #475569; }}
+html[data-theme="dark"] .filter-chip.active {{ background: var(--accent); color: #0b1120; border-color: var(--accent); }}
 html[data-theme="dark"] .badge-core {{ background: rgba(59,130,246,0.22); color: #93c5fd; }}
-html[data-theme="dark"] .badge-plus {{ background: rgba(139,92,246,0.22); color: #c4b5fd; }}
+html[data-theme="dark"] .badge-plus {{ background: rgba(148,175,215,0.20); color: #a5b8d9; }}
 html[data-theme="dark"] .badge-career {{ background: rgba(245,158,11,0.22); color: #fcd34d; }}
 html[data-theme="dark"] .badge-opt {{ background: rgba(148,163,184,0.2); color: #cbd5e1; }}
 p {{ margin: 0 0 12px; }}
@@ -951,7 +953,7 @@ th {{ background: var(--surface-2); font-weight: 700; }}
 .pr-pill.pr-adv {{ background: rgba(124,58,237,.16); color: #6d28d9; }}
 html[data-theme="dark"] .pr-pill.pr-zero {{ background: rgba(16,185,129,.24); color: #6ee7b7; }}
 html[data-theme="dark"] .pr-pill.pr-req {{ background: rgba(245,158,11,.24); color: #fcd34d; }}
-html[data-theme="dark"] .pr-pill.pr-adv {{ background: rgba(167,139,250,.24); color: #c4b5fd; }}
+html[data-theme="dark"] .pr-pill.pr-adv {{ background: rgba(148,175,215,.20); color: #a5b8d9; }}
 .pr-text {{ color: var(--text); }}
 .pr-links {{ display: flex; flex-wrap: wrap; gap: 6px; }}
 .pr-link {{ font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }}

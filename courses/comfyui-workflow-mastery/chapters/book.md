@@ -152,6 +152,109 @@ print(urllib.request.urlopen(req).read().decode("utf-8"))
 - 原理深解 → [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)
 - 视频商业流 → [《AI 生成视频》](../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html)
 
+### 附录 C：可复现阶梯实验与验收指南（含失败路径）
+
+#### C1 诚实证据边界声明（安全红线先背）
+
+- 本附录的 **VRAM 预算 Python 脚本** 只用标准库、本机 Python 3 可实跑；**未在本机真实启动 ComfyUI、未加载模型、未推理出过任何一张图**。VRAM 脚本是**教学粗估**（激活基准是假设），真实显存以 `nvidia-smi`/ComfyUI 日志实测为准，不要当性能承诺。
+- **默认监听 `127.0.0.1` 严禁裸露公网**：ComfyUI 无鉴权就 `--listen 0.0.0.0`，等于把生成/文件读写接口送全网。要远程用 SSH 隧道/反代+鉴权。
+- **模型权重安全**：**拒陌生 `.ckpt` / `.pkl`**（pickle 可任意代码执行），**优先 `.safetensors`**；核验来源官方、SHA256、许可证。
+- **自定义节点供应链**：只装官方/GitHub 可信仓库、看星/issue/commit；核 SHA256、审 `requirements.txt`/安装脚本；别执行来源不明的 `.bat/.ps1`。
+- 节点名、参数范围、API schema 会随版本变——以 ComfyUI 官方最新文档与节点仓库为准。
+
+#### C2 阶梯实验（4 个递进：VRAM 粗算 → 安全红线 → API JSON 替换 → 报错排查）
+
+**实验 1（Python 直跑）：模型精度 × 分辨率 × Batch 的 VRAM 教学粗估**
+
+```python
+# vram_budget.py —— 只用标准库；教学粗估，不是实测！
+def weight_gb(params_b: float, dtype: str) -> float:      # 参数 × 每参数字节 ÷ 1024³
+    return params_b * 1e9 * {"fp32":4, "fp16":2, "fp8":1}[dtype] / 1024**3
+
+BASE_ACT = 2.0   # ★教学假设：1024×1024/batch1/fp16 的激活约 2GB，真实差异大，以实测为准
+def act_gb(w: int, h: int, batch: int, dtype: str) -> float:
+    coeff = {"fp32":2.0, "fp16":1.0, "fp8":0.5}[dtype]
+    return BASE_ACT * (w*h)/(1024*1024) * batch * coeff   # 面积×batch 线性放大
+
+print("== 1) 1.5B 参数模型 1024×1024 batch=1 粗估总显存 ==")
+for d in ("fp32", "fp16", "fp8"):
+    print("%-4s: 权重 %.2f GB + 激活 %.2f GB = 约 %.2f GB" % (d, weight_gb(1.5,d), act_gb(1024,1024,1,d), weight_gb(1.5,d)+act_gb(1024,1024,1,d)))
+print("== 2) FP16 下 分辨率×Batch 激活估算（看趋势）==")
+for w,h,b in [(512,512,1),(768,768,1),(1024,1024,1),(1024,1024,2),(1024,1024,4)]:
+    print("%dx%d batch=%d -> 权重 %.2f + 激活 %.2f = %.2f GB" % (w,h,b,weight_gb(1.5,"fp16"),act_gb(w,h,b,"fp16"),weight_gb(1.5,"fp16")+act_gb(w,h,b,"fp16")))
+```
+
+**预期输出（本机 Python 3 实跑）**
+
+```text
+fp32: 权重 5.59 GB + 激活 4.00 GB = 约 9.59 GB
+fp16: 权重 2.79 GB + 激活 2.00 GB = 约 4.79 GB
+fp8 : 权重 1.40 GB + 激活 1.00 GB = 约 2.40 GB
+512x512 batch=1 -> 权重 2.79 + 激活 0.50 = 3.29 GB
+768x768 batch=1 -> 权重 2.79 + 激活 1.12 = 3.92 GB
+1024x1024 batch=1 -> 权重 2.79 + 激活 2.00 = 4.79 GB
+1024x1024 batch=2 -> 权重 2.79 + 激活 4.00 = 6.79 GB
+1024x1024 batch=4 -> 权重 2.79 + 激活 8.00 = 10.79 GB
+```
+**读法**：FP32 权重是 FP16 的 2 倍；FP8 约再省一半权重；512→1024 面积×4 → 激活约×4；batch×2 →×2。**失败路径**：1024×1024 batch4 粗估 10.79GB 还只是 1.5B 模型 → 8GB 卡必 OOM，先降 batch/分辨率或换 FP8/分段。
+
+**实验 2（安全红线，逐项勾）：** 1) 启动加 `--listen 127.0.0.1`（只本机）绝不用 `0.0.0.0` 裸公网；2) 所有模型必须是 `.safetensors`，拒 `.ckpt/.pkl`；3) 下载后核 SHA256、许可证允许商用；4) 自定义节点只装官方/GitHub 可核查仓库，审 requirements；5) 用独立用户/容器运行，别用管理员；6) 输出目录不挂敏感盘。
+
+**实验 3：ComfyUI API JSON 最小参数替换模板**
+
+```python
+# api_patch.py —— 用标准库 json 读工作流「API Format」再只改 seed/提示词（路径/节点ID按你导出的 JSON 替）
+import json, copy
+wf = {"3": {"class_type": "KSampler", "inputs": {"seed": 123, "steps": 20, "cfg": 7.0, "denoise": 1.0, "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0]}},
+      "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox, 8k", "clip": ["2", 0]}}}
+def patch(w, seed: int, prompt: str):   # 只改两个字段，其余不动
+    n = copy.deepcopy(w)
+    n["3"]["inputs"]["seed"] = seed       # 换 seed：唯一随机源
+    n["6"]["inputs"]["text"] = prompt      # 改正向提示词
+    return n
+print(json.dumps(patch(wf, 42, "a blue cat")["3"]["inputs"]["seed"]))   # 42
+print(patch(wf, 42, "a blue cat")["6"]["inputs"]["text"])               # a blue cat
+print("原始未变:", wf["3"]["inputs"]["seed"])                           # 123 (deepcopy)
+```
+
+**失败路径**：把抓到的「网页版超长 JSON」当 API Format 发→400；节点 id 不是数字/`[节点id,输出号]` 引用错→缺输入；不复制直接改原始 dict→批量循环串数据。**导出 API Format（不是 Save 的普通 JSON）**并先 `POST /prompt` 小步验证。
+
+**实验 4：4 大常见报错的排查表（症状→根因→查→修）** 见 C3。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查命令/方法 | 正确修复 |
+|---|---|---|---|
+| `CUDA out of memory` OOM | 分辨率/batch/模型太大 或 显存没释放 | 看 ComfyUI 日志显存数；`nvidia-smi` | 降 batch/分辨率、FP16/FP8、分块解码、关其它 GPU 程序 |
+| 红色「Missing Node Type」缺节点 | 工作流用了没装的自定义节点 | 报错节点名 → 搜 GitHub 官方仓库 | 装匹配版本节点，核 SHA256；别乱装野节点 |
+| 尺寸不整除 8/64 报错 | VAE/UNet 下采样要 8/64 的倍数 | 检查输入宽高（如 1024 要能被 8 整除） | 改 512/768/1024 等 8 或64倍数 |
+| 采样步数不匹配/出图糊 | steps/scheduler 配错或步数太少 | 看 KSampler 的 steps/scheduler 值与模型推荐 | 按官方推荐(如 20–30步)小批对比；先固定 seed 一次改一项 |
+| API 提交 400 `invalid prompt` | 用了普通工作流 JSON 不是 API Format | 看 POST /prompt 返回的 error 字段 | 导出 API Format，节点输入引用 `["id",0]` 对齐 |
+| 明明本地有模型却加载失败 | 模型目录/文件名不对 | 看加载器节点路径与 ComfyUI 日志 | 放对 models/checkpoints；只收 .safetensors |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 16GB 卡 1024×1024 batch=4 崩 OOM，先做哪三件事？</summary>
+降 `batch`（4→1）、降分辨率（1024→768/512）、换 FP16→FP8/开低显存；并用本附录 VRAM 粗估看 `1.5B 1024 batch4≈10.79GB` 只是假设。必须实测确认，不能只信脚本。
+</details>
+
+<details>
+<summary>2. 为什么不能把 ComfyUI 用 `--listen 0.0.0.0` 裸公网？</summary>
+无鉴权的生成/文件接口裸露公网=随便谁都能上传/读文件/耗 GPU。默认只 `127.0.0.1`；远程用 SSH 隧道反向代理+认证。另拒 `.ckpt/.pkl`，优先 `.safetensors`，自定义节点核 GitHub/SHA256。
+</details>
+
+<details>
+<summary>3. 「缺节点 Missing Node Type」怎么处理？</summary>
+报错里找节点名 → 去 GitHub 官方仓库装对应 ComfyUI 自定义节点（核 commit/star/许可证）→ 安装前看 `requirements.txt`；审 SHA256、别从网盘乱下。装好后重开。
+</details>
+
+<details>
+<summary>4. API JSON 为什么 400 invalid prompt？</summary>
+你用的可能是 UI 工作流 JSON，不是 API Format。要在 ComfyUI 里「Save (API Format)」导出；节点输入引用须 `[node_id, output_index]` 形式。用本附录 `api_patch.py` deepcopy 后只改 seed/prompt。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

@@ -192,6 +192,95 @@ class MyCarAppService : CarAppService() {
 | 拔插数据线后界面卡死或黑屏 | Session/Surface 未在断开时清理 | 完善连接断开状态机与重连幂等逻辑 |
 | 边角文字被车机黑边裁切 | 未按可见安全区绘制 | 动态读取 `visibleArea` / `safeAreaInsets` |
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+> **行车安全红线置顶：驾驶时严禁播放视频、复杂交互、小字号长文本操作；一切 UI 必须遵循车规分心限制（如 Android for Cars App Library 模板、驾驶态锁定）。驻车才可做复杂操作。** 安全优先于功能与 KPI。
+
+#### C1 诚实证据边界声明
+
+- 本附录的**焦点状态机** Python 标准库模拟**本机实跑**；平台对比表为科普整理。
+- **本机没有车机头单元 / Android Auto / CarPlay / CarLife / HiCar 真机、没有 USB/无线投屏连接**：未做任何真车测试，**不伪造分辨率/帧率/延迟测试数字**；各平台的屏幕规格/审核政策**以官方最新文档为准**（本课 `进阶`）。**零原始 LaTeX**。
+- 合规：**严禁绕过官方审核私自投屏、刷机解锁、破解车机**；只可按平台官方流程上架。
+
+#### C2 阶梯实验（4 个递进：平台矩阵 → 焦点状态机 → 断连/音频 → 合规）
+
+**实验 1：四大互联平台对比矩阵（Android Auto / CarPlay / CarLife / HiCar）**
+
+| 维度 | Android Auto | CarPlay | CarLife | HiCar |
+|---|---|---|---|---|
+| 连接方式 | USB / 无线 Wi-Fi | USB / 无线 Wi-Fi（MFi） | USB / Wi-Fi（百度） | USB / 无线（华为） |
+| 显示/帧率 | 车机屏，典型 800×480–1920×1080 级 / 30–60fps（随车机，以官方为准） | 同左类 | 同左类 | 同左类 |
+| 音频通道 | 媒体/导航/电话/语音助理 独立 | 同左 | 同左 | 同左 |
+| 审核门槛 | Google Play 审核 + 车厂认证 + App 类别限制（仅导航/媒体/通信等） | Apple 审核 + MFi / CarPlay entitlement | 百度合作 + 车厂适配 | 华为生态/开发者认证 |
+| 开发入口 | Car App Library（模板，不能自绘整屏） | CarPlay 框架 | CarLife SDK | HiCar SDK |
+> **注**：此表为学习速记（未经真机测量）；分辨率/帧率/审核细节以平台官方最新文档为准。
+
+**实验 2：触控/旋钮/语音焦点切换状态机（驾驶态 vs 驻车态被拒失败路径）**
+
+```python
+# car_focus_lab.py — 只用标准库
+ALLOWED_DRIVING={'VOICE','KNOB'}   # 驾驶态只允许语音和物理旋钮（简单操作）
+class FocusMachine:
+    def __init__(self): self.mode='DRIVING'; self.focus='VOICE'
+    def set_mode(self,m): self.mode=m; print('模式 ->',m)
+    def request(self,to):
+        if self.mode=='DRIVING' and to not in ALLOWED_DRIVING:
+            print(' DENIED: 驾驶态禁止焦点切到',to,'(分心限制，驻车后再来)'); return False
+        self.focus=to; print(' OK: 焦点 ->',to,' (',self.mode,')'); return True
+f=FocusMachine(); f.request('TOUCH'); f.request('KNOB'); f.request('VOICE')
+f.set_mode('PARKED'); f.request('TOUCH')
+```
+**预期输出**：驾驶态 `DENIED: 驾驶态禁止焦点切到 TOUCH (分心限制，驻车后再来)`；`OK: 焦点 -> KNOB`；`OK: 焦点 -> VOICE`；`模式 -> PARKED` → `OK: 焦点 -> TOUCH`。
+**失败路径**：驾驶态仍让用户点小按钮打字/播视频→分心（必须按 `DRIVING` 拒绝、回退语音）；同时多个 focus owner（语音播报中触屏）→ 先清语音/听语音优先；状态机只三态：`DRIVING→VOICE|KNOB`、`PARKED→TOUCH|KNOB|VOICE`；**驻车信号以车速/档位为准，别让 App 自说自话**。
+
+**实验 3：USB/无线连接断连与音频焦点抢占排查表**
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 插上 USB 不识别/反复重连 | 数据线只充电、USB 权限没弹、协议版本 | logcat 看 `USB_DEVICE_ATTACHED`；换线 | 用数据线、开 USB 调试/主机模式、重插/重启车机 |
+| 无线连一半断开 | Wi-Fi 5GHz 信道、蓝牙发现、省电 | 看手机 Wi-Fi/蓝牙日志;近场 | 双方 5GHz 同一信道、关省电、重配对 |
+| 导航播报把音乐全压没/太小声 | 音频焦点 Ducking 策略 | 看 AudioManager/AudioSession 焦点回调 | 正常应 **Ducking**（压低背景）不是暂停；设 `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK` |
+| 来电时导航还吵 | 没申请/没响应焦点 | 看 `onAudioFocusChange` | 电话=**Pause**（暂停导航/媒体），结束恢复 `AUDIOFOCUS_GAIN` |
+| 导航无声音 | 音频通道没设/静音 | 查 stream 类型：语音/导航专用通道 | 用导航音频通道，别用媒体通道 |
+| 断连后没降级 | 状态机没处理 | 看连接状态回调 | 自动切手机屏/提示重连，不能卡死 |
+
+**实验 4：上架合规红线（逐条，以官方最新审核政策为准）**
+1. **严禁绕过官方审核私自投屏/刷机解锁**（不合规车机签名/越狱插件一律不碰）。2. 只用官方 App 模板（Android for Cars App Library / CarPlay 框架等），别自绘全屏、别塞视频/游戏。3. 必须 **驾驶态锁定**：驾驶中禁触屏复杂互动（打字/长列表/视频），只语音/旋钮简单。4. 审核：隐私政策、权限最小化、不收集行驶轨迹未授权。5. 上架前先过官方审核 + 车厂认证；安全测试。6. 发现违规功能立即下线。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 驾驶中让用户打字 | 没做驾驶态锁定 | 状态机看 DRIVING 的 deny | 只 VOICE/KNOB；复杂驻车才可 |
+| 多个控件抢焦点 | 焦点状态机空 | 打日志 focus owner | 单 owner，语音优先，状态机流转 |
+| 导航播报时音乐停/炸 | Ducking 没设 | 看 onAudioFocusChange | AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK |
+| 来电导航还在播 | 没 Pause | 看 audio focus | 电话 pause + 恢复 |
+| USB断连 | 只充电线/权限没弹 | logcat USB_DEVICE_ATTACHED | 数据线+授权+重插 |
+| 审核被拒 | 自绘/违规/绕审核 | 对照官方模板 | 官方模板+驾驶态+合规隐私 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 四平台比较该看哪四维？审核上最大红线？</summary>
+连接方式（USB/无线）/显示分辨率帧率/音频通道/审核门槛（Android Auto=Google Play+车厂；CarPlay=Apple MFi entitlement；CarLife=百度合作；HiCar=华为生态）。红线：严禁绕官方审核私自投屏/刷机解锁。
+</details>
+
+<details>
+<summary>2. 驾驶态焦点状态机哪些允许？驻车呢？</summary>
+驾驶态只 `VOICE`/`KNOB`（简单），`TOUCH`→DENIED（分心）；驻车→TOUCH/KNOB/VOICE 都可；状态机：DRIVING→VOICE|KNOB，PARKED→ALL。驻车信号得看车速/档位不是app自说。
+</details>
+
+<details>
+<summary>3. Ducking 和 Pause 什么时候用？</summary>
+导航播报=短暂闪避：背景音乐杜压倒（AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK）；来电=暂停（AUDIOFOCUS_LOSS_TRANSIENT，结束后恢复）。失焦后要恢复原音量；导航用导航专通道。
+</details>
+
+<details>
+<summary>4. USB/无线断连排查三步？</summary>
+看 logcat `USB_DEVICE_ATTACHED`/Wi-Fi蓝牙日志 → 查数据线/权限/USB模式 → 换线重插/重配对/5GHz同信道/关省电。修：状态机断连降级提示重连，别卡死。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

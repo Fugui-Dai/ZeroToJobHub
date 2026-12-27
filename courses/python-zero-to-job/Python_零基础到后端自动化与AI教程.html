@@ -37,7 +37,8 @@ html[data-theme="dark"] {
   --text: #e2e8f0;
   --muted: #94a3b8;
   --border: #263348;
-  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent: #8bb8ea;
+  --accent-soft: rgba(139, 184, 234, 0.16);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.15);
   --warn-bg: rgba(249, 115, 22, 0.14);
@@ -193,8 +194,9 @@ body.sidebar-collapsed .sidebar { display: none; }
 .badge-plus { background: #ede9fe; color: #6d28d9; }
 .badge-career { background: #fef3c7; color: #b45309; }
 .badge-opt { background: #e2e8f0; color: #475569; }
+html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
 html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
 html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
 html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
 p { margin: 0 0 12px; }
@@ -265,7 +267,7 @@ th { background: var(--surface-2); font-weight: 700; }
 .pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
 html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
 html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(167,139,250,.24); color: #c4b5fd; }
+html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
 .pr-text { color: var(--text); }
 .pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
@@ -658,18 +660,58 @@ def delete_note(note_id: int):
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail=&quot;未找到该笔记&quot;)
         return {&quot;deleted&quot;: note_id}</code></pre></div>
+<p>第二个文件 <code>test_notes.py</code>（与 <code>app.py</code> 同目录）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># test_notes.py — 需先 pip install fastapi httpx（unittest 属标准库）
+import os
+import tempfile
+import unittest
+
+from fastapi.testclient import TestClient
+
+import app as notes_app
+
+
+class NotesApiTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old_db = notes_app.DB
+        notes_app.DB = os.path.join(self.tmp.name, &quot;notes_test.db&quot;)
+        notes_app.init_db()
+        self.client = TestClient(notes_app.app)
+
+    def tearDown(self):
+        self.client.close()
+        notes_app.DB = self.old_db
+        self.tmp.cleanup()
+
+    def test_create_then_list(self):
+        r = self.client.post(&quot;/notes&quot;, json={&quot;title&quot;: &quot;  第一条笔记  &quot;})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()[&quot;title&quot;], &quot;第一条笔记&quot;)
+        self.assertEqual(self.client.get(&quot;/notes&quot;).json()[0][&quot;title&quot;], &quot;第一条笔记&quot;)
+
+    def test_empty_title_rejected(self):
+        self.assertEqual(self.client.post(&quot;/notes&quot;, json={&quot;title&quot;: &quot;&quot;}).status_code, 422)
+
+    def test_delete_missing_returns_404(self):
+        self.assertEqual(self.client.delete(&quot;/notes/99999&quot;).status_code, 404)
+
+
+if __name__ == &quot;__main__&quot;:
+    unittest.main()</code></pre></div>
+<p>运行：<code>python -m unittest test_notes -v</code>（需先 <code>pip install fastapi httpx</code>）。</p>
 <p><strong>运行与排错要点</strong>：</p>
 <ul><li>启动：<code>uvicorn app:app --reload --port 8000</code> → 打开 <code>http://127.0.0.1:8000/docs</code> 直接网页测试接口。</li><li>常见报错 <code>TypeError: Object of type Row is not JSON serializable</code> → 忘记把 <code>sqlite3.Row</code> 转成 <code>dict(r)</code>。</li><li>常见报错 <code>ResourceWarning: unclosed database</code> → 用 <code>from contextlib import closing</code> 包裹 <code>sqlite3.connect(...)</code>（<code>with conn:</code> 只提交事务，不负责关闭连接！）。</li><li>常见报错 <code>422 Unprocessable Entity</code> → 前端传参字段名或类型与 <code>Pydantic</code> 模型不一致，先看返回 JSON 里的 <code>loc</code> 字段。</li><li>常见报错 <code>RuntimeWarning: coroutine &#x27;...&#x27; was never awaited</code> → 调 <code>async def</code> 函数时漏写了 <code>await</code>。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-358" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-404" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>永远别往系统全局 Python 乱 <code>pip install</code>！每个项目建独立虚拟环境（现役首选 <strong><code>uv</code></strong>，比 pip+venv 快 10–100 倍！）并锁死版本依赖。</li><li>两大经典阴坑：① 默认参数别写可变对象 <code>def f(x=[])</code>（全调用共享同一个列表！改用 <code>x=None</code>）；② 遍历列表时不要原地 <code>.remove()</code> 增删元素。</li><li>生产脚本必加类型注解 + <code>ruff</code> 检查 + <code>pathlib.Path</code>（跨 Win/macOS/Linux 路径零斜杠烦恼！）+ 外部 <code>requests/httpx</code> 必带 <code>timeout=</code>。</li></ol>
-<h3 id="sec-6-363" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-409" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：全局 <code>pip install</code> 把系统 Python 依赖搞炸、函数默认参数写成可变对象 <code>def f(x=[])</code> 跨调用串数据、读大文件全量 <code>.read()</code> 吃爆内存。救火顺序：① 立刻用 <code>uv</code> 或 <code>venv</code> 重建干净虚拟环境并锁依赖；② 默认参数改 <code>None</code> 在函数内新建列表；③ 大文件改逐行迭代/生成器。</blockquote>
-<h3 id="sec-6-366" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-412" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>uv（一站式 Python 版本管理 + 极速包安装 + 虚拟环境）</li><li>ruff（Rust 写的毫秒级 Lint + 格式化，取代 flake8/black/isort）</li><li>pytest + py-spy（高效测试 + 零侵入生产火焰图剖析）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：<code>uv init</code> / <code>pyproject.toml</code> 锁死环境 → <code>ruff</code> 格式化与静态查错 → 关键逻辑挂 <code>pytest</code> 单元测试与类型标注 <code>mypy/pyright</code>。</blockquote>
-<h3 id="sec-6-373" class="sub-h3">四、「一招验真」带徒弟自检</h3>
+<h3 id="sec-6-419" class="sub-h3">四、「一招验真」带徒弟自检</h3>
 <ul><li><strong>通关动作</strong>：故意写 <code>def add(item, bucket=[]):</code> 连调两次亲眼看到串数据，再改成 <code>bucket=None</code> 修复，并跑通一条 <code>ruff check &amp;&amp; pytest</code> 命令。</li></ul>
   </main>
 </div>
@@ -1141,7 +1183,6 @@ def delete_note(note_id: int):
 })();
 </script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
 <script>
 /* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */

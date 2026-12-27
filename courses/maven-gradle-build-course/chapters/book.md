@@ -1,4 +1,4 @@
-# Maven 与 Gradle 构建工具实战（Java / Kotlin 专属）（20 课 + 2 附录）
+# Maven 与 Gradle 构建工具实战（Java / Kotlin 专属）（20 课 + 3 附录 + 模板速查）
 
 > **官方下载与权威文档直链**（适配基线：`Maven 3.9 · Gradle 8.x Kotlin DSL` · 核验 `2026-12`）：[Apache Maven 官网](https://maven.apache.org/) · [Gradle 官方文档](https://docs.gradle.org/) · [Maven Central 搜索](https://central.sonatype.com/)
 > *安全提示：所有依赖坐标与仓库镜像仅认准官方 `https://` Maven Central 或可信高校/云厂商 HTTPS 镜像，切勿使用不明来历私服！*
@@ -428,7 +428,187 @@ jobs:
 4. 依赖冲突触发运行时 `NoSuchMethodError`。
 5. 把下载残缺的 `.lastUpdated` 缓存留着不清理重试。
 
-## 附录 C：可直接复制使用的 `pom.xml` 与 `build.gradle.kts` 模板
+
+### 附录 C Groovy DSL 与 Kotlin DSL 逐块对照（`build.gradle` ↔ `build.gradle.kts`）
+
+> **一句话结论**：Gradle 支持两种写脚本的语言 —— **Groovy DSL** 写在 `build.gradle` / `settings.gradle` 里，**Kotlin DSL** 写在 `build.gradle.kts` / `settings.gradle.kts` 里。两者调用的是同一套 Gradle API、产出完全一样的构建结果，区别只在「语言语法」和「类型检查时机」：Groovy 是动态语言，写错名字要到执行时才报；Kotlin 是静态语言，IDE 里就能标红。**同一模块二选一，不同模块可以各自不同。**
+
+#### 一、同一份 JVM 模块脚本，两种写法全文对照
+
+```groovy
+// build.gradle（Groovy DSL）—— 一个 JVM 库/应用的完整脚本
+plugins {
+    id 'java'                                               // Java 编译插件，提供 compileJava / jar 等任务
+    id 'org.jetbrains.kotlin.jvm' version '1.9.24'          // Kotlin 编译插件，版本必须显式写
+}
+
+group = 'com.example'      // 坐标的 group（发布到仓库时用）
+version = '1.2.0'          // 坐标的版本号
+
+repositories {
+    mavenCentral()         // 依赖从 Maven 中央仓库下载
+}
+
+dependencies {
+    implementation 'com.google.guava:guava:33.2.0-jre'              // 编译+运行都需要的依赖
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'     // 只在单元测试里可见
+}
+
+tasks.named('test') {      // 拿到内置的 test 任务并追加配置
+    useJUnitPlatform()     // 让测试跑在 JUnit 5 平台上（不开这行 JUnit5 测试不会执行）
+}
+
+def buildStamp = new Date().format('yyyyMMdd')   // Groovy 动态变量：今天日期当版本戳
+
+tasks.register('hello') {  // 自定义任务 hello
+    doLast {               // 任务执行阶段（不是配置阶段）才跑
+        println "hello from Groovy, build $buildStamp"   // 双引号才能插值 $buildStamp
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts（Kotlin DSL）—— 与上面等价，差别在语法与类型
+plugins {
+    java                                                    // 官方核心插件可以直接当函数调
+    kotlin("jvm") version "1.9.24"                          // Kotlin JVM 插件有简写形式 kotlin("jvm")
+}
+
+group = "com.example"      // 必须用 =，否则语法错误
+version = "1.2.0"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.google.guava:guava:33.2.0-jre")             // 必须带括号
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+}
+
+tasks.named<Test>("test") {  // 必须写泛型：告诉编译器这个任务的类型是 Test
+    useJUnitPlatform()       // 同上，启用 JUnit 5
+}
+
+val buildStamp = java.text.SimpleDateFormat("yyyyMMdd").format(java.util.Date())  // 强类型：val + 显式 Java API
+
+tasks.register("hello") {
+    doLast {
+        println("hello from Kotlin, build $buildStamp")   // 字符串模板同样支持 $变量
+    }
+}
+```
+
+#### 二、逐项差异速查表
+
+| 位置 | Kotlin DSL（`.kts`） | Groovy DSL | 关键点 |
+| --- | --- | --- | --- |
+| 应用插件（旧式） | `apply(plugin = "java")` | `apply plugin: 'java'` | 新代码统一用 `plugins { }` 块 |
+| 插件块 | `id("java")` / `kotlin("jvm") version "1.9.24"` | `id 'java'` / `id 'org.jetbrains.kotlin.jvm' version '1.9.24'` | Kotlin 侧有 `kotlin("...")` 简写 |
+| 属性赋值 | `group = "com.example"` | `group 'com.example'` 或 `group = 'com.example'` | Groovy 两种都行，Kotlin **必须 `=`** |
+| 依赖声明 | `implementation("组:名:版")` | `implementation '组:名:版'` | 括号 + 双引号 vs 可省括号 + 单引号 |
+| BOM 平台 | `implementation(platform("org.springframework.boot:spring-boot-dependencies:3.2.5"))` | `implementation platform('org.springframework.boot:spring-boot-dependencies:3.2.5')` | Groovy 里 `platform` 是方法调用，别漏空格 |
+| 定义任务 | `tasks.register("hello") { }` | `tasks.register('hello') { }` 或 `task hello { }` | 推荐 `register`（懒加载）；`task` 是老写法 |
+| 任务动作 | `doLast { }` / `doFirst { }` | `doLast { }` | 老的 `task x << { }` 在 Gradle 5 已删除，别再抄老博客 |
+| 任务类型 | `tasks.register<Delete>("clean2") { delete("build") }` | `task clean2(type: Delete) { delete 'build' }` | Kotlin 用泛型指定类型 |
+| 修改已有任务 | `tasks.named<Test>("test") { useJUnitPlatform() }` | `tasks.named('test') { useJUnitPlatform() }` | Kotlin 必须写类型参数 |
+| 扩展属性 | `val code: Int by extra(1)` / `extra["code"] = 1` | `ext.code = 1` | Groovy 用 `ext` 命名空间 |
+| 读项目属性 | `project.findProperty("env") as String?` | `project.findProperty('env')` | Kotlin 要显式转型 |
+| 判断属性存在 | `project.hasProperty("ci")` | `project.hasProperty('ci')` | 用法一致 |
+| 变量声明 | `val` / `var`（有类型） | `def`（动态） | Groovy 的 `def` 是「什么都能装」 |
+| 字符串插值 | `"版本 $version"` | `"版本 $version"`（单引号不插值） | Groovy 单引号是纯字面量 |
+| 条件判断 | `if (isCi) { }` | `if (isCi) { }` | 基本一致 |
+| 遍历集合 | `list.forEach { println(it) }` | `list.each { println it }` | Groovy 用 `each` |
+| 创建配置块 | `create("release") { }` / `getByName("release")` | `release { }` / `signingConfigs.release` | 动态属性在 Kotlin 里不存在 |
+| `settings` 引入模块 | `include(":app", ":core")` | `include ':app', ':core'` | 文件名也要跟着改为 `.kts` |
+| 版本目录 | `implementation(libs.guava)`（两种都支持） | 同左 | 见第七节 |
+
+#### 三、三个必须理解的语义差异（不是语法糖的问题）
+
+**1）Groovy 的「属性赋值」其实是方法调用。** `compileSdk 34` 在 Groovy 里等价于调一个叫 `compileSdk(34)` 的方法，靠 Gradle 的动态代理接住；Kotlin DSL 没有这种魔法，属性就是属性，**必须 `compileSdk = 34`**，少了 `=` 直接编译报错。同理布尔属性在 Android 插件里带 `is` 前缀（`isMinifyEnabled`），这是从 Groovy 迁移时最高频的报错来源。
+
+**2）Groovy 的 `def` 不做类型检查。** `def v = "1.0"` 后面误写成 `v.lengh()` 也能通过脚本编译，跑构建时才炸；Kotlin 里 `val v = "1.0"` 打错立刻标红。这是 Kotlin DSL 最大的收益。
+
+**3）Kotlin DSL 的脚本要编译。** 首次配置会有额外开销（脚本编译），之后走缓存；换来的是 IDE 补全、跳转、重构都能用。**配置缓存（configuration cache）在 `.kts` 上更稳**，因为强类型脚本不会在配置阶段做动态查找。
+
+#### 四、扩展属性：`ext` 与 `extra` 的对应写法
+
+项目里常见的「把版本号集中到一处」的写法：
+
+```groovy
+// Groovy
+ext {                                  // ext = 往项目对象上挂自定义属性，全工程可读
+    compileSdk = 34                    // 属性名随便取
+    minSdk = 24
+    roomVersion = '2.6.1'
+}
+// 使用
+android { compileSdk compileSdk }      // 注意：名字相同容易绕晕，实际读的是 ext 里的 compileSdk
+dependencies { implementation "androidx.room:room-runtime:$roomVersion" }  // 双引号才能插值
+```
+
+```kotlin
+// Kotlin DSL
+val compileSdkVersion: Int by extra(34)        // by extra：把值托管到 extra 属性里
+val minSdkVersion: Int by extra(24)            // 必须写类型，否则读的时候要强转
+val roomVersion: String by extra("2.6.1")
+// 使用
+android { compileSdk = compileSdkVersion }     // 读出来直接用，带类型
+dependencies { implementation("androidx.room:room-runtime:$roomVersion") }
+```
+
+> **更推荐的做法**：别用 `ext`/`extra` 到处传变量，直接上**版本目录** `gradle/libs.versions.toml`，两种 DSL 都支持，而且 IDE 能补全：
+
+```toml
+# gradle/libs.versions.toml
+[versions]
+room = "2.6.1"                                            # 版本只写一次，下面引用它
+[libraries]
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }  # version.ref 指向上面的键
+```
+
+```kotlin
+// 两种 DSL 写法完全一样
+dependencies { implementation(libs.room.runtime) }        // libs.<别名>，IDE 能补全、改版本不用动代码
+```
+
+#### 五、多模块 `settings.gradle` 的对照
+
+```groovy
+// settings.gradle
+rootProject.name = 'demo'                              // 根工程名
+include ':app', ':core', ':feature:login'              // 三个模块：:feature:login 对应磁盘 feature/login/
+```
+
+```kotlin
+// settings.gradle.kts
+rootProject.name = "demo"                              // 双引号
+include(":app", ":core", ":feature:login")             // 括号 + 逗号，模块路径写法完全一致
+```
+
+注意：`settings` 文件与各模块的 `build` 文件**必须成对切换**（`settings.gradle.kts` 配 `build.gradle.kts`），只改一半会出现「模块找不到」的怪错。
+
+#### 六、从 Groovy 迁到 Kotlin DSL 的 7 步
+
+1. **先备份**：整个工程打个压缩包或 Git 建分支，改坏了能回。
+2. **从 `settings` 开始**：`settings.gradle` → `settings.gradle.kts`，只改文件名与 `include` 括号，跑一次 `gradlew help` 确认能识别模块。
+3. **改根 `build`**：`build.gradle` → `build.gradle.kts`，`plugins { }` 加括号与双引号，属性加 `=`。
+4. **一个模块一个模块改**：别一次全改，改完一个就 `gradlew :app:assembleDebug` 验一次。
+5. **处理动态访问**：所有 `xxx.yyy` 形式的动态属性（`signingConfigs.release`、`productFlavors.free`）改成 `getByName("...")` 或 `create("...")`。
+6. **修类型报错**：`tasks.named<Test>("test")` 补泛型；`findProperty` 补 `as String?`；`proguardFiles` 补括号。
+7. **全量验证**：`gradlew clean build --warning-mode all`，再跑一次 `gradlew help --configuration-cache` 看配置缓存是否兼容。
+
+> **半自动方案**：`gradle init` 在交互式向导里能把现有 Groovy 脚本转成 Kotlin DSL，但只处理标准结构，自定义任务与复杂插件配置仍需手工核对，转完必须逐行 diff。
+
+#### 七、什么时候继续用 Groovy
+
+- 老工程稳定运行、团队没人熟 Kotlin：**不必强行迁**，Groovy 完全是被支持的官方 DSL。
+- 需要在脚本里写大量「动态拼装」逻辑（读环境变量拼任务名、反射式配置）：Groovy 的灵活性更省事。
+- 其它情况（新项目、要给团队看、要 IDE 强校验）：选 Kotlin DSL。
+
+> **自测 3 问**：① `compileSdk 34` 在 `.kts` 里为什么报错？（答：Kotlin 没有「省略 `=` 的赋值」，必须 `compileSdk = 34`）② `signingConfigs.release` 在 `.kts` 里该怎么写？（答：`signingConfigs.getByName("release")`）③ 老的 `task hello << { }` 为什么不能用了？（答：`<<` 操作符在 Gradle 5 被移除，改用 `doLast { }`）
+
+## 附录 D：可直接复制使用的 `pom.xml`、`build.gradle.kts` 与 `build.gradle` 模板
 
 ### 1. Maven 核心 `pom.xml` 与高频命令
 ```xml
@@ -480,10 +660,32 @@ application { mainClass.set("com.example.Main") }
 ./gradlew dependencies --configuration runtimeClasspath
 ```
 
+### 3. Gradle Groovy DSL（`build.gradle`）同款结构
+
+```groovy
+plugins {
+    id 'java'
+    id 'application'
+}
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+repositories { mavenCentral() }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+tasks.named('test') { useJUnitPlatform() }
+application { mainClass = 'com.example.Main' }
+```
+
+和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 `=`。**Android 项目里 `app` 模块的完整双版本（含签名、多渠道、packaging）**见 [《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 的**附录 D**。
+
 <details>
 <summary>自测：团队项目里为什么强烈推荐用 ./gradlew 或 ./mvnw Wrapper 脚本，而不是让每人本机自己装全局 Gradle/Maven？</summary>
 Wrapper 会把项目精确锁定的构建工具版本记录在配置文件中并自动下载一致版本，彻底消除“我电脑能打包、同事电脑报错版本不兼容”的经典环境事故。
 </details>
+
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

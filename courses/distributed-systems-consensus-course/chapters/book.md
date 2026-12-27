@@ -173,6 +173,74 @@ def handle_payment_event(conn, event_id: str, order_id: str) -> bool:
     return True
 ```
 
+## 附录 D：五级阶梯通关实验（可跑 · 可验）
+
+前面 24 课把名词讲清楚了；下面的 4 个实验让你有「我做过、能讲」的证据。全部只用 Python 标准库。
+
+### 阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂
+
+```python
+def quorum(n: int) -> int:
+    return n // 2 + 1
+
+for n in (3, 4, 5, 7):
+    print(n, "节点 → 多数派", quorum(n), "，可容忍挂", n - quorum(n), "台")
+```
+
+预期：`3 → 2 可容忍 1`、`4 → 3 可容忍 1`（4 台并不比 3 台强！）、`5 → 3 容忍 2`、`7 → 4 容忍 3`。
+**验收**：不看答案说出「为什么共识集群爱用奇数台」。
+
+### 阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）
+
+```python
+def lamport(events):
+    t = 0
+    out = []
+    for e in events:
+        t += 1          # 每发生一个本地事件，时钟 +1
+        out.append((e, t))
+    return out
+
+for e, t in lamport(["下单", "扣库存", "写消息"]):
+    print(e, t)
+```
+
+**验收**：说出「两台电脑的墙钟同一毫秒怎么办」「为什么不能用物理时间给分布式事件排序」；能画出 3 个事件的全序。
+
+### 阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）
+
+```python
+import sqlite3
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE idem(k TEXT PRIMARY KEY, v TEXT)")
+
+def handle(key, value):
+    try:
+        conn.execute("INSERT INTO idem(k, v) VALUES(?, ?)", (key, value))
+        return "created"
+    except sqlite3.IntegrityError:
+        return "duplicate → 直接返回第一次的结果"
+
+print(handle("order-1", "ok"))   # created
+print(handle("order-1", "ok"))   # duplicate → 直接返回第一次的结果
+```
+
+**验收**：解释「为什么先 SELECT 再 INSERT 在并发下不行」「幂等键存哪、TTL 多长、冲突返回 200 还是 409」；再用同表写一条 `outbox` 的 SQL 练习（见附录 C）。
+
+### 阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单
+
+| 项 | 填写 |
+|---|---|
+| 注入什么 | 下游超时 / 重复消费 / 丢响应 / 锁过期 |
+| 在哪注入 | 本地 docker、单测里 mock，还是预发 |
+| 预期现象 | 错误率、延迟、重试量、是否数据错乱 |
+| 如何判定成功 | 从日志/指标里读到什么（具体字段和阈值） |
+| 结果与复盘 | 修复前后对比；哪些没有验证（写 `未验证`）|
+
+**验收**：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。
+
+---
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招

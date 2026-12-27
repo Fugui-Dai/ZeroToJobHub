@@ -3,7 +3,7 @@
 > **权威参考工具**：[Google Search Central SEO 指南](https://developers.google.com/search/docs) · [MDN Web 性能与 Meta](https://developer.mozilla.org/)
 > *诚信与合规声明：**严禁买粉刷量、抄袭洗稿、虚假宣传收益或绕过跨境收付税法监管！** 出海收款、公司架构与报税务必咨询正规持证会计师与律师。*
 
-> **前置知识与本课定位**：**纯零基础可学！** 配合 [《实用英语》](../practical-english-course/实用英语_交流软件与外贸全套教程.html)、[《科学学习法》](../learning-pkm-course/科学学习法_费曼输出与个人知识管理教程.html) 与 [《公司财务》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html)，帮你把“会做产品/懂知识”变成 **长期可积累的个人品牌与真实价值**！
+> **前置知识与本课定位**：**纯零基础可学！** 配合 [《英语零基础到职场精通（72 课）》](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html)、[《科学学习法》](../learning-pkm-course/科学学习法_费曼输出与个人知识管理教程.html) 与 [《公司财务》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html)，帮你把“会做产品/懂知识”变成 **长期可积累的个人品牌与真实价值**！
 
 ## 阶段一：写清一篇文章与好选题（零基础告别“写不出、没人看”）（第 1–7 课）
 

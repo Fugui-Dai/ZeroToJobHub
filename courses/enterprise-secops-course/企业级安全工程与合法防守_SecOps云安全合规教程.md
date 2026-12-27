@@ -173,6 +173,116 @@ OWASP API Security Top 10 常年榜首是 **BOLA（Broken Object Level Authoriza
 7. 已跑完依赖漏洞扫描且无未处置高危 CVE。
 8. 已配置离线/不可变自动备份并实测过恢复流程！
 
+### 附录 C：可运行阶梯实验与验收指南（含失败路径）
+
+> **合规边界置顶：仅限自有资产与授权防御建设，严禁未授权渗透或绕过审计。** 下面只做防御性检测/门禁的教学，不含攻击步骤。日志样例全部为**合成假样例**（不是真实凭证），请勿贴真实密钥。
+
+#### C1 诚实证据边界声明
+
+- 本附录 `re`/`sys` 标准库脚本（脱敏日志扫描、CI 门禁评分）**本机 Python 3 可实跑**，输出在下。
+- **未连接任何真实 SIEM/云平台/企业日志，未对真实资产做任何扫描或渗透**；样例是**合成假样例**（不是真 AK/SK）。本课 `prereq_level=进阶`；**零原始 LaTeX**。
+- 合规：只准在**自有资产 / 有书面授权的防御范围**内使用本方法；发现真实泄露按应急流程并立即轮换密钥。
+
+#### C2 阶梯实验（4 个递进：脱敏扫描 → CI 门禁 → PICERL → 降噪/零信任）
+
+**实验 1：脱敏日志扫描器（识别并掩码 AK/SK、邮箱、手机号、JWT）**
+
+```python
+# secops_lab.py（节选） — 只用标准库 re
+import re
+log = "2026-12-27 10:00:00 user=test.user@example.com phone=13800138000 AK=AKIAFAKE1234567890AB SK=sk_fake_abcdefghijklmnopqrstuvwxyz012345 JWT=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.FAKEsignature1234567890"
+PAT = {
+ 'email': r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+ 'phone': r'(?<!\d)1[3-9]\d{9}(?!\d)',
+ 'AK': r'AKIA[A-Z0-9]{16,}',
+ 'SK': r'(?i)sk_[A-Za-z0-9_-]{20,}',
+ 'JWT': r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+',
+}
+def mask(text):
+    out=text; cnt={}
+    for name,pat in PAT.items():
+        out,n=re.subn(pat, lambda m: '***'+name+'***', out); cnt[name]=n
+    return out,cnt
+out,cnt=mask(log); print('命中次数:',cnt); print('脱敏后:',out)
+```
+**预期输出（本机实跑）**：`命中次数: {'email': 1, 'phone': 1, 'AK': 1, 'SK': 1, 'JWT': 1}`；`脱敏后: ... user=***email*** phone=***phone*** AK=***AK*** SK=***SK*** JWT=***JWT***`。
+**失败路径**：直接原样打日志 → 凭证进 ELK/告警群＝二次泄漏；正则漏 SK 的 `_` → 没掩到（本例曾0后修复）；**先脱敏再入日志系统，别在正则不了的地方存原始日志**；**样例为合成假凭证，勿贴真**。
+
+**实验 2：最小权限 CI 门禁评分脚本（发现风险→非零退出码）**
+
+```python
+import re, sys
+BAD_DOCKERFILE='FROM python:3.12\nUSER root\nCMD ["python","app.py"]\n'
+BAD_COMPOSE='services:\n db:\n  image: mysql:8\n  ports:\n   - "0.0.0.0:3306:3306"\n'
+def ci_gate(dockerfile, files, compose):
+    issues=[]
+    if re.search(r'^\s*USER\s+root\b', dockerfile, re.M): issues.append('Dockerfile 的 USER root（应改非 root）')
+    if '.env' in files: issues.append('.env 入库（密钥泄漏）')
+    if '0.0.0.0:3306' in compose: issues.append('0.0.0.0:3306 开放公网（数据库只绑 127.0.0.1）')
+    if issues:
+        for i in issues: print('GATE FAIL:', i)
+        return 1                       # CI 里 sys.exit(1) → 阻断合并
+    print('GATE PASS: 最小权限检查通过'); return 0
+rc=ci_gate(BAD_DOCKERFILE,['README.md','.env'],BAD_COMPOSE); print('exit code =',rc)
+print('修后 exit=',ci_gate('FROM python:3.12\nUSER app\n',['README.md'],'ports:\n - "127.0.0.1:3306:3306"\n'))
+```
+**预期输出**：`GATE FAIL: Dockerfile 的 USER root...`、`GATE FAIL: .env 入库...`、`GATE FAIL: 0.0.0.0:3306 开放公网...`、`exit code = 1`；修后 `GATE PASS`、`exit=0`。
+**失败路径**：门禁只打印不 `sys.exit(1)` → 报告通过但没人修；漏查 `.env`/`0.0.0.0`；用 root 跑容器 = 攻破后全机。**在 CI 里判 exit code !=0 阻断合并**；白名单最小权限。
+
+**实验 3：应急响应 `PICERL` 六步时间线模板（照表填）**
+
+| 阶段 | 时间 (UTC+8) | 关键动作 | 证据/负责人 |
+|---|---|---|---|
+| P 准备 Preparation | 平时 | 预案/联系人/权限基线/演练 | 值班表、演练记录 |
+| I 识别 Identification | T+0 | 告警确认、范围、IOC、证据保全（别改现场） | 告警号/截图/SIEM 查询 |
+| C 遏制 Containment | T+15m | 隔离主机、封 IP、吊销凭证/踢会话 | 工单、变更单、决定人 |
+| E 根除 Eradication | T+1h | 补丁、删后门、改密码（轮换全部密钥） | 补丁号、哈希、验证 |
+| R 恢复 Recovery | T+2h | 灰度恢复、回归监控、确认无复发 | 监控曲线、验证人 |
+| L 复盘 Lessons Learned | T+3d | 时间线复盘、根因、改进项、责任到人 | 复盘报告、期限 |
+
+**失败路径**：先删日志/重装机器 → 证据没了；只遏制不轮换密钥→后门还活；不复盘→同坑再踩。每个阶段**写清时间、决定人、证据、状态**，按单位应急制度上报监管/客户。
+
+**实验 4：告警降噪与零信任 / SBOM 核验清单**
+- **告警降噪**：同源同规则按 `asset+rule+hour` 合并计数；白名单/抑制窗口（带到期日）；按严重度路由（P1 call + 值班）；漏洞扫描去重按 CVE+asset；保留原始告警；误报也要反馈调参。**别一键全静音**。
+- **零信任**：永不默认信任（inside=outside），每次请求认证授权；MFA+最小权限（RBAC/ABAC）、短时证书/凭证、mTLS 服务间、分账；持续验证 device posture。
+- **SBOM 核验**：选 **SPDX / CycloneDX** 格式；记录组件+版本+hash+许可证；扫描 CVE 并跟踪；构建签名/可复现；**别只生成没人看**，有 CI 检查+责任人。
+- **例外再授权**：任何正/负向变更都走变更单。
+
+#### C3 常见翻车排查表
+
+| 症状 | 根因 | 排查方法 | 正确修复 |
+|---|---|---|---|
+| 日志泄露 AK/SK | 原样打日志 | 跑 mask() 看命中 | 脱敏 `***AK***` 后入库；轮换泄露凭证 |
+| 正则没掩到 SK | 模式没包含 `_`/长度 | 检查 PAT['SK'] | 补 `[A-Za-z0-9_-]{20,}` 回归样本 |
+| CI 只是打印仍合并 | 没 sys.exit(1) | 看 exit code | `return 1`/`sys.exit(1)` 阻断 |
+| 容器逃逸权限大 | USER root | grep Dockerfile USER | 建非 root user，`USER app` |
+| 数据库裸公网 | 0.0.0.0:3306 | compose ports 行 | 绑127.0.0.1+防火墙/安全组 |
+| 告警太多全部静音 | 无分级/去重 | 看按asset+rule统计 | 聚合+带期限抑制+严重度路由 |
+| SBOM 生成了没人看 | 没集成CI | 看 CI 有无扫描步骤 | CI 卡 CVE + 负责人 |
+
+#### C4 验收自测题（4 题，先答再看）
+
+<details>
+<summary>1. 日志脱敏应处理哪五类？合成假样例为什么？</summary>
+邮箱、手机号、AK、SK、JWT（用 `re.subn` 变 `***email***` 等）。样例全部合成假凭证，避免把真实 secret 贴到课程/工单/日志。命中计数示例 `{'email':1,'phone':1,'AK':1,'SK':1,'JWT':1}`。
+</details>
+
+<details>
+<summary>2. 最小权限 CI 门禁该拦哪三类？为什么必须非零退出码？</summary>
+Dockerfile `USER root`、`.env` 入库、`0.0.0.0:3306` 裸公网（示例 exit code=1；修后 PASS 0）。CI 判断 exit code，非0阻断合并；只打印不exit=没人看。用最小权限非 root。
+</details>
+
+<details>
+<summary>3. PICERL 六步是什么？要记录什么？</summary>
+P Preparation 准备 → I Identification 识别 → C Containment 遏制 → E Eradication 根除 → R Recovery 恢复 → L Lessons Learned 复盘。每步记时间/关键动作/证据/负责人。失败：删日志、不轮换 key、不复盘。
+</details>
+
+<details>
+<summary>4. 告警降噪与零信任/SBOM 各三条。</summary>
+降噪：按asset+rule聚合去重、限期白名单抑制、按严重度路由（别一键静音/保留原告警）。零信任：永不默认信任/每次认证、MFA+最小权限、mTLS+短时凭证。SBOM：SPDX/CycloneDX+版本hash许可、CVE扫描+CI门禁、签名可复现+有负责人。
+</details>
+
+
 ## 老师傅压箱底：实战绝招与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招
