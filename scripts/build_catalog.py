@@ -127,7 +127,8 @@ def dir_size_bytes(path: Path) -> int:
 
 def main() -> None:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    courses_root = Path(manifest["courses_root"]).resolve()
+    local_courses = HUB_ROOT / "courses"
+    courses_root = local_courses.resolve() if local_courses.is_dir() else Path(manifest["courses_root"]).resolve()
 
     catalog_courses = []
     course_details = {}

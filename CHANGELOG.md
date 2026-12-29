@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to **ZeroToJobHub** are documented in this file.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+- `LICENSE` (MIT License for portal code, runtime scripts, and tooling).
+- `CHANGELOG.md` documenting project releases and verified milestones.
+- `.github/workflows/verify.yml` CI workflow running `node --check`, `scripts/verify_hub.py`, and `scripts/release_check.py --check-only` on pushes and pull requests to `main`.
+- `scripts/release_check.py` single-command build, content-hash cache-buster sync, and full verification runner.
+
+### Changed
+- **8-Theme Color Unification & WCAG AA Compliance**: Synced themes `g/a/b/c` (light) and `h/d/e/f` (dark) across `assets/styles.v4.css`, `assets/course-runtime/unified-theme.css`, and `assets/app.js` with every primary/secondary/muted/accent/button text pair verified ≥ `5.4:1` (`<4.5:1` failures = `0`).
+- **Reader Visual Harmony**: Aligned `.code-head`, `.copy-btn`, `.callout`, and `.badge-*` styling inside `unified-theme.css`; removed italic comments in `code_highlight.js` to avoid jagged CJK italics on Windows.
+- **UX & Accessibility Polish**:
+  - Replaced `◐` theme glyphs with matching 2px stroke SVG icons in `index.html`.
+  - Added inline `× 重置筛选` button and `aria-pressed` states on Shelf filter tabs.
+  - Added sticky 8-domain jump bar at the top of the Roadmap mind-map view.
+  - Added subtle reader iframe loading progress bar and fade-in transition.
+  - Exposed card favorite button on touch devices via `@media (hover: none)`.
+  - Fixed card cover focus-ring clipping and increased small hit targets / sub-10px labels.
+- **Portability**: Made `scripts/build_catalog.py` resolve `HUB_ROOT / "courses"` automatically on Linux/macOS/Windows CI runners before falling back to `manifest["courses_root"]`.
+
+### Fixed
+- Fixed `lesson_order_badges.js` dark-mode selector leak that unintentionally overwrote the light-mode `深入` stage dot color.
+- Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
+- Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
+
+## [1.0.3] - 2026-12-29
+
+### Highlights
+- **Scale**: `364` courses (`IT=226`, `hobby=138`), `11,458` lessons, `31` flat single-level tracks, `57` roadmaps (`364/364` coverage, `0` prerequisite inversions), `699` HTML files.
+- **Deep Slimming & Repo Cleanup**: Removed obsolete draft plans, temp artifacts, and `__pycache__`; recompressed `443` WebP illustrations (`57.45 MB → 21.54 MB`); split lazy-loaded `data/course-details.js` (`586.6 KB`) from `data/catalog.js` (`596.1 KB`); trimmed redundant filler across all 31 tracks and removed all `今日(小)练习` sections.
+- **Roadmap Upgrade**: Expanded `52 → 57` roadmaps and slimmed `zero-beginner-start` to a focused beginner path.
+- **UI & Reader Stability**: Removed homepage footer; enabled embedded compact topbar inside reader iframe; fixed CJK italics in course prose; verified `640` Doubao placeholder slots (`6` fulfilled, `634` pending).
+- **Verification**: `scripts/verify_hub.py` passed (`0` external `<script>`, `0` `gstatic` remnants, `364/364` unique `doneKey`s, `17/17` mirrored courses intact).
+
+## Earlier History
+- `a25d54b` — Expanded to `180` courses (Pilates, hiking, cooking, renting, car care, audit), replaced 72-lesson practical English, 55 sub-tracks / 36 roadmaps, Wave 1 security rewrites.
+- `59493b7` — Expanded to `174` courses (finance, reverse-engineering lab, card game), v4 design system & Today view, offline code highlighter & dual-layer ordering badges.
+- `db7ee86` — Expanded to `169` courses, split domestic & cross-border e-commerce, enriched thin courses, fixed sidebar & formula bugs, added brand logo & covers.
+- `c32372f` — Initial commit.

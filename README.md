@@ -23,6 +23,8 @@
 - **[projects/binary-app-auditor/README.md](./projects/binary-app-auditor/README.md)** — 零依赖合规二进制与移动安装包静态安全体检工程（Python 3 标准库 + PE/ELF/Mach-O/APK 魔数与香农熵 + RWX/ASLR/DEP/PIE/RELRO 核验 + Zip-Slip/敏感文件/脱敏密钥扫描 + JSON/Markdown 报告与 CI 门禁）；另含 **`projects/reverse-engineering-lab/samples/Vault.class`** 逆向教学样本目录（`1.2 KB`）。
 - **[AGENTS.md](./AGENTS.md)** — 本项目常驻导师身份与协作红线（教授级导师 × 20 年一线老师傅）。
 - **[DESIGN.md](./DESIGN.md)** — 架构设计与 Apple Editorial v7.1 视觉规范。
+- **[CHANGELOG.md](./CHANGELOG.md)** — 版本变更日志（已记录至 `v1.0.3` 及最新视觉/工程改进）。
+- **[LICENSE](./LICENSE)** — 代码、脚本与门户采用 MIT 协议；课程图文内容仅限个人学习与非商业交流。
 - **[docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md](./docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md)** — 全站占位图总清单（**`6 / 640` 已落盘挂载、`634` 张待续**，单一权威源 [docs/doubao-placeholders.json](./docs/doubao-placeholders.json)）。
 
 ## 核心亮点
@@ -34,5 +36,7 @@
 
 ## 常用命令
 
-- **重建目录与全量校验**：`python scripts/build_catalog.py` → `python scripts/verify_hub.py`（已内置 `node --check assets/app.js`、静态数字一致性、路线前置倒置校验）
+- **一键构建 + 刷新 Hash + 全量校验**：`python -B scripts/release_check.py`（自动串联 `build_catalog.py` → 更新 `index.html` 的 `?v=` content hash → CSS 括号与 JS 语法检查 → `verify_hub.py`）
+- **CI 自动门禁**：[.github/workflows/verify.yml](./.github/workflows/verify.yml)（每次 push/PR 到 `main` 自动执行 `node --check`、`release_check.py --check-only` 与 `verify_hub.py`）
+- **单步重建 / 体检**：`python -B scripts/build_catalog.py` → `python -B scripts/verify_hub.py`
 - **单课进度迁移**：在课程自己顶部点「导出」保存单课 JSON，在另一设备或静态托管下打开同一门课点「导入」即可。

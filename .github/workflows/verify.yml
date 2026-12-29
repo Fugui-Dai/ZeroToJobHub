@@ -1,0 +1,42 @@
+name: Verify ZeroToJobHub
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/app.js
+          node --check assets/course-runtime/course.js
+          node --check assets/course-runtime/illus.js
+          node --check assets/course-runtime/code_highlight.js
+          node --check assets/course-runtime/lesson_order_badges.js
+
+      - name: Check CSS brace balance and release consistency
+        run: python -B scripts/release_check.py --check-only
+
+      - name: Run full static portal verification
+        run: python -B scripts/verify_hub.py
