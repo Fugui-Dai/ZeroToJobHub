@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT 智能控制离线仿真实验室（UV-C 联锁 · 开关选型 · Android MQTT）</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .isuc_root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --surf: #f1f5f9;
+      --bd: #cbd5e1;
+      --tx: #0f172a;
+      --mu: #475569;
+      --ac: #0891b2;
+      --ac-h: #0e7490;
+      --ac-s: #cffafe;
+      --ok: #059669;
+      --ok-s: #d1fae5;
+      --wa: #b45309;
+      --wa-s: #fef3c7;
+      --er: #dc2626;
+      --er-s: #fee2e2;
+      --pu: #7c3aed;
+      --pu-s: #ede9fe;
+      background: var(--bg);
+      color: var(--tx);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      padding: 16px;
+      max-width: 1020px;
+      margin: 0 auto;
+      line-height: 1.55;
+      box-sizing: border-box;
+    }
+    .isuc_root *, .isuc_root *::before, .isuc_root *::after { box-sizing: border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .isuc_root {
+        --bg: #0f172a; --card: #1e293b; --surf: #162032; --bd: #334155;
+        --tx: #f1f5f9; --mu: #94a3b8; --ac: #22d3ee; --ac-h: #67e8f9;
+        --ac-s: rgba(34,211,238,.15); --ok: #34d399; --ok-s: rgba(16,185,129,.16);
+        --wa: #fbbf24; --wa-s: rgba(245,158,11,.18); --er: #f87171; --er-s: rgba(239,68,68,.18);
+        --pu: #a78bfa; --pu-s: rgba(139,92,246,.18);
+      }
+    }
+    html[data-theme="dark"] .isuc_root, .dark .isuc_root {
+      --bg: #0f172a; --card: #1e293b; --surf: #162032; --bd: #334155;
+      --tx: #f1f5f9; --mu: #94a3b8; --ac: #22d3ee; --ac-h: #67e8f9;
+      --ac-s: rgba(34,211,238,.15); --ok: #34d399; --ok-s: rgba(16,185,129,.16);
+      --wa: #fbbf24; --wa-s: rgba(245,158,11,.18); --er: #f87171; --er-s: rgba(239,68,68,.18);
+      --pu: #a78bfa; --pu-s: rgba(139,92,246,.18);
+    }
+    .isuc_hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .isuc_tt { font-size: 16px; font-weight: 700; margin: 0; color: var(--tx); }
+    .isuc_sub { font-size: 12px; color: var(--mu); margin: 2px 0 0; }
+    .isuc_tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--bd); padding-bottom: 10px; }
+    .isuc_tab {
+      border: 1px solid var(--bd); background: var(--card); color: var(--mu);
+      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s ease;
+    }
+    .isuc_tab:hover { border-color: var(--ac); color: var(--tx); }
+    .isuc_tab.active { background: var(--ac); border-color: var(--ac); color: #fff; }
+    html[data-theme="dark"] .isuc_tab.active, .dark .isuc_tab.active { color: #0f172a; }
+    .isuc_pane { display: none; }
+    .isuc_pane.active { display: block; }
+    .isuc_grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .isuc_card { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px; }
+    .isuc_card h4 { margin: 0 0 10px; font-size: 14px; color: var(--tx); }
+    .isuc_row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+    .isuc_btn {
+      border: 1px solid var(--bd); background: var(--surf); color: var(--tx);
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .isuc_btn:hover { border-color: var(--ac); }
+    .isuc_btn.pri { background: var(--ac); border-color: var(--ac); color: #fff; }
+    html[data-theme="dark"] .isuc_btn.pri, .dark .isuc_btn.pri { color: #0f172a; }
+    .isuc_btn.dan { background: var(--er); border-color: var(--er); color: #fff; }
+    .isuc_btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .isuc_pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .isuc_pill.ok { background: var(--ok-s); color: var(--ok); }
+    .isuc_pill.wa { background: var(--wa-s); color: var(--wa); }
+    .isuc_pill.er { background: var(--er-s); color: var(--er); }
+    .isuc_pill.pu { background: var(--pu-s); color: var(--pu); }
+    .isuc_pill.ac { background: var(--ac-s); color: var(--ac); }
+    .isuc_state_box {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 14px; border-radius: 10px; border: 1px solid var(--bd); background: var(--surf); margin-bottom: 12px;
+    }
+    .isuc_lamp {
+      width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle;
+      background: #94a3b8;
+    }
+    .isuc_lamp.on { background: #a855f7; box-shadow: 0 0 12px rgba(168,85,247,.85); }
+    .isuc_lamp.warn { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,.75); }
+    .isuc_lamp.err { background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,.75); }
+    .isuc_log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: var(--surf); border: 1px solid var(--bd); border-radius: 8px;
+      padding: 10px; max-height: 155px; overflow-y: auto; white-space: pre-wrap; color: var(--tx);
+    }
+    .isuc_code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: var(--surf); border: 1px solid var(--bd); border-radius: 8px;
+      padding: 10px; overflow-x: auto; white-space: pre; color: var(--tx); margin: 8px 0 0;
+    }
+    .isuc_sel, .isuc_inp {
+      width: 100%; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--bd);
+      background: var(--card); color: var(--tx); font-size: 13px;
+    }
+    .isuc_lbl { display: block; font-size: 12px; font-weight: 600; color: var(--mu); margin-bottom: 4px; }
+    .isuc_fld { margin-bottom: 10px; }
+    .isuc_warn_bar {
+      background: var(--wa-s); color: var(--wa); border: 1px solid var(--wa);
+      border-radius: 8px; padding: 8px 11px; font-size: 12px; margin-top: 10px;
+    }
+    .isuc_note { font-size: 12px; color: var(--mu); margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="isuc_root" id="isuc_app">
+  <div class="isuc_hd">
+    <div>
+      <h3 class="isuc_tt">IoT 智能控制离线仿真实验室（UV-C 联锁 · 开关选型 · Android MQTT）</h3>
+      <p class="isuc_sub">纯离线模拟真实状态机与协议报文，绝不连接真实强电或 UV-C 灯管；上电前请先在此把故障分支演练一遍。</p>
+    </div>
+    <span class="isuc_pill ac">100% 离线安全沙盒</span>
+  </div>
+
+  <div class="isuc_tabs" role="tablist">
+    <button class="isuc_tab active" data-tab="sim" type="button">① UV-C 安全联锁仿真器</button>
+    <button class="isuc_tab" data-tab="sel" type="button">② 开关与 UV 传感器选型</button>
+    <button class="isuc_tab" data-tab="mqtt" type="button">③ Android MQTT 指令生成器</button>
+  </div>
+
+  <!-- Tab 1: UV-C Safety Interlock Simulator -->
+  <div class="isuc_pane active" id="isuc_pane_sim">
+    <div class="isuc_state_box">
+      <div>
+        <span class="isuc_lamp" id="isuc_lamp"></span>
+        <strong id="isuc_state_label">IDLE 待机（继电器断开）</strong>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <span class="isuc_pill ok" id="isuc_relay_badge">继电器: OFF</span>
+        <span class="isuc_pill ac" id="isuc_cam_badge">摄像头: 待命</span>
+        <span class="isuc_pill wa" id="isuc_timer_badge">倒计时: --</span>
+      </div>
+    </div>
+
+    <div class="isuc_grid">
+      <div class="isuc_card">
+        <h4>现场传感器输入（模拟硬件信号）</h4>
+        <div class="isuc_row">
+          <span>门磁开关（硬件串联联锁）</span>
+          <button class="isuc_btn ok" id="isuc_door_btn" type="button">门已关紧 (SAFE)</button>
+        </div>
+        <div class="isuc_row">
+          <span>24GHz 毫米波/PIR 雷达</span>
+          <button class="isuc_btn ok" id="isuc_person_btn" type="button">室内无人 (CLEAR)</button>
+        </div>
+        <div class="isuc_row">
+          <span>传感器心跳 / 看门狗状态</span>
+          <button class="isuc_btn ok" id="isuc_fault_btn" type="button">健康 (HEALTHY)</button>
+        </div>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_uv_range">模拟环境 UV 指数：<strong id="isuc_uv_val">0.2</strong>（<span id="isuc_uv_lvl">弱 · 安全</span>）</label>
+          <input id="isuc_uv_range" type="range" min="0" max="14" step="0.2" value="0.2" style="width:100%;">
+        </div>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_dur_sel">目标消毒时长（演示加速版）</label>
+          <select class="isuc_sel" id="isuc_dur_sel">
+            <option value="12">12 秒演示（实际工程常设 15 分钟）</option>
+            <option value="20">20 秒演示（实际工程常设 30 分钟）</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button class="isuc_btn pri" id="isuc_start_btn" type="button">手机下发：启动消毒</button>
+          <button class="isuc_btn dan" id="isuc_stop_btn" type="button">急停 / 手动关闭</button>
+          <button class="isuc_btn" id="isuc_reset_btn" type="button">清除故障复位</button>
+        </div>
+      </div>
+
+      <div class="isuc_card">
+        <h4>实时审计日志与摄像头联动</h4>
+        <div class="isuc_log" id="isuc_log"></div>
+        <div class="isuc_warn_bar">
+          <strong>工程红线提醒：</strong>在真实 UV-C 设备中，<strong>门磁微动开关必须直接串联切断继电器线圈供电</strong>（纯软件判断不算安全联锁！），一旦开门无需等 MCU 响应即刻物理灭灯。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Switch & UV Sensor Selector -->
+  <div class="isuc_pane" id="isuc_pane_sel">
+    <div class="isuc_grid">
+      <div class="isuc_card">
+        <h4>① 控制开关方案推荐</h4>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_load_sel">负载类型</label>
+          <select class="isuc_sel" id="isuc_load_sel">
+            <option value="dc_led">低压 5V/12V LED 灯带（≤ 2A，阻性）</option>
+            <option value="dc_motor">低压 12V 直流水泵 / 风扇（感性）</option>
+            <option value="ac_lamp">220V 家用照明灯（阻性，新手首选方案）</option>
+            <option value="ac_uvc">220V UV-C 杀菌灯（电子镇流器，高感性/浪涌）</option>
+            <option value="ac_heater">220V 大功率加热器 / 电机（> 1000W）</option>
+          </select>
+        </div>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_freq_sel">开关频率</label>
+          <select class="isuc_sel" id="isuc_freq_sel">
+            <option value="low">低频（每天几到几十次）</option>
+            <option value="high">高频 / PWM 调光（每秒数十到数万次）</option>
+          </select>
+        </div>
+        <div class="isuc_card" style="background:var(--surf); padding:10px; margin-top:8px;" id="isuc_load_out"></div>
+      </div>
+
+      <div class="isuc_card">
+        <h4>② 紫外线传感器选型对比</h4>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_uv_use">你的测量目的</label>
+          <select class="isuc_sel" id="isuc_uv_use">
+            <option value="outdoor">阳台/户外防晒 UV 指数监测</option>
+            <option value="window">智能窗帘/晾衣架光照 + 紫外联动</option>
+            <option value="uvc_check">消毒柜 UV-C 灯管（254nm）老化/点亮确认</option>
+          </select>
+        </div>
+        <div class="isuc_card" style="background:var(--surf); padding:10px; margin-top:8px;" id="isuc_uv_out"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Android MQTT Command Generator -->
+  <div class="isuc_pane" id="isuc_pane_mqtt">
+    <div class="isuc_grid">
+      <div class="isuc_card">
+        <h4>配置设备与控制指令</h4>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_dev_id">设备 ID（仅小写字母/数字/短横线）</label>
+          <input class="isuc_inp" id="isuc_dev_id" type="text" value="uv-box-01">
+        </div>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_action">控制动作</label>
+          <select class="isuc_sel" id="isuc_action">
+            <option value="uv_start">请求启动 UV-C（带安全检查与延时）</option>
+            <option value="uv_stop">立即停止 UV-C</option>
+            <option value="switch_set">普通照明开关 ON/OFF</option>
+            <option value="cam_snap">触发 ESP32-CAM 抓拍一张</option>
+            <option value="status_get">查询设备当前状态与 UV 读数</option>
+          </select>
+        </div>
+        <div class="isuc_fld">
+          <label class="isuc_lbl" for="isuc_dur_cmd">持续时长（秒，仅启动 UV 时生效）</label>
+          <input class="isuc_inp" id="isuc_dur_cmd" type="number" min="30" max="1800" value="300">
+        </div>
+        <div class="isuc_row">
+          <label><input type="checkbox" id="isuc_ack_cb" checked> 附带 Android 端二次确认标记</label>
+          <button class="isuc_btn pri" id="isuc_gen_btn" type="button">重新生成指令</button>
+        </div>
+        <p class="isuc_note">安全提示：生产环境必须走 MQTTS（TLS 8883）+ 一机一密 + TTL 防重放校验；绝不在 Android APK 里硬编码管理员密码。</p>
+      </div>
+      <div class="isuc_card">
+        <h4>生成的 Topic 与 JSON Payload</h4>
+        <pre class="isuc_code" id="isuc_mqtt_out"></pre>
+        <h4 style="margin-top:12px;">Kotlin / Android 发送示例片段</h4>
+        <pre class="isuc_code" id="isuc_kt_out"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('isuc_app');
+  if (!root) return;
+
+  // Tabs
+  var tabs = root.querySelectorAll('.isuc_tab');
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-tab');
+      tabs.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      root.querySelectorAll('.isuc_pane').forEach(function (p) {
+        p.classList.toggle('active', p.id === 'isuc_pane_' + id);
+      });
+    });
+  });
+
+  // Tab 1: UV-C Safety Interlock State Machine
+  var doorClosed = true;
+  var personPresent = false;
+  var sensorFault = false;
+  var state = 'IDLE'; // IDLE | COUNTDOWN | RUNNING | FAULT_LOCK
+  var countdown = 0;
+  var runLeft = 0;
+  var timerId = null;
+
+  var lampEl = document.getElementById('isuc_lamp');
+  var stateLabel = document.getElementById('isuc_state_label');
+  var relayBadge = document.getElementById('isuc_relay_badge');
+  var camBadge = document.getElementById('isuc_cam_badge');
+  var timerBadge = document.getElementById('isuc_timer_badge');
+  var doorBtn = document.getElementById('isuc_door_btn');
+  var personBtn = document.getElementById('isuc_person_btn');
+  var faultBtn = document.getElementById('isuc_fault_btn');
+  var uvRange = document.getElementById('isuc_uv_range');
+  var uvVal = document.getElementById('isuc_uv_val');
+  var uvLvl = document.getElementById('isuc_uv_lvl');
+  var durSel = document.getElementById('isuc_dur_sel');
+  var logEl = document.getElementById('isuc_log');
+
+  function addLog(msg) {
+    var d = new Date();
+    var ts = d.toTimeString().slice(0, 8);
+    logEl.textContent = '[' + ts + '] ' + msg + '\n' + logEl.textContent;
+  }
+
+  function clearTick() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+  }
+
+  function setSensorBtn(btn, ok, okText, badText) {
+    btn.className = 'isuc_btn ' + (ok ? 'ok' : 'dan');
+    btn.textContent = ok ? okText : badText;
+  }
+
+  function renderSim() {
+    setSensorBtn(doorBtn, doorClosed, '门已关紧 (SAFE)', '门已打开 (INTERLOCK!)');
+    setSensorBtn(personBtn, !personPresent, '室内无人 (CLEAR)', '检测到有人 (ABORT!)');
+    setSensorBtn(faultBtn, !sensorFault, '健康 (HEALTHY)', '传感器故障 (FAIL-SAFE!)');
+
+    lampEl.className = 'isuc_lamp';
+    if (state === 'IDLE') {
+      stateLabel.textContent = 'IDLE 待机（继电器断开，安全）';
+      relayBadge.textContent = '继电器: OFF'; relayBadge.className = 'isuc_pill ok';
+      camBadge.textContent = '摄像头: 待命'; camBadge.className = 'isuc_pill ac';
+      timerBadge.textContent = '倒计时: --'; timerBadge.className = 'isuc_pill wa';
+    } else if (state === 'COUNTDOWN') {
+      lampEl.className = 'isuc_lamp warn';
+      stateLabel.textContent = 'COUNTDOWN 撤离倒计时（蜂鸣提醒中，未点灯）';
+      relayBadge.textContent = '继电器: OFF'; relayBadge.className = 'isuc_pill wa';
+      camBadge.textContent = '摄像头: 复核空场抓拍'; camBadge.className = 'isuc_pill pu';
+      timerBadge.textContent = '预启动: ' + countdown + 's'; timerBadge.className = 'isuc_pill wa';
+    } else if (state === 'RUNNING') {
+      lampEl.className = 'isuc_lamp on';
+      stateLabel.textContent = 'RUNNING 模拟消毒中（硬件联锁实时监护）';
+      relayBadge.textContent = '继电器: ON (模拟)'; relayBadge.className = 'isuc_pill pu';
+      camBadge.textContent = '摄像头: 布防监听'; camBadge.className = 'isuc_pill ok';
+      timerBadge.textContent = '剩余: ' + runLeft + 's'; timerBadge.className = 'isuc_pill pu';
+    } else if (state === 'FAULT_LOCK') {
+      lampEl.className = 'isuc_lamp err';
+      stateLabel.textContent = 'FAULT_LOCK 安全锁死（须人工复位）';
+      relayBadge.textContent = '继电器: 强制 OFF'; relayBadge.className = 'isuc_pill er';
+      camBadge.textContent = '摄像头: 告警抓拍已上传'; camBadge.className = 'isuc_pill er';
+      timerBadge.textContent = '状态: LOCKED'; timerBadge.className = 'isuc_pill er';
+    }
+  }
+
+  function triggerTrip(reason) {
+    clearTick();
+    state = 'FAULT_LOCK';
+    addLog('⚠️ 安全联锁切断：' + reason + ' → 继电器强制 OFF，状态锁定！');
+    renderSim();
+  }
+
+  function checkSafetyDuringActive() {
+    if (state === 'COUNTDOWN' || state === 'RUNNING') {
+      if (!doorClosed) triggerTrip('门磁被打开（硬件串联物理断电）');
+      else if (personPresent) triggerTrip('雷达/PIR 检测到有人进入');
+      else if (sensorFault) triggerTrip('传感器超时失联（Fail-Safe OFF）');
+    }
+  }
+
+  doorBtn.addEventListener('click', function () {
+    doorClosed = !doorClosed;
+    addLog(doorClosed ? '门磁信号恢复：门已关紧。' : '门磁信号触发：门被打开！');
+    checkSafetyDuringActive();
+    renderSim();
+  });
+  personBtn.addEventListener('click', function () {
+    personPresent = !personPresent;
+    addLog(personPresent ? '毫米波雷达信号：检测到有人！' : '毫米波雷达信号：室内无人。');
+    checkSafetyDuringActive();
+    renderSim();
+  });
+  faultBtn.addEventListener('click', function () {
+    sensorFault = !sensorFault;
+    addLog(sensorFault ? '看门狗告警：UV/门磁传感器心跳丢失！' : '传感器心跳恢复正常。');
+    checkSafetyDuringActive();
+    renderSim();
+  });
+
+  function updateUvLabel() {
+    var v = parseFloat(uvRange.value);
+    uvVal.textContent = v.toFixed(1);
+    if (v < 3) uvLvl.textContent = '0–2 低 · 无需额外防护';
+    else if (v < 6) uvLvl.textContent = '3–5 中等 · 建议戴墨镜/防晒';
+    else if (v < 8) uvLvl.textContent = '6–7 高 · 避免正午暴晒';
+    else if (v < 11) uvLvl.textContent = '8–10 很高 · 强烈防护';
+    else uvLvl.textContent = '11+ 极高 · 室内避险';
+  }
+  uvRange.addEventListener('input', updateUvLabel);
+
+  document.getElementById('isuc_start_btn').addEventListener('click', function () {
+    if (state === 'FAULT_LOCK') {
+      addLog('拒绝启动：当前处于 FAULT_LOCK，请排除故障并点击「清除故障复位」。');
+      return;
+    }
+    if (!doorClosed || personPresent || sensorFault) {
+      addLog('启动前置校验失败：门未关 / 有人 / 传感器异常，禁止启动！');
+      return;
+    }
+    if (state !== 'IDLE') return;
+    clearTick();
+    state = 'COUNTDOWN';
+    countdown = 5;
+    runLeft = parseInt(durSel.value, 10) || 12;
+    addLog('收到 Android 合法启动指令：进入 5 秒撤离倒计时 + 摄像头复核空场。');
+    renderSim();
+    timerId = setInterval(function () {
+      if (state === 'COUNTDOWN') {
+        countdown -= 1;
+        if (countdown <= 0) {
+          state = 'RUNNING';
+          addLog('倒计时结束且二次复核安全 → 继电器吸合，模拟消毒运行 ' + runLeft + 's。');
+        }
+        renderSim();
+      } else if (state === 'RUNNING') {
+        runLeft -= 1;
+        if (runLeft <= 0) {
+          clearTick();
+          state = 'IDLE';
+          addLog('✅ 定时到期自动关断：继电器 OFF，已向 Android 推送完成通知。');
+        }
+        renderSim();
+      }
+    }, 1000);
+  });
+
+  document.getElementById('isuc_stop_btn').addEventListener('click', function () {
+    clearTick();
+    state = 'IDLE';
+    addLog('手动急停 / Android 停止指令：继电器已立即断开。');
+    renderSim();
+  });
+
+  document.getElementById('isuc_reset_btn').addEventListener('click', function () {
+    if (!doorClosed || personPresent || sensorFault) {
+      addLog('无法复位：仍有安全条件不满足（请关门、清场并恢复传感器）。');
+      return;
+    }
+    clearTick();
+    state = 'IDLE';
+    addLog('人工确认现场安全，已从 FAULT_LOCK 复位至 IDLE。');
+    renderSim();
+  });
+
+  updateUvLabel();
+  addLog('仿真器就绪：尝试先点「启动消毒」，再在倒计时或运行途中点「门已打开」或「检测到有人」体验秒断联锁。');
+  renderSim();
+
+  // Tab 2: Selector
+  var loadSel = document.getElementById('isuc_load_sel');
+  var freqSel = document.getElementById('isuc_freq_sel');
+  var loadOut = document.getElementById('isuc_load_out');
+  var uvUse = document.getElementById('isuc_uv_use');
+  var uvOut = document.getElementById('isuc_uv_out');
+
+  var loadDb = {
+    dc_led: { rec: '逻辑电平 N-MOSFET（如 IRLZ44N / AO3400 模块）', iso: '低压共地（无需强电隔离，栅极串 100Ω + 下拉 10kΩ）', note: '支持高频 PWM 无级调光、无机械触点磨损、静音。' },
+    dc_motor: { rec: 'N-MOSFET 或光耦继电器 + 反向续流二极管（1N4007/SS34）', iso: '建议独立电机电源并与 ESP32 共地', note: '电机断电瞬间有反峰电压，漏焊续流二极管极易击穿驱动管！' },
+    ac_lamp: { rec: '3C 认证成品智能插座（新手最安全）或光耦隔离机械继电器', iso: '必须强弱电光耦隔离 + 全封闭绝缘外壳', note: '无电工证严禁裸接 220V 市电！优先用成品 Wi-Fi/Matter/Zigbee 插座通过 MQTT/HA 联动。' },
+    ac_uvc: { rec: '高耐压机械继电器（预留 3 倍浪涌余量）+ 门磁硬件串联断电', iso: '双层隔离 + 保险丝 + 漏电保护 + 物理遮光罩', note: '电子镇流器启动浪涌大，普通小功率无过零 SSR 易击穿常通！必须配硬件门磁切断线圈。' },
+    ac_heater: { rec: '交流接触器 + 过零触发 SSR（配散热片）+ 温度保险丝', iso: '强弱电分离箱体 + 持证电工接线验收', note: '大功率负载发热严重，严禁直接插普通小继电器排针长期运行。' }
+  };
+
+  function renderLoad() {
+    var k = loadSel.value;
+    var f = freqSel.value;
+    var d = loadDb[k];
+    var freqWarn = (f === 'high' && (k === 'ac_lamp' || k === 'ac_uvc' || k === 'ac_heater'))
+      ? '<div class="isuc_warn_bar">高频开关不适合机械继电器（几天就会烧触点）！220V 负载高频调功须由专业方案使用过零/移相 SSR，UV-C 灯管一般也不应频繁高频闪烁。</div>'
+      : '';
+    loadOut.innerHTML = '<div><strong>推荐器件：</strong>' + d.rec + '</div>'
+      + '<div style="margin-top:6px;"><strong>隔离与防护：</strong>' + d.iso + '</div>'
+      + '<div class="isuc_note">' + d.note + '</div>' + freqWarn;
+  }
+
+  var uvDb = {
+    outdoor: { chip: 'LTR-390 或 VEML6075（I2C 数字接口，3.3V）', band: 'UVA / UVB（直读 UV 指数）', tip: 'I2C 抗干扰远强于模拟口；外壳开孔需用石英/PTFE 透紫外窗片（普通玻璃会挡掉大部分 UVB！）。' },
+    window: { chip: 'LTR-390（同时集成环境光 ALS + UV 指数）', band: '可见光 + UVA/UVB', tip: '一颗芯片两用，省 I2C 地址与预算，适合自动窗帘与阳台晾晒提醒。' },
+    uvc_check: { chip: 'GUVA-S12SD 窄带/SiC 光电二极管（注意波段核对！）', band: 'UV-C ≈ 254 nm', tip: '警惕！绝大多数廉价 UV 指数传感器对 254nm UV-C 并不敏感，采购必须核对 datasheet 光谱响应曲线，且只能辅助监测灯管是否衰弱，不能替代门磁安全联锁。' }
+  };
+
+  function renderUv() {
+    var u = uvDb[uvUse.value];
+    uvOut.innerHTML = '<div><strong>推荐传感器：</strong>' + u.chip + '</div>'
+      + '<div style="margin-top:6px;"><strong>目标波段：</strong>' + u.band + '</div>'
+      + '<div class="isuc_note">' + u.tip + '</div>';
+  }
+
+  loadSel.addEventListener('change', renderLoad);
+  freqSel.addEventListener('change', renderLoad);
+  uvUse.addEventListener('change', renderUv);
+  renderLoad();
+  renderUv();
+
+  // Tab 3: MQTT Generator
+  var devEl = document.getElementById('isuc_dev_id');
+  var actEl = document.getElementById('isuc_action');
+  var durCmdEl = document.getElementById('isuc_dur_cmd');
+  var ackCb = document.getElementById('isuc_ack_cb');
+  var mqttOut = document.getElementById('isuc_mqtt_out');
+  var ktOut = document.getElementById('isuc_kt_out');
+
+  function genMqtt() {
+    var dev = (devEl.value || 'uv-box-01').toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    var act = actEl.value;
+    var dur = Math.max(30, Math.min(1800, parseInt(durCmdEl.value, 10) || 300));
+    var ack = ackCb.checked;
+    var ts = Math.floor(Date.now() / 1000);
+    var cmdId = 'cmd-' + ts.toString(36) + '-' + Math.floor(Math.random() * 900 + 100);
+    var topic = 'home/iot/' + dev + '/cmd/' + act;
+    var payload = {
+      cmd_id: cmdId,
+      ts: ts,
+      ttl_s: 15,
+      source: 'android-app',
+      action: act,
+      user_confirmed: ack
+    };
+    if (act === 'uv_start') payload.duration_s = dur;
+    if (act === 'switch_set') payload.state = 'ON';
+    if (act === 'cam_snap') payload.quality = 'VGA';
+
+    var jsonStr = JSON.stringify(payload, null, 2);
+    mqttOut.textContent = 'TOPIC (QoS 1, Retained=false):\n' + topic + '\n\nPAYLOAD:\n' + jsonStr;
+    ktOut.textContent = 'val topic = "' + topic + '"\n'
+      + 'val payload = buildJsonObject {\n'
+      + '    put("cmd_id", "' + cmdId + '")\n'
+      + '    put("ts", System.currentTimeMillis() / 1000)\n'
+      + '    put("ttl_s", 15)\n'
+      + '    put("source", "android-app")\n'
+      + '    put("action", "' + act + '")\n'
+      + '    put("user_confirmed", ' + ack + ')\n'
+      + (act === 'uv_start' ? '    put("duration_s", ' + dur + ')\n' : '')
+      + (act === 'switch_set' ? '    put("state", "ON")\n' : '')
+      + '}.toString()\n'
+      + 'mqttClient.publish(topic, payload.toByteArray(), qos = 1, retained = false)';
+  }
+
+  devEl.addEventListener('input', genMqtt);
+  actEl.addEventListener('change', genMqtt);
+  durCmdEl.addEventListener('input', genMqtt);
+  ackCb.addEventListener('change', genMqtt);
+  document.getElementById('isuc_gen_btn').addEventListener('click', genMqtt);
+  genMqtt();
+})();
+</script>
+</body>
+</html>

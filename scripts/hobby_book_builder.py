@@ -1297,9 +1297,26 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
     html_doc = build_html_document(cfg, body_html, toc_html, lesson_count, widget_buttons, standalone=standalone)
     if not standalone:
         rt_rel = "../../assets/course-runtime"
+        anti_fouc = (
+            '<script>(function(){try{'
+            'if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");'
+            'var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");'
+            'var dk={d:1,e:1,f:1,h:1};'
+            'var lt=localStorage.getItem(' + json.dumps(cfg["storage_prefix"] + "_theme") + ');'
+            'var emb=(window.self!==window.top);'
+            'var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;'
+            'var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));'
+            'document.documentElement.setAttribute("data-theme",m);'
+            'var ui=p.uiTheme||(m==="dark"?"h":"g");'
+            'document.documentElement.setAttribute("data-ui-theme",ui);'
+            'if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);'
+            'if(p.size==="large")document.documentElement.setAttribute("data-size","large");'
+            '}catch(_){}})();</script>\n'
+        )
         html_doc = re.sub(
             r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
-            f'<link rel="stylesheet" href="{rt_rel}/course.css" />\n'
+            anti_fouc
+            + f'<link rel="stylesheet" href="{rt_rel}/course.css" />\n'
             f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=2" />\n<!-- ZTJH_THEME_END -->',
             html_doc,
             count=1,

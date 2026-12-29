@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>零信任 WireGuard 模板与 CIDR 计算器</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .zt_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#2563eb; --ac-s:#dbeafe; --ok:#059669; --ok-s:#d1fae5;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .zt_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .zt_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
+    }
+    html[data-theme="dark"] .zt_root, .dark .zt_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
+    .zt_tt { margin:0; font-size:16px; font-weight:700; }
+    .zt_sub { margin:2px 0 12px; font-size:12px; color:var(--mu); }
+    .zt_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .zt_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .zt_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    .zt_pane { display:none; }
+    .zt_pane.active { display:block; }
+    .zt_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+    .zt_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .zt_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:7px 0 4px; }
+    .zt_inp, .zt_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; font-family:ui-monospace,Menlo,monospace; }
+    .zt_code { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; font-family:ui-monospace,Menlo,monospace; font-size:12px; white-space:pre; overflow-x:auto; margin-top:8px; }
+    .zt_chk { display:flex; gap:8px; margin:7px 0; font-size:13px; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="zt_root" id="zt_app">
+  <h3 class="zt_tt">零信任组网 WireGuard / Tailscale 配置与暴露面自检</h3>
+  <p class="zt_sub">所有密钥与地址均为安全占位符，仅用于自有或授权网络管理。</p>
+  <div class="zt_tabs">
+    <button class="zt_tab active" data-t="wg" type="button">① WireGuard 最小配置模板</button>
+    <button class="zt_tab" data-t="cidr" type="button">② CIDR 网段主机数计算</button>
+    <button class="zt_tab" data-t="chk" type="button">③ 公网暴露面安全自检</button>
+  </div>
+  <div class="zt_pane active" id="zt_p_wg">
+    <div class="zt_grid">
+      <div class="zt_card">
+        <label class="zt_lbl" for="zt_cidr">隧道内网网段</label>
+        <input class="zt_inp" id="zt_cidr" value="10.88.0.2/32">
+        <label class="zt_lbl" for="zt_allow">AllowedIPs（仅走内网路由最省流安全！）</label>
+        <select class="zt_sel" id="zt_allow">
+          <option value="10.88.0.0/24, 192.168.10.0/24">Split Tunnel：仅访问家里/公司内网</option>
+          <option value="0.0.0.0/0, ::/0">Full Tunnel：全流量走隧道</option>
+        </select>
+        <label class="zt_lbl" for="zt_ep">服务端 Endpoint 占位符</label>
+        <input class="zt_inp" id="zt_ep" value="vpn.example.com:51820">
+      </div>
+      <div class="zt_card">
+        <strong>客户端最小配置（私钥请本地 <code>wg genkey</code> 生成）：</strong>
+        <pre class="zt_code" id="zt_wg_out"></pre>
+      </div>
+    </div>
+  </div>
+  <div class="zt_pane" id="zt_p_cidr">
+    <div class="zt_card">
+      <label class="zt_lbl" for="zt_pfx">选择 IPv4 子网前缀长度 (/16 – /30)</label>
+      <input class="zt_inp" id="zt_pfx" type="number" min="16" max="30" value="24">
+      <div class="zt_code" id="zt_c_out"></div>
+    </div>
+  </div>
+  <div class="zt_pane" id="zt_p_chk">
+    <div class="zt_card">
+      <label class="zt_chk"><input type="checkbox"> <span>① 已关闭路由器上 <code>22 / 554 / 502 / 1883 / 1880 / 8123 / 3389</code> 公网端口映射。</span></label>
+      <label class="zt_chk"><input type="checkbox"> <span>② 远程管理统一通过 WireGuard / Tailscale ACL，并开启 SSO + 2FA。</span></label>
+      <label class="zt_chk"><input type="checkbox"> <span>③ IPv6 防火墙已核查为“<strong>默认拒绝公网入站</strong>”，绝不误以为没开 NAT 就安全！</span></label>
+      <label class="zt_chk"><input type="checkbox"> <span>④ 按角色最小授权（普通员工/访客不能访问产线 OT 与监控管理网段）。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('zt_app');
+  if (!root) return;
+  root.querySelectorAll('.zt_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.zt_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.zt_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'zt_p_' + t); });
+    });
+  });
+  function genWg() {
+    var addr = document.getElementById('zt_cidr').value.trim() || '10.88.0.2/32';
+    var allow = document.getElementById('zt_allow').value;
+    var ep = document.getElementById('zt_ep').value.trim() || 'vpn.example.com:51820';
+    document.getElementById('zt_wg_out').textContent = '[Interface]\nPrivateKey = <CLIENT_PRIVATE_KEY>\nAddress = ' + addr + '\n\n[Peer]\nPublicKey = <SERVER_PUBLIC_KEY>\nPresharedKey = <OPTIONAL_PSK>\nAllowedIPs = ' + allow + '\nEndpoint = ' + ep + '\nPersistentKeepalive = 25';
+  }
+  ['zt_cidr','zt_allow','zt_ep'].forEach(function (id) { document.getElementById(id).addEventListener('input', genWg); document.getElementById(id).addEventListener('change', genWg); });
+  genWg();
+
+  function calcCidr() {
+    var p = Math.max(16, Math.min(30, parseInt(document.getElementById('zt_pfx').value, 10) || 24));
+    var total = Math.pow(2, 32 - p);
+    var usable = Math.max(0, total - 2);
+    var maskInt = (0xFFFFFFFF << (32 - p)) >>> 0;
+    var mask = [(maskInt>>>24)&255,(maskInt>>>16)&255,(maskInt>>>8)&255,maskInt&255].join('.');
+    document.getElementById('zt_c_out').textContent = '前缀: /' + p + '\n子网掩码: ' + mask + '\n总地址数: ' + total + '\n可用主机数(常规去网络/广播): ' + usable;
+  }
+  document.getElementById('zt_pfx').addEventListener('input', calcCidr);
+  calcCidr();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信小程序 BLE 配网帧与分包计算器</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .bp_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#059669; --ac-s:#d1fae5;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .bp_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .bp_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#34d399; --ac-s:rgba(16,185,129,.16); }
+    }
+    html[data-theme="dark"] .bp_root, .dark .bp_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#34d399; --ac-s:rgba(16,185,129,.16); }
+    .bp_tt { margin:0; font-size:16px; font-weight:700; }
+    .bp_sub { margin:2px 0 12px; font-size:12px; color:var(--mu); }
+    .bp_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .bp_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .bp_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .bp_tab.active, .dark .bp_tab.active { color:#0f172a; }
+    .bp_pane { display:none; }
+    .bp_pane.active { display:block; }
+    .bp_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+    .bp_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .bp_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:7px 0 4px; }
+    .bp_inp, .bp_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; font-family:ui-monospace,Menlo,monospace; }
+    .bp_out { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; font-family:ui-monospace,Menlo,monospace; font-size:12px; white-space:pre-wrap; word-break:break-all; margin-top:8px; }
+    .bp_chk { display:flex; gap:8px; margin:7px 0; font-size:13px; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="bp_root" id="bp_app">
+  <h3 class="bp_tt">微信小程序 BLE 配网帧与 MTU 分包计算器</h3>
+  <p class="bp_sub">模拟 <code>[头][类型][序号/总包][长度][载荷][异或校验]</code> 分包切分，绝不拿默认 20 字节硬塞长 JSON。</p>
+  <div class="bp_tabs">
+    <button class="bp_tab active" data-t="pkt" type="button">① BLE 配网分包切分器</button>
+    <button class="bp_tab" data-t="chk" type="button">② 小程序双端避坑自检</button>
+  </div>
+  <div class="bp_pane active" id="bp_p_pkt">
+    <div class="bp_grid">
+      <div class="bp_card">
+        <label class="bp_lbl" for="bp_json">待下发 JSON（演示，切勿填真实密码）</label>
+        <input class="bp_inp" id="bp_json" value='{"ssid":"HomeWiFi","pwd":"<DEMO>","tok":"t88"}'>
+        <label class="bp_lbl" for="bp_mtu">协商后 ATT MTU（默认 23，Android 常可到 185–247）</label>
+        <input class="bp_inp" id="bp_mtu" type="number" min="23" max="512" value="23">
+      </div>
+      <div class="bp_card">
+        <strong>有效单包载荷上限 &amp; 切分预览：</strong>
+        <div class="bp_out" id="bp_out"></div>
+      </div>
+    </div>
+  </div>
+  <div class="bp_pane" id="bp_p_chk">
+    <div class="bp_card">
+      <label class="bp_chk"><input type="checkbox"> <span>① 小程序已先调用 <code>wx.openBluetoothAdapter</code> 并处理用户拒绝蓝牙/定位授权提示。</span></label>
+      <label class="bp_chk"><input type="checkbox"> <span>② 仅按业务自定义 Service UUID 扫描过滤，别在写完配网前忘了 <code>stopBluetoothDevicesDiscovery</code>。</span></label>
+      <label class="bp_chk"><input type="checkbox"> <span>③ Android 兼容低 MTU（回退 20 字节分包），iOS 不依赖主动读取 MAC 地址（iOS 仅提供随机 UUID）。</span></label>
+      <label class="bp_chk"><input type="checkbox"> <span>④ 配网凭证会话加密并设置超时，绑定成功后设备立即关闭无鉴权配网广播。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('bp_app');
+  if (!root) return;
+  root.querySelectorAll('.bp_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.bp_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.bp_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'bp_p_' + t); });
+    });
+  });
+  function calc() {
+    var txt = document.getElementById('bp_json').value || '';
+    var mtu = Math.max(23, Math.min(512, parseInt(document.getElementById('bp_mtu').value, 10) || 23));
+    var attPayload = mtu - 3; // ATT header = 3 bytes
+    var hdrOverhead = 5;      // AA + type + idx + total + len + xor (simpl.) => 6 actually
+    var chunkSize = Math.max(4, attPayload - 6);
+    var enc = new TextEncoder().encode(txt);
+    var total = Math.ceil(enc.length / chunkSize) || 1;
+    var lines = ['总 UTF-8 字节: ' + enc.length + ' B | ATT 可用: ' + attPayload + ' B | 扣 6B 帧头后每包数据: ' + chunkSize + ' B | 共需分包: ' + total + ' 包'];
+    for (var i = 0; i < total; i++) {
+      var slice = enc.slice(i * chunkSize, (i + 1) * chunkSize);
+      var xor = 0;
+      for (var k = 0; k < slice.length; k++) xor ^= slice[k];
+      var hex = Array.prototype.map.call(slice, function (b) { return b.toString(16).toUpperCase().padStart(2, '0'); }).join(' ');
+      lines.push('包 ' + (i + 1) + '/' + total + ': AA 01 ' + i.toString(16).toUpperCase().padStart(2,'0') + ' ' + total.toString(16).toUpperCase().padStart(2,'0') + ' ' + slice.length.toString(16).toUpperCase().padStart(2,'0') + ' [' + hex + '] ' + xor.toString(16).toUpperCase().padStart(2,'0'));
+    }
+    document.getElementById('bp_out').textContent = lines.join('\n');
+  }
+  document.getElementById('bp_json').addEventListener('input', calc);
+  document.getElementById('bp_mtu').addEventListener('input', calc);
+  calc();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT 云平台容量估算 · MQTT ACL 检验 · OTA 灰度演练</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .icot_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#6366f1; --ac-s:#e0e7ff; --ok:#059669; --ok-s:#d1fae5; --er:#dc2626; --er-s:#fee2e2; --wa:#b45309; --wa-s:#fef3c7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .icot_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .icot_root {
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#818cf8; --ac-s:rgba(99,102,241,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --er:#f87171; --er-s:rgba(239,68,68,.18); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+      }
+    }
+    html[data-theme="dark"] .icot_root, .dark .icot_root {
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#818cf8; --ac-s:rgba(99,102,241,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --er:#f87171; --er-s:rgba(239,68,68,.18); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+    }
+    .icot_hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .icot_tt { margin:0; font-size:16px; font-weight:700; }
+    .icot_sub { margin:2px 0 0; font-size:12px; color:var(--mu); }
+    .icot_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .icot_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .icot_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    .icot_pane { display:none; }
+    .icot_pane.active { display:block; }
+    .icot_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+    .icot_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .icot_card h4 { margin:0 0 10px; font-size:14px; }
+    .icot_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+    .icot_inp, .icot_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+    .icot_kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px; }
+    .icot_kpi_box { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; }
+    .icot_kpi_box strong { display:block; font-size:18px; color:var(--ac); }
+    .icot_kpi_box span { font-size:11.5px; color:var(--mu); }
+    .icot_res { margin-top:10px; padding:10px; border-radius:8px; font-size:13px; font-weight:600; }
+    .icot_res.ok { background:var(--ok-s); color:var(--ok); }
+    .icot_res.er { background:var(--er-s); color:var(--er); }
+    .icot_btn { border:1px solid var(--bd); background:var(--surf); color:var(--tx); padding:7px 12px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+    .icot_btn.pri { background:var(--ac); border-color:var(--ac); color:#fff; }
+    .icot_steps { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .icot_step { padding:6px 10px; border-radius:8px; font-size:12px; border:1px solid var(--bd); background:var(--surf); }
+    .icot_step.on { background:var(--ac-s); border-color:var(--ac); color:var(--ac); font-weight:700; }
+    .icot_step.bad { background:var(--er-s); border-color:var(--er); color:var(--er); font-weight:700; }
+  </style>
+</head>
+<body>
+<div class="icot_root" id="icot_app">
+  <div class="icot_hd">
+    <div>
+      <h3 class="icot_tt">IoT 云平台容量 · MQTT ACL · OTA 灰度演练实验室</h3>
+      <p class="icot_sub">上生产前先算清吞吐与存储成本，把越权订阅与变砖回滚在浏览器里练一遍。</p>
+    </div>
+  </div>
+  <div class="icot_tabs">
+    <button class="icot_tab active" data-t="cap" type="button">① 并发与存储估算</button>
+    <button class="icot_tab" data-t="acl" type="button">② MQTT ACL 权限校验器</button>
+    <button class="icot_tab" data-t="ota" type="button">③ OTA 灰度与回滚演练</button>
+  </div>
+
+  <div class="icot_pane active" id="icot_p_cap">
+    <div class="icot_grid">
+      <div class="icot_card">
+        <h4>输入业务规模</h4>
+        <label class="icot_lbl" for="icot_devs">在线设备总数</label>
+        <input class="icot_inp" id="icot_devs" type="number" min="10" max="5000000" value="10000">
+        <label class="icot_lbl" for="icot_int">上报周期（秒/条）</label>
+        <input class="icot_inp" id="icot_int" type="number" min="1" max="3600" value="30">
+        <label class="icot_lbl" for="icot_sz">单条 JSON 含包头估算（字节）</label>
+        <input class="icot_inp" id="icot_sz" type="number" min="40" max="4096" value="280">
+        <label class="icot_lbl" for="icot_days">历史数据保留天数</label>
+        <input class="icot_inp" id="icot_days" type="number" min="1" max="730" value="90">
+      </div>
+      <div class="icot_card">
+        <h4>估算结果（含约 5:1 时序压缩参考）</h4>
+        <div class="icot_kpi">
+          <div class="icot_kpi_box"><strong id="icot_qps">-</strong><span>平均写入 TPS</span></div>
+          <div class="icot_kpi_box"><strong id="icot_bw">-</strong><span>入站带宽 (Mbps)</span></div>
+          <div class="icot_kpi_box"><strong id="icot_mem">-</strong><span>Broker 估算内存</span></div>
+          <div class="icot_kpi_box"><strong id="icot_disk">-</strong><span>压缩后历史磁盘</span></div>
+        </div>
+        <p style="font-size:12px;color:var(--mu);margin-top:10px;" id="icot_tip"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="icot_pane" id="icot_p_acl">
+    <div class="icot_card">
+      <h4>模拟最小权限规则：<code>allow clientId = dev-1001 仅 pub/sub iot/dev-1001/*</code></h4>
+      <div class="icot_grid" style="margin-top:8px;">
+        <div>
+          <label class="icot_lbl" for="icot_cid">发起请求的 Client ID</label>
+          <input class="icot_inp" id="icot_cid" value="dev-1001">
+        </div>
+        <div>
+          <label class="icot_lbl" for="icot_op">操作类型</label>
+          <select class="icot_sel" id="icot_op">
+            <option value="pub">PUBLISH（上报/发送）</option>
+            <option value="sub">SUBSCRIBE（订阅）</option>
+          </select>
+        </div>
+        <div>
+          <label class="icot_lbl" for="icot_topic">目标 Topic</label>
+          <input class="icot_inp" id="icot_topic" value="iot/dev-1001/telemetry">
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="icot_btn pri" id="icot_chk" type="button">检测 ACL 放行结果</button>
+        <button class="icot_btn" id="icot_atk1" type="button">模拟越权：偷听 dev-1002</button>
+        <button class="icot_btn" id="icot_atk2" type="button">模拟通配符拖库：订阅 #</button>
+      </div>
+      <div class="icot_res ok" id="icot_acl_res"></div>
+    </div>
+  </div>
+
+  <div class="icot_pane" id="icot_p_ota">
+    <div class="icot_card">
+      <h4>模拟 A/B 双分区 + 签名校验 + 灰度发布状态机</h4>
+      <div class="icot_steps" id="icot_ota_steps"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0;">
+        <button class="icot_btn pri" id="icot_ota_next" type="button">推进下一步</button>
+        <button class="icot_btn" id="icot_ota_fail" type="button">模拟异常：1% 灰度崩溃/验签失败</button>
+        <button class="icot_btn" id="icot_ota_reset" type="button">重置演练</button>
+      </div>
+      <div class="icot_res ok" id="icot_ota_msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('icot_app');
+  if (!root) return;
+  root.querySelectorAll('.icot_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.icot_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.icot_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'icot_p_' + t); });
+    });
+  });
+
+  function calcCap() {
+    var n = Math.max(1, parseFloat(document.getElementById('icot_devs').value) || 1);
+    var iv = Math.max(1, parseFloat(document.getElementById('icot_int').value) || 1);
+    var sz = Math.max(16, parseFloat(document.getElementById('icot_sz').value) || 100);
+    var days = Math.max(1, parseFloat(document.getElementById('icot_days').value) || 1);
+    var qps = n / iv;
+    var bps = qps * sz * 8;
+    var mbps = bps / 1e6;
+    var memGb = (n * 18) / (1024 * 1024); // ~18KB/conn ballpark incl TLS buffers
+    var rawGb = (qps * sz * 86400 * days) / (1024 * 1024 * 1024);
+    var compGb = rawGb / 5;
+    document.getElementById('icot_qps').textContent = qps.toFixed(qps >= 100 ? 0 : 1);
+    document.getElementById('icot_bw').textContent = mbps.toFixed(2);
+    document.getElementById('icot_mem').textContent = (memGb < 1 ? (memGb * 1024).toFixed(0) + ' MB' : memGb.toFixed(2) + ' GB');
+    document.getElementById('icot_disk').textContent = compGb < 1 ? (compGb * 1024).toFixed(0) + ' MB' : compGb.toFixed(1) + ' GB';
+    document.getElementById('icot_tip').textContent = (n >= 100000)
+      ? '规模建议：10 万级以上连接请采用 EMQX 集群 + TLS 卸载负载均衡 + 后端 Kafka 削峰写 TDengine/TimescaleDB。'
+      : '规模建议：当前规模单机/双节点高可用 EMQX 或 Mosquitto 配合批量异步入库即可稳健承载，别忘了预留 3 倍重连风暴余量。';
+  }
+  ['icot_devs','icot_int','icot_sz','icot_days'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcCap); });
+  calcCap();
+
+  function checkAcl() {
+    var cid = document.getElementById('icot_cid').value.trim();
+    var op = document.getElementById('icot_op').value;
+    var tp = document.getElementById('icot_topic').value.trim();
+    var res = document.getElementById('icot_acl_res');
+    var hasWild = tp.indexOf('#') !== -1 || tp.indexOf('+') !== -1;
+    var prefix = 'iot/' + cid + '/';
+    var allow = false;
+    var reason = '';
+    if (!cid || hasWild) {
+      allow = false; reason = '拒绝（DENY）：禁止普通设备订阅通配符 #/+ 防止横向越权拖库。';
+    } else if (op === 'pub' && (tp === prefix + 'telemetry' || tp === prefix + 'state' || tp === prefix + 'online')) {
+      allow = true; reason = '放行（ALLOW）：设备仅可向自身上报主题发布消息。';
+    } else if (op === 'sub' && tp.indexOf(prefix + 'cmd/') === 0) {
+      allow = true; reason = '放行（ALLOW）：设备仅可订阅自身下行指令通道。';
+    } else {
+      allow = false; reason = '拒绝（DENY）：越权路径或不符合最小权限读写方向（pub/sub 分离）。';
+    }
+    res.className = 'icot_res ' + (allow ? 'ok' : 'er');
+    res.textContent = reason;
+  }
+  document.getElementById('icot_chk').addEventListener('click', checkAcl);
+  document.getElementById('icot_atk1').addEventListener('click', function () {
+    document.getElementById('icot_cid').value = 'dev-1001';
+    document.getElementById('icot_op').value = 'sub';
+    document.getElementById('icot_topic').value = 'iot/dev-1002/cmd/unlock';
+    checkAcl();
+  });
+  document.getElementById('icot_atk2').addEventListener('click', function () {
+    document.getElementById('icot_cid').value = 'dev-1001';
+    document.getElementById('icot_op').value = 'sub';
+    document.getElementById('icot_topic').value = '#';
+    checkAcl();
+  });
+  checkAcl();
+
+  var stages = [
+    '1. 构建差分包与 SHA256/RSA·ECDSA 签名',
+    '2. 内部金丝雀 0.1%（测试机）',
+    '3. 灰度 1%（观察重启率/在线率 24h）',
+    '4. 灰度 10% → 50%',
+    '5. 全量 100%（保留旧分区回滚窗口）'
+  ];
+  var otaIdx = 0; var otaRolled = false;
+  function renderOta() {
+    var box = document.getElementById('icot_ota_steps');
+    box.innerHTML = stages.map(function (s, i) {
+      var cls = 'icot_step' + (otaRolled && i === otaIdx ? ' bad' : (i <= otaIdx && !otaRolled ? ' on' : ''));
+      return '<div class="' + cls + '">' + s + '</div>';
+    }).join('');
+    var m = document.getElementById('icot_ota_msg');
+    if (otaRolled) {
+      m.className = 'icot_res er';
+      m.textContent = '⚠️ 已熔断回滚！新固件验签失败或启动未通过自检，Bootloader 自动切回上一健康分区并暂停全量推送，零大规模变砖。';
+    } else {
+      m.className = 'icot_res ok';
+      m.textContent = '当前阶段：' + stages[otaIdx] + (otaIdx === 4 ? '（完成全量！）' : '（监控指标正常，可继续推进。）');
+    }
+  }
+  document.getElementById('icot_ota_next').addEventListener('click', function () {
+    if (otaRolled) return;
+    if (otaIdx < stages.length - 1) otaIdx++;
+    renderOta();
+  });
+  document.getElementById('icot_ota_fail').addEventListener('click', function () {
+    otaRolled = true;
+    renderOta();
+  });
+  document.getElementById('icot_ota_reset').addEventListener('click', function () {
+    otaIdx = 0; otaRolled = false;
+    renderOta();
+  });
+  renderOta();
+})();
+</script>
+</body>
+</html>

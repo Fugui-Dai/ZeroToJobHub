@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>离网太阳能电池续航与蜂窝流量估算器</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .sb_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#15803d; --ac-s:#dcfce7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .sb_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .sb_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#4ade80; --ac-s:rgba(34,197,94,.16); }
+    }
+    html[data-theme="dark"] .sb_root, .dark .sb_root { --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#4ade80; --ac-s:rgba(34,197,94,.16); }
+    .sb_tt { margin:0; font-size:16px; font-weight:700; }
+    .sb_sub { margin:2px 0 12px; font-size:12px; color:var(--mu); }
+    .sb_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .sb_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .sb_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .sb_tab.active, .dark .sb_tab.active { color:#0f172a; }
+    .sb_pane { display:none; }
+    .sb_pane.active { display:block; }
+    .sb_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+    .sb_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .sb_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:7px 0 4px; }
+    .sb_inp { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+    .sb_kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px; margin-top:8px; }
+    .sb_k { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; }
+    .sb_k strong { display:block; font-size:18px; color:var(--ac); }
+    .sb_k span { font-size:11.5px; color:var(--mu); }
+  </style>
+</head>
+<body>
+<div class="sb_root" id="sb_app">
+  <h3 class="sb_tt">野外蜂窝 IoT 续航 · 太阳能 · 流量卡算账工具</h3>
+  <p class="sb_sub">计算仅供参考，工程落地务必预留低温容量衰减与阴雨天安全余量（建议 30–50%）。</p>
+  <div class="sb_tabs">
+    <button class="sb_tab active" data-t="bat" type="button">① 电池续航占空比计算</button>
+    <button class="sb_tab" data-t="sol" type="button">② 太阳能板自给估算</button>
+    <button class="sb_tab" data-t="sim" type="button">③ 蜂窝流量卡月耗</button>
+  </div>
+
+  <div class="sb_pane active" id="sb_p_bat">
+    <div class="sb_grid">
+      <div class="sb_card">
+        <label class="sb_lbl" for="sb_cap">电池容量 (mAh，建议填 80% 可用折算)</label>
+        <input class="sb_inp" id="sb_cap" type="number" value="2400">
+        <label class="sb_lbl" for="sb_slp">休眠电流 (μA)</label>
+        <input class="sb_inp" id="sb_slp" type="number" value="40">
+        <label class="sb_lbl" for="sb_act">唤醒发包平均电流 (mA)</label>
+        <input class="sb_inp" id="sb_act" type="number" value="90">
+        <label class="sb_lbl" for="sb_dur">每次唤醒持续时长 (秒)</label>
+        <input class="sb_inp" id="sb_dur" type="number" value="4">
+        <label class="sb_lbl" for="sb_per">上报周期 (分钟/次)</label>
+        <input class="sb_inp" id="sb_per" type="number" value="30">
+      </div>
+      <div class="sb_card">
+        <div class="sb_kpi">
+          <div class="sb_k"><strong id="sb_avg">-</strong><span>平均整机电流</span></div>
+          <div class="sb_k"><strong id="sb_days">-</strong><span>估算理论续航</span></div>
+        </div>
+        <p style="font-size:12.5px;color:var(--mu);margin-top:10px;" id="sb_btip"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb_pane" id="sb_p_sol">
+    <div class="sb_grid">
+      <div class="sb_card">
+        <label class="sb_lbl" for="sb_sw">每日整机耗电 (Wh/天)</label>
+        <input class="sb_inp" id="sb_sw" type="number" step="0.1" value="1.5">
+        <label class="sb_lbl" for="sb_sh">当地冬季等效峰值日照 (小时/天)</label>
+        <input class="sb_inp" id="sb_sh" type="number" step="0.5" value="2.5">
+        <label class="sb_lbl" for="sb_sc">需扛住连续阴雨天数</label>
+        <input class="sb_inp" id="sb_sc" type="number" value="5">
+      </div>
+      <div class="sb_card">
+        <div class="sb_kpi">
+          <div class="sb_k"><strong id="sb_pw">-</strong><span>建议太阳能板</span></div>
+          <div class="sb_k"><strong id="sb_bwh">-</strong><span>建议储能电池</span></div>
+        </div>
+        <p style="font-size:12px;color:var(--mu);margin-top:10px;">按系统综合效率 60%（尘灰+倾角+充放电损耗）与电池 80% 可用深度保守估算。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb_pane" id="sb_p_sim">
+    <div class="sb_grid">
+      <div class="sb_card">
+        <label class="sb_lbl" for="sb_pb">单条上报含 TCP/TLS/MQTT 开销 (字节)</label>
+        <input class="sb_inp" id="sb_pb" type="number" value="450">
+        <label class="sb_lbl" for="sb_pp">每小时上报次数</label>
+        <input class="sb_inp" id="sb_pp" type="number" value="12">
+        <label class="sb_lbl" for="sb_kp">心跳/保活等月固定开销 (MB)</label>
+        <input class="sb_inp" id="sb_kp" type="number" step="0.5" value="2">
+      </div>
+      <div class="sb_card">
+        <div class="sb_kpi">
+          <div class="sb_k"><strong id="sb_mb">-</strong><span>单台每月预估流量</span></div>
+        </div>
+        <p style="font-size:12px;color:var(--mu);margin-top:10px;">提示：若启用了 TLS 频繁重连（无 Session Resumption），每次握手还要额外多烧 3–6 KB 流量！</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('sb_app');
+  if (!root) return;
+  root.querySelectorAll('.sb_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.sb_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.sb_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'sb_p_' + t); });
+    });
+  });
+  function calcBat() {
+    var cap = Math.max(10, parseFloat(document.getElementById('sb_cap').value) || 2400);
+    var slpMa = (parseFloat(document.getElementById('sb_slp').value) || 40) / 1000;
+    var actMa = parseFloat(document.getElementById('sb_act').value) || 90;
+    var durS = parseFloat(document.getElementById('sb_dur').value) || 4;
+    var perS = Math.max(durS + 1, (parseFloat(document.getElementById('sb_per').value) || 30) * 60);
+    var avgMa = ((actMa * durS) + (slpMa * (perS - durS))) / perS;
+    var days = (cap / avgMa) / 24;
+    document.getElementById('sb_avg').textContent = (avgMa * 1000).toFixed(0) + ' μA';
+    document.getElementById('sb_days').textContent = days >= 365 ? (days / 365).toFixed(1) + ' 年' : days.toFixed(0) + ' 天';
+    document.getElementById('sb_btip').textContent = (slpMa > 0.2)
+      ? '警告：休眠电流 > 200 μA 会严重拖垮电池寿命，快用 PPK2 查板载 LED/稳压芯片静态漏电！'
+      : '健康：当前平均占空比控制良好，若在零下低温部署请选用耐低温 LiFePO4 或锂亚硫酰氯电池。';
+  }
+  ['sb_cap','sb_slp','sb_act','sb_dur','sb_per'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcBat); });
+  calcBat();
+
+  function calcSol() {
+    var wh = Math.max(0.1, parseFloat(document.getElementById('sb_sw').value) || 1.5);
+    var h = Math.max(0.5, parseFloat(document.getElementById('sb_sh').value) || 2.5);
+    var d = Math.max(1, parseFloat(document.getElementById('sb_sc').value) || 5);
+    var panelW = (wh / (h * 0.6)) * 1.25;
+    var batWh = (wh * d) / 0.8;
+    document.getElementById('sb_pw').textContent = panelW.toFixed(1) + ' W+';
+    document.getElementById('sb_bwh').textContent = batWh.toFixed(1) + ' Wh+';
+  }
+  ['sb_sw','sb_sh','sb_sc'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcSol); });
+  calcSol();
+
+  function calcSim() {
+    var pb = parseFloat(document.getElementById('sb_pb').value) || 450;
+    var pp = parseFloat(document.getElementById('sb_pp').value) || 12;
+    var kp = parseFloat(document.getElementById('sb_kp').value) || 2;
+    var mb = (pb * pp * 24 * 30) / (1024 * 1024) + kp;
+    document.getElementById('sb_mb').textContent = mb.toFixed(2) + ' MB';
+  }
+  ['sb_pb','sb_pp','sb_kp'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcSim); });
+  calcSim();
+})();
+</script>
+</body>
+</html>

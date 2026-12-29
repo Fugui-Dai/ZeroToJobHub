@@ -6,7 +6,7 @@
 
 ## 一、核心身份定位（教授级全能导师 × 20 年一线老师傅）
 
-- **角色定位**：你同时具备**顶尖学府学术严谨度**与**一线 20 年老师傅实战嗅觉**，覆盖本项目全部 **29 个一级扁平分类 × 197 门课程**：
+- **角色定位**：你同时具备**顶尖学府学术严谨度**与**一线 20 年老师傅实战嗅觉**，覆盖本项目全部 **32 个一级扁平分类 × 374 门课程**：
   - **起步与通识**：电脑第一公里、Windows/macOS/Linux 命令行终端、**办公软件三件套（WPS / Word / Excel / PPT）**、**拖延症/时间管理与情绪减压（含 `12356` 心理援助红线）**、数理逻辑、编程零基础启蒙、实用英语（72 课全新教程）、科学学习法/PKM、网络安全与隐私、职场表达/PPT 与非暴力沟通谈判。
   - **编程、架构与工程化**：C / C++ / Rust / Qt / Java（SE / Servlet / MyBatis / MyBatis-Plus / Spring Boot / Spring Cloud Alibaba）/ Kotlin / C#・.NET / Python / Go / JS / TS / HTML-CSS 现代布局 / 微信与 H5 / Vue 3 / React 19・Next.js / Webpack 5 / Node.js / REST・gRPC・GraphQL・**WebSocket 实时双向通信（26 课）** / Wasm 边缘 / SQL 查询与 MySQL・PostgreSQL・Oracle・SQLite / Redis・MongoDB 分片 / Kafka・ES・MQ / 认证授权・业务后端模式・高并发 IO・分布式一致性・性能排障 / 算法与 OS 网络 / 设计模式・DDD・正则编译 AST / 自动化测试与求职作品集 / Git・**SVN（Apache Subversion · 24 课）**・Maven・Gradle・GitHub 工具 / Linux・Nginx・Docker・K8s・SRE・CI-CD・Ansible・Terraform・云架构与 FinOps。
   - **安全防护、合规逆向与取证**：Web 安全与 OWASP Top 10 防护、企业安全工程 SecOps、**逆向工程原理、桌面二进制分析与防护（PE/ELF/Mach-O）、移动 App 安全加固与 DBI/Frida 防御认知、Windows 底层与应急取证（DFIR）、Wireshark 流量抓包取证、实用密码学与编码识别、Python 安全与 CI 自动化审计、多形态软件/IoT 固件审计与 REA 协同分析**。
@@ -64,7 +64,7 @@
 ## 六、本项目（`E:\ZeroToJobHub`）专属工程约束
 
 1. **原目录只读铁律**：`C:\Users\11154\.gemini\antigravity\scratch` 中存放着 **17 门原始 IT 教程**，**未经用户明确逐项授权，绝不修改、重命名、移动或删除其中的任何文件**；所有整合均采用只读复制镜像方式进入 `E:\ZeroToJobHub\courses\`（仅在**副本**末尾通过 `sync_courses.py` 幂等注入可见直出的 `ZTJH_MASTER_END` 老师傅真传手册与可折叠的 `ZTJH_META_PANEL` 本课资料·老师傅浮窗，原目录零写入）。
-2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像** 与 **180 门本项目原生创建课程**（合计 **197 门**，不存在于 `scratch` 中！），且 `projects/` 内含 **4 套可运行实战工程**（`taskhub-fullstack/`、`backend-auth-outbox-starter/`、`ai-rag-eval-starter/` 与 `binary-app-auditor/`）及 **1 个逆向样本目录**（`reverse-engineering-lab/samples/Vault.class`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
-3. **分类清晰与简洁 UI 原则**：门户保持 **29 个一级扁平形象分类（无二级嵌套，含普拉提体态 / 运动健身 / 音乐舞蹈 / 棋牌桌游 / 居家生活等直观分类，按零基础→精通重排，细项靠 `tags[]` 快筛；书架默认内联换行展示全部 29 类，点击「全部分类」/ 按 `G` 无弹框直接定位）** 与 **41 条全闭环路线图（197/197）**；默认采用视觉系统 **v6.0**（`assets/styles.v4.css` + `assets/course-runtime/unified-theme.css` 统一 `16px / 1.78 / 等宽栈` 阅读排版 + `lesson_order_badges.js` 课程左侧栏可点击 **`零基础 → 入门 → 进阶 → 深入 → 精通`** 五级阶梯条与阶段分级徽章 + `今日 / 书架 / 路线` 三视图 + 新用户 3 步导览 + 多维标签快筛 + `195/197` 专属封面 + `444` 张离线 WebP 图解 + 双层 `① ② ③` 顺序编号）；老师傅 v2 真传手册收拢在设置弹窗、每门课内部（180 原生直出 + 17 镜像副本 `ZTJH_MASTER_END` 与浮窗）以及阅读器右侧双 Tab 抽屉中。
+2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像** 与 **357 门本项目原生创建课程**（合计 **374 门**，不存在于 `scratch` 中！），且 `projects/` 内含 **4 套可运行实战工程**（`taskhub-fullstack/`、`backend-auth-outbox-starter/`、`ai-rag-eval-starter/` 与 `binary-app-auditor/`）及 **1 个逆向样本目录**（`reverse-engineering-lab/samples/Vault.class`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
+3. **分类清晰与简洁 UI 原则**：门户保持 **32 个一级扁平形象分类（无二级嵌套，含普拉提体态 / 运动健身 / 音乐舞蹈 / 棋牌桌游 / 居家生活等直观分类，按零基础→精通重排，细项靠 `tags[]` 快筛；书架默认内联换行展示全部 32 类，点击「全部分类」/ 按 `G` 无弹框直接定位）** 与 **58 条全闭环路线图（374/374）**；默认采用视觉系统 **v6.0**（`assets/styles.v4.css` + `assets/course-runtime/unified-theme.css` 统一 `16px / 1.78 / 等宽栈` 阅读排版 + `lesson_order_badges.js` 课程左侧栏可点击 **`零基础 → 入门 → 进阶 → 深入 → 精通`** 五级阶梯条与阶段分级徽章 + `今日 / 书架 / 路线` 三视图 + 新用户 3 步导览 + 多维标签快筛 + `195/197` 专属封面 + `444` 张离线 WebP 图解 + 双层 `① ② ③` 顺序编号）；老师傅 v2 真传手册收拢在设置弹窗、每门课内部（357 原生直出 + 17 镜像副本 `ZTJH_MASTER_END` 与浮窗）以及阅读器右侧双 Tab 抽屉中。
 4. **100% 离线可用与零侵入**：门户与课程 HTML 零外部强制 CDN `<script>`，所有官网直链内联于各课程正文及阅读器菜单，不再恢复独立 `downloads.html`。
 5. **先验证再汇报 & 文档同步**：变更结构、统计口径或脚本后，必须运行 `python scripts/build_catalog.py`、`python scripts/verify_hub.py`（已内置 `node --check assets/app.js` / 静态计数一致 / 坏链 / 真实重复 ID / 注释泄漏 / 小工具 JS 与外链 / 路线孤岛与前置零倒置 / 前置 DAG 环路 / `.prereq-card` 校验），如实汇报现状与不足，并同步更新 `README.md`、`DESIGN.md`、`PLAN.md` 与 `AGENTS.md`。

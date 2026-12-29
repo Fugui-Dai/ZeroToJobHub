@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_invr_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">安防监控·RTSP·ONVIF·Frigate（24 课）</div>
+  <span class="progress-pill" id="progPill">0 / 27</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">27 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：从玩具小板到真实安防摄像机（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 ESP32-CAM 和商用 IPC 摄像机到底差在哪？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 主码流 vs 副码流：省下 80% CPU 的行业第一技巧！</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 H.264 vs H.265 与 I 帧（关键帧）间隔</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 PoE 供电与独立 IoT 监控网段（VLAN）</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 修改默认密码与禁止“公网裸露 554 端口”</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：RTSP、ONVIF 与国标 GB28181（第 6–11 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 RTSP 协议大白话：像点播电视一样的拉流口令</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 ONVIF 协议：打破海康/大华/宇视品牌墙</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 用 Python/工具读取 ONVIF 能力与事件订阅</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 国标 GB/T 28181 全景科普（智慧园区/政务必考）</span></a></li><li data-toc-id="lesson-10" data-tag="plus"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 音频编码踩坑：PCM / G.711 vs AAC 与浏览器无声</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 抓拍取证与水印时间校验（NTP 同步）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：MediaMTX 低延迟流媒体网关（第 12–16 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 为什么要用 MediaMTX 给每台相机做“中转站”？</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 MediaMTX mediamtx.yml 最小可用实战配置</span></a></li><li data-toc-id="lesson-14" data-tag="plus"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 延迟大横评：HLS vs RTMP vs MJPEG vs WebRTC</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 浏览器播放 WebRTC 避坑：ICE/STUN 与跨网穿透</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 录像切片与 FFmpeg 零损耗转存 MP4</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：Frigate 本地 AI 识别与 HA 联动（第 17–21 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 为什么传统“移动侦测”全是误报？Frigate 本地 AI 来救场</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 Frigate 硬件加速与检测器选型（Intel 核显 / Coral / OpenVINO）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 划定兴趣区域（Zone）与屏蔽罩（Mask）</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 Frigate → MQTT → Home Assistant 秒级联动</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 录像保留策略精细化（省下 80% 硬盘钱）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：合规隐私、运维监控与毕业交付（第 22–24 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 监控合规与隐私保护边界（不可触碰）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 NVR 健康巡检：最怕出事那天发现早停录 2 周！</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 【精通实战】 毕业实战：4 路本地 AI 安防与全屋联动部署蓝图</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 A：常见协议与端口速查</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">附录 B：采购 IPC 摄像机 5 问防踩坑</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">附录 C：排障三板斧</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">IPC 网络摄像机与 PoE 供电 → RTSP/ONVIF 发现与推拉流 → GB28181 国标概览 → MediaMTX 转 WebRTC 低延迟 → Frigate 本地 AI 检人与隐私合规</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">入门</span><span class="pr-text"><strong>前置：</strong>仅限接入自有或书面授权摄像机；严禁公网裸露 554 端口与侵权偷窥 · RTSP · ONVIF · GB/T 28181 · MediaMTX · Frigate NVR</span></div><div class="pr-links"><a class="pr-link" href="../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html">先学：物联网 IoT 全链路基础 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-nvr_storage_stream_calc">🛠 NVR 硬盘容量与码率计算器 · RTSP URL 拼装与脱敏检查 · 隐私合规自检（3 标签）</a></div>
+    <h1 id="top" class="book-title">物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>RTSP · ONVIF Profile S/T · GB/T 28181 · MediaMTX · Frigate NVR</code> · 核验 <code>2026-12</code>）：<a href="https://www.onvif.org/" target="_blank" rel="noopener noreferrer">ONVIF 官网</a> · <a href="https://github.com/bluenviron/mediamtx" target="_blank" rel="noopener noreferrer">MediaMTX 官方仓库</a> · <a href="https://docs.frigate.video/" target="_blank" rel="noopener noreferrer">Frigate 官方文档</a> · <a href="https://ffmpeg.org/" target="_blank" rel="noopener noreferrer">FFmpeg 官网</a><br /><em>隐私与合规红线：<strong>仅限接入自有或经明确书面授权的合法摄像机，严禁扫描、破解、窃窥他人监控或将弱口令摄像机暴露公网！</strong> 公共/半公共区域须依法张贴醒目监控提示并妥善设定录像保留期。</em></blockquote>
+<blockquote class="callout"><strong>课程衔接</strong>：端侧小板摄像头见 <a href="../esp32-cam-ai-voice-xiaozhi-course/ESP32_CAM视觉图传与AI语音智能体_小智类实战精讲教程.html">ESP32-CAM 视觉图传与 AI 语音小智</a>；音视频底层编解码衔接 <a href="../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html">音视频工程基础：FFmpeg 与 WebRTC</a>；全屋联动衔接 <a href="../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html">全屋智能 HA·ESPHome·Node-RED</a>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：从玩具小板到真实安防摄像机（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 ESP32-CAM 和商用 IPC 摄像机到底差在哪？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> ESP32-CAM 和商用 IPC 摄像机到底差在哪？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>30 块钱的 <code>ESP32-CAM</code> 适合创客学原理；真正装在门口、店面、仓库的 <strong>IPC（网络摄像机）</strong> 自带红外/全彩夜视、IP67 防水、H.265 硬件编码芯片、<strong>PoE 一根网线同时供电+传画面</strong>，稳稳跑 5 年不死机！</p>
+<p>先用下面这个 <strong>100% 离线 NVR 存储与 RTSP 安全检查器</strong>，算清你要买多大监控盘、排查哪些安全红线：</p>
+<div class="widget-embed" id="widget-nvr_storage_stream_calc"><style>#widget-nvr_storage_stream_calc{ color-scheme: light dark; }
+#widget-nvr_storage_stream_calc{ margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+#widget-nvr_storage_stream_calc .invr_root{
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#0f766e; --ac-s:#ccfbf1; --ok:#059669; --ok-s:#d1fae5; --wa:#b45309; --wa-s:#fef3c7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+#widget-nvr_storage_stream_calc .invr_root *{ box-sizing:border-box; }
+@media (prefers-color-scheme: dark){#widget-nvr_storage_stream_calc html:not([data-theme="light"]) .invr_root{
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#2dd4bf; --ac-s:rgba(45,212,191,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+      }
+
+    }
+#widget-nvr_storage_stream_calc html[data-theme="dark"] .invr_root, #widget-nvr_storage_stream_calc .dark .invr_root{
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#2dd4bf; --ac-s:rgba(45,212,191,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+    }
+#widget-nvr_storage_stream_calc .invr_hd{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+#widget-nvr_storage_stream_calc .invr_tt{ margin:0; font-size:16px; font-weight:700; }
+#widget-nvr_storage_stream_calc .invr_sub{ margin:2px 0 0; font-size:12px; color:var(--mu); }
+#widget-nvr_storage_stream_calc .invr_tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+#widget-nvr_storage_stream_calc .invr_tab{ border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+#widget-nvr_storage_stream_calc .invr_tab.active{ background:var(--ac); border-color:var(--ac); color:#fff; }
+#widget-nvr_storage_stream_calc html[data-theme="dark"] .invr_tab.active, #widget-nvr_storage_stream_calc .dark .invr_tab.active{ color:#0f172a; }
+#widget-nvr_storage_stream_calc .invr_pane{ display:none; }
+#widget-nvr_storage_stream_calc .invr_pane.active{ display:block; }
+#widget-nvr_storage_stream_calc .invr_grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+#widget-nvr_storage_stream_calc .invr_card{ background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+#widget-nvr_storage_stream_calc .invr_card h4{ margin:0 0 10px; font-size:14px; }
+#widget-nvr_storage_stream_calc .invr_lbl{ display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+#widget-nvr_storage_stream_calc .invr_inp, #widget-nvr_storage_stream_calc .invr_sel{ width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+#widget-nvr_storage_stream_calc .invr_kpi{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px; }
+#widget-nvr_storage_stream_calc .invr_kpi_box{ background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; }
+#widget-nvr_storage_stream_calc .invr_kpi_box strong{ display:block; font-size:18px; color:var(--ac); }
+#widget-nvr_storage_stream_calc .invr_kpi_box span{ font-size:11.5px; color:var(--mu); }
+#widget-nvr_storage_stream_calc .invr_code{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+#widget-nvr_storage_stream_calc .invr_chk{ display:flex; align-items:flex-start; gap:8px; font-size:13px; margin:7px 0; cursor:pointer; }
+#widget-nvr_storage_stream_calc .invr_warn{ background:var(--wa-s); color:var(--wa); padding:8px 10px; border-radius:8px; font-size:12px; margin-top:8px; }
+
+  
+#widget-nvr_storage_stream_calc{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc .wrap,html[data-theme='dark'] #widget-nvr_storage_stream_calc .card,html[data-theme='dark'] #widget-nvr_storage_stream_calc .panel,html[data-theme='dark'] #widget-nvr_storage_stream_calc .box,html[data-theme='dark'] #widget-nvr_storage_stream_calc .step,html[data-theme='dark'] #widget-nvr_storage_stream_calc .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc .res,html[data-theme='dark'] #widget-nvr_storage_stream_calc .detail,html[data-theme='dark'] #widget-nvr_storage_stream_calc .out,html[data-theme='dark'] #widget-nvr_storage_stream_calc .note,html[data-theme='dark'] #widget-nvr_storage_stream_calc .result,html[data-theme='dark'] #widget-nvr_storage_stream_calc .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc .sub,html[data-theme='dark'] #widget-nvr_storage_stream_calc label,html[data-theme='dark'] #widget-nvr_storage_stream_calc small,html[data-theme='dark'] #widget-nvr_storage_stream_calc p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc h3,html[data-theme='dark'] #widget-nvr_storage_stream_calc h4,html[data-theme='dark'] #widget-nvr_storage_stream_calc b,html[data-theme='dark'] #widget-nvr_storage_stream_calc strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc input,html[data-theme='dark'] #widget-nvr_storage_stream_calc select,html[data-theme='dark'] #widget-nvr_storage_stream_calc textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc table,html[data-theme='dark'] #widget-nvr_storage_stream_calc th,html[data-theme='dark'] #widget-nvr_storage_stream_calc td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-nvr_storage_stream_calc th{background:#0f172a!important}</style>
+<div class="invr_root" id="invr_app">
+  <div class="invr_hd">
+    <div>
+      <h3 class="invr_tt">安防监控 NVR 容量估算与 RTSP 安全检查器</h3>
+      <p class="invr_sub">算清硬盘要买多大、交换机带宽够不够，生成脱敏示例 RTSP 地址与合规自检。</p>
+    </div>
+  </div>
+  <div class="invr_tabs">
+    <button class="invr_tab active" data-t="st" type="button">① NVR 硬盘与带宽计算</button>
+    <button class="invr_tab" data-t="url" type="button">② RTSP URL 拼装模板</button>
+    <button class="invr_tab" data-t="sec" type="button">③ 隐私与网络安全自检</button>
+  </div>
+
+  <div class="invr_pane active" id="invr_p_st">
+    <div class="invr_grid">
+      <div class="invr_card">
+        <h4>摄像头参数</h4>
+        <label class="invr_lbl" for="invr_cams">摄像机路数</label>
+        <input class="invr_inp" id="invr_cams" type="number" min="1" max="256" value="4">
+        <label class="invr_lbl" for="invr_res">码率档位（每路平均）</label>
+        <select class="invr_sel" id="invr_res">
+          <option value="2">1080P H.265（约 2 Mbps）</option>
+          <option value="4">2K/4MP H.265 或 1080P H.264（约 4 Mbps）</option>
+          <option value="6">4K H.265（约 6 Mbps）</option>
+          <option value="1">副码流 640×360（约 1 Mbps，用于 AI 检测省算力！）</option>
+        </select>
+        <label class="invr_lbl" for="invr_days">计划录像保留天数</label>
+        <input class="invr_inp" id="invr_days" type="number" min="1" max="365" value="30">
+        <label class="invr_lbl" for="invr_duty">录像模式</label>
+        <select class="invr_sel" id="invr_duty">
+          <option value="1">24 小时全天连续录像 (100%)</option>
+          <option value="0.3">仅事件/移动侦测录像（按 30% 估算）</option>
+        </select>
+      </div>
+      <div class="invr_card">
+        <h4>存储与网络需求</h4>
+        <div class="invr_kpi">
+          <div class="invr_kpi_box"><strong id="invr_bw">-</strong><span>总入站码率</span></div>
+          <div class="invr_kpi_box"><strong id="invr_daygb">-</strong><span>每日新增录像</span></div>
+          <div class="invr_kpi_box"><strong id="invr_total">-</strong><span>理论所需容量</span></div>
+          <div class="invr_kpi_box"><strong id="invr_hdd">-</strong><span>建议监控盘规格</span></div>
+        </div>
+        <div class="invr_warn">注意：硬盘标称按 1000 进制计算且须留 10–15% 冗余；7×24 连续写入请选监控专用盘（CMR），避免叠瓦盘（SMR）掉速。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="invr_pane" id="invr_p_url">
+    <div class="invr_card">
+      <h4>常见品牌 RTSP 路径模板（示例使用占位符，勿贴真实密码！）</h4>
+      <div class="invr_grid">
+        <div>
+          <label class="invr_lbl" for="invr_brand">品牌/规范参考（以具体型号说明书为准）</label>
+          <select class="invr_sel" id="invr_brand">
+            <option value="hik">海康威视常见路径（主码流 101 / 副码流 102）</option>
+            <option value="dahua">大华常见路径（subtype=0 主 / subtype=1 副）</option>
+            <option value="mediamtx">自建 MediaMTX 本地转发流</option>
+          </select>
+        </div>
+        <div>
+          <label class="invr_lbl" for="invr_ip">内网摄像机 IP（仅示例 RFC1918 私网）</label>
+          <input class="invr_inp" id="invr_ip" value="192.168.10.50">
+        </div>
+      </div>
+      <pre class="invr_code" id="invr_url_out" style="margin-top:10px;"></pre>
+      <div class="invr_warn">绝不把包含账号密码的 RTSP 地址粘贴到公开群聊、GitHub 或工单截图里；排查时务必先把密码替换为 <code>&lt;PASS&gt;</code>。</div>
+    </div>
+  </div>
+
+  <div class="invr_pane" id="invr_p_sec">
+    <div class="invr_card">
+      <h4>部署家庭/园区监控前 6 项红线自检</h4>
+      <label class="invr_chk"><input type="checkbox"> <span>① 仅覆盖自有或已明确授权/张贴提示的区域，<strong>严禁侵犯他人隐私</strong>。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>② 已修改出厂默认弱口令（禁用 <code>admin/12345</code>），各路相机独立强密码。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>③ 摄像机划入独立 <strong>IoT VLAN（禁止直接访问互联网）</strong>，仅允许 NVR/MediaMTX 拉流。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>④ 未在路由器上把 <code>554 / 80 / 8000 / 37777</code> 暴露到公网；远程走 WireGuard/Tailscale。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>⑤ Frigate/AI 识别默认使用<strong>低码率副码流</strong>，减少 CPU/GPU 浪费与误报发热。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>⑥ 设定合理的录像自动循环覆盖周期，重要留痕单独加密备份。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('invr_app');
+  if (!root) return;
+  root.querySelectorAll('.invr_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.invr_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.invr_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'invr_p_' + t); });
+    });
+  });
+  function calcSt() {
+    var c = Math.max(1, parseInt(document.getElementById('invr_cams').value, 10) || 1);
+    var mbps = parseFloat(document.getElementById('invr_res').value) || 2;
+    var days = Math.max(1, parseInt(document.getElementById('invr_days').value, 10) || 30);
+    var duty = parseFloat(document.getElementById('invr_duty').value) || 1;
+    var totalBw = c * mbps;
+    var dayGb = (totalBw * 86400 * duty) / (8 * 1024);
+    var needTb = (dayGb * days) / 1024;
+    var recTb = Math.ceil(needTb * 1.18);
+    var std = [1,2,4,6,8,10,12,16,20,24,32,48];
+    var pick = std.find(function (x) { return x >= recTb; }) || recTb;
+    document.getElementById('invr_bw').textContent = totalBw.toFixed(0) + ' Mbps';
+    document.getElementById('invr_daygb').textContent = dayGb.toFixed(1) + ' GB';
+    document.getElementById('invr_total').textContent = needTb.toFixed(2) + ' TB';
+    document.getElementById('invr_hdd').textContent = pick + ' TB+';
+  }
+  ['invr_cams','invr_res','invr_days','invr_duty'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', calcSt);
+    document.getElementById(id).addEventListener('change', calcSt);
+  });
+  calcSt();
+
+  function calcUrl() {
+    var br = document.getElementById('invr_brand').value;
+    var ip = document.getElementById('invr_ip').value.trim() || '192.168.10.50';
+    var out = '';
+    if (br === 'hik') out = '主码流：rtsp://<USER>:<PASS>@' + ip + ':554/Streaming/Channels/101\n副码流：rtsp://<USER>:<PASS>@' + ip + ':554/Streaming/Channels/102';
+    else if (br === 'dahua') out = '主码流：rtsp://<USER>:<PASS>@' + ip + ':554/cam/realmonitor?channel=1&subtype=0\n副码流：rtsp://<USER>:<PASS>@' + ip + ':554/cam/realmonitor?channel=1&subtype=1';
+    else out = 'MediaMTX 内网中转：rtsp://<USER>:<PASS>@' + ip + ':8554/front_door_sub';
+    document.getElementById('invr_url_out').textContent = out;
+  }
+  document.getElementById('invr_brand').addEventListener('change', calcUrl);
+  document.getElementById('invr_ip').addEventListener('input', calcUrl);
+  calcUrl();
+})();
+</script></div>
+<p><strong>5 分钟练习</strong>：在计算器里把摄像机改成 <code>8</code> 路、<code>2K/4MP H.265</code>、<code>30</code> 天，看总带宽和建议监控盘容量。</p>
+<details class="qa-box">
+<summary>自测：为什么 7×24 小时录像的 NVR/监控主机应选 CMR（垂直盘）而非 SMR（叠瓦盘）？</summary><div class='qa-body'>
+<p>连续随机覆写场景下叠瓦盘容易触发缓存写满降速、丢录像帧甚至掉盘损坏，监控专用 CMR 盘针对高并发持续写入调优。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 主码流 vs 副码流：省下 80% CPU 的行业第一技巧！"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 主码流 vs 副码流：省下 80% CPU 的行业第一技巧！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一台 IPC 同时输出两路画面：</p>
+<ul><li><strong>主码流（1080P / 2K / 4K）</strong>：清晰，专门用来<strong>原画直接落盘录像（零转码！）</strong>与点开大图细看。</li><li><strong>副码流（640×360 等低分辨率）</strong>：超轻量，专门用来给 <strong>Frigate/AI 识别、手机多画面宫格预览</strong>！</li></ul>
+<p><strong>5 分钟练习</strong>：算出如果把 4 路 <code>4K</code> 主码流全喂给软解 AI 检测，会比喂 <code>360P</code> 副码流多浪费多少像素运算量。</p>
+<details class="qa-box">
+<summary>自测：做本地 AI 人形检测时为什么要优先读取摄像机的“副码流”？</summary><div class='qa-body'>
+<p>目标检测模型本身往往只需 320–640 像素输入，拉副码流既能省下巨大解码与 CPU/GPU 开销又能大幅降低发热。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 H.264 vs H.265 与 I 帧（关键帧）间隔"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> H.264 vs H.265 与 I 帧（关键帧）间隔</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>H.265（HEVC）</strong>同画质比 H.264 省约 <strong>35%–50%</strong> 带宽和硬盘，但老浏览器原生直播兼容稍弱（往往需要走 MediaMTX/WebRTC 或保持 H.264）。</li><li><strong>GOP / I 帧间隔</strong>：太大（如 10 秒一个 I 帧）会导致点开画面慢吞吞黑屏转圈；监控常用 <strong>1–2 秒一个 I 帧</strong>。</li></ul>
+<p><strong>5 分钟练习</strong>：理解 “H.265 省硬盘，H.264 省网页播放兼容折腾” 的选型取舍。</p>
+<details class="qa-box">
+<summary>自测：点开手机监控预览时前 3 秒一直黑屏转圈，除了网速慢，摄像机端最常见的参数原因是什么？</summary><div class='qa-body'>
+<p>I 帧（关键帧）间隔设得过大，播放器必须等到下一个完整关键帧到达才能开始解出首帧画面。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 PoE 供电与独立 IoT 监控网段（VLAN）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> PoE 供电与独立 IoT 监控网段（VLAN）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>商用摄像头优选标准 <strong>IEEE 802.3af/at PoE 交换机</strong>，拉一根六类网线省掉满墙电源插座；网络上把所有 IPC 关进 <strong>独立监控 VLAN（禁止直连外网！）</strong>，断掉厂商云端隐患，只放行内网 NVR/MediaMTX 去拉流！ <strong>5 分钟练习</strong>：画一张 <code>IPC(VLAN 30, 无外网)</code> ← <code>NVR/Frigate(双网口/受控路由)</code> ← <code>手机(VPN 远程)</code> 的安全隔离草图。</p>
+<details class="qa-box">
+<summary>自测：为什么要禁止普通局域网 IPC 摄像机直接访问外部互联网？</summary><div class='qa-body'>
+<p>防止未知固件漏洞被公网扫描利用或摄像机私自向外部服务器上传画面与隐私元数据。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 修改默认密码与禁止“公网裸露 554 端口”"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 修改默认密码与禁止“公网裸露 554 端口”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新买 IPC 第一分钟：<strong>关掉 UPnP、改强密码、禁默认 <code>admin/12345</code>、确认路由器没开 <code>554/80/8000/37777</code> 公网映射！</strong> <strong>5 分钟练习</strong>：完成第 1 课工具里第 3 个 Tab「隐私与网络安全自检」全部 6 项核对。</p>
+<details class="qa-box">
+<summary>自测：把家里监控的 <code>554</code>（RTSP）端口直接暴露到公网会发生什么？</summary><div class='qa-body'>
+<p>很快会被全球自动化扫描器探测到，结合默认或弱口令导致监控画面被公开窃窥甚至设备被拉入僵尸网络。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：RTSP、ONVIF 与国标 GB28181（第 6–11 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 RTSP 协议大白话：像点播电视一样的拉流口令"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> RTSP 协议大白话：像点播电视一样的拉流口令</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>RTSP</code>（默认端口 <code>554</code>）本身不传视频像素，它只负责<strong>遥控“播放 / 暂停 / 停止”</strong>；真正运视频画面的是背后的 <strong><code>RTP/RTCP</code></strong>（可走 UDP 或 <strong>TCP 交织传输</strong>）。内网丢包或花屏时，强制切换 <strong><code>rtsp_transport tcp</code></strong> 立竿见影！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 用 ffprobe 快速检测一台内网授权摄像机的编码、分辨率与帧率（密码用占位符，实际请用环境变量/安全输入）
+ffprobe -rtsp_transport tcp -v error -show_streams &quot;rtsp://&lt;USER&gt;:&lt;PASS&gt;@192.168.10.50:554/Streaming/Channels/101&quot;</code></pre></div>
+<p><strong>5 分钟练习</strong>：切到顶部工具第 2 个 Tab，对比海康、大华和 MediaMTX 的典型脱敏路径差异。</p>
+<details class="qa-box">
+<summary>自测：用 FFmpeg/VLC 拉 RTSP 流频繁出现灰屏花块时，最值得先加的传输参数是什么？</summary><div class='qa-body'>
+<p>强制使用 TCP 传输（如 <code>-rtsp_transport tcp</code>），避免 UDP 在 Wi-Fi 或拥塞链路上丢包导致 P 帧解码破损。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 ONVIF 协议：打破海康/大华/宇视品牌墙"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> ONVIF 协议：打破海康/大华/宇视品牌墙</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>每家厂家的私有 SDK 和 RTSP 路径都不一样，<strong>ONVIF</strong> 就是跨品牌“普通话”（基于 SOAP/HTTP + WS-Discovery 组播发现）：</p>
+<ul><li><strong>Profile S</strong>：基础拉流、云台控制（PTZ）。</li><li><strong>Profile T</strong>：H.265、双向语音与智能事件上报（如越界/人形告警）。</li></ul>
+<p><strong>5 分钟练习</strong>：记住购买想接入自建 NVR/Frigate/HA 的摄像机时，先看详情页有没有明确标 <strong>“支持 ONVIF + RTSP”</strong>（警惕很多纯手机云台玩具机阉割了 RTSP/ONVIF！）。</p>
+<details class="qa-box">
+<summary>自测：买一台家用 Wi-Fi 摄像机打算接 Home Assistant 或 Frigate，下单前最先核对哪两个协议关键词？</summary><div class='qa-body'>
+<p>确认是否原生支持局域网 <strong><code>RTSP</code></strong> 视频流与 <strong><code>ONVIF</code></strong> 标准协议，避免买到仅限绑定厂家私有 App 的封闭机型。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 用 Python/工具读取 ONVIF 能力与事件订阅"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 用 Python/工具读取 ONVIF 能力与事件订阅</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ONVIF 除了自动吐出真实 RTSP URI，还能<strong>控制合法自有云台相机转动（PTZ）</strong>以及<strong>订阅移动/越界事件</strong>——让摄像机自己算完变化后推一条通知给 NVR，省得电脑一直傻算！ <strong>5 分钟练习</strong>：列出 ONVIF 发现新摄像机前必查的 2 个前提（与电脑在同一二层网段、相机管理后台已手动开启 ONVIF 开关并新建专用 ONVIF 账号）。</p>
+<details class="qa-box">
+<summary>自测：为什么很多海康/大华摄像机出厂后用 ONVIF 工具死活连不上？</summary><div class='qa-body'>
+<p>出于安全策略，新版固件默认关闭 ONVIF 或要求单独创建“ONVIF 协议集成账号”，而非直接复用网页主管理员账号。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 国标 GB/T 28181 全景科普（智慧园区/政务必考）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 国标 GB/T 28181 全景科普（智慧园区/政务必考）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在大型园区、物业、市政视频联网项目里，摄像机往往跨多网段甚至跑在 4G 上，RTSP 主动去“拉”经常被防火墙挡住！<strong>GB/T 28181</strong> 改用 <strong>SIP 信令注册 + 摄像机主动向平台推流（RTP/PS）</strong>，一举解决跨 NAT 集中联网与国标级联难题！ <strong>5 分钟练习</strong>：用一句话对比 RTSP（平台主动去拉）和 GB28181（设备主动向中心注册并推流）的区别。</p>
+<details class="qa-box">
+<summary>自测：在跨地域、无公网固定 IP 的多门店安防联网中，为什么常用 GB28181 而非纯 RTSP？</summary><div class='qa-body'>
+<p>GB28181 由端侧设备主动向中心 SIP 平台注册并接受邀请推流，天然适应 NAT 穿透与大型视频平台级联标准。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 音频编码踩坑：PCM / G.711 vs AAC 与浏览器无声"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-plus">【进阶精通】</span> 音频编码踩坑：PCM / G.711 vs AAC 与浏览器无声</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多监控画面正常但浏览器预览死活没声音，因为相机吐的是 <strong><code>PCMU/PCMA</code>（G.711）</strong> 而现代浏览器 WebRTC/HLS 往往挑剔编码！用 FFmpeg/MediaMTX 只把<strong>音频</strong>轻转成 <code>AAC</code> 或 <code>Opus</code>（视频流继续 <strong><code>-c:v copy</code> 零重编码</strong>），几乎不占 CPU！ <strong>5 分钟练习</strong>：记住 “视频能 copy 就绝不软编转码，音频不兼容再单独轻转”。</p>
+<details class="qa-box">
+<summary>自测：为什么转封装 RTSP 时强烈建议视频使用 <code>-c:v copy</code> 而非重新编码？</summary><div class='qa-body'>
+<p>重新编码 1080P/4K 视频极度消耗 CPU 算力且增加延迟与画质损耗；直接透传 copy 几乎零开销。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 抓拍取证与水印时间校验（NTP 同步）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 抓拍取证与水印时间校验（NTP 同步）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>事件录像与抓拍图片必须保证 <strong>OSD 时间与服务器 UTC 一致</strong>（给封闭监控 VLAN 配一台本地 NTP 校时源！）。否则查回放时 4 个门口相机时间各差 5 分钟，连人走的先后顺序都对不上。 <strong>5 分钟练习</strong>：检查你家里/实验室路由器能否兼职给监控 VLAN 提供内网 NTP 校时。</p>
+<details class="qa-box">
+<summary>自测：为什么给“禁连外网”的隔离监控 VLAN 摄像机部署内网 NTP 服务器如此重要？</summary><div class='qa-body'>
+<p>相机无法访问公网授时后内置晶振时钟会逐渐漂移，导致多机回放时间轴错位无法对齐取证。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：MediaMTX 低延迟流媒体网关（第 12–16 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 为什么要用 MediaMTX 给每台相机做“中转站”？"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 为什么要用 MediaMTX 给每台相机做“中转站”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>便宜 IPC 最多只扛得住 <strong>2–3 个同时拉流客户端</strong>——手机看一眼、HA 看一眼、Frigate 扫一眼，相机当场卡死重启！在中间放一个超轻量的 <strong>MediaMTX</strong>（以前叫 <code>rtsp-simple-server</code>）：<strong>它只从相机拉 1 路流，然后零损耗扇出给 10 个客户端，并免费转出 WebRTC（0.5 秒超低延迟！）/ HLS / RTSP！</strong> <strong>5 分钟练习</strong>：画出 <code>1 台 IPC → MediaMTX (单一上游) → Frigate + HA + Android/Web</code> 的扇出拓扑图。</p>
+<details class="qa-box">
+<summary>自测：用 MediaMTX 代理转发 RTSP 流能解决老旧摄像机的什么经典毛病？</summary><div class='qa-body'>
+<p>避免多个客户端（NVR/AI/手机/大屏）同时直连摄像机把其弱小芯片的并发拉流能力压垮。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 MediaMTX mediamtx.yml 最小可用实战配置"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> MediaMTX <code>mediamtx.yml</code> 最小可用实战配置</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">paths:
+  front_door_sub:
+    source: rtsp://&lt;USER&gt;:&lt;PASS&gt;@192.168.10.50:554/Streaming/Channels/102
+    rtspTransport: tcp
+    sourceOnDemand: yes  # 没人看时不主动拉流，极度省带宽与 CPU！</code></pre></div>
+<p><strong>老师傅绝招</strong>：对只是偶尔点开看的路数开启 <strong><code>sourceOnDemand: yes</code></strong>，彻底静音零资源浪费；配置务必加认证且仅暴露内网！ <strong>5 分钟练习</strong>：标出配置里应该放进环境变量而非直接写死提交 Git 的字段。</p>
+<details class="qa-box">
+<summary>自测：MediaMTX 的 <code>sourceOnDemand: yes</code> 参数适合哪类流？</summary><div class='qa-body'>
+<p>适合仅人工偶尔预览、不需要 24 小时持续录像或持续 AI 推理的监控流，可大幅节省带宽。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 延迟大横评：HLS vs RTMP vs MJPEG vs WebRTC"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 延迟大横评：HLS vs RTMP vs MJPEG vs WebRTC</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>WebRTC</strong>：约 <strong><code>0.2–0.8s</code></strong>（实时看门口快递、门铃对讲首选！）</li><li><strong>MJPEG</strong>：低延迟但极费带宽、无音频（ESP32-CAM 常见）</li><li><strong>HLS（<code>.m3u8</code>）</strong>：通常 <strong><code>4–15s</code></strong>（兼容性极佳，但拿来看实时门铃黄花菜都凉了）</li></ul>
+<p><strong>5 分钟练习</strong>：为你家“智能门铃实时视频”和“昨天回放片段”分别选协议。</p>
+<details class="qa-box">
+<summary>自测：在 Home Assistant 手机面板里希望点开门口画面延迟低于 1 秒，首选哪种播放协议？</summary><div class='qa-body'>
+<p>首选基于 MediaMTX/go2rtc 转换的 <strong>WebRTC</strong> 协议。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 浏览器播放 WebRTC 避坑：ICE/STUN 与跨网穿透"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> 浏览器播放 WebRTC 避坑：ICE/STUN 与跨网穿透</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>局域网内 WebRTC 直连飞快；如果通过 VPN 或公网访问卡在转圈，90% 是 <strong>ICE 候选地址（<code>webrtcAdditionalHosts</code>）填成了容器内部 <code>172.17.x.x</code></strong>！显式填上客户端能访问到的 VPN/宿主机 IP 立刻秒开！ <strong>5 分钟练习</strong>：理解 Docker <code>bridge</code> 网络下 WebRTC 最容易因为容器内网 IP 导致连不上画面。</p>
+<details class="qa-box">
+<summary>自测：WebRTC 视频信令连上了但画面一直黑屏转圈，优先检查哪一项？</summary><div class='qa-body'>
+<p>检查 ICE 候选 IP/UDP 端口是否正确暴露为客户端可达的地址，避免通告了容器私有网段 IP。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 录像切片与 FFmpeg 零损耗转存 MP4"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 录像切片与 FFmpeg 零损耗转存 MP4</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用 <code>ffmpeg -rtsp_transport tcp -i rtsp://... -c copy -f segment -segment_time 600 -strftime 1 rec_%Y%m%d_%H%M%S.mp4</code> 按 10 分钟一段无损切片存盘，再配合定时任务清理超期文件——几十行脚本就能自建稳如老狗的轻量录像机！ <strong>5 分钟练习</strong>：检查命令里的 <strong><code>-c copy</code></strong>，确认为什么 CPU 占用可以低到接近 <code>1%</code>。</p>
+<details class="qa-box">
+<summary>自测：如果 10 分钟录像切片遇到突然断电，普通 MP4 与 fragmented MP4 / MKV 哪种更不易整段损坏？</summary><div class='qa-body'>
+<p>fragmented MP4 或 MKV 格式边写边落索引，断电时通常只损最后几秒而不至于整段文件无法播放。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：Frigate 本地 AI 识别与 HA 联动（第 17–21 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 为什么传统“移动侦测”全是误报？Frigate 本地 AI 来救场"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【零基础必修】</span> 为什么传统“移动侦测”全是误报？Frigate 本地 AI 来救场</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>老式相机一看“树叶晃动、飞蛾扑灯、阳光云影移动”就疯狂发 100 条报警！<strong>Frigate</strong> 在你家本地小主机跑轻量目标检测模型（<strong>绝不上云传隐私！</strong>），只认 <strong><code>person</code>（人）/ <code>car</code>（车）/ <code>dog/cat</code>（宠物）</strong>，准确度飙升 10 倍！ <strong>5 分钟练习</strong>：列举 3 个最容易让传统像素变化侦测疯狂误报的日常场景。</p>
+<details class="qa-box">
+<summary>自测：Frigate 相比商用云端 AI 识别订阅服务的核心隐私优势是什么？</summary><div class='qa-body'>
+<p>视频解码与目标检测全程在本地主机完成，画面不上传任何第三方云厂商服务器且免持续月费。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Frigate 硬件加速与检测器选型（Intel 核显 / Coral / OpenVINO）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Frigate 硬件加速与检测器选型（Intel 核显 / Coral / OpenVINO）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>CPU 软解硬扛</strong>：4 路副码流勉强够用但发热较高。</li><li><strong>Intel N100/核显（VAAPI 解码 + OpenVINO 检测）</strong>：<strong>当前性价比王炸！</strong> 几瓦功耗轻松带 6–8 路识别。</li><li><strong>Edge TPU / GPU</strong>：大路数或更高帧率专业场景。</li></ul>
+<p><strong>5 分钟练习</strong>：记住 “<strong>副码流 detect + 硬件解码 + 主码流 record</strong>” 是 Frigate 黄金三件套。</p>
+<details class="qa-box">
+<summary>自测：在部署 Frigate 时为什么要明确把 <code>detect</code> 角色挂在副码流、<code>record</code> 角色挂在主码流？</summary><div class='qa-body'>
+<p>兼顾极低识别算力开销与事件触发时高清录像取证画质。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 划定兴趣区域（Zone）与屏蔽罩（Mask）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 划定兴趣区域（Zone）与屏蔽罩（Mask）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>门口马路车水马龙？用 <strong><code>motion mask</code> 遮掉时钟水印与晃动树梢</strong>，再画一个只包住你家门垫的 <strong><code>zone: front_porch</code></strong>——这样只有“人真正踩上我家门垫”才报警！<strong>注意</strong>：<code>object mask</code> 仅用来排除误判静态物体（如误认成人的晾衣架），别乱挡正常通道！ <strong>5 分钟练习</strong>：区分 <code>motion mask</code>（不触发动态唤醒，仍可识别路过）与 <code>zone</code>（判断是否进入特定业务区域）。</p>
+<details class="qa-box">
+<summary>自测：如果家里门口时钟水印一直在跳秒，最适合用 Frigate 的什么配置屏蔽？</summary><div class='qa-body'>
+<p><code>motion mask</code>（运动遮罩），避免每一秒的文字跳变不断唤醒后端检测管线。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 Frigate → MQTT → Home Assistant 秒级联动"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> Frigate → MQTT → Home Assistant 秒级联动</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Frigate 识别到 <code>front_porch</code> 有人后，往 MQTT 发 <code>frigate/events</code>：HA 瞬间收到通知带一张脱敏缩略图，还能自动联动“夜晚门廊灯亮 2 分钟”。记得<strong>限制推送冷却时间</strong>，别快递员整理包裹时 1 分钟连弹 8 条！ <strong>5 分钟练习</strong>：设计一条“夜间 23:00–06:00 门廊 Zone 检测到 <code>person</code> → 亮灯 + 手机带截图告警”的逻辑。</p>
+<details class="qa-box">
+<summary>自测：如何在 Home Assistant 里防止同一位访客在门口站 2 分钟触发几十次重复通知？</summary><div class='qa-body'>
+<p>仅监听事件 <code>type: new</code>（新进入）或配合自动化 <code>cooldown</code> 冷却窗口与 <code>mode: single</code>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 录像保留策略精细化（省下 80% 硬盘钱）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 录像保留策略精细化（省下 80% 硬盘钱）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不需要把 30 天空白墙面全存成 4K！设置：</p>
+<ul><li><strong>连续基础录像</strong>：低码率保留 <code>7 天</code>；</li><li><strong>检测到 <code>person/car</code> 的事件切片与快照</strong>：高清保留 <code>30–60 天</code>！</li></ul>
+<p>硬盘成本直降一大半，真正想回放某次异常时打开事件时间轴一眼定位！ <strong>5 分钟练习</strong>：回到第 1 课计算器，对比“100% 连续录像”与“30% 事件录像”的磁盘需求差距。</p>
+<details class="qa-box">
+<summary>自测：为什么“短周期全量 + 长周期事件”比“全量死存 90 天”更适合大多数家庭与门店？</summary><div class='qa-body'>
+<p>兼顾极小概率回查需求与高价值事件长留存，同时大幅降低监控硬盘与供电成本。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：合规隐私、运维监控与毕业交付（第 22–24 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 监控合规与隐私保护边界（不可触碰）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 监控合规与隐私保护边界（不可触碰）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><strong>绝对禁止</strong>在洗手间、更衣室、他人卧室等私密空间安装任何监控设备。</li><li>面向门口/商铺/公共通道时，摄像头角度避开邻居门窗与室内隐私区域，并在醒目位置张贴监控提示标识。</li><li>严控访问权限，录像文件定期自动销毁过期数据，不向无关第三方传播清晰人脸视频。</li></ul>
+<p><strong>5 分钟练习</strong>：检查你设计的每一路摄像机视野范围，是否可以通过软件<strong>隐私遮挡（Privacy Mask）</strong>把邻居门口涂黑。</p>
+<details class="qa-box">
+<summary>自测：家用门铃摄像机不小心拍到了对面邻居家里室内区域，技术上该怎么处理？</summary><div class='qa-body'>
+<p>物理调整安装倾角，并在摄像机/Frigate 端开启硬件/画面隐私遮挡区涂黑无关私人区域。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 NVR 健康巡检：最怕出事那天发现早停录 2 周！"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> NVR 健康巡检：最怕出事那天发现早停录 2 周！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多人的监控都是“丢了东西才发现硬盘 2 周前就坏了”！务必给 NVR/Frigate 接一条 <strong>断流告警</strong>（某路相机连续 2 分钟 FPS = 0 立即推手机）+ <strong>硬盘 SMART 健康与剩余空间监控</strong>。 <strong>5 分钟练习</strong>：写出 3 个必须在监控系统上线第一天就开启的自我监控指标。</p>
+<details class="qa-box">
+<summary>自测：监控系统“静默失效”最常见的原因是什么？</summary><div class='qa-body'>
+<p>硬盘故障只读、SD 卡寿终正寝或相机掉线没人发现；必须对每路在线态、录像写入时间及硬盘健康做主动心跳告警。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【精通实战】 毕业实战：4 路本地 AI 安防与全屋联动部署蓝图"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【精通实战】</code> 毕业实战：4 路本地 AI 安防与全屋联动部署蓝图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>整合本课交付完整施工与运维手册：<code>PoE 独立监控 VLAN 拓扑</code> + <code>MediaMTX 零转码中转配置</code> + <code>Frigate 双码流 + Intel 核显 + Zone/Mask 配置</code> + <code>硬盘容量核算与断流告警</code> + <code>隐私遮挡与 VPN 远程方案</code>。 <strong>5 分钟练习</strong>：核对交付包里所有配置文件中的 IP、账号密码是否均已替换为 <code>&lt;USER&gt;</code> / <code>&lt;PASS&gt;</code> 占位符。</p>
+<details class="qa-box">
+<summary>自测：向企业或家庭客户交付一套本地 NVR + AI 方案时，哪三个证据最能让对方彻底放心？</summary><div class='qa-body'>
+<p>断外网也能正常录像与识别、硬盘 SMART 与断流主动告警已验证、隐私区域遮挡与 VPN 加密访问零公网裸露端口。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：常见协议与端口速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：常见协议与端口速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>协议</th><th>默认端口</th><th>用途</th></tr></thead><tbody><tr><td>RTSP</td><td><code>554</code></td><td>摄像机拉流信令（禁公网暴露）</td></tr><tr><td>ONVIF</td><td><code>80 / 8000 / 8899</code>（按机型）</td><td>标准设备发现、事件与云台控制</td></tr><tr><td>GB/T 28181 SIP</td><td><code>5060</code></td><td>国标视频注册信令</td></tr><tr><td>MediaMTX WebRTC</td><td><code>8889</code>（TCP/UDP ICE）</td><td>浏览器亚秒级低延迟预览</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：采购 IPC 摄像机 5 问防踩坑"><div class="lesson-head"><h3 class="lesson-title">附录 B：采购 IPC 摄像机 5 问防踩坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>是否明确支持 <strong>局域网 RTSP + ONVIF</strong>（非纯封闭云相机）？</li><li>是否具备 <strong>独立主/副双码流</strong> 与可调 I 帧间隔？</li><li>是否支持 <strong>标准 PoE（802.3af）</strong> 与本地 NTP 授时？</li><li>室外机型防护等级是否 ≥ <strong>IP66/IP67</strong>？</li><li>是否支持关闭厂家云并仅在局域网稳定工作？</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 C：排障三板斧"><div class="lesson-head"><h3 class="lesson-title">附录 C：排障三板斧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li><strong>拉流失败</strong>：先 <code>ping</code> 通 → 用 <code>ffprobe -rtsp_transport tcp</code> 看报错是 <code>401</code>（密码/认证）还是 <code>404</code>（路径错）还是超时（防火墙/VLAN）。</li><li><strong>CPU 飙高 100%</strong>：十有八九把主码流塞给了 AI 检测或误开了视频软重编码！</li><li><strong>误报爆棚</strong>：画 <code>motion mask</code> 遮掉树叶/时间水印，并划定核心 <code>zone</code>。</li></ol>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-239" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>买相机前先问一句“支不支持局域网 RTSP/ONVIF”</strong>，这一句话帮你省掉 80% 买回封闭云玩具机的冤枉钱！</li><li><strong>主码流无损存盘 + 副码流跑 AI</strong>，省钱省电还凉快。</li><li><strong>给监控加上“断流 2 分钟报警”</strong>，绝不要等真正需要回放那天对着空盘哭。</li></ol>
+<h3 id="sec-7-244" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：买了 SMR 叠瓦盘连录两周丢帧卡死；公网开放 554 被人扫走；4 路 4K 全塞 CPU 软解风扇起飞。救火顺序：① 立刻关闭路由器公网映射并改强密码；② AI 检测切回副码流并开核显硬解；③ 换 CMR 监控盘并配置断流与 SMART 告警。</blockquote>
+<h3 id="sec-7-247" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li><strong>FFmpeg / <code>ffprobe</code></strong>：检验编码、帧率、音频与 TCP/UDP 流健康度</li><li><strong>MediaMTX</strong>：零开销扇出中转 + WebRTC 亚秒级预览</li><li><strong>Frigate + Home Assistant</strong>：本地隐私 AI 检人与告警联动</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：买前确认 RTSP/ONVIF → 相机进独立 VLAN → MediaMTX 单拉扇出 → 副码流跑 AI 主码流存盘 → 断流告警防静默失效！</blockquote>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-653"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-653</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iot-nvr-rtsp-onvif-frigate-course/01-nvr-dual-stream-mediamtx.webp</span></div><figcaption class="ztjh-ph-cap">IPC 双码流（主码流无损存盘 + 副码流跑本地 AI）与 MediaMTX 扇出架构</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-654"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-654</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iot-nvr-rtsp-onvif-frigate-course/02-ipc-vlan-isolation-vpn.webp</span></div><figcaption class="ztjh-ph-cap">安防摄像机独立监控 VLAN 断外网隔离与 VPN 远程访问</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-655"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-655</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iot-nvr-rtsp-onvif-frigate-course/03-frigate-zone-mask-privacy.webp</span></div><figcaption class="ztjh-ph-cap">Frigate 本地 AI 兴趣区域（Zone）与隐私遮挡（Privacy Mask）示意</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "hw_invr_v1", "total": 27};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

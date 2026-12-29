@@ -1894,6 +1894,7 @@
     target.innerHTML = parts.join("") || `<div class="drawer-sec"><p class="drawer-p">暂无资料</p></div>`;
   };
 
+  let _readerLoadSeq = 0;
   const openReader = (slug, fromHistory, anchorId) => {
     const course = coursesBySlug.get(slug);
     if (!course) return;
@@ -1914,10 +1915,13 @@
     }
     updateReaderFavUI();
     setDrawerOpen(false);
+    const curMode = document.documentElement.getAttribute("data-theme") || "light";
+    readerFrame.style.colorScheme = curMode;
     readerOverlay.classList.add("open", "loading");
     readerOverlay.classList.remove("focus-mode");
     document.documentElement.classList.add("reading");
     document.body.classList.add("reading");
+    _readerLoadSeq += 1;
     readerFrame.src = targetHref;
     try { localStorage.setItem(LS_LAST, course.slug); } catch (_) {}
     pushHistory(course.slug);
@@ -1929,6 +1933,7 @@
   const closeReader = (fromHistory) => {
     invalidateDoneCache();
     readerOverlay.classList.remove("open", "focus-mode", "loading");
+    _readerLoadSeq += 1;
     document.documentElement.classList.remove("reading");
     document.body.classList.remove("reading");
     setDrawerOpen(false);
@@ -1955,8 +1960,24 @@
   });
 
   readerFrame.addEventListener("load", () => {
-    readerOverlay.classList.remove("loading");
-    if (syncTheme && readerOverlay.classList.contains("open")) applyThemeToIframe(document.documentElement.getAttribute("data-theme") || "light");
+    const seq = _readerLoadSeq;
+    const isReading = readerOverlay.classList.contains("open");
+    const curMode = document.documentElement.getAttribute("data-theme") || "light";
+    readerFrame.style.colorScheme = curMode;
+    if (isReading) {
+      if (syncTheme) applyThemeToIframe(curMode);
+      try {
+        const idoc0 = readerFrame.contentDocument;
+        if (idoc0 && idoc0.documentElement) {
+          idoc0.documentElement.classList.add("ztjh-embedded");
+          void idoc0.documentElement.offsetHeight;
+        }
+      } catch (_) {}
+    }
+    const reveal = () => {
+      if (seq === _readerLoadSeq) readerOverlay.classList.remove("loading");
+    };
+    requestAnimationFrame(() => requestAnimationFrame(reveal));
     try {
       const idoc = readerFrame.contentDocument;
       if (!idoc) return;
@@ -1994,7 +2015,12 @@
     const lb = e.target.closest("[data-load-url]");
     if (lb) {
       const targetUrl = safeLocalHref(lb.dataset.loadUrl);
-      if (targetUrl) { readerFrame.src = targetUrl; openTabLink.href = targetUrl; }
+      if (targetUrl) {
+        _readerLoadSeq += 1;
+        readerOverlay.classList.add("loading");
+        readerFrame.src = targetUrl;
+        openTabLink.href = targetUrl;
+      }
       setDrawerOpen(false);
     }
   });

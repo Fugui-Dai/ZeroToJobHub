@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全屋智能自动化与 ESPHome 配置生成器</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; padding: 12px; background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .shha_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#0ea5e9; --ac-s:#e0f2fe; --ok:#059669; --ok-s:#d1fae5; --wa:#b45309; --wa-s:#fef3c7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px;
+      padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .shha_root * { box-sizing: border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .shha_root {
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#38bdf8; --ac-s:rgba(56,189,248,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+      }
+    }
+    html[data-theme="dark"] .shha_root, .dark .shha_root {
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#38bdf8; --ac-s:rgba(56,189,248,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+    }
+    .shha_hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .shha_tt { margin:0; font-size:16px; font-weight:700; }
+    .shha_sub { margin:2px 0 0; font-size:12px; color:var(--mu); }
+    .shha_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .shha_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .shha_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .shha_tab.active, .dark .shha_tab.active { color:#0f172a; }
+    .shha_pane { display:none; }
+    .shha_pane.active { display:block; }
+    .shha_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+    .shha_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .shha_card h4 { margin:0 0 10px; font-size:14px; }
+    .shha_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+    .shha_inp, .shha_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+    .shha_code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; overflow-x:auto; white-space:pre; margin:6px 0 0; }
+    .shha_pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; background:var(--ac-s); color:var(--ac); }
+    .shha_tbl { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .shha_tbl th, .shha_tbl td { border:1px solid var(--bd); padding:7px 8px; text-align:left; }
+    .shha_tbl th { background:var(--surf); }
+    .shha_note { font-size:12px; color:var(--mu); margin-top:8px; }
+    .shha_ok { background:var(--ok-s); color:var(--ok); padding:8px 10px; border-radius:8px; font-size:12.5px; margin-top:10px; }
+  </style>
+</head>
+<body>
+<div class="shha_root" id="shha_app">
+  <div class="shha_hd">
+    <div>
+      <h3 class="shha_tt">全屋智能配置实验室（Home Assistant YAML · ESPHome · 协议选型）</h3>
+      <p class="shha_sub">零基础一键生成可复制的本地优先配置模板，严守密码走 <code>secrets.yaml</code> 原则。</p>
+    </div>
+    <span class="shha_pill">本地优先 · 离线可用</span>
+  </div>
+  <div class="shha_tabs">
+    <button class="shha_tab active" data-t="ha" type="button">① HA YAML 自动化生成器</button>
+    <button class="shha_tab" data-t="esp" type="button">② ESPHome 配置模板</button>
+    <button class="shha_tab" data-t="proto" type="button">③ 全屋协议选型器</button>
+  </div>
+
+  <div class="shha_pane active" id="shha_p_ha">
+    <div class="shha_grid">
+      <div class="shha_card">
+        <h4>配置触发 → 条件 → 动作</h4>
+        <label class="shha_lbl" for="shha_scene">典型场景</label>
+        <select class="shha_sel" id="shha_scene">
+          <option value="bath">卫生间有人开灯、无人延时关灯</option>
+          <option value="uv_curtain">阳台紫外线 > 6 自动拉下遮阳帘</option>
+          <option value="door_alert">夜间门磁开启推送通知</option>
+        </select>
+        <label class="shha_lbl" for="shha_trig_ent">触发实体 ID（按自己 HA 修改）</label>
+        <input class="shha_inp" id="shha_trig_ent" value="binary_sensor.bath_radar_presence">
+        <label class="shha_lbl" for="shha_act_ent">目标动作实体 ID</label>
+        <input class="shha_inp" id="shha_act_ent" value="light.bath_ceiling_light">
+        <label class="shha_lbl" for="shha_delay">无人延时关灯 / 持续判断（分钟）</label>
+        <input class="shha_inp" id="shha_delay" type="number" min="1" max="60" value="3">
+        <p class="shha_note">小窍门：HA 新版自动化推荐 <code>mode: restart</code>，再次检测到有人时自动重置关灯倒计时，杜绝洗澡突然摸黑。</p>
+      </div>
+      <div class="shha_card">
+        <h4>生成的 <code>automations.yaml</code> 片段</h4>
+        <pre class="shha_code" id="shha_ha_out"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="shha_pane" id="shha_p_esp">
+    <div class="shha_grid">
+      <div class="shha_card">
+        <h4>选择设备功能</h4>
+        <label class="shha_lbl" for="shha_esp_name">设备名称（仅小写字母/数字/短横线）</label>
+        <input class="shha_inp" id="shha_esp_name" value="living-room-sensor">
+        <label class="shha_lbl" for="shha_esp_board">主控板</label>
+        <select class="shha_sel" id="shha_esp_board">
+          <option value="esp32dev">ESP32 经典款 (esp32dev)</option>
+          <option value="esp32-s3-devkitc-1">ESP32-S3 (esp32-s3-devkitc-1)</option>
+          <option value="esp32-c3-devkitm-1">ESP32-C3 (esp32-c3-devkitm-1)</option>
+        </select>
+        <label class="shha_lbl" for="shha_esp_mod">接入模块</label>
+        <select class="shha_sel" id="shha_esp_mod">
+          <option value="sht30">SHT30 温湿度 (I2C)</option>
+          <option value="relay_btn">继电器 + 物理按键防断网本地控</option>
+          <option value="ld2410">LD2410 毫米波雷达存在检测</option>
+        </select>
+      </div>
+      <div class="shha_card">
+        <h4>生成的 ESPHome YAML</h4>
+        <pre class="shha_code" id="shha_esp_out"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="shha_pane" id="shha_p_proto">
+    <div class="shha_card">
+      <h4>按场景快速选协议</h4>
+      <label class="shha_lbl" for="shha_use">你打算买/做哪类全屋设备？</label>
+      <select class="shha_sel" id="shha_use">
+        <option value="sensor">纽扣电池门磁 / 温湿度（一年换一次电池）</option>
+        <option value="switch">零火墙壁开关 / 智能插座（全屋几十个）</option>
+        <option value="diy">DIY 屏幕 / 雷达 / 语音节点（常供电）</option>
+        <option value="cross">想同时接入 Apple Home / Google / 小爱 / HA</option>
+      </select>
+      <div class="shha_ok" id="shha_proto_rec"></div>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table class="shha_tbl">
+          <thead><tr><th>协议</th><th>功耗</th><th>局域网依赖路由器？</th><th>典型定位</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Zigbee 3.0</strong></td><td>极低</td><td>不占 Wi-Fi（独立协调器组网）</td><td>传感器/开关主力，稳如老狗</td></tr>
+            <tr><td><strong>Thread + Matter</strong></td><td>极低</td><td>IPv6 Mesh + 跨生态统一</td><td>苹果/谷歌/米家互通新标准</td></tr>
+            <tr><td><strong>Wi-Fi (ESPHome/MQTT)</strong></td><td>较高</td><td>占用路由器 2.4G 名额</td><td>常供电 DIY、灯带、摄像头</td></tr>
+            <tr><td><strong>BLE Mesh</strong></td><td>低</td><td>需蓝牙网关转局域网</td><td>小体积灯具与米家常见设备</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('shha_app');
+  if (!root) return;
+  root.querySelectorAll('.shha_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.shha_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.shha_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'shha_p_' + t); });
+    });
+  });
+
+  var sceneEl = document.getElementById('shha_scene');
+  var trigEl = document.getElementById('shha_trig_ent');
+  var actEl = document.getElementById('shha_act_ent');
+  var dlyEl = document.getElementById('shha_delay');
+  var haOut = document.getElementById('shha_ha_out');
+
+  function genHa() {
+    var sc = sceneEl.value;
+    var tr = trigEl.value.trim() || 'binary_sensor.demo';
+    var ac = actEl.value.trim() || 'light.demo';
+    var dl = Math.max(1, Math.min(60, parseInt(dlyEl.value, 10) || 3));
+    if (sc === 'bath') {
+      haOut.textContent = 'alias: "卫生间有人开灯无人延时关"\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: ' + tr + '\n    to: "on"\n  - trigger: state\n    entity_id: ' + tr + '\n    to: "off"\n    for:\n      minutes: ' + dl + '\nactions:\n  - choose:\n      - conditions:\n          - condition: state\n            entity_id: ' + tr + '\n            state: "on"\n        sequence:\n          - action: light.turn_on\n            target:\n              entity_id: ' + ac + '\n      - conditions:\n          - condition: state\n            entity_id: ' + tr + '\n            state: "off"\n        sequence:\n          - action: light.turn_off\n            target:\n              entity_id: ' + ac;
+    } else if (sc === 'uv_curtain') {
+      haOut.textContent = 'alias: "高紫外线自动遮阳"\nmode: single\ntriggers:\n  - trigger: numeric_state\n    entity_id: ' + tr + '\n    above: 6\n    for:\n      minutes: ' + dl + '\nactions:\n  - action: cover.close_cover\n    target:\n      entity_id: ' + ac + '\n  - action: notify.notify\n    data:\n      title: "UV 指数偏高"\n      message: "已连续超过 6，自动拉下遮阳帘。"';
+    } else {
+      haOut.textContent = 'alias: "夜间门磁异常开启提醒"\nmode: single\ntriggers:\n  - trigger: state\n    entity_id: ' + tr + '\n    to: "on"\nconditions:\n  - condition: time\n    after: "23:00:00"\n    before: "06:30:00"\nactions:\n  - action: notify.notify\n    data:\n      title: "夜间安防提醒"\n      message: "检测到门磁打开，请核查现场。"\n  - action: camera.snapshot\n    target:\n      entity_id: ' + ac + '\n    data:\n      filename: "/config/www/snaps/door_{{ now().strftime(\'%Y%m%d_%H%M%S\') }}.jpg"';
+    }
+  }
+  sceneEl.addEventListener('change', function () {
+    if (sceneEl.value === 'bath') { trigEl.value = 'binary_sensor.bath_radar_presence'; actEl.value = 'light.bath_ceiling_light'; }
+    else if (sceneEl.value === 'uv_curtain') { trigEl.value = 'sensor.balcony_uv_index'; actEl.value = 'cover.balcony_curtain'; }
+    else { trigEl.value = 'binary_sensor.front_door_contact'; actEl.value = 'camera.entry_ipc'; }
+    genHa();
+  });
+  [trigEl, actEl, dlyEl].forEach(function (el) { el.addEventListener('input', genHa); });
+  genHa();
+
+  var espName = document.getElementById('shha_esp_name');
+  var espBoard = document.getElementById('shha_esp_board');
+  var espMod = document.getElementById('shha_esp_mod');
+  var espOut = document.getElementById('shha_esp_out');
+  function genEsp() {
+    var name = (espName.value || 'demo-node').toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    var board = espBoard.value;
+    var base = 'esphome:\n  name: ' + name + '\n\nesp32:\n  board: ' + board + '\n\nwifi:\n  ssid: !secret wifi_ssid\n  password: !secret wifi_password\n\napi:\n  encryption:\n    key: !secret api_key\n\nota:\n  - platform: esphome\n    password: !secret ota_password\n';
+    var mod = '';
+    if (espMod.value === 'sht30') {
+      mod = '\ni2c:\n  sda: GPIO21  # S3/C3 请核对开发板丝印\n  scl: GPIO22\n  scan: true\n\nsensor:\n  - platform: sht3xd\n    address: 0x44\n    temperature:\n      name: "室内温度"\n    humidity:\n      name: "室内湿度"\n    update_interval: 30s';
+    } else if (espMod.value === 'relay_btn') {
+      mod = '\nswitch:\n  - platform: gpio\n    id: relay_1\n    pin: GPIO18\n    name: "实验低压灯"\n    restore_mode: ALWAYS_OFF\n\nbinary_sensor:\n  - platform: gpio\n    pin:\n      number: GPIO19\n      mode: INPUT_PULLUP\n      inverted: true\n    name: "本地物理按键"\n    on_press:\n      - switch.toggle: relay_1  # 断网仍可本地控制！';
+    } else {
+      mod = '\nuart:\n  tx_pin: GPIO17\n  rx_pin: GPIO16\n  baud_rate: 256000\n\nld2410:\n\nbinary_sensor:\n  - platform: ld2410\n    has_target:\n      name: "毫米波存在"\n    has_still_target:\n      name: "静止微动存在"';
+    }
+    espOut.textContent = base + mod;
+  }
+  [espName, espBoard, espMod].forEach(function (el) { el.addEventListener('input', genEsp); el.addEventListener('change', genEsp); });
+  genEsp();
+
+  var useEl = document.getElementById('shha_use');
+  var recEl = document.getElementById('shha_proto_rec');
+  var recs = {
+    sensor: '首选 Zigbee 3.0 + Zigbee2MQTT 协调器（如 Sonoff/SLZB-06 系列）：超低功耗续航一年以上，且完全不占家里 Wi-Fi 名额。',
+    switch: '首选 零火线 Zigbee 开关（顺带充当 Mesh 路由增强信号！）或 Matter over Thread；千万别买一堆低端 Wi-Fi 插座拖垮老路由器。',
+    diy: '首选 ESPHome（Wi-Fi + 原生加密 API）：几行 YAML 就能免写 C++ 接入 HA，还能自带断网本地按键逻辑。',
+    cross: '首选 Matter（优先 Thread / 以太网桥接）：一次配网可多生态共享，但下单前仍须核对具体功能（如功率计/高级旋钮）是否完整暴露。'
+  };
+  function renderProto() { recEl.textContent = recs[useEl.value]; }
+  useEl.addEventListener('change', renderProto);
+  renderProto();
+})();
+</script>
+</body>
+</html>

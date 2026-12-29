@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物联网全球认证与 IP 防护离线工具</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .ic_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#b45309; --ac-s:#fef3c7; --ok:#059669; --ok-s:#d1fae5;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .ic_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .ic_root {
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#fbbf24; --ac-s:rgba(245,158,11,.18); --ok:#34d399; --ok-s:rgba(16,185,129,.16);
+      }
+    }
+    html[data-theme="dark"] .ic_root, .dark .ic_root {
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#fbbf24; --ac-s:rgba(245,158,11,.18); --ok:#34d399; --ok-s:rgba(16,185,129,.16);
+    }
+    .ic_tt { margin:0; font-size:16px; font-weight:700; }
+    .ic_sub { margin:2px 0 12px; font-size:12px; color:var(--mu); }
+    .ic_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .ic_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .ic_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .ic_tab.active, .dark .ic_tab.active { color:#0f172a; }
+    .ic_pane { display:none; }
+    .ic_pane.active { display:block; }
+    .ic_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .ic_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; }
+    .ic_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:6px 0 4px; }
+    .ic_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+    .ic_box { margin-top:10px; padding:10px; border-radius:8px; background:var(--ac-s); font-size:13px; }
+    .ic_tag { display:inline-block; margin:3px 6px 3px 0; padding:4px 9px; border-radius:999px; background:var(--card); border:1px solid var(--ac); font-size:12px; font-weight:700; }
+    .ic_chk { display:flex; gap:8px; margin:7px 0; font-size:13px; cursor:pointer; }
+    .ic_note { font-size:12px; color:var(--mu); margin-top:8px; }
+  </style>
+</head>
+<body>
+<div class="ic_root" id="ic_app">
+  <h3 class="ic_tt">物联网硬件量产认证与 IP 防护工具</h3>
+  <p class="ic_sub">快速筛查目标市场常见认证组合（具体费用、周期与最新标准以官方监管机构与具备资质实验室为准）。</p>
+  <div class="ic_tabs">
+    <button class="ic_tab active" data-t="cert" type="button">① 市场认证矩阵筛选</button>
+    <button class="ic_tab" data-t="ip" type="button">② IP 防尘防水等级查询</button>
+    <button class="ic_tab" data-t="fact" type="button">③ 产测工装必查清单</button>
+  </div>
+
+  <div class="ic_pane active" id="ic_p_cert">
+    <div class="ic_card">
+      <div class="ic_grid">
+        <div>
+          <label class="ic_lbl" for="ic_mkt">目标销售市场</label>
+          <select class="ic_sel" id="ic_mkt">
+            <option value="cn">中国大陆</option>
+            <option value="eu">欧盟（EU）</option>
+            <option value="us">美国（US）</option>
+          </select>
+        </div>
+        <div>
+          <label class="ic_lbl" for="ic_pwr">供电方式</label>
+          <select class="ic_sel" id="ic_pwr">
+            <option value="ac">直插 220V / 110V 交流电（含适配器）</option>
+            <option value="dc">低压 USB 5V / 干电池（不带市电适配器）</option>
+          </select>
+        </div>
+        <div>
+          <label class="ic_lbl" for="ic_rf">无线功能</label>
+          <select class="ic_sel" id="ic_rf">
+            <option value="ble_wifi">Wi-Fi + BLE 蓝牙</option>
+            <option value="cell">4G Cat.1 / NB-IoT 蜂窝</option>
+            <option value="none">纯有线无无线</option>
+          </select>
+        </div>
+      </div>
+      <div class="ic_box" id="ic_cert_out"></div>
+      <p class="ic_note">提示：若涉及儿童用品、医疗器械、车载或强电防爆领域，还须额外核查对应行业强制性专项认证；使用带合法模块认证的模组可大幅降低射频重测难度。</p>
+    </div>
+  </div>
+
+  <div class="ic_pane" id="ic_p_ip">
+    <div class="ic_card">
+      <div class="ic_grid">
+        <div>
+          <label class="ic_lbl" for="ic_ip1">第 1 位：防尘等级 (0–6)</label>
+          <select class="ic_sel" id="ic_ip1">
+            <option value="0">0 - 无防尘</option>
+            <option value="2">2 - 防手指触碰/直径>12.5mm</option>
+            <option value="4">4 - 防直径>1mm 小物体/虫</option>
+            <option value="5">5 - 防尘（少量进入不影响运行）</option>
+            <option value="6" selected>6 - 完全尘密</option>
+          </select>
+        </div>
+        <div>
+          <label class="ic_lbl" for="ic_ip2">第 2 位：防水等级 (0–8)</label>
+          <select class="ic_sel" id="ic_ip2">
+            <option value="0">0 - 无防水</option>
+            <option value="2">2 - 防倾斜滴水</option>
+            <option value="4">4 - 防溅水（任意方向泼溅）</option>
+            <option value="5">5 - 防低压喷水（常规室外雨淋）</option>
+            <option value="6">6 - 防强烈喷水（海浪/高压近淋）</option>
+            <option value="7" selected>7 - 防短时浸水（1m 深约 30 分钟参考）</option>
+            <option value="8">8 - 持续浸水（按厂家约定深度与时间）</option>
+          </select>
+        </div>
+      </div>
+      <div class="ic_box" id="ic_ip_out"></div>
+    </div>
+  </div>
+
+  <div class="ic_pane" id="ic_p_fact">
+    <div class="ic_card">
+      <label class="ic_chk"><input type="checkbox"> <span>① 烧录口预留测试点（Pogo Pin 弹簧针治具），无需每台手动插杜邦线。</span></label>
+      <label class="ic_chk"><input type="checkbox"> <span>② 产测固件自动校验 Flash、PSRAM、传感器 I2C 地址、继电器/LED、Wi-Fi/BLE RSSI 阈值。</span></label>
+      <label class="ic_chk"><input type="checkbox"> <span>③ 自动写入唯一设备 SN、MAC、独立密钥（一机一密）并上传 MES 产测台账。</span></label>
+      <label class="ic_chk"><input type="checkbox"> <span>④ 产测完成后自动刷入量产正式签名固件并校验调试口保护策略。</span></label>
+      <label class="ic_chk"><input type="checkbox"> <span>⑤ 机身打印可扫描二维码（关联 SN + 配网信息，严禁印明文管理员密码）。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('ic_app');
+  if (!root) return;
+  root.querySelectorAll('.ic_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.ic_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.ic_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'ic_p_' + t); });
+    });
+  });
+  function calcCert() {
+    var m = document.getElementById('ic_mkt').value;
+    var p = document.getElementById('ic_pwr').value;
+    var r = document.getElementById('ic_rf').value;
+    var tags = [];
+    if (m === 'cn') {
+      if (p === 'ac') tags.push('CCC (3C) 强制性认证（以产品目录为准）');
+      if (r !== 'none') tags.push('SRRC 无线电发射设备型号核准');
+      if (r === 'cell') tags.push('CTA 入网许可（蜂窝整机）');
+      tags.push('GB/T 电气与 RoHS 环保核查');
+    } else if (m === 'eu') {
+      tags.push(r !== 'none' ? 'CE-RED（含无线射频/EMC/安规）' : 'CE（LVD/EMC）');
+      tags.push('RoHS & REACH 环保');
+      tags.push('WEEE 回收标识');
+    } else {
+      tags.push(r !== 'none' ? 'FCC ID（Intentional Radiator）' : 'FCC SDoC');
+      if (p === 'ac') tags.push('UL / ETL 安规（常见渠道强制要求）');
+      tags.push('RoHS / 加州 Prop 65 评估');
+    }
+    if (r === 'ble_wifi') tags.push('Bluetooth SIG BQB（商业标示蓝牙 Logo 时）');
+    document.getElementById('ic_cert_out').innerHTML = '<div><strong>常见需重点核查的认证项：</strong></div><div style="margin-top:6px;">' +
+      tags.map(function (t) { return '<span class="ic_tag">' + t + '</span>'; }).join('') + '</div>';
+  }
+  ['ic_mkt','ic_pwr','ic_rf'].forEach(function (id) { document.getElementById(id).addEventListener('change', calcCert); });
+  calcCert();
+
+  function calcIp() {
+    var d1 = document.getElementById('ic_ip1').value;
+    var d2 = document.getElementById('ic_ip2').value;
+    var v = 'IP' + d1 + d2;
+    var tip = (d1 >= 6 && d2 >= 7) ? '常见于户外工业传感器与严苛雨淋环境；但注意防水透气阀、密封圈老化与温差凝露！'
+      : (d1 >= 5 && d2 >= 4) ? '常见于常规室外檐下监控与阳台设备。'
+      : '主要适合室内干燥环境使用。';
+    document.getElementById('ic_ip_out').innerHTML = '<strong>组合等级：' + v + '</strong><div style="margin-top:4px;">' + tip + '</div>';
+  }
+  ['ic_ip1','ic_ip2'].forEach(function (id) { document.getElementById(id).addEventListener('change', calcIp); });
+  calcIp();
+})();
+</script>
+</body>
+</html>

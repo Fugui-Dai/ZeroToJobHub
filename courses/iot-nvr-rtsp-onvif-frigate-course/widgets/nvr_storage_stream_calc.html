@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NVR 录像存储计算器与 RTSP URL 脱敏检查</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .invr_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#0f766e; --ac-s:#ccfbf1; --ok:#059669; --ok-s:#d1fae5; --wa:#b45309; --wa-s:#fef3c7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .invr_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .invr_root {
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#2dd4bf; --ac-s:rgba(45,212,191,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+      }
+    }
+    html[data-theme="dark"] .invr_root, .dark .invr_root {
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#2dd4bf; --ac-s:rgba(45,212,191,.16); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+    }
+    .invr_hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .invr_tt { margin:0; font-size:16px; font-weight:700; }
+    .invr_sub { margin:2px 0 0; font-size:12px; color:var(--mu); }
+    .invr_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .invr_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .invr_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .invr_tab.active, .dark .invr_tab.active { color:#0f172a; }
+    .invr_pane { display:none; }
+    .invr_pane.active { display:block; }
+    .invr_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+    .invr_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .invr_card h4 { margin:0 0 10px; font-size:14px; }
+    .invr_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+    .invr_inp, .invr_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+    .invr_kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px; }
+    .invr_kpi_box { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; }
+    .invr_kpi_box strong { display:block; font-size:18px; color:var(--ac); }
+    .invr_kpi_box span { font-size:11.5px; color:var(--mu); }
+    .invr_code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+    .invr_chk { display:flex; align-items:flex-start; gap:8px; font-size:13px; margin:7px 0; cursor:pointer; }
+    .invr_warn { background:var(--wa-s); color:var(--wa); padding:8px 10px; border-radius:8px; font-size:12px; margin-top:8px; }
+  </style>
+</head>
+<body>
+<div class="invr_root" id="invr_app">
+  <div class="invr_hd">
+    <div>
+      <h3 class="invr_tt">安防监控 NVR 容量估算与 RTSP 安全检查器</h3>
+      <p class="invr_sub">算清硬盘要买多大、交换机带宽够不够，生成脱敏示例 RTSP 地址与合规自检。</p>
+    </div>
+  </div>
+  <div class="invr_tabs">
+    <button class="invr_tab active" data-t="st" type="button">① NVR 硬盘与带宽计算</button>
+    <button class="invr_tab" data-t="url" type="button">② RTSP URL 拼装模板</button>
+    <button class="invr_tab" data-t="sec" type="button">③ 隐私与网络安全自检</button>
+  </div>
+
+  <div class="invr_pane active" id="invr_p_st">
+    <div class="invr_grid">
+      <div class="invr_card">
+        <h4>摄像头参数</h4>
+        <label class="invr_lbl" for="invr_cams">摄像机路数</label>
+        <input class="invr_inp" id="invr_cams" type="number" min="1" max="256" value="4">
+        <label class="invr_lbl" for="invr_res">码率档位（每路平均）</label>
+        <select class="invr_sel" id="invr_res">
+          <option value="2">1080P H.265（约 2 Mbps）</option>
+          <option value="4">2K/4MP H.265 或 1080P H.264（约 4 Mbps）</option>
+          <option value="6">4K H.265（约 6 Mbps）</option>
+          <option value="1">副码流 640×360（约 1 Mbps，用于 AI 检测省算力！）</option>
+        </select>
+        <label class="invr_lbl" for="invr_days">计划录像保留天数</label>
+        <input class="invr_inp" id="invr_days" type="number" min="1" max="365" value="30">
+        <label class="invr_lbl" for="invr_duty">录像模式</label>
+        <select class="invr_sel" id="invr_duty">
+          <option value="1">24 小时全天连续录像 (100%)</option>
+          <option value="0.3">仅事件/移动侦测录像（按 30% 估算）</option>
+        </select>
+      </div>
+      <div class="invr_card">
+        <h4>存储与网络需求</h4>
+        <div class="invr_kpi">
+          <div class="invr_kpi_box"><strong id="invr_bw">-</strong><span>总入站码率</span></div>
+          <div class="invr_kpi_box"><strong id="invr_daygb">-</strong><span>每日新增录像</span></div>
+          <div class="invr_kpi_box"><strong id="invr_total">-</strong><span>理论所需容量</span></div>
+          <div class="invr_kpi_box"><strong id="invr_hdd">-</strong><span>建议监控盘规格</span></div>
+        </div>
+        <div class="invr_warn">注意：硬盘标称按 1000 进制计算且须留 10–15% 冗余；7×24 连续写入请选监控专用盘（CMR），避免叠瓦盘（SMR）掉速。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="invr_pane" id="invr_p_url">
+    <div class="invr_card">
+      <h4>常见品牌 RTSP 路径模板（示例使用占位符，勿贴真实密码！）</h4>
+      <div class="invr_grid">
+        <div>
+          <label class="invr_lbl" for="invr_brand">品牌/规范参考（以具体型号说明书为准）</label>
+          <select class="invr_sel" id="invr_brand">
+            <option value="hik">海康威视常见路径（主码流 101 / 副码流 102）</option>
+            <option value="dahua">大华常见路径（subtype=0 主 / subtype=1 副）</option>
+            <option value="mediamtx">自建 MediaMTX 本地转发流</option>
+          </select>
+        </div>
+        <div>
+          <label class="invr_lbl" for="invr_ip">内网摄像机 IP（仅示例 RFC1918 私网）</label>
+          <input class="invr_inp" id="invr_ip" value="192.168.10.50">
+        </div>
+      </div>
+      <pre class="invr_code" id="invr_url_out" style="margin-top:10px;"></pre>
+      <div class="invr_warn">绝不把包含账号密码的 RTSP 地址粘贴到公开群聊、GitHub 或工单截图里；排查时务必先把密码替换为 <code>&lt;PASS&gt;</code>。</div>
+    </div>
+  </div>
+
+  <div class="invr_pane" id="invr_p_sec">
+    <div class="invr_card">
+      <h4>部署家庭/园区监控前 6 项红线自检</h4>
+      <label class="invr_chk"><input type="checkbox"> <span>① 仅覆盖自有或已明确授权/张贴提示的区域，<strong>严禁侵犯他人隐私</strong>。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>② 已修改出厂默认弱口令（禁用 <code>admin/12345</code>），各路相机独立强密码。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>③ 摄像机划入独立 <strong>IoT VLAN（禁止直接访问互联网）</strong>，仅允许 NVR/MediaMTX 拉流。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>④ 未在路由器上把 <code>554 / 80 / 8000 / 37777</code> 暴露到公网；远程走 WireGuard/Tailscale。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>⑤ Frigate/AI 识别默认使用<strong>低码率副码流</strong>，减少 CPU/GPU 浪费与误报发热。</span></label>
+      <label class="invr_chk"><input type="checkbox"> <span>⑥ 设定合理的录像自动循环覆盖周期，重要留痕单独加密备份。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('invr_app');
+  if (!root) return;
+  root.querySelectorAll('.invr_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.invr_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.invr_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'invr_p_' + t); });
+    });
+  });
+  function calcSt() {
+    var c = Math.max(1, parseInt(document.getElementById('invr_cams').value, 10) || 1);
+    var mbps = parseFloat(document.getElementById('invr_res').value) || 2;
+    var days = Math.max(1, parseInt(document.getElementById('invr_days').value, 10) || 30);
+    var duty = parseFloat(document.getElementById('invr_duty').value) || 1;
+    var totalBw = c * mbps;
+    var dayGb = (totalBw * 86400 * duty) / (8 * 1024);
+    var needTb = (dayGb * days) / 1024;
+    var recTb = Math.ceil(needTb * 1.18);
+    var std = [1,2,4,6,8,10,12,16,20,24,32,48];
+    var pick = std.find(function (x) { return x >= recTb; }) || recTb;
+    document.getElementById('invr_bw').textContent = totalBw.toFixed(0) + ' Mbps';
+    document.getElementById('invr_daygb').textContent = dayGb.toFixed(1) + ' GB';
+    document.getElementById('invr_total').textContent = needTb.toFixed(2) + ' TB';
+    document.getElementById('invr_hdd').textContent = pick + ' TB+';
+  }
+  ['invr_cams','invr_res','invr_days','invr_duty'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', calcSt);
+    document.getElementById(id).addEventListener('change', calcSt);
+  });
+  calcSt();
+
+  function calcUrl() {
+    var br = document.getElementById('invr_brand').value;
+    var ip = document.getElementById('invr_ip').value.trim() || '192.168.10.50';
+    var out = '';
+    if (br === 'hik') out = '主码流：rtsp://<USER>:<PASS>@' + ip + ':554/Streaming/Channels/101\n副码流：rtsp://<USER>:<PASS>@' + ip + ':554/Streaming/Channels/102';
+    else if (br === 'dahua') out = '主码流：rtsp://<USER>:<PASS>@' + ip + ':554/cam/realmonitor?channel=1&subtype=0\n副码流：rtsp://<USER>:<PASS>@' + ip + ':554/cam/realmonitor?channel=1&subtype=1';
+    else out = 'MediaMTX 内网中转：rtsp://<USER>:<PASS>@' + ip + ':8554/front_door_sub';
+    document.getElementById('invr_url_out').textContent = out;
+  }
+  document.getElementById('invr_brand').addEventListener('change', calcUrl);
+  document.getElementById('invr_ip').addEventListener('input', calcUrl);
+  calcUrl();
+})();
+</script>
+</body>
+</html>

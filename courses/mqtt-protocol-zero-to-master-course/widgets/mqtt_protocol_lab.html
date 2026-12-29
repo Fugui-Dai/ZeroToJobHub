@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MQTT 协议离线交互实验室</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .mq_root {
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#7c3aed; --ac-s:#ede9fe; --ok:#059669; --ok-s:#d1fae5; --er:#dc2626; --er-s:#fee2e2; --wa:#b45309; --wa-s:#fef3c7;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+    .mq_root * { box-sizing:border-box; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .mq_root {
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#a78bfa; --ac-s:rgba(139,92,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --er:#f87171; --er-s:rgba(239,68,68,.18); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+      }
+    }
+    html[data-theme="dark"] .mq_root, .dark .mq_root {
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#a78bfa; --ac-s:rgba(139,92,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); --er:#f87171; --er-s:rgba(239,68,68,.18); --wa:#fbbf24; --wa-s:rgba(245,158,11,.18);
+    }
+    .mq_hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .mq_tt { margin:0; font-size:16px; font-weight:700; }
+    .mq_sub { margin:2px 0 0; font-size:12px; color:var(--mu); }
+    .mq_tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .mq_tab { border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+    .mq_tab.active { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .mq_tab.active, .dark .mq_tab.active { color:#0f172a; }
+    .mq_pane { display:none; }
+    .mq_pane.active { display:block; }
+    .mq_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+    .mq_card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .mq_card h4 { margin:0 0 10px; font-size:14px; }
+    .mq_lbl { display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+    .mq_inp, .mq_sel { width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    .mq_res { margin-top:10px; padding:10px; border-radius:8px; font-size:13px; font-weight:600; }
+    .mq_res.ok { background:var(--ok-s); color:var(--ok); }
+    .mq_res.er { background:var(--er-s); color:var(--er); }
+    .mq_btn { border:1px solid var(--bd); background:var(--surf); color:var(--tx); padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+    .mq_btn.pri { background:var(--ac); border-color:var(--ac); color:#fff; }
+    html[data-theme="dark"] .mq_btn.pri, .dark .mq_btn.pri { color:#0f172a; }
+    .mq_seq { background:var(--surf); border:1px solid var(--bd); border-radius:8px; padding:10px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; white-space:pre-wrap; margin-top:8px; }
+    .mq_bits { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; margin-top:10px; text-align:center; }
+    .mq_bit { border:1px solid var(--bd); border-radius:6px; padding:6px 2px; background:var(--surf); font-family:ui-monospace,Menlo,monospace; }
+    .mq_bit strong { display:block; font-size:15px; color:var(--ac); }
+    .mq_bit span { font-size:10px; color:var(--mu); }
+    .mq_hex { margin-top:10px; padding:10px; border-radius:8px; background:var(--ac-s); border:1px solid var(--ac); font-family:ui-monospace,Menlo,monospace; font-size:14px; font-weight:700; }
+  </style>
+</head>
+<body>
+<div class="mq_root" id="mq_app">
+  <div class="mq_hd">
+    <div>
+      <h3 class="mq_tt">MQTT 协议离线交互实验室</h3>
+      <p class="mq_sub">亲手测试 Topic 通配符匹配规则、QoS 0/1/2 报文握手与 Fixed Header 固定报头字节。</p>
+    </div>
+  </div>
+  <div class="mq_tabs">
+    <button class="mq_tab active" data-t="topic" type="button">① Topic 通配符匹配器</button>
+    <button class="mq_tab" data-t="qos" type="button">② QoS 0/1/2 握手时序</button>
+    <button class="mq_tab" data-t="hdr" type="button">③ 固定报头字节解析器</button>
+  </div>
+
+  <div class="mq_pane active" id="mq_p_topic">
+    <div class="mq_card">
+      <h4>实时验证：订阅过滤器（Filter）能否收到发布主题（Topic）？</h4>
+      <div class="mq_grid">
+        <div>
+          <label class="mq_lbl" for="mq_filter">订阅 Filter（支持 + 单层 / # 多层结尾）</label>
+          <input class="mq_inp" id="mq_filter" value="home/+/temp">
+        </div>
+        <div>
+          <label class="mq_lbl" for="mq_topic">设备实际发布的 Topic（不能含通配符）</label>
+          <input class="mq_inp" id="mq_topic" value="home/living/temp">
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+        <button class="mq_btn" data-ex="home/+/temp|home/living/temp" type="button">匹配 + 单层</button>
+        <button class="mq_btn" data-ex="home/+/temp|home/f1/living/temp" type="button">+ 不跨层</button>
+        <button class="mq_btn" data-ex="home/#|home/f1/bath/humi" type="button"># 匹配多层</button>
+        <button class="mq_btn" data-ex="#|&#36;SYS/broker/clients/connected" type="button">&#36;SYS 系统主题坑</button>
+        <button class="mq_btn" data-ex="home/#/temp|home/a/temp" type="button">非法 # 位置</button>
+      </div>
+      <div class="mq_res ok" id="mq_t_res"></div>
+    </div>
+  </div>
+
+  <div class="mq_pane" id="mq_p_qos">
+    <div class="mq_card">
+      <h4>查看 Client ↔ Broker 报文交换与丢包重传差异</h4>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="mq_btn pri" data-q="0" type="button">QoS 0（最多一次）</button>
+        <button class="mq_btn" data-q="1" type="button">QoS 1（至少一次）</button>
+        <button class="mq_btn" data-q="2" type="button">QoS 2（恰好一次）</button>
+        <label style="font-size:13px; margin-left:6px;"><input type="checkbox" id="mq_drop"> 模拟一次 ACK 丢包</label>
+      </div>
+      <div class="mq_seq" id="mq_q_out"></div>
+    </div>
+  </div>
+
+  <div class="mq_pane" id="mq_p_hdr">
+    <div class="mq_card">
+      <h4>MQTT 第 1 个字节（Fixed Header Byte 1）二进制拆解</h4>
+      <div class="mq_grid">
+        <div>
+          <label class="mq_lbl" for="mq_ptype">控制报文类型（高 4 位 bit7–bit4）</label>
+          <select class="mq_sel" id="mq_ptype">
+            <option value="1">1 - CONNECT (发起连接)</option>
+            <option value="2">2 - CONNACK (连接确认)</option>
+            <option value="3" selected>3 - PUBLISH (发布消息)</option>
+            <option value="4">4 - PUBACK (QoS1 确认)</option>
+            <option value="5">5 - PUBREC (QoS2 已收)</option>
+            <option value="6">6 - PUBREL (QoS2 释放，低位固定 0010)</option>
+            <option value="7">7 - PUBCOMP (QoS2 完成)</option>
+            <option value="8">8 - SUBSCRIBE (订阅，低位固定 0010)</option>
+            <option value="9">9 - SUBACK (订阅确认)</option>
+            <option value="12">12 - PINGREQ (心跳请求)</option>
+            <option value="13">13 - PINGRESP (心跳响应)</option>
+            <option value="14">14 - DISCONNECT (断开连接)</option>
+          </select>
+        </div>
+        <div>
+          <label class="mq_lbl" for="mq_hqos">QoS 级别（仅 PUBLISH 可变）</label>
+          <select class="mq_sel" id="mq_hqos">
+            <option value="0">QoS 0 (00)</option>
+            <option value="1" selected>QoS 1 (01)</option>
+            <option value="2">QoS 2 (10)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:14px; align-items:flex-end; padding-bottom:6px; font-size:13px;">
+          <label><input type="checkbox" id="mq_hdup"> DUP 重发标志</label>
+          <label><input type="checkbox" id="mq_hret"> RETAIN 保留标志</label>
+        </div>
+      </div>
+      <div class="mq_bits" id="mq_bits"></div>
+      <div class="mq_hex" id="mq_hex"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('mq_app');
+  if (!root) return;
+  root.querySelectorAll('.mq_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.mq_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.mq_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'mq_p_' + t); });
+    });
+  });
+
+  function checkTopic() {
+    var f = document.getElementById('mq_filter').value;
+    var tp = document.getElementById('mq_topic').value;
+    var res = document.getElementById('mq_t_res');
+    if (!f || !tp) { res.className = 'mq_res er'; res.textContent = '请输入订阅 Filter 和发布 Topic。'; return; }
+    if (tp.indexOf('+') !== -1 || tp.indexOf('#') !== -1) {
+      res.className = 'mq_res er'; res.textContent = '非法发布 Topic：发布端绝不能包含 + 或 # 通配符！'; return;
+    }
+    var fp = f.split('/'), tpp = tp.split('/');
+    for (var i = 0; i < fp.length; i++) {
+      if (fp[i].indexOf('#') !== -1 && (fp[i] !== '#' || i !== fp.length - 1)) {
+        res.className = 'mq_res er'; res.textContent = '非法 Filter：# 必须单独占据最后一层（如 home/#）。'; return;
+      }
+      if (fp[i].indexOf('+') !== -1 && fp[i] !== '+') {
+        res.className = 'mq_res er'; res.textContent = '非法 Filter：+ 必须单独占据一整层（如 home/+/temp）。'; return;
+      }
+    }
+    if (tp.charAt(0) === '$' && (fp[0] === '#' || fp[0] === '+')) {
+      res.className = 'mq_res er'; res.textContent = '不匹配（规范特性）：以 $ 开头的系统主题（如 $SYS/...）不会被顶层 # 或 + 捕获，必须显式订阅 $SYS/#。'; return;
+    }
+    var ok = true;
+    for (var j = 0; j < fp.length; j++) {
+      if (fp[j] === '#') { ok = true; break; }
+      if (j >= tpp.length) { ok = false; break; }
+      if (fp[j] !== '+' && fp[j] !== tpp[j]) { ok = false; break; }
+      if (j === fp.length - 1 && tpp.length > fp.length) { ok = false; break; }
+    }
+    res.className = 'mq_res ' + (ok ? 'ok' : 'er');
+    res.textContent = ok
+      ? '✅ 匹配成功！订阅 "' + f + '" 会收到来自 "' + tp + '" 的消息。'
+      : '❌ 不匹配："' + f + '" 与 "' + tp + '" 层级或字面量不一致。';
+  }
+  document.getElementById('mq_filter').addEventListener('input', checkTopic);
+  document.getElementById('mq_topic').addEventListener('input', checkTopic);
+  root.querySelectorAll('[data-ex]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = b.getAttribute('data-ex').split('|');
+      document.getElementById('mq_filter').value = p[0];
+      document.getElementById('mq_topic').value = p[1];
+      checkTopic();
+    });
+  });
+  checkTopic();
+
+  var curQos = '0';
+  function renderQos() {
+    var drop = document.getElementById('mq_drop').checked;
+    var out = document.getElementById('mq_q_out');
+    if (curQos === '0') {
+      out.textContent = drop
+        ? 'Client ──PUBLISH(QoS=0)──X (网络丢包)\n结果：发完即忘，无确认、无重传；消息永久丢失。\n适用：每秒刷新的普通温湿度遥测。'
+        : 'Client ──PUBLISH(QoS=0)──▶ Broker\n结果：仅 1 个包，零握手开销，延迟最低。\n适用：允许偶发丢失的高频遥测数据。';
+    } else if (curQos === '1') {
+      out.textContent = drop
+        ? 'Client ──PUBLISH(QoS=1, id=7, DUP=0)──▶ Broker（Broker 已收并转发）\nClient ◀─X─ PUBACK(id=7) (确认包丢失！)\nClient ──PUBLISH(QoS=1, id=7, DUP=1)──▶ Broker（重发！）\nClient ◀──PUBACK(id=7)── Broker\n结果：保证至少送达一次，但可能重复！业务层须做幂等去重。'
+        : 'Client ──PUBLISH(QoS=1, id=7)──▶ Broker\nClient ◀──PUBACK(id=7)── Broker\n结果：2 个包完成确认；IoT 告警与常规指令最常用！';
+    } else {
+      out.textContent = drop
+        ? 'Client ──PUBLISH(QoS=2, id=9)──▶ Broker（暂存 id=9，不重复投递）\nClient ◀──PUBREC(id=9)── Broker\nClient ──PUBREL(id=9)──X (丢失后自动重发 PUBREL)\nClient ──PUBREL(id=9)──▶ Broker（释放并投递恰好 1 次）\nClient ◀──PUBCOMP(id=9)── Broker\n结果：四次握手，代价较高，但杜绝重复与丢失。'
+        : 'Client ──PUBLISH(QoS=2, id=9)──▶ Broker\nClient ◀──PUBREC(id=9)── Broker\nClient ──PUBREL(id=9)──▶ Broker\nClient ◀──PUBCOMP(id=9)── Broker\n结果：4 个包完成“恰好一次”，仅用于极端敏感计费/状态同步。';
+    }
+  }
+  root.querySelectorAll('[data-q]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      curQos = b.getAttribute('data-q');
+      root.querySelectorAll('[data-q]').forEach(function (x) { x.classList.toggle('pri', x === b); });
+      renderQos();
+    });
+  });
+  document.getElementById('mq_drop').addEventListener('change', renderQos);
+  renderQos();
+
+  function renderHdr() {
+    var t = parseInt(document.getElementById('mq_ptype').value, 10);
+    var isPub = (t === 3);
+    var dup = isPub && document.getElementById('mq_hdup').checked ? 1 : 0;
+    var qos = isPub ? parseInt(document.getElementById('mq_hqos').value, 10) : 0;
+    var ret = isPub && document.getElementById('mq_hret').checked ? 1 : 0;
+    var flags = isPub ? ((dup << 3) | (qos << 1) | ret) : ((t === 6 || t === 8 || t === 10) ? 2 : 0);
+    var byte1 = ((t & 0xF) << 4) | (flags & 0xF);
+    var names = ['T3','T2','T1','T0','DUP','Q1','Q0','RET'];
+    var bitsHtml = '';
+    for (var i = 7; i >= 0; i--) {
+      var bit = (byte1 >> i) & 1;
+      bitsHtml += '<div class="mq_bit"><strong>' + bit + '</strong><span>' + (isPub ? names[7 - i] : (i >= 4 ? names[7 - i] : 'FIX')) + '</span></div>';
+    }
+    document.getElementById('mq_bits').innerHTML = bitsHtml;
+    document.getElementById('mq_hex').textContent = '固定报头第 1 字节：0x' + byte1.toString(16).toUpperCase().padStart(2, '0') + '  (二进制 ' + byte1.toString(2).padStart(8, '0') + ')' + (isPub ? ' · 可调 DUP/QoS/RETAIN' : ' · 非 PUBLISH 报文低 4 位由规范固定');
+  }
+  ['mq_ptype','mq_hqos','mq_hdup','mq_hret'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', renderHdr);
+  });
+  renderHdr();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>工业物联网 IIoT 与边缘网关实战：RS-485、Modbus RTU/TCP、OPC UA 与断网续传（26 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_iiot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">工业 IoT·RS485·Modbus·OPC UA（26 课）</div>
+  <span class="progress-pill" id="progPill">0 / 29</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">29 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：工业现场与 RS-485 物理层避坑（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 工业物联网（IIoT）和智能家居有什么不同？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 RS-485 差分信号原理与「手拉手」接线铁律</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 半双工与 DE/RE 收发方向切换（为什么你发了收不到？）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 波特率、校验位与停止位：必须全员一字不差！</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 隔离与防雷浪涌：保护昂贵网关不被电表打穿</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 无真表也能练：用本地 Modbus 模拟器搭零成本实验台</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Modbus RTU / TCP 协议与字节解码（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 Modbus 只有 4 张表：记住就通了 80%！</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 逐字节拆解一帧 Modbus RTU 请求与响应</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 CRC-16/MODBUS 校验：手写 8 行搞懂防干扰底牌</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 大小端与字节序噩梦：ABCD / CDAB / BADC / DCBA</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Modbus TCP vs Modbus RTU（换个信封而已！）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Python pymodbus 编写工业采集器（只读安全示例）</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 串口轮询调度：超时、离线降级与慢设备隔离</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：OPC UA 与 MQTT Sparkplug B（第 14–18 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 为什么现代工厂正在从 Modbus 升级到 OPC UA？</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 OPC UA 安全策略与证书管理避坑</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 MQTT Sparkplug B：给工业 MQTT 装上规范骨头</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 点表配置化（JSON/YAML/CSV）：换厂不改一行代码！</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 数据清洗与变位上报（Deadband 死区）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：边缘网关架构、断网续传与网络安全（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 边缘网关核心架构：采集线程 → 本地库 → 上报线程</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 断网补传与边缘存储保护（防止写坏 eMMC/SD 卡）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 IT / OT 网络分区与工业防火墙（普渡模型简版）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 边缘计算规则：断网也能本地超温报警/停机辅助</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 工业现场 NTP 对时：没有准确时间，数据全是废话！</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 网关远程运维与日志轮转（不让人背着电脑跑外省）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：综合案例与现场交付清单（第 25–26 课）</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 综合实战：把 10 块智能电表接入云端能耗大屏</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 【精通实战】 工厂现场实施交付与验收 10 问</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">附录 A：Modbus 常见异常码速查</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">附录 B：Modbus/RS-485 常用默认参数基准</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 C：工业安全红线 6 条</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">RS-485 抗干扰接线与终端电阻 → Modbus RTU/TCP 报文字节与 CRC-16 → 大小端与浮点解码 → OPC UA 与 Sparkplug B → 边缘断网续传与安全隔离</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">入门</span><span class="pr-text"><strong>前置：</strong>建议先了解基础串口与网络概念；未经授权严禁向真实产线 PLC/仪表发写入指令 · Modbus RTU/TCP · RS-485 · OPC UA · Sparkplug B · pymodbus</span></div><div class="pr-links"><a class="pr-link" href="../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html">先学：物联网 IoT 全链路基础 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-modbus_frame_calculator">🛠 Modbus RTU HEX 帧与 CRC-16 实时计算器 · 功能码速查 · RS-485 现场排障清单（3 标签）</a></div>
+    <h1 id="top" class="book-title">工业物联网 IIoT 与边缘网关实战：RS-485、Modbus RTU/TCP、OPC UA 与断网续传（26 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>官方下载与权威文档直链</strong>（适配基线：<code>Modbus RTU/TCP · RS-485 · OPC UA · MQTT Sparkplug B · Python pymodbus</code> · 核验 <code>2026-12</code>）：<a href="https://modbus.org/specs.php" target="_blank" rel="noopener noreferrer">Modbus 组织官方规范</a> · <a href="https://opcfoundation.org/" target="_blank" rel="noopener noreferrer">OPC Foundation</a> · <a href="https://sparkplug.eclipse.org/" target="_blank" rel="noopener noreferrer">Eclipse Sparkplug 规范</a> · <a href="https://pymodbus.readthedocs.io/" target="_blank" rel="noopener noreferrer">pymodbus 官方文档</a><br /><em>工业安全红线：<strong>未经工厂设备管理员明确书面授权与安全交底，严禁向真实产线 PLC/电表/阀门执行 Modbus 写入指令（<code>0x05/0x06/0x0F/0x10</code>）！</strong> 实验一律先在本地软件模拟器或离线沙盒完成。</em></blockquote>
+<blockquote class="callout callout-warning"><strong>课程衔接</strong>：电气控制与 PLC 编程见 <a href="../industrial-automation-plc-scada-vfd-course/工业自动化PLC_变频伺服_HMI与SCADA实战教程.html">工业自动化 PLC、变频伺服与 SCADA</a>；云端集群接入衔接 <a href="../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html">IoT 云平台、EMQX 与安全 OTA</a>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：工业现场与 RS-485 物理层避坑（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 工业物联网（IIoT）和智能家居有什么不同？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 工业物联网（IIoT）和智能家居有什么不同？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>家里灯泡偶尔断线重启就行；工厂生产线<strong>强电磁干扰（变频器/大电机）、高温粉尘、24×7 连续运转</strong>，而且绝不允许随便直连外网！所以 IIoT 用皮实的 <strong>RS-485 / 以太网 + Modbus / OPC UA + 本地边缘网关</strong>，先把数据稳稳采上来，再单向加密送进工厂内网或云端。</p>
+<p>先打开下面这个 <strong>100% 离线 Modbus RTU 帧与 CRC-16 实时计算器</strong>，亲手拼一条电表/温湿度读取报文：</p>
+<div class="widget-embed" id="widget-modbus_frame_calculator"><style>#widget-modbus_frame_calculator{ color-scheme: light dark; }
+#widget-modbus_frame_calculator{ margin:0; padding:12px; background:transparent; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+#widget-modbus_frame_calculator .iiot_root{
+      --bg:#f8fafc; --card:#fff; --surf:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --mu:#475569;
+      --ac:#d97706; --ac-s:#fef3c7; --ok:#059669; --ok-s:#d1fae5;
+      background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
+    }
+#widget-modbus_frame_calculator .iiot_root *{ box-sizing:border-box; }
+@media (prefers-color-scheme: dark){#widget-modbus_frame_calculator html:not([data-theme="light"]) .iiot_root{
+        --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+        --ac:#fbbf24; --ac-s:rgba(245,158,11,.18); --ok:#34d399; --ok-s:rgba(16,185,129,.16);
+      }
+
+    }
+#widget-modbus_frame_calculator html[data-theme="dark"] .iiot_root, #widget-modbus_frame_calculator .dark .iiot_root{
+      --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8;
+      --ac:#fbbf24; --ac-s:rgba(245,158,11,.18); --ok:#34d399; --ok-s:rgba(16,185,129,.16);
+    }
+#widget-modbus_frame_calculator .iiot_hd{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+#widget-modbus_frame_calculator .iiot_tt{ margin:0; font-size:16px; font-weight:700; }
+#widget-modbus_frame_calculator .iiot_sub{ margin:2px 0 0; font-size:12px; color:var(--mu); }
+#widget-modbus_frame_calculator .iiot_tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+#widget-modbus_frame_calculator .iiot_tab{ border:1px solid var(--bd); background:var(--card); color:var(--mu); padding:7px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+#widget-modbus_frame_calculator .iiot_tab.active{ background:var(--ac); border-color:var(--ac); color:#fff; }
+#widget-modbus_frame_calculator html[data-theme="dark"] .iiot_tab.active, #widget-modbus_frame_calculator .dark .iiot_tab.active{ color:#0f172a; }
+#widget-modbus_frame_calculator .iiot_pane{ display:none; }
+#widget-modbus_frame_calculator .iiot_pane.active{ display:block; }
+#widget-modbus_frame_calculator .iiot_grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+#widget-modbus_frame_calculator .iiot_card{ background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+#widget-modbus_frame_calculator .iiot_card h4{ margin:0 0 10px; font-size:14px; }
+#widget-modbus_frame_calculator .iiot_lbl{ display:block; font-size:12px; font-weight:600; color:var(--mu); margin:8px 0 4px; }
+#widget-modbus_frame_calculator .iiot_inp, #widget-modbus_frame_calculator .iiot_sel{ width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--bd); background:var(--card); color:var(--tx); font-size:13px; }
+#widget-modbus_frame_calculator .iiot_hex{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:15px; font-weight:700; background:var(--ac-s); color:var(--tx); border:1px solid var(--ac); border-radius:8px; padding:10px; letter-spacing:1px; word-break:break-all; }
+#widget-modbus_frame_calculator .iiot_tbl{ width:100%; border-collapse:collapse; font-size:12.5px; }
+#widget-modbus_frame_calculator .iiot_tbl th, #widget-modbus_frame_calculator .iiot_tbl td{ border:1px solid var(--bd); padding:7px 8px; text-align:left; }
+#widget-modbus_frame_calculator .iiot_tbl th{ background:var(--surf); }
+#widget-modbus_frame_calculator .iiot_chk{ display:flex; align-items:flex-start; gap:8px; font-size:13px; margin:7px 0; cursor:pointer; }
+
+  
+#widget-modbus_frame_calculator{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-modbus_frame_calculator .wrap,html[data-theme='dark'] #widget-modbus_frame_calculator .card,html[data-theme='dark'] #widget-modbus_frame_calculator .panel,html[data-theme='dark'] #widget-modbus_frame_calculator .box,html[data-theme='dark'] #widget-modbus_frame_calculator .step,html[data-theme='dark'] #widget-modbus_frame_calculator .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator .res,html[data-theme='dark'] #widget-modbus_frame_calculator .detail,html[data-theme='dark'] #widget-modbus_frame_calculator .out,html[data-theme='dark'] #widget-modbus_frame_calculator .note,html[data-theme='dark'] #widget-modbus_frame_calculator .result,html[data-theme='dark'] #widget-modbus_frame_calculator .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator .sub,html[data-theme='dark'] #widget-modbus_frame_calculator label,html[data-theme='dark'] #widget-modbus_frame_calculator small,html[data-theme='dark'] #widget-modbus_frame_calculator p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator h3,html[data-theme='dark'] #widget-modbus_frame_calculator h4,html[data-theme='dark'] #widget-modbus_frame_calculator b,html[data-theme='dark'] #widget-modbus_frame_calculator strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator input,html[data-theme='dark'] #widget-modbus_frame_calculator select,html[data-theme='dark'] #widget-modbus_frame_calculator textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator table,html[data-theme='dark'] #widget-modbus_frame_calculator th,html[data-theme='dark'] #widget-modbus_frame_calculator td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-modbus_frame_calculator th{background:#0f172a!important}</style>
+<div class="iiot_root" id="iiot_app">
+  <div class="iiot_hd">
+    <div>
+      <h3 class="iiot_tt">工业物联网 Modbus RTU 帧与 CRC-16 计算器</h3>
+      <p class="iiot_sub">纯离线按标准 <code>0xA001</code> 多项式计算 CRC-16（低字节在前），对照串口助手即刻排障。</p>
+    </div>
+  </div>
+  <div class="iiot_tabs">
+    <button class="iiot_tab active" data-t="crc" type="button">① RTU 报文组装与 CRC-16</button>
+    <button class="iiot_tab" data-t="fc" type="button">② 常用功能码速查</button>
+    <button class="iiot_tab" data-t="chk" type="button">③ RS-485 现场排障清单</button>
+  </div>
+
+  <div class="iiot_pane active" id="iiot_p_crc">
+    <div class="iiot_grid">
+      <div class="iiot_card">
+        <h4>组装读取/写入帧</h4>
+        <label class="iiot_lbl" for="iiot_addr">从站地址 (1–247)</label>
+        <input class="iiot_inp" id="iiot_addr" type="number" min="1" max="247" value="1">
+        <label class="iiot_lbl" for="iiot_fc">功能码</label>
+        <select class="iiot_sel" id="iiot_fc">
+          <option value="3">0x03 读保持寄存器 (AO)</option>
+          <option value="4">0x04 读输入寄存器 (AI)</option>
+          <option value="1">0x01 读线圈 (DO)</option>
+          <option value="2">0x02 读离散输入 (DI)</option>
+          <option value="6">0x06 写单个保持寄存器</option>
+        </select>
+        <label class="iiot_lbl" for="iiot_reg">起始寄存器地址 (十进制 0–65535，注意说明书是否 +1 偏移)</label>
+        <input class="iiot_inp" id="iiot_reg" type="number" min="0" max="65535" value="0">
+        <label class="iiot_lbl" for="iiot_val" id="iiot_val_lbl">读取数量 (1–125)</label>
+        <input class="iiot_inp" id="iiot_val" type="number" min="0" max="65535" value="2">
+      </div>
+      <div class="iiot_card">
+        <h4>完整 HEX 帧（直接贴进串口助手）</h4>
+        <div class="iiot_hex" id="iiot_hex_out"></div>
+        <p style="font-size:12.5px;margin-top:8px;" id="iiot_detail"></p>
+        <label class="iiot_lbl" for="iiot_raw">或：粘贴任意 HEX 字节单独校验 CRC-16</label>
+        <input class="iiot_inp" id="iiot_raw" value="01 03 00 00 00 02">
+        <p style="font-size:12.5px;font-weight:700;margin-top:6px;color:var(--ok);" id="iiot_raw_out"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="iiot_pane" id="iiot_p_fc">
+    <div class="iiot_card" style="overflow-x:auto;">
+      <table class="iiot_tbl">
+        <thead><tr><th>功能码</th><th>名称</th><th>典型数据类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>0x01</code></td><td>读线圈</td><td>读写位 (bool)</td><td>读继电器/指示灯当前开关态</td></tr>
+          <tr><td><code>0x02</code></td><td>读离散输入</td><td>只读位 (bool)</td><td>读门磁、急停按钮、故障干接点</td></tr>
+          <tr><td><code>0x03</code></td><td>读保持寄存器</td><td>读写 16 位字</td><td>最常用！温湿度、电表、参数设定值</td></tr>
+          <tr><td><code>0x04</code></td><td>读输入寄存器</td><td>只读 16 位字</td><td>只读模拟量采样仪表</td></tr>
+          <tr><td><code>0x05 / 0x06</code></td><td>写单线圈 / 单寄存器</td><td>写入</td><td><strong>生产产线严禁未经授权远程写入！</strong></td></tr>
+          <tr><td><code>0x10</code></td><td>写多个寄存器</td><td>批量写入</td><td>一次写入 32 位浮点/时间等跨寄存器值</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="iiot_pane" id="iiot_p_chk">
+    <div class="iiot_card">
+      <h4>RS-485 通信不通时按顺序打勾（命中率 99%）</h4>
+      <label class="iiot_chk"><input type="checkbox"> <span>① 确认 <strong>A/B（D+/D-）没有接反</strong>（不同厂家丝印可能相反，对调试一次无损）。</span></label>
+      <label class="iiot_chk"><input type="checkbox"> <span>② 确认全部设备采用<strong>手拉手菊花链拓扑</strong>，严禁长星型分叉接线。</span></label>
+      <label class="iiot_chk"><input type="checkbox"> <span>③ 长距离（&gt; 100m）确认只在<strong>总线最首端与最末端</strong>并联 <code>120Ω</code> 终端电阻，中间节点别加。</span></label>
+      <label class="iiot_chk"><input type="checkbox"> <span>④ 核对<strong>波特率 / 数据位 / 校验位 / 停止位</strong>（如 <code>9600 8N1</code>）与从站地址无撞车。</span></label>
+      <label class="iiot_chk"><input type="checkbox"> <span>⑤ 屏蔽双绞线屏蔽层采用<strong>单端接地</strong>，避开变频器动力电缆平行紧贴敷设。</span></label>
+      <label class="iiot_chk"><input type="checkbox"> <span>⑥ 读出数字怪异时检查<strong>0-based vs 1-based 地址偏移</strong>以及高低字节序（<code>ABCD/CDAB/DCBA/BADC</code>）。</span></label>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('iiot_app');
+  if (!root) return;
+  root.querySelectorAll('.iiot_tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-t');
+      root.querySelectorAll('.iiot_tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('.iiot_pane').forEach(function (p) { p.classList.toggle('active', p.id === 'iiot_p_' + t); });
+    });
+  });
+
+  function crc16Modbus(bytes) {
+    var crc = 0xFFFF;
+    for (var i = 0; i < bytes.length; i++) {
+      crc ^= (bytes[i] & 0xFF);
+      for (var j = 0; j < 8; j++) {
+        if (crc & 1) crc = (crc >> 1) ^ 0xA001;
+        else crc >>= 1;
+      }
+    }
+    return crc & 0xFFFF;
+  }
+  function hex2(b) { return (b & 0xFF).toString(16).toUpperCase().padStart(2, '0'); }
+
+  function buildFrame() {
+    var addr = Math.max(1, Math.min(247, parseInt(document.getElementById('iiot_addr').value, 10) || 1));
+    var fc = parseInt(document.getElementById('iiot_fc').value, 10) || 3;
+    var reg = Math.max(0, Math.min(65535, parseInt(document.getElementById('iiot_reg').value, 10) || 0));
+    var val = Math.max(0, Math.min(65535, parseInt(document.getElementById('iiot_val').value, 10) || 1));
+    document.getElementById('iiot_val_lbl').textContent = (fc === 6) ? '写入寄存器值 (十进制 0–65535)' : '读取数量 (1–125)';
+    var pdu = [addr, fc, (reg >> 8) & 0xFF, reg & 0xFF, (val >> 8) & 0xFF, val & 0xFF];
+    var crc = crc16Modbus(pdu);
+    var lo = crc & 0xFF, hi = (crc >> 8) & 0xFF;
+    var full = pdu.concat([lo, hi]);
+    document.getElementById('iiot_hex_out').textContent = full.map(hex2).join(' ');
+    document.getElementById('iiot_detail').textContent = 'CRC-16 计算值 = 0x' + crc.toString(16).toUpperCase().padStart(4, '0') + '（Modbus RTU 规则：低字节 ' + hex2(lo) + ' 在前，高字节 ' + hex2(hi) + ' 在后）';
+  }
+  ['iiot_addr','iiot_fc','iiot_reg','iiot_val'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', buildFrame);
+    document.getElementById(id).addEventListener('change', buildFrame);
+  });
+  buildFrame();
+
+  function calcRaw() {
+    var tokens = document.getElementById('iiot_raw').value.trim().split(/[\s,]+/).filter(Boolean);
+    var bytes = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var v = parseInt(tokens[i], 16);
+      if (isNaN(v) || v < 0 || v > 255) { document.getElementById('iiot_raw_out').textContent = '格式错误：请输入 00–FF 十六进制字节并用空格分隔。'; return; }
+      bytes.push(v);
+    }
+    if (!bytes.length) { document.getElementById('iiot_raw_out').textContent = ''; return; }
+    var crc = crc16Modbus(bytes);
+    document.getElementById('iiot_raw_out').textContent = '追加 CRC 字节（低→高）：' + hex2(crc & 0xFF) + ' ' + hex2((crc >> 8) & 0xFF);
+  }
+  document.getElementById('iiot_raw').addEventListener('input', calcRaw);
+  calcRaw();
+})();
+</script></div>
+<p><strong>5 分钟练习</strong>：在计算器里把从站地址改为 <code>2</code>、功能码选 <code>0x03</code>、起始地址 <code>0</code>、读取数量 <code>2</code>，记下末尾两位 CRC-16 字节（低字节在前）。</p>
+<details class="qa-box">
+<summary>自测：为什么工业现场宁愿继续用 40 多年前的 RS-485/Modbus，而不全部换成普通 Wi-Fi？</summary><div class='qa-body'>
+<p>车间金属反射、变频器强电磁干扰极重，Wi-Fi 易丢包掉线；RS-485 差分双绞线抗共模干扰极强、布线可达千米级且协议极简可靠。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 RS-485 差分信号原理与「手拉手」接线铁律"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> RS-485 差分信号原理与「手拉手」接线铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>RS-485 只靠两根拧在一起的线（<code>A / D+</code> 与 <code>B / D-</code>）传输<strong>两线电压差</strong>。外来电磁干扰会同时加到两根线上，一减刚好抵消！</p>
+<ul><li><strong>必须手拉手（菊花链）</strong>串联，<strong>严禁长距离星型分叉</strong>（会产生信号反射吃掉报文！）。</li><li><strong>120Ω 终端电阻</strong>：只在总线<strong>最首端与最末端</strong>两台设备上并联，中间 20 台别加！</li><li><strong>屏蔽层单端接地</strong>，远离 380V 动力线与变频器输出线。</li></ul>
+<p><strong>5 分钟练习</strong>：切换实验室的第 3 个 Tab「RS-485 现场排障清单」，逐条过一遍 6 个高频故障点。</p>
+<details class="qa-box">
+<summary>自测：RS-485 总线上接了 10 台仪表，应该加几个 120Ω 终端电阻？加在哪？</summary><div class='qa-body'>
+<p>通常只需 2 个，分别加在物理线缆最首端和最末端的节点两端，中间节点不能重复并联。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 半双工与 DE/RE 收发方向切换（为什么你发了收不到？）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 半双工与 <code>DE/RE</code> 收发方向切换（为什么你发了收不到？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>RS-485 同一瞬间要么“说话（发）”要么“听话（收）”，这叫<strong>半双工</strong>。用 ESP32/STM32 外接 <code>MAX485</code> 芯片时，必须等<strong>串口最后一位停止位彻底发完</strong>再把 <code>DE/RE</code> 引脚切回接收态（或买自带<strong>自动收发换向电路</strong>的工业隔离 485 模块，省心十倍！）。 <strong>5 分钟练习</strong>：查一下你手头 USB 转 485 调试器的芯片型号（常见 CH340/FT232 + 隔离模块），确认带不带 A/B 丝印与 TVS 防雷保护。</p>
+<details class="qa-box">
+<summary>自测：写完 <code>Serial.write()</code> 后不等发送缓冲清空立刻切回 RS-485 接收态会发生什么？</summary><div class='qa-body'>
+<p>最后一个或最后几个字节（通常是 CRC 校验字节）会被硬生生截断，导致从站校验失败完全不回话。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 波特率、校验位与停止位：必须全员一字不差！"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 波特率、校验位与停止位：必须全员一字不差！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一条 RS-485 总线上所有从站（比如 12 块电表、3 台温控器）必须使用完全相同的串口参数（如 <strong><code>9600 8N1</code></strong>：波特率 9600、8 数据位、无校验、1 停止位），且每台<strong>从站地址（1–247）全网唯一</strong>！ <strong>5 分钟练习</strong>：检查若总线上有 2 台新买仪表默认地址都是 <code>1</code>，直接同时接上去会发生什么。</p>
+<details class="qa-box">
+<summary>自测：同一条 RS-485 总线上如果同时接了两台地址都是 <code>1</code> 的传感器会怎样？</summary><div class='qa-body'>
+<p>主机询问地址 1 时两台设备会同时抢着往线上发电压，发生总线冲突导致乱码和 CRC 校验失败。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 隔离与防雷浪涌：保护昂贵网关不被电表打穿"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 隔离与防雷浪涌：保护昂贵网关不被电表打穿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工厂不同配电柜的地电位可能相差几伏甚至几十伏！接现场 RS-485 时，优先选<strong>电源隔离 + 信号隔离 + TVS 防浪涌</strong>的工业级网关或转换器，别拿 5 块钱无隔离小模块直接怼 380V 配电柜里的电表！ <strong>5 分钟练习</strong>：记住 “共地电位差 + 感性浪涌” 是烧坏现场网关串口芯片的头号杀手。</p>
+<details class="qa-box">
+<summary>自测：为什么工业现场强烈建议使用“隔离型 RS-485”模块而非普通裸露 <code>MAX485</code> 小板？</summary><div class='qa-body'>
+<p>切断不同配电柜之间的地环路电位差与瞬间浪涌路径，大幅降低网关与 PLC 通信口被击穿的概率。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 无真表也能练：用本地 Modbus 模拟器搭零成本实验台"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 无真表也能练：用本地 Modbus 模拟器搭零成本实验台</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不需要花几千块买 PLC 和三相电表！电脑上装一个免费 Modbus Slave 模拟器（或用 Python <code>pymodbus</code> 起本地 TCP 从站），立刻就能练习抓包、解析浮点、做断线重试与边缘采集。 <strong>5 分钟练习</strong>：在本地规划好 4 个模拟寄存器（<code>40001 温度</code>、<code>40002 湿度</code>、<code>40003-40004 电压浮点</code>、<code>40005 运行状态</code>）。</p>
+<details class="qa-box">
+<summary>自测：在没有物理 PLC 时做工业网关开发验证，最标准高效的做法是什么？</summary><div class='qa-body'>
+<p>在本地使用 Modbus TCP/RTU 模拟器按真实设备点表搭建虚拟从站进行联调与异常注入测试。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Modbus RTU / TCP 协议与字节解码（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Modbus 只有 4 张表：记住就通了 80%！"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【零基础必修】</span> Modbus 只有 4 张表：记住就通了 80%！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>存储区</th><th>读写权限</th><th>单位</th><th>典型 PLC 习惯编号</th><th>对应读取功能码</th></tr></thead><tbody><tr><td>线圈（Coil）</td><td>读写</td><td>1 bit</td><td><code>0xxxx</code></td><td><code>0x01</code></td></tr><tr><td>离散输入（Discrete Input）</td><td>只读</td><td>1 bit</td><td><code>1xxxx</code></td><td><code>0x02</code></td></tr><tr><td>输入寄存器（Input Register）</td><td>只读</td><td>16 bit</td><td><code>3xxxx</code></td><td><code>0x04</code></td></tr><tr><td><strong>保持寄存器（Holding Register）</strong></td><td><strong>读写</strong></td><td><strong>16 bit</strong></td><td><strong><code>4xxxx</code></strong></td><td><strong><code>0x03</code></strong></td></tr></tbody></table></div>
+<p><strong>5 分钟练习</strong>：背一句口诀：“<strong>读开关 <code>01/02</code>，读数值 <code>03/04</code>，最常遇到 <code>03</code> 保持寄存器。</strong>”</p>
+<details class="qa-box">
+<summary>自测：仪表说明书写“寄存器地址 <code>40001</code>，支持功能码 <code>03</code>”，发报文时真正的起始字节该填多少？</summary><div class='qa-body'>
+<p>通常填 <strong><code>0x0000</code>（0）</strong>！因为 <code>4</code> 只是表示保持寄存器区的习惯前缀，<code>0001</code> 减去 1 偏移才是协议层 0-based 地址 <code>0</code>（个别厂家手册直接写协议地址则按实测为准）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 逐字节拆解一帧 Modbus RTU 请求与响应"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 逐字节拆解一帧 Modbus RTU 请求与响应</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>请求读取从站 <code>01</code> 的 2 个保持寄存器（<code>00 00</code> 起）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">请求：01  03  00 00  00 02  C4 0B
+      │   │   └───┘  └───┘  └───┘
+     地址 功能  起始   数量  CRC-16(低在前!)
+响应：01  03  04  00 FA  01 90  xx xx
+      │   │   │   └───┘  └───┘  └───┘
+     地址 功能 字节数 250    400   CRC-16</code></pre></div>
+<p>若温度放大了 10 倍，则 <code>250 / 10 = 25.0℃</code>！ <strong>5 分钟练习</strong>：在计算器里输入 <code>01 03 00 00 00 02</code>，验证得到的 CRC 是不是 <code>C4 0B</code>。</p>
+<details class="qa-box">
+<summary>自测：如果从站返回的响应帧里第二个字节变成了 <code>0x83</code>（而不是 <code>0x03</code>），代表什么？</summary><div class='qa-body'>
+<p>最高位被置 1（<code>0x03 + 0x80 = 0x83</code>），代表<strong>异常响应</strong>！第三个字节是异常码（如 <code>0x02</code> 非法数据地址、<code>0x01</code> 非法功能码）。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 CRC-16/MODBUS 校验：手写 8 行搞懂防干扰底牌"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> CRC-16/MODBUS 校验：手写 8 行搞懂防干扰底牌</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工业线缆上飞过一个尖峰干扰可能把 <code>00 FA</code> 变成 <code>01 FA</code>；末尾 2 字节 <strong>CRC-16（多项式 <code>0xA001</code>，初值 <code>0xFFFF</code>，低字节先发）</strong> 能在毫秒内揪出几乎所有传输误码！<strong>永远先验 CRC，校验不过直接整帧丢弃！</strong> <strong>5 分钟练习</strong>：在顶部计算器的“单独校验 CRC”框里把 <code>01 03 00 00 00 02</code> 改一个数字，看 CRC 变化有多剧烈。</p>
+<details class="qa-box">
+<summary>自测：Modbus RTU 报文中计算出的 <code>0x0BC4</code> 应按什么字节顺序放在帧末尾？</summary><div class='qa-body'>
+<p>低字节在前、高字节在后，即 <strong><code>C4 0B</code></strong>。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 大小端与字节序噩梦：ABCD / CDAB / BADC / DCBA"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 大小端与字节序噩梦：<code>ABCD / CDAB / BADC / DCBA</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>1 个保持寄存器只有 16 位（2 字节），而工业电表常传 32 位浮点数（IEEE 754 <code>float32</code>，占 <strong>2 个连续寄存器 = 4 字节</strong>）。不同厂家拼这 4 个字节的顺序五花八门，算出来 <code>2.3e-41</code> 或 <code>9999999</code> <strong>99% 是字节序反了！</strong></p>
+<ul><li>排查绝招：知道现场大概值（如市电电压 ≈ <code>220V</code>），依次用 <code>ABCD</code>（大端）、<code>CDAB</code>（字交换，最常见！）、<code>BADC</code>、<code>DCBA</code> 解码，一眼哪个是 <code>220.x</code> 就对了！</li></ul>
+<p><strong>5 分钟练习</strong>：记住 “大数字先试整数缩放因子 <code>×0.1/×0.01</code>，小数怪异立刻试 <code>CDAB</code> 字交换”。</p>
+<details class="qa-box">
+<summary>自测：读一个已知为 220V 左右的浮点数电表寄存器时，解析出来却是 <code>1.2e-38</code>，最可能的原因是什么？</summary><div class='qa-body'>
+<p>两个 16 位寄存器的字/字节顺序（Endianness，如 <code>ABCD</code> vs <code>CDAB</code>）配置不匹配。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Modbus TCP vs Modbus RTU（换个信封而已！）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Modbus TCP vs Modbus RTU（换个信封而已！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>Modbus TCP</strong>（默认端口 <strong><code>502</code></strong>）去掉了 RTU 末尾的 CRC-16（因为 TCP 自带校验），在前面加了 <strong>7 字节 MBAP 报文头</strong>（事务 ID + 协议 ID <code>00 00</code> + 长度 + 单元 ID）。<strong>安全大忌：绝不允许把 <code>502</code> 端口直接暴露公网！</strong>（Modbus 协议本身没有任何密码认证，连上就能读写！）。 <strong>5 分钟练习</strong>：记下默认端口 <code>502</code> 和 “Modbus TCP 无加密无鉴权，必须仅限工业内网/VPN” 这条红线。</p>
+<details class="qa-box">
+<summary>自测：为什么 Modbus TCP 报文相比 Modbus RTU 没有末尾的 CRC-16？</summary><div class='qa-body'>
+<p>因为 TCP/IP 协议栈与以太网帧层已经自带了可靠的校验与重传机制。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Python pymodbus 编写工业采集器（只读安全示例）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Python <code>pymodbus</code> 编写工业采集器（只读安全示例）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 只读采集示例（依赖官方 pymodbus；若版本为 3.x 请以安装版本参数名为准）
+from pymodbus.client import ModbusTcpClient
+
+client = ModbusTcpClient(&quot;127.0.0.1&quot;, port=5020, timeout=2.0)
+if client.connect():
+    try:
+        # 严格只读：read_holding_registers(address, count, slave/device_id)
+        rr = client.read_holding_registers(address=0, count=2)
+        if not rr.isError():
+            temp = rr.registers[0] / 10.0
+            humi = rr.registers[1] / 10.0
+            print({&quot;temp_c&quot;: temp, &quot;humi_pct&quot;: humi})
+        else:
+            print(&quot;Modbus error:&quot;, rr)
+    finally:
+        client.close()</code></pre></div>
+<p><strong>老手细节</strong>：<strong>一次连续批量读相邻寄存器</strong>（如 <code>count=20</code>），比发 20 次单点读取快 10 倍，还能极大减轻 PLC 通信口压力！ <strong>5 分钟练习</strong>：思考如何处理“中间隔着 5 个未用地址”的两组寄存器（分批合理合并读，注意单次上限通常 125 个寄存器）。</p>
+<details class="qa-box">
+<summary>自测：采集一台 PLC 的 40 个相邻寄存器时，为什么强烈建议合并成 1–2 次批量读而不是发 40 次单读请求？</summary><div class='qa-body'>
+<p>大幅减少往返时延与总线占用率，防止拖慢串口轮询周期甚至压垮老旧 PLC 通信模块。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 串口轮询调度：超时、离线降级与慢设备隔离"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 串口轮询调度：超时、离线降级与慢设备隔离</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一条 RS-485 挂了 10 台表，其中 <strong>3 号表断电了</strong>：如果你每次死等 3 秒超时，整条总线就被它拖成龟速！<strong>老手做法</strong>：给连续失败 3 次的节点打上 <strong>降级退避标记</strong>（改成每 30 秒探活一次），确保其余 9 台正常仪表依旧秒级刷新！ <strong>5 分钟练习</strong>：画出一个简单的“健康节点 1s 轮询 / 故障节点 30s 退避探活”调度思路。</p>
+<details class="qa-box">
+<summary>自测：同一条 RS-485 总线上某台仪表突然坏了，没做离线退避会引发什么连锁反应？</summary><div class='qa-body'>
+<p>每次轮询都卡死在超时等待上，导致其他所有正常仪表采集周期成倍拉长甚至大面积误报离线。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：OPC UA 与 MQTT Sparkplug B（第 14–18 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 为什么现代工厂正在从 Modbus 升级到 OPC UA？"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 为什么现代工厂正在从 Modbus 升级到 OPC UA？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Modbus 像一张“没有表头的 Excel”（只给你数字 <code>40001 = 250</code>，你不翻纸质手册鬼知道它是 25℃ 还是 250Bar）；<strong>OPC UA</strong> 自带 <strong>树状信息模型（语义 + 单位 + 数据类型）+ X.509 加密认证 + 订阅变化上报（PubSub/Subscription）</strong>，是跨品牌工业设备互通的通用语言！ <strong>5 分钟练习</strong>：对比 Modbus（无语义、无密码、靠轮询）和 OPC UA（带模型、带 TLS/证书、支持事件订阅）。</p>
+<details class="qa-box">
+<summary>自测：OPC UA 相比传统 Modbus TCP 最大的两大升级是什么？</summary><div class='qa-body'>
+<p>内置自描述信息模型（无需到处对照神秘数字点表）与原生企业级加密安全认证机制。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 OPC UA 安全策略与证书管理避坑"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> OPC UA 安全策略与证书管理避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>OPC UA 默认支持 <code>Basic256Sha256 + SignAndEncrypt</code>，初次对接常见“证书不受信任”报错——正确做法是把对端公钥证书显式加入 <strong>Trusted List（受信任列表）</strong>，<strong>绝不要在生产环境为了图省事长期降级成 <code>None</code> 匿名明文！</strong> <strong>5 分钟练习</strong>：查出 OPC UA 常见默认端口（<code>4840</code>）并记下禁止暴露公网。</p>
+<details class="qa-box">
+<summary>自测：在 OPC UA 联调中把安全策略从 <code>SignAndEncrypt</code> 长期改成 <code>None</code> 会带来什么隐患？</summary><div class='qa-body'>
+<p>工业工艺数据与控制命令明文传输且失去身份校验，易遭窃听与篡改注入。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 MQTT Sparkplug B：给工业 MQTT 装上规范骨头"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> MQTT Sparkplug B：给工业 MQTT 装上规范骨头</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>普通 MQTT 每个人随便起主题叫 <code>aa/bb</code>、<code>temp/1</code>；<strong>Sparkplug B</strong> 是工业界专为 SCADA/MES 打造的 MQTT 规范：规定统一主题 <code>spBv1.0/{group_id}/{message_type}/{edge_node_id}/{device_id}</code>，自带 <strong>出生证明（NBIRTH/DBIRTH）</strong>、<strong>死亡通知（NDEATH/DDEATH）</strong> 与 <strong>Protobuf 二进制压缩</strong>！ <strong>5 分钟练习</strong>：对照理解 <code>NBIRTH</code>（上线时顺便报告“我有哪 20 个测点及类型”）的价值。</p>
+<details class="qa-box">
+<summary>自测：Sparkplug B 的 <code>NBIRTH/DBIRTH</code> 与 <code>NDEATH/DDEATH</code> 消息解决了普通工业 MQTT 的什么痛点？</summary><div class='qa-body'>
+<p>实现测点元数据自动发现、精确的全链路设备状态感知以及网关掉线时下游 SCADA 能准确标灰全部子设备。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 点表配置化（JSON/YAML/CSV）：换厂不改一行代码！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 点表配置化（JSON/YAML/CSV）：换厂不改一行代码！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>专业边缘网关软件<strong>绝不把寄存器地址写死在代码里</strong>！设计一份标准<strong>点表（Tag Map）</strong>，把 <code>设备地址、功能码、寄存器、类型、字节序、倍率、单位、告警上下限</code> 全部配置化——换一个新工厂只要导入新 CSV 点表即可上线。 <strong>5 分钟练习</strong>：设计一份包含 6 列（<code>tag, addr, fc, dtype, scale, unit</code>）的最小电表点表行。</p>
+<details class="qa-box">
+<summary>自测：为什么商业工业采集网关几乎都必须做“点表配置化驱动”？</summary><div class='qa-body'>
+<p>现场仪表型号极多且地址各不相同，配置化后现场实施工程师无需重新编译发版固件就能快速接入新设备。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 数据清洗与变位上报（Deadband 死区）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 数据清洗与变位上报（Deadband 死区）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>电表电流在 <code>10.01A</code> 和 <code>10.02A</code> 之间微抖，没必要每秒往云端传！设置 <strong>变化死区（Deadband，如变化 ≥ <code>0.5%</code> 才上报，同时每 60s 强制心跳上报一次）</strong>，4G 流量和云存储瞬间省 70%！ <strong>5 分钟练习</strong>：为锅炉温度 <code>0~200℃</code> 和阀门开关状态分别设置合理的上报死区规则。</p>
+<details class="qa-box">
+<summary>自测：加了“变化死区”后为什么通常还要配一个“定时心跳上报”？</summary><div class='qa-body'>
+<p>防止值长时间不变时平台误判网关已经卡死断线，同时保证趋势图定期有一个新鲜时间戳锚点。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：边缘网关架构、断网续传与网络安全（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 边缘网关核心架构：采集线程 → 本地库 → 上报线程"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 边缘网关核心架构：采集线程 → 本地库 → 上报线程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把“读 RS-485”和“发 MQTT”彻底<strong>解耦</strong>！中间放一个本地持久化 <strong>SQLite / WAL 环形缓冲队列</strong>：就算工厂宽带挖断 6 小时，采集线程照常每秒精准落盘；网络一恢复，上报线程按序限速补传！ <strong>5 分钟练习</strong>：估算每秒 50 个测点连续断网 24 小时大概需要多少本地存储空间（几百 MB 级别，普通工控机轻松扛住）。</p>
+<details class="qa-box">
+<summary>自测：为什么绝不能在串口采集循环里同步阻塞等待 HTTP 云端 API 返回？</summary><div class='qa-body'>
+<p>一旦公网抖动超时，整个本地 RS-485 采集会跟着卡死丢数，严重影响现场实时监测。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 断网补传与边缘存储保护（防止写坏 eMMC/SD 卡）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 断网补传与边缘存储保护（防止写坏 eMMC/SD 卡）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工业网关常年跑在 Linux 小盒子上，记得开启 <strong>SQLite WAL 模式 + 内存攒批每 5–10 秒刷盘一次 + 磁盘使用率上限（超 80% 自动淘汰最旧已上传数据）</strong>，保护 Flash 存储寿命并防止磁盘打满系统宕机！ <strong>5 分钟练习</strong>：检查如果断网时间超长硬盘快满了，系统应优先“停报/覆盖最旧未传数据”还是把整个系统写崩。</p>
+<details class="qa-box">
+<summary>自测：边缘网关为什么要严格限制本地缓存目录的最大容量？</summary><div class='qa-body'>
+<p>若不设环形淘汰上限，长期断网会把根分区写满导致 SSH、日志和看门狗服务全面崩溃。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 IT / OT 网络分区与工业防火墙（普渡模型简版）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> IT / OT 网络分区与工业防火墙（普渡模型简版）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>绝不把办公室上网 Wi-Fi 和车间 PLC 插在同一台傻瓜交换机上！最基础隔离：</p>
+<ul><li><strong>OT 产线网</strong>：PLC、电表、HMI（禁连外网！）</li><li><strong>DMZ 边缘网关层</strong>：双网卡网关，<strong>仅单向允许向外发起 TLS/MQTTS（8883）出站连接</strong></li><li><strong>IT 业务网 / 云端</strong>：MES、SCADA、大屏</li></ul>
+<p><strong>5 分钟练习</strong>：记住 “能只做单向采集（Read-Only）就绝不开远程写控制通道” 这条工业安全金律。</p>
+<details class="qa-box">
+<summary>自测：为什么工业边缘网关优选“主动向外发起 MQTTS 长连接”而不是在工厂防火墙上开入站端口给云端直连 PLC？</summary><div class='qa-body'>
+<p>避免在产线边界暴露任何可被公网扫描攻击的入站端口，极大缩小攻击面。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 边缘计算规则：断网也能本地超温报警/停机辅助"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 边缘计算规则：断网也能本地超温报警/停机辅助</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>就像你在全屋智能课学的一样，工厂网关也能内置轻量规则（本地声光警灯、本地记录事件快照），但记住：<strong>涉及人身与设备安全保护的急停逻辑必须留在 PLC/安全继电器硬件层，不能指望跑 Linux 的网关软件！</strong> <strong>5 分钟练习</strong>：明确区分“网关做监测/通知/节能优化”与“安全 PLC/急停回路做生命保底”的边界。</p>
+<details class="qa-box">
+<summary>自测：为什么跑 Python/Docker 的工业网关绝不能替代 PLC 或安全继电器去承担机械急停保护？</summary><div class='qa-body'>
+<p>通用操作系统与高级语言存在 GC、调度抖动与宕机概率，不满足工业功能安全（SIL/PL）的确定性实时要求。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 工业现场 NTP 对时：没有准确时间，数据全是废话！"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 工业现场 NTP 对时：没有准确时间，数据全是废话！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>车间 30 台网关各自时钟快慢差了 2 分钟，一旦设备故障跳闸，事后看日志根本分不清“先过流还是先停水”！部署<strong>内网 NTP 服务器</strong>，全部数据带 <strong>UTC 毫秒时间戳</strong>（展示层再转北京时间）。 <strong>5 分钟练习</strong>：确认断电重启且没外网时，边缘网关是否配备 RTC 纽扣电池或本地内网 NTP。</p>
+<details class="qa-box">
+<summary>自测：为什么跨时区或多厂区 IIoT 平台入库统一使用 UTC 时间戳？</summary><div class='qa-body'>
+<p>彻底避免夏令时切换或不同地区本地时间混淆导致的乱序与统计误差。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 网关远程运维与日志轮转（不让人背着电脑跑外省）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 网关远程运维与日志轮转（不让人背着电脑跑外省）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把网关部署到全国 50 个工厂后，现场问题排查靠：<strong>结构化日志（<code>logrotate</code> 限制大小防撑爆）+ 独立心跳探针 + 安全 VPN 堡垒运维通道（禁暴露 22 端口公网）+ 本课程姊妹课的签名 OTA 机制</strong>。 <strong>5 分钟练习</strong>：列出网关远程排查 RS-485 故障时最想看的 3 个指标（CRC 错误率、超时计数、最近一次成功帧 Hex）。</p>
+<details class="qa-box">
+<summary>自测：工业网关持续统计 <code>CRC 错误率</code> 和 <code>超时次数</code> 有什么实战价值？</summary><div class='qa-body'>
+<p>能在通信完全瘫痪前提前预警线缆松动、终端电阻脱落或变频器电磁干扰加剧。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：综合案例与现场交付清单（第 25–26 课）</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 综合实战：把 10 块智能电表接入云端能耗大屏"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 综合实战：把 10 块智能电表接入云端能耗大屏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>完整走通链路： <code>10 块 Modbus RTU 电表（手拉手 9600 8N1）</code> → <code>隔离 RS-485 网关（点表配置 + 死区过滤 + SQLite 断网续传）</code> → <code>MQTTS 8883 / Sparkplug B</code> → <code>EMQX 规则引擎</code> → <code>TDengine/TimescaleDB</code> → <code>能耗尖峰谷统计大屏</code>。 <strong>5 分钟练习</strong>：检查如果把“10 块电表”换成“空调 + 温湿度 + 空压机”，点表和链路哪部分需要改、哪部分 100% 复用。</p>
+<details class="qa-box">
+<summary>自测：一套设计良好的工业能耗采集方案从 10 块表扩到 1000 块表时，应该最先按什么维度拆总线？</summary><div class='qa-body'>
+<p>单条 RS-485 物理负载与轮询周期有限（经验常建议 ≤ 16–32 台/路），应增加多串口网关或子网关按配电柜分散接入。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 【精通实战】 工厂现场实施交付与验收 10 问"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <code>【精通实战】</code> 工厂现场实施交付与验收 10 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>去工厂调网关，老实施工程师出门必带：<strong>隔离 USB-485 转换器、120Ω 电阻包、万用表、便携网线、标签打印机、本地 Modbus 模拟器、完整点表核对签字版</strong>。每接通一台仪表拍一张“仪表地址设置 + 接线端子”照片留档！ <strong>5 分钟练习</strong>：制作一份属于自己的《IIoT 现场调试出门工具包清单》。</p>
+<details class="qa-box">
+<summary>自测：在客户工厂对一台在产设备做 Modbus 对接时，第一步绝对不能做什么？</summary><div class='qa-body'>
+<p>绝对不能未经授权与确认就向 PLC/设备发送任何写入功能码（<code>0x05/0x06/0x0F/0x10</code>），必须先确认地址表并全程严格以只读功能码联调。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：Modbus 常见异常码速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：Modbus 常见异常码速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>异常码</th><th>名称</th><th>排查方向</th></tr></thead><tbody><tr><td><code>0x01</code></td><td>Illegal Function</td><td>从站不支持该功能码（试 <code>0x04</code> 替 <code>0x03</code>）</td></tr><tr><td><code>0x02</code></td><td>Illegal Data Address</td><td>地址越界或 0-based/1-based 差了 1</td></tr><tr><td><code>0x03</code></td><td>Illegal Data Value</td><td>读取数量超上限（常为 125）或写入值越限</td></tr><tr><td><code>0x04</code></td><td>Slave Device Failure</td><td>从站内部传感器故障</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：Modbus/RS-485 常用默认参数基准"><div class="lesson-head"><h3 class="lesson-title">附录 B：Modbus/RS-485 常用默认参数基准</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>默认串口常见：<code>9600 8N1</code> 或 <code>9600 8E1</code>（西门子/施耐德部分仪表常见偶校验 <code>8E1</code>！）。</li><li>默认 TCP 端口：Modbus TCP <strong><code>502</code></strong>，OPC UA <strong><code>4840</code></strong>，MQTTS <strong><code>8883</code></strong>。</li><li>经验线缆长度：低波特率 <code>9600 bps</code> 下合规屏蔽双绞线可达数百至约 <code>1200 m</code>，随波特率升高距离缩短。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 C：工业安全红线 6 条"><div class="lesson-head"><h3 class="lesson-title">附录 C：工业安全红线 6 条</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span>全程优先只读采集，写入控制须经书面授权、权限隔离与安全确认</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>绝不把 <code>502 / 4840 / 22</code> 端口暴露公网</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>产线与办公网物理或 VLAN 隔离</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>生命安全急停留在硬件安全继电器/PLC 层，不交由网关软件承担</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>现场接线断电验电，强电箱作业由持证电工配合</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>网关配置、点表与证书变更保留回滚记录</span></label></li></ul>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-271" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>调不通 Modbus 先抓这 4 个凶手</strong>：A/B 线接反 → 校验位（<code>8N1</code> vs <code>8E1</code>！）→ 地址差 1（<code>40001</code> vs <code>0</code>）→ CRC 低字节在前。</li><li><strong>浮点数读出来像外星数字，先试 <code>CDAB</code> 字交换！</strong></li><li><strong>带一把小口诀进车间</strong>：先量电压和地址、只读不写、单路排查（先挂 1 台通了再并第 2 台！）。</li></ol>
+<h3 id="sec-7-276" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<blockquote class="callout">⚠️ 翻车现场：一次把 20 台表全并上线上不通直接懵圈；无隔离小模块插 380V 配电柜烧掉笔记本 USB 口；把 <code>502</code> 端口映射公网被扫。救火顺序：① 立刻断开外网映射；② 拆掉分叉只留 1 台最近仪表用隔离 USB-485 单测；③ 核对参数与 CRC；④ 通了再逐台往后并并监控 CRC 错误率。</blockquote>
+<h3 id="sec-7-279" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li><strong>隔离型 USB 转 RS-485 调试器</strong>：保电脑 USB 口不冒烟的保命件</li><li><strong>Modbus Poll / Slave 或 <code>pymodbus</code></strong>：本地模拟器与报文逐字节分析</li><li><strong>Wireshark</strong>：抓 Modbus TCP <code>502</code> 与 OPC UA <code>4840</code> 包头</li></ul>
+<blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：隔离线单台先通 → 校验 <code>8N1/8E1</code> 与 <code>CRC</code> → <code>CDAB</code> 试浮点 → 点表死区解耦落盘 → 单向 MQTTS 安全上云！</blockquote>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-656"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-656</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iiot-modbus-rs485-opcua-gateway-course/01-rs485-daisy-chain-topology.webp</span></div><figcaption class="ztjh-ph-cap">RS-485 手拉手菊花链接线与首末端 120Ω 终端电阻规范</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-657"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-657</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iiot-modbus-rs485-opcua-gateway-course/02-modbus-rtu-frame-anatomy.webp</span></div><figcaption class="ztjh-ph-cap">Modbus RTU 数据帧结构与 CRC-16 校验防干扰示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-658"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-658</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/iiot-modbus-rs485-opcua-gateway-course/03-iiot-edge-store-forward.webp</span></div><figcaption class="ztjh-ph-cap">工业边缘网关“采集与上报解耦 + 断网续传”与 IT/OT 分区</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "hw_iiot_v1", "total": 29};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>
