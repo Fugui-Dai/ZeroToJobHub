@@ -1,7 +1,7 @@
 # ZeroToJobHub 架构设计文档
 
 > **项目定位**：将 `C:\Users\11154\.gemini\antigravity\scratch` 中 17 门 IT 教程（只读镜像）与 **347 门原生课程**及 **4 套可运行实战工程**，统一聚合为一个**支持 31 个一级扁平分类、443 张离线 WebP 图解、Apple Editorial v7.1 双主题（364/364 统一 `unified-theme.css?v=2` 实时联动）、364/364 老师傅压箱底与由来时间线卡片、100% 离线可用**的个人学习中心。  
-> **最后同步日期**：2026-12-29（v1.0.3：**364 门 · 11,458 节正课 · courses/ 98.50 MB · 工作区 162.01 MB** + **31 个一级扁平分类** + **57 条全闭环路线图（364/364 全覆盖）** + **640 张豆包占位图总清单（6 张完成，634 张待续）** + **纯静态零服务架构**）  
+> **最后同步日期**：2026-12-29（v1.0.3：**364 门 · 11,458 节正课 · courses/ 98.50 MB · 工作区 162.13 MB** + **31 个一级扁平分类** + **57 条全闭环路线图（364/364 全覆盖）** + **640 张豆包占位图总清单（6 张完成，634 张待续）** + **纯静态零服务架构**）  
 > **目标目录**：`E:\ZeroToJobHub`（下方第一至三节保留最初 **17 门 `scratch` 基线** 盘点档案以便溯源）  
 
 ---
@@ -149,16 +149,16 @@ E:\ZeroToJobHub\
 │   ├── inject_illustrations.py # 幂等离线图解画廊注入脚本（支持中文图注、点击放大、深浅色自适应）
 │   ├── inject_placeholders.py  # 幂等待豆包生成占位图注入脚本（读取 docs/doubao-placeholders.json，真图落地后自动消失）
 │   ├── build_catalog.py       # 扫描全部 364 门课生成 catalog.js/json、course-details.js 与 search-index.js
-│   ├── hobby_book_builder.py  # 194 门原生课程离线 HTML 构建器（默认共享运行时 + 单章不冗余导出 .md，支持 --standalone / --export-md）
+│   ├── hobby_book_builder.py  # 347 门原生课程离线 HTML 构建器（默认共享运行时 + 单章不冗余导出 .md，支持 --standalone / --export-md）
 │   ├── externalize_runtime.py # 幂等公共运行时外置迁移脚本（已瘦身 9.15 MB）
 │   └── verify_hub.py          # 全量体检（全站 HTML、5 份 JS 语法、静态计数、外链、高亮/序号/共享运行时路径、零笔记框、坏链、路线倒置、DAG）
-└── courses/                   # 17 门 IT 只读镜像 + 194 门原生课程（合计 211 个独立目录，51.02 MB）
+└── courses/                   # 17 门 IT 只读镜像 + 347 门原生课程（合计 364 个独立目录，98.50 MB）
 ```
 
 > **关键设计变更说明（相比早期初稿）**：
 > 1. **去掉独立 `reader.html` / `reader.js`**：为契合“所有内容显示在同一个静态网页里”的使用偏好，已将全屏 `iframe` 阅读壳直接内嵌进 `index.html`（通过 URL Hash `#read=<slug>` 记忆位置）。
 > 2. **进度统计口径**：部分课程（如 9 门兴趣课与少数 IT 课）的 HTML 将“附录”也纳入可勾选列表，而 `catalog.lessons` 仅统计“正课节数”；门户统一采用 `min(已完成条目数, 正课节数)` 防止百分比超过 100%。
-> 3. **同步策略**：`sync_courses.py` 默认同步主 HTML、互动演示、配套代码与 `.md`（自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`），并提供 `--dry-run` 预览和 `--include-archive` 开关；绝不删除 `courses/` 中原生创建的 **194 门原生课程**及 `projects/` 下 **4 套实战工程 + 1 个逆向样本目录**。
+> 3. **同步策略**：`sync_courses.py` 默认同步主 HTML、互动演示、配套代码与 `.md`（自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`），并提供 `--dry-run` 预览和 `--include-archive` 开关；绝不删除 `courses/` 中原生创建的 **347 门原生课程**及 `projects/` 下 **4 套实战工程 + 1 个逆向样本目录**。
 
 ---
 
@@ -184,14 +184,14 @@ E:\ZeroToJobHub\
 
 - 全部 **211 组 `doneKey` 零冲突**（已由 `scripts/verify_hub.py` 强制校验），完整键名列表以 [data/courses.manifest.json](./data/courses.manifest.json) 为唯一权威源（`Single Source of Truth`）：
   - **17 门 IT 镜像教程**：15 门使用 `data-theme`，`postgresql-course` 使用 `class="dark"`，`android-framework-course` 使用 `body.theme-dark/light`；进度格式涵盖数组、布尔映射字典及嵌套对象（`apple_dev_course_v1_state` 的 `.done` 字段），均已由 `assets/app.js` 精确适配。
-  - **194 门原生课程**：统一使用 `data-theme` 与独立 `*_v1_{done,theme,font,last}` 前缀（仅 `rev_desktop_lab_v1_done` 沿用历史特例并已由 `course.js` 兼容），其中 `done` 均为数组。
+  - **347 门原生课程**：统一使用 `data-theme` 与独立 `*_v1_{done,theme,font,last}` 前缀（仅 `rev_desktop_lab_v1_done` 沿用历史特例并已由 `course.js` 兼容），其中 `done` 均为数组。
 
 > **迁移提示**：如需把单课打卡进度迁移到新设备或静态托管域名，在原课程顶部点「导出」保存单课 JSON，再打开目标处的同一门课点「导入」即可。
 
 ### 4. 同步规则（保留什么、跳过什么）
 
 - **当前实际行为（`scripts/sync_courses.py`）**：
-  - 仅同步 `courses.manifest.json` 中 `source_dir` 非空的 **17 门 IT 教程**，**绝不触碰** `courses/` 中原生创建的 **194 门原生课程**与 `projects/` 下 **4 套实战工程 + 1 个逆向样本目录**；
+  - 仅同步 `courses.manifest.json` 中 `source_dir` 非空的 **17 门 IT 教程**，**绝不触碰** `courses/` 中原生创建的 **347 门原生课程**与 `projects/` 下 **4 套实战工程 + 1 个逆向样本目录**；
   - 保留主 HTML、互动演示、配套代码与 `.md` 文档，自动跳过 `__pycache__/`、`target/`、`*.pyc`、`*.class`、`*.dumpstream` 及 Cocos `历史版本（全30课）/`（如需归档可加 `--include-archive`；预览改动可加 `--dry-run`）；
   - 同步后自动执行补丁钩子，将 5 个 IT 互动部件副本的 `gstatic` Tailwind 引用替换为本地 `assets/vendor/tw-offline.css` 并补全缺失 `<title>`；并在副本末尾幂等注入 `ZTJH_MASTER_END` 与 `ZTJH_META_PANEL`；
   - **绝对红线**：仅对 `scratch` 执行只读复制，绝不包含 `move`、`rename` 或 `delete` 源文件的逻辑。
