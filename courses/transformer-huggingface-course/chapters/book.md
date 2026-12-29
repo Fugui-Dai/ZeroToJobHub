@@ -229,7 +229,7 @@ model.print_trainable_parameters()
   6. **LoRA 原理**：冻结基座 $W_0$，旁路学习低秩增量 $\Delta W = B A$（初始化 $B=0$ 保证起步等价原模型），上线可合并无推理开销。
 - **老师傅避坑**：面试切忌只背干瘪名词！每个答案最后补一句真实工程体验（比如“我微调时曾因为没设左 padding 导致 batch 推理乱码”），通过率瞬间翻倍。
 
-### 第 24 课 `【通关实战】` 用 50 行代码验证你的第一个 Mini-Transformer 前向流
+### 第 24 课 `【进阶精通】` 用 50 行代码验证你的第一个 Mini-Transformer 前向流
 - **大白话类比**：纸上得来终觉浅，把第 10 课的 `causal_attention` 和 `RMSNorm`、残差、前馈网络焊成一个真实可跑的 `MiniBlock`，亲眼盯着张量形状从 `[2, 16, 64]` 进来再完好无损地出去，才算真正入门。
 - **核心验收骨架**：
 ```python
@@ -297,6 +297,3 @@ PyTorch 交叉熵损失默认忽略 ignore_index=-100，让模型只专注于学
 - BertViz（直观可视化自注意力头到底在盯哪几个词）
 
 > **组合用法口诀**：加载模型优先 `safetensors` + 指定精确版本 revision → 批推理必带 `attention_mask` → 显存不够先上 `bfloat16` 与 FlashAttention。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：对同一段中文/英文文本分别做“单条推理”和“带 padding 批推理”，验证二者输出的 logits/生成文本误差几乎为零（没漏传 `attention_mask`）。

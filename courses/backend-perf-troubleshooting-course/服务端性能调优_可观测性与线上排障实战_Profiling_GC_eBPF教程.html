@@ -6,291 +6,10 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘（24 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #e11d48;
-  --accent-soft: #ffe4e6;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
@@ -333,15 +52,29 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <main class="main" id="mainContent">
     <p class="hero-sub">黄金四指标与 SLO → OpenTelemetry 追踪 + Prometheus + Loki → 火焰图 / pprof / JFR / GC 调优 → CPU 100%/OOM/死锁/慢 SQL 排查 → eBPF 与无指责复盘</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备后端语言、SQL 与 Linux 运维排查基础 · OpenTelemetry · Prometheus · pprof · JFR/ZGC · eBPF</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../high-concurrency-net-io-course/高并发网络编程与服务端IO深入_TCP_TLS_HTTP3_epoll_Netty教程.html">先学：高并发网络 IO 深入 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">线上半夜报警、CPU 飙满或接口超时，光靠猜只会越救越乱；火焰图、APM 链路追踪与四黄金指标让排障从玄学变成科学。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">命令行 top/strace/tcpdump 成初代排障三件套</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">Google Dapper 论文开启分布式链路追踪</span></li><li><span class="ztjh-origin-yr">2013+</span><span class="ztjh-origin-ev">火焰图（Flame Graph）普及性能瓶颈可视化</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">OpenTelemetry 统一指标/日志/追踪可观测标准</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>养成“先证据后动手”的排障习惯，关键时刻能救整个团队的通宵。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-incident_triage_lab">🛠 线上故障互动诊断树（CPU 飙高 / 内存 OOM / 5xx 暴增 / 接口 P99 变慢 / DB 打满）</a></div>
     <h1 id="top" class="book-title">服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘</h1>
 <blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>OpenTelemetry · Prometheus / Grafana · Go pprof · JVM JFR / async-profiler · eBPF</code> · 核验 <code>2026-12</code>）：<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry 官方文档</a> · <a href="https://prometheus.io/docs/introduction/overview/" target="_blank" rel="noopener noreferrer">Prometheus 文档</a> · <a href="https://go.dev/blog/pprof" target="_blank" rel="noopener noreferrer">Go pprof 指南</a> · <a href="https://github.com/async-profiler/async-profiler" target="_blank" rel="noopener noreferrer">async-profiler 仓库</a> · <a href="https://sre.google/sre-book/table-of-contents/" target="_blank" rel="noopener noreferrer">Google SRE Book</a><br /><em>排障铁律：<strong>先止血（回滚/限流/扩容），再查根因，永远用数据说话，严禁凭直觉盲目重启销毁现场！</strong></em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握任意主力后端语言、SQL 与 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。初级工程师靠“改代码猜 Bug”，<strong>资深后端工程师靠指标、火焰图、Dump 与抓包 10 分钟精准钉死任何线上鬼畜问题！</strong></blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：可观测性三支柱与 SLO（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 黄金四指标（Four Golden Signals）与 RED / USE 法"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 黄金四指标（Four Golden Signals）与 <code>RED / USE</code> 法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>面向服务的 RED</strong>：<code>Rate</code>（QPS）、<code>Errors</code>（错误率）、<code>Duration</code>（P50/P95/P99 延迟分布）。</li><li><strong>面向资源的 USE</strong>：<code>Utilization</code>（利用率）、<code>Saturation</code>（排队饱和度）、<code>Errors</code>。</li></ul>
+<p>别一打开 Grafana 就铺 80 张乱七八糟的曲线——Google SRE 总结真正能第一时间反映健康度的就这 <strong>两组极简口诀</strong>：</p>
+<ul><li><strong>面向业务接口看 <code>RED</code></strong>：<code>Rate</code>（每秒请求数 QPS）、<code>Errors</code>（错误率，盯死 <code>5xx</code> 与业务失败码）、<code>Duration</code>（<strong>延迟分布 <code>P50 / P95 / P99</code></strong>——千万别只看平均值！99% 正常 10ms、1% 超时 10s 时，均值被严重掩盖！）；</li><li><strong>面向底层硬件资源看 <code>USE</code></strong>：<code>Utilization</code>（利用率，如 CPU/磁盘占用%）、<code>Saturation</code>（排队饱和度，如 Run Queue / 连接等待队列！）、<code>Errors</code>（硬件/网络丢包与重传错误）。</li><li><strong>黄金排查顺序</strong>：先看 <code>RED</code> 确认<strong>用户到底痛不痛</strong>，再查 <code>USE</code> 找<strong>哪块资源先顶到天花板了！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 互动演练：线上五大急诊故障诊断树"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 互动演练：线上五大急诊故障诊断树</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真正急诊时大脑容易一片空白——先用下方互动诊断树把 <strong>CPU 飙高、内存 OOM、接口超时 504、磁盘满、数据库锁死</strong> 5 种最高频急诊的“第一眼看什么、第二步敲什么”练成肌肉记忆！</p>
+<div class="table-wrap"><table><thead><tr><th>急诊症状</th><th>第 1 步先看什么</th><th>关键破案命令</th></tr></thead><tbody><tr><td><strong>CPU 飙 100%</strong></td><td>哪条线程/函数在狂转或疯狂 GC</td><td><code>top -Hp</code> / <code>jstack</code> / <code>pprof</code> / 火焰图</td></tr><tr><td><strong>容器 OOM（Exit 137）</strong></td><td>是否超 cgroup 上限或真泄漏</td><td><code>dmesg -T</code> / <code>HeapDump</code> 对比</td></tr><tr><td><strong>全线 504 超时</strong></td><td>下游阻塞、连接池打满还是锁等待</td><td>Trace 瀑布图 + DB <code>pg_stat_activity</code></td></tr><tr><td><strong>磁盘写失败</strong></td><td>空间真满、inode 耗尽还是删了句柄未放</td><td><code>df -h</code> + <code>df -i</code> + <code>lsof +L1</code></td></tr><tr><td><strong>数据库突然全慢</strong></td><td>慢 SQL、<code>idle in transaction</code> 还是主从卡顿</td><td><code>EXPLAIN ANALYZE</code> + <code>lock</code> 视图</td></tr></tbody></table></div>
 <div class="widget-embed" id="widget-incident_triage_lab"><style>#widget-incident_triage_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fff1f2;color:#881337}
 #widget-incident_triage_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fecdd3;border-radius:14px;padding:16px}
 #widget-incident_triage_lab h3{margin:0 0 6px;font-size:16px}
@@ -403,33 +136,47 @@ function r(){
 b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}}; r();
 </script></div>
 </div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 OpenTelemetry 统一接入：Metrics + Logs + Traces 串联"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <strong>OpenTelemetry</strong> 统一接入：Metrics + Logs + Traces 串联</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>让每一个请求自动携带 <code>trace_id</code> 贯穿 Nginx → Go/Java/Python 服务 → MQ → DB；<strong>日志里打上 <code>trace_id</code></strong>，报错时点一下就能跳进整条分布式调用瀑布图！</p>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 OpenTelemetry 统一接入：Metrics + Logs + Traces 串联"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> OpenTelemetry 统一接入：Metrics + Logs + Traces 串联</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>可观测性三支柱最怕“各玩各的”：Prometheus 报红灯、日志系统几亿行大海捞针、调用链断掉找不到下游是谁！现代云原生统一标准就是 <strong><code>OpenTelemetry (OTel)</code></strong>：</p>
+<ul><li><strong>串联灵魂 <code>trace_id</code></strong>：网关入口为每个请求生成唯一 <code>trace_id</code>，自动通过 <code>traceparent</code> HTTP/gRPC/MQ Header 一路透传：<code>Nginx → Java/Go/Python 服务 → Kafka → MySQL</code>；</li><li><strong>必做工程动作</strong>：把当前上下文的 <strong><code>trace_id</code> 和 <code>span_id</code> 自动打进每一行结构化 JSON 日志里！</strong> 以后客服扔给你一个报错单号，点一下就能从日志瞬间跳进整条分布式调用瀑布图，一眼看穿是哪一个下游接口拖慢了 3.2 秒！</li><li><strong>采样防爆</strong>：全量 100% 采集 Trace 很烧钱，生产常用 <strong>头采样（如 5%–10%）+ 错误/慢请求强制全采（尾采样 Tail Sampling）</strong>！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Prometheus 指标避坑：绝对禁止高基数 Label！"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Prometheus 指标避坑：<strong>绝对禁止高基数 Label！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>千万不要把 <code>user_id</code>、<code>order_id</code>、<code>完整带参数 URL</code> 放进 Prometheus Label 里！否则瞬间生成几百万条时间序列直接把监控服务器 OOM 打爆——高基数明细去 <strong>日志（Loki/ClickHouse）/ Tracing</strong> 查！</p>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Prometheus 指标避坑：绝对禁止高基数 Label！"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Prometheus 指标避坑：绝对禁止高基数 Label！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Prometheus 给每一个唯一的 <strong><code>(指标名 + 所有 Label 键值组合)</code></strong> 都在内存 TSDB 里单独开辟一条时间序列！</p>
+<ul><li><strong>惨痛爆炸算账</strong>：<code>http_requests_total{method=&quot;GET&quot;, status=&quot;200&quot;}</code> 只有几十条序列（极健康！）；但一旦有同事手贱加了个 <strong><code>user_id</code></strong>（100 万用户）或 <strong><code>order_id</code></strong>、<strong>带 ID 的原始 URL（<code>/orders/998123</code>）</strong>，序列数瞬间乘爆到 <strong>几百万～几千万条</strong>，直接把监控集群内存 OOM 打瘫！</li><li><strong>正确分工铁律</strong>：① <strong>低基数聚合趋势</strong>（状态码、路由模板 <code>/orders/:id</code>、机房、方法）→ 放 <strong>Prometheus Metrics</strong>；② <strong>高基数明细排查</strong>（具体哪个用户、哪笔订单）→ 放 <strong>结构化日志（Loki / ClickHouse / ES）或 Tracing</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 SLI / SLO 与错误预算（Error Budget）：消灭无效半夜告警"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> SLI / SLO 与错误预算（Error Budget）：消灭无效半夜告警</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>告警黄金规则</strong>：只对“<strong>用户正在受影响的症状</strong>”（如 5xx 错误率 &gt; 1% 或 P99 &gt; 800ms）发半夜电话告警，CPU 偶尔到 85% 但延迟正常只发工单不吵醒人！</p>
+<p>每天半夜 3 点被“CPU 瞬间摸到 82%”的短信吵醒 5 次，两周后全团队直接产生 <strong>“告警疲劳（把群屏蔽了！）”</strong>，真正全站宕机时反而没人理！</p>
+<ul><li><strong>三个核心词一句话分清</strong>：<ul><li><strong><code>SLI</code>（实测指标）</strong>：真正贴近用户体验的测量值（如“非 5xx 成功请求占比”或“P99 &lt; 300ms 占比”）；</li><li><strong><code>SLO</code>（内部目标）</strong>：比如承诺 <code>99.9%</code>（一个月最多允许出错/停机 <strong><code>43.2 分钟</code></strong>！）；</li><li><strong><code>Error Budget</code>（错误预算）</strong>：<code>1 − 99.9% = 0.1%</code> 就是你本月的“犯错额度”——额度充裕放心快速发新功能；<strong>额度快烧光立刻冻结非紧急需求，全员转做稳定性治理！</strong></li></ul></li><li><strong>告警分两级</strong>：<strong>症状告警</strong>（5xx 暴涨 / 用户真的报错！）→ 电话叫醒值班；<strong>原因预警</strong>（CPU 高/磁盘 75% 但延迟仍正常）→ 仅发白天工单！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：火焰图、CPU 剖析与内存泄漏定位（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 看懂火焰图（FlameGraph）：一眼揪出吃光 CPU 的真凶"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 看懂火焰图（FlameGraph）：一眼揪出吃光 CPU 的真凶</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Y 轴</strong>：调用栈深度（从底到顶）；</li><li><strong>X 轴</strong>：<strong>采样占比宽度</strong>（不是时间顺序！）；</li><li><strong>怎么看</strong>：直接找最顶部又宽又平的“<strong>平顶山（Plateau）</strong>”——那就是最耗 CPU 的热点函数！</li></ul>
+<p>别再盯着密密麻麻几千行文字栈头晕眼花了——<strong>火焰图</strong> 能让你 <strong>3 秒看穿性能真凶！</strong> 记住这 3 条读图铁律（90% 初学者第一眼都会看错 X 轴！）：</p>
+<ol><li><strong>Y 轴</strong>：调用栈深度（最底层是入口 <code>main</code>/线程，越往上越接近真正干活的子函数）；</li><li><strong>X 轴</strong>：<strong>不是时间先后顺序！</strong> 而是按字母排好、<strong>宽度正比于该方法被采样命中的 CPU 占比！</strong>；</li><li><strong>抓凶口诀</strong>：一眼扫过去找 <strong>最顶部又宽又平的“平顶山（Plateau）”</strong>——那就是自己直接烧掉巨量 CPU、没再往外调用的头号罪魁祸首（例如无脑重复正则编译、低效大 JSON 序列化、锁自旋！）！</li></ol>
+<ul><li><strong>进阶读图</strong>：对比优化前后两张火焰图，还可以画 <strong>差分火焰图（Diff FlameGraph）</strong>——红色代表变慢暴涨的新热点，蓝色代表成功砍掉的老开销！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Java 线上 CPU 飙高 5 步法 &amp; async-profiler"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Java 线上 CPU 飙高 5 步法 &amp; <code>async-profiler</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>top -Hp &lt;pid&gt;</code> 找到最耗 CPU 的线程 ID → 转 16 进制 → <code>jstack &lt;pid&gt;</code> 对应堆栈；<strong>进阶神器</strong>：用 <strong><code>async-profiler</code></strong>（避开 <code>jstack</code> Safepoint 偏差）一键生成 CPU / Alloc / Lock 火焰图！</p>
+<p>线上某台 Java 服务 CPU 瞬间打满 100%，按这 <strong>5 步经典操作</strong> 冷静抓现行：</p>
+<ol><li><code>top -c</code> 确认是哪个 Java <code>PID</code>；</li><li><strong><code>top -Hp &lt;pid&gt;</code></strong> 找出该进程里烧 CPU 最狠的线程 ID（<code>TID</code>）；</li><li><strong><code>printf &quot;%x\n&quot; &lt;TID&gt;</code></strong> 转成十六进制（如 <code>0x2f1a</code>）；</li><li><strong><code>jstack &lt;pid&gt; | grep -A 30 &quot;0x2f1a&quot;</code></strong> 直接定位正在死循环或疯狂 GC 的代码行！</li><li><strong>高阶降维神器：<code>async-profiler</code></strong>（利用操作系统 <code>perf_events</code> 采样，<strong>彻底避开传统 <code>jstack</code> Safepoint 安全点采样偏差！</strong>），低开销一键输出 <strong><code>CPU</code>、<code>Alloc</code>（内存分配热点！）、<code>Lock</code>（锁争用热点！）</strong> 三种 SVG 火焰图！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 JVM 内存与 GC 调优真相（G1 / ZGC）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> JVM 内存与 GC 调优真相（G1 / ZGC）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先开 <strong><code>-XX:+HeapDumpOnOutOfMemoryError</code></strong> 保留遗嘱；看清 <strong>Heap vs Metaspace vs 堆外 DirectMemory</strong>（容器环境记得加 <code>-XX:MaxRAMPercentage=75.0</code>，别让 JVM 按宿主机大内存误算导致被容器 cgroup OOM Kill！）。低延迟大堆优先评估 JDK 21 Generational <strong>ZGC</strong>！</p>
+<p>JVM 内存调优不是乱背一堆网上过时参数——先搞清 <strong>总 RSS = 堆（Heap）+ Metaspace + 线程栈 + JIT CodeCache + 堆外 DirectMemory</strong>！</p>
+<ul><li><strong>容器 OOM（Exit Code 137）头号真凶</strong>：在 2GB 限制容器里傻配 <code>-Xmx2g</code> → 一算上堆外直接爆表被 cgroup 强杀！<strong>正确姿势</strong>：用 <strong><code>-XX:MaxRAMPercentage=70.0</code>（或 60%–75%）</strong> 留足安全呼吸空间！</li><li><strong>留遗嘱必开</strong>：<strong><code>-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps/</code></strong>（但大堆要小心 Dump 时短暂 STW 与磁盘容量！）；</li><li><strong>GC 选择</strong>：常规服务端用 <strong>G1 GC</strong>；超大堆（几十 GB）且极敏感 P999 延迟的 Java 21+ 生产服务，强烈评估 <strong>Generational ZGC</strong>（亚毫秒停顿！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Go pprof 与 Goroutine 泄漏排查"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> Go <code>pprof</code> 与 Goroutine 泄漏排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>挂载受内网保护的 <code>/debug/pprof/</code>，抓 30 秒 CPU Profile、对比两次 Heap Profile 的 <code>inuse_space</code>、检查 Goroutine 数量是否只涨不跌（常见原因：Channel 没人收导致协程永久阻塞泄漏！）。</p>
+<p>Go 自带世界级性能剖析套件 <strong><code>net/http/pprof</code></strong>（<strong>安全铁律：务必只监听在内网诊断端口如 <code>127.0.0.1:6060</code> 或加鉴权，严禁直接裸露公网！</strong>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 抓 30 秒 CPU 火焰图并自动在本地浏览器打开交互剖析视图
+go tool pprof -http=:0 &quot;http://127.0.0.1:6060/debug/pprof/profile?seconds=30&quot;
+# 查当前活着多少 Goroutine（如果一路单调从 500 涨到 50 万 = 必然协程泄漏！）
+curl -s &quot;http://127.0.0.1:6060/debug/pprof/goroutine?debug=1&quot; | head -n 40</code></pre></div>
+<ul><li><strong>最高发 Go 泄漏原因</strong>：① 往无缓冲 Channel 发消息但没人收，协程永久卡死；② 调外部 HTTP 忘设 <code>Timeout</code> 或忘了 <strong><code>defer resp.Body.Close()</code></strong>；③ 起了 <code>time.NewTicker</code> 忘了 <code>Stop()</code>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 Python / Node.js 性能瓶颈真相（GIL / 事件循环阻塞）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> Python / Node.js 性能瓶颈真相（GIL / 事件循环阻塞）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Python</strong>：I/O 密集用 <code>asyncio</code> / 多 Worker，CPU 密集交 C 扩展 / 多进程 / 卸载到 Go/Rust；用 <code>py-spy</code> 零侵入抓火焰图。</li><li><strong>Node.js</strong>：盯死 EventLoop Lag——一个大 JSON <code>JSON.parse</code> 或同步正则 ReDoS 就能卡死整进程！</li></ul>
+<p>脚本型动态语言在高并发下突然“一卡一顿”，90% 是踩中了它们独特的运行时机制：</p>
+<ul><li><strong>Python</strong>：受 <strong>GIL（全局解释器锁）</strong> 限制（留意现代自由线程演进版本，传统主流部署仍受此约束），<strong>I/O 密集</strong>用 <code>asyncio</code> / 多协程；<strong>CPU 密集</strong>切多进程（<code>gunicorn -w</code>）、C/Rust 扩展或异步任务队列；线上用 <strong><code>py-spy top --pid &lt;pid&gt;</code></strong> 零重启无侵入抓火焰图！</li><li><strong>Node.js</strong>：单线程事件循环最怕被 <strong>“同步重活”堵死</strong>！——一个 50MB 的 <code>JSON.parse</code>、一段灾难性回溯正则（<strong>ReDoS</strong>）、或同步加密 <code>pbkdf2Sync</code> 都能把几千个并发请求全冻在原地！盯死 <strong><code>EventLoop Lag</code></strong> 指标，重 CPU 活扔给 <code>Worker Threads</code> 或独立服务！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 内存泄漏 vs 正常缓存增长：怎么区分？"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 内存泄漏 vs 正常缓存增长：怎么区分？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>触发一次显式 GC 后观察<strong>低谷水位（Baseline）</strong>：健康服务像锯齿波稳定回到水平线；<strong>内存泄漏</strong>的低谷水位会呈阶梯式一路上扬直至 OOM！</p>
+<p>看到监控内存曲线一路往上爬，别急着惊呼“内存泄漏！”——<strong>看它“每次大 GC 之后的最低谷水位（Baseline）”</strong>：</p>
+<ul><li><strong>健康服务（锯齿波）</strong>：请求进来涨上去 → GC 回收后稳稳跌回一条水平基准线（正常冷启动缓存涨到上限后也会走平！）；</li><li><strong>真内存泄漏（上楼梯！）</strong>：每次 GC 后最低点都比上一次更高，呈阶梯式一路上扬直至撞上上限 OOM 重启！</li><li><strong>实操定位</strong>：<strong>间隔 30 分钟抓两份 Heap Snapshot / Dump 做 Diff 对比</strong>，增长最快的那个对象集合与它的 GC Root 引用链（静态 Map？监听器没注销？本地缓存没设最大容量 TTL？）就是真凶！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么在 Docker/K8s 容器限制 2GB 内存时，JVM 不应把 -Xmx 直接设成 2GB？</summary><div class='qa-body'>
 <p>因为 JVM 除堆内存外还需要 Metaspace、线程栈、JIT 代码缓存、堆外 DirectByteBuffer 和操作系统开销。直接设 2GB 会导致总 RSS 超过容器 cgroup 上限，被 Linux OOM Killer 无预警强杀（Exit Code 137）。通常建议堆占容器上限 60%–75%。</p>
@@ -437,45 +184,59 @@ b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：数据库、连接池与网络排障（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 慢 SQL 黄金四步排查（EXPLAIN ANALYZE）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 慢 SQL 黄金四步排查（<code>EXPLAIN ANALYZE</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先看实际行数 vs 预估行数、是否 <code>Seq Scan</code> / <code>type=ALL</code>、是否 <code>Using filesort</code> / <code>Using temporary</code>、是否有<strong>隐式类型转换</strong>（字符串列传数字！）或对索引列套函数导致索引失效。</p>
+<p>接口平时 50ms，一上百万数据变成 8 秒——直接把 SQL 粘进数据库跑 <strong><code>EXPLAIN ANALYZE</code></strong>（注意：生产库对写操作 <code>DELETE/UPDATE</code> 慎用 <code>ANALYZE</code> 真正执行！只查 <code>SELECT</code> 或只读从库！），死盯这 <strong>4 个致命信号</strong>：</p>
+<ol><li><strong>实际行数 vs 预估行数差 100 倍</strong>：统计信息过旧，执行 <code>ANALYZE table</code> 刷新优化器大脑；</li><li><strong>出现 <code>Seq Scan</code>（PG）/ <code>type=ALL</code>（MySQL）</strong>：走了恐怖全表扫描，检查是否缺索引或违背最左前缀！</li><li><strong>出现 <code>Using filesort</code> / <code>Using temporary</code> / <code>Disk Sort</code></strong>：排序或分组没借到索引，溢出到慢速硬盘；</li><li><strong>索引神秘失效两大元凶</strong>：① <strong>对索引列套了函数/计算</strong>（如 <code>WHERE DATE(created_at) = &#x27;2026-12-28&#x27;</code> → 改写为范围 <code>&gt;= &#x27;2026-12-28&#x27; AND &lt; &#x27;2026-12-29&#x27;</code>！）；② <strong>隐式类型转换</strong>（<code>varchar</code> 手机号列不加引号传数字 <code>WHERE phone = 13800138000</code>！）。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 数据库连接池大小的反直觉真相！"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 数据库连接池大小的反直觉真相！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>不是越大越好！</strong> 1000 个连接只会让 DB CPU 疯狂切换上下文和锁竞争。经验公式参考 PostgreSQL Wiki：<strong><code>connections ≈ (CPU 核心数 × 2) + 有效磁盘数</code></strong>（常见 16–64 就远远快于 500！），并<strong>必须配 <code>connection_timeout</code> 与 <code>max_lifetime</code>！</strong></p>
+<p>几乎每个初学者都以为：“并发高了就把数据库连接池从 <code>20</code> 调到 <strong><code>500</code></strong> 肯定更快！”——<strong>大错特错！</strong> 这就像给 4 个收银台的超市强行挤进 500 个顾客抢付款通道，结果 CPU 疯狂在上下文切换和锁争抢中烧干，<strong>总吞吐反而暴跌！</strong></p>
+<ul><li><strong>经典反直觉参考公式（PostgreSQL Wiki）</strong>：<strong><code>connections ≈ (CPU 核心数 × 2) + 有效磁盘数</code></strong>（绝大多数业务库，每台服务池子 <code>10–32</code>、数据库总活跃并发稳在 <code>16–64</code> 就远远快过 <code>500</code>！）；</li><li><strong>保命 3 参数必配</strong>：<code>connection_timeout</code>（别让请求无限傻等借连接！）、<code>max_lifetime</code>（定期轮换防防火墙静默断旧 TCP！）、<code>idle_timeout</code>（回收闲置连接）。</li><li><strong>多副本乘法坑</strong>：你有 20 个 Pod、每个配连接池 50 → 数据库瞬间背上 <strong><code>1,000</code> 条连接</strong>！算总连接数永远做乘法，必要时上 <code>PgBouncer</code> 复用连接！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 锁争用、死锁与长事务排查"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 锁争用、死锁与长事务排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>线上一秒变慢常因为<strong>一个未提交的空闲事务（<code>idle in transaction</code>）</strong>挡住了后续 DDL 或 MVCC 清理！给 DB 配置 <code>lock_timeout</code> 与 <code>statement_timeout</code> 做最后保命防线。</p>
+<p>数据库 CPU 只有 5%、硬盘也很闲，但线上全线接口 504 超时卡死？90% 是 <strong>锁堵车了</strong>！</p>
+<ul><li><strong>隐形核弹——<code>idle in transaction</code>（空闲未提交事务）</strong>：某段业务代码开了 <code>BEGIN</code> 后去调了个超慢的外部微信接口（甚至报错忘 <code>ROLLBACK</code>！），一直死占着行锁或挡住 PG <code>VACUUM</code> 清理垃圾版本，后续 DDL 和更新全线排长队！</li><li><strong>立刻保命防线</strong>：在数据库会话/用户级强制配置 <strong><code>lock_timeout</code></strong>（等锁超过如 2 秒立刻报错释放，绝不拖死全站！）与 <strong><code>statement_timeout</code></strong>（慢查询超过如 10 秒自动掐断！）；</li><li><strong>死锁预防</strong>：多行更新严格约定按 <strong>同一主键升序加锁</strong>（A→B 而非一人 A→B 另一人 B→A）！</li><li><strong>快速查凶 SQL</strong>：PostgreSQL 查 <code>pg_stat_activity</code> 中 <code>state = &#x27;idle in transaction&#x27;</code> 且持续最久的 PID；MySQL 查 <code>information_schema.innodb_trx</code> 与 <code>SHOW ENGINE INNODB STATUS</code>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Redis 抖动排查：大 Key / 热 Key / 阻塞命令"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Redis 抖动排查：大 Key / 热 Key / 阻塞命令</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>严禁生产执行 <strong><code>KEYS *</code></strong>、<code>FLUSHALL</code>、一次性 <code>HGETALL</code> 百万元素大 Hash！用 <code>SCAN</code>、<code>UNLINK</code>（异步删除）与 <code>redis-cli --bigkeys</code> / <code>SLOWLOG GET</code> 定期体检。</p>
+<p>Redis 主线程是单线程跑命令——<strong>哪怕只敲了 1 条耗时 3 秒的慢命令，期间全站其他 10 万 QPS 全部瞬间卡死超时！</strong></p>
+<ul><li><strong>生产禁令黑名单（严禁敲！）</strong>：<strong><code>KEYS *</code></strong>、<strong><code>FLUSHALL</code></strong>、对百万元素大 Hash 一次性执行 <strong><code>HGETALL</code></strong>、大 Set 同步 <strong><code>DEL</code></strong>！</li><li><strong>安全替代神器</strong>：扫描用分批游标 <strong><code>SCAN</code></strong>、删除大 Key 用后台异步 <strong><code>UNLINK</code></strong>；定期用 <strong><code>redis-cli --bigkeys</code></strong>、<code>--hotkeys</code> 和 <strong><code>SLOWLOG GET 20</code></strong> 体检！</li><li><strong>热 Key 破局</strong>：某条秒杀商品 Key 被 10 万 QPS 狂轰单分片 → 在应用进程内加一层 <strong>极短（1–3 秒）本地内存缓存（Caffeine / local map）</strong>，一刀挡掉 99% 网络冲击！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 磁盘 IO / inode 打满 / 僵尸进程与 Linux 四剑客"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 磁盘 IO / inode 打满 / 僵尸进程与 Linux 四剑客</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>vmstat</code> / <code>iostat -x</code></strong>：看 <code>wa</code>（IO 等待）与队列深度；</li><li><strong><code>df -h</code> 与 <code>df -i</code></strong>：硬盘还有空间但报 <code>No space left on device</code>？多半是 <strong>inode 被几百万小文件耗光了</strong>，或者大日志被 <code>rm</code> 但进程仍抓着句柄（<code>lsof +L1</code>）！</li></ul>
+<p>服务突然报错写入失败、排查却一头雾水时，按这 <strong>Linux 资源体检 4 板斧</strong> 秒锁定：</p>
+<ul><li><strong><code>uptime</code> + <code>vmstat 1 5</code></strong>：看 Load Average、CPU <code>us</code>（用户态业务）/ <code>sy</code>（内核态锁与切换）/ <strong><code>wa</code>（等磁盘 IO！）</strong> / <code>r</code>（就绪排队线程数）；</li><li><strong><code>iostat -xz 1 3</code></strong>：盯 <code>%util</code>（磁盘忙度）和 <code>await</code>（单次 IO 等待毫秒数）；</li><li><strong>经典鬼故事——“硬盘明明还剩 60%，却报 <code>No space left on device</code>！”</strong> ① 敲 <strong><code>df -i</code></strong> 看是不是 <strong>inode 索引节点</strong> 被几百万个零碎缓存小文件吃光了！② 敲 <strong><code>lsof +L1</code></strong> 看是不是某个 50GB 大日志文件被 <code>rm</code> 了，但运行中的进程还死抓着打开句柄没释放（需安全 truncate <code>&gt; file</code> 或平滑重开日志句柄，<strong>绝别只靠 <code>rm</code>！</strong>）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 系统调用与内核观测：strace、tcpdump 与 eBPF 入门"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 系统调用与内核观测：<code>strace</code>、<code>tcpdump</code> 与 <code>eBPF</code> 入门</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不知道黑盒进程卡哪了？<code>strace -p &lt;pid&gt; -T -tt</code> 看它慢在哪个系统调用；现代 Linux 内核神器 <strong><code>eBPF</code></strong>（<code>bpftrace</code> / Cilium / Pyroscope）几乎零开销在生产动态追踪 TCP 重传、慢文件 IO、连续剖析 CPU！</p>
+<p>遇到黑盒第三方二进制进程卡死、没源码没日志怎么办？三把底层手术刀直透灵魂：</p>
+<ol><li><strong><code>strace -p &lt;pid&gt; -T -tt -f</code></strong>（小心生产高 QPS 进程开销较大，用完立刻 <code>Ctrl+C</code>！）：亲眼看到它此刻卡死在哪个系统调用（如 <code>read</code> 等下游响应、疯狂 <code>stat</code> 找不存在文件、<code>futex</code> 等锁！）；</li><li><strong><code>tcpdump -i any port 443 -w cap.pcap</code></strong>：抓包拉回本地 Wireshark 看 <strong>TCP 三次握手失败、RST 异常断连、大量重传、TLS 证书错误</strong>；</li><li><strong>现代终极神器 <code>eBPF</code>（<code>bpftrace</code> / Cilium / Pyroscope）</strong>：不用改业务代码、不用重启内核、<strong>极低生产开销</strong> 动态挂接内核探针，实时追踪慢文件 IO、TCP 丢包栈与连续剖析火焰图！</li></ol>
+<ul><li><strong>安全提醒</strong>：<code>strace</code> 进生产可能让高 QPS 进程骤降数倍，优先在单台摘流故障机或用低开销 <code>eBPF</code> 工具采集！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：优化方法论与容量规划（第 18–21 课）</h2></section>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 不要过早优化：阿姆达尔定律与定量压测"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>不要过早优化</strong>：阿姆达尔定律与定量压测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>优化一个只占总耗时 <code>5%</code> 的函数，就算把它优化到 0ms，接口也只快 <code>5%</code>！<strong>永远先 Profile 找最大瓶颈 → 改一处 → 同条件复测对照 P99/吞吐</strong>。</p>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 不要过早优化：阿姆达尔定律与定量压测"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 不要过早优化：阿姆达尔定律与定量压测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工程师最容易犯的自我感动就是：“我觉得这段 <code>for</code> 循环不够优雅，重构了一整天快了 10 倍！”——<strong>结果一测整个接口压根没快 1 毫秒</strong>，因为它只占总耗时的 <code>0.5%</code>！</p>
+<ul><li><strong>阿姆达尔定律大白话</strong>：假设数据库查询占了接口总耗时 <code>80%</code>、JSON 序列化占 <code>5%</code>——你把 JSON 序列化优化到宇宙极致 <strong><code>0ms</code></strong>，接口最多也只快 <strong><code>5%</code></strong>！</li><li><strong>科学优化 4 步死循环</strong>：<strong>① 设定明确量化目标（如 P99 从 800ms 压到 150ms）→ ② 先 Profile 抓出最大那个瓶颈 → ③ 每次只改一处 → ④ 同条件压测复测记录前后对比表！</strong></li><li><strong>实测诚实原则</strong>：没有贴出“优化前 vs 优化后”真实数据对比的“我觉得快多了”，一律不算有效优化！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 经典后端性能加速 6 板斧"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 经典后端性能加速 6 板斧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>① <strong>消灭 N+1 查询</strong>（改 <code>IN</code>/JOIN/Batch）；② <strong>批量写 Batch</strong> 替代循环单条 <code>INSERT</code>；③ <strong>减少大对象拷贝/序列化</strong>（按需 <code>SELECT</code> 列，禁无脑 <code>SELECT *</code>）；④ <strong>合理本地+Redis 多级缓存</strong>；⑤ <strong>非核心逻辑异步化</strong>；⑥ <strong>连接池与 Keep-Alive 复用</strong>。</p>
+<p>抓出瓶颈后，90% 后端慢接口靠下面这 <strong>6 招标准组合拳</strong> 就能起飞：</p>
+<ol><li><strong>消灭 <code>N+1</code> 查询</strong>：循环 100 次查单条子表 → 改写为一次 <strong><code>WHERE id IN (...)</code> / <code>JOIN</code> / 批量加载</strong>，101 次数据库往返秒变 1 次！</li><li><strong>批量写 <code>Batch</code></strong>：插入 1 万条记录别单条 <code>INSERT</code> 往返 1 万次（改 <code>500 条/批</code> 事务写入，快 20–50 倍！）；</li><li><strong>瘦身查询与传输</strong>：严禁无脑 <strong><code>SELECT *</code></strong> 拉走几 KB 废话大字段；开启 Gzip/Brotli 压缩与内网 Protobuf/gRPC；</li><li><strong>多级合理缓存</strong>：<code>本地缓存（热点小数据）+ Redis</code> 挡掉重复读（必配失效与防击穿！）；</li><li><strong>非核心重活异步化</strong>：发短信/写操作日志/算积分丢进消息队列，让主交易响应先快一步返回；</li><li><strong>复用连接</strong>：全面开启 HTTP Keep-Alive 与数据库连接池，消灭每次重复 TCP 三次握手与 TLS 协商！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 全链路压测与容量拐点图"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 全链路压测与容量拐点图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>绘制 <code>并发数 → QPS / P99 / CPU</code> 曲线，找到<strong>拐点</strong>（QPS 不再涨但 P99 呈指数飙升的点），按目标峰值留 <strong>30–50% 安全余量</strong>做扩容与限流阈值设定。</p>
+<p>绝不要凭“我猜 4 台机器应该够双 11 了吧”拍脑袋买服务器！上线大促前用 <strong><code>k6</code> / <code>Locust</code> / <code>JMeter</code></strong> 跑阶梯增压测试，画出 <strong><code>并发数 → QPS / P99 / CPU</code></strong> 曲线：</p>
+<ul><li><strong>找到致命“拐点（Knee Point）”</strong>：一开始并发翻倍 QPS 跟着翻倍且 P99 平稳；越过拐点后，<strong>QPS 横着走不动甚至往下掉，而 P99 延迟像火箭一样指数飙升！</strong></li><li><strong>生产安全水位</strong>：按照预测业务峰值在拐点下方留出 <strong><code>30%–50%</code> 安全冗余</strong>，并同步把 <strong>熔断限流阈值</strong> 设在拐点附近（宁可礼貌拒绝多出来的 10%，也绝不让 100% 用户全站雪崩！）。</li><li><strong>防失真坑</strong>：压测别拿同一条固定商品 ID 测（100% 命中缓存假快！），<strong>必须构造接近线上的随机分布测试数据</strong>，且压测流量绝不误打到真实生产支付/短信接口！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 防止“优化引入更隐蔽的 Bug”"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 防止“优化引入更隐蔽的 Bug”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>所有缓存、异步、并行批处理改动必须配套一致性回归测试与灰度放量（1% → 10% → 100%）。</p>
+<p>多少惨痛线上事故偏偏就发生在“性能优化上线那天”！记住 <strong>优化的 3 条代价账单</strong>：</p>
+<ul><li><strong>加了缓存</strong> → 必须解决 <strong>数据脏读、缓存穿透/击穿/雪崩与双删一致性</strong>；</li><li><strong>改了异步队列</strong> → 必须解决 <strong>消息丢失、重复消费幂等与乱序</strong>；</li><li><strong>加了并发多线程</strong> → 必须解决 <strong>竞态条件、死锁与线程安全</strong>！</li><li><strong>铁律</strong>：所有性能改动必须附带 <strong>正确性回归测试 + 小流量灰度放量（<code>1% → 10% → 100%</code>）+ 一键关闭开关（Feature Flag）</strong>！</li><li><strong>血泪案例</strong>：有团队为了快 20ms 把 <code>Decimal</code> 金额改成 <code>float</code> 浮点或去掉了幂等锁——速度上去了，月底对账差了 30 万！<strong>永远把数据正确性与资金安全排在速度前面！</strong></li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：线上应急响应与无指责复盘（第 22–24 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 线上事故 15 分钟黄金止血 Runbook"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 线上事故 15 分钟黄金止血 Runbook</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li><strong>确认影响面</strong>（全站还是单接口/单租户？）；2. <strong>先回滚</strong>最近发布/配置变更（80% 线上事故源于刚改了东西！）；3. <strong>降级/限流/切流</strong>保核心交易；4. <strong>留现场</strong>（Dump/日志/抓包）后再重启；5. <strong>及时同步</strong>状态。</li></ol>
+<p>线上群里突然疯狂 @ 你“全站挂了！”——深呼吸 3 秒，严格按这 <strong>5 步黄金急救序</strong> 执行（<strong>千万别第一时间手抖敲 <code>restart</code> 把现场抹光！</strong>）：</p>
+<ol><li><strong>定影响面（1 分钟）</strong>：全站都挂还是单接口/单地域/单个大客户？有没有影响核心收钱下单？</li><li><strong>先回滚最近变更（3 分钟）</strong>：<strong>80% 的线上重大事故源自“刚才发的那一版代码/配置/SQL”！</strong> 能回滚立刻回滚，别跟线上的用户赌“我 2 分钟修好它”！</li><li><strong>止血保核心</strong>：开启 <strong>限流/降级开关</strong>（关掉推荐/评论/非核心报表），保护登录与下单支付核心链路；</li><li><strong>留现场再重启</strong>：摘流后抓好 <code>jstack</code>/<code>pprof</code>/堆快照/慢日志/抓包后再重启恢复；</li><li><strong>透明同步进展</strong>：每隔 10–15 分钟简明向干系人同步“当前影响、已做止血动作、预计恢复时间”！</li></ol>
 </div></article>
-<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 无指责复盘（Blameless Postmortem） 模板"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> <strong>无指责复盘（Blameless Postmortem）</strong> 模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不追问“是谁手抖删了配置”，而追问“<strong>为什么我们的流程/权限允许一个人手抖就删掉生产配置？</strong>”写清时间线、根因、影响面、检测盲区与带责任人/截止日的防再发工程措施（Action Items）。</p>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 无指责复盘（Blameless Postmortem） 模板"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 无指责复盘（Blameless Postmortem） 模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>事故恢复后最蠢的做法是开批斗会：“都怪小明手抖改错配置，扣绩效！”——结果下次大家全学会 <strong>“出事偷偷捂盖子不敢报”</strong>！Google SRE 倡导 <strong>无指责复盘</strong>：<strong>永远追问“为什么我们的系统和流程允许一个人手抖就删掉生产数据？”</strong></p>
+<ul><li><strong>复盘文档必备 6 栏</strong>：① <strong>精确时间线</strong>（几分发生、几分告警、几分介入、几分恢复）；② <strong>客观影响面</strong>（时长、受损订单/用户比例）；③ <strong>根因 5-Why 深挖</strong>；④ <strong>检测盲区</strong>（为什么是用户先发现而不是告警？）；⑤ <strong>防再发行动项（<code>Action Items</code>，必填第一责任人 + 截止日期 + 验收指标！）</strong>；⑥ <strong>本次做得好的地方</strong>（沉淀好应急动作！）。</li><li><strong>落地铁律</strong>：Action Items 必须拆进下周真实排期并跟踪闭环——写完扔进文档库再也不看的复盘，等于白复盘！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：建立你的个人排障命令手册"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：建立你的个人排障命令手册</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>整合你主力技术栈的 10 条高频止血与剖析命令，做成随时可查的应急卡片。</p>
+<p>把本课学到的全部招式浓缩成 <strong>一页随时 Ctrl+F 可搜的《个人急诊应急卡片》</strong>（按你主力语言定制 Java/Go/Python/Node 专属版！）：</p>
+<ul><li><strong>资源四剑客</strong>：<code>uptime</code>、<code>free -h</code>、<code>df -h / df -i</code>、<code>iostat -xz 1 3</code>、<code>lsof +L1</code>；</li><li><strong>进程与剖析</strong>：<code>top -Hp</code>、<code>jstack</code> / <code>async-profiler</code>（Java）、<code>go tool pprof</code>（Go）、<code>py-spy</code>（Python）；</li><li><strong>网络与数据库</strong>：<code>ss -tanp</code>、<code>tcpdump</code>、<code>EXPLAIN ANALYZE</code>、连接池活跃数、Redis <code>SLOWLOG GET</code> 与 <code>--bigkeys</code>；</li><li><strong>应急口诀卡片</strong>：<strong><code>定范围 → 留现场 → 速回滚/降级 → 钉根因 → 写无指责复盘补防线</code></strong>！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么在 Prometheus 里把 user_id 当作指标 Label 是灾难性的？</summary><div class='qa-body'>
 <p>Prometheus 为每个唯一的 (指标名 + Label 组合) 创建一条独立内存时间序列（TSDB Series）。user_id 属于高基数无限集合，会迅速产生数千万序列引发基数爆炸，把 Prometheus 内存和磁盘彻底打爆。</p>
@@ -507,7 +268,7 @@ iostat -xz 1 3</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>把你从「知道 cProfile 三个字」带到「手里有证据」。四个阶梯的代码都用标准库，直接复制运行。</p>
-<h3 id="sec-8-145" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
+<h3 id="sec-8-236" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># profile_demo.py — python -X utf8 profile_demo.py
 import cProfile, pstats, io
 
@@ -524,14 +285,14 @@ s = io.StringIO()
 pstats.Stats(pr, stream=s).sort_stats(&quot;cumulative&quot;).print_stats(5)
 print(&quot;\n&quot;.join(s.getvalue().splitlines()[:10]))</code></pre></div>
 <p>预期：<code>ncalls</code> 一行显示 <code>slow_sum</code> 累计时间最高（本机约 0.1 秒，数字不必一样）。 <strong>验收</strong>：不看输出，说出 <code>tottime</code> 和 <code>cumtime</code> 的区别；把 <code>sort_stats</code> 改成 <code>&quot;tottime&quot;</code> 再跑。</p>
-<h3 id="sec-8-168" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
+<h3 id="sec-8-259" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 tracemalloc.start()
 a = [bytearray(1024) for _ in range(10_000)]   # 故意创建约 10MB 存活对象
 cur, peak = tracemalloc.get_traced_memory()
 print(round(cur/1024/1024,1), &quot;MB current,&quot;, round(peak/1024/1024,1), &quot;MB peak&quot;)</code></pre></div>
 <p>预期：<code>10.4 MB current, 10.4 MB peak</code>（内存分配/GC 有差异）。<strong>验收</strong>：删掉 <code>a</code> 后重新 <code>get_traced_memory</code> 或 <code>gc.collect()</code> 看数字回落，说出「内存泄漏 vs 正常缓存」怎么区分。</p>
-<h3 id="sec-8-180" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
+<h3 id="sec-8-271" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3, time
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)&quot;)
@@ -544,744 +305,43 @@ conn.execute(&quot;CREATE INDEX idx_orders_user ON orders(user_id)&quot;)
 print(&quot;after: &quot;, conn.execute(&quot;EXPLAIN QUERY PLAN &quot; + q).fetchall())   # SEARCH ... USING ... INDEX
 t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter()-t, 4), &quot;s&quot;)</code></pre></div>
 <p>预期：before 是 <code>SCAN orders</code>；CREATE INDEX 后变 <code>SEARCH ... USING ... INDEX idx_orders_user</code>，时间明显下降（具体数字看机器，别背）。<strong>验收</strong>：写下「为什么会全表扫」「索引为什么可能失效」各一条。</p>
-<h3 id="sec-8-198" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
+<h3 id="sec-8-289" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
 <ul><li><strong>止血 5 步</strong>（照着填自己项目）：① 确认影响面（错误率/延迟/是否付款）；② 回滚或限流（先做能让用户恢复的）；③ 留现场（<code>jstack</code> / <code>pprof</code> / 慢日志快照）；④ 关掉最可疑的新变更；⑤ 通知 + 记录时间线。</li><li><strong>复盘模板</strong>：时间线 / 影响 / 根因 / 为什么没更早发现 / 改什么（有 owner、有日期）/ 哪些指标能证明修好了。</li></ul>
 <p><strong>验收</strong>：提交 1 份带你<strong>自己项目</strong>数字的复盘（没有就写 <code>未验证</code>），能讲清「修复前 P99 → 修复后 P99」。做不到就说「当前最高：进阶」。</p>
 <hr />
 <section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-208" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-9-299" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>故障应急铁律：<strong>先止血（回滚刚发的变更！80% 事故源自最近改动）→ 留现场（Dump/抓包/日志）→ 再重启查根因！</strong> 盲目重启往往彻底毁灭唯一证据。</li><li>Prometheus <strong>绝不放 <code>user_id</code> / <code>order_id</code> 等高基数 Label</strong>；数据库连接池<strong>不是越大越好</strong>（常 <code>(CPU×2)+盘数</code> 即 16–64 就远远胜过 500！）。</li><li>容器报 <strong><code>Exit 137</code></strong> 多半是 cgroup OOM Kill——JVM 别把 <code>-Xmx</code> 顶满容器内存，留 25%–40% 给堆外 DirectMemory、线程栈与 OS！</li></ol>
-<h3 id="sec-9-213" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-304" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：线上 CPU 飙到 100% 第一反应是重启机器，把现场堆转储/火焰图/线程栈全抹光导致下周继续炸。救火顺序：① 止血前（如可短暂摘流）先留证据：<code>jstack</code>/<code>pprof</code>、GC 日志、慢 SQL、<code>dmesg</code>；② 摘流或回滚恢复业务；③ 离线用火焰图找最宽平顶函数，做针对性基准对比修复。</blockquote>
-<h3 id="sec-9-216" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-307" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>async-profiler / Go pprof / py-spy（低开销生成火焰图，专找顶部宽平顶山）</li><li>OpenTelemetry + Grafana + Loki（以 <code>trace_id</code> 一键串联日志与调用瀑布）</li><li>dmesg / iostat -x / strace / bpftrace（系统级排障与 eBPF 零侵入观测）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：平时埋好 OpenTelemetry <code>TraceId</code> + 黄金四指标（延迟/流量/错误/饱和度）→ 排障遵循「留现场 → 止血 → 定位 → 复盘防再犯」→ 每次调优必贴前后压测数据。</blockquote>
-<h3 id="sec-9-223" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：对一段刻意造出来的 CPU 空转或慢查代码跑出火焰图（或 <code>pprof</code>/Profiling 快照），在 2 分钟内精准指出占时最高的函数行号并给出优化前后对比。</li></ul>
-  </main>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/backend-perf-troubleshooting-course/01-overview-concept.webp" data-ztjh-cap="服务端性能体检听诊器与火焰图监测"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/backend-perf-troubleshooting-course/01-overview-concept.webp" alt="服务端性能体检听诊器与火焰图监测" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>服务端性能体检听诊器与火焰图监测</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "be_perf_v1_done";
-  const LS_THEME = "be_perf_v1_theme";
-  const LS_FONT = "be_perf_v1_font";
-  const LS_LAST = "be_perf_v1_last";
-  const TOTAL = 25;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "be_perf_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "be_perf_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "be_perf_v1", "total": 25};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

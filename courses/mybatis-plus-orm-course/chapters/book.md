@@ -375,7 +375,7 @@ Map<Long, List<OrderItem>> itemMap = itemMapper.selectList(
 5. **MyBatis-Plus 适用边界**：单表 CRUD 优先 `LambdaQueryWrapper` 防字段拼错，多表复杂统计坚决回归 XML，绝不在 Java 里硬拼长串 SQL 字符串。
 - **新手踩坑点**：被问到“如何用 MyBatis-Plus 把某字段改成 `NULL`”时答 `updateById`，忘了默认策略会忽略 `null` 属性，正解是 `LambdaUpdateWrapper.set(Col, null)`！
 
-### 第 22 课 `【通关实战】` 搭建 Spring Boot + MyBatis-Plus 订单查询模块
+### 第 22 课 `【进阶精通】` 搭建 Spring Boot + MyBatis-Plus 订单查询模块
 纸上得来终觉浅，把整门课的攻防技巧浓缩进一个可直接放进真实项目的**订单查询与统计模块**，按下面 4 步搭建并验收：
 
 **模块清单与核心防线**：
@@ -451,6 +451,3 @@ var page = userMapper.selectPage(
 - MyBatis-Plus Generator（按表结构自动生成 Entity/Mapper/Service 骨架）
 
 > **组合用法口诀**：日常单表用 `LambdaQueryWrapper`（防拼写字段名错）→ 复杂连表手写 XML + `ResultMap` → 上线前 EXPLAIN 验证生成的真实 SQL。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：写出一条使用 `LambdaUpdateWrapper` 把指定用户邮箱置为 `null` 且带 `tenant_id` 或逻辑删除条件的安全更新语句，并说明它防住了什么坑。

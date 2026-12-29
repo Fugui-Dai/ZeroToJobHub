@@ -1,4 +1,10 @@
-# Android 基础 + Android Framework 从零到找工作：全栈大满贯完全体（基础 20 课 + Framework 70 课 + 12 大附录）
+# Android 基础 + Android Framework 从零到找工作：全栈大满贯完全体（基础 20 课 + Framework 78 课 + 13 大附录）
+
+<!-- FV2_GUIDE_START -->
+> [!TIP]
+> **五级路线：零基础 → 入门 → 进阶 → 深入 → 精通。** 若你已学完前置《Android 应用开发（80 课）》，可直接跳过阶段零 B1～B20，从阶段一第 1 课切入 Framework 底层；动手验证可打开同目录 `binder_vsync_lab.html`。
+
+<!-- FV2_GUIDE_END -->
 
 > **这是一本可以直接从头读到尾、随时查、能 offline 带走的实战教程。**
 > 哪怕你今天完全没听过 `Binder`、`Zygote`、`SurfaceFlinger`，也能顺着生活比喻看懂每一课；同时把找工作、过面试、入职干活必须补齐的 **Java 并发、计算机网络、设计模式、RRO 量产定制、OTA 分区、Shell/Python 脚本、算法、车机/手机/APM/多媒体四大方向、atest/CTS 测试、UART 救砖、简历王牌项目** 全部写全。
@@ -12,7 +18,7 @@
 - **三档学习路径**：
   - **小白看懂全貌（约 2～3 周）**：第 1、2、17、18、19、21、23、29、36 课。
   - **冲刺找工作（在职 6～9 个月 / 脱产 3～5 个月）**：第 1～51 课 + 第 52～59 课里**选 1 个方向** + 第 60～66 课。
-  - **完整精通参考书**：阶段零 Android 基础 20 课（B1～B20）+ Framework 阶段零 Android 基础 20 课（B1～B20）+ Framework 阶段零 Android 基础 20 课（B1～B20）+ Framework 阶段零 Android 基础 20 课（B1～B20）+ Framework 全部 70 课 + 附录一至十一（源码走读、150 实测算法、100 面试题、周计划、40 词字典、Win/Mac/Linux 三平台手册、代码包、简历模板、私有工具/冷门模块与 3 套模拟面试脚本）。
+  - **完整精通参考书**：阶段零 Android 基础 20 课（B1～B20，可跳过）+ Framework 全部 78 课（阶段一至十二）+ 附录一至十三（源码走读、150 实测算法、100 面试题、周计划、40 词字典、三平台手册、代码包、简历模板、私有工具/冷门模块、模拟面试脚本与构建脚本）。
 
 > [!TIP]
 > **配套离线 HTML 阅读器**：同目录下的 `android_framework_course.html` 是零依赖单文件网页版，直接复制到手机、平板、微信文件传输助手或网盘里，**断网也能打开**，支持搜索、筛选、打卡进度、每课个人笔记、进度导入导出 JSON、150 道算法打卡与展开实测 Java 代码、100 道面试遮答案自测、Win/Mac/Linux 三平台、代码包、简历模板、私有工具/细分模块、模拟面试脚本与深浅色切换。
@@ -1862,6 +1868,47 @@ WindowContainer 树、View 树、图依赖全在用这些思想，学会它们�
 4. **DFS（一条路走到黑再回头） vs BFS（像水波一圈圈扩散，找无权图最短步数神技）**。
 - **必练代表题**：704 二分查找、33 搜索旋转排序数组、102 二叉树层序遍历、104 最大深度、226 翻转二叉树、236 最近公共祖先、200 岛屿数量。
 
+<!-- FV2_DEEPEN_START:50 -->
+#### 补厚：从会背模板到能解释 Framework 数据结构
+
+二分最容易错的不是 mid，而是区间不变量。下面固定使用左闭右闭 `[left, right]`：循环条件用 `<=`，缩小时必须排除已经检查过的 `mid`，循环结束仍未命中就返回 `-1`。面试时先声明这个不变量，再写代码，比背三套模板更稳。
+
+```java
+int lowerBound(int[] a, int target) {
+    int left = 0, right = a.length - 1;
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        if (a[mid] < target) left = mid + 1;
+        else right = mid - 1;
+    }
+    return left;
+}
+```
+
+`lowerBound` 返回第一个大于等于 target 的位置，`upperBound` 则把判断改成 `a[mid] <= target` 时左移。旋转数组要先判断哪一半有序，再决定丢弃哪半；山脉数组则比较 `mid` 与 `mid + 1` 找峰值。凡是出现“第一个/最后一个/最小可行答案”，都应想到把单调谓词写成二分。
+
+| 树问题 | 关键队列/递归状态 | 复杂度与适用点 |
+| --- | --- | --- |
+| 层序遍历 BFS | 队列保存一层的节点数 | O(n)，求最短层数、右视图、锯齿序 |
+| 最近公共祖先 LCA | 后序返回是否在左右子树命中 | O(n)，一次遍历避免反复查父链 |
+| DFS 前/中/后序 | 递归栈或显式栈 | O(n)，路径、子树聚合和释放顺序 |
+| BST 查找/验证 | 利用左小右大缩小一半 | 平衡时 O(log n)，退化成链时 O(n) |
+
+LCA 的后序模板只返回四种状态：两边都找到则当前节点就是答案；只找到一边就向上返回该侧结果；都没找到返回空。BFS 则必须用 `for` 按当前队列长度弹出一整层，否则无法区分层边界。DFS 与 BFS 都能遍历树，但无权图最短路、最小操作次数优先 BFS；回溯路径、子树统计优先 DFS。
+
+| Framework 结构 | 底层思想 | 排障意义 |
+| --- | --- | --- |
+| ArrayMap / SparseArray | 有序数组二分与小数组线性扫描 | 省对象开销，但超大表频繁增删会移动元素 |
+| RBTree | 红黑树维持 O(log n) 查找与顺序遍历 | 理解进程优先级、定时器和范围查询 |
+| epoll 就绪队列 | 事件驱动而非轮询 | Looper 睡眠与唤醒来自文件描述符就绪通知 |
+| Binder 红黑树 | 按句柄/节点快速定位内核对象 | 事务寻址与引用计数成本需要看驱动实现 |
+
+> [!WARNING]
+> **踩坑点**：`mid = (left + right) / 2` 在超大下标会溢出；更新边界时把 `mid` 留在区间内可能死循环。树题先写清递归返回值，否则 LCA 很容易写出“找到就全局返回”的错误剪枝。
+
+**面试追问**：为什么 `SparseArray` 用二分，却在删除时还做 `gc()` 压缩？因为它用紧凑数组换内存和对象数量，删除会留下空洞、拖慢后续二分；小规模数据允许压缩，大规模高频更新则要评估 `HashMap`。把时间、空间和局部性三个维度一起回答，才算真正理解“数据结构服务场景”。
+<!-- FV2_DEEPEN_END:50 -->
+
 ---
 
 ### 第 51 课：算法（三）：进阶题型与 150 题刷题路线
@@ -1935,6 +1982,47 @@ CarService（汽车大管家，运行在独立系统进程，接管车辆属性�
 2. **自由小窗定制**：基于 `Task` 的 `FREEFORM` 模式和 **`WMShell`**，实现侧边栏呼出、拖拽缩放、贴边藏起、转全屏等动效与焦点隔离（防止小窗和全屏抢键盘/抢焦点！）。
 3. **整机稳态帧率调优**：针对桌面滑动、微博信息流、重载游戏，配合芯片平台调度接口（如 `ADPF` / `PowerHAL` Hint）在触摸滑屏瞬间短时提频绑大核，滑完立刻降频省电——追求**“稳且凉”**。
 
+<!-- FV2_DEEPEN_START:55 -->
+#### 补厚：DisplayArea、WindowOrganizer 与 Thermal 联调
+
+折叠屏不是简单把 Activity 拉宽。桌面窗口、分屏根、应用容器和任务分别挂在不同的 `DisplayArea`；铰链姿态变化后，`DisplayContent` 更新配置，容器再重新计算边界。OEM 定制要在 `WindowOrganizer` 的组织层处理过渡，而不是让每个 App 自己猜屏幕尺寸。
+
+```text
+FoldingFeature 姿态/折痕
+        ↓
+DisplayArea 树 → Task/Activity 容器重排
+        ↓
+WindowOrganizer → Shell Transitions 动画
+        ↓
+SurfaceFlinger 合成 → 稳态帧率观测
+```
+
+| 层级 | 职责 | 排查入口 |
+| --- | --- | --- |
+| FoldingFeature | 报告折叠状态、折痕与遮挡区域 | WindowManager Jetpack / dumpsys window |
+| DisplayArea | 按功能组织窗口容器，处理边界与可见性 | dumpsys window displays |
+| WindowOrganizer | 提交窗口变更与过渡请求 | Shell Transitions / Perfetto |
+| WM Shell | 负责桌面、分屏和小窗的交互策略 | dumpsys window shell |
+| Thermal | 温控等级变化后通知调度与显示限频 | dumpsys thermalservice / power |
+
+自由小窗要同时约束三件事：边界合法、焦点唯一、生命周期连续。收起不能直接销毁任务，旋转后要重新校验屏幕可用区，呼出键盘时要把焦点交给目标窗口。Android 新版本用 `WindowOrganizer` 提交原子变更，WM Shell 只做策略编排，WMS 仍负责最终合法性校验，这个责任边界不能越过。
+
+```shell
+adb shell dumpsys window displays
+adb shell dumpsys window shell
+adb shell dumpsys thermalservice
+adb shell dumpsys SurfaceFlinger --latency
+adb shell dumpsys gfxinfo <package> framestats
+```
+
+稳态帧率排查必须先排除温控再怪 App：记录温升前后 `ThermalStatus`、CPU 倍率、GPU 频点和刷新率切换点，把同一滑动脚本的 jank 率与 P90 帧耗时分桶。若降频点后 RenderThread 与 SF 同时变长，优先查整机功耗预算；若只有 App 主线程尖刺，再进 Perfetto 看锁等待、GC 或大图解码。
+
+> [!WARNING]
+> **踩坑点**：拿 120Hz 的 8.3ms 预算评价一个被系统动态切到 60Hz 的场景会误报；只改动画时长不看掉帧分布会把卡顿藏到延迟里。还要防止折叠状态与键盘、相机、画中画同时变化造成焦点争抢。
+
+**面试追问**：为什么 OEM 不应在 App 里硬判断屏幕宽度？因为 App 只能看到结果配置，看不到 DisplayArea、折叠姿态来源和系统策略；系统层负责统一边界与过渡，App 只需响应配置变化并保存状态。把“职责隔离”讲清，比罗列适配 API 更重要。
+<!-- FV2_DEEPEN_END:55 -->
+
 ---
 
 ### 第 56 课：【方向 C App 底层 / APM】字节码插桩（ASM）与 Hook 技术原理
@@ -1996,6 +2084,44 @@ CarService（汽车大管家，运行在独立系统进程，接管车辆属性�
 
 *常见排查入口：`adb shell dumpsys wifi` / `adb shell dumpsys bluetooth_manager` + 抓 HCI Snoop 蓝牙抓包日志。*
 
+<!-- FV2_DEEPEN_START:59 -->
+#### 补厚：BT、Wi-Fi、RIL 同构的四层调用链
+
+连接子系统看起来协议完全不同，但排障骨架高度同构：App 通过公开 Manager 发起请求；Framework Service 做权限、策略和状态机；AIDL HAL 把统一接口落到厂商实现；Kernel 驱动最终把数据发给芯片或网络设备。跨层边界处的 binder 调用、回调线程和 HAL 版本，是最常见的故障源。
+
+```text
+App（BluetoothManager / WifiManager / TelephonyManager）
+  ↓ Binder
+Framework Service（BT / WifiService / Phone）
+  ↓ AIDL
+Vendor HAL（bluetooth / wifi / radio）
+  ↓ ioctl / netlink / socket
+Kernel 驱动 → 芯片固件 → 空口或网络
+```
+
+| 子系统 | Framework 入口 | HAL 边界 | 首选证据 |
+| --- | --- | --- | --- |
+| 蓝牙 | BluetoothManagerService / adapter | bluetooth HAL 与 HCI | HCI snoop 日志、dumpsys bluetooth_manager |
+| Wi-Fi | WifiManager / WifiService | wifi HAL、supplicant | dumpsys wifi、wpa_cli 状态、pcap |
+| 蜂窝 | TelephonyManager / Phone | radio HAL / RIL | logcat radio、getprop、modem 日志 |
+
+```shell
+adb shell dumpsys bluetooth_manager
+adb shell cmd wifi status
+adb shell dumpsys wifi | head -120
+adb shell dumpsys telephony.registry
+adb logcat -b radio -v threadtime
+adb shell getprop | grep -E 'ro.hardware|gsm|bluetooth|wifi'
+```
+
+定位时先确认失败发生在哪一层：App 报权限拒绝，查 `AppOps` 与运行时权限；Manager 收不到回调，查服务绑定、线程和状态机是否卡在中间态；HAL 没返回，再用 `lshal`、`dumpsys hal` 和厂商日志确认 AIDL 版本与实例；HAL 已成功但无空口数据，才切入抓包与射频/驱动。不要一上来就刷固件。
+
+> [!WARNING]
+> **踩坑点**：只抓 App 的 logcat 会漏掉 vendor 进程和 HAL 回调；蓝牙抓包先确认 HCI snoop 已开启并正确拉取文件；Wi-Fi 要区分扫描、认证、DHCP 与 DNS 四段失败；蜂窝要看注册状态、数据连接和 PDU 会话，不能用“有信号格”替代真实连接态。
+
+**面试追问**：为什么 HAL 升版后系统仍要保留兼容矩阵？因为 framework 与 vendor 镜像可能独立升级，AIDL 接口版本与实例声明必须由 VINTF 约束；只在本地替换一个 `.so` 并不能证明整机升级安全。回答时补充“接口契约、selinux、init 启动和权限共同组成连接可用性”。
+<!-- FV2_DEEPEN_END:59 -->
+
 ---
 
 ## 阶段十：测试合规、原厂协同、王牌项目与拿 Offer（第 60～66 课）
@@ -2045,6 +2171,49 @@ CarService（汽车大管家，运行在独立系统进程，接管车辆属性�
   ```
 - **核心工具**：Java 用 **`JUnit` + `Mockito`**（模拟假依赖，不启动整台手机就能测复杂逻辑）；C++ Native 用 **`gtest`（GoogleTest）**；底层统一调度框架叫 **`Tradefed`（Trade Federation）**——Google CTS 也是它跑起来的！
 
+<!-- FV2_DEEPEN_START:61 -->
+#### 补厚：从 atest 精准过滤到 Tradefed 失败闭环
+
+改 Framework 最怕“本地看起来能跑”。一个可交付的回归闭环应包含：先跑最小模块单测，再跑相关 integration test，最后用 Tradefed 套件在目标镜像上回归。`atest` 的价值是自动找模块、编译依赖并拼出 Tradefed 命令；它不能替代真机或 Cuttlefish 上的兼容性验证。
+
+```shell
+atest FrameworksServicesTests:ActivityTaskManagerTests
+atest --test-mapping frameworks/base/services/tests
+atest -a arm64-v8a FrameworksServicesTests
+atest --rerun-option --retry-strategy RETRY_ANY_FAILURE
+atest -- --module CtsWindowManagerDeviceTestCases -t <Class#method>
+```
+
+| Android.bp 类型 | 运行位置 | 适合验证 |
+| --- | --- | --- |
+| java_test / android_test | 设备或 Robolectric/宿主环境 | Java 服务逻辑、权限、状态机 |
+| java_test_host | 主机侧 JVM | 纯算法、解析器、Mock 边界 |
+| cc_test | 设备或 host（视配置） | Native 工具库、Binder/图形数据结构 |
+| Tradefed module | 测试调度器驱动设备 | 测试配置、镜像刷新、重试与报告 |
+
+```bp
+android_test {
+    name: `FrameworkPolicyDeviceTest`,
+    srcs: [`src/**/*.java`],
+    static_libs: [`junit`, `mockito-target`],
+    test_suites: [`device-tests`],
+}
+
+java_test_host {
+    name: `FrameworkPolicyHostTest`,
+    srcs: [`host/**/*.java`],
+    static_libs: [`junit`, `mockito-host`],
+}
+```
+
+Tradefed 失败后不要盲目 `retry` 十次。先保留 `test_result.xml`、设备 logcat 与命令配置，区分确定性断言失败、超时、设备离线与环境抖动；临时重试只用于可疑基础设施故障。修完后按“单条用例 → 测试类 → 模块 → 受影响套件”逐层扩大，避免一上来跑整机 CTS 把反馈周期拖到数小时。
+
+> [!WARNING]
+> **踩坑点**：mock 了所有依赖会得到“测试通过但真实 Binder 边界失败”；设备测试要清理包、权限和用户状态；`flaky` 不能靠加 sleep 掩盖，必须定位竞态。不要把测试文件或临时代码提交到业务目录。
+
+**面试追问**：单元测试、集成测试与 CTS 各证明什么？单元测试证明局部契约，集成测试证明模块在真实进程/服务组合下能协作，CTS 证明设备在公开兼容性要求下表现一致。三者覆盖不同风险，任何一层通过都不能替代另外两层。
+<!-- FV2_DEEPEN_END:61 -->
+
 ---
 
 ### 第 62 课：出厂大考：系统兼容性测试全景（`CTS / VTS / GTS`）
@@ -2060,6 +2229,36 @@ CarService（汽车大管家，运行在独立系统进程，接管车辆属性�
 | **`GTS`**（谷歌移动服务套件） | Google 生态组件与预装合规 | 预装权限白名单漏配、安全补丁日期等 |
 
 - **排错常用命令**：`run cts -m CtsWindowManagerDeviceTestCases -t <失败用例名>`（复现单条失败用例，比全跑 20 小时快得多！），然后对照失败断言日志去 `cs.android.com` 翻对应的测试源码看 Google 到底要求什么行为！
+
+<!-- FV2_DEEPEN_START:62 -->
+#### 补厚：三套件边界、VINTF 契约与 waiver 红线
+
+CTS、VTS、GTS 是不同风险门禁，不是同一份测试换名字。排障前先确认失败套件负责的契约，再查是框架行为、内核/驱动接口，还是预装 Google 组件策略。把失败归错套件，会导致研发、芯片厂和认证团队互相甩锅。
+
+| 套件 | 主要对象 | 典型失败 | 不能替代 |
+| --- | --- | --- | --- |
+| CTS | Android Framework 与公开 API 兼容性 | 权限、窗口、媒体、ABI、行为断言 | VTS 的内核与 HAL 契约 |
+| VTS | Kernel、VINTF、HAL 接口兼容性 | HAL 实例缺失、接口版本、内核配置 | CTS 的 App 行为测试 |
+| GTS | Google 移动服务与预装合规 | GMS 包、权限白名单、安全补丁状态 | 设备基础系统兼容性 |
+
+`compatibility matrix` 描述设备声明的 HAL、内核与框架能力，`VINTF` 在启动和测试阶段做校验。常见失败不是“接口没实现”，而是 manifest 与 matrix 版本交集为空、interface 正则写错、transport 写成 passthrough、实例未注册、sepolicy 拒绝或 init 没拉起服务。修复应回到接口声明与启动链路，不要靠改测试断言。
+
+```shell
+adb shell lshal --init-vintf
+adb shell lshal list
+adb shell dumpsys android.hardware.power.IPower/default
+adb shell getprop ro.framework.vndk
+adb shell getprop ro.product.first_api_level
+adb shell logcat -b all -s avc: denied
+```
+
+waiver 的底线是只接受有证据、有时限、由合规负责人审批的已知差异，不能把确定性兼容性失败标成“已知问题”永久跳过；涉及权限绕过、SELinux 放宽、接口降级、安全补丁或用户数据隔离的失败不得用 waiver 掩盖。每一份豁免都要记录失败用例、根因、影响版本、风险接受人、补丁计划和到期版本。
+
+> [!WARNING]
+> **踩坑点**：临时 `setprop` 或关闭 enforcing 后跑过测试，不代表出厂镜像可复现；只补 HAL 不补 sepolicy 会留下启动竞态；把 CTS 失败用例单独重跑通过就宣布全绿，会漏掉跨用例状态污染。
+
+**面试追问**：VINTF 失败和 CTS 失败如何分工排查？先看失败套件及断言，再沿 HAL 声明、实例注册、权限、启动与框架调用逐层验证。能说清“契约在哪、证据在哪、修复为何不破坏其它接口”，才具备量产测试负责人视角。
+<!-- FV2_DEEPEN_END:62 -->
 
 ---
 
@@ -2280,6 +2479,466 @@ Native Heap:   68420           68112    ← C/C++/Bitmap 底层内存（暴涨�
 
 > [!WARNING]
 > **避坑铁律**：Linux 文件名区分大小写；编译前确保 `ulimit -n` 足够大；不要把 AOSP 源码放进 NTFS 分区或包含中文/空格的路径下。
+
+---
+
+<!-- FV2_STAGE12_START -->
+## 阶段十二：Android 14/15/16 源码深水区与架构精通（第 71～78 课）
+
+---
+
+> 这一阶段聚焦可验证的调用链、时序与失败边界；源码路径请以官方 `cs.android.com` 对应分支为准。
+
+---
+
+### 第 71 课：Binder Native 全链路与稳定性治理
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+Java 层看到的是 `BinderProxy` 和 `Stub`，真正把事务送进内核的是 Native 的 `ProcessState`、`IPCThreadState`、`BpBinder` 与 `BBinder`。稳定性治理的核心不是背类名，而是能解释线程从哪来、事务在哪排队、死亡通知何时触发、超大载荷为何必然失败。
+
+```text
+Client process                         Server process
+BinderProxy                            Stub.onTransact
+   ↓                                     ↑
+BpBinder::transact → IPCThreadState::talkWithDriver
+                     ↓ ioctl
+             /dev/binderfs/binder (Kernel)
+             mmap 共享缓冲 + 节点/引用表
+                     ↓ BR_TRANSACTION
+                IPCThreadState → BBinder::transact
+                     ↓
+                Binder 线程池（默认最多 16）
+```
+
+`ProcessState` 是进程级单例，负责打开 Binder 设备、建立 mmap 和线程池；`IPCThreadState` 是线程级对象，持有当前事务缓冲并通过 `talkWithDriver` 与内核往返。客户端代理调用 `BpBinder::transact`；服务端 `BBinder::transact` 最终进入 `onTransact`。源码入口可查 `frameworks/native/libs/binder/ProcessState.cpp`、`IPCThreadState.cpp`、`BpBinder.cpp`、`Binder.cpp`，并注明以官方 `cs.android.com` 对应分支为准。
+
+```cpp
+class Watch final : public IBinder::DeathRecipient {
+public:
+    void binderDied(const wp<IBinder>& who) override {
+        // 只做短小清理，禁止在这里阻塞等待新 Binder 事务
+        markPeerDead(who);
+    }
+};
+
+sp<IBinder> remote = service->asBinder();
+sp<Watch> watch = new Watch();
+status_t rc = remote->linkToDeath(watch, 0);
+if (rc != NO_ERROR) {
+    // 对端已经死亡或对象不支持死亡通知，立即进入降级路径
+}
+```
+
+`IBinder.DeathRecipient` 与 `linkToDeath` 解决的是“代理还活着，但服务进程已经没了”的僵尸状态。链接成功不代表永远可靠：对端在注册前死亡、服务重启后句柄变化、回调线程重入都可能让缓存失效。收到 `binderDied` 后应清理代理、关闭等待队列、重新发现服务，并把清理工作切到不会阻塞 Binder 线程的队列。
+
+权限校验不能只看调用方自报的包名。Native 服务必须读取内核提供的 `IPCThreadState::self()->getCallingUid()`，或 Java 层 `Binder.getCallingUid()`，再映射到真实包与签名；只有明确要代用户访问其它 UID 时才使用 `clearCallingIdentity`，完成后必须恢复。把身份清零贯穿整个敏感操作，等于把权限校验门永久打开。
+
+```cpp
+uid_t caller = IPCThreadState::self()->getCallingUid();
+if (!policy->canRead(caller)) return PERMISSION_DENIED;
+int64_t token = IPCThreadState::self()->clearCallingIdentity();
+// 仅执行内部系统访问
+status_t rc = storage->openInternal();
+IPCThreadState::self()->restoreCallingIdentity(token);
+return rc;
+```
+
+`oneway` 不代表免费。调用端把事务写入内核异步队列后立即返回，但服务端仍要消耗 Binder 工作线程执行；如果每个 oneway 都做慢磁盘 IO、锁等待或长计算，15/16 个线程很快被占满，后续同步调用和异步调用一起排队。治理方法是限流、合并、批处理，把慢活移到普通线程池，并用 trace 指标区分“调用端已返回”和“服务端尚未完成”。
+
+Binder 单进程共享事务缓冲通常约 1MB，还要扣除 8KB 左右的协议和管理开销，因此超大 Bundle、Bitmap 或长数组会触发 `TransactionTooLargeException`。按 ID、URI、文件描述符传递，或采用可流式读取的协议；大块共享内存应走 `ashmem`/`SharedMemory` 并明确所有权。该上限是每进程共享资源，并发大事务会互相挤压，不能只盯着单次调用大小。
+
+```shell
+atest binder_test
+adb shell dumpsys binder transactions
+adb shell cat /proc/<pid>/task/<tid>/stack
+adb shell simpleperf record -p <pid> --duration 10
+adb logcat -b all | grep -E 'TransactionTooLarge|Binder.*failed|binderDied'
+```
+
+> [!WARNING]
+> **踩坑点**：在 `binderDied` 回调里同步调用原服务会自锁或无限重连；`clearCallingIdentity` 后漏恢复会污染同线程后续事务；把 oneway 当“不会失败”会漏掉 `FAILED_TRANSACTION`、队列满和服务端死亡。压测要同时测载荷、并发、慢 handler 与崩溃恢复。
+
+**面试追问**：为什么 Binder 需要线程池而不是单线程？因为多个同步请求可能同时到达且彼此独立，但线程过多又会放大锁竞争与内存压力；oneway 队列满时调用端不会自然获得背压，所以服务端必须主动设计过载保护。源码入口建议沿 `frameworks/native/libs/binder/IPCThreadState.cpp` 对照 `cs.android.com`，并用 trace 证据回答而不是只背默认数字。
+
+---
+
+### 第 72 课：SELinux 策略与模块化（APEX / VINTF）
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+SELinux 不是“把权限文件改大一点”，而是给每个进程、文件和设备套上强制访问标签。`.te` 文件描述域、类型和规则，`allow` 表达最小许可，`neverallow` 则在编译期禁止危险组合。遇到 `avc: denied`，正确顺序是确认主体、客体、类别和权限，再决定补规则、修标签，还是修正代码路径。
+
+```text
+avc: denied { read } for scontext=u:r:system_app:s0
+                 tcontext=u:object_r:vendor_file:s0
+                 tclass=file permissive=0
+  主体与域           客体与类型              类别/权限
+
+误报日志/权限名 → 查拒绝点 → 最小规则或修标签
+                      ↓
+             neverallow / 兼容矩阵编译校验
+```
+
+一个 te 文件通常先声明域与类型，再写 `allow domain type:class perm;`。真正的 AOSP 策略由 `system/sepolicy` 的公共、私有、vendor 分区策略和产品覆盖共同组成，不能把所有规则堆进 `permissive` 或全局开放。`neverallow` 的意义是把架构红线写进编译期，比如禁止普通应用直接访问阻塞设备，任何“先放开再跑”的方案都会在构建或兼容性检查阶段失败。
+
+```te
+type framework_policy, domain;
+type framework_policy_exec, exec_type, file_type;
+type framework_policy_data_file, file_type, data_file_type;
+
+allow framework_policy framework_policy_data_file:file { read write };
+allow framework_policy system_file:file { read open getattr };
+neverallow untrusted_app vendor_file:file execute;
+```
+
+APEX 把系统组件打包成可独立更新的容器，`apexd` 负责校验签名、挂载和发布；模块中的策略、服务和库不能假设自己仍在旧的 `/system` 路径。排障要同时检查包状态、挂载点、init 服务和 VINTF 声明。APEX 更新后，旧进程可能仍在运行旧映射，必须确认激活状态、重启策略和版本反馈，而不是只看文件已经下载。
+
+VINTF 把 framework 与 vendor 的接口契约拆成 manifest 与 compatibility matrix。一个 HAL 实例“源码里存在”不够，还要在 manifest 中声明、被 matrix 接受、由 init 拉起并通过 selinux；失败常见于接口版本范围不相交、fqname 拼写不一致、transport 与实例类型不匹配、HAL 进程域没有权限。模块化升级因此必须先证明接口兼容，再谈功能兼容。
+
+```shell
+adb shell getenforce
+adb shell dmesg | grep 'avc: denied'
+adb shell logcat -b events -b system | grep 'avc: denied'
+adb shell ls -Z /dev/binderfs
+adb shell apexd_host --status
+adb shell lshal list
+adb shell dumpsys android.hardware.biometrics.face.IFace/default
+```
+
+> [!WARNING]
+> **踩坑点**：`permissive=1` 只说明日志来自宽容模式，不代表可以永久宽容；看到 denied 就加 `allow domain domain:file *` 会制造权限穿透；给 APEX 文件重新贴错标签会导致更新后无法挂载；兼容矩阵通过不代表 HAL 功能正确，只代表接口契约匹配。
+
+**面试追问**：`avc: denied` 的最小修复为什么有时是改代码而不是加 allow？因为进程本来就不应该访问该资源，补规则会把架构缺陷固化；只有确认域、对象和访问路径合理后，才在明确的 `.te` 位置加最小权限，并通过 `neverallow`、构建和真机回归。源码与策略入口可查 `system/sepolicy`、`system/apex/apexd`、`hardware/interfaces`，以官方 `cs.android.com` 分支为准。
+
+---
+
+### 第 73 课：WM Shell、Shell Transitions 与 ModernQueue
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+窗口系统已经从“WMS 自己算一条动画”演进为“WMS 维护容器与合法性，WM Shell 编排交互，Shell Transitions 表达原子变更”。`WindowToken` 标识窗口所属的令牌层级，`WindowOrganizer` 提交变更，`BlastSyncEngine` 把内容更新同步到合成侧，`InsetsController` 管系统栏和输入法的可见性。
+
+```text
+App                              WM Shell
+WindowToken / WindowState         Policy + Animation
+      ↓                               ↓
+WindowOrganizer ── TransitionRequest ── ShellTransitions
+      ↓                               ↓
+WMS 校验与提交 ── Surface 变更 ── BlastSyncEngine
+                                      ↓
+                         SurfaceFlinger / InsetsController
+```
+
+`WindowToken` 是 WMS 的归属凭证，Activity、输入法、Dream 等窗口必须挂到合适令牌下，否则会出现权限错误、层级错乱或焦点异常。`WindowOrganizer` 只接受经过校验的原子请求，像窗口容器变更、过渡和系统栏控制；它不负责决定产品动效。`BlastSyncEngine` 则把缓冲区与窗口状态一起送达合成端，减少“内容先到、位置后到”的闪屏。
+
+```java
+WindowOrganizer organizer = context.getSystemService(WindowOrganizer.class);
+WindowContainerTransaction request = new WindowContainerTransaction();
+request.setBounds(token, new Rect(0, 0, 1200, 800));
+request.setFocusable(token, true);
+organizer.applyTransaction(request);
+```
+
+WindowManager Shell（常简称 WM Shell）运行着桌面、分屏、气泡、自由小窗等系统策略；它不应直接写内核或绕过 WMS 容器规则。`Shell Transitions` 让一次操作成为一个可追踪、可等待、可取消的过渡，系统可以把打开、关闭、切换和尺寸变化统一编排。写定制时先定义过渡参与者与完成条件，再考虑动画参数，否则容易出现“画面结束了但焦点没结束”的幽灵状态。
+
+Android 14 及以后部分广播链路从阻塞式 `BroadcastQueue` 走向 `ModernQueue`，强调按进程/优先级分派、减少持锁和大队列阻塞。排障要看队列深度、分派时延、接收器 ANR 和应用进程状态，而不是只看发送方 `sendBroadcast` 是否返回。`ProcessList` 管进程记录与调度优先级；`PhantomProcess` 用于识别某个 App 经 fork 逃逸出来的失控子进程，并在资源压力下限制，保活不能靠绕过这套边界。
+
+```shell
+adb shell dumpsys window tokens
+adb shell dumpsys window transitions
+adb shell dumpsys activity processes
+adb shell dumpsys activity broadcasts
+adb shell dumpsys activity services | grep -E 'ProcessList|Phantom'
+adb shell cmd window tracing start
+```
+
+> [!WARNING]
+> **踩坑点**：自己 new 一个 `WindowToken` 绕过合法容器会破坏权限与输入焦点；在 WindowOrganizer 提交后立刻假设窗口已完成，会读到中间态；把 ModernQueue 当“永远不会 ANR”会忽略接收器自身阻塞；只杀主进程不查 PhantomProcess，会留下反复 fork 的子进程。
+
+**面试追问**：Shell Transitions 和旧窗口动画的区别是什么？旧链路更容易把策略、动画和容器修改混在一起；新链路用统一过渡描述“谁参与、何时开始、何时完成”，让 WM Shell 编排、WMS 校验、SurfaceFlinger 合成各自承担责任。源码入口可查 `frameworks/base/services/core/java/com/android/server/wm/`、`frameworks/base/libs/WindowManager/Shell/` 与 `frameworks/base/core/java/android/window/`，并注明以 `cs.android.com` 对应分支为准。
+
+---
+
+### 第 74 课：图形合成深水区：FrameTimeline、HWComposer 与 AsyncMessage
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+一帧是否按时，要从 App、RenderThread、SurfaceFlinger 和 HWComposer 四段看。App 在 `VSync-app` 节拍上生产 Buffer，SurfaceFlinger 在 `VSync-sf` 节拍上合成并提交给显示硬件；两套节拍不能混成一个“16.6ms”。`FrameTimeline` 把期望时间、实际开始和截止时间串起来，才能区分 `App Deadline Missed` 与 `SurfaceFlinger Stuffing`。
+
+```text
+VSync-app        VSync-sf         Present
+   │                 │               │
+App/UI ── RenderThread ── Buffer ── SurfaceFlinger
+   │                     │               │
+   └─ SyncBarrier/AsyncMessage       HWComposer
+                                      ├─ HWC 硬件合成
+                                      └─ GPU 回退合成
+FrameTimeline: expected → actual → deadline
+```
+
+`SyncBarrier` 阻止普通同步消息越过屏障，`AsyncMessage` 可以携带异步标志穿过队列，保证 Choreographer 的 VSync 回调在 UI 队列拥堵时仍能抢占。它不是“高优先级线程”，安排不当会让同一线程交错处理渲染与业务消息；排查要看 Message.target、when、barrier 和实际执行线程。
+
+```cpp
+sp<Message> msg = Message::obtain();
+msg->what = MSG_VSYNC;
+msg->setAsynchronous(true);
+msg->target = handler;
+msg->when = uptimeMillis();
+handler->sendMessage(msg);
+```
+
+`HWComposer`（HWC）把可硬件合成的图层交给显示控制器，减少 GPU 读写和功耗；当图层数、格式、透明度、旋转或带宽超限时，SurfaceFlinger 会回退到 GPU 合成。HWC 失败本身不一定是 bug，但突然回退会造成帧时间上升、发热和闪烁，必须结合 `dumpsys SurfaceFlinger`、显示 IRQ 和 Perfetto 的 composition 轨道判断。
+
+`FrameTimeline` 的标签要看责任区间：`App Deadline Missed` 通常是 App 主线程、RenderThread 或等待 GPU 的帧在应用侧超时；`SurfaceFlinger Stuffing` 是 SF 在截止前积压过多工作，常见于合成回退、显示相位切换或提交阻塞。二者会相互诱发，不能看到掉帧就归因单一进程。
+
+```shell
+adb shell atrace -z -b 32768 -t 10 -a com.example.app gfx view binder_driver sched
+adb shell perfetto -o /data/misc/perfetto-traces/frame.pftrace -t 10s sched gfx view binder_driver
+adb shell dumpsys SurfaceFlinger --latency
+adb shell dumpsys SurfaceFlinger | grep -E 'Display|HWComposer|Composition|missed'
+adb shell dumpsys gfxinfo com.example.app framestats
+```
+
+> [!WARNING]
+> **踩坑点**：只按 60Hz 的 16.6ms 预算分析 120Hz 会漏掉一半截止点；把 SF 的 CPU 时间等于 GPU 时间；忽略 HWC 回退与带宽；把 AsyncMessage 当成可以任意突破线程安全的手段。看 FrameTimeline 必须对齐同一帧 token，而不是比较不同层的最大值。
+
+**面试追问**：为什么 SystemUI 掉帧不一定是 SurfaceFlinger 的锅？因为 Buffer 可能晚到、GPU 同步点可能阻塞、HWC 可能回退，也可能 SF 自己在 deadline 前堆了太多图层。先读 FrameTimeline 的责任区间，再用 `atrace`、Perfetto 和 dumpsys 交叉验证。源码入口可查 `frameworks/native/libs/gui/`、`frameworks/native/services/surfaceflinger/`、`hardware/interfaces/graphics/composer/`，以官方 `cs.android.com` 分支为准。
+
+---
+
+### 第 75 课：ART 演进、GC 与进程孵化池（USAP / AppZygote）
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+ART 的目标不是“把代码全部编译成机器码”，而是在启动、内存、耗电和峰值性能之间动态取舍。`Dex2oat`、ProfileInstaller、GC 策略与 Zygote 孵化池共同决定 App 首次启动和长期运行的体验；只看 APK 大小或一次 GC 日志，很容易得出错误结论。
+
+```text
+APK DEX
+  ├─ verify：只做快速校验
+  ├─ speed-profile：按热点 Profile 编译
+  └─ everything：全量编译（启动快但占用高）
+          ↓
+ART Runtime（JIT + AOT + ProfileInstaller）
+          ↓
+Zygote → zygote_preload → USAP / AppZygote
+          ↓
+App 进程（fork 后双亲委派、GC、JIT 继续运行）
+```
+
+`Dex2oat` 有三种常见过滤器：`verify` 只验证 DEX、适合安装后快速可用；`speed-profile` 根据热方法 Profile 做选择性 AOT，启动尖峰和体积较平衡；`everything` 全量编译启动快但安装时间和存储成本高。`ProfileInstaller` 负责把运行时热点安全地写回 Profile，系统随后在后台触发优化；强制全量编译不能替代真实用户路径的 Profile 质量。
+
+`Generational CC` 通过分代和并发复制减少停顿，`ReadBarrier` 在读取引用时参与对象移动后的修正；Android 13 以后逐步引入 `CMC GC`，利用 Userfaultfd 等机制把压缩阶段拆成可并发、可抢占的工作。理解 GC 要看暂停时间、吞吐、堆增长和线程竞争，不能只看“已经回收了多少 MB”。
+
+Zygote 预加载共享类和资源，`zygote_preload` 决定启动时预装哪些内容，预加载越多单进程启动越快，但共享内存与常驻成本也越大。`usap` 是 UnSpecialized App Process 池：提前 fork 出尚未特化的进程，缩短 App 冷启动；`AppZygote` 为隔离进程提供受控的 zygote 子进程。它们必须接受进程优先级、内存压力和 selinux 的约束，不能当成无限缓存。
+
+```bp
+java_library {
+    name: `framework-gc-policy`,
+    srcs: [`src/**/*.java`],
+    static_libs: [`framework-annotations-lib`],
+}
+
+java_test_host {
+    name: `framework-gc-policy-host-test`,
+    srcs: [`test/**/*.java`],
+    static_libs: [`junit`],
+}
+```
+
+类加载器关系经常被答反：`PathClassLoader` 加载已安装 APK 的 DEX，`DexClassLoader` 可加载外部存储上的 DEX/JAR 并常带优化目录；两者默认遵循双亲委派，先让父加载器找类，找不到再查自己的 DexPathList。插件化、热修复和隔离进程必须额外处理类冲突、签名与权限，不能绕过平台安全边界。
+
+```shell
+adb shell cmd package compile -m speed-profile -f com.example.app
+adb shell cmd package bg-dexopt-job
+adb shell dumpsys package dexopt | grep -A4 com.example.app
+adb shell dumpsys activity processes | grep -E 'zygote|usap|AppZygote'
+adb shell getprop persist.sys.dalvik.vm.lib.2
+```
+
+> [!WARNING]
+> **踩坑点**：把所有 App 设成 `everything` 会拖慢 OTA 后首次后台优化并挤压存储；把 GC 日志中的一次长暂停当作整体退化，要和 FrameTimeline 对齐；USAP 数量越大不等于启动越快，必须看内存回收与进程复用命中；使用 `DexClassLoader` 加载不可信 DEX 会引入代码执行风险。
+
+**面试追问**：为什么 Android 持续推进 `CMC GC`、`ReadBarrier` 和 `Generational CC`？因为移动设备的 CPU、内存带宽和可预测延迟同时受限，单次 stop-the-world 压缩会制造 UI 尖刺；并发化和分代能把回收工作拆小，但需要更强的屏障、线程同步和吞吐权衡。源码入口可查 `art/runtime/gc/`、`art/runtime/zygote/`、`frameworks/base/core/java/dalvik/system/`，以官方 `cs.android.com` 对应分支为准。
+
+---
+
+### 第 76 课：内存、显存与原生崩溃取证（smaps / DMA-BUF / debuggerd）
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+“App 占了多少内存”没有单一答案。`smaps` 把虚拟内存按映射拆开，PSS 按共享页占比折算、USS 是进程独占、RSS 是当前驻留物理页、SwapPss 是换出后的共享比例。排障要同时看 Java heap、native heap、图形与共享 DMA-BUF，不能只盯一个 total 数字。
+
+```text
+进程虚拟地址空间
+ ├─ Java heap / ART 映射
+ ├─ Native heap / so 映射
+ ├─ DMA-BUF（图形、相机、视频共享缓冲）
+ └─ 文件页 / 匿名页 / 换出页
+        ↓
+smaps：RSS、PSS、USS、SwapPss 分开归因
+        ↓
+崩溃：debuggerd → tombstone + unwind + 符号化
+```
+
+`DMA-BUF` 取代旧版 ION 成为跨设备共享缓冲的主流机制，图形、相机和视频管线可能把同一块 buffer 同时映射到多个进程。PSS 会把共享部分按映射者分摊，但单看进程会低估整机真实显存；要结合 `dumpsys meminfo`、`dma_buf` 调试信息和 buffer 生命周期，确认是否存在未释放的 GraphicBuffer、Surface 或相机帧。
+
+```shell
+adb shell cat /proc/<pid>/smaps_rollup
+adb shell dumpsys meminfo <package>
+adb shell dumpsys meminfo -a <package>
+adb shell debuggerd -b <pid>
+adb shell debuggerd -j <pid>
+adb shell ls -l /data/tombstones
+adb shell cat /proc/<pid>/maps | grep -E 'dma|graphic|dmabuf'
+```
+
+`debuggerd` 在 Native 崩溃时冻结关键线程、收集寄存器、调用栈、映射和日志，生成 tombstone。第一步先看 signal、fault address、tid 和 backtrace，再用未 strip 的符号文件做 `addr2line` 或 `llvm-symbolizer`；如果只有系统库地址，先核对 build id 与版本，不能用另一台机器的符号表硬套。Java 崩溃与 Native 崩溃要分开取证。
+
+```java
+StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
+    .detectDiskReads()
+    .detectDiskWrites()
+    .detectNetwork()
+    .penaltyLog()
+    .build());
+StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
+    .detectLeakedClosableObjects()
+    .penaltyLog()
+    .build());
+```
+
+`StrictMode` 在系统 App 中尤其有价值：它能暴露主线程磁盘读写、网络、未关闭的 `Closeable` 和泄漏的 `Activity`。但 StrictMode 只是诊断器，不能靠 `penaltyDeath()` 在生产环境“测出来就杀”；应先修真实生命周期和 IO 路径，再决定调试配置。系统 App 还要注意权限、Binder 线程与多用户隔离，不能随意把共享内存或文件句柄跨用户传递。
+
+> [!WARNING]
+> **踩坑点**：把所有共享页都算到当前进程会造成假泄漏；tombstone 的 fault address 很小常是空指针偏移，不一定是野指针；没有匹配符号表会把系统库地址误读成业务代码；StrictMode 的日志被淹没时要按线程和 tag 过滤，不能关闭检测来“清零”。
+
+**面试追问**：PSS 和 RSS 为什么不能互相替代？RSS 反映驻留物理页，但共享库和 DMA-BUF 会在多个进程重复计数；PSS 按共享比例分摊，更适合估算整机贡献。排查泄漏要把增长曲线、对象分配栈、映射名和 buffer 所有权串起来。源码入口可查 `system/memory/libmeminfo/`、`system/core/debuggerd/`、`frameworks/native/libs/gui/` 与 `bionic/libc/`，以官方 `cs.android.com` 分支为准。
+
+---
+
+### 第 77 课：Android 14/15/16 新内核特性（16 KB 页 / VirtualDevice / Private Space / ADPF）
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+新版本特性要区分“框架 API 新功能”和“底层 ABI 约束”。16 KB 内存页影响内核、Zygote、ART、ELF 加载和所有原生库；VirtualDeviceManager 管虚拟设备；Private Space 是隔离用户空间；App Archiving 释放不常用应用体积；Dynamic Performance、ADPF 与 PowerHint 把性能需求传给调度和温控。
+
+```text
+Kernel 4 KB / 16 KB page
+        ↓
+ELF LOAD 段对齐 → linker / bionic
+        ↓
+Zygote → ART 堆与对象对齐 → Native so
+        ↓
+VirtualDeviceManager / Private Space / App Archiving
+        ↓
+ADPF + Dynamic Performance + PowerHint + Thermal
+        ↓
+StrongBox / virtio 设备隔离
+```
+
+16 KB 页对齐不是只改一个内核配置。ELF 的 PT_LOAD 段、动态链接器、bionic malloc、ART 堆和第三方 `.so` 都要按页大小正确对齐，否则会加载失败或性能退化。验证要检查内核页大小、ELF program header 对齐、Zygote 是否成功启动、ART 是否可用以及厂商 so 的 build 配置；不能只在模拟器里把一个 App 跑起来。
+
+`VirtualDeviceManager` 面向虚拟设备与虚拟外设的管理，适合测试多设备、车机和隔离环境；`Private Space` 用独立用户/加密配置隔离个人空间里的应用与数据，生命周期、锁屏和通知都与主用户交互。`App Archiving` 通过归档保留用户数据并释放可重建的 APK 资源，恢复时必须处理签名、版本和离线状态。
+
+`Dynamic Performance` 是系统把性能需求与调度策略连接的框架能力，`ADPF`（Android Dynamic Performance Framework）让应用提交工作负载、会话和提示，系统再结合温控、电量与刷新率决定频点；`PowerHint` 是平台电源 HAL 的提示通道。Hint 不是“锁死最高频”的许可，过度索取会被温控和功耗策略反噬。
+
+StrongBox 把密钥操作放进独立安全芯片，降低主处理器被攻破后的密钥暴露面；不是所有设备都有 StrongBox，API 必须检查能力并处理降级。车机虚拟化中的 `virtio` 为虚拟显示、输入、网络和存储提供标准化设备后端，Android guest 与 hypervisor 之间要验证中断、共享内存和 DMA 隔离，不能把“能启动”当作“量产可用”。
+
+```java
+boolean hasStrongBox = context.getPackageManager().hasSystemFeature(
+    PackageManager.FEATURE_STRONGBOX_KEYSTORE);
+KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
+    KEY_ALIAS, KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY);
+if (hasStrongBox) {
+    builder.setIsStrongBoxBacked(true);
+}
+KeyPairGenerator generator = KeyPairGenerator.getInstance(
+    KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE);
+generator.initialize(builder.build());
+```
+
+```shell
+adb shell getconf PAGE_SIZE
+adb shell readelf -lW /system/bin/app_process64 | grep LOAD
+adb shell dumpsys virtualdevice
+adb shell cmd package archive --help
+adb shell dumpsys thermalservice
+adb shell dumpsys power | grep -i hint
+adb shell dumpsys android.hardware.weaver.IConfig/default
+```
+
+> [!WARNING]
+> **踩坑点**：16 KB 页下能安装不代表所有 so 可加载；Private Space 的锁屏/用户切换不能被当成普通权限切换；App Archiving 后恢复要验证数据完整性和版本兼容；ADPF hint 不能替代修复主线程阻塞；StrongBox 不可用时应给出清晰降级路径，不能伪造硬件安全等级。
+
+**面试追问**：为什么 16 KB 页是生态级迁移？因为页大小贯穿内核缺页、ELF 对齐、内存分配器和 ART 对象布局，任何一个旧 `.so` 都可能成为阻塞项。回答新特性时把“用户可见功能 → 框架契约 → HAL/内核资源 → 兼容性测试”串起来。源码入口可查 `bionic/`、`art/runtime/`、`system/core/`、`frameworks/base/services/core/java/com/android/server/`，以官方 `cs.android.com` 分支为准。
+
+---
+
+### 第 78 课：AOSP 大仓工程提效与资深架构师 10 连问
+`[核心]` `[高频]` `[实战]`
+
+#### 一句话大白话
+
+AOSP 不是“下载一次、编一次就结束”的小工程。`repo` 管理多仓，Soong/Kati 触发依赖图，编译产物和中间文件决定增量速度，RBE 把可缓存的编译动作分发到远端，`ccache` 只加速支持预处理的 C/C++ 编译。工程提效的目标是让每次修改都能快速得到可信反馈，而不是盲目把机器堆到最大。
+
+```text
+repo manifest ── 多仓同步与分支约束
+        ↓
+Soong / Ninja 依赖图 ── 增量编译
+        ├─ RBE / 远端缓存
+        └─ ccache（可按工具链与配置复用）
+        ↓
+测试：atest → Tradefed → 设备镜像
+        ↓
+Gerrit 代码审查 → 权限/兼容/性能证据
+```
+
+`repo` 的 manifest 固定各仓库的 revision 与替换关系，协作时要避免“本地能编、别人同步后缺仓”。增量编译既依赖 Ninja 正确依赖，也依赖没有污染输出目录；RBE 能否命中有内容哈希、工具链版本、编译参数、环境和 sandbox 等因素。`ccache` 不能缓存所有 Java/资源步骤，也不要把它当成跨分支污染的借口。
+
+```bp
+cc_binary {
+    name: `framework_probe`,
+    srcs: [`probe.cpp`],
+    shared_libs: [`libbinder`, `libutils`],
+    cflags: [`-Wall`, `-Werror`],
+    test: true,
+}
+
+python_test_host {
+    name: `framework_probe_test`,
+    srcs: [`probe_test.py`],
+    test_suites: [`general-tests`],
+}
+```
+
+大仓协作要有证据链：改动点、影响的模块、编译目标、最小单测、集成测试、性能基线、回滚方案、权限/兼容矩阵变化。代码审查不是“看起来没 bug”，而是让审查者能复现你的命令并判断风险。跨仓修改先写清接口契约与提交顺序，使用 repo 的 topic/依赖关系，避免出现系统侧先合、vendor 侧后合导致的启动失败。
+
+五级能力自检矩阵：零基础能画出分层和启动主干；入门能读源码、改脚本并用日志定位；进阶能沿 Binder/WMS/ART/图形跨进程追链；深入能量化帧、内存、功耗与兼容性风险；精通能设计接口、拆解版本迁移、带团队做量产决策。每一级都要留下一个可复查的工程产物，而不是只完成阅读。
+
+Staff Framework 的 10 连问可以按“事实、证据、边界、取舍”四步作答：① Binder oneway 线程池为何打满，如何限流；② 如何证明 FrameTimeline 的掉帧责任；③ SELinux neverallow 与最小权限如何平衡；④ Shell Transitions 的原子性如何保证；⑤ APEX 与 VINTF 独立升级怎么防接口漂移；⑥ ART Profile 与全量编译如何取舍；⑦ DMA-BUF 泄漏如何跨进程定位；⑧ 如何设计一条低误差兼容性回归；⑨ 16 KB 页迁移的最大生态风险；⑩ 一个功能如何从需求、接口、灰度到回滚闭环交付。
+
+```shell
+repo sync -c -j8
+m -j32 framework
+m USE_CCACHE=1 CCACHE_DIR=$HOME/.ccache
+m RBE=1 --config=remote
+atest --test-mapping frameworks/base/services/tests
+repo upload --cbr .
+```
+
+> [!WARNING]
+> **踩坑点**：把缓存命中率当成正确性指标、忽略工具链/build id 变化会制造“幽灵产物”；为了编译速度关闭签名或权限检查会毁掉测试可信度；把 RBE 当无限并发会让许可证、网络和磁盘成为瓶颈；只贴命令不记录版本与配置，别人无法复现。
+
+**面试追问**：资深工程师如何证明一个复杂方案值得做？先给出现状指标和约束，再列候选方案的收益、成本、风险与验证方式，最后说明灰度、回滚和长期维护责任。源码与工程入口可查 `frameworks/native/`、`frameworks/base/`、`system/`、`build/soong/`、`device/`，命令和版本请以官方 `cs.android.com` 对应分支与当前 AOSP 文档为准。
+<!-- FV2_STAGE12_END -->
 
 ---
 

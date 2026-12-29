@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobility 安全与恢复流程实验室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --mob_bg: #f2fbf8;
+      --mob_card: #ffffff;
+      --mob_soft: #dff7ef;
+      --mob_text: #183b35;
+      --mob_muted: #56726c;
+      --mob_line: #b9ddd2;
+      --mob_accent: #0d9488;
+      --mob_warn: #fff5df;
+      --mob_warn_text: #754100;
+      --mob_shadow: 0 12px 30px rgba(17, 88, 76, 0.11);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --mob_bg: #f2fbf8;
+      --mob_card: #ffffff;
+      --mob_soft: #dff7ef;
+      --mob_text: #183b35;
+      --mob_muted: #56726c;
+      --mob_line: #b9ddd2;
+      --mob_accent: #0d9488;
+      --mob_warn: #fff5df;
+      --mob_warn_text: #754100;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --mob_bg: #071815;
+      --mob_card: #102a25;
+      --mob_soft: #173d35;
+      --mob_text: #effefa;
+      --mob_muted: #b6d4cd;
+      --mob_line: #315e53;
+      --mob_accent: #5eead4;
+      --mob_warn: #392a15;
+      --mob_warn_text: #fde68a;
+      --mob_shadow: 0 12px 34px rgba(0, 0, 0, 0.38);
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --mob_bg: #071815;
+        --mob_card: #102a25;
+        --mob_soft: #173d35;
+        --mob_text: #effefa;
+        --mob_muted: #b6d4cd;
+        --mob_line: #315e53;
+        --mob_accent: #5eead4;
+        --mob_warn: #392a15;
+        --mob_warn_text: #fde68a;
+        --mob_shadow: 0 12px 34px rgba(0, 0, 0, 0.38);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--mob_bg); color: var(--mob_text); font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; line-height: 1.65; }
+    .mob-wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+    .mob-card { overflow: hidden; background: var(--mob_card); border: 1px solid var(--mob-line); border-radius: 18px; box-shadow: var(--mob_shadow); }
+    .mob-head { padding: 22px 24px 14px; background: linear-gradient(135deg, var(--mob-soft), transparent); }
+    .mob-head h1 { margin: 0 0 5px; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+    .mob-head p { margin: 0; color: var(--mob-muted); }
+    .mob-tabs { display: flex; gap: 8px; padding: 0 18px; border-bottom: 1px solid var(--mob-line); }
+    .mob-tab { padding: 12px 15px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--mob-muted); font: inherit; cursor: pointer; }
+    .mob-tab[aria-selected="true"] { color: var(--mob-accent); border-bottom-color: var(--mob-accent); font-weight: 700; }
+    .mob-panel { padding: 22px 24px 26px; }
+    .mob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .mob-field { display: grid; gap: 6px; }
+    .mob-field label { color: var(--mob-muted); font-size: 0.92rem; }
+    select, button { min-height: 42px; border-radius: 10px; font: inherit; }
+    select { width: 100%; padding: 8px 10px; color: var(--mob-text); background: var(--mob-card); border: 1px solid var(--mob-line); }
+    .mob-actions { margin-top: 14px; }
+    .mob-button { padding: 9px 18px; border: 1px solid var(--mob-accent); background: var(--mob-accent); color: #fff; font-weight: 700; cursor: pointer; }
+    html[data-theme="dark"] .mob-button { color: #071815; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme]) .mob-button { color: #071815; } }
+    .mob-result { margin-top: 18px; padding: 16px; background: var(--mob-soft); border: 1px solid var(--mob-line); border-radius: 14px; }
+    .mob-result h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--mob-accent); }
+    .mob-result p { margin: 6px 0; }
+    .mob-list { margin: 8px 0 0; padding-left: 22px; }
+    .mob-list li { margin: 6px 0; }
+    .mob-note { margin-top: 16px; padding: 12px 14px; color: var(--mob-warn-text); background: var(--mob-warn); border-left: 4px solid #b45309; border-radius: 8px; }
+    @media (max-width: 720px) { .mob-wrap { padding: 10px; } .mob-grid { grid-template-columns: 1fr; } .mob-tabs { overflow-x: auto; } .mob-tab { white-space: nowrap; } }
+  </style>
+</head>
+<body>
+  <div class="mob-wrap">
+    <main class="mob-card" id="mob_app">
+      <header class="mob-head"><h1>Mobility 安全与恢复流程实验室</h1><p>查一个部位与工具的红绿灯，再生成场景化计时清单。</p></header>
+      <div class="mob-tabs" role="tablist" aria-label="恢复实验室标签">
+        <button class="mob-tab" id="mob_tab_safety" type="button" role="tab" aria-selected="true" aria-controls="mob_panel_safety">部位与工具安全</button>
+        <button class="mob-tab" id="mob_tab_plan" type="button" role="tab" aria-selected="false" aria-controls="mob_panel_plan" tabindex="-1">场景恢复计时</button>
+      </div>
+      <section class="mob-panel" id="mob_panel_safety" role="tabpanel" aria-labelledby="mob_tab_safety">
+        <div class="mob-grid">
+          <div class="mob-field"><label for="mob_area">身体区域</label><select id="mob_area"><option value="glute">臀部</option><option value="quad">大腿前侧</option><option value="calf">小腿</option><option value="chest">胸侧/胸椎</option><option value="neck">颈肩</option><option value="back">腰骶</option></select></div>
+          <div class="mob-field"><label for="mob_tool">复位工具</label><select id="mob_tool"><option value="roller">泡沫轴</option><option value="ball">筋膜球</option><option value="gun">筋膜枪</option><option value="active">不用工具</option></select></div>
+        </div>
+        <div class="mob-actions"><button class="mob-button" id="mob_check_go" type="button">查看红绿灯</button></div>
+        <div class="mob-result" id="mob_check_result" aria-live="polite"><h2>等待查询</h2><p>选择部位与工具后显示安全范围。</p></div>
+      </section>
+      <section class="mob-panel" id="mob_panel_plan" role="tabpanel" aria-labelledby="mob_tab_plan" hidden>
+        <div class="mob-grid">
+          <div class="mob-field"><label for="mob_scene">场景</label><select id="mob_scene"><option value="desk">久坐办公</option><option value="run">跑步后</option><option value="lift">力量训练后</option><option value="sleep">睡前放松</option></select></div>
+          <div class="mob-field"><label for="mob_minutes">总时长</label><select id="mob_minutes"><option value="5">5 分钟</option><option value="8">8 分钟</option><option value="10">10 分钟</option></select></div>
+        </div>
+        <div class="mob-actions"><button class="mob-button" id="mob_plan_go" type="button">生成计时清单</button></div>
+        <div class="mob-result" id="mob_plan_result" aria-live="polite"><h2>等待生成</h2><p>选择场景和总时长后查看流程。</p></div>
+      </section>
+      <p class="mob-note" id="mob_note">工具只作低剂量恢复教育。锐痛、麻木、关节卡锁、单侧肿热痛、外伤后不能负重或胸痛晕厥时停止并就医；腰椎棘突、颈动脉三角和腘窝不重压。</p>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var area = {
+        glute: { ok: "臀部肌肉丰厚处可用滚轴或球，30–90 秒，避开骨点。", red: "坐骨骨点、大转子尖锐痛处不压。" },
+        quad: { ok: "股四头可用滚轴 60 秒或半跪拉伸。", red: "膝前急性痛、肿胀时不做。" },
+        calf: { ok: "小腿后侧可轻滚 60 秒，墙边两膝位拉伸。", red: "单侧肿热痛禁止按压并就医。" },
+        chest: { ok: "胸侧可用滚轴 30–60 秒，胸椎用主动伸展。", red: "乳腺、皮肤损伤、腋窝和锁骨上区避开。" },
+        neck: { ok: "颈肩只做肩胛滑动、下巴微收和轻等长。", red: "颈动脉三角、颈前、棘突和枪击全部避开。" },
+        back: { ok: "腰骶优先走动、髋铰链与轻摆。", red: "腰椎棘突不滚不压，神经症状立即停。" }
+      };
+      var tool = {
+        roller: { green: "仅限大肌群绿区，压力 2–4/10。", caution: "骨突、皮肤薄、术后或感觉障碍不自行使用。" },
+        ball: { green: "小范围肌群 30–60 秒，避开骨点与血管神经。" , caution: "糖尿病足、抗凝药和不明锐痛先问医生。" },
+        gun: { green: "只在大腿或臀大肌等厚肌群短时低档。", caution: "头颈、脊柱、胸腹、关节、伤口和急性伤禁用。" },
+        active: { green: "优先走动、肩胛滑动、髋铰链和慢速 CARs。", caution: "出现红旗停止，不靠活动硬顶。" }
+      };
+      var scene = {
+        desk: ["起身慢走", "椅背胸椎伸展", "扶椅髋铰链", "肩胛滑动", "手腕活动", "呼吸复测"],
+        run: ["慢走降温", "小腿墙边拉伸", "股四头半跪", "臀髋四字式", "足底轻压或替代", "呼吸与疼痛记录"],
+        lift: ["慢走与呼气", "主力肌群静态", "肩胛与胸椎活动", "髋踝小活动", "呼吸恢复", "次日负荷记录"],
+        sleep: ["侧卧或仰卧呼吸", "屈膝轻摆", "胸椎侧卧开放", "髋部支撑", "自然呼气", "关灯前记录"]
+      };
+      function el(id) { return document.getElementById(id); }
+      function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+      function head(node, text) { var h = document.createElement("h2"); h.textContent = text; node.appendChild(h); }
+      function para(node, text) { var p = document.createElement("p"); p.textContent = text; node.appendChild(p); }
+      function showList(node, items) { var ol = document.createElement("ol"); ol.className = "mob-list"; items.forEach(function (item) { var li = document.createElement("li"); li.textContent = item; ol.appendChild(li); }); node.appendChild(ol); }
+      function tab(which) {
+        var safety = which === "safety";
+        el("mob_tab_safety").setAttribute("aria-selected", safety ? "true" : "false");
+        el("mob_tab_plan").setAttribute("aria-selected", safety ? "false" : "true");
+        el("mob_tab_safety").tabIndex = safety ? 0 : -1;
+        el("mob_tab_plan").tabIndex = safety ? -1 : 0;
+        el("mob_panel_safety").hidden = !safety;
+        el("mob_panel_plan").hidden = safety;
+      }
+      function check() {
+        var a = area[el("mob_area").value]; var t = tool[el("mob_tool").value]; var out = el("mob_check_result"); clear(out);
+        head(out, "绿区与边界"); para(out, "执行：" + t.green); para(out, a.ok); para(out, "红旗/谨慎：" + a.red + " " + t.caution + " 压力保持 2–4/10，次日更痛则减量。");
+      }
+      function plan() {
+        var all = scene[el("mob_scene").value].slice(); var mins = Number(el("mob_minutes").value);
+        var count = mins === 5 ? 4 : (mins === 8 ? 5 : 6); var chosen = all.slice(0, count);
+        var each = Math.max(1, Math.round(mins / count)); var out = el("mob_plan_result"); clear(out);
+        head(out, mins + " 分钟恢复流程"); showList(out, chosen.map(function (x) { return each + " 分钟：" + x; })); para(out, "开场记录目标动作与红旗，结束后同条件复测；出现锐痛、麻木、肿热或眩晕立即停。");
+      }
+      el("mob_tab_safety").addEventListener("click", function () { tab("safety"); });
+      el("mob_tab_plan").addEventListener("click", function () { tab("plan"); });
+      el("mob_check_go").addEventListener("click", check);
+      el("mob_plan_go").addEventListener("click", plan);
+      el("mob_area").addEventListener("change", check);
+      el("mob_tool").addEventListener("change", check);
+      el("mob_scene").addEventListener("change", plan);
+      el("mob_minutes").addEventListener("change", plan);
+      check(); plan();
+    }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<style>
+.plc_app { --plc_bg:#eff6ff; --plc_card:#ffffff; --plc_accent:#14532d; --plc_ink:#12221a; --plc_muted:#42574b; --plc_line:#a7bdaf; --plc_soft:#e3f4e8; --plc_warn:#9a3412; --plc_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--plc_line); border-radius:16px; background:var(--plc_bg); color:var(--plc_ink); line-height:1.65; }
+html[data-theme="light"] .plc_app, html:not([data-theme]) .plc_app { --plc_bg:#eff6ff; --plc_card:#ffffff; --plc_accent:#14532d; --plc_ink:#12221a; --plc_muted:#42574b; --plc_line:#a7bdaf; --plc_soft:#e3f4e8; --plc_warn:#9a3412; --plc_code:#07130d; }
+html[data-theme="dark"] .plc_app { --plc_bg:#0f172a; --plc_card:#1e293b; --plc_accent:#86efac; --plc_ink:#f0fdf4; --plc_muted:#cbd5e1; --plc_line:#334155; --plc_soft:#143326; --plc_warn:#fdba74; --plc_code:#020617; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .plc_app { --plc_bg:#0f172a; --plc_card:#1e293b; --plc_accent:#86efac; --plc_ink:#f0fdf4; --plc_muted:#cbd5e1; --plc_line:#334155; --plc_soft:#143326; --plc_warn:#fdba74; --plc_code:#020617; } }
+.plc_app *, .plc_app *::before, .plc_app *::after { box-sizing:border-box; }
+.plc_app [hidden] { display:none !important; }
+.plc_app h3, .plc_app h4, .plc_app p { margin-top:0; }
+.plc_app p { color:var(--plc_muted); }
+.plc_tabs, .plc_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.plc_tab, .plc_btn { min-height:2.45rem; padding:.5rem .8rem; border:1px solid var(--plc_line); border-radius:9px; background:var(--plc_card); color:var(--plc_ink); font:inherit; font-weight:700; cursor:pointer; }
+.plc_tab[aria-selected="true"] { border-color:var(--plc_accent); background:var(--plc_soft); color:var(--plc_accent); }
+.plc_btn { background:var(--plc_accent); border-color:var(--plc_accent); color:#ffffff; }
+html[data-theme="dark"] .plc_btn { color:#06130c; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .plc_btn { color:#06130c; } }
+.plc_app button:focus-visible, .plc_app input:focus-visible, .plc_app select:focus-visible { outline:3px solid var(--plc_accent); outline-offset:2px; }
+.plc_panel { padding:.95rem; border:1px solid var(--plc_line); border-radius:12px; background:var(--plc_card); }
+.plc_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.plc_field { display:grid; gap:.3rem; font-weight:700; font-size:.93rem; }
+.plc_field select, .plc_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--plc_line); border-radius:8px; background:var(--plc_bg); color:var(--plc_ink); font:inherit; }
+.plc_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.75rem 0 0; padding:.8rem; border-radius:10px; background:var(--plc_code); color:#eafff0; font:.86rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.plc_note { margin:.65rem 0 0; padding:.55rem .75rem; border-left:4px solid var(--plc_warn); border-radius:8px; background:var(--plc_soft); color:var(--plc_ink); font-size:.88rem; }
+@media (max-width:680px) { .plc_grid { grid-template-columns:1fr; } .plc_app { padding:.75rem; } }
+</style>
+<div class="plc_app" id="plc_app">
+  <h3>PLC 模拟量双向标定、伺服/变频器转速与故障排障树实验室</h3>
+  <p>离线工程算例与排障推演工具；现场接线、参数修改与带载调试必须严格遵守设备手册、LOTO 上锁挂牌与作业许可。</p>
+  <div class="plc_tabs" role="tablist" aria-label="PLC 工程实验室功能切换">
+    <button class="plc_tab" id="plc_tab_analog" type="button" role="tab" aria-selected="true" aria-controls="plc_panel_analog">模拟量 ↔ ADC 双向换算</button>
+    <button class="plc_tab" id="plc_tab_servo" type="button" role="tab" aria-selected="false" aria-controls="plc_panel_servo">伺服电子齿轮与变频器转速</button>
+    <button class="plc_tab" id="plc_tab_fault" type="button" role="tab" aria-selected="false" aria-controls="plc_panel_fault">PLC 故障排障树</button>
+  </div>
+
+  <section class="plc_panel" id="plc_panel_analog" role="tabpanel" aria-labelledby="plc_tab_analog">
+    <h4>模拟量 ↔ ADC 双向换算（西门子 S7-1200/1500 0–27648 口径）</h4>
+    <p>支持 4–20mA 与 0–10V 双向互算，自动识别西门子过冲/上溢（&gt;27648）、欠冲/下溢（&lt;-4864）及 NAMUR NE43 断线告警（&lt;3.6mA），并同步输出 NORM_X / SCALE_X 算式。</p>
+    <div class="plc_grid">
+      <label class="plc_field"><span>换算方向</span>
+        <select id="plc_direction">
+          <option value="adc2eng">ADC 原始值 → 工程值（AI 采集）</option>
+          <option value="eng2adc">工程值 → 理论电流/电压与 ADC（AO 输出/校验）</option>
+        </select>
+      </label>
+      <label class="plc_field"><span>信号类型</span>
+        <select id="plc_signal">
+          <option value="current">4–20 mA（工业首选，可判断线）</option>
+          <option value="voltage">0–10 V（短距离/柜内信号）</option>
+        </select>
+      </label>
+      <label class="plc_field" id="plc_adcField"><span>ADC 原始值（正常 0–27648，可输入负值或超量程测诊断）</span>
+        <input id="plc_adc" type="number" inputmode="decimal" step="any" value="13824" />
+      </label>
+      <label class="plc_field" id="plc_engField" hidden><span>目标工程值（如压力/温度/频率）</span>
+        <input id="plc_engInput" type="number" inputmode="decimal" step="any" value="50" />
+      </label>
+      <label class="plc_field"><span>工程量程下限（LR / MIN）</span>
+        <input id="plc_lr" type="number" inputmode="decimal" step="any" value="0" />
+      </label>
+      <label class="plc_field"><span>工程量程上限（UR / MAX）</span>
+        <input id="plc_ur" type="number" inputmode="decimal" step="any" value="100" />
+      </label>
+    </div>
+    <div class="plc_row">
+      <button class="plc_btn" id="plc_runAnalog" type="button">执行双向换算</button>
+    </div>
+    <pre class="plc_out" id="plc_analogOut" aria-live="polite"></pre>
+  </section>
+
+  <section class="plc_panel" id="plc_panel_servo" role="tabpanel" aria-labelledby="plc_tab_servo" hidden>
+    <h4>伺服电子齿轮、脉冲频率校核与变频器异步电机转速</h4>
+    <p>按主流伺服定义（每转指令脉冲 = 编码器分辨率 × 分母 CDV ÷ 分子 CMX）核算脉冲当量、频率上限告警及变频器含转差率的实际转速。</p>
+    <div class="plc_grid">
+      <label class="plc_field"><span>丝杠导程（mm/r）</span>
+        <input id="plc_lead" type="number" inputmode="decimal" step="any" value="10" />
+      </label>
+      <label class="plc_field"><span>编码器分辨率（pulse/r，17位=131072，23位=8388608）</span>
+        <input id="plc_encoder" type="number" inputmode="decimal" step="any" value="131072" />
+      </label>
+      <label class="plc_field"><span>电子齿轮分子 CMX</span>
+        <input id="plc_gearNum" type="number" inputmode="decimal" step="any" value="131072" />
+      </label>
+      <label class="plc_field"><span>电子齿轮分母 CDV</span>
+        <input id="plc_gearDen" type="number" inputmode="decimal" step="any" value="10000" />
+      </label>
+      <label class="plc_field"><span>目标线速度（mm/s）</span>
+        <input id="plc_speed" type="number" inputmode="decimal" step="any" value="200" />
+      </label>
+      <label class="plc_field"><span>变频器输出频率 f（Hz）</span>
+        <input id="plc_freq" type="number" inputmode="decimal" step="any" value="50" />
+      </label>
+      <label class="plc_field"><span>异步电机极对数 p（4极填 2，2极填 1，6极填 3）</span>
+        <input id="plc_poles" type="number" inputmode="decimal" step="any" value="2" />
+      </label>
+      <label class="plc_field"><span>异步电机转差率 s（%，常规 2%–5%）</span>
+        <input id="plc_slip" type="number" inputmode="decimal" step="any" value="3" />
+      </label>
+    </div>
+    <div class="plc_row">
+      <button class="plc_btn" id="plc_runServo" type="button">计算运动与转速参数</button>
+    </div>
+    <pre class="plc_out" id="plc_servoOut" aria-live="polite"></pre>
+  </section>
+
+  <section class="plc_panel" id="plc_panel_fault" role="tabpanel" aria-labelledby="plc_tab_fault" hidden>
+    <h4>PLC 与工业现场故障排障树</h4>
+    <p>先过 LOTO 停电验电安全门禁，再按症状生成一线排查顺序；禁止短接急停、安全门或跨接安全继电器。</p>
+    <div class="plc_grid">
+      <label class="plc_field"><span>主要故障现象</span>
+        <select id="plc_symptom">
+          <option value="noInput">DI 输入不动作 / 指示灯不亮</option>
+          <option value="noOutput">DO 输出不动作 / 负载无响应</option>
+          <option value="analogZero">模拟量固定 0、满量程或剧烈跳变</option>
+          <option value="servoAlarm">伺服报警（过流/追随误差/过压/编码器）</option>
+          <option value="pidOsc">PID 闭环持续震荡或稳态偏大</option>
+          <option value="commTimeout">通信超时 / 从站掉线（Modbus / PROFINET / EtherCAT）</option>
+        </select>
+      </label>
+      <label class="plc_field"><span>输入接线制式</span>
+        <select id="plc_wiring">
+          <option value="pnp">PNP 源型（公共端接 0V，信号出 24V）</option>
+          <option value="npn">NPN 漏型（公共端接 24V，信号拉 0V）</option>
+          <option value="unknown">不确定（需先查电气图）</option>
+        </select>
+      </label>
+      <label class="plc_field"><span>总线/串口通信状态</span>
+        <select id="plc_comm">
+          <option value="ok">正常</option>
+          <option value="timeout">超时 / 偶发丢包</option>
+          <option value="unknown">未知</option>
+        </select>
+      </label>
+      <label class="plc_field"><span>是否已执行 LOTO 停电验电门禁</span>
+        <select id="plc_loto">
+          <option value="yes">已执行（停电→验电→放电→挂锁）</option>
+          <option value="no">未执行（带电态，仅允许无接触外观与软件监控）</option>
+        </select>
+      </label>
+    </div>
+    <div class="plc_row">
+      <button class="plc_btn" id="plc_runFault" type="button">生成安全排障顺序</button>
+    </div>
+    <pre class="plc_out" id="plc_faultOut" aria-live="polite"></pre>
+    <div class="plc_note">安全提示：变频器断电后直流母线电容仍存 540V 以上高压，必须等待手册规定放电时间并经万用表实测直流母线电压安全后，方可触碰主回路端子。</div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const plc_byId = function (id) { return document.getElementById("plc_" + id); };
+  const plc_tabs = [
+    ["analog", "plc_tab_analog", "plc_panel_analog"],
+    ["servo", "plc_tab_servo", "plc_panel_servo"],
+    ["fault", "plc_tab_fault", "plc_panel_fault"]
+  ];
+
+  function plc_show(which) {
+    plc_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+
+  plc_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { plc_show(row[0]); });
+  });
+
+  function plc_syncAnalogMode() {
+    const dir = plc_byId("direction").value;
+    plc_byId("adcField").hidden = dir !== "adc2eng";
+    plc_byId("engField").hidden = dir !== "eng2adc";
+    plc_runAnalog();
+  }
+
+  function plc_diagnoseAnalog(type, adc, elecVal) {
+    const flags = [];
+    if (adc >= 32512) {
+      flags.push("【严重上溢 Overflow】ADC >= 32512（西门子 16#7FFF = 32767），信号严重超量程或接线短路，立即置故障位并停机联锁。");
+    } else if (adc > 27648) {
+      flags.push("【上超程过冲 Overshoot】ADC 位于 27649–32511 区间，已超出额定满量程（>20mA 或 >10V），需核查传感器选型量程与模块组态。");
+    }
+    if (adc < -4864) {
+      flags.push("【严重下溢/断线 Underflow】ADC < -4864（西门子 16#8000 = -32768），通道硬件断线、传感器失电或极性反接！");
+    } else if (type === "current" && elecVal < 3.6) {
+      flags.push("【NAMUR NE43 断线预警】理论电流 " + elecVal.toFixed(3) + " mA < 3.6 mA（对应 ADC < -691），疑似 4–20mA 回路断线、24V 供电丢失或变送器零漂故障。");
+    } else if (type === "voltage" && adc < 0) {
+      flags.push("【负向欠冲告警】0–10V 信号出现负 ADC 值，请排查传感器 0V 共地压差、强电串扰或正负极反接。");
+    }
+    if (flags.length === 0) {
+      flags.push("【通道状态正常】位于西门子 0–27648 额定线性区间内（实际工程仍须同步读取模块硬件诊断位）。");
+    }
+    return flags;
+  }
+
+  function plc_runAnalog() {
+    const dir = plc_byId("direction").value;
+    const type = plc_byId("signal").value;
+    const lr = Number(plc_byId("lr").value);
+    const ur = Number(plc_byId("ur").value);
+    if (![lr, ur].every(Number.isFinite) || ur === lr) {
+      plc_byId("analogOut").textContent = "输入错误：工程量程下限（LR）与上限（UR）必须为有效数字且不能相等。";
+      return;
+    }
+
+    let adc = 0;
+    let norm = 0;
+    let eng = 0;
+    if (dir === "adc2eng") {
+      adc = Number(plc_byId("adc").value);
+      if (!Number.isFinite(adc)) {
+        plc_byId("analogOut").textContent = "输入错误：请输入有效的 ADC 原始整数值（如 0、13824、27648 或 -4865）。";
+        return;
+      }
+      norm = adc / 27648;
+      eng = lr + norm * (ur - lr);
+    } else {
+      eng = Number(plc_byId("engInput").value);
+      if (!Number.isFinite(eng)) {
+        plc_byId("analogOut").textContent = "输入错误：请输入有效的目标工程值。";
+        return;
+      }
+      norm = (eng - lr) / (ur - lr);
+      adc = Math.round(norm * 27648);
+    }
+
+    const pct = norm * 100;
+    const elecVal = type === "current" ? 4 + norm * 16 : norm * 10;
+    const elecLabel = type === "current"
+      ? "理论电流：" + elecVal.toFixed(3) + " mA（4–20 mA 线性映射）"
+      : "理论电压：" + elecVal.toFixed(3) + " V（0–10 V 线性映射）";
+    const diag = plc_diagnoseAnalog(type, adc, elecVal);
+
+    const lines = [
+      "换算方向：" + (dir === "adc2eng" ? "ADC 原始值 → 工程值（AI 采集）" : "工程值 → 理论电信号与 ADC（AO 输出/校验）"),
+      "信号类型：" + (type === "current" ? "4–20 mA" : "0–10 V"),
+      "ADC 原始值（INT）：" + adc + "（量程百分比：" + pct.toFixed(2) + "%）",
+      elecLabel,
+      "对应工程值（REAL）：" + eng.toFixed(4) + "（量程 " + lr + " .. " + ur + "）",
+      "--- 西门子 TIA Portal NORM_X / SCALE_X 算式 ---",
+      dir === "adc2eng"
+        ? "1) NORM_X(MIN:=0, VALUE:=" + adc + ", MAX:=27648) = " + norm.toFixed(6)
+        : "1) NORM_X(MIN:=" + lr + ", VALUE:=" + eng.toFixed(4) + ", MAX:=" + ur + ") = " + norm.toFixed(6),
+      dir === "adc2eng"
+        ? "2) SCALE_X(MIN:=" + lr + ", VALUE:=" + norm.toFixed(6) + ", MAX:=" + ur + ") = " + eng.toFixed(4)
+        : "2) SCALE_X(MIN:=0, VALUE:=" + norm.toFixed(6) + ", MAX:=27648) = " + adc + "（取整写入 QW）",
+      "--- 自动故障与超限诊断 ---"
+    ].concat(diag);
+
+    plc_byId("analogOut").textContent = lines.join("\n");
+  }
+
+  function plc_runServo() {
+    const lead = Number(plc_byId("lead").value);
+    const encoder = Number(plc_byId("encoder").value);
+    const num = Number(plc_byId("gearNum").value);
+    const den = Number(plc_byId("gearDen").value);
+    const speed = Number(plc_byId("speed").value);
+    const freq = Number(plc_byId("freq").value);
+    const poles = Number(plc_byId("poles").value);
+    const slip = Number(plc_byId("slip").value);
+
+    if (![lead, encoder, num, den, speed, freq, poles, slip].every(Number.isFinite) ||
+        Math.min(lead, encoder, num, den, freq, poles) <= 0 || speed < 0 || slip < 0 || slip >= 50) {
+      plc_byId("servoOut").textContent = "输入错误：导程、编码器分辨率、分子/分母、频率与极对数须 > 0，线速度 >= 0，转差率应在 0%–50% 之间。";
+      return;
+    }
+
+    const pulsePerRev = encoder * (den / num);
+    const perPulse = lead / pulsePerRev;
+    const pulseFreq = speed / perPulse;
+    const pulseFreqKHz = pulseFreq / 1000;
+    const motorRpm = speed * 60 / lead;
+    const syncRpm = 60 * freq / poles;
+    const asyncRpm = syncRpm * (1 - slip / 100);
+
+    let freqWarn = "【脉冲频率校核通过】<= 100 kHz，常规晶体管 PLC 高速脉冲口（PTO）可胜任。";
+    if (pulseFreqKHz > 200) {
+      freqWarn = "【脉冲频率超限警告 >200 kHz】当前需 " + pulseFreqKHz.toFixed(2) + " kHz，已超过常见晶体管 PLC 高速脉冲口（如 S7-1200 100 kHz / 汇川 H5U 200 kHz）极限！建议增大电子齿轮分子 CMX 降低每转脉冲数，或改用 EtherCAT / PROFINET 总线控制。";
+    } else if (pulseFreqKHz > 100) {
+      freqWarn = "【脉冲频率预警 >100 kHz】当前需 " + pulseFreqKHz.toFixed(2) + " kHz，已超过西门子 S7-1200 本体普通 100 kHz PTO 上限（需核对 200 kHz 信号板/高速口，或增大电子齿轮比 / 切换总线运控）。";
+    }
+
+    const lines = [
+      "=== 伺服脉冲与电子齿轮核算 ===",
+      "电子齿轮比（CMX / CDV）：" + num + " / " + den + " = " + (num / den).toFixed(4),
+      "每转指令脉冲数（P_rev = 编码器 × CDV ÷ CMX）：" + pulsePerRev.toFixed(2) + " pulse/r",
+      "脉冲当量（δ = 导程 ÷ P_rev）：" + perPulse.toFixed(6) + " mm/pulse（" + (perPulse * 1000).toFixed(3) + " μm/pulse）",
+      "目标脉冲频率（f_p = v ÷ δ）：" + pulseFreq.toFixed(0) + " Hz（" + pulseFreqKHz.toFixed(2) + " kHz）",
+      "伺服所需转速（n_servo = v × 60 ÷ 导程）：" + motorRpm.toFixed(1) + " r/min（核对是否超过电机额定转速 3000 r/min）",
+      freqWarn,
+      "",
+      "=== 变频器与三相异步电机转速核算 ===",
+      "同步转速（n0 = 60 × f ÷ p）：" + syncRpm.toFixed(1) + " r/min（极数 " + (poles * 2) + " 极，频率 " + freq + " Hz）",
+      "含转差率估算实际转速（n = n0 × (1 - s)）：" + asyncRpm.toFixed(1) + " r/min（转差率 " + slip.toFixed(1) + "%）",
+      "工程提醒：仍须校核丝杠临界转速、折算负载惯量比（伺服常规 <= 10 倍）及加减速峰值转矩。"
+    ];
+
+    plc_byId("servoOut").textContent = lines.join("\n");
+  }
+
+  function plc_runFault() {
+    const symptom = plc_byId("symptom").value;
+    const wiring = plc_byId("wiring").value;
+    const comm = plc_byId("comm").value;
+    const loto = plc_byId("loto").value === "yes";
+    const steps = [];
+
+    if (!loto) {
+      steps.push("【安全门禁拦截】未执行 LOTO：严禁触碰端子排、拔插模块或靠近机械传动区！此时只允许隔罩观察指示灯、读取 HMI/PLC 在线诊断缓冲与报警码；需要动手查线前，必须先停机→断电→验电→直流母线放电→挂锁挂牌。");
+    } else {
+      steps.push("【LOTO 已确认】保持主断路器挂锁、验电确认无残压（变频器/伺服母线电容已放电至安全电压）后再拆线查通断。");
+    }
+
+    const rules = {
+      noInput: [
+        "核对 DI 模块公共端（1M/SS）与传感器类型是否匹配：PNP 源型传感器需 1M 接 0V；NPN 漏型传感器需 1M 接 +24V。",
+        "观察传感器本体指示灯与 PLC 通道 LED：传感器亮而 PLC 不亮→查中间端子排、电缆断线或 24V 电源共地；都不亮→查传感器供电与感应距离。",
+        "联机检查 TIA/编程软件是否开启了强制表、输入滤波时间设得过大（漏掉短脉冲）或硬件地址偏移。"
+      ],
+      noOutput: [
+        "联机监控输出映像区 Q 位与输出通道 LED：程序 Q 位为 1 但通道灯不亮→查双线圈覆盖、程序块未调用、PLC 处于 STOP 或安全门联锁切断了输出公共电源。",
+        "核对输出模块类型与负载电源：继电器型查触点黏连/外部 L+ 或 AC220V；晶体管型查 24V 负载电源极性及感性负载续流二极管是否反接短路。",
+        "排查负载侧是否过流保护、中间继电器线圈烧毁或电磁阀卡死。"
+      ],
+      analogZero: [
+        "读取原始 ADC 数值：若为 32767（16#7FFF）为上溢短路/超量程；若为 -32768（16#8000）或电流 < 3.6mA 为断线/变送器掉电。",
+        "核对 AI 通道硬件组态与拨码（两线制 2DMU vs 四线制 4DMU、4–20mA vs 0–10V）是否与现场变送器一致。",
+        "数值剧烈跳变：检查屏蔽层是否单端接地（柜内接 PE，现场端浮空防地环流）、模拟量线是否与变频器电机动力线同槽并行，必要时加信号隔离器与一阶低通滤波。"
+      ],
+      servoAlarm: [
+        "第一步抄录驱动器准确故障码与历史记录，禁止盲目断电复位清空现场证据。",
+        "查安全与使能链路：STO 双通道安全扭矩关断是否断开、正负硬限位（POT/NOT）常闭点是否断线、24V 抱闸电源是否释放机械抱闸。",
+        "过压（OU）查减速时间与制动电阻阻值/断线；过载（OL）/追随误差过大查机械卡滞、联轴器打滑、电机相序/编码器线屏蔽与惯量比设定。"
+      ],
+      pidOsc: [
+        "先切手动模式固定输出，观察测量值 PV 是否平稳：若手动时 PV 仍在大幅毛刺跳动，根因在传感器干扰或执行器机械死区，调 PID 治标不治本。",
+        "核对正反作用方向（加热为正作用，制冷/恒压减压视阀型确定）与采样周期 Ts 是否匹配对象惯性。",
+        "按先 P 后 I 慎 D 原则：先把比例增益 Kp 减半、积分时间 Ti 放长、微分 Td 归零止振，同时检查是否开启积分抗饱和（Anti-Windup）与输出限幅。"
+      ],
+      commTimeout: [
+        "【物理层优先】Modbus RTU（RS-485）核查 A/B（D+/D-）极性未反接、手拉手菊花链拓扑（严禁星型分支）、总线两端加装 120Ω 终端电阻及屏蔽单端接地；PROFINET/EtherCAT 查屏蔽水晶头、交换机端口灯与网线通断。",
+        "【参数与地址】Modbus 核对从站号无冲突、波特率/数据位/校验位/停止位四项全一致；PROFINET 核对设备名称（Device Name）与 IP 网段及 GSDML 版本；EtherCAT 查 ESI 文件与站序。",
+        "【协议与时序】Modbus 查主站轮询是否并发撞帧（必须上一条 DONE/ERROR 后再触发下一条）与超时参数；工业以太网查看诊断缓冲、看门狗周期及变频器强电磁干扰导致的 CRC 错包飙升。"
+      ]
+    };
+
+    steps.push.apply(steps, rules[symptom]);
+
+    if (wiring === "unknown") {
+      steps.push("【接线制式待确认】当前未明确 PNP/NPN，严禁盲接试探烧毁光电耦合器，请先核对电控原理图与模块手册公共端定义。");
+    }
+    if (comm === "timeout" && symptom !== "commTimeout") {
+      steps.push("【伴随通信超时】主症状之外同时存在通信超时，请先排除总线掉站导致的 I/O 数据冻结或保持值假象。");
+    }
+    steps.push("【闭环归档】修改任何参数或程序前先上传备份当前版本，修复后记录报警码、实测数值、修改项与复测签字。");
+
+    plc_byId("faultOut").textContent = "推荐安全排障顺序：\n1. " + steps.map(function (s, idx) {
+      return idx === 0 ? s : (idx + 1) + ". " + s;
+    }).join("\n");
+  }
+
+  plc_byId("direction").addEventListener("change", plc_syncAnalogMode);
+  plc_byId("signal").addEventListener("change", plc_runAnalog);
+  plc_byId("runAnalog").addEventListener("click", plc_runAnalog);
+  plc_byId("runServo").addEventListener("click", plc_runServo);
+  plc_byId("runFault").addEventListener("click", plc_runFault);
+
+  plc_syncAnalogMode();
+  plc_runServo();
+  plc_runFault();
+})();
+</script>

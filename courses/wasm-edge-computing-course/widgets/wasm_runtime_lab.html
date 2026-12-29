@@ -1,0 +1,301 @@
+<style>
+.wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--wsm_text);background:var(--wsm_bg);border:1px solid var(--wsm_line);border-radius:14px;padding:16px;line-height:1.65}
+html[data-theme="light"] .wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4}
+html[data-theme="dark"] .wsm_lab{--wsm_bg:#10200e;--wsm_card:#1a3317;--wsm_text:#f0fdf4;--wsm_muted:#c7e7b4;--wsm_line:#4f7d32;--wsm_acc:#a3e635;--wsm_acc_text:#10200e;--wsm_soft:#284a20;--wsm_bad:#fecaca;--wsm_warn:#fde68a;--wsm_code:#081006;--wsm_code_text:#ecfccb}
+html:not([data-theme]) .wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .wsm_lab{--wsm_bg:#10200e;--wsm_card:#1a3317;--wsm_text:#f0fdf4;--wsm_muted:#c7e7b4;--wsm_line:#4f7d32;--wsm_acc:#a3e635;--wsm_acc_text:#10200e;--wsm_soft:#284a20;--wsm_bad:#fecaca;--wsm_warn:#fde68a;--wsm_code:#081006;--wsm_code_text:#ecfccb}}
+.wsm_lab *{box-sizing:border-box}
+.wsm_head h3{margin:0;font-size:18px;color:var(--wsm_text)}
+.wsm_head p{margin:4px 0 0;font-size:13px;color:var(--wsm_muted)}
+.wsm_tabs,.wsm_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.wsm_tab,.wsm_btn{font:inherit;border:1px solid var(--wsm_line);border-radius:9px;padding:7px 12px;background:var(--wsm_card);color:var(--wsm_text);cursor:pointer}
+.wsm_tab:hover,.wsm_btn:hover{border-color:var(--wsm_acc)}
+.wsm_tab.active,.wsm_btn.primary{background:var(--wsm_acc);border-color:var(--wsm_acc);color:var(--wsm_acc_text);font-weight:700}
+.wsm_tab:focus-visible,.wsm_btn:focus-visible,.wsm_field input:focus-visible,.wsm_field select:focus-visible,.wsm_check input:focus-visible{outline:3px solid var(--wsm_acc);outline-offset:2px}
+.wsm_panel[hidden]{display:none}
+.wsm_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.wsm_field{display:flex;flex-direction:column;gap:5px;color:var(--wsm_muted);font-size:13px}
+.wsm_field input,.wsm_field select{font:inherit;min-width:0;padding:8px 10px;border:1px solid var(--wsm_line);border-radius:8px;background:var(--wsm_card);color:var(--wsm_text)}
+.wsm_checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:8px;margin-top:10px}
+.wsm_check{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--wsm_line);border-radius:9px;background:var(--wsm_card);color:var(--wsm_text);font-size:13px}
+.wsm_check input{margin-top:3px;accent-color:var(--wsm_acc)}
+.wsm_result,.wsm_code,.wsm_note,.wsm_summary{margin-top:12px;padding:12px;border:1px solid var(--wsm_line);border-left:4px solid var(--wsm_acc);border-radius:9px;background:var(--wsm_card);white-space:pre-wrap;overflow-wrap:anywhere}
+.wsm_code{background:var(--wsm_code);color:var(--wsm_code_text);font:13px/1.65 ui-monospace,Consolas,"Cascadia Code",monospace}
+.wsm_note{font-size:13px;color:var(--wsm_muted);border-left-style:dashed}
+.wsm_result.warn{color:var(--wsm_warn);border-left-color:var(--wsm_warn)}
+.wsm_result.bad{color:var(--wsm_bad);border-left-color:var(--wsm_bad)}
+.wsm_summary{background:var(--wsm_soft)}
+.wsm_summary strong{color:var(--wsm_text)}
+.wsm_legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.wsm_chip{display:inline-block;padding:3px 8px;border:1px solid var(--wsm_line);border-radius:999px;background:var(--wsm_card);color:var(--wsm_muted);font-size:12px}
+@media (max-width:640px){.wsm_lab{padding:12px}.wsm_tabs{gap:6px}.wsm_tab{flex:1 1 100%}}
+</style>
+<section class="wsm_lab" id="wsm_lab" aria-label="Wasm 线性内存、跨界开销与 WAT 栈机实验室">
+  <div class="wsm_head">
+    <h3>Wasm 运行时与跨界成本实验室</h3>
+    <p>离线演算三个关键问题：指令怎样压栈、跨界复制多贵、是否真的适合引入 Wasm。</p>
+  </div>
+  <div class="wsm_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="wsm_tab active" id="wsm_tab_stack" data-wsm-tab="stack" role="tab" aria-selected="true" aria-controls="wsm_panel_stack">① WAT 栈机</button>
+    <button type="button" class="wsm_tab" id="wsm_tab_memory" data-wsm-tab="memory" role="tab" aria-selected="false" aria-controls="wsm_panel_memory">② 线性内存成本</button>
+    <button type="button" class="wsm_tab" id="wsm_tab_fit" data-wsm-tab="fit" role="tab" aria-selected="false" aria-controls="wsm_panel_fit">③ Wasm 选型</button>
+  </div>
+
+  <div class="wsm_panel" id="wsm_panel_stack" role="tabpanel" aria-labelledby="wsm_tab_stack">
+    <div class="wsm_grid">
+      <label class="wsm_field">二元指令
+        <select id="wsm_op">
+          <option value="add">i32.add</option>
+          <option value="sub">i32.sub</option>
+          <option value="mul">i32.mul</option>
+          <option value="max">i32 max（分支）</option>
+        </select>
+      </label>
+      <label class="wsm_field">参数 0
+        <input id="wsm_arg0" type="number" min="-2147483648" max="2147483647" step="1" value="7">
+      </label>
+      <label class="wsm_field">参数 1
+        <input id="wsm_arg1" type="number" min="-2147483648" max="2147483647" step="1" value="5">
+      </label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_stack_run">逐步模拟</button>
+    </div>
+    <div class="wsm_code" id="wsm_stack_code"></div>
+    <div class="wsm_result" id="wsm_stack_result"></div>
+    <p class="wsm_note">这是栈变化示意，不替代真正的 Wasm 验证器。生产判断以目标工具链生成的指令、trap 与边界检查为准；这里为便于阅读采用有符号十进制展示。</p>
+  </div>
+
+  <div class="wsm_panel" id="wsm_panel_memory" role="tabpanel" aria-labelledby="wsm_tab_memory" hidden>
+    <div class="wsm_grid">
+      <label class="wsm_field">单次输入大小（KB）
+        <input id="wsm_input_kb" type="number" min="0" max="1048576" step="1" value="256">
+      </label>
+      <label class="wsm_field">每秒调用次数
+        <input id="wsm_calls" type="number" min="0" max="1000000" step="1" value="120">
+      </label>
+      <label class="wsm_field">每次往返复制份数
+        <select id="wsm_copies">
+          <option value="1">1 份（仅输入）</option>
+          <option value="2" selected>2 份（输入 + 输出）</option>
+          <option value="3">3 份（输入 + 中间 + 输出）</option>
+        </select>
+      </label>
+      <label class="wsm_field">每次调用跨界固定开销（µs）
+        <input id="wsm_call_us" type="number" min="0" max="100000" step="1" value="80">
+      </label>
+      <label class="wsm_field">有效复制带宽（GB/s，假设值）
+        <input id="wsm_bandwidth" type="number" min="0.1" max="200" step="0.1" value="8">
+      </label>
+      <label class="wsm_field">批量合并倍数
+        <select id="wsm_batch">
+          <option value="1">不合并</option>
+          <option value="4">4 次合并</option>
+          <option value="10" selected>10 次合并</option>
+          <option value="100">100 次合并</option>
+        </select>
+      </label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_memory_run">估算带宽与开销</button>
+    </div>
+    <div class="wsm_result" id="wsm_memory_result"></div>
+    <p class="wsm_note">结果只是数量级估算：没有计 GC、队列等待、内存分配、内核算法、网络与浏览器差异。先填真实测量值，再决定批处理、缓冲复用或 binary 协议；低于 1 ms/秒的小数会显示为约 0。</p>
+  </div>
+
+  <div class="wsm_panel" id="wsm_panel_fit" role="tabpanel" aria-labelledby="wsm_tab_fit" hidden>
+    <div class="wsm_checks" aria-label="场景因素">
+      <label class="wsm_check"><input id="wsm_fit_compute" type="checkbox" checked><span>CPU 计算密集，且剖析证明它是热点</span></label>
+      <label class="wsm_check"><input id="wsm_fit_library" type="checkbox" checked><span>需要复用成熟的 Rust/C/C++ 库</span></label>
+      <label class="wsm_check"><input id="wsm_fit_sandbox" type="checkbox"><span>需要运行不可信或第三方插件</span></label>
+      <label class="wsm_check"><input id="wsm_fit_dom" type="checkbox"><span>核心工作是 DOM、表单与普通页面交互</span></label>
+      <label class="wsm_check"><input id="wsm_fit_crud" type="checkbox"><span>只是少量 CRUD 或普通 JSON 编排</span></label>
+      <label class="wsm_check"><input id="wsm_fit_cross" type="checkbox" checked><span>每批数据小，却会频繁跨边界调用</span></label>
+      <label class="wsm_check"><input id="wsm_fit_small" type="checkbox"><span>输入很小，收益只有几毫秒</span></label>
+      <label class="wsm_check"><input id="wsm_fit_team" type="checkbox"><span>团队缺少对应的二进制、运行时与调试经验</span></label>
+      <label class="wsm_check"><input id="wsm_fit_offline" type="checkbox"><span>确有离线运行或浏览器本地处理需求</span></label>
+      <label class="wsm_check"><input id="wsm_fit_edge" type="checkbox"><span>部署目标明确是边缘节点</span></label>
+      <label class="wsm_check"><input id="wsm_fit_server" type="checkbox"><span>部署目标是服务端插件/沙箱</span></label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_fit_run">给出选型结论</button>
+    </div>
+    <div class="wsm_summary" id="wsm_fit_summary"></div>
+    <div class="wsm_result" id="wsm_fit_result"></div>
+    <p class="wsm_note">这是决策提示而非自动架构结论：权重用于逼迫团队检查反证。实际项目要补基线耗时、输入规模、下载体积、内存、兼容矩阵、维护成本与回滚方案。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  function wsm_el(id) {
+    return document.getElementById(id);
+  }
+  function wsm_num(id, fallback, min, max) {
+    var value = Number(wsm_el(id).value);
+    if (!Number.isFinite(value)) {
+      value = fallback;
+    }
+    return Math.min(max, Math.max(min, value));
+  }
+  function wsm_fmt(value, digits) {
+    return Number(value).toLocaleString("zh-CN", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+  function wsm_text(id, message, tone) {
+    var node = wsm_el(id);
+    node.textContent = message;
+    node.classList.remove("warn", "bad");
+    if (tone) {
+      node.classList.add(tone);
+    }
+  }
+  function wsm_switch(tabName) {
+    var tabs = document.querySelectorAll("[data-wsm-tab]");
+    var names = ["stack", "memory", "fit"];
+    var index;
+    for (index = 0; index < tabs.length; index += 1) {
+      var name = tabs[index].getAttribute("data-wsm-tab");
+      var selected = name === tabName;
+      tabs[index].classList.toggle("active", selected);
+      tabs[index].setAttribute("aria-selected", selected ? "true" : "false");
+    }
+    for (index = 0; index < names.length; index += 1) {
+      wsm_el("wsm_panel_" + names[index]).hidden = names[index] !== tabName;
+    }
+  }
+  function wsm_i32(value) {
+    var unsigned = Number(value) >>> 0;
+    return unsigned > 2147483647 ? unsigned - 4294967296 : unsigned;
+  }
+  function wsm_stack() {
+    var op = wsm_el("wsm_op").value;
+    var arg0 = Math.trunc(wsm_num("wsm_arg0", 7, -2147483648, 2147483647));
+    var arg1 = Math.trunc(wsm_num("wsm_arg1", 5, -2147483648, 2147483647));
+    var opName = op === "add" ? "i32.add" : op === "sub" ? "i32.sub" : op === "mul" ? "i32.mul" : "i32.gt_s + if/else";
+    var code = 'local.get 0   ; stack: [' + arg0 + ']\n' +
+      'local.get 1   ; stack: [' + arg0 + ', ' + arg1 + ']\n' +
+      opName + '   ; 消费两个值并压回一个结果';
+    var result;
+    var explanation;
+    if (op === "add") {
+      result = wsm_i32(arg0 + arg1);
+      explanation = "两个数从栈顶弹出，按 i32 加法后压回一个数。";
+    } else if (op === "sub") {
+      result = wsm_i32(arg0 - arg1);
+      explanation = "先压入的第一个数作为被减数，第二个数作为减数。";
+    } else if (op === "mul") {
+      result = wsm_i32(arg0 * arg1);
+      explanation = "乘法只保留低 32 位；这里展示的是有符号解释。";
+    } else {
+      result = Math.max(arg0, arg1);
+      code = 'local.get 0   ; stack: [' + arg0 + ']\n' +
+        'local.get 1   ; stack: [' + arg0 + ', ' + arg1 + ']\n' +
+        'local.get 0\nlocal.get 1\ni32.gt_s\nif (result i32)\n  local.get 0\nelse\n  local.get 1\nend\n' +
+        '; 最终栈: [' + result + ']';
+      explanation = "max 在 WAT 中常由比较、结构化 if/else 和返回值组成；最终只留下较大值。";
+    }
+    wsm_text("wsm_stack_code", code);
+    wsm_text("wsm_stack_result", "最终栈顶结果：" + result + "\n" + explanation + "\n\n关键点：指令操作的是值栈，线性内存访问还必须另有 memory、地址、宽度和对齐约定。");
+  }
+  function wsm_memory() {
+    var inputKb = wsm_num("wsm_input_kb", 256, 0, 1048576);
+    var calls = wsm_num("wsm_calls", 120, 0, 1000000);
+    var copies = wsm_num("wsm_copies", 2, 1, 3);
+    var callUs = wsm_num("wsm_call_us", 80, 0, 100000);
+    var bandwidth = wsm_num("wsm_bandwidth", 8, 0.1, 200);
+    var batch = wsm_num("wsm_batch", 10, 1, 100);
+    var bytesPerCall = inputKb * 1024 * copies;
+    var totalBytesPerSecond = bytesPerCall * calls;
+    var copySeconds = totalBytesPerSecond / (bandwidth * 1000 * 1000 * 1000);
+    var boundarySeconds = calls * callUs / 1000000;
+    var batchedCalls = calls === 0 ? 0 : Math.ceil(calls / batch);
+    var batchedBoundarySeconds = batchedCalls * callUs / 1000000;
+    var message = "每秒跨界复制量：" + wsm_fmt(totalBytesPerSecond / (1024 * 1024), 2) + " MiB/s\n" +
+      "按 " + wsm_fmt(bandwidth, 1) + " GB/s 假设估算复制占用：" + wsm_fmt(copySeconds * 1000, 3) + " ms/秒\n" +
+      "每次调用 " + wsm_fmt(callUs, 0) + " µs 的固定开销：" + wsm_fmt(boundarySeconds * 1000, 3) + " ms/秒\n" +
+      "批处理 " + wsm_fmt(batch, 0) + " 倍后，调用次数约 " + wsm_fmt(batchedCalls, 0) + " 次/秒，固定开销约 " + wsm_fmt(batchedBoundarySeconds * 1000, 3) + " ms/秒。";
+    var tone = "";
+    if (batch === 1 && calls >= 100 && callUs >= 50) {
+      tone = "warn";
+      message += "\n\n警示：固定边界开销与频繁小调用很可能盖过内核收益。先批处理或把循环放进模块，再测端到端。";
+    } else if (totalBytesPerSecond > bandwidth * 1000 * 1000 * 1000 * 0.25) {
+      tone = "bad";
+      message += "\n\n警示：复制量已接近假设带宽的四分之一；请核对 GC、峰值内存和峰时并发，不能只看平均值。";
+    } else {
+      message += "\n\n方向：把真实内核耗时也填入同一张表；只有总成本低于纯 JS/原生基线，Wasm 才值得。";
+    }
+    wsm_text("wsm_memory_result", message, tone);
+  }
+  function wsm_fit() {
+    var score = 0;
+    var reasons = [];
+    var add = function (id, points, yes, no) {
+      if (wsm_el(id).checked) {
+        score += points;
+        reasons.push(yes);
+      } else if (no) {
+        reasons.push(no);
+      }
+    };
+    add("wsm_fit_compute", 3, "支持项：有明确 CPU 热点，但仍需端到端基准。", "缺口：尚未证明计算瓶颈。");
+    add("wsm_fit_library", 3, "支持项：可复用成熟 Rust/C/C++ 库。", "");
+    add("wsm_fit_sandbox", 3, "支持项：必须隔离第三方/不可信插件。", "");
+    add("wsm_fit_offline", 1, "支持项：离线或本地处理有真实价值。", "");
+    add("wsm_fit_dom", -3, "反证：DOM/页面交互仍要 JS 编排，Wasm 不直接替代。", "");
+    add("wsm_fit_crud", -3, "反证：普通 CRUD/JSON 通常不值得额外二进制层。", "");
+    add("wsm_fit_cross", -2, "反证：频繁小调用会放大固定边界成本。", "");
+    add("wsm_fit_small", -1, "反证：收益仅数毫秒，难覆盖下载、编译与维护。", "");
+    add("wsm_fit_team", -1, "反证：团队工具链与调试能力需要补课和运行手册。", "");
+    var verdict;
+    var detail;
+    if (score >= 5) {
+      verdict = "建议做小范围原型，不直接全面替换";
+      detail = "先选最小热点，在 Worker/独立实例中用真实输入测纯 JS/原生基线、冷启动、复制、热调用与峰值内存。设可量化门槛，不达门槛就停止。";
+    } else if (score <= 0) {
+      verdict = "当前证据不足，优先不上 Wasm";
+      detail = "先修网络、数据库、渲染或普通算法，或继续用现有语言。只有出现新的热点/隔离需求与实测收益时才重新评估。";
+    } else {
+      verdict = "条件成立，补证据后再决定";
+      detail = "先补一条端到端基线与安全/隔离需求；清除反证，确认收益能覆盖体积、边界、调试和发布成本。";
+    }
+    var runtime = "未指定运行目标：先写清浏览器、服务端插件还是边缘节点。";
+    if (wsm_el("wsm_fit_server").checked) {
+      runtime = "服务端插件：优先评估 Wasmtime/Wasmer 的能力白名单、执行中断、线性内存与实例池；若只需普通进程隔离，不必硬上 Wasm。";
+    } else if (wsm_el("wsm_fit_edge").checked) {
+      runtime = "边缘节点：核对平台模块大小、CPU、冷启动、存储/回源与配额；状态不能只放实例内存。";
+    } else if (wsm_el("wsm_fit_compute").checked || wsm_el("wsm_fit_sandbox").checked) {
+      runtime = "浏览器目标：用 Worker 隔离重任务，明确 imports/exports、内存上限、取消、兼容与降级。";
+    }
+    wsm_text("wsm_fit_summary", "决策分（仅作讨论提示）：" + score + "\n结论：" + verdict);
+    wsm_text("wsm_fit_result", detail + "\n\n运行目标建议：" + runtime + "\n\n必补证据：\n" + reasons.join("\n") +
+      "\n\n最后补四项：真实基准、下载/内存、安全能力清单、回滚与退出方案。", score <= 0 ? "warn" : "");
+  }
+  var wsmTabs = document.querySelectorAll("[data-wsm-tab]");
+  var wsmIndex;
+  for (wsmIndex = 0; wsmIndex < wsmTabs.length; wsmIndex += 1) {
+    wsmTabs[wsmIndex].addEventListener("click", function () {
+      wsm_switch(this.getAttribute("data-wsm-tab"));
+    });
+    wsmTabs[wsmIndex].addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+        return;
+      }
+      var current = Array.prototype.indexOf.call(wsmTabs, this);
+      var offset = event.key === "ArrowRight" ? 1 : -1;
+      var next = (current + offset + wsmTabs.length) % wsmTabs.length;
+      wsmTabs[next].focus();
+      wsm_switch(wsmTabs[next].getAttribute("data-wsm-tab"));
+      event.preventDefault();
+    });
+  }
+  wsm_el("wsm_stack_run").addEventListener("click", wsm_stack);
+  wsm_el("wsm_memory_run").addEventListener("click", wsm_memory);
+  wsm_el("wsm_fit_run").addEventListener("click", wsm_fit);
+  wsm_stack();
+  wsm_memory();
+  wsm_fit();
+})();
+</script>

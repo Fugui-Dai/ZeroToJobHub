@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复式记账与对账实验室</title>
+<style>
+:root { color-scheme:light; --blr_bg:#fffaf3; --blr_card:#fff; --blr_text:#2b2118; --blr_muted:#5e5143; --blr_border:#d6c4ad; --blr_accent:#b45309; --blr_soft:#fff2d8; --blr_good:#0f766e; --blr_bad:#b91c1c; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --blr_bg:#fffaf3; --blr_card:#fff; --blr_text:#2b2118; --blr_muted:#5e5143; --blr_border:#d6c4ad; --blr_accent:#a44908; --blr_soft:#fff2d8; --blr_good:#0f766e; --blr_bad:#b91c1c; }
+html[data-theme="dark"] { color-scheme:dark; --blr_bg:#19130d; --blr_card:#241c14; --blr_text:#fff7ed; --blr_muted:#e7d8c7; --blr_border:#765f49; --blr_accent:#fdba74; --blr_soft:#3a2a18; --blr_good:#5eead4; --blr_bad:#fca5a5; }
+.blr_shell { box-sizing:border-box; color:var(--blr_text); background:var(--blr_bg); border:1px solid var(--blr_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.blr_shell * { box-sizing:border-box; }
+.blr_title { margin:0 0 4px; font-size:1.12rem; }
+.blr_lead { margin:0 0 12px; color:var(--blr_muted); font-size:.92rem; }
+.blr_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.blr_tab { border:1px solid var(--blr_border); background:var(--blr_card); color:var(--blr_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.blr_tab[aria-selected="true"] { background:var(--blr_accent); border-color:var(--blr_accent); color:#fff; }
+.blr_panel { background:var(--blr_card); border:1px solid var(--blr_border); border-radius:12px; padding:14px; }
+.blr_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.blr_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.blr_field input, .blr_field select { width:100%; border:1px solid var(--blr_border); background:var(--blr_bg); color:var(--blr_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.blr_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.blr_button { border:1px solid var(--blr_accent); background:var(--blr_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.blr_result { margin-top:12px; border-left:4px solid var(--blr_accent); background:var(--blr_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.blr_note { color:var(--blr_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .blr_shell { padding:12px; } .blr_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="blr_shell" id="blr_app">
+  <h3 class="blr_title">账务核心实验室</h3>
+  <p class="blr_lead">用最小货币单位画出借贷，以逐笔证据判断差异，再比较热点账户并发控制的正确性与代价。</p>
+  <div class="blr_tabs" role="tablist" aria-label="账务核心实验">
+    <button class="blr_tab" id="blr_tab_entry" type="button" role="tab" data-blr-tab="entry" aria-selected="true">借贷平衡模拟器</button>
+    <button class="blr_tab" id="blr_tab_recon" type="button" role="tab" data-blr-tab="recon" aria-selected="false">三方差异定位器</button>
+    <button class="blr_tab" id="blr_tab_lock" type="button" role="tab" data-blr-tab="lock" aria-selected="false">余额并发对比</button>
+  </div>
+
+  <section class="blr_panel" id="blr_panel_entry" data-blr-panel="entry">
+    <div class="blr_grid">
+      <label class="blr_field" for="blr_scene">业务动作
+        <select id="blr_scene">
+          <option value="recharge">充值到账</option>
+          <option value="freeze">下单冻结</option>
+          <option value="capture">冻结实扣</option>
+          <option value="refund">原路退款</option>
+          <option value="split">平台 20% 分账</option>
+          <option value="withdraw">提现出款</option>
+        </select>
+      </label>
+      <label class="blr_field" for="blr_amount">金额（元，最多两位小数）
+        <input id="blr_amount" type="text" inputmode="decimal" value="100.00">
+      </label>
+    </div>
+    <div class="blr_actions"><button class="blr_button" id="blr_entry_run" type="button">生成凭证</button></div>
+    <div class="blr_result" id="blr_entry_result" role="status">选择动作与金额后生成借贷分录。</div>
+    <p class="blr_note">演示统一以 2 位小数人民币计；真实系统必须保存 currency，并为手续费、税费和尾差单独记账。</p>
+  </section>
+
+  <section class="blr_panel" id="blr_panel_recon" data-blr-panel="recon" hidden>
+    <div class="blr_grid">
+      <label class="blr_field" for="blr_internal_exists">内部账务是否存在
+        <select id="blr_internal_exists"><option value="yes">存在</option><option value="no">不存在</option></select>
+      </label>
+      <label class="blr_field" for="blr_external_exists">渠道账单是否存在
+        <select id="blr_external_exists"><option value="yes">存在</option><option value="no">不存在</option></select>
+      </label>
+      <label class="blr_field" for="blr_internal_amount">内部金额（分）
+        <input id="blr_internal_amount" type="text" inputmode="numeric" value="10000">
+      </label>
+      <label class="blr_field" for="blr_external_amount">外部金额（分）
+        <input id="blr_external_amount" type="text" inputmode="numeric" value="10000">
+      </label>
+      <label class="blr_field" for="blr_crossday">时间窗
+        <select id="blr_crossday"><option value="no">同一业务/结算日</option><option value="yes">跨日且仍在允许窗口</option></select>
+      </label>
+    </div>
+    <div class="blr_actions"><button class="blr_button" id="blr_recon_run" type="button">分类差异</button></div>
+    <div class="blr_result" id="blr_recon_result" role="status">填写双方证据后分类。</div>
+  </section>
+
+  <section class="blr_panel" id="blr_panel_lock" data-blr-panel="lock" hidden>
+    <div class="blr_grid">
+      <label class="blr_field" for="blr_strategy">并发策略
+        <select id="blr_strategy">
+          <option value="optimistic">乐观锁版本重试</option>
+          <option value="pessimistic">悲观锁串行</option>
+          <option value="unsafe">不安全的读后写</option>
+        </select>
+      </label>
+      <label class="blr_field" for="blr_balance">初始余额（分）
+        <input id="blr_balance" type="text" inputmode="numeric" value="300">
+      </label>
+      <label class="blr_field" for="blr_debit">每笔扣款（分）
+        <input id="blr_debit" type="text" inputmode="numeric" value="80">
+      </label>
+      <label class="blr_field" for="blr_requests">并发请求数
+        <input id="blr_requests" type="number" min="1" max="50" value="8">
+      </label>
+    </div>
+    <div class="blr_actions"><button class="blr_button" id="blr_lock_run" type="button">运行对比</button></div>
+    <div class="blr_result" id="blr_lock_result" role="status">选择策略后模拟。</div>
+    <p class="blr_note">“不安全读后写”故意展示丢失更新；生产代码必须由数据库条件更新、版本号或受控串行化守正确性。</p>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var blrRoot = document.getElementById("blr_app");
+  var blrTabs = blrRoot.querySelectorAll("[data-blr-tab]");
+  var blrPanels = blrRoot.querySelectorAll("[data-blr-panel]");
+
+  function blr_activate(name) {
+    blrTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-blr-tab") === name ? "true" : "false");
+    });
+    blrPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-blr-panel") !== name;
+    });
+  }
+  blrTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { blr_activate(tab.getAttribute("data-blr-tab")); });
+  });
+
+  function blr_parse_cents(text) {
+    var raw = String(text).trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) {
+      throw new Error("金额必须是非负数，最多两位小数。");
+    }
+    var pieces = raw.split(".");
+    var cents = BigInt(pieces[0]) * 100n + BigInt(((pieces[1] || "") + "00").slice(0, 2));
+    if (cents > 9007199254740991n) { throw new Error("金额超出演示安全范围。"); }
+    return cents;
+  }
+
+  function blr_money(cents) {
+    var whole = cents / 100n;
+    var fraction = (cents % 100n).toString().padStart(2, "0");
+    return whole.toString() + "." + fraction;
+  }
+
+  function blr_render_entry() {
+    try {
+      var cents = blr_parse_cents(document.getElementById("blr_amount").value);
+      if (cents <= 0n) { throw new Error("金额必须大于 0。"); }
+      var scene = document.getElementById("blr_scene").value;
+      var lines;
+      if (scene === "recharge") {
+        lines = ["借：银行存款              " + blr_money(cents), "贷：用户余额（负债）      " + blr_money(cents)];
+      } else if (scene === "freeze") {
+        lines = ["借：用户可用余额负债      " + blr_money(cents), "贷：用户冻结余额负债      " + blr_money(cents)];
+      } else if (scene === "capture") {
+        lines = ["借：用户冻结余额负债      " + blr_money(cents), "贷：商品预收/收入         " + blr_money(cents)];
+      } else if (scene === "refund") {
+        lines = ["借：商品收入/预收（反向） " + blr_money(cents), "贷：用户余额/银行退款     " + blr_money(cents)];
+      } else if (scene === "withdraw") {
+        lines = ["借：用户余额负债          " + blr_money(cents), "贷：银行存款/打款在途     " + blr_money(cents)];
+      } else {
+        var platform = cents / 5n;
+        var merchant = cents - platform;
+        var tax = cents % 5n;
+        merchant -= tax;
+        lines = [
+          "借：银行存款/渠道在途      " + blr_money(cents),
+          "贷：商户应付              " + blr_money(merchant),
+          "贷：平台佣金收入          " + blr_money(platform),
+          "贷：舍入尾差科目          " + blr_money(tax)
+        ];
+      }
+      document.getElementById("blr_entry_result").textContent =
+        lines.join("\n") + "\n\n借方合计 = 贷方合计；凭证必须附业务单号、币种、幂等键与生效时间。";
+    } catch (error) {
+      document.getElementById("blr_entry_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  function blr_render_recon() {
+    var internalExists = document.getElementById("blr_internal_exists").value === "yes";
+    var externalExists = document.getElementById("blr_external_exists").value === "yes";
+    var crossday = document.getElementById("blr_crossday").value === "yes";
+    var internalAmount = document.getElementById("blr_internal_amount").value.trim();
+    var externalAmount = document.getElementById("blr_external_amount").value.trim();
+    var result;
+    if (!/^\d+$/.test(internalAmount) || !/^\d+$/.test(externalAmount)) {
+      result = "错误：金额使用整数分。";
+    } else if (internalExists && externalExists && internalAmount === externalAmount) {
+      result = "MATCHED：双方存在且金额一致。仍需核对币种、交易类型、状态与重复行。";
+    } else if (internalExists && externalExists) {
+      result = "AMOUNT_DIFF：双方金额不一致。先冻结自动补偿，核对手续费、汇率、重复拆分与原始行。";
+    } else if (internalExists && !externalExists) {
+      result = crossday
+        ? "CROSS_DAY_SUSPECTED：内部有、外部无且在允许跨日窗口。等待下一批并在超时后主动查单，暂不判掉单。"
+        : "MISSING_EXTERNAL：内部有、外部无。先查渠道处理中/关单/掉单，禁止直接重复扣款。";
+    } else if (!internalExists && externalExists) {
+      result = "MISSING_INTERNAL / UNKNOWN_EXTERNAL：外部有、内部无。先挂待认领并保护资金，核对商户单号，禁止自动发货。";
+    } else {
+      result = "BOTH_MISSING：输入自相矛盾或数据导入为空，检查文件批次与解析日志。";
+    }
+    document.getElementById("blr_recon_result").textContent = result;
+  }
+
+  function blr_render_lock() {
+    var strategy = document.getElementById("blr_strategy").value;
+    var balanceText = document.getElementById("blr_balance").value.trim();
+    var debitText = document.getElementById("blr_debit").value.trim();
+    var requests = Number(document.getElementById("blr_requests").value);
+    if (!/^\d+$/.test(balanceText) || !/^\d+$/.test(debitText) || !Number.isInteger(requests) || requests < 1 || requests > 50) {
+      document.getElementById("blr_lock_result").textContent = "错误：余额与扣款用整数分，请求数为 1–50。";
+      return;
+    }
+    var balance = BigInt(balanceText);
+    var debit = BigInt(debitText);
+    if (debit <= 0n) {
+      document.getElementById("blr_lock_result").textContent = "错误：扣款必须大于 0。";
+      return;
+    }
+    var safeSuccess = 0;
+    var safeBalance = balance;
+    for (var index = 0; index < requests; index += 1) {
+      if (safeBalance >= debit) {
+        safeBalance -= debit;
+        safeSuccess += 1;
+      }
+    }
+    var output;
+    if (strategy === "unsafe") {
+      var unsafeSuccess = requests;
+      var staleBalance = balance - debit;
+      output = "故意故障演示：所有请求都读到旧余额并各自写回。\n成功数=" + unsafeSuccess +
+        "，最终余额=" + staleBalance.toString() + " 分，账实显示可能为负，说明丢失更新。\n正确应只允许 " +
+        safeSuccess + " 笔成功，最终余额 " + safeBalance.toString() + " 分。";
+    } else if (strategy === "optimistic") {
+      var conflicts = Math.max(0, requests - safeSuccess);
+      output = "乐观锁：每次写比较 version，冲突后有限重试。\n成功=" + safeSuccess +
+        "，余额不足=" + (requests - safeSuccess >= 0 ? requests - safeSuccess : 0) +
+        "，版本冲突/重试=" + conflicts + "，最终余额=" + safeBalance.toString() + " 分。\n正确但热点冲突高，需限制重试或转队列/分桶。";
+    } else {
+      output = "悲观锁：同一余额行串行处理。\n成功=" + safeSuccess + "，失败=" + (requests - safeSuccess) +
+        "，最终余额=" + safeBalance.toString() + " 分。\n正确性好，但锁内不得调用外部支付、发消息或执行慢查询。";
+    }
+    document.getElementById("blr_lock_result").textContent = output;
+  }
+
+  document.getElementById("blr_entry_run").addEventListener("click", blr_render_entry);
+  document.getElementById("blr_recon_run").addEventListener("click", blr_render_recon);
+  document.getElementById("blr_lock_run").addEventListener("click", blr_render_lock);
+})();
+</script>
+</body>
+</html>

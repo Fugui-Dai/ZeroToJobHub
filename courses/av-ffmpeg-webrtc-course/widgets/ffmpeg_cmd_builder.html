@@ -1,36 +1,693 @@
-<div class="widget-box" id="ffCmdWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
-    <strong style="font-size:15px;">FFmpeg 常用命令生成器（100% 离线）</strong>
-    <select id="ffTaskSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
-      <option value="info">查看视频真实编码与码率信息</option>
-      <option value="remux">无损换容器封装（MKV → MP4）</option>
-      <option value="cut">精准无损剪片段（10s 到 40s）</option>
-      <option value="compress">均衡压缩体积（H.264 CRF 23）</option>
-      <option value="audio">提取纯音频（转 MP3 / AAC）</option>
-      <option value="hls">切片生成 HLS 点播流（.m3u8）</option>
-    </select>
-  </div>
-  <div id="ffCmdOut" style="font-size:13px;line-height:1.65;"></div>
-</div>
-<script>
-(function(){
-  const root = document.getElementById("ffCmdWidget");
-  if (!root) return;
-  const db = {
-    info: ["ffprobe -hide_banner -v error -show_format -show_streams input.mp4", "排错第一步：永远先看真实分辨率、帧率、编码格式与像素格式(yuv420p)，别靠后缀猜！"],
-    remux: ["ffmpeg -i input.mkv -c copy -movflags +faststart output.mp4", "-c copy 不重新编解码，画质零损失且几秒完成；+faststart 让网页播放器能边下边播！"],
-    cut: ["ffmpeg -ss 00:00:10 -to 00:00:40 -i input.mp4 -c copy clip.mp4", "无损快剪只能落在关键帧(I帧)附近；如需帧级精确切割，请去掉 -c copy 重新编码。"],
-    compress: ["ffmpeg -i input.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k out.mp4", "CRF 越小画质越高体积越大（常用 18–26）；-pix_fmt yuv420p 确保所有手机与浏览器兼容播放！"],
-    audio: ["ffmpeg -i input.mp4 -vn -c:a aac -b:a 192k audio.m4a", "-vn 表示丢弃视频流只保留音轨。"],
-    hls: ["ffmpeg -i input.mp4 -c:v libx264 -c:a aac -hls_time 6 -hls_playlist_type vod -hls_segment_filename \"seg_%03d.ts\" index.m3u8", "把大视频切成 6 秒小片，供网页播放器自适应流畅点播。"]
-  };
-  function upd(){
-    const [cmd, tip] = db[document.getElementById("ffTaskSel").value];
-    document.getElementById("ffCmdOut").innerHTML =
-      `<pre style="margin:0 0 8px;padding:10px;border-radius:8px;background:rgba(13,148,136,.07);overflow-x:auto;font-size:12.5px;"><code>${cmd.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</code></pre>` +
-      `<div><b>关键说明：</b>${tip}</div>`;
+<style>
+:root {
+  --avf-bg: #f8fafc;
+  --avf-panel: #ffffff;
+  --avf-panel-2: #f1f5f9;
+  --avf-text: #0f172a;
+  --avf-muted: #475569;
+  --avf-border: #cbd5e1;
+  --avf-accent: #0f766e;
+  --avf-accent-2: #0d9488;
+  --avf-accent-soft: #ccfbf1;
+  --avf-code-bg: #ecfeff;
+  --avf-code-text: #164e63;
+  --avf-warning-bg: #fff7ed;
+  --avf-warning-text: #9a3412;
+}
+#avf_widget {
+  margin: 16px 0;
+  border: 1px solid var(--avf-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--avf-panel);
+  color: var(--avf-text);
+  font: 14px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+}
+html[data-theme="light"] #avf_widget {
+  --avf-bg: #f8fafc;
+  --avf-panel: #ffffff;
+  --avf-panel-2: #f1f5f9;
+  --avf-text: #0f172a;
+  --avf-muted: #475569;
+  --avf-border: #cbd5e1;
+  --avf-accent: #0f766e;
+  --avf-accent-2: #0d9488;
+  --avf-accent-soft: #ccfbf1;
+  --avf-code-bg: #ecfeff;
+  --avf-code-text: #164e63;
+  --avf-warning-bg: #fff7ed;
+  --avf-warning-text: #9a3412;
+  color-scheme: light;
+}
+html[data-theme="dark"] #avf_widget {
+  --avf-bg: #0b1220;
+  --avf-panel: #111827;
+  --avf-panel-2: #1e293b;
+  --avf-text: #f1f5f9;
+  --avf-muted: #cbd5e1;
+  --avf-border: #475569;
+  --avf-accent: #5eead4;
+  --avf-accent-2: #2dd4bf;
+  --avf-accent-soft: #134e4a;
+  --avf-code-bg: #0f172a;
+  --avf-code-text: #bae6fd;
+  --avf-warning-bg: #431407;
+  --avf-warning-text: #fed7aa;
+  color-scheme: dark;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) #avf_widget {
+    --avf-bg: #0b1220;
+    --avf-panel: #111827;
+    --avf-panel-2: #1e293b;
+    --avf-text: #f1f5f9;
+    --avf-muted: #cbd5e1;
+    --avf-border: #475569;
+    --avf-accent: #5eead4;
+    --avf-accent-2: #2dd4bf;
+    --avf-accent-soft: #134e4a;
+    --avf-code-bg: #0f172a;
+    --avf-code-text: #bae6fd;
+    --avf-warning-bg: #431407;
+    --avf-warning-text: #fed7aa;
+    color-scheme: dark;
+    box-shadow: none;
   }
-  document.getElementById("ffTaskSel").addEventListener("change", upd);
-  upd();
+}
+#avf_widget [hidden] { display: none !important; }
+#avf_widget * { box-sizing: border-box; }
+.avf-head {
+  padding: 18px 20px 14px;
+  background: linear-gradient(135deg, var(--avf-accent-soft), var(--avf-panel));
+  border-bottom: 1px solid var(--avf-border);
+}
+.avf-kicker {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--avf-border);
+  border-radius: 999px;
+  color: var(--avf-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.avf-title { margin: 0 0 4px; font-size: 18px; line-height: 1.35; }
+.avf-sub { margin: 0; color: var(--avf-muted); font-size: 13px; }
+.avf-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  background: var(--avf-bg);
+  border-bottom: 1px solid var(--avf-border);
+}
+.avf-tab {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--avf-border);
+  border-radius: 9px;
+  background: var(--avf-panel);
+  color: var(--avf-text);
+  font: inherit;
+  cursor: pointer;
+}
+.avf-tab[aria-selected="true"] {
+  border-color: var(--avf-accent);
+  background: var(--avf-accent-soft);
+  color: var(--avf-text);
+  font-weight: 700;
+}
+.avf-tab:focus-visible,
+.avf-field input:focus-visible,
+.avf-field select:focus-visible,
+.avf-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--avf-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+.avf-panel { padding: 18px 20px 20px; }
+.avf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.avf-field { display: grid; gap: 5px; min-width: 0; }
+.avf-field label { color: var(--avf-muted); font-size: 12.5px; font-weight: 650; }
+.avf-field input,
+.avf-field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid var(--avf-border);
+  border-radius: 8px;
+  background: var(--avf-panel);
+  color: var(--avf-text);
+  font: inherit;
+}
+.avf-card {
+  padding: 14px;
+  border: 1px solid var(--avf-border);
+  border-radius: 11px;
+  background: var(--avf-panel-2);
+}
+.avf-card + .avf-card { margin-top: 12px; }
+.avf-card h4 { margin: 0 0 8px; font-size: 14px; }
+.avf-command {
+  margin: 0;
+  padding: 12px;
+  min-height: 54px;
+  overflow: auto;
+  border: 1px solid var(--avf-border);
+  border-radius: 9px;
+  background: var(--avf-code-bg);
+  color: var(--avf-code-text);
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.avf-tip {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border-left: 3px solid var(--avf-accent-2);
+  border-radius: 4px 8px 8px 4px;
+  background: var(--avf-warning-bg);
+  color: var(--avf-warning-text);
+  font-size: 13px;
+}
+.avf-button {
+  padding: 7px 11px;
+  border: 1px solid var(--avf-accent);
+  border-radius: 8px;
+  background: var(--avf-accent-soft);
+  color: var(--avf-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.avf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.avf-output-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.avf-metric {
+  padding: 11px;
+  border: 1px solid var(--avf-border);
+  border-radius: 10px;
+  background: var(--avf-panel);
+}
+.avf-metric span { display: block; color: var(--avf-muted); font-size: 12px; }
+.avf-metric strong { display: block; margin-top: 3px; font-size: 18px; }
+.avf-result-list { margin: 0; display: grid; gap: 8px; }
+.avf-result-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 130px) 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--avf-border);
+}
+.avf-result-row:last-child { border-bottom: 0; }
+.avf-result-row dt { color: var(--avf-muted); font-weight: 650; }
+.avf-result-row dd { margin: 0; }
+.avf-error {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  .avf-head, .avf-panel { padding-left: 14px; padding-right: 14px; }
+  .avf-grid { grid-template-columns: 1fr 1fr; }
+  .avf-result-row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (max-width: 390px) {
+  .avf-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<section id="avf_widget" aria-label="FFmpeg 与流媒体三标签离线实验室">
+  <header class="avf-head">
+    <span class="avf-kicker">100% 离线 · 合法授权素材专用</span>
+    <h3 class="avf-title">FFmpeg 命令、预算估算与实时协议实验室</h3>
+    <p class="avf-sub">生成命令不等于验证完成；请先 <code>ffprobe</code> 体检，再用自有文件与目标设备验收。</p>
+  </header>
+
+  <div class="avf-tabs" role="tablist" aria-label="实验室功能">
+    <button class="avf-tab" type="button" role="tab" id="avf_tab_cmd" data-avf-tab="cmd" aria-controls="avf_panel_cmd" aria-selected="true">1. 命令生成器</button>
+    <button class="avf-tab" type="button" role="tab" id="avf_tab_estimate" data-avf-tab="estimate" aria-controls="avf_panel_estimate" aria-selected="false">2. 体积与首屏估算</button>
+    <button class="avf-tab" type="button" role="tab" id="avf_tab_select" data-avf-tab="select" aria-controls="avf_panel_select" aria-selected="false">3. 流媒体与 WebRTC 选型</button>
+  </div>
+
+  <div class="avf-panel" id="avf_panel_cmd" role="tabpanel" aria-labelledby="avf_tab_cmd">
+    <div class="avf-grid">
+      <div class="avf-field">
+        <label for="avf_cmd_task">任务模板</label>
+        <select id="avf_cmd_task">
+          <option value="probe">ffprobe 体检</option>
+          <option value="remux">无损换封装 / faststart</option>
+          <option value="cut">关键帧快剪</option>
+          <option value="compress">H.264 CRF 兼容转码</option>
+          <option value="audio">抽离音频 AAC</option>
+          <option value="loudnorm">音频响度均衡 loudnorm</option>
+          <option value="hls">HLS fMP4 切片</option>
+          <option value="nvenc">NVENC 硬编</option>
+          <option value="drawtext">drawtext 文字烧录</option>
+          <option value="overlay">overlay 图片叠加</option>
+        </select>
+      </div>
+      <div class="avf-field">
+        <label for="avf_cmd_input">输入文件</label>
+        <input id="avf_cmd_input" value="input.mp4" autocomplete="off">
+      </div>
+      <div class="avf-field">
+        <label for="avf_cmd_output">输出文件 / 清单</label>
+        <input id="avf_cmd_output" value="output.mp4" autocomplete="off">
+      </div>
+      <div class="avf-field" data-avf-for="cut">
+        <label for="avf_cmd_start">开始时间（秒）</label>
+        <input id="avf_cmd_start" type="number" min="0" step="0.1" value="10">
+      </div>
+      <div class="avf-field" data-avf-for="cut">
+        <label for="avf_cmd_duration">持续时长（秒）</label>
+        <input id="avf_cmd_duration" type="number" min="0.1" step="0.1" value="30">
+      </div>
+      <div class="avf-field" data-avf-for="compress">
+        <label for="avf_cmd_crf">CRF（越小越清晰）</label>
+        <input id="avf_cmd_crf" type="number" min="0" max="51" step="1" value="23">
+      </div>
+      <div class="avf-field" data-avf-for="audio">
+        <label for="avf_cmd_audio_bitrate">音频码率</label>
+        <input id="avf_cmd_audio_bitrate" value="192k" autocomplete="off">
+      </div>
+      <div class="avf-field" data-avf-for="loudnorm">
+        <label for="avf_cmd_lufs">目标响度 LUFS</label>
+        <input id="avf_cmd_lufs" type="number" step="0.5" value="-16">
+      </div>
+      <div class="avf-field" data-avf-for="nvenc">
+        <label for="avf_cmd_video_bitrate">目标视频码率</label>
+        <input id="avf_cmd_video_bitrate" value="4M" autocomplete="off">
+      </div>
+      <div class="avf-field" data-avf-for="drawtext">
+        <label for="avf_cmd_font">字体文件</label>
+        <input id="avf_cmd_font" value="font.ttf" autocomplete="off">
+      </div>
+      <div class="avf-field" data-avf-for="drawtext">
+        <label for="avf_cmd_textfile">文字文件</label>
+        <input id="avf_cmd_textfile" value="title.txt" autocomplete="off">
+      </div>
+      <div class="avf-field" data-avf-for="overlay">
+        <label for="avf_cmd_overlay">叠加图片（建议透明 PNG）</label>
+        <input id="avf_cmd_overlay" value="logo.png" autocomplete="off">
+      </div>
+    </div>
+    <div class="avf-card">
+      <h4>生成命令</h4>
+      <pre class="avf-command"><code id="avf_cmd_output_text">正在生成…</code></pre>
+      <div class="avf-actions">
+        <button class="avf-button" type="button" id="avf_cmd_refresh">重新生成</button>
+        <button class="avf-button" type="button" id="avf_cmd_copy">复制命令</button>
+      </div>
+      <p class="avf-tip" id="avf_cmd_tip">只使用自己拍摄、已获授权或合法生成的测试素材；先保存源文件，再运行生成命令。</p>
+    </div>
+  </div>
+
+  <div class="avf-panel" id="avf_panel_estimate" role="tabpanel" aria-labelledby="avf_tab_estimate" hidden>
+    <div class="avf-grid">
+      <div class="avf-field">
+        <label for="avf_est_width">宽度（像素）</label>
+        <input id="avf_est_width" type="number" min="1" step="1" value="1920">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_height">高度（像素）</label>
+        <input id="avf_est_height" type="number" min="1" step="1" value="1080">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_fps">帧率 FPS</label>
+        <input id="avf_est_fps" type="number" min="1" step="0.001" value="30">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_format">色度格式</label>
+        <select id="avf_est_format">
+          <option value="YUV420P">YUV420P（常见视频）</option>
+          <option value="RGB24">RGB24（每像素 3 字节）</option>
+        </select>
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_depth">位深</label>
+        <select id="avf_est_depth">
+          <option value="8">8-bit</option>
+          <option value="10">10-bit</option>
+          <option value="12">12-bit</option>
+        </select>
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_seconds">时长（秒）</label>
+        <input id="avf_est_seconds" type="number" min="0.1" step="1" value="120">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_video_mbps">视频目标码率 Mbps</label>
+        <input id="avf_est_video_mbps" type="number" min="0.001" step="0.1" value="4">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_audio_kbps">音频码率 kbps</label>
+        <input id="avf_est_audio_kbps" type="number" min="0" step="1" value="128">
+      </div>
+      <div class="avf-field">
+        <label for="avf_est_gop">GOP（秒）</label>
+        <input id="avf_est_gop" type="number" min="0.01" step="0.1" value="2">
+      </div>
+    </div>
+    <div class="avf-card">
+      <h4>即时估算</h4>
+      <div class="avf-output-grid">
+        <div class="avf-metric"><span>未压缩码率</span><strong id="avf_est_raw_mbps">—</strong></div>
+        <div class="avf-metric"><span>未压缩体积</span><strong id="avf_est_raw_size">—</strong></div>
+        <div class="avf-metric"><span>压缩后估算体积</span><strong id="avf_est_compressed_size">—</strong></div>
+        <div class="avf-metric"><span>GOP 帧数</span><strong id="avf_est_gop_frames">—</strong></div>
+        <div class="avf-metric"><span>平均随机首帧等待</span><strong id="avf_est_wait">—</strong></div>
+      </div>
+      <p class="avf-error" id="avf_est_error" aria-live="polite"></p>
+      <p class="avf-tip">压缩体积 =（视频 Mbps + 音频 kbps ÷ 1000）× 秒数 ÷ 8 × 1.03；GOP 等待是均匀随机入房的平均估计，不替代真实 VBR 与 QoE 测试。</p>
+    </div>
+  </div>
+
+  <div class="avf-panel" id="avf_panel_select" role="tabpanel" aria-labelledby="avf_tab_select" hidden>
+    <div class="avf-grid">
+      <div class="avf-field" style="grid-column: 1 / -1;">
+        <label for="avf_select_scenario">业务场景</label>
+        <select id="avf_select_scenario">
+          <option value="vod">点播回放（可缓冲、重清晰度与兼容）</option>
+          <option value="show">万人秀场直播（规模大、互动弱）</option>
+          <option value="commerce">电商互动（低延迟、看商品细节）</option>
+          <option value="call">1v1 实时通话（严格 NAT 与抗丢包）</option>
+          <option value="meeting">多人视频会议（SFU、分发言与布局）</option>
+          <option value="security">安防/现场推流（连续、可控网络、可追踪）</option>
+        </select>
+      </div>
+    </div>
+    <div class="avf-card">
+      <h4>推荐协议栈与取舍</h4>
+      <dl class="avf-result-list">
+        <div class="avf-result-row"><dt>推荐协议栈</dt><dd id="avf_select_stack">—</dd></div>
+        <div class="avf-result-row"><dt>典型延迟区间</dt><dd id="avf_select_latency">—</dd></div>
+        <div class="avf-result-row"><dt>核心抗丢包 / 恢复</dt><dd id="avf_select_recovery">—</dd></div>
+        <div class="avf-result-row"><dt>工程重点</dt><dd id="avf_select_focus">—</dd></div>
+        <div class="avf-result-row"><dt>不能忽略的边界</dt><dd id="avf_select_caution">—</dd></div>
+      </dl>
+      <p class="avf-tip">延迟区间只是典型工程范围，会随分辨率、帧率、GOP、缓冲、CDN、NAT 和真实网络变化。上线前必须用授权终端实测 P50/P95。</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  const root = document.getElementById("avf_widget");
+  if (!root) return;
+
+  const byId = function (id) { return document.getElementById(id); };
+  const tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+  const panels = Array.prototype.slice.call(root.querySelectorAll('[role="tabpanel"]'));
+
+  function activateTab(tabId) {
+    tabs.forEach(function (tab) {
+      const selected = tab.id === tabId;
+      tab.setAttribute("aria-selected", selected ? "true" : "false");
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    panels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("aria-labelledby") !== tabId;
+    });
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.tabIndex = index === 0 ? 0 : -1;
+    tab.addEventListener("click", function () { activateTab(tab.id); });
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      const next = tabs[(index + delta + tabs.length) % tabs.length];
+      activateTab(next.id);
+      next.focus();
+    });
+  });
+
+  function shellQuote(value) {
+    return "'" + String(value).replace(/'/g, "'\"'\"'") + "'";
+  }
+
+  function filterPath(value) {
+    return String(value)
+      .replace(/\\/g, "\\\\")
+      .replace(/:/g, "\\:")
+      .replace(/'/g, "\\'");
+  }
+
+  const commandFields = Array.prototype.slice.call(root.querySelectorAll("[data-avf-for]"));
+  const commandTask = byId("avf_cmd_task");
+  const commandText = byId("avf_cmd_output_text");
+  const commandTip = byId("avf_cmd_tip");
+
+  const tips = {
+    probe: "先保存源文件体检 JSON；它不改变媒体，是判断容器、编码、像素格式和时长的事实基线。",
+    remux: "-c copy 不重新编码，速度快且不代际损失；目标容器必须支持源编码，输出后仍要 ffprobe。",
+    cut: "流复制只能切在关键帧附近；要求帧级精确时请改为重编码，并检查首尾时间戳。",
+    compress: "CRF 不固定文件大小；yuv420p 提升通用兼容性，但应确认源色域/range 和目标设备。",
+    audio: "-vn 丢弃视频，只保留音频并编码为 AAC；输入是否授权、目标采样率与声道要先确认。",
+    loudnorm: "此为单遍 loudnorm。要求更稳定可先测量 input_i/input_tp/input_lra 再做两遍处理。",
+    hls: "hls_time 是目标值，真实切片通常落在关键帧；需核对 EXT-X-MAP、GOP 对齐和清单时长。",
+    nvenc: "需要 NVIDIA 驱动和含 NVENC 的合法 FFmpeg 构建；硬编速度不等于同码率画质相同。",
+    drawtext: "字体与文字文件必须可读且有授权；滤镜路径中的冒号、反斜杠和引号需在本机验证转义。",
+    overlay: "默认按坐标合成；注意 alpha、尺寸、shortest 与 CPU/GPU 格式转换。",
+  };
+
+  function buildCommand() {
+    const task = commandTask.value;
+    const input = shellQuote(byId("avf_cmd_input").value || "input.mp4");
+    const outputValue = byId("avf_cmd_output").value || "output.mp4";
+    const output = shellQuote(outputValue);
+    const start = Math.max(0, Number(byId("avf_cmd_start").value) || 0);
+    const duration = Math.max(0.1, Number(byId("avf_cmd_duration").value) || 0.1);
+    const crf = Math.min(51, Math.max(0, Number(byId("avf_cmd_crf").value) || 23));
+    const audioBitrate = byId("avf_cmd_audio_bitrate").value || "192k";
+    const lufs = Number(byId("avf_cmd_lufs").value) || -16;
+    const videoBitrate = byId("avf_cmd_video_bitrate").value || "4M";
+    const font = filterPath(byId("avf_cmd_font").value || "font.ttf");
+    const textfile = filterPath(byId("avf_cmd_textfile").value || "title.txt");
+    const overlay = shellQuote(byId("avf_cmd_overlay").value || "logo.png");
+
+    if (task === "probe") {
+      return "ffprobe -v error -show_entries format=duration,size,bit_rate:stream=index,codec_name,codec_type,pix_fmt,width,height,r_frame_rate,sample_rate,channels,channel_layout -of json " + input;
+    }
+    if (task === "remux") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:v:0 -map 0:a:0? -map 0:s? -c copy -movflags +faststart " + output;
+    }
+    if (task === "cut") {
+      return "ffmpeg -hide_banner -ss " + start.toFixed(3) + " -i " + input + " -t " + duration.toFixed(3) + " -map 0:v:0 -map 0:a:0? -c copy " + output;
+    }
+    if (task === "compress") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:v:0 -map 0:a:0? -c:v libx264 -crf " + crf + " -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart " + output;
+    }
+    if (task === "audio") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:a:0 -vn -c:a aac -b:a " + audioBitrate + " -ar 48000 " + output;
+    }
+    if (task === "loudnorm") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:a:0 -vn -af loudnorm=I=" + lufs + ":TP=-1.5:LRA=11 -ar 48000 " + output;
+    }
+    if (task === "hls") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:v:0 -map 0:a:0? -c:v libx264 -preset medium -crf 20 -g 60 -keyint_min 60 -sc_threshold 0 -pix_fmt yuv420p -c:a aac -b:a 128k -hls_segment_type fmp4 -hls_time 4 -hls_playlist_type vod -hls_segment_filename " + shellQuote(outputValue + ".seg_%03d.m4s") + " " + output;
+    }
+    if (task === "nvenc") {
+      return "ffmpeg -hide_banner -i " + input + " -map 0:v:0 -map 0:a:0? -c:v h264_nvenc -preset p4 -tune hq -b:v " + videoBitrate + " -maxrate " + videoBitrate + " -bufsize " + videoBitrate + " -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart " + output;
+    }
+    if (task === "drawtext") {
+      return "ffmpeg -hide_banner -i " + input + " -vf \"drawtext=fontfile='" + font + "':textfile='" + textfile + "':x=24:y=h-th-24:fontsize=28:fontcolor=white:borderw=2:bordercolor=black\" -c:v libx264 -crf 22 -pix_fmt yuv420p -c:a copy " + output;
+    }
+    return "ffmpeg -hide_banner -i " + input + " -i " + overlay + " -filter_complex \"[0:v][1:v]overlay=W-w-20:20:shortest=1[v]\" -map \"[v]\" -map 0:a:0? -c:v libx264 -crf 22 -pix_fmt yuv420p -c:a copy " + output;
+  }
+
+  function refreshCommand() {
+    const task = commandTask.value;
+    commandFields.forEach(function (field) {
+      field.hidden = field.getAttribute("data-avf-for") !== task;
+    });
+    commandText.textContent = buildCommand();
+    commandTip.textContent = tips[task] || tips.probe;
+  }
+
+  commandTask.addEventListener("change", refreshCommand);
+  Array.prototype.slice.call(root.querySelectorAll("#avf_panel_cmd input")).forEach(function (input) {
+    input.addEventListener("input", refreshCommand);
+  });
+  byId("avf_cmd_refresh").addEventListener("click", refreshCommand);
+  byId("avf_cmd_copy").addEventListener("click", function () {
+    const button = byId("avf_cmd_copy");
+    const text = commandText.textContent || "";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = "已复制";
+        window.setTimeout(function () { button.textContent = "复制命令"; }, 1400);
+      }).catch(function () {
+        button.textContent = "复制失败，请手动选择";
+      });
+    } else {
+      button.textContent = "当前环境不支持自动复制";
+    }
+  });
+
+  const estimateIds = [
+    "avf_est_width", "avf_est_height", "avf_est_fps", "avf_est_format",
+    "avf_est_depth", "avf_est_seconds", "avf_est_video_mbps",
+    "avf_est_audio_kbps", "avf_est_gop"
+  ];
+
+  function formatMegabytes(value) {
+    if (value >= 1024) return (value / 1024).toFixed(2) + " GB";
+    return value.toFixed(2) + " MB";
+  }
+
+  function refreshEstimate() {
+    const width = Number(byId("avf_est_width").value);
+    const height = Number(byId("avf_est_height").value);
+    const fps = Number(byId("avf_est_fps").value);
+    const format = byId("avf_est_format").value;
+    const depth = Number(byId("avf_est_depth").value);
+    const seconds = Number(byId("avf_est_seconds").value);
+    const videoMbps = Number(byId("avf_est_video_mbps").value);
+    const audioKbps = Number(byId("avf_est_audio_kbps").value);
+    const gopSeconds = Number(byId("avf_est_gop").value);
+    const error = byId("avf_est_error");
+
+    const numeric = [width, height, fps, seconds, videoMbps, audioKbps, gopSeconds];
+    if (numeric.some(function (value) { return !Number.isFinite(value); }) ||
+        [width, height, fps, seconds, videoMbps, gopSeconds].some(function (value) { return value <= 0; }) ||
+        audioKbps < 0) {
+      error.textContent = "请输入有效的正数；音频码率可以为 0，其他预算参数必须大于 0。";
+      return;
+    }
+    if (format === "RGB24" && depth !== 8) {
+      error.textContent = "本估算器的 RGB24 模板按 8-bit 每通道计算，请选择 8-bit 或改用 YUV420P。";
+      return;
+    }
+
+    error.textContent = "";
+    const bytesPerPixel = format === "RGB24" ? 3 : depth * 1.5 / 8;
+    const rawMbps = width * height * fps * bytesPerPixel * 8 / 1000000;
+    const rawMegabytes = width * height * fps * bytesPerPixel * seconds / 1000000;
+    const compressedMegabytes = (videoMbps + audioKbps / 1000) * seconds / 8 * 1.03;
+    const gopFrames = Math.max(1, Math.round(fps * gopSeconds));
+    const averageWait = (gopFrames / fps) / 2;
+
+    byId("avf_est_raw_mbps").textContent = rawMbps.toFixed(2) + " Mbps";
+    byId("avf_est_raw_size").textContent = formatMegabytes(rawMegabytes);
+    byId("avf_est_compressed_size").textContent = formatMegabytes(compressedMegabytes);
+    byId("avf_est_gop_frames").textContent = String(gopFrames);
+    byId("avf_est_wait").textContent = averageWait.toFixed(3) + " 秒";
+  }
+
+  estimateIds.forEach(function (id) {
+    byId(id).addEventListener("input", refreshEstimate);
+    byId(id).addEventListener("change", refreshEstimate);
+  });
+
+  const scenarios = {
+    vod: {
+      stack: "H.264/AAC + MP4/fMP4 + HLS 或 DASH；CDN 分发，按终端能力扩展 HEVC/AV1。",
+      latency: "通常 3–30 秒；低延迟切片可缩短到约 2–6 秒，取决于播放器缓冲。",
+      recovery: "TCP/HTTP 承载；重点在 ABR 切层、分片缓存、源站回源和断点连续性。",
+      focus: "首帧、清晰度阶梯、内容版权、下载/缓存策略、跨终端兼容和清晰字幕。",
+      caution: "签名 URL 只做访问控制，不等于 DRM；更小文件不能牺牲字幕和细节可懂。"
+    },
+    show: {
+      stack: "RTMP/SRT 上行 → 转码 ABR → HLS/HTTP-FLV 大规模下行；互动连麦可选 WebRTC/SFU。",
+      latency: "传统 HLS 约 5–30 秒；HTTP-FLV 约 1–3 秒；连麦链路通常数百毫秒级。",
+      recovery: "TCP 上行重传、下行 CDN；连麦用 NACK/FEC/Jitter Buffer 与 BWE。",
+      focus: "上行稳定、转码档位、缓存命中、热点扩容、内容审核、回放录制与限流。",
+      caution: "观众规模大时 CDN 是主成本；不要只依据平均延迟，需测首帧和卡顿长尾。"
+    },
+    commerce: {
+      stack: "RTMP/SRT/WHIP 入口 + 低延迟 HLS/HTTP-FLV/WebRTC；商品图音与连麦可混合。",
+      latency: "互动展示常见约 0.5–3 秒，具体随 CDN、切片和播放器缓冲变化。",
+      recovery: "短 GOP、ABR、边缘缓存；互动 WebRTC 用 NACK/FEC/PLI 与带宽估计。",
+      focus: "音画一致、商品细节清晰、秒杀互动时序、价格/字幕同步和弱网降级。",
+      caution: "交互动作与商品画面不同步会误导消费者；端到端时序需与业务反馈对齐。"
+    },
+    call: {
+      stack: "WebRTC + STUN/TURN（ICE）+ DTLS-SRTP/SRTCP；必要时部署就近 SFU/TURN。",
+      latency: "通常约 150–500 毫秒，受网络 RTT、抖动缓冲、设备与平台影响。",
+      recovery: "NACK、PLI/FIR、FEC、Jitter Buffer、TWCC/GCC/BWE；RTP 丢包反馈。",
+      focus: "Trickle ICE、对称 NAT、短期 TURN 凭证、权限、回声消除与页面清理。",
+      caution: "信令成功不等于媒体通；没有 TURN 兜底会出现部分用户永远黑屏。"
+    },
+    meeting: {
+      stack: "WebRTC + SFU（如 LiveKit/mediasoup）+ Simulcast/SVC；TURN 多路径兜底。",
+      latency: "常见数百毫秒级；人数、区域、层选择与网络条件会拉大分布。",
+      recovery: "NACK/FEC、按层转发、拥塞控制与关键帧请求；音频优先恢复。",
+      focus: "并发转发、发言路由、轨道权限、静音/共享、录制与多区容量。",
+      caution: "Mesh 不适合大人数；SFU 转码/转发、PLI 风暴和跨区带宽都要预算。"
+    },
+    security: {
+      stack: "授权摄像机/设备 → RTSP/RTP/RTCP 或 SRT/RIST 回传 → 录制与分发；WebRTC 用于授权实时查看。",
+      latency: "本地监控可低至数百毫秒；广域回传常以 0.5–3 秒换取恢复与稳定。",
+      recovery: "RTP 序列/RTCP、SRT ARQ、Jitter Buffer；关键帧恢复与本地环形缓冲。",
+      focus: "认证、网络隔离、长期运行、时间戳/检索、存储生命周期和最小权限。",
+      caution: "监控涉及隐私与授权，禁止未经同意采集或泄露；不要把管理端口裸露公网。"
+    }
+  };
+
+  function refreshScenario() {
+    const item = scenarios[byId("avf_select_scenario").value] || scenarios.vod;
+    byId("avf_select_stack").textContent = item.stack;
+    byId("avf_select_latency").textContent = item.latency;
+    byId("avf_select_recovery").textContent = item.recovery;
+    byId("avf_select_focus").textContent = item.focus;
+    byId("avf_select_caution").textContent = item.caution;
+  }
+
+  byId("avf_select_scenario").addEventListener("change", refreshScenario);
+
+  refreshCommand();
+  refreshEstimate();
+  refreshScenario();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_ffmpeg_cmd_builder_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
 })();
 </script>

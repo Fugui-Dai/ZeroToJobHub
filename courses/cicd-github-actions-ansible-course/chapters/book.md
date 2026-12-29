@@ -519,7 +519,7 @@ Tag（如 @v4）可以被仓库所有者或被盗账号强行挪动指向恶意�
 - **GitHub Actions / GitLab CI**：驱动代码检查、测试、构建与发布流水线。
 
 ## 附录 B：配套衔接
-- 上下游对接：[《Git 版本控制》](../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html) · [《云架构 IaC 与灾备》](../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html) · [《Kubernetes 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
+- 上下游对接：[《Git 版本控制》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html) · [《云架构 IaC 与灾备》](../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html) · [《Kubernetes 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 
@@ -537,6 +537,3 @@ Tag（如 @v4）可以被仓库所有者或被盗账号强行挪动指向恶意�
 - Ansible Vault + Trivy（变量加密入 Git + 镜像/依赖漏洞门禁）
 
 > **组合用法口诀**：CI 坚持「lint → test → build → 安全扫描 → 制品晋级」→ 流水线权限遵循 `permissions: contents: read` 最小授权 → Ansible 改前必跑 `--check --diff`。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：写一段最小 GitHub Actions 或 Ansible 任务，连续执行两次证明第二次状态为 `ok`（`changed=0`）且全程无明文密钥落入 Git。

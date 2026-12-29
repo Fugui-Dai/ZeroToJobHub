@@ -144,7 +144,7 @@ OWASP API Security Top 10 常年榜首是 **BOLA（Broken Object Level Authoriza
 - **安全运营（SOC / 应急响应）**：盯 SIEM 规则编写、威胁狩猎与应急取证。
 - **合规治理（GRC）**：熟悉等保 2.0、ISO 27001、隐私合规与供应商安全评估。
 
-### 第 24 课 `【通关实战】` 为你的一个开源/学习项目输出 1 页《安全加固报告》
+### 第 24 课 `【进阶精通】` 为你的一个开源/学习项目输出 1 页《安全加固报告》
 用本课第 14 课自检打分器给你的个人项目打分 → 按真实行动清单修复至少 3 处隐患（例如：补 `.gitignore` 与 `gitleaks` 扫描、核查全部接口加上 `owner_id` 防越权、密码升级 `Argon2id`/`scrypt`、跑 `pip-audit`/`npm audit` 升级高危依赖）→ 把整改前后对照记录写进项目 `SECURITY.md`！
 
 <details>
@@ -299,6 +299,3 @@ P Preparation 准备 → I Identification 识别 → C Containment 遏制 → E 
 - OWASP ZAP / 合法本地靶场 + 离线不可变备份（合法环境验防线，3-2-1 备份保底线）
 
 > **组合用法口诀**：资产台账先盘清（严禁野服务器裸奔）→ 最小权限 + 密钥进 KMS + CI 自动扫描（gitleaks/Trivy/Semgrep）→ 3-2-1 离线备份定期演练恢复。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：对自己一个测试项目跑一次 `gitleaks` 密钥扫描与依赖 CVE 扫描，并写出一份 5 步应急隔离与密钥轮换剧本（不含任何违法越权操作）。

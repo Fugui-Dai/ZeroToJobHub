@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国象棋战术与记谱互动实验室</title>
+<style>
+:root {
+  --accent: #991b1b;
+  --accent-hover: #7f1d1d;
+  --accent-soft: #fee2e2;
+  --accent-border: #fca5a5;
+  --bg: #f8f5f0;
+  --surface: #ffffff;
+  --surface-2: #f3ede4;
+  --text: #1f1a17;
+  --text-muted: #5c534c;
+  --border: #dfd6cb;
+  --ok: #166534;
+  --ok-bg: #dcfce7;
+  --warn: #92400e;
+  --warn-bg: #fef3c7;
+  --err: #991b1b;
+  --err-bg: #fee2e2;
+  --black-piece: #1f2937;
+  --black-soft: #e5e7eb;
+  --shadow: 0 2px 10px rgba(31, 26, 23, 0.06);
+  --radius: 12px;
+}
+
+[data-theme="dark"] {
+  --accent: #ef4444;
+  --accent-hover: #dc2626;
+  --accent-soft: rgba(239, 68, 68, 0.16);
+  --accent-border: rgba(248, 113, 113, 0.4);
+  --bg: #121214;
+  --surface: #1b1b1f;
+  --surface-2: #242429;
+  --text: #f1efec;
+  --text-muted: #a69f98;
+  --border: #32323a;
+  --ok: #4ade80;
+  --ok-bg: rgba(34, 197, 94, 0.16);
+  --warn: #fbbf24;
+  --warn-bg: rgba(245, 158, 11, 0.16);
+  --err: #f87171;
+  --err-bg: rgba(239, 68, 68, 0.16);
+  --black-piece: #d1d5db;
+  --black-soft: #2e323b;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ef4444;
+    --accent-hover: #dc2626;
+    --accent-soft: rgba(239, 68, 68, 0.16);
+    --accent-border: rgba(248, 113, 113, 0.4);
+    --bg: #121214;
+    --surface: #1b1b1f;
+    --surface-2: #242429;
+    --text: #f1efec;
+    --text-muted: #a69f98;
+    --border: #32323a;
+    --ok: #4ade80;
+    --ok-bg: rgba(34, 197, 94, 0.16);
+    --warn: #fbbf24;
+    --warn-bg: rgba(245, 158, 11, 0.16);
+    --err: #f87171;
+    --err-bg: rgba(239, 68, 68, 0.16);
+    --black-piece: #d1d5db;
+    --black-soft: #2e323b;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.lab-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.lab-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border-bottom: 1px solid var(--border);
+}
+
+.lab-title-group h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.3px;
+}
+
+.lab-title-group p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px 0;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 9px 14px;
+  border-radius: 10px 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab-btn:hover { color: var(--text); }
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border);
+  margin-bottom: -1px;
+  padding-bottom: 10px;
+}
+
+.panel {
+  display: none;
+  padding: 18px 20px 22px;
+}
+
+.panel.active { display: block; }
+
+.section-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.field select,
+.field input[type="text"],
+.field textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.field select:focus,
+.field input[type="text"]:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.seg-btn.active-black {
+  background: #374151;
+  color: #ffffff;
+}
+
+.notation-output {
+  background: var(--surface);
+  border: 1.5px solid var(--accent-border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-top: 10px;
+}
+
+.notation-code {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--accent);
+  font-family: "KaiTi", "STKaiti", "Songti SC", "SimSun", serif;
+}
+
+.notation-code.black-side { color: var(--black-piece); }
+
+.notation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-err { background: var(--err-bg); color: var(--err); }
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn:hover { border-color: var(--accent); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.btn-primary:hover { background: var(--accent-hover); }
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.piece-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.piece-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.piece-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.piece-disc {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: "KaiTi", "STKaiti", serif;
+  flex-shrink: 0;
+}
+
+.piece-disc.black {
+  border-color: var(--black-piece);
+  color: var(--black-piece);
+  background: var(--black-soft);
+}
+
+.piece-card p {
+  margin: 3px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.history-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.quiz-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.quiz-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.quiz-q {
+  font-weight: 700;
+  margin: 6px 0 10px;
+  font-size: 14px;
+}
+
+.quiz-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.opt-list {
+  display: grid;
+  gap: 7px;
+}
+
+.opt-btn {
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.opt-btn:hover { border-color: var(--accent); }
+.opt-btn.correct { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+.opt-btn.wrong { background: var(--err-bg); border-color: var(--err); color: var(--err); }
+
+.quiz-explain {
+  margin-top: 9px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.ref-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ref-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.ref-card span {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: block;
+}
+
+.eval-side {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.eval-side h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.eval-side.red h3 { color: var(--accent); }
+.eval-side.black h3 { color: var(--black-piece); }
+
+.counter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.counter-row:last-child { border-bottom: none; }
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.step-btn:hover { border-color: var(--accent); }
+
+.step-val {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.balance-bar-wrap {
+  margin-top: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.balance-track {
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #374151;
+  display: flex;
+  margin: 8px 0;
+}
+
+.balance-red {
+  background: var(--accent);
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
+.balance-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.check-item input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.check-item.done {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.check-item small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.compliance-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: var(--text);
+  color: var(--surface);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 50;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 720px) {
+  body { padding: 8px; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .notation-code { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <h1>中国象棋战术、记谱与复盘实验室</h1>
+      <p>纯传统智力体育学习工具 · 零外部依赖 · 本地进度自动保存</p>
+    </div>
+    <span class="header-badge" id="statusBadge">离线可用 · 3 模块</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="实验室功能标签">
+    <button class="tab-btn active" type="button" role="tab" data-tab="notation">① 记谱翻译与走法速查</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="quiz">② 十大杀法与残局自测</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="eval">③ 子力评估与复盘清单</button>
+  </nav>
+
+  <section class="panel active" id="panel-notation" role="tabpanel">
+    <h2 class="section-title">中文纵线记谱翻译器</h2>
+    <div class="card">
+      <div class="form-row">
+        <div class="field">
+          <label>行棋方</label>
+          <div class="segmented" role="group" aria-label="选择红方或黑方">
+            <button class="seg-btn active" type="button" id="sideRedBtn">红方（中文数字）</button>
+            <button class="seg-btn" type="button" id="sideBlackBtn">黑方（阿拉伯数字）</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="selPiece">选择棋子</label>
+          <select id="selPiece"></select>
+        </div>
+        <div class="field">
+          <label for="selPrefix">同线分辨（可选）</label>
+          <select id="selPrefix">
+            <option value="">单子（无需前后）</option>
+            <option value="前">前（较靠前）</option>
+            <option value="中">中（三兵以上居中）</option>
+            <option value="后">后（较靠后）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selFrom">起始纵线（路）</label>
+          <select id="selFrom"></select>
+        </div>
+        <div class="field">
+          <label for="selAction">动作方向</label>
+          <select id="selAction">
+            <option value="进">进（向前推进）</option>
+            <option value="平">平（横向平移）</option>
+            <option value="退">退（向后撤退）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selTo" id="lblTo">目标纵线 / 步数</label>
+          <select id="selTo"></select>
+        </div>
+      </div>
+
+      <div class="notation-output">
+        <div class="notation-meta">
+          <span class="notation-code" id="notationCode">炮二平五</span>
+          <span class="status-pill pill-ok" id="notationStatus">格式合法</span>
+        </div>
+        <div id="notationExplain"></div>
+        <div id="notationHint" style="margin-top:6px;font-size:12px;color:var(--text-muted);"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="saveMoveBtn">加入记谱记录</button>
+          <button class="btn" type="button" id="copyMoveBtn">复制该着</button>
+          <button class="btn" type="button" id="clearHistoryBtn">清空记录</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <span style="font-size:12px;color:var(--text-muted);font-weight:600;">高频经典着法一键填入：</span>
+        <div class="chip-list" id="presetChips"></div>
+      </div>
+
+      <ul class="history-list" id="moveHistory"></ul>
+    </div>
+
+    <h2 class="section-title" style="margin-top:18px;">七种棋子走法与核心限制速查</h2>
+    <div class="piece-grid" id="pieceGuideGrid"></div>
+  </section>
+
+  <section class="panel" id="panel-quiz" role="tabpanel">
+    <h2 class="section-title">十大杀法与经典残局自测（8 题）</h2>
+    <div class="quiz-progress">
+      <div id="quizStats">已作答 0 / 8 题 · 当前得分 0</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn" type="button" id="retryWrongBtn">仅重置错题</button>
+        <button class="btn" type="button" id="resetQuizBtn">全部重做</button>
+      </div>
+    </div>
+    <div id="quizContainer"></div>
+
+    <h2 class="section-title" style="margin-top:18px;">杀法与残局定式速查图鉴</h2>
+    <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
+      <button class="btn btn-primary" type="button" data-filter="all" id="filterAllBtn">全部</button>
+      <button class="btn" type="button" data-filter="mate" id="filterMateBtn">十大杀法</button>
+      <button class="btn" type="button" data-filter="endgame" id="filterEndBtn">经典残局</button>
+    </div>
+    <div class="ref-grid" id="refCardGrid"></div>
+  </section>
+
+  <section class="panel" id="panel-eval" role="tabpanel">
+    <h2 class="section-title">双方剩余子力价值估算器</h2>
+    <div class="card">
+      <div class="btn-row" style="margin-top:0;margin-bottom:12px;align-items:center;">
+        <span style="font-size:12px;color:var(--text-muted);font-weight:600;">计分标准：</span>
+        <select id="scoreModeSelect" style="width:auto;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;">
+          <option value="practical">实战参考分（车9/马4/炮4.5/过河兵2/未过河兵1/仕相2）</option>
+          <option value="simple">简化整数分（车9/马4/炮4/兵1/仕相2）</option>
+        </select>
+        <button class="btn" type="button" id="evalFullBtn">开局满子</button>
+        <button class="btn" type="button" id="evalRookVsGuardBtn">车对士象全</button>
+        <button class="btn" type="button" id="evalMaBingBtn">马兵对单士</button>
+        <button class="btn" type="button" id="evalClearBtn">清零残盘</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="eval-side red">
+          <h3><span>红方剩余子力</span><span id="redTotalScore">0 分</span></h3>
+          <div id="redCounters"></div>
+        </div>
+        <div class="eval-side black">
+          <h3><span>黑方剩余子力</span><span id="blackTotalScore">0 分</span></h3>
+          <div id="blackCounters"></div>
+        </div>
+      </div>
+
+      <div class="balance-bar-wrap">
+        <div class="balance-summary">
+          <span id="balanceVerdict">双方子力均衡</span>
+          <span id="balanceDiff">分差：0 分</span>
+        </div>
+        <div class="balance-track">
+          <div class="balance-red" id="balanceRedBar" style="width:50%;"></div>
+        </div>
+        <div id="balanceTip" style="font-size:12px;color:var(--text-muted);"></div>
+      </div>
+    </div>
+
+    <h2 class="section-title" style="margin-top:18px;">赛后复盘 10 项自查清单（纯人工复盘）</h2>
+    <div class="card">
+      <div class="quiz-progress" style="margin-bottom:8px;">
+        <div id="checklistStats">已完成 0 / 10 项</div>
+        <button class="btn" type="button" id="resetChecklistBtn">重置清单</button>
+      </div>
+      <div class="checklist" id="checklistContainer"></div>
+      <div class="field" style="margin-top:12px;">
+        <label for="reviewNotes">本局关键拐点笔记（自动保存至本地）</label>
+        <textarea id="reviewNotes" rows="3" placeholder="例如：第 14 回合急于平炮打边卒，忽略黑方卧槽马威胁；下次先补仕稳固中防再出车。"></textarea>
+      </div>
+    </div>
+
+    <div class="compliance-note">
+      提示：本工具仅用于纯传统智力体育学习、记谱练习与人工复盘。严禁在对弈中使用任何拆招外挂，亦请牢记“街头摆残局十赌九骗”，远离赌局押注。
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "xqz_lab_state_v1";
+  var RED_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  var BLACK_NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+  var PIECE_META = {
+    rook: { red: "车", black: "车", moveType: "straight", rule: "横冲直撞，无阻挡可走任意格", limit: "不能越子，不能斜走" },
+    cannon: { red: "炮", black: "炮", moveType: "straight", rule: "走法同车，吃子须隔一个棋子（炮架）", limit: "不吃子时不能越子，吃子时须恰好隔一子" },
+    horse: { red: "马", black: "马", moveType: "diag", rule: "走“日”字（先直一格再斜一格）", limit: "直走那一格若有子则“蹩马腿”，不能跳过" },
+    elephant: { red: "相", black: "象", moveType: "diag", rule: "走“田”字（斜走两格）", limit: "不能过河；田字中心有子则“塞象眼”" },
+    advisor: { red: "仕", black: "士", moveType: "diag", rule: "九宫内沿斜线走一格", limit: "不能走出九宫格，无横向平移" },
+    king: { red: "帅", black: "将", moveType: "straight", rule: "九宫内横竖走一格", limit: "不能出九宫；严禁“将帅对面”照面" },
+    pawn: { red: "兵", black: "卒", moveType: "pawn", rule: "过河前仅直进一格；过河后可进或平一格", limit: "永远不能后退" }
+  };
+
+  var PIECE_GUIDE = [
+    { key: "rook", name: "车（Ju）", disc: "车", side: "red", path: "沿横线或纵线直线行走任意格。", trap: "开局忌让主力车长期窝在底角；双车抢占肋道与咽喉威力最大。", val: "实战约 9 分" },
+    { key: "cannon", name: "炮（Pao）", disc: "炮", side: "red", path: "移动与车相同；吃子必须恰好隔着一个棋子作“炮架”。", trap: "残局无子作架时单炮连孤将也无法将死。", val: "实战约 4.5 分" },
+    { key: "horse", name: "马（Ma）", disc: "马", side: "black", path: "走“日”字，先横/竖一格，再斜向外一格。", trap: "注意“蹩马腿”：紧邻起始点的直向格有子就无法起跳。", val: "实战约 4 分" },
+    { key: "elephant", name: "相 / 象", disc: "相", side: "red", path: "走“田”字对角两格，用于防守本方半场。", trap: "不可过楚河汉界；田字中心有子为“塞象眼”。", val: "实战约 2 分" },
+    { key: "advisor", name: "仕 / 士", disc: "士", side: "black", path: "仅在九宫格内沿斜线走一格。", trap: "双士连环护中路，忌随意拆开留下中线空虚。", val: "实战约 2 分" },
+    { key: "king", name: "帅 / 将", disc: "帅", side: "red", path: "仅在九宫格内横走或竖走一格。", trap: "两方将帅不可在无阻挡的同一直线上直接照面（飞将杀）。", val: "胜负核心" },
+    { key: "pawn", name: "兵 / 卒", disc: "兵", side: "red", path: "过河前每次直进一格；过河后可直进或横平一格。", trap: "任何情况下不能后退；底兵（老兵）失去推进威力，价值骤降。", val: "未过河 1 / 过河 2" }
+  ];
+
+  var PRESET_MOVES = [
+    { side: "red", piece: "cannon", prefix: "", from: 2, action: "平", to: 5, label: "炮二平五" },
+    { side: "black", piece: "horse", prefix: "", from: 8, action: "进", to: 7, label: "马8进7" },
+    { side: "red", piece: "horse", prefix: "", from: 2, action: "进", to: 3, label: "马二进三" },
+    { side: "red", piece: "rook", prefix: "", from: 1, action: "平", to: 2, label: "车一平二" },
+    { side: "black", piece: "elephant", prefix: "", from: 3, action: "进", to: 5, label: "象3进5" },
+    { side: "red", piece: "pawn", prefix: "", from: 7, action: "进", to: 1, label: "兵七进一" },
+    { side: "red", piece: "advisor", prefix: "", from: 4, action: "进", to: 5, label: "仕四进五" },
+    { side: "black", piece: "rook", prefix: "前", from: 4, action: "进", to: 2, label: "前车进2" }
+  ];
+
+  var QUIZ_ITEMS = [
+    {
+      id: "q1",
+      tag: "炮系杀法",
+      q: "两门炮与对方将帅排在同一纵线上，前炮为架、后炮发出将军，对方既不能垫子又无路可逃，这叫什么杀法？",
+      options: ["重炮杀", "马后炮", "铁门栓", "闷宫杀"],
+      answer: 0,
+      explain: "重炮杀（双炮重叠一线）的特点是前炮兼作炮架，后炮隔前炮照将，对方帅位受限即成绝杀。"
+    },
+    {
+      id: "q2",
+      tag: "马炮杀法",
+      q: "马跳至对方九宫近旁控住将帅退路兼作炮架，己方炮在马后方发出绝杀，这种最经典的协同杀法是？",
+      options: ["卧槽马", "马后炮", "钓鱼马", "挂角马"],
+      answer: 1,
+      explain: "马后炮是象棋中最基础也最具实战频率的杀法：马既控住帅将左右/退路，又正好担任炮架。"
+    },
+    {
+      id: "q3",
+      tag: "车系杀法",
+      q: "中炮镇住对方中路帅线，己方车直插对方肋道（四路或六路）配合己方将帅或炮势封死中门将死对方，这叫什么？",
+      options: ["双车错", "白脸将", "铁门栓", "二鬼拍门"],
+      answer: 2,
+      explain: "铁门栓核心在中炮镇中配合车（或双子）锁死底线与肋道，像门栓插死宫门一样让帅无法移动。"
+    },
+    {
+      id: "q4",
+      tag: "马系杀法",
+      q: "红马跳到黑方三路或七路“倒数第二排”（底象肩前）将军，逼迫对方出将后由车在底线绝杀，该马位俗称？",
+      options: ["钓鱼马", "挂角马", "卧槽马", "高钓马"],
+      answer: 2,
+      explain: "卧槽马指潜伏在对方将门侧前“槽位”（红马三·8/七·8对应底线前一格）的凶狠马位，常与底车成杀。"
+    },
+    {
+      id: "q5",
+      tag: "综合杀法",
+      q: "“大胆穿心”的典型特征是什么？",
+      options: ["中路用子（常见为车或炮）弃子撞开仕防直取中宫", "双车在两侧交替将军", "仅靠单兵逼死孤将", "炮藏在底线借仕闷杀"],
+      answer: 0,
+      explain: "大胆穿心多指在对方士象防线完整时，以车或炮果断直扑中路中心点（九宫中门）破防成杀，常用以打开僵局。"
+    },
+    {
+      id: "q6",
+      tag: "经典残局",
+      q: "下列哪种单兵（或单子）对单防守子的残局，在无失误下通常属于“难胜 / 例和”？",
+      options: ["单高兵对孤将", "单马对单士", "单马对单象", "单车对士象全"],
+      answer: 2,
+      explain: "传统残局口诀为“单马必胜单士，难胜单象”。单象退守中位时，单马很难独自制造绝杀或捉死象。"
+    },
+    {
+      id: "q7",
+      tag: "经典残局",
+      q: "没有任何己方棋子辅助（仅剩光杆将帅）时，单炮对孤将的结果是？",
+      options: ["必胜，可逐步逼死", "必和，无炮架不能将军", "需看是否先手", "红方胜、黑方和"],
+      answer: 1,
+      explain: "炮必须隔子才能攻击，仅剩单炮与己方将帅且不在一线配合时无法产生有效将军。注意若己方帅可当炮架配合单炮（如炮仕胜孤将），则情况不同。"
+    },
+    {
+      id: "q8",
+      tag: "经典残局",
+      q: "关于“单车对士象全”的常规判定，说法正确的是？",
+      options: ["单车例胜士象全，但需耐心控中拆解", "单车必和士象全，绝对破不了防", "单车只需随便兑子即可", "单车对士象全超过 10 回合自动判和"],
+      answer: 0,
+      explain: "单车例胜士象全是中国象棋公认的经典定式，关键在于占中限位、逐步制造“抓双”或迫使士象分散，同时注意遵守自然限着规则避免无效重复。"
+    }
+  ];
+
+  var REF_CARDS = [
+    { type: "mate", name: "重炮杀", desc: "双炮同线重叠，前炮当架后炮将军，帅无避路。" },
+    { type: "mate", name: "闷宫杀", desc: "对方帅将自身被士/象/马堵死在九宫，被炮（或车马）隔子闷死。" },
+    { type: "mate", name: "双车错", desc: "双车在肋道或底线一前一后轮流照将，错位逼杀。" },
+    { type: "mate", name: "马后炮", desc: "马控逃路兼当炮架，后方炮一线将军成杀。" },
+    { type: "mate", name: "铁门栓", desc: "中炮镇中，车插肋道或底门锁死宫口成杀。" },
+    { type: "mate", name: "卧槽马", desc: "马卧敌方将门侧前格，抽将并协同底车直杀。" },
+    { type: "mate", name: "钓鱼马", desc: "马占九宫斜角外一格（距将一步斜对），锁住帅位双侧配合车杀。" },
+    { type: "mate", name: "大胆穿心", desc: "果断直扑中宫士心位置，破士引出连环绝杀。" },
+    { type: "mate", name: "挂角马", desc: "马占九宫上角斜对宫心，逼将偏离配合车炮击杀。" },
+    { type: "mate", name: "白脸将（对面笑）", desc: "借用“将帅不对面”规则，己方帅远距离封锁中线助车杀。" },
+    { type: "endgame", name: "高兵 vs 孤将", desc: "例胜。稳步控中压制将位，避免兵沉底线变老兵。" },
+    { type: "endgame", name: "底兵（老兵）vs 孤将", desc: "例和。兵不能后退，失去控格弹性。" },
+    { type: "endgame", name: "单马 vs 单士", desc: "巧胜/例胜。通过控士活动格逼士离帅或困毙。" },
+    { type: "endgame", name: "单马 vs 单象", desc: "例和。单象中路防线稳固，单马难以单独破局。" },
+    { type: "endgame", name: "单炮无仕 vs 孤将", desc: "例和（有仕相配合帅作炮架可胜孤将）。" },
+    { type: "endgame", name: "单车 vs 士象全", desc: "例胜。关键在控中肋、拆解双士双象连环、防重复步。" }
+  ];
+
+  var EVAL_PIECES = [
+    { key: "rook", label: "车", max: 2, practical: 9, simple: 9 },
+    { key: "cannon", label: "炮", max: 2, practical: 4.5, simple: 4 },
+    { key: "horse", label: "马", max: 2, practical: 4, simple: 4 },
+    { key: "pawnHigh", label: "过河兵/卒", max: 5, practical: 2, simple: 1 },
+    { key: "pawnLow", label: "未过河兵/卒", max: 5, practical: 1, simple: 1 },
+    { key: "advisor", label: "仕/士", max: 2, practical: 2, simple: 2 },
+    { key: "elephant", label: "相/象", max: 2, practical: 2, simple: 2 }
+  ];
+
+  var CHECKLIST_ITEMS = [
+    { id: "c1", title: "礼仪与心态检查", desc: "对局中做到落子无悔，未受旁观干扰，全程专注独立思考（绝不借助外部拆招工具）。" },
+    { id: "c2", title: "开局三原则复核", desc: "前 10 回合内是否迅速打开主力车通道？有无无效重复走同一枚棋子？" },
+    { id: "c3", title: "中路与中卒守护", desc: "面对中炮或中路压迫时，是否及时护好中卒、补齐士象？" },
+    { id: "c4", title: "战术盲点排查", desc: "找出本局是否忽略了对方的将军、抽将、牵制或闪击威胁。" },
+    { id: "c5", title: "经典杀型敏感度", desc: "九宫周围出现马后炮、卧槽马、重炮、铁门栓苗头时是否提前化解？" },
+    { id: "c6", title: "兑子时机复盘", desc: "优势局是否通过合理简化走向必胜残局？劣势局是否避免了无谓换子？" },
+    { id: "c7", title: "子力动态价值", desc: "是否把窝在底角的大车、丢了炮架的空炮误估为活跃子力？" },
+    { id: "c8", title: "残局例胜例和判定", desc: "进入残局后是否准确判断高兵/低兵、单马对单士/单象等定式方向？" },
+    { id: "c9", title: "时间分配检查", desc: "是否在开局阶段耗费过多时间，导致中残局读秒慌乱出漏着？" },
+    { id: "c10", title: "提炼 1 条可迁移教训", desc: "将本局最大的失误总结成一句话，下一局开局前刻意提醒自己。" }
+  ];
+
+  var defaultState = {
+    side: "red",
+    history: [],
+    quizAnswers: {},
+    evalMode: "practical",
+    evalRed: { rook: 2, cannon: 2, horse: 2, pawnHigh: 0, pawnLow: 5, advisor: 2, elephant: 2 },
+    evalBlack: { rook: 2, cannon: 2, horse: 2, pawnHigh: 0, pawnLow: 5, advisor: 2, elephant: 2 },
+    checklist: {},
+    reviewNotes: ""
+  };
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return cloneObj(defaultState);
+      var parsed = JSON.parse(raw);
+      return {
+        side: parsed.side === "black" ? "black" : "red",
+        history: Array.isArray(parsed.history) ? parsed.history.slice(0, 30) : [],
+        quizAnswers: parsed.quizAnswers && typeof parsed.quizAnswers === "object" ? parsed.quizAnswers : {},
+        evalMode: parsed.evalMode === "simple" ? "simple" : "practical",
+        evalRed: mergeEval(parsed.evalRed, defaultState.evalRed),
+        evalBlack: mergeEval(parsed.evalBlack, defaultState.evalBlack),
+        checklist: parsed.checklist && typeof parsed.checklist === "object" ? parsed.checklist : {},
+        reviewNotes: typeof parsed.reviewNotes === "string" ? parsed.reviewNotes : ""
+      };
+    } catch (e) {
+      return cloneObj(defaultState);
+    }
+  }
+
+  function mergeEval(src, fallback) {
+    var out = {};
+    for (var i = 0; i < EVAL_PIECES.length; i++) {
+      var p = EVAL_PIECES[i];
+      var v = src && typeof src[p.key] === "number" ? src[p.key] : fallback[p.key];
+      out[p.key] = Math.max(0, Math.min(p.max, Math.floor(v)));
+    }
+    return out;
+  }
+
+  function cloneObj(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // ignore quota errors
+    }
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () {
+      el.classList.remove("show");
+    }, 1800);
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeEl(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k === "className") node.className = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      }
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+    }
+    return node;
+  }
+
+  var state = loadState();
+
+  // Tab switching
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener("click", function () {
+      var target = this.getAttribute("data-tab");
+      for (var j = 0; j < tabBtns.length; j++) {
+        tabBtns[j].classList.toggle("active", tabBtns[j].getAttribute("data-tab") === target);
+      }
+      var panels = document.querySelectorAll(".panel");
+      for (var p = 0; p < panels.length; p++) {
+        panels[p].classList.toggle("active", panels[p].id === "panel-" + target);
+      }
+    });
+  }
+
+  // ===== TAB 1: Notation Translator =====
+  var sideRedBtn = document.getElementById("sideRedBtn");
+  var sideBlackBtn = document.getElementById("sideBlackBtn");
+  var selPiece = document.getElementById("selPiece");
+  var selPrefix = document.getElementById("selPrefix");
+  var selFrom = document.getElementById("selFrom");
+  var selAction = document.getElementById("selAction");
+  var selTo = document.getElementById("selTo");
+  var lblTo = document.getElementById("lblTo");
+  var notationCode = document.getElementById("notationCode");
+  var notationStatus = document.getElementById("notationStatus");
+  var notationExplain = document.getElementById("notationExplain");
+  var notationHint = document.getElementById("notationHint");
+  var moveHistory = document.getElementById("moveHistory");
+
+  function fmtNum(side, n) {
+    var idx = Math.max(1, Math.min(9, n)) - 1;
+    return side === "red" ? RED_NUMS[idx] : BLACK_NUMS[idx];
+  }
+
+  function populateNotationSelectors() {
+    var side = state.side;
+    sideRedBtn.classList.toggle("active", side === "red");
+    sideBlackBtn.classList.toggle("active-black", side === "black");
+    sideBlackBtn.classList.toggle("active", false);
+
+    var prevPiece = selPiece.value || "cannon";
+    clearEl(selPiece);
+    var pKeys = Object.keys(PIECE_META);
+    for (var i = 0; i < pKeys.length; i++) {
+      var k = pKeys[i];
+      var opt = makeEl("option", { value: k }, PIECE_META[k][side]);
+      selPiece.appendChild(opt);
+    }
+    selPiece.value = PIECE_META[prevPiece] ? prevPiece : "cannon";
+
+    var prevFrom = selFrom.value || "2";
+    var prevTo = selTo.value || "5";
+    clearEl(selFrom);
+    clearEl(selTo);
+    for (var n = 1; n <= 9; n++) {
+      var label = side === "red" ? RED_NUMS[n - 1] + "路" : n + "路";
+      selFrom.appendChild(makeEl("option", { value: String(n) }, label));
+      selTo.appendChild(makeEl("option", { value: String(n) }, side === "red" ? RED_NUMS[n - 1] : String(n)));
+    }
+    selFrom.value = prevFrom;
+    selTo.value = prevTo;
+    updateNotation();
+  }
+
+  function updateNotation() {
+    var side = state.side;
+    var pieceKey = selPiece.value || "cannon";
+    var prefix = selPrefix.value;
+    var fromNum = parseInt(selFrom.value, 10) || 2;
+    var action = selAction.value || "平";
+    var toNum = parseInt(selTo.value, 10) || 5;
+    var meta = PIECE_META[pieceKey];
+    var pName = meta[side];
+    var sideLabel = side === "red" ? "红方" : "黑方";
+    var fromStr = fmtNum(side, fromNum);
+    var toStr = fmtNum(side, toNum);
+
+    var isDiag = meta.moveType === "diag";
+    if (action === "平") {
+      lblTo.textContent = "目标纵线（平移至）";
+    } else if (isDiag) {
+      lblTo.textContent = "落点纵线（斜走至）";
+    } else {
+      lblTo.textContent = "移动步数（直走格数）";
+    }
+
+    var code = prefix ? (prefix + pName + action + toStr) : (pName + fromStr + action + toStr);
+    notationCode.textContent = code;
+    notationCode.classList.toggle("black-side", side === "black");
+
+    var statusText = "格式合法";
+    var statusClass = "pill-ok";
+    var explain = "";
+
+    if (isDiag && action === "平") {
+      statusText = "规则提示：斜子无“平”";
+      statusClass = "pill-err";
+      explain = sideLabel + pName + "（斜走棋子）不能横向平移，记谱中仅使用“进”或“退”，且末位数字表示落点纵线。";
+    } else if (pieceKey === "pawn" && action === "退") {
+      statusText = "规则提示：兵卒不可退";
+      statusClass = "pill-err";
+      explain = sideLabel + pName + "永远不能后退，因此记谱中不会出现“" + pName + "…退…”。";
+    } else if (pieceKey === "pawn" && action !== "平" && toNum !== 1) {
+      statusText = "规则提示：兵卒一次走 1 格";
+      statusClass = "pill-warn";
+      explain = sideLabel + pName + "每次前进只能走 1 格，标准记谱末位应为“" + fmtNum(side, 1) + "”。";
+    } else if (pieceKey === "king" && (toNum < 4 || toNum > 6) && action === "平") {
+      statusText = "规则提示：不可出九宫";
+      statusClass = "pill-err";
+      explain = sideLabel + pName + "只能活动在本方九宫格（4、5、6 路）内，无法平移至 " + toStr + " 路。";
+    } else if (pieceKey === "king" && action !== "平" && toNum !== 1) {
+      statusText = "规则提示：帅将一次走 1 格";
+      statusClass = "pill-warn";
+      explain = sideLabel + pName + "每次直进/直退只能走 1 格，末位通常为“" + fmtNum(side, 1) + "”。";
+    } else if (pieceKey === "advisor" && (toNum < 4 || toNum > 6)) {
+      statusText = "规则提示：仕士不出九宫";
+      statusClass = "pill-err";
+      explain = sideLabel + pName + "必须在九宫格（4、5、6 路）内斜走一格，落点纵线不可能为 " + toStr + " 路。";
+    } else if (action === "平" && !prefix && fromNum === toNum) {
+      statusText = "规则提示：起止同路";
+      statusClass = "pill-warn";
+      explain = "横向平移时目标纵线应不同于起始纵线。";
+    } else {
+      var who = prefix
+        ? (sideLabel + "同线多枚" + pName + "中位置靠" + prefix + "的那一枚")
+        : (sideLabel + "位于本方第 " + fromStr + " 纵线的" + pName);
+      if (action === "平") {
+        explain = who + "，横向平移到第 " + toStr + " 纵线。";
+      } else if (isDiag) {
+        explain = who + "，向" + (action === "进" ? "前" : "后") + "斜走落至第 " + toStr + " 纵线（注意：末位是目标路，不是步数）。";
+      } else {
+        explain = who + "，沿当前纵线向" + (action === "进" ? "前" : "后") + "直走 " + toNum + " 步。";
+      }
+    }
+
+    notationStatus.textContent = statusText;
+    notationStatus.className = "status-pill " + statusClass;
+    notationExplain.textContent = explain;
+    notationHint.textContent = "走法：" + meta.rule + " ｜ 限制：" + meta.limit + "。红方从己方右向左记“一至九”，黑方从己方右向左记“1至9”。";
+  }
+
+  function renderPresets() {
+    var box = document.getElementById("presetChips");
+    clearEl(box);
+    for (var i = 0; i < PRESET_MOVES.length; i++) {
+      (function (m) {
+        var b = makeEl("button", { type: "button", className: "chip" }, m.label);
+        b.addEventListener("click", function () {
+          state.side = m.side;
+          populateNotationSelectors();
+          selPiece.value = m.piece;
+          selPrefix.value = m.prefix;
+          selFrom.value = String(m.from);
+          selAction.value = m.action;
+          selTo.value = String(m.to);
+          updateNotation();
+          saveState();
+        });
+        box.appendChild(b);
+      })(PRESET_MOVES[i]);
+    }
+  }
+
+  function renderPieceGuide() {
+    var grid = document.getElementById("pieceGuideGrid");
+    clearEl(grid);
+    for (var i = 0; i < PIECE_GUIDE.length; i++) {
+      var p = PIECE_GUIDE[i];
+      var card = makeEl("div", { className: "piece-card" });
+      var head = makeEl("div", { className: "piece-head" });
+      head.appendChild(makeEl("span", { className: "piece-disc" + (p.side === "black" ? " black" : "") }, p.disc));
+      var titleBox = makeEl("div");
+      titleBox.appendChild(makeEl("strong", { style: "font-size:13px;display:block;" }, p.name));
+      titleBox.appendChild(makeEl("span", { style: "font-size:11px;color:var(--accent);" }, p.val));
+      head.appendChild(titleBox);
+      card.appendChild(head);
+      card.appendChild(makeEl("p", null, "轨迹：" + p.path));
+      card.appendChild(makeEl("p", null, "易错：" + p.trap));
+      grid.appendChild(card);
+    }
+  }
+
+  function renderHistory() {
+    clearEl(moveHistory);
+    if (!state.history.length) {
+      moveHistory.appendChild(makeEl("li", { className: "history-item", style: "color:var(--text-muted);" }, "暂无保存的记谱记录，点击“加入记谱记录”可逐步留存。"));
+      return;
+    }
+    for (var i = 0; i < state.history.length; i++) {
+      var item = state.history[i];
+      var li = makeEl("li", { className: "history-item" });
+      var left = makeEl("span", null, (i + 1) + ". [" + (item.side === "red" ? "红" : "黑") + "] " + item.code + " — " + item.explain);
+      li.appendChild(left);
+      moveHistory.appendChild(li);
+    }
+  }
+
+  sideRedBtn.addEventListener("click", function () {
+    state.side = "red";
+    populateNotationSelectors();
+    saveState();
+  });
+
+  sideBlackBtn.addEventListener("click", function () {
+    state.side = "black";
+    populateNotationSelectors();
+    saveState();
+  });
+
+  [selPiece, selPrefix, selFrom, selAction, selTo].forEach(function (el) {
+    el.addEventListener("change", updateNotation);
+  });
+
+  document.getElementById("saveMoveBtn").addEventListener("click", function () {
+    state.history.unshift({
+      side: state.side,
+      code: notationCode.textContent,
+      explain: notationExplain.textContent
+    });
+    state.history = state.history.slice(0, 20);
+    saveState();
+    renderHistory();
+    showToast("已加入记谱：" + notationCode.textContent);
+  });
+
+  document.getElementById("copyMoveBtn").addEventListener("click", function () {
+    var txt = notationCode.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        showToast("已复制：" + txt);
+      }).catch(function () {
+        showToast("当前着法：" + txt);
+      });
+    } else {
+      showToast("当前着法：" + txt);
+    }
+  });
+
+  document.getElementById("clearHistoryBtn").addEventListener("click", function () {
+    state.history = [];
+    saveState();
+    renderHistory();
+    showToast("已清空记谱记录");
+  });
+
+  // ===== TAB 2: Quiz & Reference Cards =====
+  var quizContainer = document.getElementById("quizContainer");
+  var quizStats = document.getElementById("quizStats");
+  var currentFilter = "all";
+
+  function renderQuiz() {
+    clearEl(quizContainer);
+    var answered = 0;
+    var score = 0;
+    for (var i = 0; i < QUIZ_ITEMS.length; i++) {
+      var item = QUIZ_ITEMS[i];
+      var chosen = state.quizAnswers[item.id];
+      var hasAns = typeof chosen === "number";
+      if (hasAns) {
+        answered++;
+        if (chosen === item.answer) score++;
+      }
+
+      var card = makeEl("div", { className: "quiz-card" });
+      card.appendChild(makeEl("span", { className: "quiz-tag" }, "第 " + (i + 1) + " 题 · " + item.tag));
+      card.appendChild(makeEl("div", { className: "quiz-q" }, item.q));
+
+      var opts = makeEl("div", { className: "opt-list" });
+      for (var j = 0; j < item.options.length; j++) {
+        (function (qItem, idx) {
+          var cls = "opt-btn";
+          if (hasAns) {
+            if (idx === qItem.answer) cls += " correct";
+            else if (idx === chosen) cls += " wrong";
+          }
+          var letter = String.fromCharCode(65 + idx);
+          var btn = makeEl("button", { type: "button", className: cls }, letter + ". " + qItem.options[idx]);
+          btn.addEventListener("click", function () {
+            state.quizAnswers[qItem.id] = idx;
+            saveState();
+            renderQuiz();
+          });
+          opts.appendChild(btn);
+        })(item, j);
+      }
+      card.appendChild(opts);
+
+      if (hasAns) {
+        var prefix = chosen === item.answer ? "回答正确：" : "再接再厉：";
+        card.appendChild(makeEl("div", { className: "quiz-explain" }, prefix + item.explain));
+      }
+      quizContainer.appendChild(card);
+    }
+    quizStats.textContent = "已作答 " + answered + " / " + QUIZ_ITEMS.length + " 题 · 当前得分 " + score;
+  }
+
+  document.getElementById("retryWrongBtn").addEventListener("click", function () {
+    for (var i = 0; i < QUIZ_ITEMS.length; i++) {
+      var item = QUIZ_ITEMS[i];
+      if (state.quizAnswers[item.id] !== item.answer) {
+        delete state.quizAnswers[item.id];
+      }
+    }
+    saveState();
+    renderQuiz();
+    showToast("已重置错题与未答题");
+  });
+
+  document.getElementById("resetQuizBtn").addEventListener("click", function () {
+    state.quizAnswers = {};
+    saveState();
+    renderQuiz();
+    showToast("已重置全部自测题");
+  });
+
+  function renderRefCards() {
+    var grid = document.getElementById("refCardGrid");
+    clearEl(grid);
+    for (var i = 0; i < REF_CARDS.length; i++) {
+      var c = REF_CARDS[i];
+      if (currentFilter !== "all" && c.type !== currentFilter) continue;
+      var box = makeEl("div", { className: "ref-card" });
+      box.appendChild(makeEl("strong", null, (c.type === "mate" ? "[杀法] " : "[残局] ") + c.name));
+      box.appendChild(makeEl("span", null, c.desc));
+      grid.appendChild(box);
+    }
+  }
+
+  ["filterAllBtn", "filterMateBtn", "filterEndBtn"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () {
+      currentFilter = this.getAttribute("data-filter");
+      ["filterAllBtn", "filterMateBtn", "filterEndBtn"].forEach(function (bid) {
+        document.getElementById(bid).classList.toggle("btn-primary", bid === id);
+      });
+      renderRefCards();
+    });
+  });
+
+  // ===== TAB 3: Material Evaluator & Checklist =====
+  var scoreModeSelect = document.getElementById("scoreModeSelect");
+  var redCounters = document.getElementById("redCounters");
+  var blackCounters = document.getElementById("blackCounters");
+  var redTotalScore = document.getElementById("redTotalScore");
+  var blackTotalScore = document.getElementById("blackTotalScore");
+  var balanceVerdict = document.getElementById("balanceVerdict");
+  var balanceDiff = document.getElementById("balanceDiff");
+  var balanceRedBar = document.getElementById("balanceRedBar");
+  var balanceTip = document.getElementById("balanceTip");
+
+  function calcTotal(counts, mode) {
+    var total = 0;
+    for (var i = 0; i < EVAL_PIECES.length; i++) {
+      var p = EVAL_PIECES[i];
+      var unit = mode === "simple" ? p.simple : p.practical;
+      total += (counts[p.key] || 0) * unit;
+    }
+    return Math.round(total * 10) / 10;
+  }
+
+  function renderSideCounters(container, sideKey) {
+    clearEl(container);
+    var counts = sideKey === "red" ? state.evalRed : state.evalBlack;
+    var mode = state.evalMode;
+    for (var i = 0; i < EVAL_PIECES.length; i++) {
+      (function (p) {
+        var unit = mode === "simple" ? p.simple : p.practical;
+        var row = makeEl("div", { className: "counter-row" });
+        row.appendChild(makeEl("span", null, p.label + "（" + unit + " 分）"));
+        var stepper = makeEl("div", { className: "stepper" });
+        var minus = makeEl("button", { type: "button", className: "step-btn", "aria-label": "减少" + p.label }, "-");
+        var val = makeEl("span", { className: "step-val" }, String(counts[p.key] || 0));
+        var plus = makeEl("button", { type: "button", className: "step-btn", "aria-label": "增加" + p.label }, "+");
+        minus.addEventListener("click", function () {
+          counts[p.key] = Math.max(0, (counts[p.key] || 0) - 1);
+          saveState();
+          renderEvaluator();
+        });
+        plus.addEventListener("click", function () {
+          counts[p.key] = Math.min(p.max, (counts[p.key] || 0) + 1);
+          saveState();
+          renderEvaluator();
+        });
+        stepper.appendChild(minus);
+        stepper.appendChild(val);
+        stepper.appendChild(plus);
+        row.appendChild(stepper);
+        container.appendChild(row);
+      })(EVAL_PIECES[i]);
+    }
+  }
+
+  function renderEvaluator() {
+    scoreModeSelect.value = state.evalMode;
+    renderSideCounters(redCounters, "red");
+    renderSideCounters(blackCounters, "black");
+
+    var rScore = calcTotal(state.evalRed, state.evalMode);
+    var bScore = calcTotal(state.evalBlack, state.evalMode);
+    redTotalScore.textContent = rScore + " 分";
+    blackTotalScore.textContent = bScore + " 分";
+
+    var diff = Math.round((rScore - bScore) * 10) / 10;
+    var sum = rScore + bScore;
+    var redPct = sum > 0 ? Math.round((rScore / sum) * 100) : 50;
+    balanceRedBar.style.width = redPct + "%";
+
+    if (Math.abs(diff) < 0.5) {
+      balanceVerdict.textContent = "双方子力基本均衡";
+      balanceDiff.textContent = "分差：" + Math.abs(diff) + " 分";
+      balanceTip.textContent = "子力相当时，胜负取决于出车速度、子力位置活跃度、士象完整度以及先手权。";
+    } else if (diff >= 6) {
+      balanceVerdict.textContent = "红方拥有决定性子力优势";
+      balanceDiff.textContent = "红方领先 +" + diff + " 分";
+      balanceTip.textContent = "可优先考虑合理兑子简化局面，警惕对手利用卧槽马、重炮等冷着反扑或拖成重复。";
+    } else if (diff > 0) {
+      balanceVerdict.textContent = "红方子力略占优势";
+      balanceDiff.textContent = "红方领先 +" + diff + " 分";
+      balanceTip.textContent = "关注自身多出的子力是否处于活跃位置，避免出现“多子但窝在家里”的虚优势。";
+    } else if (diff <= -6) {
+      balanceVerdict.textContent = "黑方拥有决定性子力优势";
+      balanceDiff.textContent = "黑方领先 +" + Math.abs(diff) + " 分";
+      balanceTip.textContent = "落后方应保持士象完整、寻找炮架与谋和机会，避免主动交换主力子力。";
+    } else {
+      balanceVerdict.textContent = "黑方子力略占优势";
+      balanceDiff.textContent = "黑方领先 +" + Math.abs(diff) + " 分";
+      balanceTip.textContent = "子力差 1～4 分仍属可控范围，可通过过河兵、牵制战术或抢先手争取转机。";
+    }
+  }
+
+  scoreModeSelect.addEventListener("change", function () {
+    state.evalMode = this.value === "simple" ? "simple" : "practical";
+    saveState();
+    renderEvaluator();
+  });
+
+  function applyEvalPreset(r, b, toastText) {
+    state.evalRed = cloneObj(r);
+    state.evalBlack = cloneObj(b);
+    saveState();
+    renderEvaluator();
+    showToast(toastText);
+  }
+
+  document.getElementById("evalFullBtn").addEventListener("click", function () {
+    applyEvalPreset(
+      { rook: 2, cannon: 2, horse: 2, pawnHigh: 0, pawnLow: 5, advisor: 2, elephant: 2 },
+      { rook: 2, cannon: 2, horse: 2, pawnHigh: 0, pawnLow: 5, advisor: 2, elephant: 2 },
+      "已载入：开局满子"
+    );
+  });
+
+  document.getElementById("evalRookVsGuardBtn").addEventListener("click", function () {
+    applyEvalPreset(
+      { rook: 1, cannon: 0, horse: 0, pawnHigh: 0, pawnLow: 0, advisor: 0, elephant: 0 },
+      { rook: 0, cannon: 0, horse: 0, pawnHigh: 0, pawnLow: 0, advisor: 2, elephant: 2 },
+      "已载入：单车对士象全（定式例胜）"
+    );
+  });
+
+  document.getElementById("evalMaBingBtn").addEventListener("click", function () {
+    applyEvalPreset(
+      { rook: 0, cannon: 0, horse: 1, pawnHigh: 1, pawnLow: 0, advisor: 0, elephant: 0 },
+      { rook: 0, cannon: 0, horse: 0, pawnHigh: 0, pawnLow: 0, advisor: 1, elephant: 0 },
+      "已载入：马高兵对单士"
+    );
+  });
+
+  document.getElementById("evalClearBtn").addEventListener("click", function () {
+    var zero = { rook: 0, cannon: 0, horse: 0, pawnHigh: 0, pawnLow: 0, advisor: 0, elephant: 0 };
+    applyEvalPreset(zero, zero, "已清零残盘子力");
+  });
+
+  // Checklist
+  var checklistContainer = document.getElementById("checklistContainer");
+  var checklistStats = document.getElementById("checklistStats");
+  var reviewNotes = document.getElementById("reviewNotes");
+
+  function renderChecklist() {
+    clearEl(checklistContainer);
+    var doneCount = 0;
+    for (var i = 0; i < CHECKLIST_ITEMS.length; i++) {
+      (function (item) {
+        var checked = Boolean(state.checklist[item.id]);
+        if (checked) doneCount++;
+        var lbl = makeEl("label", { className: "check-item" + (checked ? " done" : "") });
+        var cb = makeEl("input", { type: "checkbox" });
+        cb.checked = checked;
+        cb.addEventListener("change", function () {
+          state.checklist[item.id] = cb.checked;
+          saveState();
+          renderChecklist();
+        });
+        var body = makeEl("div");
+        body.appendChild(makeEl("strong", { style: "font-size:13px;" }, item.title));
+        body.appendChild(makeEl("small", null, item.desc));
+        lbl.appendChild(cb);
+        lbl.appendChild(body);
+        checklistContainer.appendChild(lbl);
+      })(CHECKLIST_ITEMS[i]);
+    }
+    checklistStats.textContent = "已完成 " + doneCount + " / " + CHECKLIST_ITEMS.length + " 项";
+  }
+
+  document.getElementById("resetChecklistBtn").addEventListener("click", function () {
+    state.checklist = {};
+    saveState();
+    renderChecklist();
+    showToast("已重置复盘清单");
+  });
+
+  reviewNotes.value = state.reviewNotes || "";
+  reviewNotes.addEventListener("input", function () {
+    state.reviewNotes = this.value;
+    saveState();
+  });
+
+  // Initial render
+  populateNotationSelectors();
+  renderPresets();
+  renderPieceGuide();
+  renderHistory();
+  renderQuiz();
+  renderRefCards();
+  renderEvaluator();
+  renderChecklist();
+})();
+</script>
+</body>
+</html>

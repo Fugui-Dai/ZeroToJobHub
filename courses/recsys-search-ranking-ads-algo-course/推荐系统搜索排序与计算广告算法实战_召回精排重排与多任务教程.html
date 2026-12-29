@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>推荐系统、搜索排序与计算广告算法实战：召回、粗排、精排、重排与多任务学习（32 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">推荐搜索与广告排序算法（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 35</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">35 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——搜广推漏斗直觉、特征工程与离线评测基石（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 课程导览与搜广推交互式实验室</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 为什么单个模型搞不定 1 亿物品与 50ms 延迟？工业四层漏斗</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 推荐、搜索与计算广告的三维解剖：意图、供给与商业目标</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 推荐系统的特征工程：五类特征、稀疏 ID 与哈希技巧</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 样本构建与数据泄漏防线：穿越、曝光日志、延迟归因与标题党陷阱</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——协同过滤、双塔召回、多兴趣序列与粗排架构（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 经典协同过滤复盘：ItemCF、Swing 为何吊打热门噪音与 BPR 矩阵分解</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 双塔召回架构（DSSM）：向量解耦、HNSW 检索与交叉盲区</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 召回负采样与选择偏差纠偏：In-Batch、LogQ 与困难负样本</span></a></li><li data-toc-id="lesson-10" data-tag="plus"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 多兴趣与序列召回：MIND 动态路由、ComiRec 与 SASRec</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 图神经网络召回直观：Node2Vec、PinSage 与 LightGCN</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 多路召回融合与配额分配：U2I、I2I、热门、新品与关注流</span></a></li><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 粗排架构（Pre-Ranking）：COLD、精排知识蒸馏与轻量交叉</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——CTR/CVR 精排演化、长序列注意力与多任务纠偏（第 14–20 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 CTR 精排模型演化全景：从 LR、GBDT+LR、FM 到 DeepFM 与 DCN-v2</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 用户行为序列建模：DIN 目标注意力、DIEN 与 SIM 超长万级序列</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 多任务学习（MTL）：负迁移灾难、MMoE 专家门控与 PLE 渐进分层</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 CVR 转化率建模与全链路纠偏：SSB、ESMM 与位置偏差 PAL/IPS</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 时长与连续目标建模：WLR 加权逻辑回归、D2Q 与分位数回归</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 多目标融分公式：如何科学平衡点击、完播、互动与长期留存</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 概率校准（Calibration）：Platt Scaling、保序回归与负采样 Log-Odds 还原</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——重排多样性、搜索 LTR、计算广告 eCPM 与冷启动（第 21–26 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 重排与上下文感知 Listwise 模型：PRM Transformer 与 SetRank</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 多样性、新颖性与业务规则：MMR、DPP 行列式点过程与滑窗打散</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 搜索排序与 Learning-to-Rank：QP 意图理解、BM25+语义双路与 LambdaMART</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 计算广告核心算法：eCPM/oCPX、GSP 与 VCG 竞价、预算平滑 PID</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 原生广告与自然内容混排：动态广告位、体验折损与全局收益最优</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 冷启动与探索利用（EE）：多模态表征、流量扶持与 UCB/Thompson/LinUCB</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——超大规模稀疏基础设施、生成式推荐、A/B 评测与大厂实战（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 超大规模稀疏 Embedding 基础设施：Parameter Server、动态哈希与流式在线学习</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 生成式推荐与 LLM4Rec 前沿：Semantic ID（RQ-VAE）、HSTU 与 OneRec 冷静评估</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 在线 A/B 测试深水区：流量分层正交、AA 验证、Interleaving 与网络效应</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 线上事故排查与值班指南：特征置零、训推不一致与马太失控</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 端到端实战蓝图：从 0 设计一个 1 亿视频的短视频推荐系统</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 搜广推算法工程师面试高频 10 问（含折叠精解）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A：搜广推核心公式与工程速查表</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B：工业常用开源框架与工具栈选型对照</span></a></li><li data-toc-id="lesson-35" data-tag="core"><a href="#lesson-35" class="toc-link"><span class="toc-dot" data-dot="lesson-35"></span><span class="toc-text">附录 C：算法推荐合规与上线前 Checklist</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">工业四层推荐漏斗 → 多路召回、双塔模型与负采样纠偏 → CTR/CVR 精排（DeepFM/DCN/DIN）与多任务 MMoE/PLE/ESMM → 重排多样性、搜索 LTR 与计算广告 eCPM 竞价 → 冷启动、特征平台、A/B 评测与大厂面试</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备机器学习与深度学习基础，推荐配合 Python 与 SQL/特征工程 · Two-Tower · DIN · MMoE/PLE · ESMM · oCPX</span></div><div class="pr-links"><a class="pr-link" href="../classic-ml-xgboost-course/经典机器学习实战_ScikitLearn_XGBoost_LightGBM教程.html">先学：经典机器学习与 XGBoost →</a><a class="pr-link" href="../ml-math-optimization-deep-learning-course/深度学习数学与优化算法精讲_反向传播归一化与现代优化器教程.html">先学：深度学习数学与优化器 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2000s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">推荐、搜索与计算广告是机器学习商业变现最成熟的超级工程系统：在几十毫秒内从亿级候选池里为每个人精准匹配内容、商品与广告。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2006–2010</span><span class="ztjh-origin-ev">协同过滤与矩阵分解在 Netflix 竞赛与电商推荐中奠定工业基础</span></li><li><span class="ztjh-origin-yr">2016–2018</span><span class="ztjh-origin-ev">Wide &amp; Deep、DeepFM、DIN 与双塔召回推动深度学习全面接管精排与召回</span></li><li><span class="ztjh-origin-yr">2018–2021</span><span class="ztjh-origin-ev">MMoE、PLE、ESMM 多任务建模与 oCPX 智能出价大幅提升广告与内容效率</span></li><li><span class="ztjh-origin-yr">2024–2026</span><span class="ztjh-origin-ev">超长行为序列建模（SIM/TWIN）与生成式语义 ID 推荐开启下一代范式</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>完整掌握召回/粗排/精排/重排四层工业漏斗、多目标纠偏与 eCPM 竞价，直通大厂搜广推岗位。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-recsys_rank_lab">🛠 四层推荐漏斗耗时算力预算 · 多目标精排与广告 eCPM 混排模拟 · GAUC/冷启动诊断（3 标签）</a></div>
+    <h1 id="top" class="book-title">推荐系统、搜索排序与计算广告算法实战：召回、粗排、精排、重排与多任务学习（32 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>课程定位</strong>：面向希望系统掌握搜广推（搜索、广告、推荐）工业算法全链路的算法工程师、机器学习研发、后端转型同学与在校求职者。本课程跳过纸面玩具数据集，直击亿级候选池、80ms 在线 SLA、训推一致性、负采样纠偏、多目标帕累托平衡与商业化 eCPM 竞价的真实生产难题，提供可运行的 PyTorch 核心算子实现、工程架构权衡表与线上故障值班手册。</blockquote>
+<blockquote class="callout callout-warning"><strong>算法伦理、隐私与合规边界</strong>：依据《互联网信息服务算法推荐管理规定》与《个人信息保护法》，工业搜广推系统必须守住三条红线：① <strong>反信息茧房与多样性保障</strong>：不得利用沉迷机制无节制诱导连续消费，必须在重排层设置类目/作者打散窗口与跨兴趣探索流量；② <strong>禁止价格歧视与大数据杀熟</strong>：电商与本地生活排序定价模型严禁根据用户画像、设备型号、消费能力对相同商品实施差异化提价；③ <strong>最小必要采集与用户知情选择权</strong>：敏感特征严格脱敏并遵循最小必要原则，前端必须提供便捷的个性化推荐关闭按钮（一键切换至时间流/热门非个性化榜）与兴趣标签增删管理入口。</blockquote>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——搜广推漏斗直觉、特征工程与离线评测基石（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 课程导览与搜广推交互式实验室"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 课程导览与搜广推交互式实验室</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在打开任何推荐算法论文之前，先建立一个工程直觉：<strong>推荐、搜索与计算广告并非三个彼此割裂的孤岛，而是共用同一套“候选漏斗—多目标打分—集合重排—线上实验”底座的孪生系统</strong>。当你刷短视频、在电商搜索关键词、或看到一条标注“广告”的原生卡片时，背后都在几十毫秒内完成了数百万至数亿物品的筛选、打分与商业博弈。</p>
+<p>为了让你在阅读文字公式前先“摸到”系统物理边界，我们在第一课直接嵌入了三合一交互式沙盒。建议你在学习不同阶段时反复回来拖拽滑块：</p>
+<ol><li><strong>阶段一~二</strong>：打开标签 ①（四层漏斗耗时与算力预算），把精排候选数 <code>N</code> 从 150 拉到 500，感受 80ms SLA 如何在 GPU 推理耗时面前瞬间击穿；</li><li><strong>阶段三~四</strong>：打开标签 ②（多目标精排与广告 eCPM 混排），切换“纯点击导向”预设，观察高点击但只有 6 秒完播的标题党视频如何篡位霸榜，再调高打散惩罚系数 <code>λ</code> 观察同作者两条视频如何被自动隔开；</li><li><strong>阶段五</strong>：打开标签 ③（GAUC/校准/冷启动诊断手册），提前熟悉线上值班最高频的五类 P0 事故与排查清单。</li></ol>
+<div class="widget-embed" id="widget-recsys_rank_lab"><style>
+  :root {
+    --rec-bg: #ffffff;
+    --rec-surface: #f8fafc;
+    --rec-surface-2: #f1f5f9;
+    --rec-border: #e2e8f0;
+    --rec-text: #0f172a;
+    --rec-muted: #475569;
+    --rec-accent: #0891b2;
+    --rec-accent-hover: #0e7490;
+    --rec-accent-soft: #cffafe;
+    --rec-accent-text: #155e75;
+    --rec-ok: #059669;
+    --rec-ok-soft: #d1fae5;
+    --rec-warn: #d97706;
+    --rec-warn-soft: #fef3c7;
+    --rec-danger: #dc2626;
+    --rec-danger-soft: #fee2e2;
+    --rec-ad: #7c3aed;
+    --rec-ad-soft: #ede9fe;
+    --rec-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  html[data-theme="light"] #rec_widget {
+    --rec-bg: #ffffff;
+    --rec-surface: #f8fafc;
+    --rec-surface-2: #f1f5f9;
+    --rec-border: #e2e8f0;
+    --rec-text: #0f172a;
+    --rec-muted: #475569;
+    --rec-accent: #0891b2;
+    --rec-accent-hover: #0e7490;
+    --rec-accent-soft: #cffafe;
+    --rec-accent-text: #155e75;
+    --rec-ok: #059669;
+    --rec-ok-soft: #d1fae5;
+    --rec-warn: #d97706;
+    --rec-warn-soft: #fef3c7;
+    --rec-danger: #dc2626;
+    --rec-danger-soft: #fee2e2;
+    --rec-ad: #7c3aed;
+    --rec-ad-soft: #ede9fe;
+    --rec-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  html[data-theme="dark"] #rec_widget {
+    --rec-bg: #0f172a;
+    --rec-surface: #1e293b;
+    --rec-surface-2: #273549;
+    --rec-border: #334155;
+    --rec-text: #f1f5f9;
+    --rec-muted: #94a3b8;
+    --rec-accent: #22d3ee;
+    --rec-accent-hover: #06b6d4;
+    --rec-accent-soft: rgba(34, 211, 238, 0.16);
+    --rec-accent-text: #67e8f9;
+    --rec-ok: #34d399;
+    --rec-ok-soft: rgba(52, 211, 153, 0.16);
+    --rec-warn: #fbbf24;
+    --rec-warn-soft: rgba(251, 191, 36, 0.16);
+    --rec-danger: #f87171;
+    --rec-danger-soft: rgba(248, 113, 113, 0.16);
+    --rec-ad: #a78bfa;
+    --rec-ad-soft: rgba(167, 139, 250, 0.18);
+    --rec-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) #rec_widget {
+      --rec-bg: #0f172a;
+      --rec-surface: #1e293b;
+      --rec-surface-2: #273549;
+      --rec-border: #334155;
+      --rec-text: #f1f5f9;
+      --rec-muted: #94a3b8;
+      --rec-accent: #22d3ee;
+      --rec-accent-hover: #06b6d4;
+      --rec-accent-soft: rgba(34, 211, 238, 0.16);
+      --rec-accent-text: #67e8f9;
+      --rec-ok: #34d399;
+      --rec-ok-soft: rgba(52, 211, 153, 0.16);
+      --rec-warn: #fbbf24;
+      --rec-warn-soft: rgba(251, 191, 36, 0.16);
+      --rec-danger: #f87171;
+      --rec-danger-soft: rgba(248, 113, 113, 0.16);
+      --rec-ad: #a78bfa;
+      --rec-ad-soft: rgba(167, 139, 250, 0.18);
+      --rec-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  #rec_widget {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--rec-bg);
+    color: var(--rec-text);
+    border: 1px solid var(--rec-border);
+    border-radius: 14px;
+    box-shadow: var(--rec-shadow);
+    overflow: hidden;
+    margin: 20px 0;
+    line-height: 1.55;
+    box-sizing: border-box;
+  }
+
+  #rec_widget *, #rec_widget *::before, #rec_widget *::after {
+    box-sizing: border-box;
+  }
+
+  .rec_header {
+    padding: 16px 20px 12px;
+    background: var(--rec-surface);
+    border-bottom: 1px solid var(--rec-border);
+  }
+
+  .rec_title_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .rec_title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--rec-text);
+    margin: 0;
+  }
+
+  .rec_badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--rec-accent-soft);
+    color: var(--rec-accent-text);
+  }
+
+  .rec_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .rec_tab_btn {
+    border: 1px solid var(--rec-border);
+    background: var(--rec-bg);
+    color: var(--rec-muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .rec_tab_btn:hover {
+    border-color: var(--rec-accent);
+    color: var(--rec-text);
+  }
+
+  .rec_tab_btn.rec_active {
+    background: var(--rec-accent);
+    border-color: var(--rec-accent);
+    color: #ffffff;
+  }
+
+  html[data-theme="dark"] #rec_widget .rec_tab_btn.rec_active {
+    color: #0f172a;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) #rec_widget .rec_tab_btn.rec_active {
+      color: #0f172a;
+    }
+  }
+
+  .rec_panel {
+    padding: 18px 20px 20px;
+    display: none;
+  }
+
+  .rec_panel.rec_active {
+    display: block;
+  }
+
+  .rec_presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .rec_preset_label {
+    font-size: 12px;
+    color: var(--rec-muted);
+    font-weight: 600;
+  }
+
+  .rec_preset_btn {
+    border: 1px solid var(--rec-border);
+    background: var(--rec-surface);
+    color: var(--rec-text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .rec_preset_btn:hover {
+    border-color: var(--rec-accent);
+    color: var(--rec-accent);
+  }
+
+  .rec_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .rec_card {
+    background: var(--rec-surface);
+    border: 1px solid var(--rec-border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .rec_card_title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rec-text);
+    margin: 0 0 10px 0;
+  }
+
+  .rec_control {
+    margin-bottom: 10px;
+  }
+
+  .rec_control:last-child {
+    margin-bottom: 0;
+  }
+
+  .rec_control_head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .rec_control_name {
+    color: var(--rec-muted);
+    font-weight: 600;
+  }
+
+  .rec_control_val {
+    color: var(--rec-accent);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rec_range {
+    width: 100%;
+    accent-color: var(--rec-accent);
+    cursor: pointer;
+  }
+
+  .rec_kpi_row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .rec_kpi {
+    background: var(--rec-bg);
+    border: 1px solid var(--rec-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .rec_kpi_label {
+    font-size: 11px;
+    color: var(--rec-muted);
+    margin-bottom: 4px;
+  }
+
+  .rec_kpi_num {
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--rec-text);
+  }
+
+  .rec_kpi_sub {
+    font-size: 11px;
+    color: var(--rec-muted);
+    margin-top: 2px;
+  }
+
+  .rec_bar_wrap {
+    margin: 10px 0 12px;
+  }
+
+  .rec_stack_bar {
+    height: 22px;
+    width: 100%;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    background: var(--rec-surface-2);
+    border: 1px solid var(--rec-border);
+  }
+
+  .rec_stack_seg {
+    height: 100%;
+    transition: width 0.2s ease;
+    min-width: 2px;
+  }
+
+  .rec_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--rec-muted);
+  }
+
+  .rec_legend_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .rec_dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .rec_alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    margin-top: 10px;
+    border: 1px solid transparent;
+  }
+
+  .rec_alert_ok {
+    background: var(--rec-ok-soft);
+    color: var(--rec-ok);
+    border-color: var(--rec-ok);
+  }
+
+  .rec_alert_warn {
+    background: var(--rec-warn-soft);
+    color: var(--rec-warn);
+    border-color: var(--rec-warn);
+  }
+
+  .rec_alert_danger {
+    background: var(--rec-danger-soft);
+    color: var(--rec-danger);
+    border-color: var(--rec-danger);
+  }
+
+  .rec_stage_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 10px;
+  }
+
+  .rec_stage_table th,
+  .rec_stage_table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--rec-border);
+    text-align: left;
+  }
+
+  .rec_stage_table th {
+    color: var(--rec-muted);
+    font-weight: 700;
+    background: var(--rec-surface-2);
+  }
+
+  .rec_feed_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rec_feed_item {
+    background: var(--rec-bg);
+    border: 1px solid var(--rec-border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .rec_feed_item.rec_is_ad {
+    border-left: 4px solid var(--rec-ad);
+  }
+
+  .rec_rank_circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--rec-accent-soft);
+    color: var(--rec-accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+  }
+
+  .rec_item_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+
+  .rec_item_title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rec-text);
+  }
+
+  .rec_tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--rec-surface-2);
+    color: var(--rec-muted);
+  }
+
+  .rec_tag_ad {
+    background: var(--rec-ad-soft);
+    color: var(--rec-ad);
+  }
+
+  .rec_tag_warn {
+    background: var(--rec-warn-soft);
+    color: var(--rec-warn);
+  }
+
+  .rec_tag_ok {
+    background: var(--rec-ok-soft);
+    color: var(--rec-ok);
+  }
+
+  .rec_item_meta {
+    font-size: 11.5px;
+    color: var(--rec-muted);
+  }
+
+  .rec_score_box {
+    text-align: right;
+    min-width: 78px;
+  }
+
+  .rec_score_val {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--rec-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rec_score_sub {
+    font-size: 10.5px;
+    color: var(--rec-muted);
+  }
+
+  .rec_log_list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--rec-muted);
+  }
+
+  .rec_log_list li {
+    margin-bottom: 5px;
+  }
+
+  .rec_diag_btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .rec_diag_btn {
+    border: 1px solid var(--rec-border);
+    background: var(--rec-surface);
+    color: var(--rec-text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .rec_diag_btn.rec_active {
+    border-color: var(--rec-accent);
+    background: var(--rec-accent-soft);
+    color: var(--rec-accent-text);
+  }
+
+  .rec_diag_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rec_diag_box {
+    background: var(--rec-surface);
+    border: 1px solid var(--rec-border);
+    border-radius: 9px;
+    padding: 12px;
+  }
+
+  .rec_diag_box h4 {
+    margin: 0 0 6px;
+    font-size: 12.5px;
+    color: var(--rec-accent);
+  }
+
+  .rec_diag_box p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--rec-text);
+  }
+
+  .rec_check_list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .rec_check_row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--rec-text);
+  }
+
+  .rec_check_row input {
+    margin-top: 3px;
+    accent-color: var(--rec-accent);
+  }
+
+  .rec_progress_bar {
+    height: 8px;
+    background: var(--rec-surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .rec_progress_fill {
+    height: 100%;
+    background: var(--rec-ok);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+</style>
+
+<div id="rec_widget">
+  <div class="rec_header">
+    <div class="rec_title_row">
+      <h3 class="rec_title">搜广推交互式算法实验室（RecSys · Search · Ads Lab）</h3>
+      <span class="rec_badge">3 合 1 工程沙盒</span>
+    </div>
+    <div class="rec_tabs" id="rec_tab_bar"></div>
+  </div>
+  <div id="rec_panel_funnel" class="rec_panel rec_active"></div>
+  <div id="rec_panel_blend" class="rec_panel"></div>
+  <div id="rec_panel_diag" class="rec_panel"></div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("rec_widget");
+  if (!root) {
+    return;
+  }
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k === "className") {
+          node.className = attrs[k];
+        } else if (k === "style" && typeof attrs[k] === "object") {
+          var sKeys = Object.keys(attrs[k]);
+          for (var j = 0; j < sKeys.length; j++) {
+            node.style[sKeys[j]] = attrs[k][sKeys[j]];
+          }
+        } else {
+          node.setAttribute(k, attrs[k]);
+        }
+      }
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+    }
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  var tabDefs = [
+    { id: "funnel", label: "① 四层漏斗耗时与算力预算" },
+    { id: "blend", label: "② 多目标精排与广告 eCPM 混排" },
+    { id: "diag", label: "③ GAUC/校准/冷启动诊断手册" }
+  ];
+
+  var tabBar = document.getElementById("rec_tab_bar");
+  var panels = {
+    funnel: document.getElementById("rec_panel_funnel"),
+    blend: document.getElementById("rec_panel_blend"),
+    diag: document.getElementById("rec_panel_diag")
+  };
+  var tabButtons = {};
+
+  function switchTab(id) {
+    for (var i = 0; i < tabDefs.length; i++) {
+      var tid = tabDefs[i].id;
+      if (tid === id) {
+        tabButtons[tid].classList.add("rec_active");
+        panels[tid].classList.add("rec_active");
+      } else {
+        tabButtons[tid].classList.remove("rec_active");
+        panels[tid].classList.remove("rec_active");
+      }
+    }
+  }
+
+  for (var t = 0; t < tabDefs.length; t++) {
+    (function (def) {
+      var btn = el("button", { type: "button", className: "rec_tab_btn" }, def.label);
+      btn.addEventListener("click", function () {
+        switchTab(def.id);
+      });
+      tabButtons[def.id] = btn;
+      tabBar.appendChild(btn);
+    })(tabDefs[t]);
+  }
+  switchTab("funnel");
+
+  /* ===================== TAB 1: 4-STAGE FUNNEL BUDGETER ===================== */
+  var funnelState = {
+    poolM: 100,
+    recallK: 3000,
+    prerankM: 600,
+    rankN: 150,
+    rerankL: 25,
+    qps: 8000
+  };
+
+  var funnelPresets = [
+    { name: "短视频 1 亿库（标准 80ms）", poolM: 100, recallK: 3000, prerankM: 600, rankN: 150, rerankL: 25, qps: 8000 },
+    { name: "电商主搜 2000 万库（高精排）", poolM: 20, recallK: 2000, prerankM: 400, rankN: 220, rerankL: 40, qps: 12000 },
+    { name: "大促峰值过载（瓶颈演示）", poolM: 200, recallK: 8000, prerankM: 1600, rankN: 500, rerankL: 50, qps: 25000 }
+  ];
+
+  var funnelRefs = {};
+
+  function buildSlider(labelText, min, max, step, val, unit, onInput) {
+    var wrap = el("div", { className: "rec_control" });
+    var head = el("div", { className: "rec_control_head" });
+    var nameEl = el("span", { className: "rec_control_name" }, labelText);
+    var valEl = el("span", { className: "rec_control_val" }, val + unit);
+    head.appendChild(nameEl);
+    head.appendChild(valEl);
+
+    var input = el("input", {
+      type: "range",
+      className: "rec_range",
+      min: String(min),
+      max: String(max),
+      step: String(step),
+      value: String(val)
+    });
+    input.addEventListener("input", function () {
+      var num = Number(input.value);
+      valEl.textContent = num + unit;
+      onInput(num);
+    });
+
+    wrap.appendChild(head);
+    wrap.appendChild(input);
+    return {
+      wrap: wrap,
+      set: function (v) {
+        input.value = String(v);
+        valEl.textContent = v + unit;
+      }
+    };
+  }
+
+  function initFunnelTab() {
+    var p = panels.funnel;
+    clearNode(p);
+
+    var presetRow = el("div", { className: "rec_presets" });
+    presetRow.appendChild(el("span", { className: "rec_preset_label" }, "典型业务预设："));
+    for (var i = 0; i < funnelPresets.length; i++) {
+      (function (pre) {
+        var b = el("button", { type: "button", className: "rec_preset_btn" }, pre.name);
+        b.addEventListener("click", function () {
+          funnelState.poolM = pre.poolM;
+          funnelState.recallK = pre.recallK;
+          funnelState.prerankM = pre.prerankM;
+          funnelState.rankN = pre.rankN;
+          funnelState.rerankL = pre.rerankL;
+          funnelState.qps = pre.qps;
+          funnelRefs.sPool.set(pre.poolM);
+          funnelRefs.sRecall.set(pre.recallK);
+          funnelRefs.sPre.set(pre.prerankM);
+          funnelRefs.sRank.set(pre.rankN);
+          funnelRefs.sRe.set(pre.rerankL);
+          funnelRefs.sQps.set(pre.qps);
+          renderFunnel();
+        });
+        presetRow.appendChild(b);
+      })(funnelPresets[i]);
+    }
+    p.appendChild(presetRow);
+
+    var grid = el("div", { className: "rec_grid_2" });
+
+    var leftCard = el("div", { className: "rec_card" });
+    leftCard.appendChild(el("h4", { className: "rec_card_title" }, "漏斗规模与流量参数"));
+    funnelRefs.sPool = buildSlider("物品池规模（百万）", 5, 300, 5, funnelState.poolM, "M", function (v) { funnelState.poolM = v; renderFunnel(); });
+    funnelRefs.sRecall = buildSlider("多路召回候选 K", 500, 12000, 250, funnelState.recallK, " 条", function (v) { funnelState.recallK = v; renderFunnel(); });
+    funnelRefs.sPre = buildSlider("粗排输出候选 M", 150, 2500, 50, funnelState.prerankM, " 条", function (v) { funnelState.prerankM = v; renderFunnel(); });
+    funnelRefs.sRank = buildSlider("精排输入候选 N", 40, 600, 10, funnelState.rankN, " 条", function (v) { funnelState.rankN = v; renderFunnel(); });
+    funnelRefs.sRe = buildSlider("重排最终返回 L", 10, 80, 5, funnelState.rerankL, " 条", function (v) { funnelState.rerankL = v; renderFunnel(); });
+    funnelRefs.sQps = buildSlider("系统峰值 QPS", 1000, 30000, 1000, funnelState.qps, " req/s", function (v) { funnelState.qps = v; renderFunnel(); });
+
+    leftCard.appendChild(funnelRefs.sPool.wrap);
+    leftCard.appendChild(funnelRefs.sRecall.wrap);
+    leftCard.appendChild(funnelRefs.sPre.wrap);
+    leftCard.appendChild(funnelRefs.sRank.wrap);
+    leftCard.appendChild(funnelRefs.sRe.wrap);
+    leftCard.appendChild(funnelRefs.sQps.wrap);
+
+    var rightCard = el("div", { className: "rec_card" });
+    rightCard.appendChild(el("h4", { className: "rec_card_title" }, "80ms SLA 耗时拆解与算力负荷"));
+    funnelRefs.output = el("div");
+    rightCard.appendChild(funnelRefs.output);
+
+    grid.appendChild(leftCard);
+    grid.appendChild(rightCard);
+    p.appendChild(grid);
+    renderFunnel();
+  }
+
+  function renderFunnel() {
+    var out = funnelRefs.output;
+    clearNode(out);
+
+    var pool = funnelState.poolM;
+    var K = funnelState.recallK;
+    var M = funnelState.prerankM;
+    var N = funnelState.rankN;
+    var L = funnelState.rerankL;
+    var qps = funnelState.qps;
+
+    // Industrial realistic latency model (ms)
+    var latRecall = 7.5 + Math.log(pool + 1) * 1.9 + (K / 1000) * 1.4;
+    var latFeatIO = 4.0 + (K / 1000) * 1.2 + (N / 100) * 2.1;
+    var latPre = 2.5 + (K / 1000) * 2.3;
+    var latRank = 6.0 + (N / 100) * 13.5;
+    var latRerank = 2.5 + Math.pow(Math.max(L, 10) / 20, 1.35) * 3.8;
+    var latRpc = 5.0;
+    var totalLat = latRecall + latFeatIO + latPre + latRank + latRerank + latRpc;
+
+    // Estimated FLOPs per request (GFLOPs)
+    // Pre-rank: ~0.0008 GFLOPs/item; Rank (DIN+MMoE): ~0.018 GFLOPs/item; Rerank (PRM Transformer): ~0.045 GFLOPs/req
+    var gflopsPre = K * 0.0008;
+    var gflopsRank = N * 0.018;
+    var gflopsRerank = Math.pow(L / 20, 1.5) * 0.06;
+    var gflopsPerReq = gflopsPre + gflopsRank + gflopsRerank + 0.08;
+    var clusterTflops = (gflopsPerReq * qps) / 1000;
+    // Assume 1 GPU inference card sustains ~18 effective FP16 TFLOPS under online latency batching
+    var gpuCards = Math.max(2, Math.ceil(clusterTflops / 18));
+
+    var kpiRow = el("div", { className: "rec_kpi_row" });
+    var slaOk = totalLat <= 80;
+    var kpi1 = el("div", { className: "rec_kpi" });
+    kpi1.appendChild(el("div", { className: "rec_kpi_label" }, "端到端 P99 预估耗时"));
+    var latNum = el("div", { className: "rec_kpi_num", style: { color: slaOk ? "var(--rec-ok)" : "var(--rec-danger)" } }, totalLat.toFixed(1) + " ms");
+    kpi1.appendChild(latNum);
+    kpi1.appendChild(el("div", { className: "rec_kpi_sub" }, slaOk ? "符合 80ms SLA（余量 " + (80 - totalLat).toFixed(1) + "ms）" : "超出 80ms SLA +" + (totalLat - 80).toFixed(1) + "ms"));
+
+    var kpi2 = el("div", { className: "rec_kpi" });
+    kpi2.appendChild(el("div", { className: "rec_kpi_label" }, "集群实时推理算力"));
+    kpi2.appendChild(el("div", { className: "rec_kpi_num" }, clusterTflops.toFixed(1) + " TFLOPS"));
+    kpi2.appendChild(el("div", { className: "rec_kpi_sub" }, "单请求 " + gflopsPerReq.toFixed(2) + " GFLOPs"));
+
+    var kpi3 = el("div", { className: "rec_kpi" });
+    kpi3.appendChild(el("div", { className: "rec_kpi_label" }, "估算 GPU 推理卡数"));
+    kpi3.appendChild(el("div", { className: "rec_kpi_num" }, gpuCards + " 张"));
+    kpi3.appendChild(el("div", { className: "rec_kpi_sub" }, "按单卡在线有效 18 TFLOPS"));
+
+    kpiRow.appendChild(kpi1);
+    kpiRow.appendChild(kpi2);
+    kpiRow.appendChild(kpi3);
+    out.appendChild(kpiRow);
+
+    var stages = [
+      { name: "多路召回 (ANN)", ms: latRecall, color: "#0891b2", io: pool + "M → " + K },
+      { name: "特征拉取 (Redis/KV)", ms: latFeatIO, color: "#0284c7", io: "K+N 特征拼装" },
+      { name: "粗排 (Pre-Rank)", ms: latPre, color: "#6366f1", io: K + " → " + M },
+      { name: "精排 (DIN+MMoE)", ms: latRank, color: "#f59e0b", io: N + " 条全特征打分" },
+      { name: "重排 (PRM+打散)", ms: latRerank, color: "#10b981", io: L + " 条上下文重排" },
+      { name: "网关/RPC 固定开销", ms: latRpc, color: "#64748b", io: "序列化与路由" }
+    ];
+
+    var barWrap = el("div", { className: "rec_bar_wrap" });
+    var stackBar = el("div", { className: "rec_stack_bar" });
+    var legend = el("div", { className: "rec_legend" });
+
+    var maxStage = stages[0];
+    for (var s = 0; s < stages.length; s++) {
+      var st = stages[s];
+      if (st.ms > maxStage.ms) {
+        maxStage = st;
+      }
+      var pct = (st.ms / totalLat) * 100;
+      stackBar.appendChild(el("div", {
+        className: "rec_stack_seg",
+        style: { width: pct.toFixed(1) + "%", backgroundColor: st.color },
+        title: st.name + ": " + st.ms.toFixed(1) + "ms"
+      }));
+
+      var legItem = el("span", { className: "rec_legend_item" });
+      legItem.appendChild(el("span", { className: "rec_dot", style: { backgroundColor: st.color } }));
+      legItem.appendChild(el("span", null, st.name + " " + st.ms.toFixed(1) + "ms"));
+      legend.appendChild(legItem);
+    }
+
+    barWrap.appendChild(stackBar);
+    barWrap.appendChild(legend);
+    out.appendChild(barWrap);
+
+    var table = el("table", { className: "rec_stage_table" });
+    var thead = el("thead");
+    var hr = el("tr");
+    hr.appendChild(el("th", null, "漏斗环节"));
+    hr.appendChild(el("th", null, "吞吐/输入规模"));
+    hr.appendChild(el("th", null, "耗时 (ms)"));
+    hr.appendChild(el("th", null, "占比"));
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = el("tbody");
+    for (var r = 0; r < stages.length; r++) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, stages[r].name));
+      tr.appendChild(el("td", null, stages[r].io));
+      tr.appendChild(el("td", null, stages[r].ms.toFixed(1)));
+      tr.appendChild(el("td", null, ((stages[r].ms / totalLat) * 100).toFixed(1) + "%"));
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    out.appendChild(table);
+
+    var warnMsg = "";
+    var warnCls = "rec_alert rec_alert_ok";
+    if (M < N) {
+      warnCls = "rec_alert rec_alert_danger";
+      warnMsg = "漏斗配比异常：粗排输出 M (" + M + ") 小于精排输入 N (" + N + ")，请确保 K ≥ M ≥ N ≥ L。";
+    } else if (totalLat > 80) {
+      warnCls = "rec_alert rec_alert_danger";
+      warnMsg = "超时告警（" + totalLat.toFixed(1) + "ms > 80ms SLA）：最大瓶颈在【" + maxStage.name + "】（" + maxStage.ms.toFixed(1) + "ms）。建议优先压缩精排候选 N 至 150~200、开启 FP16/TensorRT 推理或采用 COLD 粗排前置截断。";
+    } else if (totalLat > 68) {
+      warnCls = "rec_alert rec_alert_warn";
+      warnMsg = "水位偏紧（" + totalLat.toFixed(1) + "ms，余量不足 12ms）：主耗项为【" + maxStage.name + "】。大促或热点突发流量下 P99 易抖动，建议为精排配置动态降级开关（高载时 N 减半）。";
+    } else {
+      warnMsg = "架构健康（" + totalLat.toFixed(1) + "ms ≤ 80ms SLA）：各阶段配比合理，主耗时位于【" + maxStage.name + "】，具备充足的线上毛刺缓冲空间。";
+    }
+    out.appendChild(el("div", { className: warnCls }, warnMsg));
+  }
+
+  /* ===================== TAB 2: MULTI-OBJECTIVE + ADS ECPM BLENDING ===================== */
+  var blendItems = [
+    { id: "V101", title: "旗舰手机续航横评实测", author: "极客阿哲", category: "数码评测", isAd: false, isCold: false, isClickbait: false, pCtr: 0.14, watchSec: 42, pLike: 0.06, pCvr: 0 },
+    { id: "V102", title: "旗舰手机影像夜景对比", author: "极客阿哲", category: "数码评测", isAd: false, isCold: false, isClickbait: false, pCtr: 0.125, watchSec: 38, pLike: 0.052, pCvr: 0 },
+    { id: "V103", title: "震惊！99%的人都用错了充电头", author: "流量快车", category: "标题党短片", isAd: false, isCold: false, isClickbait: true, pCtr: 0.22, watchSec: 6, pLike: 0.008, pCvr: 0 },
+    { id: "V104", title: "从零手写 Transformer KV-Cache 原理", author: "算法工坊", category: "硬核科普", isAd: false, isCold: false, isClickbait: false, pCtr: 0.095, watchSec: 76, pLike: 0.11, pCvr: 0 },
+    { id: "V105", title: "独立摄影师：川西暗夜星空延时", author: "新锐林夕", category: "风光摄影", isAd: false, isCold: true, isClickbait: false, pCtr: 0.088, watchSec: 54, pLike: 0.075, pCvr: 0 },
+    { id: "AD01", title: "【广告】旗舰降噪耳机限时立减", author: "声学品牌官方", category: "商业广告", isAd: true, isCold: false, isClickbait: false, pCtr: 0.06, watchSec: 18, pLike: 0.015, pCvr: 0.045 }
+  ];
+
+  var blendState = {
+    wCtr: 1.0,
+    wTime: 1.4,
+    wLike: 1.2,
+    adBid: 45,
+    divPenalty: 0.35
+  };
+
+  var blendPresets = [
+    { name: "均衡推荐（默认）", wCtr: 1.0, wTime: 1.4, wLike: 1.2, adBid: 45, divPenalty: 0.35 },
+    { name: "纯点击导向（标题党抬头）", wCtr: 2.5, wTime: 0.2, wLike: 0.2, adBid: 30, divPenalty: 0.10 },
+    { name: "时长与深度互动优先", wCtr: 0.7, wTime: 2.2, wLike: 1.8, adBid: 40, divPenalty: 0.40 },
+    { name: "商业化加压（高出价混排）", wCtr: 1.0, wTime: 1.2, wLike: 1.0, adBid: 95, divPenalty: 0.35 }
+  ];
+
+  var blendRefs = {};
+
+  function initBlendTab() {
+    var p = panels.blend;
+    clearNode(p);
+
+    var presetRow = el("div", { className: "rec_presets" });
+    presetRow.appendChild(el("span", { className: "rec_preset_label" }, "策略预设："));
+    for (var i = 0; i < blendPresets.length; i++) {
+      (function (pre) {
+        var b = el("button", { type: "button", className: "rec_preset_btn" }, pre.name);
+        b.addEventListener("click", function () {
+          blendState.wCtr = pre.wCtr;
+          blendState.wTime = pre.wTime;
+          blendState.wLike = pre.wLike;
+          blendState.adBid = pre.adBid;
+          blendState.divPenalty = pre.divPenalty;
+          blendRefs.sCtr.set(pre.wCtr);
+          blendRefs.sTime.set(pre.wTime);
+          blendRefs.sLike.set(pre.wLike);
+          blendRefs.sBid.set(pre.adBid);
+          blendRefs.sDiv.set(pre.divPenalty);
+          renderBlend();
+        });
+        presetRow.appendChild(b);
+      })(blendPresets[i]);
+    }
+    p.appendChild(presetRow);
+
+    var grid = el("div", { className: "rec_grid_2" });
+
+    var leftCard = el("div", { className: "rec_card" });
+    leftCard.appendChild(el("h4", { className: "rec_card_title" }, "融分权重 · 广告出价 · 打散惩罚"));
+    blendRefs.sCtr = buildSlider("pCTR 点击权重 (w_ctr)", 0.2, 3.0, 0.1, blendState.wCtr, "", function (v) { blendState.wCtr = v; renderBlend(); });
+    blendRefs.sTime = buildSlider("期望时长权重 (w_time)", 0.0, 3.0, 0.1, blendState.wTime, "", function (v) { blendState.wTime = v; renderBlend(); });
+    blendRefs.sLike = buildSlider("互动点赞权重 (w_like)", 0.0, 3.0, 0.1, blendState.wLike, "", function (v) { blendState.wLike = v; renderBlend(); });
+    blendRefs.sBid = buildSlider("广告 oCPA 目标出价 (元)", 10, 120, 5, blendState.adBid, " 元", function (v) { blendState.adBid = v; renderBlend(); });
+    blendRefs.sDiv = buildSlider("同作者/同品类打散惩罚 (λ)", 0.0, 0.8, 0.05, blendState.divPenalty, "", function (v) { blendState.divPenalty = v; renderBlend(); });
+
+    leftCard.appendChild(blendRefs.sCtr.wrap);
+    leftCard.appendChild(blendRefs.sTime.wrap);
+    leftCard.appendChild(blendRefs.sLike.wrap);
+    leftCard.appendChild(blendRefs.sBid.wrap);
+    leftCard.appendChild(blendRefs.sDiv.wrap);
+
+    var formulaNote = el("div", { className: "rec_alert rec_alert_ok", style: { marginTop: "12px" } },
+      "自然流融分 = w_ctr × (pCTR × 10) + w_time × (时长/30) + w_like × (pLike × 20)；" +
+      "广告混排分 = 自然体验分 × 0.55 + eCPM × 0.028（其中 eCPM = pCTR × pCVR × Bid × 1000），且首屏第 1 坑位受广告保护限制。");
+    leftCard.appendChild(formulaNote);
+
+    var rightCard = el("div", { className: "rec_card" });
+    rightCard.appendChild(el("h4", { className: "rec_card_title" }, "实时重排输出顺序与决策解释"));
+    blendRefs.output = el("div");
+    rightCard.appendChild(blendRefs.output);
+
+    grid.appendChild(leftCard);
+    grid.appendChild(rightCard);
+    p.appendChild(grid);
+    renderBlend();
+  }
+
+  function renderBlend() {
+    var out = blendRefs.output;
+    clearNode(out);
+
+    var wCtr = blendState.wCtr;
+    var wTime = blendState.wTime;
+    var wLike = blendState.wLike;
+    var bid = blendState.adBid;
+    var divPen = blendState.divPenalty;
+
+    var pool = [];
+    for (var i = 0; i < blendItems.length; i++) {
+      var it = blendItems[i];
+      var organicScore = wCtr * (it.pCtr * 10) + wTime * (it.watchSec / 30) + wLike * (it.pLike * 20);
+      var coldBoost = it.isCold ? 0.35 : 0;
+      var ecpm = it.isAd ? (it.pCtr * it.pCvr * bid * 1000) : 0;
+      var baseScore = it.isAd ? (organicScore * 0.55 + ecpm * 0.028) : (organicScore + coldBoost);
+      pool.push({
+        item: it,
+        baseScore: baseScore,
+        ecpm: ecpm,
+        coldBoost: coldBoost
+      });
+    }
+
+    // Record pre-rerank rank
+    var preSorted = pool.slice().sort(function (a, b) { return b.baseScore - a.baseScore; });
+    var preRankMap = {};
+    for (var p = 0; p < preSorted.length; p++) {
+      preRankMap[preSorted[p].item.id] = p + 1;
+    }
+
+    // Greedy context-aware rerank with author/category scatter + ad-slot-1 guard
+    var remaining = pool.slice();
+    var finalList = [];
+    var logs = [];
+
+    for (var slot = 1; slot <= pool.length; slot++) {
+      var bestIdx = 0;
+      var bestAdj = -1e9;
+      var bestPenNote = "";
+
+      for (var c = 0; c < remaining.length; c++) {
+        var cand = remaining[c];
+        var adj = cand.baseScore;
+        var note = "";
+
+        if (slot === 1 && cand.item.isAd) {
+          adj -= 1.8;
+          note = "首坑广告保护避让（防开屏跳失）";
+        } else if (finalList.length > 0) {
+          var prev = finalList[finalList.length - 1].item;
+          if (prev.author === cand.item.author) {
+            adj *= (1 - divPen);
+            note = "同作者连续打散惩罚 -" + Math.round(divPen * 100) + "%";
+          } else if (prev.category === cand.item.category) {
+            adj *= (1 - divPen * 0.6);
+            note = "同品类相邻衰减";
+          }
+        }
+
+        if (adj > bestAdj) {
+          bestAdj = adj;
+          bestIdx = c;
+          bestPenNote = note;
+        }
+      }
+
+      var chosen = remaining.splice(bestIdx, 1)[0];
+      chosen.finalScore = bestAdj;
+      chosen.slot = slot;
+      chosen.preRank = preRankMap[chosen.item.id];
+      chosen.note = bestPenNote;
+      finalList.push(chosen);
+
+      if (bestPenNote) {
+        logs.push("第 " + slot + " 位【" + chosen.item.id + "】触发策略：" + bestPenNote + "。");
+      }
+      if (chosen.item.isAd) {
+        logs.push("广告【AD01】当前 eCPM = " + chosen.ecpm.toFixed(1) + " 元（出价 " + bid + " 元），混排折算后落位第 " + slot + " 坑。");
+      }
+    }
+
+    // Check if V102 was scattered away from V101
+    var pos101 = -1;
+    var pos102 = -1;
+    var pos103 = -1;
+    for (var k = 0; k < finalList.length; k++) {
+      if (finalList[k].item.id === "V101") pos101 = k + 1;
+      if (finalList[k].item.id === "V102") pos102 = k + 1;
+      if (finalList[k].item.id === "V103") pos103 = k + 1;
+    }
+    if (Math.abs(pos101 - pos102) > 1) {
+      logs.push("同作者打散生效：作者【极客阿哲】的 V101（第 " + pos101 + " 位）与 V102（第 " + pos102 + " 位）已成功隔开，避免连刷疲劳。");
+    } else {
+      logs.push("提示：当前打散惩罚 λ=" + divPen + " 偏低，同作者【极客阿哲】两条视频相邻出现（第 " + pos101 + "/" + pos102 + " 位），可调高 λ 观察打散。");
+    }
+    if (pos103 <= 2) {
+      logs.push("标题党预警：低完播视频 V103（仅 6 秒）排进前二（第 " + pos103 + " 位），说明 pCTR 权重过高而时长权重不足！");
+    } else {
+      logs.push("标题党已被压制：V103 虽有 22% 高 pCTR，但因 6 秒极短完播被压至第 " + pos103 + " 位。");
+    }
+
+    var listEl = el("div", { className: "rec_feed_list" });
+    for (var m = 0; m < finalList.length; m++) {
+      var entry = finalList[m];
+      var itm = entry.item;
+      var row = el("div", { className: "rec_feed_item" + (itm.isAd ? " rec_is_ad" : "") });
+
+      row.appendChild(el("div", { className: "rec_rank_circle" }, String(entry.slot)));
+
+      var mid = el("div");
+      var head = el("div", { className: "rec_item_head" });
+      head.appendChild(el("span", { className: "rec_item_title" }, itm.id + " · " + itm.title));
+      if (itm.isAd) {
+        head.appendChild(el("span", { className: "rec_tag rec_tag_ad" }, "eCPM " + entry.ecpm.toFixed(0) + "元"));
+      }
+      if (itm.isCold) {
+        head.appendChild(el("span", { className: "rec_tag rec_tag_ok" }, "冷启保量 +0.35"));
+      }
+      if (itm.isClickbait) {
+        head.appendChild(el("span", { className: "rec_tag rec_tag_warn" }, "高点击低完播"));
+      }
+      head.appendChild(el("span", { className: "rec_tag" }, itm.author));
+      mid.appendChild(head);
+
+      var metaText = "pCTR " + (itm.pCtr * 100).toFixed(1) + "% · 预估时长 " + itm.watchSec + "s · pLike " + (itm.pLike * 100).toFixed(1) + "%";
+      if (itm.isAd) {
+        metaText += " · pCVR " + (itm.pCvr * 100).toFixed(1) + "%";
+      }
+      mid.appendChild(el("div", { className: "rec_item_meta" }, metaText));
+      row.appendChild(mid);
+
+      var scoreBox = el("div", { className: "rec_score_box" });
+      scoreBox.appendChild(el("div", { className: "rec_score_val" }, entry.finalScore.toFixed(2)));
+      var diff = entry.preRank - entry.slot;
+      var shiftTxt = diff > 0 ? ("重排 ↑" + diff) : (diff < 0 ? ("重排 ↓" + Math.abs(diff)) : "排位不变");
+      scoreBox.appendChild(el("div", { className: "rec_score_sub" }, shiftTxt));
+      row.appendChild(scoreBox);
+
+      listEl.appendChild(row);
+    }
+    out.appendChild(listEl);
+
+    var logUl = el("ul", { className: "rec_log_list" });
+    for (var lg = 0; lg < logs.length; lg++) {
+      logUl.appendChild(el("li", null, logs[lg]));
+    }
+    out.appendChild(logUl);
+  }
+
+  /* ===================== TAB 3: OFFLINE/ONLINE DIAGNOSTIC PLAYBOOK ===================== */
+  var diagCases = [
+    {
+      id: "auc_drop",
+      shortTitle: "离线 AUC 涨 +0.5%，线上 CTR 反跌",
+      symptom: "离线测试集全局 AUC 提升 0.005，LogLoss 下降，但线上 A/B 实验 CTR 跌 1.8%、人均时长跌 2.4%。",
+      cause: "全局 AUC 混排了不同活跃度用户（高活用户天然点击率高，模型只要学会区分活跃度即可拉高全局 AUC），却未提升单用户内部排序能力；另一常见原因是位置特征直接进精排导致位置偏差过拟合，或特征穿越了未来行为。",
+      p0: "立刻按用户粒度计算 GAUC（Group AUC）与分桶 NDCG@10；检查新增特征是否存在时间戳穿越（Point-in-Time Join 泄漏）；若引入了曝光位置特征，在线上推理是否固定设为默认位或采用 PAL 解耦。",
+      fix: "以 GAUC + 线上核心北极星指标（留存/时长）作为准入门槛；对高活/低活分层看离线指标；在特征平台强制校验 Feature Timestamp ≤ Exposure Timestamp。",
+      checks: [
+        "已核对分用户 GAUC 是否同步上涨而非仅全局 AUC 上涨",
+        "已排查新增统计特征是否存在当日未来数据泄漏",
+        "已检查曝光位置（Position）特征的训推一致性"
+      ]
+    },
+    {
+      id: "pctr_calib",
+      shortTitle: "pCTR 系统性高估，广告赔付飙升",
+      symptom: "广告精排模型升级后排序 GAUC 提升，但 COPC（预估点击/实际点击）飙升至 1.35，oCPX 广告超成本赔付大增、eCPM 虚高挤占自然流。",
+      cause: "精排模型只关注相对排序（Ranking），若训练时做了负样本下采样（如 1:10）未做 Log-Odds 纠偏，或深度网络过拟合、在线样本分布漂移，会导致 pCTR 绝对概率严重高估，进而通过 eCPM = pCTR × pCVR × Bid × 1000 直接扭曲竞价与混排。",
+      p0: "立刻核查分广告位/分行业 Calibration Ratio（COPC / PCOC）与 ECE；对负采样比例 r 执行标准校准公式 q = p / (p + (1 - p) / r)；临时挂载轻量级保序回归（Isotonic Regression）在线纠偏层。",
+      fix: "在精排后独立部署在线实时校准服务（分流量场景/分时段自适应 Platt Scaling 或 Field-aware Calibration），将广告 pCTR/pCVR 偏差长期锁定在 0.98~1.02 区间。",
+      checks: [
+        "已确认负采样率变化后同步更新了推理端 Log-Odds 还原公式",
+        "已按广告位、新老计划拆分监控 PCOC（预估/实际比值）",
+        "已在精排输出后接入保序回归或分层温度校准模块"
+      ]
+    },
+    {
+      id: "cold_zero",
+      shortTitle: "新发布优质内容几乎 0 曝光",
+      symptom: "每日新入库内容/商品在发布后 6 小时内有 65% 获得不足 50 次曝光，创作者投稿意愿下降，大盘内容生态老化。",
+      cause: "双塔与精排高度依赖历史交互 ID Embedding 与后验统计特征（历史 CTR/完播），新物品 ID 处于随机初始化状态，预估分天然低于成熟老爆款，形成严重的流量马太效应。",
+      p0: "在多路召回中独立划拨 8%~15% 的【新物品冷启专用通道】配额；粗排/精排对新物品启用多模态内容表征（图文/视频 LLM Embedding）替代稀疏 ID 主导打分。",
+      fix: "建立“基础保量池（200~500 精准种子曝光）→ 快速实时反馈（Flink 分钟级回流完播/互动）→ LinUCB/Thompson Sampling 探索提权”的三段式冷启漏斗。",
+      checks: [
+        "多路召回已配置独立的新品保底配额且不被热门路挤占",
+        "新物品冷启期已接入内容多模态语义向量与类目先验特征",
+        "已上线分钟级实时反馈流，能对高潜冷启内容快速二次推流"
+      ]
+    },
+    {
+      id: "bubble",
+      shortTitle: "满屏同类内容（信息茧房与高退订）",
+      symptom: "用户连刷 10 条里有 7 条同一垂类或同一作者，短期点击微涨，但次日留存和 7 日复访持续下滑，用户主动点“不感兴趣”暴增。",
+      cause: "单目标精排天然向高确定性历史兴趣收敛（贪心利用 Exploitation），缺乏重排层滑动窗口打散和跨域探索机制，导致兴趣窄化并触发合规风险。",
+      p0: "立即在重排层开启硬性滑窗规则（如每 5 条最多 1 条同作者、每 4 条最多 2 条同二级类目）与负反馈实时衰减（点“不感兴趣”后 24 小时降权）。",
+      fix: "将重排升级为上下文感知模型（PRM/SetRank）+ DPP/MMR 多样性目标融合，并固定分配 5%~10% 跨兴趣探索流量，同时向用户开放算法兴趣标签管理与关闭个性化开关。",
+      checks: [
+        "重排层已配置作者/类目滑窗打散与曝光疲劳度抑制",
+        "已引入 MMR 或 DPP 平衡相关性与集合多样性",
+        "已监控长周期留存、ILD（列表内多样性）与负反馈率"
+      ]
+    },
+    {
+      id: "skew",
+      shortTitle: "训推不一致（Training-Serving Skew）",
+      symptom: "离线验证集各项指标极佳，上线后模型打分分布剧烈偏移（如全量 pCTR 掉一半或直方图塌缩），甚至出现线上大盘抖动。",
+      cause: "离线训练直接从数仓 T+1 表读取特征，而线上推理从 Redis/特征服务实时拼装，二者在缺失值填充（0 vs -1 vs 均值）、分桶边界、字符串大小写编码或特征过期 TTL 上存在细微差异。",
+      p0: "立即开启线上请求抽样落盘（Online Feature Logging），抽取 1% 线上特征日志与离线训练样本按 RequestID 逐字段 Diff，定位差异率 > 0.1% 的特征列并回滚问题特征。",
+      fix: "落地“线上特征落盘直接构造训练样本”（Log-and-Wait 架构），训练与推理共享同一套 C++/Rust 特征算子库，并在 CI/CD 增加训推特征一致性自动化门禁。",
+      checks: [
+        "已按 RequestID 对比线上推理特征快照与离线训练样本",
+        "已核查缺失值默认值、归一化参数与离散哈希盐值完全一致",
+        "已规划将离线拼特征改造为线上特征直接落盘（Log-and-Wait）"
+      ]
+    }
+  ];
+
+  var activeDiagId = diagCases[0].id;
+  var checkedMap = {};
+
+  function initDiagTab() {
+    var p = panels.diag;
+    clearNode(p);
+    var btnRow = el("div", { className: "rec_diag_btns" });
+    var detailBox = el("div");
+    p.appendChild(btnRow);
+    p.appendChild(detailBox);
+
+    function renderDiag() {
+      clearNode(btnRow);
+      clearNode(detailBox);
+
+      var cur = diagCases[0];
+      for (var i = 0; i < diagCases.length; i++) {
+        (function (c) {
+          var isAct = c.id === activeDiagId;
+          if (isAct) {
+            cur = c;
+          }
+          var b = el("button", {
+            type: "button",
+            className: "rec_diag_btn" + (isAct ? " rec_active" : "")
+          }, c.shortTitle);
+          b.addEventListener("click", function () {
+            activeDiagId = c.id;
+            renderDiag();
+          });
+          btnRow.appendChild(b);
+        })(diagCases[i]);
+      }
+
+      var grid = el("div", { className: "rec_diag_grid" });
+      var box1 = el("div", { className: "rec_diag_box" });
+      box1.appendChild(el("h4", null, "1. 典型告警现象"));
+      box1.appendChild(el("p", null, cur.symptom));
+
+      var box2 = el("div", { className: "rec_diag_box" });
+      box2.appendChild(el("h4", null, "2. 核心根因拆解"));
+      box2.appendChild(el("p", null, cur.cause));
+
+      var box3 = el("div", { className: "rec_diag_box" });
+      box3.appendChild(el("h4", null, "3. P0 立即止血方案"));
+      box3.appendChild(el("p", null, cur.p0));
+
+      var box4 = el("div", { className: "rec_diag_box" });
+      box4.appendChild(el("h4", null, "4. 长期架构修复"));
+      box4.appendChild(el("p", null, cur.fix));
+
+      grid.appendChild(box1);
+      grid.appendChild(box2);
+      grid.appendChild(box3);
+      grid.appendChild(box4);
+      detailBox.appendChild(grid);
+
+      var checkCard = el("div", { className: "rec_card" });
+      var headRow = el("div", { className: "rec_control_head" });
+      headRow.appendChild(el("span", { className: "rec_card_title", style: { marginBottom: "0" } }, "排查自检清单（点击勾选模拟值班定位）"));
+      var progText = el("span", { className: "rec_control_val" }, "");
+      headRow.appendChild(progText);
+      checkCard.appendChild(headRow);
+
+      var progBar = el("div", { className: "rec_progress_bar" });
+      var progFill = el("div", { className: "rec_progress_fill" });
+      progBar.appendChild(progFill);
+      checkCard.appendChild(progBar);
+
+      var list = el("div", { className: "rec_check_list" });
+      if (!checkedMap[cur.id]) {
+        checkedMap[cur.id] = [false, false, false];
+      }
+
+      function updateProgress() {
+        var arr = checkedMap[cur.id];
+        var done = 0;
+        for (var x = 0; x < arr.length; x++) {
+          if (arr[x]) done++;
+        }
+        progText.textContent = "已完成 " + done + " / " + arr.length;
+        progFill.style.width = Math.round((done / arr.length) * 100) + "%";
+      }
+
+      for (var j = 0; j < cur.checks.length; j++) {
+        (function (idx, text) {
+          var row = el("label", { className: "rec_check_row" });
+          var cb = el("input", { type: "checkbox" });
+          cb.checked = !!checkedMap[cur.id][idx];
+          cb.addEventListener("change", function () {
+            checkedMap[cur.id][idx] = cb.checked;
+            updateProgress();
+          });
+          row.appendChild(cb);
+          row.appendChild(el("span", null, text));
+          list.appendChild(row);
+        })(j, cur.checks[j]);
+      }
+
+      updateProgress();
+      checkCard.appendChild(list);
+      detailBox.appendChild(checkCard);
+    }
+
+    renderDiag();
+  }
+
+  initFunnelTab();
+  initBlendTab();
+  initDiagTab();
+})();
+</script>
+</div>
+<p>本课程共设 5 个阶段、32 课与 3 份速查附录，遵循“先建立物理约束→再拆解单点模型→最后打通多目标与系统工程”的递进路径：</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>课次</th><th>核心主题</th><th>你能带走的硬核产出</th></tr></thead><tbody><tr><td>阶段一：零基础</td><td>第 1–6 课</td><td>四层漏斗、搜广推异同、特征工程、评测与样本防泄漏</td><td>端到端 SLA 预算表、Point-in-Time 样本规范</td></tr><tr><td>阶段二：入门</td><td>第 7–13 课</td><td>ItemCF/Swing、双塔召回、LogQ 纠偏、多兴趣与粗排</td><td>PyTorch 双塔 + InfoNCE + 粗排蒸馏实现</td></tr><tr><td>阶段三：进阶</td><td>第 14–20 课</td><td>DeepFM/DCN、DIN/SIM 序列、MMoE/PLE、ESMM 与校准</td><td>完整精排多任务网络、时长建模与 PCOC 校准</td></tr><tr><td>阶段四：深入</td><td>第 21–26 课</td><td>PRM 重排、DPP 打散、搜索 LTR、广告 eCPM 与冷启动</td><td>GSP/VCG 与 PID 控速原理、混排策略代码</td></tr><tr><td>阶段五：精通</td><td>第 27–32 课</td><td>稀疏 PS 架构、HSTU/OneRec 前沿、A/B 实验、故障与面试</td><td>亿级短视频系统架构蓝图、10 道大厂高频真题</td></tr></tbody></table></div>
+<p><strong>学习建议与前置门槛</strong>：只要具备 Python 基础与 PyTorch 张量操作直觉即可无障碍入门。本课程所有数学公式均采用直观的 Unicode 表达并配套代码逐行映射；遇到工程指标（如 AUC、LogLoss、COPC、NDCG），请务必结合“它在线上会骗你什么”的反例去记，这正是工业界区分新手与资深工程师的分水岭。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 为什么单个模型搞不定 1 亿物品与 50ms 延迟？工业四层漏斗"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 为什么单个模型搞不定 1 亿物品与 50ms 延迟？工业四层漏斗</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>假设你的短视频平台拥有 <code>1 亿</code>（100,000,000）条候选视频，用户下拉刷新一次，要求后端在 <code>50–80ms</code> 内返回 10 条最契合他此刻心情的视频，峰值并发达到 <code>10,000 QPS</code>。如果直接用线上最强的深度精排模型（含用户长序列注意力 DIN 与多任务 MMoE，单条打分约 <code>0.018 GFLOPs</code>）把 1 亿条全部打一遍分，算一笔物理账：</p>
+<ul><li><strong>单请求计算量</strong>：<code>10^8 × 0.018 GFLOPs = 1,800,000 GFLOPs = 1,800 TFLOPs</code>；</li><li><strong>集群实时算力</strong>：乘以 <code>10,000 QPS</code> 等于 <code>1.8 × 10^7 TFLOPs/s</code>；</li><li><strong>硬件成本</strong>：即便按单张高端推理卡有效算力 <code>18 TFLOPS</code> 折算，也需要整整 <strong><code>100 万张 GPU</code></strong>，还不算从 KV 数据库拉取 1 亿条视频实时统计特征带来的网络带宽爆炸。</li></ul>
+<p>这就是工业界不得不采用<strong>四层漏斗（Cascade Ranking）</strong>的根本原因：每一层都在<strong>算力开销</strong>与<strong>表达能力</strong>之间做精准阶梯权衡，越往上游越快越粗、越往下游越精越慢。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-452）</strong>：<code>assets/illustrations/recsys-search-ranking-ads-algo-course/01-recsys-four-stage-funnel.webp</code>（16:9）—— 工业推荐漏斗：百万物品池经多路召回、粗排、精排到重排打散全链路图。</blockquote>
+<p>下面是亿级内容平台典型的四层漏斗配比与特征约束表：</p>
+<div class="table-wrap"><table><thead><tr><th>漏斗层级</th><th>输入 → 输出规模</th><th>延迟预算</th><th>允许特征复杂度</th><th>典型算法范式</th><th>核心评估指标</th></tr></thead><tbody><tr><td>召回（Recall）</td><td>1 亿 → 3,000</td><td>10–15 ms</td><td>仅支持解耦向量与倒排索引</td><td>多路召回、ItemCF/Swing、双塔+HNSW</td><td>Recall@K、覆盖率</td></tr><tr><td>粗排（Pre-Rank）</td><td>3,000 → 500</td><td>5–8 ms</td><td>轻量静态交叉或精排蒸馏内积</td><td>轻量双塔/COLD、精排知识蒸馏</td><td>粗精排一致性（NDCG/Hit）</td></tr><tr><td>精排（Rank）</td><td>500 → 100</td><td>20–30 ms</td><td>全量交叉、长行为序列、多目标</td><td>DeepFM、DCN-v2、DIN/SIM、MMoE/PLE</td><td>GAUC、LogLoss、PCOC</td></tr><tr><td>重排（Rerank）</td><td>100 → 10~20</td><td>5–10 ms</td><td>列表上下文（Listwise）、业务规则</td><td>PRM/SetRank、MMR/DPP、广告混排</td><td>留存、时长、多样性 ILD</td></tr></tbody></table></div>
+<p><strong>漏斗的致命副作用——“漏斗损耗（Funnel Loss）”</strong>：如果某条神仙视频在召回层就被丢弃（没有进入那 3,000 条），那么哪怕精排模型参数量达到千亿也永远看不到它。因此，成熟的算法团队绝不只盯着精排 GAUC 的千分之二提升，还会定期做<strong>全链路穿透诊断</strong>：从随机采样库中直接绕过召回送入精排打分，计算“高精排分物品被召回/粗排误杀的比例（Miss Rate）”，以此判断瓶颈到底卡在哪一层。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 推荐、搜索与计算广告的三维解剖：意图、供给与商业目标"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 推荐、搜索与计算广告的三维解剖：意图、供给与商业目标</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>初学者常问：“搜广推的面试题为什么几乎一模一样？”答案是三者的底层工程骨架（召回→粗排→精排→重排）和核心神经网络模块（Embedding + 交叉 + 注意力 + 多任务）高度通用。但在<strong>业务第一性原理、优化目标与硬约束</strong>上，三者存在本质差异，如果生搬硬套必然翻车。</p>
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>信息流推荐（RecSys）</th><th>搜索引擎（Search）</th><th>计算广告（Computational Ads）</th></tr></thead><tbody><tr><td>用户意图信号</td><td><strong>弱显式</strong>：无 Query，靠历史行为推断</td><td><strong>强显式</strong>：用户主动输入 Query 词</td><td><strong>被动触达或半意图</strong>：借用搜/推流量</td></tr><tr><td>核心匹配问题</td><td>猜你此刻想看什么（Interest）</td><td>返回你明确在找什么（Relevance）</td><td>在合适时机推给易转化人群（ROI）</td></tr><tr><td>首要质量门槛</td><td>新鲜度、多样性、沉浸时长</td><td><strong>文本/语义相关性</strong>（错题一票否决）</td><td><strong>绝对概率校准</strong>（pCTR/pCVR 准确）</td></tr><tr><td>商业/生态目标</td><td>DAU、次留、人均停留时长</td><td>搜索成功率、首屏点击、长尾满足</td><td>平台收入（RPM）、广告主 ROI、低打扰</td></tr><tr><td>典型独有模块</td><td>兴趣探索、冷启动保量、打散</td><td>Query 改写、QP 意图识别、BM25</td><td>竞价（GSP/VCG）、预算平滑（Pacing）</td></tr><tr><td>典型翻车案例</td><td>信息茧房、标题党刷屏</td><td>搜“苹果手机”出“苹果醋”</td><td>pCTR 虚高导致 oCPA 大额赔付</td></tr></tbody></table></div>
+<p>用一条公式就能看清三者的排序目标差异：</p>
+<ul><li><strong>推荐系统</strong>：<code>Score = ∑ w_k × f(p_k)</code>（如 pCTR、pFinish、E[WatchTime]、pLike 的多目标融合），追求用户长期留存与生态健康；</li><li><strong>搜索排序</strong>：<code>Score = Relevance(Query, Doc) × UserPreference(User, Doc)</code>，注意<strong>相关性是硬门槛</strong>（很多电商主搜会先用相关性档位 <code>L1/L2/L3</code> 做分层截断，绝对不允许高点击率的不相关商品压过精准商品）；</li><li><strong>计算广告</strong>：<code>eCPM = pCTR × pCVR × TargetCPA × 1000 × PacingFactor</code>，注意这里的概率必须是<strong>真实物理概率</strong>（calibrated probability），而不是只看相对顺序的任意打分——只要高估 20%，广告主就会多花 20% 冤枉钱并迅速停止投放。</li></ul>
+<p>理解了这三张底牌，你在面对业务方需求时就能一眼判断该动哪个旋钮：搜索没结果优先查 Query 改写与召回，广告赔付优先查校准与延迟归因，推荐时长跌优先查多目标融分权重与负反馈衰减。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 推荐系统的特征工程：五类特征、稀疏 ID 与哈希技巧"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 推荐系统的特征工程：五类特征、稀疏 ID 与哈希技巧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在搜广推界流传着一句至理名言：<strong>“数据和特征决定了机器学习的上限，而模型和算法只是逼近这个上限。”</strong> 与 CV/NLP 面对稠密像素或连续 token 不同，搜广推的特征输入是高度异构的“超高维极度稀疏表格 + 变长行为序列”。</p>
+<p>工业界标准特征体系按归属分为五大家族：</p>
+<ol><li><strong>用户侧特征（User Features）</strong>：静态属性（注册天数、城市等级、设备 OS，严禁用于杀熟）、动态统计（近 1h/1d/7d 点击数、平均观看时长、活跃时段）、长期偏好分布（最常看 Top-5 一级类目及其权重）。</li><li><strong>物品侧特征（Item Features）</strong>：基础属性（作者 ID、类目、标签、视频时长、发布时间戳、价格带）、多模态内容向量（CLIP/LLM 提取的标题与封面语义表征）、后验统计（发布后 1h 曝光/点击/完播率，需做平滑防止小样本噪声）。</li><li><strong>上下文特征（Context Features）</strong>：请求时刻（小时、星期几、是否节假日）、场景槽位（首页双列/单列/搜索结果页、曝光坑位号）、网络环境（Wi-Fi 还是 5G——直接影响长视频播放意愿）。</li><li><strong>交叉特征（Cross Features）</strong>：人工构造的强信号，例如 <code>用户性别 × 物品类目</code>、<code>用户最近搜索词 ∩ 商品标题重合度</code>、<code>物品历史 CTR 在该用户城市的分桶表现</code>。</li><li><strong>用户行为序列特征（Sequence Features）</strong>：用户最近点击/点赞/完播/购买的 N 个物品 ID、类目 ID 及对应行为发生距今的时间差 <code>Δt</code>（这是 DIN/DIEN/SIM 等现代精排模型的灵魂）。</li></ol>
+<p><strong>稀疏高基数 ID 与 Hash Trick（特征哈希）</strong>：电商平台往往有 <code>10 亿</code> 用户 ID 和 <code>1 亿</code> 商品 ID，若使用传统连续词表（Vocab）做映射，不仅维护成本极高，线上随时涌入的新 ID 还会触发 OOV（词表外）。工程上通常采用 <strong>Hash Trick</strong> 将任意字符串特征映射到固定大小 <code>B</code>（如 <code>10^7</code>）的 Embedding 槽位中，并对连续数值特征做<strong>分桶离散化（Bucketization）</strong>（如按等频分位点或对数刻度 <code>floor(log(1 + x))</code> 切桶），让神经网络能优雅地学习非线性响应曲线。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib
+import math
+import torch
+import torch.nn as nn
+
+def hash_feature(feat_name: str, feat_val: str, num_buckets: int = 100000) -&gt; int:
+    &quot;&quot;&quot;将任意稀疏类别特征稳定映射为 [0, num_buckets) 的整数索引（训推一致）&quot;&quot;&quot;
+    raw = f&quot;{feat_name}={feat_val}&quot;.encode(&quot;utf-8&quot;)
+    digest = hashlib.md5(raw).hexdigest()
+    return int(digest[:12], 16) % num_buckets
+
+def log_bucket(value: float, max_bucket: int = 31) -&gt; int:
+    &quot;&quot;&quot;对长尾连续数值（如曝光量、价格、时长）执行对数分桶离散化&quot;&quot;&quot;
+    if value &lt;= 0:
+        return 0
+    return min(max_bucket, int(math.floor(math.log2(1.0 + value))))
+
+class SparseEmbeddingLayer(nn.Module):
+    def __init__(self, num_buckets: int, embed_dim: int):
+        super().__init__()
+        self.emb = nn.Embedding(num_buckets, embed_dim)
+        nn.init.normal_(self.emb.weight, mean=0.0, std=0.01)
+
+    def forward(self, bucket_ids: torch.Tensor) -&gt; torch.Tensor:
+        return self.emb(bucket_ids)
+
+# 演示：同一特征名即使出现相同字符串值 &quot;100&quot;，因带前缀不会发生跨特征碰撞
+print(&quot;user_city bucket:&quot;, hash_feature(&quot;user_city&quot;, &quot;100&quot;))
+print(&quot;item_cat  bucket:&quot;, hash_feature(&quot;item_cat&quot;, &quot;100&quot;))
+print(&quot;watch_cnt bucket:&quot;, log_bucket(125.0))</code></pre></div>
+<blockquote class="callout callout-warning"><strong>工程避坑提示</strong>：切忌用 Python 内置 <code>hash()</code> 做线上线下特征哈希！因为 Python 3 默认开启 <code>PYTHONHASHSEED</code> 随机化，每次重启进程同一字符串的哈希值都会变，直接导致灾难性的训推不一致。务必使用带固定盐值的确定性哈希（如 <code>MurmurHash3</code>、<code>FarmHash</code> 或 <code>MD5</code> 截断）。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新手最困惑的一件事莫过于：<strong>“我的新模型离线 AUC 涨了 +0.5%，老板兴高采烈推上线，结果线上 CTR 跌了 1.8%！”</strong> 这不是玄学，而是全局 AUC 的数学定义本身存在盲区。</p>
+<p>设正样本集合 <code>P</code>、负样本集合 <code>N</code>，<strong>全局 AUC</strong> 衡量的是“随机抽一个正样本和一个负样本，模型给正样本打分高于负样本的概率”。在推荐系统里，不同用户的点击率天生悬殊：重度老用户随手点（基线 CTR = 40%），新用户只看不点（基线 CTR = 2%）。<strong>哪怕模型根本不懂个性化排序，只要学会“老用户打高分、新用户打低分”，全局 AUC 就能刷得很高！</strong> 但在真正线上刷新时，我们只关心<strong>同一个用户内部</strong>的候选物品谁排前面，从不需要拿张三的物品和李四的物品比高低。</p>
+<p><strong>GAUC（Group AUC）</strong> 正是为修复这一缺陷而生——它先分别计算每个用户 <code>u</code> 内部的正负样本 AUC，再按曝光量或点击量做加权平均：</p>
+<p><code>GAUC = ∑_u (w_u × AUC_u) ÷ ∑_u w_u</code>（其中仅保留既有正样本又有负样本的活跃用户，权重 <code>w_u</code> 常取用户曝光数 <code>impressions_u</code>）</p>
+<p>下面用一段纯 Python 代码直观演示“模型只会区分用户活跃度，不会排物品”时，AUC 如何严重虚高而 GAUC 立刻揭穿真相：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def calc_auc(labels, scores):
+    pos = [s for y, s in zip(labels, scores) if y == 1]
+    neg = [s for y, s in zip(labels, scores) if y == 0]
+    if not pos or not neg:
+        return None
+    wins = 0.0
+    for p in pos:
+        for n in neg:
+            if p &gt; n:
+                wins += 1.0
+            elif p == n:
+                wins += 0.5
+    return wins / (len(pos) * len(neg))
+
+# 用户 A（高活，正例多）：模型盲目全给高分 [0.90, 0.85]，其实把负例排在了正例前面
+y_a, s_a = [0, 1], [0.90, 0.85]
+# 用户 B（低活，负例多）：模型盲目全给低分 [0.20, 0.15]，同样排反了！
+y_b, s_b = [1, 0], [0.15, 0.20]
+
+global_auc = calc_auc(y_a + y_b, s_a + s_b)
+auc_a, auc_b = calc_auc(y_a, s_a), calc_auc(y_b, s_b)
+gauc = (len(y_a) * auc_a + len(y_b) * auc_b) / (len(y_a) + len(y_b))
+print(f&quot;全局 AUC = {global_auc:.3f} (虚高骗人！) | GAUC = {gauc:.3f} (真实全是排反！)&quot;)</code></pre></div>
+<p>运行这段代码，你会看到令人警醒的结果：<strong>两个用户内部的排序其实全错了（GAUC = 0.000），但全局 AUC 却高达 0.500</strong>；如果用户数更多、正负比差异更大，全局 AUC 甚至能轻松飙到 0.75 以上。</p>
+<p>完整的工业评估指标矩阵如下：</p>
+<ul><li><strong>召回层</strong>：<code>Recall@K</code>（命中的真实点击物品占比）、<code>HitRate@K</code>（至少命中 1 条的请求占比）、类目覆盖率（Coverage）；</li><li><strong>排序层</strong>：<code>GAUC</code>（单用户排序能力）、<code>NDCG@K</code>（带位置折损的排序质量，<code>DCG = ∑ (2^rel_i - 1) ÷ log2(i + 1)</code>）、<code>LogLoss</code>（交叉熵，衡量概率准不准）、<code>PCOC = 预估均值 ÷ 实际均值</code>（校准度，越接近 1.0 越好）；</li><li><strong>线上北极星</strong>：DAU、次日/7 日留存率、人均有效消费时长、商业收入 RPM（每千次展示收入）、用户负反馈率（“不感兴趣”/举报/滑走率）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 样本构建与数据泄漏防线：穿越、曝光日志、延迟归因与标题党陷阱"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 样本构建与数据泄漏防线：穿越、曝光日志、延迟归因与标题党陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在工业推荐项目中，超过 60% 的“离线神仙、线上扑街”事故，根源都不在模型结构，而在<strong>训练样本脏了或漏了</strong>。本课列出必须写进 CI 检查的四条铁律：</p>
+<ol><li><strong>Point-in-Time Join（防时间穿越）</strong>：如果一条曝光日志发生在 <code>2026-05-01 14:23:05</code>，你绝不能用离线 Hive 里 <code>2026-05-01</code> 全天汇总完的“当日物品点击率”去拼它的特征——因为那个数字里已经包含了这条样本未来的点击结果！正确做法是：所有统计特征必须严格满足 <code>特征统计截止时间 ≤ 曝光发生时间</code>（推荐直接用线上推理时刻的 Redis 快照落盘，即 <strong>Log-and-Wait</strong> 架构）。</li><li><strong>真曝光日志 vs 伪曝光（Viewability）</strong>：服务端返回了 10 条物品给 App，但用户看了第 1 条就退出，第 4~10 条根本没滑到屏幕上。如果把没滑到的 7 条也标为负样本（label=0），模型会误以为“用户讨厌这些好内容”。必须依赖前端埋点回传<strong>真实可视曝光</strong>（如卡片露出面积 ≥ 50% 且停留 ≥ 300ms）作为负样本来源。</li><li><strong>延迟归因（Delayed Feedback）</strong>：点击在几秒内发生，但电商下单、课程购买或游戏付费可能发生在点击后的数小时甚至 7 天内。如果 T+1 就仓促把“点击后 2 小时没付款”的样本标为 CVR=0，就会产生大量<strong>假负样本（False Negative）</strong>。工程解法包括：设定归因等待窗口（如 24h~7d）、或采用 <strong>DFM（Delayed Feedback Model）</strong> 引入生存分析权重、或用“先写负例→后期转化到达再补一条正例”的 <strong>Fake Negative Weighted (FNW)</strong> 流式纠偏机制。</li><li><strong>标题党陷阱（Clickbait Bias）</strong>：单纯以“点击=1、未点击=0”构建单目标样本，系统会迅速被震惊体、夸张封面占据，虽然短期 CTR 节节攀升，但用户点进去 2 秒就退出来，次留崩盘。现代推荐系统必须引入<strong>有效点击 / 有效消费</strong>定义（例如 <code>点击 且 观看时长 ≥ 5s</code>，或直接拆分多任务同时预测点击、完播与负反馈）。</li></ol>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——协同过滤、双塔召回、多兴趣序列与粗排架构（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 经典协同过滤复盘：ItemCF、Swing 为何吊打热门噪音与 BPR 矩阵分解"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 经典协同过滤复盘：ItemCF、Swing 为何吊打热门噪音与 BPR 矩阵分解</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>深度学习火了十年，但大厂线上多路召回里 <strong>ItemCF 和 Swing 至今依然贡献着 20%–40% 的核心成交与点击</strong>。因为它们直接捕获了极其精准的群体共现关系，可解释性强、更新快、无需 GPU 推理。</p>
+<p><strong>ItemCF 的致命软肋——哈利·波特问题（Harry Potter Problem）</strong>：传统 ItemCF 相似度公式为： <code>sim(i, j) = |U(i) ∩ U(j)| ÷ sqrt(|U(i)| × |U(j)|)</code> 当某个用户是羊毛党、代购或重度水军（点了 500 个风马牛不相及的商品），或者某个商品是全站人手一单的纸巾/热门剧时，它们会在共现矩阵里把毫不相关的商品硬拉成“相似邻居”。</p>
+<p><strong>阿里 Swing 算法的精妙解法</strong>：Swing 不仅看“有多少共同用户同时点过物品 <code>i</code> 和 <code>j</code>”，更进一步看<strong>“这些共同用户本身有多小众”</strong>——如果两个用户 <code>u</code> 和 <code>v</code> 除了同时买过 <code>i</code> 和 <code>j</code> 之外，<strong>共同买过的其他商品很少</strong>（<code>I_u ∩ I_v</code> 很小），说明他俩不是随大流的凑热闹群体，而是拥有高度重合小众品味的“铁杆同类”，此时他俩构成的“秋千（Swing）结构”置信度极高：</p>
+<p><code>Swing(i, j) = ∑_{u ∈ U(i)∩U(j)} ∑_{v ∈ U(i)∩U(j), v≠u} [ 1 ÷ (α + |I(u) ∩ I(v)|) ]</code>（其中平滑项 <code>α</code> 通常取 <code>1.0</code>）</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from collections import defaultdict
+import math
+
+def compute_swing_sim(user_items: dict, alpha: float = 1.0, top_k: int = 10) -&gt; dict:
+    &quot;&quot;&quot;简洁工业版 Swing 物品相似度计算（生产需按活跃度截断超长用户序列）&quot;&quot;&quot;
+    item_users = defaultdict(set)
+    for u, items in user_items.items():
+        # 工程防爆：跳过异常高频用户（代购/爬虫），避免 O(N^2) 爆炸
+        if len(items) &gt; 200:
+            continue
+        for it in items:
+            item_users[it].add(u)
+
+    # 预计算每对共同用户的交集大小
+    user_overlap = {}
+    items = list(item_users.keys())
+    swing_scores = defaultdict(lambda: defaultdict(float))
+
+    for idx_i in range(len(items)):
+        i = items[idx_i]
+        ui = list(item_users[i])
+        for idx_j in range(idx_i + 1, len(items)):
+            j = items[idx_j]
+            common_users = [u for u in ui if u in item_users[j]]
+            if len(common_users) &lt; 2:
+                continue
+            score = 0.0
+            for a in range(len(common_users)):
+                u = common_users[a]
+                for b in range(a + 1, len(common_users)):
+                    v = common_users[b]
+                    key = (u, v) if u &lt; v else (v, u)
+                    if key not in user_overlap:
+                        user_overlap[key] = len(user_items[u] &amp; user_items[v])
+                    score += 1.0 / (alpha + user_overlap[key])
+            swing_scores[i][j] = score
+            swing_scores[j][i] = score
+
+    return {
+        it: sorted(nbrs.items(), key=lambda x: -x[1])[:top_k]
+        for it, nbrs in swing_scores.items()
+    }</code></pre></div>
+<p><strong>矩阵分解（MF）与 Pairwise BPR 损失</strong>：协同过滤只能匹配有历史共现的物品，为了学到隐含语义向量，矩阵分解将用户 <code>u</code> 和物品 <code>i</code> 映射到同一 <code>d</code> 维隐空间。由于推荐系统多为隐式反馈（没点不代表讨厌，只是没看到），<strong>BPR（Bayesian Personalized Ranking）</strong> 放弃点对点拟合 0/1，转而优化<strong>成对偏序关系</strong>——让用户点击过的正样本 <code>i</code> 得分高于随机采样的未点击负样本 <code>j</code>： <code>Loss_BPR = - mean( log( σ( score(u, i) - score(u, j) ) ) )</code> 这正是从经典推荐迈向现代向量召回的理论桥梁。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 双塔召回架构（DSSM）：向量解耦、HNSW 检索与交叉盲区"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 双塔召回架构（DSSM）：向量解耦、HNSW 检索与交叉盲区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>经典协同过滤面对没有共同点击记录的冷门好物束手无策，于是工业界全面普及了<strong>双塔模型（Two-Tower / DSSM）</strong>。它的核心思想极其优雅：<strong>严格隔离用户侧与物品侧的特征输入，分别经过独立的 DNN 编码器输出 L2 归一化向量 <code>e_u</code> 与 <code>e_i</code>，最后只在塔顶做一次极轻量的点积（内积/余弦相似度）</strong>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">  [用户 ID/画像/历史序列]              [物品 ID/类目/内容语义]
+            ↓                                    ↓
+     User Tower (MLP)                     Item Tower (MLP)
+            ↓                                    ↓
+      L2 Normalize (e_u)                  L2 Normalize (e_i)
+            └────────── 仅在塔顶做点积 ⟨e_u, e_i⟩ ──────────┘</code></pre></div>
+<p>为什么双塔能以 <code>10ms</code> 搞定 <code>1 亿</code> 物品？因为<strong>物理时空完全解耦</strong>：</p>
+<ol><li><strong>离线阶段</strong>：把 1 亿条物品全部过一遍 Item Tower，算出 1 亿个 <code>128 维</code> 向量，灌入近似最近邻检索库（<strong>ANN</strong>，如 <strong>FAISS IVF-PQ</strong> 或 <strong>HNSW</strong> 图索引）；</li><li><strong>在线阶段</strong>：用户刷新时，只需算 <strong>1 次</strong> User Tower 得到实时用户向量 <code>e_u</code>，向 ANN 集群发起一次 <code>Top-K</code> 检索即可在 5–10ms 内取回最相似的 500–1000 条物品。</li></ol>
+<blockquote class="callout">🖼️ <strong>配图占位（P-453）</strong>：<code>assets/illustrations/recsys-search-ranking-ads-algo-course/02-two-tower-din-mmoe-arch.webp</code>（16:9）—— 双塔召回、用户行为序列注意力（DIN）与多目标专家门控（MMoE/PLE）架构图。</blockquote>
+<p><strong>双塔的先天缺陷（表达瓶颈）</strong>：正因为塔顶之前禁止用户侧和物品侧交互，双塔<strong>无法捕获细粒度交叉特征</strong>（比如“用户此刻点击了手机壳→对当前候选的钢化膜做动态注意力匹配”），也难以把“用户年龄 × 物品价格带”直接丢进去联合编码。因此，双塔擅长召回语义相似的候选，绝不能替代精排！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class TwoTowerModel(nn.Module):
+    def __init__(self, user_dim: int, item_dim: int, hidden_dim: int = 256, out_dim: int = 128, temperature: float = 0.05):
+        super().__init__()
+        self.temperature = temperature
+        self.user_tower = nn.Sequential(
+            nn.Linear(user_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, out_dim),
+        )
+        self.item_tower = nn.Sequential(
+            nn.Linear(item_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, out_dim),
+        )
+
+    def encode_user(self, user_feat: torch.Tensor) -&gt; torch.Tensor:
+        return F.normalize(self.user_tower(user_feat), p=2, dim=-1)
+
+    def encode_item(self, item_feat: torch.Tensor) -&gt; torch.Tensor:
+        return F.normalize(self.item_tower(item_feat), p=2, dim=-1)
+
+    def forward(self, user_feat: torch.Tensor, item_feat: torch.Tensor, item_log_q: torch.Tensor = None):
+        # In-batch negatives: 一个 batch 内 B 个样本互相构成 B×B 相似度矩阵
+        u_emb = self.encode_user(user_feat)        # [B, D]
+        i_emb = self.encode_item(item_feat)        # [B, D]
+        logits = torch.matmul(u_emb, i_emb.T) / self.temperature  # [B, B]
+        if item_log_q is not None:
+            # LogQ 流行度纠偏：减去物品在 batch 中被采到的对数概率
+            logits = logits - item_log_q.unsqueeze(0)
+        labels = torch.arange(logits.size(0), device=logits.device)
+        loss = F.cross_entropy(logits, labels)
+        return loss, logits</code></pre></div>
+<p><strong>ANN 选型小贴士</strong>：</p>
+<ul><li><code>HNSW</code>（分层可导航小世界图）：召回精度极高（Recall@100 可达 98%+）、延迟低至 3ms，但内存占用较大（1 亿 128 维 FP32 约需 50–80GB，开启 SQ8 量化可省一半以上）；</li><li><code>IVF-PQ</code>（倒排乘积量化）：内存极省，适合十亿级超大规模，但极端长尾召回精度略低于 HNSW，且需定期重训练聚类中心。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 召回负采样与选择偏差纠偏：In-Batch、LogQ 与困难负样本"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 召回负采样与选择偏差纠偏：In-Batch、LogQ 与困难负样本</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在面试中被问得最多、也是双塔召回能否上线涨点的核心分水岭，就是<strong>负采样（Negative Sampling）</strong>。很多新人直接拿“精排的曝光未点击”去训双塔召回，上线直接暴跌——这叫<strong>样本选择偏差（Sample Selection Bias）</strong>：精排曝光过的物品本来就和用户很相关，只学区分“用户点过的 A”和“差一点就点到的 B”，模型根本没学会把全库 1 亿条不相关的 C/D/E 挡在门外！</p>
+<p>工业界主流的三种负采样策略及其纠偏机制：</p>
+<ol><li><strong>Batch 内负采样（In-Batch Negatives）</strong>：一个 batch 有 <code>B=1024</code> 条正样本对 <code>(u_1, i_1), ..., (u_B, i_B)</code>，直接把同一个 batch 里其他 <code>B-1</code> 个用户的正样本物品当作当前用户的负样本。优点是 GPU 矩阵乘一次完成、零额外 I/O；<strong>致命缺陷是热门偏置</strong>——热门爆款在正样本中出现频率极高，因而被当成负样本打压的次数也呈指数级飙升，最终把好内容打死。</li><li><strong>LogQ 流行度纠偏（Google 经典方案）</strong>：既然热门物品被采样为负样本的概率 <code>Q(j)</code> 偏高，我们就在 Softmax 的 <code>logits</code> 里显式减去它的对数概率：</li></ol>
+<p><code>logit_corr(u, j) = ⟨e_u, e_j⟩ ÷ τ - log(Q(j))</code> 注意：<strong>训练时减去 <code>log(Q(j))</code>，线上 ANN 检索时不需要也不应该加回</strong>，因为数学上它相当于在还原无偏的均匀分布交叉熵梯度！<code>Q(j)</code> 可用 Count-Min Sketch 或滑动窗口指数衰减实时估算。</p>
+<ol><li><strong>困难负样本挖掘（Hard Negative Mining）</strong>：只用随机负样本（如给数码男负采样一条母婴广告），模型很快就把 loss 降到 0，学不到细粒度边界。正确配比是 <strong>“全局随机负样本（保底打通 1 亿全库）+ 少量中等难度负样本（同大类未点击/粗排高分未进精排）+ 过滤假负样本”</strong>。尤其要警惕<strong>假负样本（False Negatives）</strong>：同 batch 内如果别的用户的正样本 <code>j</code> 恰好和当前用户点击过的 <code>i</code> 是同一款商品（或极高相似），必须用 mask 屏蔽掉它的负样本梯度，否则模型左右互搏。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 多兴趣与序列召回：MIND 动态路由、ComiRec 与 SASRec"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-plus">【进阶精通】</span> 多兴趣与序列召回：MIND 动态路由、ComiRec 与 SASRec</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单个 128 维用户向量就像把一个人硬塞进一个标签里：如果张三上午爱看“硬核汽车评测”，晚上爱看“减脂餐做法”，把这两个兴趣平均成一个向量，结果落在中间可能给他召回一堆“在车里做减脂餐”的莫名其妙视频。</p>
+<p><strong>多兴趣召回（MIND / ComiRec）</strong> 让 User Tower 输出 <code>K</code> 个（通常 <code>K = 4~8</code>）独立的兴趣向量 <code>e_u^(1), ..., e_u^(K)</code>，分别代表用户的不同兴趣簇：</p>
+<ul><li><strong>MIND（阿里）</strong>：借用胶囊网络（Capsule Network）的动态路由机制，把用户历史行为序列自动软聚类为 <code>K</code> 个兴趣胶囊；</li><li><strong>ComiRec（阿里升级）</strong>：提供更轻量可控的多头自注意力（SA）版，计算效率更高且支持在多兴趣召回后融合<strong>可控多样性因子</strong>。训练时，只选取与当前目标正样本物品最接近的那一个兴趣向量来计算 InfoNCE 损失（<code>argmax_k ⟨e_u^(k), e_i⟩</code>），让各个兴趣头自然分工、各司其职。</li></ul>
+<p><strong>序列召回（SASRec / Bert4Rec）</strong>：当用户处于强烈连贯的探索会话中（例如刚看完《三体》第 1 集、紧接着看原著解析），行为的<strong>先后顺序</strong>至关重要。<strong>SASRec</strong> 将因果自注意力 Transformer（Causal Self-Attention，类似 Decoder-only GPT 结构）直接作用于用户历史物品 ID 序列，预测下一个即将交互的物品向量；<strong>Bert4Rec</strong> 则采用双向完形填空（Cloze Mask）捕获前后文依赖。工程上，由于线上每次刷新只需对最新窗口（如最近 50 次行为）做一次前向，配合 KV 缓存或轻量 2 层 Transformer，延迟可稳定控制在 3–5ms。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class MultiInterestComiRec(nn.Module):
+    &quot;&quot;&quot;ComiRec-SA 多兴趣提取模块：输出 K 个 L2 归一化的用户兴趣向量&quot;&quot;&quot;
+    def __init__(self, embed_dim: int, num_interests: int = 4, attn_dim: int = 64):
+        super().__init__()
+        self.num_interests = num_interests
+        self.w1 = nn.Linear(embed_dim, attn_dim, bias=False)
+        self.w2 = nn.Linear(attn_dim, num_interests, bias=False)
+
+    def forward(self, seq_emb: torch.Tensor, seq_mask: torch.Tensor) -&gt; torch.Tensor:
+        # seq_emb: [B, T, D] | seq_mask: [B, T] (1=有效, 0=padding)
+        attn = self.w2(torch.tanh(self.w1(seq_emb)))          # [B, T, K]
+        attn = attn.transpose(1, 2)                           # [B, K, T]
+        mask = (seq_mask == 0).unsqueeze(1)                   # [B, 1, T]
+        attn = attn.masked_fill(mask, -1e9)
+        weights = F.softmax(attn, dim=-1)                     # [B, K, T]
+        interests = torch.bmm(weights, seq_emb)               # [B, K, D]
+        return F.normalize(interests, p=2, dim=-1)</code></pre></div>
+<p><strong>多兴趣上线检索与融合细节</strong>：假设 User Tower 输出 <code>K=4</code> 个兴趣向量，线上向 HNSW 并行发起 4 次 Top-M 检索，得到 <code>4 × M</code> 条候选后，按“单兴趣内余弦分 + 兴趣权重先验”执行贪心去重合并。若直接对 4 个向量取最大分合并，强主兴趣往往会把次兴趣挤出榜外——因此工程上建议为每个兴趣头保留至少 <strong>10%–20% 的保底配额</strong>，让“冷门副爱好”也能持续得到试探与刷新。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 图神经网络召回直观：Node2Vec、PinSage 与 LightGCN"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 图神经网络召回直观：Node2Vec、PinSage 与 LightGCN</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当用户和物品之间缺乏文本语义、且交互极度稀疏时，用户-物品二部图（Bipartite Graph）蕴含着强大的<strong>高阶协同信号</strong>：<code>用户 A → 买过物品 1 ← 用户 B → 买过物品 2</code>。传统 ItemCF 只看二跳，而图算法能优雅地捕获 3 跳、4 跳的隐式社区关联。</p>
+<ul><li><strong>Node2Vec（随机游走时代）</strong>：在图上按带偏置（BFS 广度倾向结构相似，DFS 深度倾向社区同质）的参数 <code>p, q</code> 模拟大量随机游走序列，把物品当成句子里的词送入 Word2Vec（Skip-Gram）训练出向量。优点是全离线可并行、极易落地，缺点是冷启动节点完全没有边。</li><li><strong>PinSage（Pinterest 工业范式）</strong>：为解决全图 GCN 邻居爆炸问题，通过<strong>随机游走访问次数（Personalized PageRank）</strong>为每个物品只采样最重要的固定数量邻居，结合图文内容特征做 GraphSAGE 聚合，支持亿级节点动态增量推理。</li><li><strong>LightGCN（极简去繁主义）</strong>：研究者惊喜地发现，在推荐的纯净 ID 二部图上，传统 GCN 里的<strong>特征线性变换矩阵 <code>W</code></strong> 和 <strong>非线性激活函数 <code>ReLU</code></strong> 非但没用，反而严重伤害了协同过滤性能！LightGCN 直接砍掉这两样东西，只保留最纯净的邻居对称归一化加权平均，并把第 <code>0, 1, ..., L</code> 层的 Embedding 逐层求均值作为最终表示：</li></ul>
+<p><code>e_u^(k+1) = ∑_{i ∈ N(u)} (1 ÷ sqrt(|N(u)| × |N(i)|)) × e_i^(k)</code></p>
+<p><code>e_u_final = (1 ÷ (L + 1)) × ∑_{k=0}^L e_u^(k)</code></p>
+<blockquote class="callout"><strong>实战忠告</strong>：线上图召回绝不要直接在线跑实时图推理！标准做法是离线用 Spark/DGL 每天产出图 Embedding 灌入 HNSW 检索库，并配合<strong>实时 I2I 触发（Swing）</strong>补齐分钟级新行为。</blockquote>
+<div class="table-wrap"><table><thead><tr><th>图召回算法</th><th>邻居采样方式</th><th>是否支持冷启动节点</th><th>训练算力与内存成本</th><th>线上落地推荐度</th></tr></thead><tbody><tr><td>Node2Vec</td><td>带偏置随机游走序列</td><td>否（无边节点无法游走）</td><td>低（可分布式 CPU 跑通）</td><td>中（适合静态辅助通道）</td></tr><tr><td>PinSage</td><td>PPR 重要性加权采样</td><td>是（融合图文内容特征）</td><td>中高（需 GPU 小图采样）</td><td>高（电商/内容大厂主流）</td></tr><tr><td>LightGCN</td><td>全二部图对称归一化</td><td>否（纯 ID 协同过滤）</td><td>中（去线性层后收敛极快）</td><td>高（与双塔互补强）</td></tr></tbody></table></div>
+<p><strong>图构造防毒化检查清单</strong>：构图之前务必清洗三类毒边——① 异常刷单/爬虫账号（度远高于 P99.9，会把全库粘成一团）；② 全站刚需标品节点（如运费险、测试链接、1 分钱体验卡）；③ 弱信号噪声边（只用有效点击/加购/完播 ≥ 10s 建边，而非误触即建边）。此外，图训练必须严格按时间切分（如用 <code>T-30~T-1</code> 构图、预测 <code>T</code> 日交互），绝不能把测试日的新边混入邻接矩阵造成图泄漏。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 多路召回融合与配额分配：U2I、I2I、热门、新品与关注流"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 多路召回融合与配额分配：U2I、I2I、热门、新品与关注流</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真实大厂的召回层从来不是单一双塔一统天下，而是<strong>10–30 条异构召回通道并发拉取、去重合并</strong>。因为每条通道的“特长”和“盲区”互补：</p>
+<div class="table-wrap"><table><thead><tr><th>召回通道</th><th>类型</th><th>核心擅长场景</th><th>典型配额占比</th></tr></thead><tbody><tr><td>双塔/多兴趣向量（U2I）</td><td>模型召回</td><td>泛化兴趣匹配、语义联想</td><td>25%–35%</td></tr><tr><td>Swing / ItemCF（I2I）</td><td>触发召回</td><td>基于最近 10 个点击的强相关连刷</td><td>20%–30%</td></tr><tr><td>序列/图向量召回</td><td>模型召回</td><td>会话连贯性、高阶社区挖掘</td><td>10%–15%</td></tr><tr><td>关注作者/订阅流</td><td>社交召回</td><td>铁粉留存、强确定性消费</td><td>5%–10%</td></tr><tr><td>同城/LBS 地理召回</td><td>规则召回</td><td>本地生活、新闻、同城活动</td><td>5%–10%</td></tr><tr><td>分人群热门/飙升榜</td><td>统计召回</td><td>新用户兜底、突发社会热点</td><td>5%–10%</td></tr><tr><td>新物品冷启专用池</td><td>生态召回</td><td>打破马太效应、保障创作者供给</td><td>8%–15%</td></tr></tbody></table></div>
+<p><strong>多路归并的三大工程难题</strong>：</p>
+<ol><li><strong>分值量纲不统一</strong>：Swing 分可能是 <code>0.02~18.5</code>，双塔余弦在 <code>-1~1</code>，热门榜是排名名次，<strong>绝不能直接相加比大小</strong>！通常采用<strong>分通道独立截断配额（Quota Allocation）</strong>，或做先验转化率映射后再合并。</li><li><strong>动态配额（Dynamic Quota）</strong>：给高活跃老用户少分点热门榜、多分点个性化 U2I/I2I；给刚注册 5 分钟的新用户大幅提高热门/地域/优质冷启配额。</li><li><strong>全局去重与布隆过滤器</strong>：多路并行拉回 5,000 条后，必须通过<strong>已曝光过滤服务</strong>（常用 Redis Bitmap、RoaringBitmap 或 Bloom Filter）剔除用户近 7~30 天已经看过的物品，避免“刚刷完又推一遍”的低级事故。</li></ol>
+<p><strong>召回通道健康度监控与剪枝（Pruning）</strong>：不是召回通道越多越好！很多老系统运行两年后堆了 40 多路召回，其中一半只贡献了 0.3% 的最终曝光却平白吃掉 15ms 并发等待时间。成熟团队每周会拉一份<strong>召回归因看板</strong>，盯紧三个指标：</p>
+<ul><li><strong>独享贡献率（Exclusive Hit Rate）</strong>：某条通道召回且<strong>其他所有通道都没召回</strong>、最终被用户真实点击的物品占比；如果连续 30 天独享率 &lt; 0.5%，果断下线瘦身；</li><li><strong>精排通过率</strong>：该通道送入精排的物品中，最终挤进 Top-10 展示的比例（衡量通道精确度）；</li><li><strong>超时降级策略</strong>：多路并发使用 <code>CompletableFuture / Coroutine</code> 设定硬超时（如 <code>12ms</code>），哪一路抖动超时立刻截断丢弃，绝不拖死整个主请求。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 粗排架构（Pre-Ranking）：COLD、精排知识蒸馏与轻量交叉"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 粗排架构（Pre-Ranking）：COLD、精排知识蒸馏与轻量交叉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>早年推荐系统只有“召回→精排→重排”三层，但随着精排模型参数膨胀（加入超长行为序列与多层交叉），精排能扛住的候选上限从 2,000 条一路被压缩到 150~300 条。如果召回拉回 4,000 条直接截断，大量优质内容会白白流失。<strong>粗排（Pre-Ranking）</strong> 正是架在“超轻解耦召回”和“重型精排”之间的弹性桥梁。</p>
+<p>工业界粗排演进经历三代：</p>
+<ol><li><strong>第一代（轻量双塔）</strong>：沿用双塔但输入更丰富、维度更大，缺点依然是缺乏特征交叉，粗排和精排的排序结果常常打架（<strong>粗精排不一致</strong>）。</li><li><strong>第二代（COLD——阿里）</strong>：将双塔的离线向量化理念打破，利用 GPU/SIMD 算力红利，直接把用户侧和物品侧少量<strong>核心交叉特征</strong>送入一个极轻量的 SE-Net（挤压激励网络）做特征筛选与剪枝，做到在线 5ms 给 3,000 条候选打分。</li><li><strong>第三代（精排知识蒸馏 + Listwise 对齐）</strong>：精排模型是粗排最好的“老师”。与其让粗排自己对着稀疏的 0/1 点击标签硬学，不如让离线精排给同一请求下的数百条候选打上软分数 <code>s_rank</code>，再用 <strong>KL 散度或 Pairwise Margin Loss</strong> 训练粗排去逼近精排的 Top-K 排序！同时引入<strong>未曝光候选样本（随机抽样或召回落选池）</strong>缓解选择偏差。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn.functional as F
+
+def prerank_distill_loss(
+    student_logits: torch.Tensor,
+    teacher_logits: torch.Tensor,
+    click_labels: torch.Tensor,
+    alpha: float = 0.7,
+    temp: float = 2.0,
+) -&gt; torch.Tensor:
+    &quot;&quot;&quot;
+    粗排知识蒸馏损失：同时对齐精排老师的概率分布与真实点击标签
+    student_logits / teacher_logits: [B, M] 每个请求下的 M 个候选打分
+    &quot;&quot;&quot;
+    # 1. 硬标签 BCE 损失（保持绝对点击辨别力）
+    loss_hard = F.binary_cross_entropy_with_logits(student_logits, click_labels.float())
+    # 2. 软标签 Listwise KL 散度（对齐精排 Top-M 相对顺序）
+    t_prob = F.softmax(teacher_logits.detach() / temp, dim=-1)
+    s_log_prob = F.log_softmax(student_logits / temp, dim=-1)
+    loss_kd = F.kl_div(s_log_prob, t_prob, reduction=&quot;batchmean&quot;) * (temp ** 2)
+    return alpha * loss_kd + (1.0 - alpha) * loss_hard</code></pre></div>
+<p><strong>粗排评估金指标</strong>：除了常规 GAUC，粗排团队每天盯得最紧的是 <strong>Recall@TopN_vs_Rank（精排前 50 名里有百分之多少被粗排成功放行了）</strong>。只要粗排把精排最喜欢的 Top-50 留住 92% 以上，整个漏斗就已经非常接近“用精排全扫 3,000 条”的效果。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——CTR/CVR 精排演化、长序列注意力与多任务纠偏（第 14–20 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 CTR 精排模型演化全景：从 LR、GBDT+LR、FM 到 DeepFM 与 DCN-v2"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> CTR 精排模型演化全景：从 LR、GBDT+LR、FM 到 DeepFM 与 DCN-v2</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>精排模型的发展史，本质上是一部<strong>“如何更自动、更高效地建模高阶特征交叉”</strong>的历史。理解这条主线，就能把散落各处的几十篇经典论文串成一条线：</p>
+<ol><li><strong>LR（逻辑回归）</strong>：超快、可解释、支持亿级稀疏权重在线更新，但完全没有自动交叉能力，全靠算法工程师人肉手搓 <code>A×B×C</code> 特征。</li><li><strong>GBDT+LR（Facebook 2014）</strong>：用梯度提升树自动找出高阶非线性组合特征（叶子节点索引），再作为 one-hot 输入给 LR 做端到端权重拟合。缺陷是树模型不适合处理超高基数 ID 特征，且两阶段训练非联合优化。</li><li><strong>FM（因子分解机）</strong>：为每个特征 <code>i</code> 学习一个隐向量 <code>v_i</code>，用内积 <code>⟨v_i, v_j⟩</code> 估计任意二阶交叉权重。利用巧妙的平方差化简公式，把原本 <code>O(k × n^2)</code> 的计算复杂度压到了惊人的 <strong><code>O(k × n)</code></strong>：</li></ol>
+<p><code>∑_{i&lt;j} ⟨v_i, v_j⟩ x_i x_j = 0.5 × ∑_{f=1}^k [ (∑_i v_{i,f} x_i)^2 - ∑_i (v_{i,f} x_i)^2 ]</code></p>
+<ol><li><strong>Wide &amp; Deep（Google 2016）</strong>：左路 Wide（LR + 人工交叉）负责<strong>记忆（Memorization）</strong>历史强关联规则，右路 Deep（Embedding + MLP）负责<strong>泛化（Generalization）</strong>未见过的特征组合。</li><li><strong>DeepFM（华为 2017）</strong>：用 FM 直接替代 Wide 部分，且 FM 和 Deep <strong>共享同一份 Embedding 矩阵</strong>，既省去人工交叉，又联合优化低阶显式交叉与高阶隐式交叉。</li><li><strong>DCN / DCN-v2（Google 2017/2021）</strong>：MLP 学多项式交叉其实非常低效。DCN 显式设计 <strong>Cross Network</strong>，每层计算 <code>x_{l+1} = x_0 ⊙ (W_l x_l + b_l) + x_l</code>，叠加 <code>L</code> 层即可精准产生所有最高 <code>L+1</code> 阶的有界交叉项！DCN-v2 将 DCN 中表达能力受限的向量权重升级为低秩分解矩阵 <code>U_l V_l^T</code>，成为如今大厂精排的标配底座。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn as nn
+
+class DeepFM(nn.Module):
+    &quot;&quot;&quot;工业简洁版 DeepFM：共享 Embedding 同时输出一阶线性、二阶 FM 交叉与高阶 DNN&quot;&quot;&quot;
+    def __init__(self, vocab_size: int, num_fields: int, embed_dim: int = 16, hidden_dims=(128, 64)):
+        super().__init__()
+        self.first_order = nn.Embedding(vocab_size, 1)
+        self.embedding = nn.Embedding(vocab_size, embed_dim)
+        self.bias = nn.Parameter(torch.zeros(1))
+
+        layers = []
+        in_dim = num_fields * embed_dim
+        for h in hidden_dims:
+            layers += [nn.Linear(in_dim, h), nn.LayerNorm(h), nn.ReLU(), nn.Dropout(0.1)]
+            in_dim = h
+        layers.append(nn.Linear(in_dim, 1))
+        self.dnn = nn.Sequential(*layers)
+
+    def forward(self, field_ids: torch.Tensor) -&gt; torch.Tensor:
+        # field_ids: [B, num_fields]
+        y_first = self.first_order(field_ids).sum(dim=1) + self.bias  # [B, 1]
+        emb = self.embedding(field_ids)                               # [B, F, D]
+        # FM 二阶化简 O(F*D)
+        sum_sq = emb.sum(dim=1).pow(2)
+        sq_sum = emb.pow(2).sum(dim=1)
+        y_fm = 0.5 * (sum_sq - sq_sum).sum(dim=1, keepdim=True)       # [B, 1]
+        y_deep = self.dnn(emb.flatten(start_dim=1))                   # [B, 1]
+        return (y_first + y_fm + y_deep).squeeze(-1)                  # logit [B]
+
+class CrossLayerV2(nn.Module):
+    &quot;&quot;&quot;DCN-v2 低秩交叉层：x_{l+1} = x_0 * (U (V^T x_l) + b) + x_l&quot;&quot;&quot;
+    def __init__(self, dim: int, low_rank: int = 32):
+        super().__init__()
+        self.u = nn.Linear(low_rank, dim, bias=True)
+        self.v = nn.Linear(dim, low_rank, bias=False)
+
+    def forward(self, x0: torch.Tensor, xl: torch.Tensor) -&gt; torch.Tensor:
+        return x0 * self.u(self.v(xl)) + xl</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 用户行为序列建模：DIN 目标注意力、DIEN 与 SIM 超长万级序列"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 用户行为序列建模：DIN 目标注意力、DIEN 与 SIM 超长万级序列</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在电商和短视频场景，过去很长一段时间里，工程师都是把用户最近点击的 50 个商品 Embedding <strong>直接求平均（Mean Pooling）</strong>。这会产生一个荒谬的结果：无论候选物品是“机械键盘”还是“婴儿推车”，喂给精排的用户历史向量都是完全一样的！历史信息被无差别稀释了。</p>
+<p><strong>DIN（Deep Interest Network，阿里 2018）</strong> 提出了一个直击灵魂的改进——<strong>Target Attention（目标激活注意力）</strong>：用当前正在打分的<strong>候选物品 <code>e_target</code></strong> 作为 Query，动态去检索用户历史序列 <code>{e_1, ..., e_T}</code>，相关度高的历史行为赋予大权重，无关的历史行为权重归零！注意：DIN 论文故意<strong>不做 Softmax 归一化</strong>，保留权重之和来同时表达“用户对该垂类兴趣的绝对强度”。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn as nn
+
+class DINAttention(nn.Module):
+    &quot;&quot;&quot;DIN Target Attention：依据候选物品动态激活用户历史行为序列&quot;&quot;&quot;
+    def __init__(self, embed_dim: int, hidden_dim: int = 64):
+        super().__init__()
+        # 经典四元拼接：[h, q, h - q, h * q]
+        self.mlp = nn.Sequential(
+            nn.Linear(embed_dim * 4, hidden_dim),
+            nn.PReLU(),
+            nn.Linear(hidden_dim, 1),
+        )
+
+    def forward(self, target_emb: torch.Tensor, seq_emb: torch.Tensor, seq_mask: torch.Tensor) -&gt; torch.Tensor:
+        # target_emb: [B, D] | seq_emb: [B, T, D] | seq_mask: [B, T] (1=有效, 0=padding)
+        seq_len = seq_emb.size(1)
+        q = target_emb.unsqueeze(1).expand(-1, seq_len, -1)
+        din_in = torch.cat([seq_emb, q, seq_emb - q, seq_emb * q], dim=-1)  # [B, T, 4D]
+        weights = self.mlp(din_in).squeeze(-1)                               # [B, T]
+        # 屏蔽 padding 位置；DIN 原版不做 Softmax 以保留兴趣绝对强度
+        weights = weights * seq_mask.float()
+        weighted_sum = torch.bmm(weights.unsqueeze(1), seq_emb).squeeze(1)   # [B, D]
+        return weighted_sum</code></pre></div>
+<p><strong>演进到 DIEN 与超长终身序列（SIM / TWIN）</strong>：</p>
+<ul><li><strong>DIEN</strong>：人的兴趣会随时间漂移。DIEN 用 GRU 抽取序列兴趣演化状态，并配合 AUGRU（带注意力更新门的 GRU）与辅助损失让模型预测“下一个点击”。</li><li><strong>SIM（Search-based User Interest Model，阿里）</strong>：普通 DIN 只能喂进最近 <code>50~100</code> 个行为，但一个老用户 3 年内可能点击过 <strong><code>10,000+</code></strong> 条内容！如果在精排里直接对 10,000 条算注意力，延迟会立刻爆炸。SIM 提出经典的<strong>两阶段子序列检索</strong>：</li></ul>
+<ol><li><strong>GSU（通用搜索单元）</strong>：在线用硬规则（同二级类目）或轻量向量内积，从 10,000 条终身序列中毫秒级筛出与当前候选最相关的 <code>Top-50</code> 历史行为；</li><li><strong>ESU（精确搜索单元）</strong>：只在这 50 条浓缩子序列上运行完整 Target Attention。</li></ol>
+<ul><li><strong>TWIN（快手）</strong>：修复了 SIM 中 GSU 与 ESU 特征口径不一致的隐患，在 GSU 阶段直接复用 ESU 同一套注意力权重投影做快速检索，实现亿级日活下的超长序列精准提分。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 多任务学习（MTL）：负迁移灾难、MMoE 专家门控与 PLE 渐进分层"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 多任务学习（MTL）：负迁移灾难、MMoE 专家门控与 PLE 渐进分层</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真实业务从来不是单看点击率。短视频要同时预估 <strong>pCTR（点击）、pFinish（完播）、pLike（点赞）、pShare（转发）、pComment（评论）、pDislike（不感兴趣）</strong>；电商要同时预估点击、加购、收藏与购买。如果为 6 个目标建 6 个独立大模型，训练与推理成本直接翻 6 倍！</p>
+<p>于是大家自然想到 <strong>Shared-Bottom（共享底层硬参数）</strong>：共用同一个底层网络，只在塔顶分出 6 个独立小头。但上线后很快踩坑——<strong>负迁移（Negative Transfer） / 跷跷板效应（Seesaw Phenomenon）</strong>：某些目标之间存在天然冲突（例如“标题党点击”与“高完播点赞”反向拉扯），强行共享底层导致 pCTR 涨了、pLike 却暴跌！</p>
+<p><strong>MMoE（Multi-gate Mixture-of-Experts，Google 2018）</strong>：把单一共享底层拆分成 <code>E</code> 个并行的<strong>专家子网络（Experts）</strong>，并为<strong>每个任务单独配备一个 Softmax 门控网络（Gate）</strong>。相关性强的任务学会给同一组专家分配高权重，冲突的任务自动学会偏向不同的专家： <code>f_t(x) = Tower_t( ∑_{e=1}^E Gate_t(x)_e × Expert_e(x) )</code></p>
+<p><strong>PLE（Progressive Layered Extraction，腾讯 2020）</strong>：MMoE 依然存在隐蔽的耦合——所有专家都在全局池里被大家抢着改梯度。PLE 彻底做出物理隔离，将专家划分为<strong>任务专属专家（Task-Specific Experts）</strong>与<strong>共享专家（Shared Experts）</strong>，并采用多层渐进提取（CGC 模块堆叠），在推荐与游戏广告场景下几乎完全消除了多任务跷跷板。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class MMoELayer(nn.Module):
+    &quot;&quot;&quot;标准 MMoE 层：多专家共享池 + 任务独立软门控&quot;&quot;&quot;
+    def __init__(self, input_dim: int, expert_dim: int, num_experts: int = 4, num_tasks: int = 3):
+        super().__init__()
+        self.num_experts = num_experts
+        self.num_tasks = num_tasks
+        self.experts = nn.ModuleList([
+            nn.Sequential(nn.Linear(input_dim, expert_dim), nn.ReLU())
+            for _ in range(num_experts)
+        ])
+        self.gates = nn.ModuleList([
+            nn.Linear(input_dim, num_experts) for _ in range(num_tasks)
+        ])
+
+    def forward(self, x: torch.Tensor):
+        # expert_outs: [B, E, D]
+        expert_outs = torch.stack([exp(x) for exp in self.experts], dim=1)
+        task_inputs = []
+        for t in range(self.num_tasks):
+            gate_w = F.softmax(self.gates[t](x), dim=-1).unsqueeze(-1)  # [B, E, 1]
+            fused = torch.sum(gate_w * expert_outs, dim=1)              # [B, D]
+            task_inputs.append(fused)
+        return task_inputs</code></pre></div>
+<p><strong>多任务工程防翻车要点</strong>：如果主任务 <code>pCTR</code> 样本数是全量 100 万，而稀疏任务 <code>pShare</code> 只有 5,000 个正样本，直接在 <code>Loss = L_ctr + L_share</code> 里等权相加，稀疏任务会被主任务梯度淹没。务必使用动态梯度权重平衡（如 <strong>GradNorm</strong> 或不确定性加权）并对各任务塔设置独立的学习率裁剪或 Warmup。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 CVR 转化率建模与全链路纠偏：SSB、ESMM 与位置偏差 PAL/IPS"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> CVR 转化率建模与全链路纠偏：SSB、ESMM 与位置偏差 PAL/IPS</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在电商与广告领域，<strong>CVR（点击后转化率 = P(转化 | 曝光, 点击)）</strong> 是直接决定成交和收入的命脉。但如果你直接拿“点击过的样本”训一个二分类器去预估 CVR，在线上对<strong>全部曝光候选</strong>打分时，一定会遭遇两大经典偏差：</p>
+<ol><li><strong>样本选择偏差（SSB, Sample Selection Bias）</strong>：模型训练只在“已点击空间”学习，推理却面对“全曝光空间”（包含 95% 未点击的候选）。训练与推理分布彻底错位！</li><li><strong>数据稀疏性（DS, Data Sparsity）</strong>：点击本身只有 2%–5%，下单转化更是只有点击的 1%–3%，训练 CVR 塔的正样本极其稀少，Embedding 根本训不熟。</li></ol>
+<p><strong>ESMM（Entire Space Multi-Task Model，阿里 2018）</strong> 给出了一招极其优雅的“全空间乘法约束”解法：利用概率链式法则，把隐式的转化率拆解为全曝光空间内直接可观测的两个显式目标： <code>pCTCVR = P(点击=1, 转化=1 | 曝光) = pCTR × pCVR</code> 训练时：</p>
+<ul><li><strong>CTR 塔与 CTCVR 塔都在全量曝光空间计算损失</strong>，完全绕开 SSB；</li><li><strong>CVR 塔没有任何直接标签监督</strong>，而是作为中间隐藏变量通过 <code>pCTCVR = pCTR × pCVR</code> 反向传播接收梯度，且与 CTR 塔<strong>共享底层 Embedding</strong>，彻底缓解数据稀疏！</li></ul>
+<p>（工程提示：为防止极小的 <code>pCTR</code> 造成数值下溢或 <code>pCVR</code> 越界，必须用 <code>clamp</code> 限制范围，并注意在严格追求高精 CVR 校准的广告场景中，ESMM 仍常搭配 IPS 逆倾向加权或局部校准层。）</p>
+<p><strong>位置偏差（Position Bias）纠偏</strong>：排在第一屏第 1 位的物品，天然比第 10 位多拿 5~8 倍点击。如果把位置 ID 直接当普通特征丢进精排，模型会偷懒：“反正第 1 位点击率高”，造成恶性马太效应。主流纠偏解法有二：</p>
+<ul><li><strong>PAL（Position-bias Aware Learning）</strong>：双塔/双子网思路，精排主干输出与位置无关的真实偏好分 <code>b_ui</code>，另设一个极轻量的位置分支输出曝光位置概率 <code>p_pos(k)</code>，训练时拟合 <code>p_click = p_pos(k) × b_ui</code>；<strong>线上推理时直接丢掉位置分支，只取无偏的 <code>b_ui</code></strong>！</li><li><strong>IPS（Inverse Propensity Scoring）</strong>：给每个样本乘上曝光位置的逆倾向权重 <code>1 ÷ P(observed | pos)</code>（需做权重裁剪 Clipping 防方差爆炸），在损失函数层面把第 1 位和第 10 位拉回同一条起跑线。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 时长与连续目标建模：WLR 加权逻辑回归、D2Q 与分位数回归"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 时长与连续目标建模：WLR 加权逻辑回归、D2Q 与分位数回归</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>对于短视频、长视频和图文阅读平台，<strong>消费时长（Watch Time）</strong> 比单纯点击更能代表用户的真实满意度。然而，直接用 MSE（均方误差）回归去预测“用户会看几秒”，在工业界几乎都会失败——因为<strong>视频时长分布极度长尾且存在剧烈离散性</strong>（80% 的人划走看了 2 秒，10% 看 30 秒，极少数人挂机看了 3,600 秒），单个离群值产生的巨大 MSE 梯度就能把神经网络直接炸飞！</p>
+<p>工业界成熟落地的三种连续时长建模范式：</p>
+<ol><li><strong>WLR（Weighted Logistic Regression，YouTube 2016 经典）</strong>：技巧极其巧妙——训练时只用<strong>点击正样本</strong>赋权为真实观看时长 <code>w = T_watch</code>，未点击负样本赋权为 <code>1</code>（单位权重）。此时逻辑回归学到的 Odds（赔率）在数学上恰好近似等于<strong>期望观看时长</strong>：</li></ol>
+<p><code>Odds = p ÷ (1 - p) ≈ E[T_watch | x]</code> 线上推理直接输出 <code>exp(logit)</code> 即可作为期望时长打分！</p>
+<blockquote class="callout"><strong>局限提醒</strong>：WLR 的近似只在 <code>p</code> 很小时成立；如果短视频默认自动播放（点击率接近 100%），该假设失效，需转向 D2Q 或多桶分类。</blockquote>
+<ol><li><strong>D2Q（Duration-Deconfounded Quantile-based，快手 2022）</strong>：视频自身总长度是强烈混杂因子（600 秒的长视频天然比 10 秒的短视频平均观看秒数多，容易导致模型只推长视频）。D2Q 先按视频总时长分桶，将用户的绝对观看秒数转化为<strong>相对分位数（Quantile，如“超越了该时长档位 75% 的观众”）</strong>进行回归，推理时再通过逆分位数映射还原期望时长，完美消除时长偏置！</li><li><strong>Ordinal Regression / 多阈值二分类（工程最稳妥）</strong>：直接构造 <code>K</code> 个二分类头：<code>P(T ≥ 3s), P(T ≥ 10s), P(T ≥ 30s), P(T ≥ 60s), P(完播)</code>。根据积分期望恒等式，把各阈值概率加权求和就是稳健的期望观看时长（<code>E[T] ≈ ∑ Δt_k × P(T ≥ t_k)</code>），训练丝滑、梯度有界、天然抗异常挂机噪点！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 多目标融分公式：如何科学平衡点击、完播、互动与长期留存"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 多目标融分公式：如何科学平衡点击、完播、互动与长期留存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>精排 MMoE/PLE 吐出了一堆预估值：<code>pCTR = 0.12</code>、<code>pFinish = 0.35</code>、<code>E[Time] = 42s</code>、<code>pLike = 0.05</code>、<code>pShare = 0.01</code>、<code>pDislike = 0.004</code>。最终列表只能有一个标量 <code>FinalScore</code> 来决定谁排第 1、谁排第 2。怎么把这 6 个量纲完全不同的数字“揉”成一个最优总分？</p>
+<p>工业界常见的融分公式形态主要有两种：</p>
+<ul><li><strong>加性线性融分</strong>：<code>Score = w_1 × pCTR + w_2 × log(1 + E[Time]) + w_3 × pLike + w_4 × pShare - w_5 × pDislike</code>（直观可控，方便业务按周微调）；</li><li><strong>幂次连乘融分（最流行）</strong>：<code>Score = (pCTR + α_1)^β_1 × (E[Time] + α_2)^β_2 × (pLike + α_3)^β_3 × exp(-λ × pDislike)</code>（对某一项极差的内容有天然一票否决效果——例如 <code>pCTR</code> 再高，只要预估观看只有 1 秒或负反馈高，乘出来依然垫底，强烈克制标题党！）。</li></ul>
+<p><strong>绝对禁止拍脑袋改权重！</strong> 修改任何一个权重 <code>β_k</code> 都会引发全局跷跷板（比如调高点赞权重后，人均时长可能悄悄跌 1.5%）。成熟团队的科学寻优流程如下：</p>
+<ol><li><strong>离线重放与帕累托前沿（Pareto Frontier）</strong>：用 <strong>贝叶斯优化（Optuna/TPE）</strong>、<strong>CEM（交叉熵方法）</strong> 或 <strong>进化算法（CMA-ES）</strong> 在历史请求重排日志上搜索上千组权重，画出“时长 vs 互动 vs 负反馈”的帕累托最优前沿；</li><li><strong>线上小流量 Multi-Bandit 动态调权</strong>：把帕累托前沿上最有希望的 5 组权重推入小流量分桶，按线上真实指标（如 <code>留存增益 - 罚分×负反馈</code>）收敛出全局最优；</li><li><strong>分人群个性化融分（User-Specific Weights）</strong>：新用户多给 <code>pCTR</code> 和完播权重帮助破冰，资深老用户提高 <code>pLike/pShare</code> 权重提升社区粘性。</li></ol>
+<p><strong>多目标融分线上落地的三大防坑规则</strong>：</p>
+<ol><li><strong>数值防爆与下限保护（Epsilon Smoothing）</strong>：连乘公式中如果某条冷启新视频预估 <code>pShare = 0.0001</code>，直接开幂会把总分拉到接近 0，误杀所有新内容！必须加上先验平滑项 <code>α_k</code>（如 <code>(pShare + 0.01)^0.3</code>）。</li><li><strong>线上权重变更走配置中心</strong>：绝不要把权重写死在 C++ 推理镜像里！用 Apollo/Nacos 等热更新配置中心管理融分公式系数，配合 A/B 分桶实时调优与一键回滚。</li><li><strong>长期价值校验</strong>：每当某组权重让短期 CTR 大涨而次留持平甚至微跌时，立刻检查是否过度奖励了“高点击低满足”的短平快内容，必要时给负反馈项（举报/快退/不感兴趣）加大指数惩罚。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>目标组合策略</th><th>短期点击 CTR</th><th>人均时长</th><th>互动率</th><th>长期留存风险</th><th>适用业务阶段</th></tr></thead><tbody><tr><td>纯 pCTR 单目标</td><td>极高</td><td>偏低（标题党多）</td><td>低</td><td>高（生态恶化）</td><td>仅适合极早期冷启动</td></tr><tr><td>线性加权多目标</td><td>高</td><td>中高</td><td>中高</td><td>低（可解释性强）</td><td>业务常规迭代期</td></tr><tr><td>幂次连乘 + 负反馈惩罚</td><td>均衡</td><td>高</td><td>高</td><td>极低（防短板）</td><td>成熟内容/短视频平台</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 概率校准（Calibration）：Platt Scaling、保序回归与负采样 Log-Odds 还原"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 概率校准（Calibration）：Platt Scaling、保序回归与负采样 Log-Odds 还原</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在推荐自然流里，只要排序对，哪怕模型把真实 5% 的点击率统统输出成 <code>0.50</code> 和 <code>0.48</code>，列表顺序也不会乱；<strong>但在计算广告和混排系统里，未校准的概率是核弹级灾难！</strong> 因为广告 <code>eCPM = pCTR × pCVR × Bid × 1000</code>，如果某个广告计划的 <code>pCTR</code> 被虚高了 1.5 倍，它就会以虚高的 eCPM 抢走本属于自然流和高ROI广告的流量，最终导致广告主严重超成本、触发平台大额赔付。</p>
+<p>衡量校准度的核心指标是 <strong>PCOC（或 COPC）= ∑ p_hat ÷ ∑ y_true</strong>（理想值严格等于 <code>1.00</code>，工业容忍区间 <code>0.98~1.02</code>）以及按分桶计算的 <strong>ECE（Expected Calibration Error）</strong>。</p>
+<p>引发概率不准的第一号元凶是<strong>负采样未还原</strong>：为省算力，训练时常按比例 <code>r</code>（如 <code>r = 0.1</code>，即仅保留 10% 负样本）做负采样。此时模型输出的概率 <code>p</code> 偏高，线上推理前<strong>必须</strong>执行严格的贝叶斯 Log-Odds 纠偏公式： <code>p_real = p ÷ (p + (1 - p) ÷ r)</code> （等价于在 logit 空间直接加上 <code>log(r)</code>：<code>logit_real = logit + log(r)</code>）</p>
+<p>除了负采样纠偏，工业界常在精排输出后额外挂载一层轻量的<strong>在线实时校准模块</strong>：</p>
+<ul><li><strong>Platt Scaling / 温度缩放（Temperature Scaling）</strong>：拟合两个极少参数 <code>p_cal = σ(a × logit + b)</code>，泛化稳健、不易过拟合，适合样本少的细分行业；</li><li><strong>Isotonic Regression（保序回归）</strong>：非参数分段单调函数，能精确修复各种 S 型/U 型非线性偏移，但容易在小样本桶阶梯抖动；</li><li><strong>分场景在线自适应校准（PID / 滑动窗口）</strong>：按“广告位 × 行业 × 新老计划”分桶统计最近 1 小时真实 PCOC，动态微调乘法系数 <code>k</code>，迅速抵御大促/周末的流量分布剧变。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
+
+def correct_neg_sampling(p_sampled: float, neg_keep_rate: float) -&gt; float:
+    &quot;&quot;&quot;负采样概率还原：neg_keep_rate = 0.1 表示仅保留了 10% 负样本&quot;&quot;&quot;
+    p = max(min(p_sampled, 1.0 - 1e-7), 1e-7)
+    return p / (p + (1.0 - p) / neg_keep_rate)
+
+def pcoc(preds, labels) -&gt; float:
+    &quot;&quot;&quot;计算校准比值 PCOC = 预估均值 / 真实正例均值（越接近 1.0 越准）&quot;&quot;&quot;
+    actual_sum = sum(labels)
+    if actual_sum == 0:
+        return float(&quot;inf&quot;)
+    return sum(preds) / actual_sum
+
+# 演示：真实 pCTR = 0.05，负采样 1:10 (r=0.1) 训练后模型吐出 ~0.345
+raw_pred = 0.3448
+print(&quot;未纠偏概率:&quot;, round(raw_pred, 4), &quot;-&gt; 纠偏还原真实概率:&quot;, round(correct_neg_sampling(raw_pred, 0.1), 4))</code></pre></div>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——重排多样性、搜索 LTR、计算广告 eCPM 与冷启动（第 21–26 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 重排与上下文感知 Listwise 模型：PRM Transformer 与 SetRank"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 重排与上下文感知 Listwise 模型：PRM Transformer 与 SetRank</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>精排模型采用 <strong>Pointwise（逐条独立打分）</strong> 假设：打第 3 条视频时，它根本不知道第 1、2 条排了什么！结果可能出现一种滑稽局面——虽然单条看每条分都很高，但前 5 条全是一个博主的连续系列视频，或者全是深沉长视频没有轻松调剂，用户看到第 3 条就审美疲劳直接划走退出 App。</p>
+<p><strong>重排（Reranking）</strong> 打破独立假设，把精排选出的 Top-N（如 50~100 条）当成一个<strong>整体列表（List / Set）</strong>来建模，捕获物品之间的<strong>互相抑制（同质竞争）与互相促进（搭配互补，如“手机+耳机”）</strong>。</p>
+<ul><li><strong>PRM（Personalized Re-ranking Model，阿里 2019）</strong>：工业界落地最广泛的重排架构。它直接把精排排好序的 <code>N</code> 个物品向量拼成长度 <code>N</code> 的序列，加上<strong>位置编码（Position Embedding）</strong>和<strong>精排融合先验分</strong>，喂入几层轻量 <strong>Transformer Self-Attention</strong>！通过全局自注意力，每个物品都能“看见”排在自己前后所有候选的属性和主题，从而输出融合上下文后的全新打分。</li><li><strong>SetRank（微软 2020）</strong>：针对精排初始顺序偏差问题，干脆去掉位置编码，做到对输入排列完全不变（Permutation-Invariant），用集合自注意力直接输出最优排列。</li><li><strong>生成式重排（Evaluator-Generator）</strong>：重排时若直接贪心取 Top-10，可能错过全局最优组合（类似背包问题）。前沿大厂常采用 <strong>“生成器（Beam Search/PPO 生成多组候选排列）→ 评估器（Listwise 模型打整屏总收益分）→ 选全局最高分一屏”</strong> 的两阶段架构。</li></ul>
+<p><strong>PRM 上线必踩的两个工程大坑</strong>：</p>
+<ol><li><strong>特征膨胀与序列截断</strong>：精排送进 100 条候选，如果每条都塞进 1,024 维全量特征，Transformer Self-Attention 的 KV 计算会瞬间吃掉 15ms。重排层通常仅保留压缩后的关键语义向量（如 64 维）、核心类目/作者 ID 与精排各目标预估分 <code>pCTR/pFinish/pLike</code>。</li><li><strong>线上训练样本严格还原上下文</strong>：重排模型的训练标签不再是孤立点击，而是<strong>该用户在这一整屏真实曝光列表下的相对行为</strong>；如果训练时只取了点击过的那几条组成假列表，模型就会完全学歪。此外，重排评估除单条 GAUC 外，还需新增 <strong>List-level NDCG</strong> 与 <strong>ILD（列表内两两语义平均距离）</strong> 来衡量整体观感。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>重排方案</th><th>上下文交互能力</th><th>在线延迟（N=100→10）</th><th>训练与维护成本</th><th>典型适用阶段</th></tr></thead><tbody><tr><td>滑窗规则 + MMR</td><td>弱（仅看相似度与频次）</td><td>&lt; 1ms</td><td>极低</td><td>全平台必须兜底标配</td></tr><tr><td>PRM Transformer</td><td>强（全列表两两注意）</td><td>3–6ms（GPU/TensorRT）</td><td>中（需列表级日志）</td><td>成熟信息流/电商重排</td></tr><tr><td>生成器-评估器</td><td>极强（组合级全局寻优）</td><td>6–10ms（Beam 剪枝）</td><td>高（易分布偏移）</td><td>头部短视频/超级 App</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 多样性、新颖性与业务规则：MMR、DPP 行列式点过程与滑窗打散"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 多样性、新颖性与业务规则：MMR、DPP 行列式点过程与滑窗打散</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重排除了上下文模型，还必须建立<strong>多样性保障与生态调控</strong>的硬防线——这既是留存的需要，也是遵守《算法推荐管理规定》“反信息茧房”的刚需。</p>
+<ol><li><strong>硬规则滑窗打散（工程必配底线）</strong>：例如“每连续 5 条最多 1 条同作者”、“每连续 4 条最多 2 条同二级类目”、“近 24 小时用户点过不感兴趣的标签降权 90%”、“同封面视觉哈希相似的重复搬运内容直接合并去重”。</li><li><strong>MMR（Maximal Marginal Relevance，最大边际相关性）</strong>：经典贪心算法，每挑下一个位置 <code>i</code> 时，在“自身高相关性”与“和已选集合 <code>S</code> 最相似那条的冗余度”之间做线性权衡：</li></ol>
+<p><code>MMR(i) = λ × Score(i) - (1 - λ) × max_{j ∈ S} Sim(i, j)</code></p>
+<ol><li><strong>DPP（Determinantal Point Process，行列式点过程）</strong>：相比 MMR 只盯“最像的那一条”，DPP 用<strong>核矩阵 <code>L = Diag(r) × S × Diag(r)</code> 的行列式几何体积</strong>来同时度量整个集合的质量（相关性向量 <code>r</code>）和正交分散度（相似度矩阵 <code>S</code>）。<strong>直观几何意义</strong>：向量越长（物品分越高）且彼此夹角越接近垂直（内容越不重复），张成的超平行多面体体积越大，被选中的概率越高！工程上使用 Fast Greedy MAP 推理，在 <code>O(K^2 × N)</code> 复杂度内即可毫秒级选出 Top-K 优雅分散的集合。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def mmr_rerank(candidates, sim_matrix, top_k=5, lam=0.7):
+    &quot;&quot;&quot;
+    MMR 贪心多样性重排
+    candidates: [(item_id, score), ...]
+    sim_matrix: dict[(id_a, id_b)] -&gt; similarity in [0, 1]
+    &quot;&quot;&quot;
+    selected = []
+    remaining = list(candidates)
+    while remaining and len(selected) &lt; top_k:
+        best_idx, best_val = 0, -1e9
+        for idx, (cid, cscore) in enumerate(remaining):
+            if not selected:
+                mmr = lam * cscore
+            else:
+                max_sim = max(
+                    sim_matrix.get((cid, sid), sim_matrix.get((sid, cid), 0.0))
+                    for sid, _ in selected
+                )
+                mmr = lam * cscore - (1.0 - lam) * max_sim
+            if mmr &gt; best_val:
+                best_val = mmr
+                best_idx = idx
+        selected.append(remaining.pop(best_idx))
+    return selected</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 搜索排序与 Learning-to-Rank：QP 意图理解、BM25+语义双路与 LambdaMART"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 搜索排序与 Learning-to-Rank：QP 意图理解、BM25+语义双路与 LambdaMART</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>搜索与推荐最大的分水岭是那短短几个字的 <strong>Query（查询词）</strong>。完整的工业搜索链路在漏斗最前端多出了一座极其关键的大山——<strong>QP（Query Processing，查询理解）</strong>：</p>
+<ol><li><strong>纠错与归一化</strong>：把“爱疯15pro max”映射为标准词“iPhone 15 Pro Max”，去掉无意义停用词；</li><li><strong>分词与权重（Term Weight）</strong>：识别“白色 蓝牙耳机 降噪”中，“蓝牙耳机”是核心主干词（不可丢），“白色”是修饰属性词（可放宽）；</li><li><strong>意图识别与类目预测</strong>：判断搜“苹果”的用户到底是要水果生鲜还是数码手机（可结合用户近期行为偏好消歧）；</li><li><strong>Query 改写与扩展</strong>：解决“零结果/少结果”长尾查询，利用同义词、历史共点与向量近邻扩展召回。</li></ol>
+<p><strong>混合召回（BM25 + 语义向量）</strong>：纯关键词倒排（<strong>BM25</strong>）精准抗幻觉，遇到精确型号/SKU 编号稳如泰山，但无法匹配同义表达（“显瘦连衣裙” vs “修身长裙”）；纯语义向量（<strong>Bi-Encoder / ColBERT</strong>）懂同义语义，但偶尔会丢掉核心品牌词或否定词（“不含糖”搜出“高糖”）。工业搜索必须走<strong>双路并行召回 + RRF（倒数排名融合）或精排交叉打分</strong>。</p>
+<p><strong>Learning-to-Rank（LTR）三大范式</strong>：</p>
+<ul><li><strong>Pointwise</strong>：预测单文档绝对相关性档位（如 0~4 分）或点击率，简单但忽略相对顺序；</li><li><strong>Pairwise（RankNet / LambdaMART）</strong>：只关心同一 Query 下文档 <code>i</code> 是否应该排在文档 <code>j</code> 前面。<strong>LambdaMART</strong> 是 GBDT 树模型与 NDCG 排序梯度的巅峰结合——它把成对交换引发的 <strong><code>|ΔNDCG|</code></strong> 直接作为梯度缩放因子（Lambda 梯度），逼迫模型优先把<strong>高分文档排进 Top-3</strong>，而不是浪费力气纠正第 80 名和第 90 名的顺序！</li><li><strong>Listwise（ListNet / LambdaRank）</strong>：直接优化整个结果列表的分布散度或直接代理 NDCG。在特征密集的垂类搜索和重排精打细算阶段，<strong>LambdaMART（LightGBM <code>lambdarank</code>）依然极难被小神经网络击败</strong>。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 计算广告核心算法：eCPM/oCPX、GSP 与 VCG 竞价、预算平滑 PID"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 计算广告核心算法：eCPM/oCPX、GSP 与 VCG 竞价、预算平滑 PID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>计算广告是互联网行业变现效率最高的精密机器，它必须同时讨好三方：<strong>用户（少打扰）、广告主（ROI 达标）、平台（收入 RPM 最大化）</strong>。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-454）</strong>：<code>assets/illustrations/recsys-search-ranking-ads-algo-course/03-ads-ecpm-rerank-diversity.webp</code>（16:9）—— 内容推荐与计算广告 eCPM 混排、多样性打散与冷启动探索平衡图。</blockquote>
+<p><strong>排序竞价公式演化（从 CPC 到 oCPX）</strong>：</p>
+<ul><li><code>CPM（按千次曝光计费）</code>：<code>eCPM = Bid_CPM</code>；</li><li><code>CPC（按点击计费）</code>：<code>eCPM = pCTR × Bid_CPC × 1000</code>；</li><li><strong><code>oCPM / oCPA（智能转化出价，当今绝对主流）</code></strong>：广告主只填“我愿意为一个有效下单/留资最多掏多少钱（<code>TargetCPA</code>）”，平台算法全自动替他算每次展示该值多少钱：</li></ul>
+<p><code>eCPM = pCTR × pCVR × TargetCPA × 1000 × PacingFactor</code></p>
+<p><strong>拍卖计费机制：GSP vs VCG</strong>：</p>
+<ul><li><strong>GSP（广义二价拍卖，工业界 90%+ 采用）</strong>：赢家不用按自己的高出价付钱，而是只需支付“<strong>刚好压过下一名竞争者所需的那一点点钱</strong>”：<code>Pay_1 = (eCPM_2 ÷ pCTR_1) ÷ 1000 + 0.01</code>。为什么不直接用最高价（一价拍卖）？因为一价会逼得广告主疯狂试探底价反复调价，GSP 更易理解且商业稳健；</li><li><strong>VCG（维克里-克拉克-格罗夫斯机制）</strong>：理论上的“完美诚实机制”（说真话报真实心理价位是唯一占优策略），收费等于“你的出现给其他竞争者造成的总社会福利损失”，但因规则过于晦涩导致向中小广告主解释账单困难，仅在部分巨头特定场景使用。</li></ul>
+<p><strong>预算平滑控制器（Budget Pacing）</strong>：如果一个广告主充了 10 万元想均匀投满 24 小时，你不做控速，可能在凌晨 0 点到 2 点就把全天预算烧光，错失白天高转化流量。标准工程解法是<strong>PID 闭环控制器</strong>：每分钟对比“实际已消耗曲线”与“理想流量消耗曲线（按大盘全天流量分布加权）”，动态输出乘子 <code>PacingFactor</code>（超速了调小出价乘子降速，落后了温和抬高）。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">class BudgetPacingPID:
+    &quot;&quot;&quot;简洁工业级广告预算平滑 PID 控制器：实时调整出价乘子 alpha&quot;&quot;&quot;
+    def __init__(self, kp=0.8, ki=0.05, kd=0.1, min_alpha=0.1, max_alpha=2.0):
+        self.kp, self.ki, self.kd = kp, ki, kd
+        self.min_alpha, self.max_alpha = min_alpha, max_alpha
+        self.integral = 0.0
+        self.prev_err = 0.0
+
+    def step(self, target_spend_ratio: float, actual_spend_ratio: float, current_alpha: float) -&gt; float:
+        # err &gt; 0 说明花得太慢（需提价加速）；err &lt; 0 说明花得太快（需降价刹车）
+        err = target_spend_ratio - actual_spend_ratio
+        self.integral = max(-2.0, min(2.0, self.integral + err))  # 积分限幅防饱和
+        deriv = err - self.prev_err
+        self.prev_err = err
+        delta = self.kp * err + self.ki * self.integral + self.kd * deriv
+        return max(self.min_alpha, min(self.max_alpha, current_alpha * (1.0 + delta)))</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 原生广告与自然内容混排：动态广告位、体验折损与全局收益最优"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 原生广告与自然内容混排：动态广告位、体验折损与全局收益最优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>早年信息流采用<strong>固定广告坑位</strong>（比如死板地每 5 条硬塞 1 条广告，第 5、10、15 位永远是广告）。这种做法浪费巨大：有些用户此刻购物意图极强，且这条原生广告质量超高，连看两屏插两条他根本不反感；而另一些用户刚点进来寻找放松、且候选广告相关度极低，硬插一条直接把人吓跑导致次日留存暴跌！</p>
+<p><strong>动态混排（Dynamic Ad Slot Allocation）</strong> 把自然内容与广告拉到<strong>同一张谈判桌</strong>上进行统一价值评估： <code>GlobalValue = α × OrganicUserValue + β × AdsECPM - γ × AdLoadPenalty(slot_gap, user_fatigue)</code></p>
+<p>其中关键在于三个机制：</p>
+<ol><li><strong>首屏/开屏保护与最小间隔约束</strong>：如首屏第 1 条禁止出现低相关硬广，两条广告之间间隔不少于 <code>K</code> 条自然内容（防用户视觉厌恶）；</li><li><strong>动态广告加载率（Dynamic Ad Load）</strong>：利用强化学习（如 DQN / Constrained MDP）或线上分桶实时感知用户状态——<strong>高留存风险用户降低广告密度保留存，高商业转化意图用户适度释放高质量原生广告位</strong>；</li><li><strong>跨队对齐底线</strong>：自然推荐团队与商业广告团队必须共用统一的<strong>“留存换收入汇率（ROI Trade-off）”</strong>，绝不能各自为政，否则一方疯狂加权重排另一方导致全公司总利润下滑。</li></ol>
+<p><strong>可落地的贪心动态混排伪代码（支持最小间隔与首坑保护）</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def dynamic_blend_feed(organic_list, ads_list, total_slots=10, min_gap=3, ad_load_coeff=0.025):
+    &quot;&quot;&quot;
+    将排序好的自然内容与广告列表做动态混排：
+    - 第 1 坑禁止低相关硬广（首坑保护）
+    - 两条广告之间至少间隔 min_gap 条自然内容
+    &quot;&quot;&quot;
+    result = []
+    oi, ai = 0, 0
+    last_ad_pos = -999
+
+    for slot in range(1, total_slots + 1):
+        can_put_ad = (ai &lt; len(ads_list)) and (slot &gt; 1) and ((slot - last_ad_pos) &gt; min_gap)
+        has_org = oi &lt; len(organic_list)
+
+        if can_put_ad and has_org:
+            org_val = organic_list[oi][&quot;score&quot;]
+            ad_val = ads_list[ai][&quot;org_score&quot;] * 0.55 + ads_list[ai][&quot;ecpm&quot;] * ad_load_coeff
+            if ad_val &gt;= org_val:
+                result.append(ads_list[ai])
+                ai += 1
+                last_ad_pos = slot
+            else:
+                result.append(organic_list[oi])
+                oi += 1
+        elif has_org:
+            result.append(organic_list[oi])
+            oi += 1
+        elif ai &lt; len(ads_list):
+            result.append(ads_list[ai])
+            ai += 1
+            last_ad_pos = slot
+    return result</code></pre></div>
+<p><strong>混排实验的双重考核红线</strong>：任何抬高 <code>ad_load_coeff</code> 换收入的实验，都必须同时监控 <strong>Ad Load（广告占比）、人均总时长、次日留存、单位 DAUs 广告总收入（ARPU）</strong>；如果出现“eCPM 涨了但次留跌导致总长期 LTV 为负”，哪怕本季度账面好看也必须果断回退。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 冷启动与探索利用（EE）：多模态表征、流量扶持与 UCB/Thompson/LinUCB"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 冷启动与探索利用（EE）：多模态表征、流量扶持与 UCB/Thompson/LinUCB</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新用户刚注册没有任何历史行为，新发布的好视频没有任何点击和完播数据——如果纯靠 ID 协同过滤和精排历史统计，系统永远陷入“<strong>没曝光→没数据→预估低→更没曝光</strong>”的死循环。</p>
+<p><strong>内容冷启动与用户冷启动解法</strong>：</p>
+<ul><li><strong>新物品冷启动（Item Cold-Start）</strong>：① 在召回层切出固定 <code>8%~15%</code> 冷启保量池；② 精排端对曝光小于 500 的新物品降低稀疏 ID 权重，主靠<strong>多模态内容语义向量（CLIP/LLM 提取图文音特征）</strong>与相似老爆款映射打分；③ 接入分钟级 Flink 实时反馈，一旦冷启种子曝光（如 200 次）中出现高完播率/高互动率，立刻升级推入主流量池！</li><li><strong>新用户冷启动（User Cold-Start）</strong>：引导页轻量兴趣标签勾选（允许跳过，遵守合规）、利用设备/地域/时段做分群热榜兜底、用 <strong>Multi-Armed Bandits（多臂老虎机）</strong> 快速试探用户偏好。</li></ul>
+<p><strong>经典探索利用（Explore-Exploit）算法对比</strong>：</p>
+<ul><li><strong>ε-greedy</strong>：以 <code>1-ε</code> 概率选当前均值最高的内容，以 <code>ε</code> 概率随机试探。简单粗暴但盲目（对明确很烂的选项也浪费探索流量）；</li><li><strong>UCB（置信上界）</strong>：乐观地给“<strong>曝光次数越少（不确定性越大）</strong>”的新内容加上探索奖励：</li></ul>
+<p><code>UCB_i = mean_r_i + c × sqrt( ln(N) ÷ n_i )</code> （<code>N</code> 为总试验次数，<code>n_i</code> 为物品 <code>i</code> 被曝光次数，新内容 <code>n_i</code> 小所以上界天然高，曝光变多后自动收敛回真实表现）；</p>
+<ul><li><strong>Thompson Sampling（汤普森采样）</strong>：为每个物品维护点击率后验分布 <code>Beta(α + clicks, β + non_clicks)</code>，每次请求从分布中<strong>随机抽样一次</strong>来排序——天然实现贝叶斯概率探索，效果通常优于 UCB；</li><li><strong>LinUCB（上下文老虎机）</strong>：将物品/用户特征 <code>x</code> 引入线性模型，在考虑特征的前提下精准计算不确定性置信椭球，最适合海量新物品的在线冷启探索。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
+import random
+
+def select_arm_ucb(counts, rewards, total_steps, c=1.2):
+    best_arm, best_score = 0, -1e9
+    for i in range(len(counts)):
+        if counts[i] == 0:
+            return i  # 未曝光新内容优先给 1 次破冰机会
+        mean_r = rewards[i] / counts[i]
+        bonus = c * math.sqrt(math.log(max(total_steps, 2)) / counts[i])
+        if mean_r + bonus &gt; best_score:
+            best_score = mean_r + bonus
+            best_arm = i
+    return best_arm
+
+def select_arm_thompson(successes, failures):
+    best_arm, best_sample = 0, -1.0
+    for i in range(len(successes)):
+        sample = random.betavariate(1.0 + successes[i], 1.0 + failures[i])
+        if sample &gt; best_sample:
+            best_sample = sample
+            best_arm = i
+    return best_arm</code></pre></div>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——超大规模稀疏基础设施、生成式推荐、A/B 评测与大厂实战（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 超大规模稀疏 Embedding 基础设施：Parameter Server、动态哈希与流式在线学习"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 超大规模稀疏 Embedding 基础设施：Parameter Server、动态哈希与流式在线学习</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大语言模型参数量大，主要是<strong>稠密矩阵（Dense 参数，如 70B = 140GB）</strong>；而头部短视频/电商精排模型的总参数量常常轻松突破 <strong>1TB~10TB</strong>，其中 <strong>99% 以上都是稀疏 ID Embedding 表</strong>（数十亿用户 ID、物品 ID、交叉组合 ID），稠密 MLP 网络本身反而只有几十 MB！这决定了搜广推的系统架构与 LLM 训练完全不同。</p>
+<p><strong>核心工程底座三大件</strong>：</p>
+<ol><li><strong>Parameter Server（参数服务器 PS）与动态哈希表</strong>：单机显存装不下 5TB Embedding，必须通过分片式 PS（如字节 Monolith、阿里 XDL、腾讯 Angel 或 TorchRec）把稀疏表切片存放在数十台大内存 CPU 节点或分层 HBM+DRAM 集群中；传统固定词表需要重建索引，现代系统一律采用<strong>无碰撞动态哈希表（Cuckoo Hash / Flat Hash Map）</strong>，新 ID 随时插入、冷门过期 ID（如 90 天零交互）通过 <strong>Feature Eviction（频率+时间衰减淘汰机制）</strong> 自动回收内存，防止 OOM。</li><li><strong>异步流式在线学习（Online Learning）</strong>：昨天的爆款热搜、今天凌晨刚上架的新品，如果等 T+1 离线天级重训，黄花菜都凉了！工业界标配 <strong>Kafka + Flink 实时流式特征与样本拼接（Joiner）</strong>，将曝光、点击、完播在 <strong>30 秒~5 分钟内</strong> 回流至在线训练集群，以增量方式微调 Embedding 与顶层权重，每隔几分钟增量热更新（Delta Sync）推送至线上推理服务。</li><li><strong>梯度更新防抖</strong>：高频 ID 与低频 ID 差距百万倍，在线训练通常采用 <strong>AdaGrad / FTRL</strong>（对稀疏特征极其友好，天然实现自动学习率衰减与 L1 稀疏化置零），避免单一热爆款把权重冲飞。</li></ol>
+<p><strong>工业稀疏训练/推理基础设施对比表</strong>：</p>
+<div class="table-wrap"><table><thead><tr><th>架构组件</th><th>离线天级重训（Batch）</th><th>准实时流式在线学习（Online）</th><th>工程权衡关键点</th></tr></thead><tbody><tr><td>数据来源</td><td>HDFS / 数仓 Parquet</td><td>Kafka + Flink 实时 Joiner</td><td>流式必须处理好曝光-点击-转化延迟匹配</td></tr><tr><td>参数存储</td><td>分布式 PS / HBM+DRAM 分级</td><td>无碰撞动态哈希表（Monolith）</td><td>严控冷门 ID 淘汰频率防止误杀飙升新品</td></tr><tr><td>模型同步</td><td>全量导出校验 + 灰度发布</td><td>分钟级 Delta 增量热推送</td><td>增量同步需做版本快照，异常时 30s 回滚</td></tr><tr><td>典型收益</td><td>基线稳定、全局收敛好</td><td>新品/热点响应从天级缩至分钟级</td><td>二者常并存：“天级基座纠偏 + 流式实时追热”</td></tr></tbody></table></div>
+<p><strong>高频 OOM 与性能排查贴士</strong>：在线服务拉取 TB 级 Embedding 时，90% 的慢查询来自长尾大 Key 或网络扇出过高。标准优化手段包括：Embedding 维度分层（高频特征 64 维、低频长尾 8 维）、FP16/INT8 量化存储节省一半显存与带宽、以及在 GPU 推理机前置极速本地 LRU 缓存热点物品向量（通常能拦截 60%+ 的重复远程查询）。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 生成式推荐与 LLM4Rec 前沿：Semantic ID（RQ-VAE）、HSTU 与 OneRec 冷静评估"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 生成式推荐与 LLM4Rec 前沿：Semantic ID（RQ-VAE）、HSTU 与 OneRec 冷静评估</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>2024–2026 年搜广推学术与工业界最炙手可热的方向，莫过于<strong>用类似 LLM 的单阶段生成式架构（Generative Recommendation）统一甚至替代传统四层漏斗</strong>：</p>
+<ul><li><strong>Semantic ID 与 RQ-VAE（残差向量量化）</strong>：传统物品 ID 只是毫无语义关系的随机哈希数字（商品 A 和商品 B 再像，ID 向量初始也毫无关联）。<strong>RQ-VAE</strong> 把物品的多模态内容表征递归量化为一串<strong>离散语义码本（如 <code>[12, 48, 7, 103]</code>）</strong>——前缀相同的物品天然语义相近！从此，推荐不再是从 1 亿条里做暴力分类，而是像大语言模型预测下一个词一样，自回归逐 token 生成用户下一个想看的物品 Semantic ID（如 Google TIGER、快手 OneRec）。</li><li><strong>HSTU（Meta 2024）</strong>：将推荐问题彻底重塑为统一的异构动作序列建模（Actions + Items + Timestamps），用专为超高基数非平稳序列定制的 HSTU 注意力块取代传统 DLRM/DCN，在十亿级样本下首次清晰验证了推荐领域的 <strong>Scaling Law（规模定律）</strong>。</li></ul>
+<p><strong>资深工程师的冷静落地评估（别盲目跟风 All-in！）</strong>：</p>
+<ul><li><strong>适合直接用 LLM/生成式推荐的场景</strong>：离线高质量内容语义特征提取（冷启动大幅涨点）、Query 改写与意图理解、多模态标签打标、对话式导购推荐、小规模高客单价垂类精排/重排。</li><li><strong>当前依然难以全面替代传统漏斗的硬瓶颈</strong>：<strong>线上延迟与推理成本</strong>（自回归生成 10 个物品仍比一次前向+HNSW 贵数倍到十数倍）、<strong>实时性</strong>（在线分钟级流式更新千亿生成模型极难）、<strong>商业约束与硬控制</strong>（广告精准竞价 eCPM、品牌保量、精确类目屏蔽与严格校准在纯生成式框架下远不如传统漏斗好控）。务实路线永远是“<strong>先用 Semantic ID / LLM 赋能特征与冷启动，再在局部场景灰度探索 OneRec/HSTU</strong>”。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>传统四层漏斗（Recall→Rerank）</th><th>生成式推荐（OneRec / HSTU / TIGER）</th></tr></thead><tbody><tr><td>端到端信息损耗</td><td>存在（各层目标与特征口径割裂）</td><td>极小（统一序列生成与偏好对齐）</td></tr><tr><td>10,000 QPS 算力成本</td><td>低且可控（ANN+轻量分层）</td><td>高（自回归 Decoding 与大 KV Cache）</td></tr><tr><td>分钟级新品/热点入库</td><td>极快（实时流写 HNSW/PS 即可）</td><td>较慢（需重新量化码本并微调权重）</td></tr><tr><td>广告竞价与强业务规则</td><td>成熟可控（精准校准 + PID + 滑窗）</td><td>仍在探索（需外挂约束解码或后处理）</td></tr><tr><td>2026 务实落地建议</td><td>依然是亿级主流量核心底座</td><td>优先用于语义特征、冷启与局部重排灰度</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 在线 A/B 测试深水区：流量分层正交、AA 验证、Interleaving 与网络效应"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 在线 A/B 测试深水区：流量分层正交、AA 验证、Interleaving 与网络效应</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>离线 GAUC 再漂亮，没有经过严格线上 <strong>A/B 实验</strong> 显著验证的改动，一律不能全量上线。</p>
+<p><strong>工业实验平台三大核心设计</strong>：</p>
+<ol><li><strong>正交分层实验架构（Google Over-lapping Layers）</strong>：公司同时有 50 个算法组在跑实验，如果切 50 份每组只有 2% 流量，样本量根本达不到统计显著。解决办法是按模块（如召回层、精排层、重排层、UI 交互层）划分<strong>正交层</strong>，每层拥有独立的哈希盐值（<code>Hash(user_id + layer_salt) % 100</code>），让同一用户在不同层随机独立落桶，理论上可同时支撑数百个实验并行且期望互不干扰。</li><li><strong>上线前必做 AA 验证与 SRM 检查</strong>：在实验开跑前先用完全相同的线上策略跑两组对比，验证<strong>样本比例不匹配（SRM，如本该 50%:50% 却变成 50.6%:49.4%）</strong> 与指标基线假阳性率。如果发现 SRM，立刻停掉排查分流 bug，<strong>此时看任何涨跌数据都是垃圾</strong>！</li><li><strong>小流量灵敏武器——Interleaving（交错测试）</strong>：当精排两个模型差异微小时，传统 A/B 可能要跑 2 周才显著。Team Draft Interleaving 将老模型 A 和新模型 B 的返回列表像洗牌一样<strong>交错混编展示给同一个用户</strong>，直接看用户更多点了谁——灵敏度比传统 A/B 高出 <strong>10~100 倍</strong>，非常适合召回/排序离线初筛。</li></ol>
+<p><strong>容易被忽视的统计陷阱——网络效应与创作者侧外溢（Spillover）</strong>：在社交/双边市场（外卖骑手、短视频创作者）做实验，给实验组用户流量倾斜扶持冷启作者，实验组用户可能“帮新作者积累了互动权重”，从而间接改变了对照组看到的榜单！这类存在<strong>SUTVA 违背（干涉效应）</strong>的场景，不能简单按 User 分桶，必须改用 <strong>Cluster-based 分群（按社交社区/城市切分）</strong> 或 <strong>Switchback（按时间窗口与地理网格交替切换策略）</strong> 才能测出真实收益。</p>
+<p><strong>上线前统计显著性 Checklist（别被 p &lt; 0.05 骗了）</strong>：</p>
+<ul><li><strong>实验周期至少覆盖 1–2 个完整周周期（7~14 天）</strong>：避免只在周末或周二看收益（工作日与休息日用户行为结构差异极大），同时抵消<strong>新奇效应（Novelty Effect）</strong>——用户因为新鲜感前 2 天多点了几下，第 5 天就疲劳回归常态；</li><li><strong>多重检验校正（Bonferroni / FDR）</strong>：如果你一口气看了 30 个细分指标，即使策略毫无效果，纯靠运气也会出现 1~2 个 <code>p &lt; 0.05</code> 的假阳性“显著涨点”；</li><li><strong>长期反转（Holdout）实验</strong>：公司通常常年保留 1%–5% 的全局长期对照组（不接任何本季度新策略），用来核验“十几个单次涨 0.3% 的实验叠加起来，到底是真的涨了 3%，还是互相吃红利只涨了 0.8%”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 线上事故排查与值班指南：特征置零、训推不一致与马太失控"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 线上事故排查与值班指南：特征置零、训推不一致与马太失控</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>再厉害的模型也扛不住一次凌晨 3 点的线上事故。以下是搜广推工程师必须铭记于心的四类高危生产故障及止血 SOP：</p>
+<div class="table-wrap"><table><thead><tr><th>故障类型</th><th>典型症状</th><th>最常见根因</th><th>P0 立即止血与根治</th></tr></thead><tbody><tr><td>特征缺失/全零灾难</td><td>大盘 CTR/时长瞬间断崖跌 5%~15%</td><td>上游 Redis 集群抖动、字段改名未通知、序列化解析异常</td><td>自动监控特征空值率与均值漂移（PSI）；触发熔断切回兜底稳定基线模型；特征空值阈值 &gt;1% 报警</td></tr><tr><td>训推不一致（Skew）</td><td>离线指标创新高，上线全量直方图塌缩</td><td>离线用 Hive T+1 默认填 <code>0</code>，线上缺省填 <code>-1</code>；Python/C++ 分桶边界差 1e-6</td><td>抽样 1% 线上特征与离线逐字段 Diff；落地 <strong>Log-and-Wait</strong>（训练直接读线上推理快照）</td></tr><tr><td>Embedding 过期/OOM</td><td>热门新品点击暴跌或 PS 节点重启</td><td>冷门 ID 淘汰误删正在飙升的新品，或突发事件新 ID 撑爆哈希表</td><td>对新发布/高增速 ID 设置淘汰白名单保护期；监控 PS 内存水位与 OOV 比例</td></tr><tr><td>马太效应失控/死循环</td><td>极少数视频垄断 40% 大盘曝光，生态僵化</td><td>热门统计特征强自反馈 + 重排未开流量封顶与频控</td><td>给单物品/单作者加每小时曝光上限（Cap）；保留硬性探索与冷启保量通道</td></tr></tbody></table></div>
+<p><strong>黄金值班三板斧</strong>：看到核心指标异动，<strong>不要第一时间猜模型算法问题！</strong> 依次排查：① 流量分桶与上游埋点是否异常（SRM/日志丢失）；② P99 延迟与超时降级率是否飙升（超时自动走热门兜底会拉崩 CTR）；③ 核心特征覆盖率、空值率与打分分布 PCOC 是否跳变。90% 的 P0 事故在前 5 分钟就能靠这三步锁定根因。</p>
+<p><strong>上线前必备的自动化防线（CI/CD 质量门禁）</strong>：</p>
+<ol><li><strong>Offline Smoke Replay（离线冒烟回放）</strong>：新模型打包上线前，必须用固定 1 万条历史请求做前向推理，校验输出无 <code>NaN/Inf</code>、分值分布分位数（P10/P50/P90）与旧模型偏差在阈值内、且单批 P99 耗时不超过预算红线；</li><li><strong>Shadow Traffic（影子流量）</strong>：正式切分用户流量前，先将 1% 线上真实请求异步复制发给新模型跑一遍（不展示给用户），观察内存水位、CPU/GPU 负载及预估均值 PCOC 稳定 30 分钟后再进灰度；</li><li><strong>Canary 渐进放量与自动熔断</strong>：按 <code>0.5% → 5% → 20% → 50% → 100%</code> 放量，每个台阶配置自动熔断规则（例如若 P99 超过 120ms 或广告 PCOC 偏离 <code>0.90~1.10</code> 持续 5 分钟，自动切回上一稳定版本）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 端到端实战蓝图：从 0 设计一个 1 亿视频的短视频推荐系统"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 端到端实战蓝图：从 0 设计一个 1 亿视频的短视频推荐系统</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把前 30 课的所有拼图严丝合缝地拼起来，我们来完整设计一个支持 <strong>1 亿候选视频、10,000 QPS、80ms P99 SLA</strong> 的工业级短视频推荐系统架构：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">用户刷新请求 (10,000 QPS)
+   │
+   ▼
+[1] API 网关与画像拼装 (5ms) ── 读 Redis 实时画像、最近 50 次实时行为、负反馈黑名单
+   │
+   ▼
+[2] 多路并行召回 (12ms, 1亿 → 3,500 条)
+   ├─ 双塔/多兴趣 U2I (HNSW ANN, 配额 1,100)
+   ├─ Swing / ItemCF I2I (实时触发, 配额 900)
+   ├─ 序列/图向量召回 (SASRec/PinSage, 配额 450)
+   ├─ 关注作者流 + 同城热榜 (规则, 配额 450)
+   ├─ 新视频冷启专用池 (多模态保量, 配额 400)
+   └─ 全局已曝光过滤 (RoaringBitmap 去重 → 剩 ~2,800 条)
+   │
+   ▼
+[3] 粗排层 Pre-Rank (6ms, 2,800 → 500 条)
+   └─ 精排蒸馏轻量交叉模型 (COLD 风格, GPU FP16 批量推理)
+   │
+   ▼
+[4] 精排层 Rank (26ms, 500 → 120 条)
+   ├─ 特征服务并发拉取 (KV 批查 + SIM GSU 检索终身 Top-50 序列)
+   ├─ 主模型：DCN-v2 + DIN/SIM + PLE 六任务 (pCTR/pFinish/时长分位/pLike/pShare/pDislike)
+   ├─ 在线校准层 (负采样 Log-Odds 还原 + 分场景 PCOC 自适应校准)
+   └─ 幂次多目标融分 + 广告 eCPM 联合打分
+   │
+   ▼
+[5] 重排与混排层 Rerank (8ms, 120 → 10 条)
+   ├─ PRM Transformer 上下文重排
+   ├─ 动态原生广告槽位混排 (PID 控速 + 首坑保护 + 最小间隔)
+   └─ 硬规则滑窗打散 (作者/类目频控) + DPP 多样性微调 + UCB 探索坑位
+   │
+   ▼
+总计 P99 耗时 ≈ 57ms（距离 80ms SLA 保留 23ms 高峰抖动缓冲）</code></pre></div>
+<p><strong>配套闭环数据飞轮</strong>：客户端真实曝光/时长/互动埋点 → Kafka → Flink 实时Join 线上特征快照（Log-and-Wait，彻底杜绝训推不一致）→ ① 一路送入分钟级在线学习 PS 更新热门/冷启 Embedding；② 一路落盘 HDFS 供天级全量重训与离线 A/B 评估。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 搜广推算法工程师面试高频 10 问（含折叠精解）"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 搜广推算法工程师面试高频 10 问（含折叠精解）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>本课精选大厂推荐、搜索、计算广告岗一面至终面最高频的 10 道硬核考题。建议先合上参考答案自己口述一遍核心公式与工程权衡，再展开核对是否踩中了面试官的加分点。</p>
+<h4 class="sub-h4">问 1：为什么全局 AUC 涨了，线上 CTR 却可能下降？如何改进评估？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>全局 AUC 混排了不同用户的正负样本，模型只要学会区分高活用户（基线点击率高）和低活用户（基线点击率低），就能刷高全局 AUC，却没有提升单用户内部排序能力。此外，数据穿越、负样本口径不一致或标题党高点击低完播也会导致离线虚高。改进方案：核心排序指标改用分用户加权 <strong>GAUC</strong> 与 <strong>NDCG@K</strong>，配合 <strong>PCOC</strong> 检查校准度，并严格检验特征时间戳防泄漏。</p>
+</div></details>
+<h4 class="sub-h4">问 2：双塔召回为什么不能直接用精排“曝光未点击”做负样本？In-Batch 负采样怎么纠偏？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>精排曝光过的物品已经是全库中高度相关的少数派，只用曝光未点击会让双塔遭遇严重的<strong>样本选择偏差（SSB）</strong>，没学会把海量不相关物品挡在门外。正确做法是混合“全局随机负样本 + 少量中等难度负样本”。使用 In-Batch 负采样时，热门物品作为正样本频次高，因而被当成负样本打压的次数也极高，需采用 <strong>LogQ 纠偏</strong>：训练时在 Softmax <code>logits</code> 减去 <code>log(Q(j))</code>，线上检索不加回；同时用 mask 屏蔽 batch 内同用户/同物品的假负样本。</p>
+</div></details>
+<h4 class="sub-h4">问 3：DIN 为什么不做 Softmax 归一化？如果用户行为序列涨到 10,000 条怎么办？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>DIN 刻意取消 Softmax 是为了保留注意力权重之和，从而同时表达“历史行为和候选的相关度”以及“用户对该垂类兴趣的绝对强度”（例如用户看过 20 条球鞋和只看过 1 条球鞋，归一化后权重之和都是 1，会丢失频次强度信息）。面对万级超长序列直接算注意力会打爆线上耗时，标准方案是 <strong>SIM/TWIN 两阶段检索</strong>：先用 GSU（类目硬匹配或轻量向量内积）筛出 Top-50 相关历史行为，再用 ESU 做完整 Target Attention。</p>
+</div></details>
+<h4 class="sub-h4">问 4：MMoE 相比 Shared-Bottom 解决了什么问题？PLE 又改进了什么？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>Shared-Bottom 所有任务硬共享底层参数，当目标之间存在冲突（如点击与高完播）时易产生<strong>负迁移/跷跷板效应</strong>。MMoE 把底层拆为多个并行专家子网络，每个任务配独立门控动态组合专家，缓解了冲突。但 MMoE 中所有专家仍是全局共享的，梯度依然存在隐性耦合；PLE 显式将专家划分为<strong>任务专属专家</strong>和<strong>共享专家</strong>，结合多层渐进提取（CGC），进一步根治复杂多任务跷跷板。</p>
+</div></details>
+<h4 class="sub-h4">问 5：ESMM 是如何同时解决 CVR 的样本选择偏差（SSB）和数据稀疏性（DS）的？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>传统 CVR 模型仅在已点击空间训练，却在全曝光空间推理，导致 SSB；且点击样本稀少导致 DS。ESMM 利用概率恒等式 <code>pCTCVR = pCTR × pCVR</code>，同时训练 CTR 和 CTCVR 两个<strong>全曝光空间</strong>可见目标，不直接用标签监督 CVR 塔，而是让 CVR 塔作为隐变量接受梯度回传，并与 CTR 塔共享底层 Embedding 矩阵，从而一举缓解 SSB 与数据稀疏问题。</p>
+</div></details>
+<h4 class="sub-h4">问 6：广告精排模型如果做负采样 1:10，不校准会出什么大事？怎么数学还原？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>负采样未纠偏会导致预估 <code>pCTR</code> 系统性严重高估。由于广告排序和扣费公式 <code>eCPM = pCTR × pCVR × TargetCPA × 1000</code> 强依赖真实物理概率，虚高的 <code>pCTR</code> 会引发广告虚高竞价、挤占自然流、导致广告主超成本与平台赔付飙升。还原公式为：<code>p_real = p ÷ (p + (1 - p) ÷ r)</code>（其中 <code>r=0.1</code> 为负样本保留率）；上线后还需搭配分场景保序回归或温度缩放锁死 PCOC 在 0.98~1.02。</p>
+</div></details>
+<h4 class="sub-h4">问 7：Swing 协同过滤相比传统 ItemCF 为什么能抗“热门噪音/哈利·波特问题”？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>传统 ItemCF 只统计共同点击用户数并用物品热度开方归一化，但异常活跃用户（如羊毛党、爬虫）和爆款通用品仍会导致无关商品被拉近。Swing 深入考察共同用户对 <code>(u, v)</code> 之间<strong>其他共同购买物品的交集大小</strong>：交集越小说明两用户不是随大流而是小众同好，权重 <code>1 ÷ (α + |I(u) ∩ I(v)|)</code> 越高，从而精准滤除热门噪音。</p>
+</div></details>
+<h4 class="sub-h4">问 8：计算广告中 GSP 和 VCG 竞价有什么区别？为什么工业界大多用 GSP？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>GSP（广义二价拍卖）赢家支付刚好超过下一名竞争者的最低必要费用（按 eCPM 反推）；VCG 则向赢家收取“因他的存在给其他所有竞争者造成的总社会福利损失”。虽然 VCG 在理论上具备激励相容性（如实报价是唯一最优策略），但计费逻辑晦涩、难以向广告主透明解释对账单，且在特定情形下平台收益反而可能低于 GSP，因此工业界广泛采用 GSP。</p>
+</div></details>
+<h4 class="sub-h4">问 9：如何从 0 解决“离线指标很好，上线后效果暴跌”的训推不一致问题？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>核心定位方法是开启 <strong>1% 线上特征快照落盘</strong>，按 RequestID 与离线 Hive 训练特征逐字段做 Diff，重点排查缺失值默认值（0 vs -1 vs 均值）、连续特征分桶边界、哈希函数（严禁用随机盐 <code>hash()</code>）及实时特征更新延迟。根治方案是落地 <strong>Log-and-Wait</strong> 架构：训练直接消费线上推理时刻保存的特征快照，并与线上共用同一套 C++/Rust 特征计算算子库。</p>
+</div></details>
+<h4 class="sub-h4">问 10：如何看待生成式推荐（OneRec / HSTU）对传统四层漏斗的替代前景？</h4>
+<details class="qa-box">
+<summary>点击展开精解</summary><div class='qa-body'>
+<p>生成式推荐通过 RQ-VAE Semantic ID 将物品语义离散化，再用类似 LLM 的自回归架构直接生成推荐序列，打破了漏斗层间信息损耗，在学术与部分大厂验证了推荐领域的 Scaling Law。但工程全面替代仍面临三大硬约束：在线自回归推理延迟与 GPU 成本远高于 ANN+轻量精排、分钟级流式增量更新难度大、广告竞价/保量/强校准等商业硬规则难以在纯端到端生成中精准控制。当前最务实的工业路线是用多模态/LLM 强化语义与冷启，在重排或垂类场景渐进式灰度生成式方案。</p>
+</div></details>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A：搜广推核心公式与工程速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：搜广推核心公式与工程速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>概念/算法</th><th>简洁公式（Unicode 版）</th><th>工程核心备注</th></tr></thead><tbody><tr><td>GAUC</td><td><code>∑_u (w_u × AUC_u) ÷ ∑_u w_u</code></td><td>过滤全正/全负用户，<code>w_u</code> 常取曝光数</td></tr><tr><td>Swing 相似度</td><td><code>∑_{u,v ∈ U(i)∩U(j)} 1 ÷ (α + |I(u)∩I(v)|)</code></td><td><code>α≈1.0</code>，线上过滤超活跃爬虫用户</td></tr><tr><td>LogQ 纠偏</td><td><code>logit_corr = ⟨e_u, e_j⟩ ÷ τ - log(Q(j))</code></td><td>仅训练时减，线上 ANN 检索不加回</td></tr><tr><td>FM 二阶化简</td><td><code>0.5 × ∑_f [(∑_i v_{i,f} x_i)^2 - ∑_i (v_{i,f} x_i)^2]</code></td><td>复杂度由 <code>O(k×n^2)</code> 降至 <code>O(k×n)</code></td></tr><tr><td>负采样概率还原</td><td><code>p_real = p ÷ (p + (1 - p) ÷ r)</code></td><td><code>r</code> 为负样本保留率，广告必配</td></tr><tr><td>ESMM 全空间</td><td><code>pCTCVR = pCTR × pCVR</code></td><td>共享 Embedding，防 SSB 与稀疏</td></tr><tr><td>MMR 多样性</td><td><code>λ × Score(i) - (1 - λ) × max_{j∈S} Sim(i, j)</code></td><td>贪心重排兼顾相关性与去重分散</td></tr><tr><td>UCB 探索上界</td><td><code>mean_r_i + c × sqrt(ln(N) ÷ n_i)</code></td><td>新物品曝光少时自动获得破冰奖励</td></tr><tr><td>广告 oCPX eCPM</td><td><code>pCTR × pCVR × TargetCPA × 1000 × Pacing</code></td><td>依赖绝对校准概率与 PID 控速</td></tr><tr><td>GSP 计费</td><td><code>Pay_1 = (eCPM_2 ÷ pCTR_1) ÷ 1000 + 0.01</code></td><td>广义二价拍卖，账单清晰易解释</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B：工业常用开源框架与工具栈选型对照"><div class="lesson-head"><h3 class="lesson-title">附录 B：工业常用开源框架与工具栈选型对照</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>模块分类</th><th>代表开源工具/框架</th><th>适用规模与典型定位</th></tr></thead><tbody><tr><td>ANN 向量检索</td><td>FAISS、HNSWlib、Milvus、ScaNN</td><td>千万~十亿向量毫秒级召回</td></tr><tr><td>稀疏大规模训练</td><td>TorchRec、TensorFlow Recommenders、Monolith</td><td>TB 级稀疏 Embedding 分片训练</td></tr><tr><td>传统/树模型 LTR</td><td>LightGBM (<code>lambdarank</code>)、XGBoost、CatBoost</td><td>垂类搜索、小样本高频特征精排</td></tr><tr><td>实时流与特征存储</td><td>Apache Kafka + Flink + Redis / RocksDB</td><td>分钟级实时特征、Log-and-Wait 拼接</td></tr><tr><td>高性能在线推理</td><td>NVIDIA Triton、TensorRT、ONNX Runtime</td><td>GPU FP16/INT8 动态批处理压低 P99</td></tr><tr><td>贝叶斯融分寻优</td><td>Optuna、Ray Tune、Nevergrad</td><td>离线帕累托多目标融分参数搜索</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="core" data-title="附录 C：算法推荐合规与上线前 Checklist"><div class="lesson-head"><h3 class="lesson-title">附录 C：算法推荐合规与上线前 Checklist</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>个性化关闭开关</strong>：前端设置页显著位置提供关闭个性化推荐的开关，关闭后能正确切至非个性化热门/时间流。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>兴趣管理与负反馈</strong>：用户可一键查看并删减自身兴趣标签，点击“不感兴趣”后能在 5 分钟内实时衰减同类内容。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>反信息茧房打散</strong>：重排层已启用作者/类目滑动窗口打散规则与跨兴趣探索配额，长期监测列表内多样性（ILD）。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>反大数据杀熟红线</strong>：电商/本地生活定价与发券模型已剥离用户消费能力、设备价格、会员等级等歧视性特征。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>特征最小必要与脱敏</strong>：所有用户 ID 与设备标识均经不可逆哈希脱敏，严禁明文 PII 进入模型训练样本。</span></label></li></ul>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<ol><li><strong>永远先看全链路穿透，再卷精排网络</strong>：团队连续花两个月把精排从 DCN 换成复杂注意力只涨了 0.1% CTR，结果拉一次“全库穿透评估”发现：因为粗排冷启配额误杀，35% 的高完播新视频根本没进精排！修一个粗排配置收益顶得上半年的模型重构。</li><li><strong>线上 80ms 延迟里，特征拉取往往比模型前向更慢</strong>：别只会优化 PyTorch 算子，先给 Redis/KV 特征查询加上本地 LRU 热缓存、压缩序列化协议（Protobuf/FlatBuffers）与超时降级熔断。</li><li><strong>小改动也要保留可回滚快照</strong>：任何新特征上线都必须带上独立的动态开关（Feature Flag），一旦大盘指标波动，30 秒内切回关闭状态，绝不靠回滚镜像慢腾腾发版。</li><li><strong>把负反馈当成比点赞贵 10 倍的黄金信号</strong>：用户主动点“不感兴趣”的成本远高于随手点赞，它往往是留存崩盘的先行指标，务必在实时流里快速响应。</li></ol>
+<h3 id="sec-7-1115" class="sub-h3">翻车复盘</h3>
+<blockquote class="callout"><strong>真实典型案例——“多目标模型一上线，大盘人均时长涨了 4%，但 7 日留存暴跌 1.2%”</strong><br />某团队在多目标融分里大幅调高了“绝对观看时长”权重并上线了新版本。第 1 周看报喜一片：人均时长涨了 +4.1%！但两周后复盘 7 日留存却莫名下滑。深入下钻切片才发现：<strong>模型偷偷学会了疯狂推荐 15 分钟以上且开头留钩子的超长合集视频</strong>——用户虽然被迫多看了几分钟，但信息密度极低、刷两条就累了，次日打开 App 的意愿剧降。<br /><strong>复盘根治措施</strong>：① 将绝对时长目标替换为消除长度混杂偏置的 <strong>D2Q 相对分位数</strong>；② 融分中新增“有效完播”与“滑走快退惩罚”；③ 建立实验上线硬门禁：<strong>时长涨必须伴随次留/7 留不跌且负反馈率不恶化</strong>，才允许推全。</blockquote>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-452"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-452</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/01-recsys-four-stage-funnel.webp</span></div><figcaption class="ztjh-ph-cap">工业推荐漏斗：百万物品池经多路召回、粗排、精排到重排打散全链路图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-453"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-453</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/02-two-tower-din-mmoe-arch.webp</span></div><figcaption class="ztjh-ph-cap">双塔召回、用户行为序列注意力（DIN）与多目标专家门控（MMoE/PLE）架构图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-454"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-454</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/03-ads-ecpm-rerank-diversity.webp</span></div><figcaption class="ztjh-ph-cap">内容推荐与计算广告 eCPM 混排、多样性打散与冷启动探索平衡图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "ai_rec_v1", "total": 35};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

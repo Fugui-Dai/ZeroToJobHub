@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 视觉与 AI 语音智能体（小智类）离线工程实验室</title>
+<style>
+  .exz_lab_root {
+    --exz-bg: #f8fafc;
+    --exz-card: #ffffff;
+    --exz-surface: #f1f5f9;
+    --exz-border: #cbd5e1;
+    --exz-text: #0f172a;
+    --exz-muted: #475569;
+    --exz-accent: #7c3aed;
+    --exz-accent-hover: #6d28d9;
+    --exz-accent-soft: #ede9fe;
+    --exz-ok: #059669;
+    --exz-ok-soft: #d1fae5;
+    --exz-warn: #d97706;
+    --exz-warn-soft: #fef3c7;
+    --exz-err: #dc2626;
+    --exz-err-soft: #fee2e2;
+    --exz-c1: #7c3aed;
+    --exz-c2: #0284c7;
+    --exz-c3: #0891b2;
+    --exz-c4: #d97706;
+    --exz-c5: #059669;
+    --exz-c6: #e11d48;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--exz-bg);
+    color: var(--exz-text);
+    border: 1px solid var(--exz-border);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 14px 0;
+    line-height: 1.55;
+    box-sizing: border-box;
+    max-width: 1080px;
+  }
+  .exz_lab_root *, .exz_lab_root *::before, .exz_lab_root *::after {
+    box-sizing: border-box;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .exz_lab_root {
+      --exz-bg: #0f172a;
+      --exz-card: #1e293b;
+      --exz-surface: #162032;
+      --exz-border: #334155;
+      --exz-text: #f1f5f9;
+      --exz-muted: #94a3b8;
+      --exz-accent: #a78bfa;
+      --exz-accent-hover: #c4b5fd;
+      --exz-accent-soft: rgba(124, 58, 237, 0.22);
+      --exz-ok: #34d399;
+      --exz-ok-soft: rgba(16, 185, 129, 0.18);
+      --exz-warn: #fbbf24;
+      --exz-warn-soft: rgba(245, 158, 11, 0.18);
+      --exz-err: #f87171;
+      --exz-err-soft: rgba(239, 68, 68, 0.18);
+      --exz-c1: #a78bfa;
+      --exz-c2: #38bdf8;
+      --exz-c3: #22d3ee;
+      --exz-c4: #fbbf24;
+      --exz-c5: #34d399;
+      --exz-c6: #fb7185;
+    }
+  }
+  [data-theme="dark"] .exz_lab_root,
+  html[data-theme="dark"] .exz_lab_root,
+  .dark .exz_lab_root {
+    --exz-bg: #0f172a;
+    --exz-card: #1e293b;
+    --exz-surface: #162032;
+    --exz-border: #334155;
+    --exz-text: #f1f5f9;
+    --exz-muted: #94a3b8;
+    --exz-accent: #a78bfa;
+    --exz-accent-hover: #c4b5fd;
+    --exz-accent-soft: rgba(124, 58, 237, 0.22);
+    --exz-ok: #34d399;
+    --exz-ok-soft: rgba(16, 185, 129, 0.18);
+    --exz-warn: #fbbf24;
+    --exz-warn-soft: rgba(245, 158, 11, 0.18);
+    --exz-err: #f87171;
+    --exz-err-soft: rgba(239, 68, 68, 0.18);
+    --exz-c1: #a78bfa;
+    --exz-c2: #38bdf8;
+    --exz-c3: #22d3ee;
+    --exz-c4: #fbbf24;
+    --exz-c5: #34d399;
+    --exz-c6: #fb7185;
+  }
+  html[data-theme="light"] .exz_lab_root {
+    --exz-bg: #f8fafc;
+    --exz-card: #ffffff;
+    --exz-surface: #f1f5f9;
+    --exz-border: #cbd5e1;
+    --exz-text: #0f172a;
+    --exz-muted: #475569;
+    --exz-accent: #7c3aed;
+    --exz-accent-hover: #6d28d9;
+    --exz-accent-soft: #ede9fe;
+    --exz-ok: #059669;
+    --exz-ok-soft: #d1fae5;
+    --exz-warn: #d97706;
+    --exz-warn-soft: #fef3c7;
+    --exz-err: #dc2626;
+    --exz-err-soft: #fee2e2;
+  }
+  body {
+    margin: 0;
+    padding: 12px;
+    background: transparent;
+  }
+  .exz_header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .exz_title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--exz-text);
+  }
+  .exz_badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--exz-accent-soft);
+    color: var(--exz-accent);
+    border: 1px solid var(--exz-accent);
+  }
+  .exz_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--exz-border);
+    padding-bottom: 10px;
+  }
+  .exz_tab_btn {
+    appearance: none;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-card);
+    color: var(--exz-muted);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .exz_tab_btn:hover {
+    color: var(--exz-accent);
+    border-color: var(--exz-accent);
+  }
+  .exz_tab_btn.exz_active {
+    background: var(--exz-accent);
+    color: #ffffff;
+    border-color: var(--exz-accent);
+  }
+  .exz_panel {
+    display: none;
+  }
+  .exz_panel.exz_active {
+    display: block;
+  }
+  .exz_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .exz_card {
+    background: var(--exz-card);
+    border: 1px solid var(--exz-border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .exz_card_title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    color: var(--exz-text);
+  }
+  .exz_field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .exz_field:last-child {
+    margin-bottom: 0;
+  }
+  .exz_label_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--exz-muted);
+    font-weight: 600;
+  }
+  .exz_val {
+    color: var(--exz-accent);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .exz_select, .exz_input {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-surface);
+    color: var(--exz-text);
+    font-size: 13px;
+  }
+  .exz_range {
+    width: 100%;
+    accent-color: var(--exz-accent);
+    cursor: pointer;
+  }
+  .exz_kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .exz_kpi {
+    background: var(--exz-surface);
+    border: 1px solid var(--exz-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .exz_kpi_label {
+    font-size: 11px;
+    color: var(--exz-muted);
+    font-weight: 600;
+  }
+  .exz_kpi_value {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--exz-text);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .exz_kpi_sub {
+    font-size: 11px;
+    color: var(--exz-muted);
+    margin-top: 2px;
+  }
+  .exz_pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-top: 4px;
+  }
+  .exz_pill_ok {
+    background: var(--exz-ok-soft);
+    color: var(--exz-ok);
+  }
+  .exz_pill_warn {
+    background: var(--exz-warn-soft);
+    color: var(--exz-warn);
+  }
+  .exz_pill_err {
+    background: var(--exz-err-soft);
+    color: var(--exz-err);
+  }
+  .exz_gantt_wrap {
+    margin-top: 6px;
+  }
+  .exz_gantt_bar {
+    display: flex;
+    width: 100%;
+    height: 30px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-surface);
+  }
+  .exz_gantt_seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 4px;
+    transition: width 0.2s ease;
+  }
+  .exz_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--exz-muted);
+  }
+  .exz_legend_item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .exz_dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .exz_tip {
+    font-size: 12px;
+    color: var(--exz-muted);
+    background: var(--exz-accent-soft);
+    border-left: 3px solid var(--exz-accent);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-top: 10px;
+  }
+  .exz_filter_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .exz_chip {
+    appearance: none;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-card);
+    color: var(--exz-muted);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .exz_chip.exz_active {
+    background: var(--exz-accent-soft);
+    color: var(--exz-accent);
+    border-color: var(--exz-accent);
+  }
+  .exz_table_wrap {
+    overflow-x: auto;
+    border: 1px solid var(--exz-border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .exz_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--exz-card);
+  }
+  .exz_table th, .exz_table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--exz-border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .exz_table th {
+    background: var(--exz-surface);
+    color: var(--exz-text);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .exz_table tr:last-child td {
+    border-bottom: none;
+  }
+  .exz_sym_list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .exz_check_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--exz-surface);
+    border: 1px solid var(--exz-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: border-color 0.15s ease;
+  }
+  .exz_check_item:hover {
+    border-color: var(--exz-accent);
+  }
+  .exz_check_item input[type="checkbox"] {
+    margin-top: 2px;
+    accent-color: var(--exz-accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .exz_diag_box {
+    background: var(--exz-card);
+    border: 1px solid var(--exz-border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .exz_diag_item {
+    border-left: 3px solid var(--exz-accent);
+    background: var(--exz-surface);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .exz_diag_item:last-child {
+    margin-bottom: 0;
+  }
+  .exz_diag_head {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--exz-text);
+    margin-bottom: 3px;
+  }
+  .exz_diag_body {
+    font-size: 12px;
+    color: var(--exz-muted);
+    margin: 0;
+  }
+  .exz_progress_wrap {
+    margin-bottom: 12px;
+  }
+  .exz_progress_track {
+    width: 100%;
+    height: 10px;
+    background: var(--exz-surface);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--exz-border);
+  }
+  .exz_progress_fill {
+    height: 100%;
+    background: var(--exz-accent);
+    transition: width 0.2s ease;
+  }
+  .exz_group_title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--exz-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 12px 0 6px 0;
+  }
+  .exz_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .exz_btn {
+    appearance: none;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-card);
+    color: var(--exz-text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .exz_btn_primary {
+    background: var(--exz-accent);
+    color: #ffffff;
+    border-color: var(--exz-accent);
+  }
+  .exz_btn:hover {
+    opacity: 0.92;
+  }
+  .exz_report {
+    margin-top: 10px;
+    width: 100%;
+    min-height: 110px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--exz-border);
+    background: var(--exz-surface);
+    color: var(--exz-text);
+    resize: vertical;
+  }
+  .exz_muted_small {
+    font-size: 11px;
+    color: var(--exz-muted);
+  }
+  .exz_tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--exz-accent-soft);
+    color: var(--exz-accent);
+    font-weight: 600;
+    margin-right: 4px;
+    margin-bottom: 2px;
+  }
+  .exz_chk_done {
+    background: var(--exz-ok-soft);
+    border-color: var(--exz-ok);
+  }
+  .exz_chk_text_main {
+    font-weight: 600;
+    color: var(--exz-text);
+    display: block;
+  }
+  .exz_chk_text_sub {
+    color: var(--exz-muted);
+    font-size: 11px;
+    display: block;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="exz_lab_root" id="exzLabRoot">
+  <div class="exz_header">
+    <h2 class="exz_title">ESP32 视觉与 AI 语音智能体（小智类）离线工程实验室</h2>
+    <span class="exz_badge">100% 离线计算 · 自动本地存档</span>
+  </div>
+
+  <div class="exz_tabs" role="tablist">
+    <button type="button" class="exz_tab_btn exz_active" data-tab="latency" role="tab">1. AI 语音端云延迟与成本估算</button>
+    <button type="button" class="exz_tab_btn" data-tab="hardware" role="tab">2. CAM/S3 选型与 Brownout 排查</button>
+    <button type="button" class="exz_tab_btn" data-tab="security" role="tab">3. 隐私合规与 Key 安全 12 项清单</button>
+  </div>
+
+  <div class="exz_panel exz_active" id="exzPanelLatency" role="tabpanel">
+    <div class="exz_grid">
+      <div class="exz_card">
+        <div class="exz_card_title">音频编码与对话负载</div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>上行/下行音频编码</span></div>
+          <select class="exz_select" id="exzCodec">
+            <option value="opus_16k_16">Opus 16kHz 语音（16 kbps，省流推荐）</option>
+            <option value="opus_16k_24" selected>Opus 16kHz 均衡（24 kbps，小智常用）</option>
+            <option value="opus_24k_32">Opus 24kHz 高清（32 kbps，音乐/播报）</option>
+            <option value="pcm_16k_256">PCM 16kHz 16bit（256 kbps，未压缩）</option>
+          </select>
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>单轮用户说话时长</span><span class="exz_val" id="exzUserSecVal">4.0 秒</span></div>
+          <input class="exz_range" type="range" id="exzUserSec" min="1" max="15" step="0.5" value="4">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>单轮 AI 播报时长</span><span class="exz_val" id="exzAiSecVal">8.0 秒</span></div>
+          <input class="exz_range" type="range" id="exzAiSec" min="2" max="30" step="1" value="8">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>每日对话轮次</span><span class="exz_val" id="exzTurnsVal">60 轮</span></div>
+          <input class="exz_range" type="range" id="exzTurns" min="10" max="500" step="10" value="60">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>附加 VLM 抓拍识图频率</span></div>
+          <select class="exz_select" id="exzVlmFreq">
+            <option value="0" selected>不启用（纯语音）</option>
+            <option value="0.1">每 10 轮抓拍 1 张（VGA ~45 KB）</option>
+            <option value="0.25">每 4 轮抓拍 1 张（VGA ~45 KB）</option>
+            <option value="1">每轮都抓拍 1 张（VGA ~45 KB）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="exz_card">
+        <div class="exz_card_title">各阶段耗时参数（毫秒）</div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>VAD 静音尾点判定</span><span class="exz_val" id="exzVadMsVal">380 ms</span></div>
+          <input class="exz_range" type="range" id="exzVadMs" min="150" max="900" step="10" value="380">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>网络 RTT 往返（Wi-Fi→网关→云）</span><span class="exz_val" id="exzRttMsVal">90 ms</span></div>
+          <input class="exz_range" type="range" id="exzRttMs" min="20" max="400" step="10" value="90">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>流式 ASR 尾包收敛耗时</span><span class="exz_val" id="exzAsrMsVal">260 ms</span></div>
+          <input class="exz_range" type="range" id="exzAsrMs" min="80" max="1000" step="20" value="260">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>LLM TTFT 首字响应</span><span class="exz_val" id="exzLlmMsVal">520 ms</span></div>
+          <input class="exz_range" type="range" id="exzLlmMs" min="180" max="2000" step="20" value="520">
+        </div>
+        <div class="exz_field">
+          <div class="exz_label_row"><span>TTS 首包合成耗时</span><span class="exz_val" id="exzTtsMsVal">240 ms</span></div>
+          <input class="exz_range" type="range" id="exzTtsMs" min="80" max="800" step="20" value="240">
+        </div>
+      </div>
+    </div>
+
+    <div class="exz_kpis" id="exzLatencyKpis"></div>
+
+    <div class="exz_card">
+      <div class="exz_card_title">首包响应延迟甘特条（从用户说完到喇叭响起）</div>
+      <div class="exz_gantt_wrap">
+        <div class="exz_gantt_bar" id="exzGanttBar"></div>
+        <div class="exz_legend" id="exzGanttLegend"></div>
+      </div>
+      <div class="exz_tip" id="exzLatencyTip"></div>
+    </div>
+  </div>
+
+  <div class="exz_panel" id="exzPanelHardware" role="tabpanel">
+    <div class="exz_card" style="margin-bottom: 12px;">
+      <div class="exz_card_title">第一步：按用途过滤推荐开发板 / 模组</div>
+      <div class="exz_filter_row" id="exzUseFilters"></div>
+      <div class="exz_table_wrap">
+        <table class="exz_table">
+          <thead>
+            <tr>
+              <th>板型 / 方案</th>
+              <th>主控与内存</th>
+              <th>摄像头 / 音频能力</th>
+              <th>供电要求</th>
+              <th>避坑重点</th>
+            </tr>
+          </thead>
+          <tbody id="exzBoardTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="exz_card">
+      <div class="exz_card_title">第二步：勾选你遇到的异常症状，生成排查顺序</div>
+      <div class="exz_sym_list" id="exzSymptomList"></div>
+      <div class="exz_diag_box" id="exzDiagOutput"></div>
+    </div>
+  </div>
+
+  <div class="exz_panel" id="exzPanelSecurity" role="tabpanel">
+    <div class="exz_card">
+      <div class="exz_card_title">视觉与语音 AIoT 设备上线前 12 项安全与隐私核验</div>
+      <div class="exz_progress_wrap">
+        <div class="exz_label_row" style="margin-bottom: 5px;">
+          <span id="exzSecStatusText">已完成 0 / 12 项</span>
+          <span class="exz_val" id="exzSecPctText">0%</span>
+        </div>
+        <div class="exz_progress_track">
+          <div class="exz_progress_fill" id="exzSecProgressFill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div id="exzSecList"></div>
+      <div class="exz_actions">
+        <button type="button" class="exz_btn exz_btn_primary" id="exzGenReportBtn">生成核验摘要</button>
+        <button type="button" class="exz_btn" id="exzCopyReportBtn">复制摘要</button>
+        <button type="button" class="exz_btn" id="exzResetSecBtn">清空勾选</button>
+        <span class="exz_muted_small" id="exzSecHint">状态自动保存至本地 localStorage（exz_ 前缀）</span>
+      </div>
+      <textarea class="exz_report" id="exzSecReport" readonly placeholder="点击“生成核验摘要”后，这里会输出可用于项目评审或 PR 描述的纯文本安全核验记录。"></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE_STATE = "exz_lab_state_v1";
+  var STORE_CHECKS = "exz_sec_checks_v1";
+  var STORE_SYMS = "exz_hw_syms_v1";
+
+  var CODECS = {
+    opus_16k_16: { name: "Opus 16kHz 16kbps", kbps: 16, overheadFactor: 1.18, cpuNote: "ESP32-S3 单核编解码轻松；经典 ESP32 需注意内存与栈深。" },
+    opus_16k_24: { name: "Opus 16kHz 24kbps", kbps: 24, overheadFactor: 1.15, cpuNote: "小智类语音助手最均衡甜点档，人声清晰且流量仅为 PCM 的约 1/9。" },
+    opus_24k_32: { name: "Opus 24kHz 32kbps", kbps: 32, overheadFactor: 1.12, cpuNote: "TTS 播报更细腻，但上行流量增加约 33%，弱网需加大抖动缓冲。" },
+    pcm_16k_256: { name: "PCM 16kHz 16bit", kbps: 256, overheadFactor: 1.05, cpuNote: "无需编解码 CPU 开销，但带宽消耗是 Opus 24k 的 10 倍以上，弱网极易卡顿断流。" }
+  };
+
+  var BOARDS = [
+    {
+      name: "ESP32-CAM (AI-Thinker 经典)",
+      tags: ["stream", "budget"],
+      mcu: "ESP32 双核 LX6 / 4MB Flash / 4MB Quad PSRAM",
+      io: "OV2640 DVP 并口；无板载麦与功放；带闪光灯",
+      power: "独立 5V / 2A 稳压（严禁弱 USB 口直拖）",
+      note: "无板载 USB 转串口，需外接烧录底座或 FTDI；GPIO 紧缺且与 SD 卡复用，不适合做带屏幕的 AI 语音小智。"
+    },
+    {
+      name: "Seeed XIAO ESP32S3 Sense",
+      tags: ["stream", "voice", "battery"],
+      mcu: "ESP32-S3 双核 LX7 / 8MB Flash / 8MB Octal PSRAM",
+      io: "可插拔 OV2640/OV3660 扩展板 + 板载 PDM 麦克风 + TF 卡槽",
+      power: "USB-C 5V 或 3.7V 锂电池接口（自带充电管理）",
+      note: "体积迷你、带 AI 向量指令集，适合可穿戴视觉问答或微型 AI 语音挂件；扩展功放需额外接 MAX98357A。"
+    },
+    {
+      name: "ESP32-S3-EYE",
+      tags: ["stream", "voice", "vision"],
+      mcu: "ESP32-S3 / 8MB Flash / 8MB Octal PSRAM",
+      io: "OV2640 + I2S 麦克风 + 1.3 寸 LCD + 加速度计",
+      power: "USB-C 5V / 1.5A 以上",
+      note: "乐鑫官方 AI 视觉评估板，跑 ESP-WHO 人脸/猫脸识别与 WakeNet 最省心；无板载喇叭功放。"
+    },
+    {
+      name: "ESP32-S3-WROOM-1 (N16R8) + 外置模块",
+      tags: ["voice", "vision", "dual"],
+      mcu: "ESP32-S3 双核 LX7 / 16MB Flash / 8MB Octal PSRAM",
+      io: "外接 INMP441 + MAX98357A + 1.54/2.0 寸 ST7789 + 可选 DVP 摄像头",
+      power: "优质 5V / 2A 供电，音频与主控星型地线布局",
+      note: "小智风 AI 桌宠 DIY 最主流高性价比组合！注意 N16R8 的 GPIO35/36/37 已被 Octal PSRAM 占用，严禁外部复用。"
+    },
+    {
+      name: "ESP32-S3-BOX-3",
+      tags: ["voice", "vision"],
+      mcu: "ESP32-S3 / 16MB Flash / 16MB Octal PSRAM",
+      io: "双麦阵列（支持硬件级 AEC/波束成形）+ 喇叭 + 2.4 寸触摸屏",
+      power: "USB-C 5V / 2A",
+      note: "带完整声学外壳和双麦，验证全双工打断与 AFE 回声消除的标杆套件；成本高于散件 DIY。"
+    },
+    {
+      name: "ESP32-S3 电池抓拍节点 + 独立电源管理",
+      tags: ["battery", "stream"],
+      mcu: "ESP32-S3 (N8R8) + 外部 PMOS 摄像头断电开关",
+      io: "定时器/PIR 唤醒 → 上电拍照上传 → 彻底切断摄像头供电 → Deep Sleep",
+      power: "带保护板 18650/LiPo + 低静态电流 3.3V LDO/DC-DC",
+      note: "OV2640 待机漏电不可忽视，电池低功耗场景必须用 MOS 管控制模组电源，不能只靠软件 sleep。"
+    },
+    {
+      name: "双摄/高清扩展方案（ESP32-P4 + C6 组合）",
+      tags: ["dual", "vision"],
+      mcu: "ESP32-P4 双核 RISC-V 400MHz + ESP32-C6 无线协处理器",
+      io: "MIPI-CSI + H.264 硬编 + 大容量 PSRAM",
+      power: "独立 5V / 2–3A 稳压",
+      note: "单颗 ESP32-CAM/S3 不适合高帧率双路 1080P 视频流；双摄高清或 H.264 录像建议升级 P4 平台或 Linux 边缘板。"
+    }
+  ];
+
+  var USE_FILTERS = [
+    { id: "all", label: "全部方案" },
+    { id: "stream", label: "局域网图传" },
+    { id: "voice", label: "AI 语音智能体" },
+    { id: "battery", label: "电池低功耗" },
+    { id: "dual", label: "双摄 / 高清扩展" }
+  ];
+
+  var SYMPTOMS = [
+    {
+      id: "brownout",
+      label: "串口打印 Brownout detector was triggered 并循环重启",
+      title: "供电瞬态压降触发欠压保护（最常见）",
+      detail: "1) 更换线芯粗短的数据线与足额 5V/2A 电源；2) 在 5V 与 GND 就近并联 470uF 电解电容 + 0.1uF 陶瓷电容；3) 检查 USB 转串口板上的 3.3V 稳压管是否过载（不要用 CH340 的 3.3V 脚给摄像头模组供电）；4) 切勿为了掩盖问题长期关闭 Brownout 检测。"
+    },
+    {
+      id: "flash_reboot",
+      label: "打开板载闪光灯 LED 或启动 Wi-Fi 瞬间秒重启/黑屏",
+      title: "发射脉冲与大电流 LED 叠加拉垮电源",
+      detail: "1) 闪光灯高亮度电流叠加 Wi-Fi 发射峰值极易突破 500–800 mA；2) 改为 PWM 低占空比柔光补光，避免长亮过热烫伤或烧毁 LED；3) 测量 5V 引脚在发射瞬间的最低电压，低于 4.6V 必须换电源。"
+    },
+    {
+      id: "cam_probe",
+      label: "Camera probe failed with error 0x105 / 0x20004",
+      title: "摄像头排线接触不良或引脚模板选错",
+      detail: "1) 断电后重新掀开 FPC 卡扣，确保金手指朝向正确且插到底再扣紧；2) 核对代码中的 pin_pwdn/xclk/siod/sioc 定义是否匹配 AI-Thinker 或 S3-Sense；3) 将 xclk_freq_hz 从 20MHz 降至 10MHz 或 16MHz 复测信号完整性。"
+    },
+    {
+      id: "psram",
+      label: "psramFound() 返回 false 或 UXGA 抓拍申请缓冲失败",
+      title: "PSRAM 模式配置错误或引脚冲突",
+      detail: "1) 在 IDE 或 sdkconfig 中确认选中正确类型：经典 ESP32-CAM 为 Quad PSRAM，ESP32-S3 R8 模组必须为 Octal (OPI) PSRAM；2) 检查 S3-R8 是否误占用了 GPIO35/36/37；3) 开启双缓冲 fb_count=2 时确保 fb_location=CAMERA_FB_IN_PSRAM。"
+    },
+    {
+      id: "download",
+      label: "烧录一直卡在 Connecting... 或 Waiting for download",
+      title: "未正确进入 ROM 下载模式",
+      detail: "1) 经典 ESP32-CAM 须将 GPIO0 与 GND 短接后再按一次 RST 复位；2) 烧录完毕后必须断开 GPIO0-GND 短接再复位才能运行业务固件；3) 检查 TX/RX 是否交叉连接（TX→RX, RX→TX），确认数据线具备 D+/D- 数据脚。"
+    },
+    {
+      id: "mic_noise",
+      label: "INMP441 麦克风录出来全是 0、底噪爆表或单边无声",
+      title: "I2S 位宽/左右声道 L/R 引脚或时钟未对齐",
+      detail: "1) 检查 INMP441 的 L/R 引脚：接地为左声道，接 3.3V 为右声道，不可悬空；2) 代码采样槽位须与硬件对齐（INMP441 输出 24bit 左对齐于 32bit 帧，常见读法为 32bit 采样后右移）；3) 避免杜邦线与 Wi-Fi 天线紧贴缠绕。"
+    },
+    {
+      id: "amp_howl",
+      label: "MAX98357A 喇叭破音、自激啸叫或芯片异常发烫",
+      title: "增益过大、供电抖动或声学回声耦合",
+      detail: "1) 检查 GAIN 脚接法（悬空/接 GND/接 VIN 对应不同增益档），先降至低档测试；2) 检查喇叭阻抗是否匹配 4–8 欧姆且功率余量充足，严禁输出端对地短路；3) 麦克风与喇叭不要共用同一刚性腔体，增加海绵隔音与麦距。"
+    },
+    {
+      id: "cam_heat",
+      label: "摄像头画面出现紫边/噪点，模组背面非常烫手",
+      title: "传感器长时高帧率工作与散热不足",
+      detail: "1) 连续图传建议用 VGA/SVGA 而非一直跑 UXGA 满帧；2) 在传感器金属背壳加导热硅胶垫贴合外壳散热；3) 闲置时切入 standby/pwdn 或降低 XCLK 与帧率，并避免阳光直射或密闭无散热孔外壳。"
+    }
+  ];
+
+  var SECURITY_ITEMS = [
+    { group: "物理与隐私告知", id: "sec_1", title: "严禁未经授权的偷拍与窃听场景", sub: "仅在自有空间或经明确知情同意的环境部署视觉与拾音设备。" },
+    { group: "物理与隐私告知", id: "sec_2", title: "设计物理隐私遮挡盖或硬件麦克风静音开关", sub: "不依赖纯软件开关，关键时刻可物理断开拾音/遮住镜头。" },
+    { group: "物理与隐私告知", id: "sec_3", title: "配备清晰的状态指示灯（录制/拾音/联网可见）", sub: "待机、唤醒拾音、拍照上传应有不同 LED 或表情屏状态提示。" },
+    { group: "鉴权与传输加密", id: "sec_4", title: "局域网图传 Web 服务已开启鉴权或反向代理", sub: "禁止在公网路由器直接做 80/81 端口裸映射无密码图传。" },
+    { group: "鉴权与传输加密", id: "sec_5", title: "云端音频与控制信令强制走 WSS / TLS 加密", sub: "启用根证书链校验，量产固件禁止长期跳过证书验证。" },
+    { group: "鉴权与传输加密", id: "sec_6", title: "开启 Basic Auth / Bearer Token 校验与连接数/频控", sub: "防止恶意刷流量把单片机内存或云端账单打爆。" },
+    { group: "API Key 与凭证隔离", id: "sec_7", title: "仓库代码零硬编码 API Key / Wi-Fi 密码 / MQTT 密钥", sub: "通过 .gitignore 忽略本地配置文件，提交前核查历史 diff。" },
+    { group: "API Key 与凭证隔离", id: "sec_8", title: "大模型与 ASR/TTS 调用经过自建后端网关代理", sub: "设备端仅持短期会话 Token 或设备专属凭证，可随时单台吊销。" },
+    { group: "API Key 与凭证隔离", id: "sec_9", title: "Wi-Fi 与设备凭证写入 NVS 加密分区（量产启用）", sub: "避免他人拆机读取明文 Flash 拖出所有密钥。" },
+    { group: "供电与硬件安全", id: "sec_10", title: "已用足额 5V/2A 供电实测 Wi-Fi 峰值与连续图传不重启", sub: "不依赖劣质 USB 线或串口小板 3.3V 引脚硬拖。" },
+    { group: "供电与硬件安全", id: "sec_11", title: "锂电池接入带过充/过放/短路保护板，远离易燃物", sub: "严禁反接、挤压、针刺或无人值守高倍率充电。" },
+    { group: "供电与硬件安全", id: "sec_12", title: "闪光灯限流/PWM 防烫且功放与传感器具备散热间隙", sub: "外壳留通风与声学隔离结构，避免长时运行过热。" }
+  ];
+
+  function loadJson(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      // ignore storage quota errors
+    }
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeEl(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  var state = loadJson(STORE_STATE, {
+    tab: "latency",
+    codec: "opus_16k_24",
+    userSec: 4,
+    aiSec: 8,
+    turns: 60,
+    vlmFreq: "0",
+    vadMs: 380,
+    rttMs: 90,
+    asrMs: 260,
+    llmMs: 520,
+    ttsMs: 240,
+    useFilter: "all"
+  });
+  var checkedSec = loadJson(STORE_CHECKS, {});
+  var selectedSyms = loadJson(STORE_SYMS, { brownout: true });
+
+  var tabBtns = document.querySelectorAll(".exz_tab_btn");
+  var panels = {
+    latency: document.getElementById("exzPanelLatency"),
+    hardware: document.getElementById("exzPanelHardware"),
+    security: document.getElementById("exzPanelSecurity")
+  };
+
+  function switchTab(tabId) {
+    state.tab = tabId;
+    saveJson(STORE_STATE, state);
+    for (var i = 0; i < tabBtns.length; i++) {
+      var b = tabBtns[i];
+      var match = b.getAttribute("data-tab") === tabId;
+      b.classList.toggle("exz_active", match);
+    }
+    Object.keys(panels).forEach(function (k) {
+      panels[k].classList.toggle("exz_active", k === tabId);
+    });
+  }
+
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener("click", function () {
+      switchTab(this.getAttribute("data-tab"));
+    });
+  }
+
+  var elCodec = document.getElementById("exzCodec");
+  var elUserSec = document.getElementById("exzUserSec");
+  var elAiSec = document.getElementById("exzAiSec");
+  var elTurns = document.getElementById("exzTurns");
+  var elVlmFreq = document.getElementById("exzVlmFreq");
+  var elVadMs = document.getElementById("exzVadMs");
+  var elRttMs = document.getElementById("exzRttMs");
+  var elAsrMs = document.getElementById("exzAsrMs");
+  var elLlmMs = document.getElementById("exzLlmMs");
+  var elTtsMs = document.getElementById("exzTtsMs");
+
+  elCodec.value = state.codec || "opus_16k_24";
+  elUserSec.value = state.userSec;
+  elAiSec.value = state.aiSec;
+  elTurns.value = state.turns;
+  elVlmFreq.value = state.vlmFreq || "0";
+  elVadMs.value = state.vadMs;
+  elRttMs.value = state.rttMs;
+  elAsrMs.value = state.asrMs;
+  elLlmMs.value = state.llmMs;
+  elTtsMs.value = state.ttsMs;
+
+  function renderLatency() {
+    var codecKey = elCodec.value;
+    var codec = CODECS[codecKey] || CODECS.opus_16k_24;
+    var userSec = parseFloat(elUserSec.value);
+    var aiSec = parseFloat(elAiSec.value);
+    var turns = parseInt(elTurns.value, 10);
+    var vlmFreq = parseFloat(elVlmFreq.value);
+    var vadMs = parseInt(elVadMs.value, 10);
+    var rttMs = parseInt(elRttMs.value, 10);
+    var asrMs = parseInt(elAsrMs.value, 10);
+    var llmMs = parseInt(elLlmMs.value, 10);
+    var ttsMs = parseInt(elTtsMs.value, 10);
+
+    state.codec = codecKey;
+    state.userSec = userSec;
+    state.aiSec = aiSec;
+    state.turns = turns;
+    state.vlmFreq = elVlmFreq.value;
+    state.vadMs = vadMs;
+    state.rttMs = rttMs;
+    state.asrMs = asrMs;
+    state.llmMs = llmMs;
+    state.ttsMs = ttsMs;
+    saveJson(STORE_STATE, state);
+
+    document.getElementById("exzUserSecVal").textContent = userSec.toFixed(1) + " 秒";
+    document.getElementById("exzAiSecVal").textContent = aiSec.toFixed(0) + " 秒";
+    document.getElementById("exzTurnsVal").textContent = turns + " 轮";
+    document.getElementById("exzVadMsVal").textContent = vadMs + " ms";
+    document.getElementById("exzRttMsVal").textContent = rttMs + " ms";
+    document.getElementById("exzAsrMsVal").textContent = asrMs + " ms";
+    document.getElementById("exzLlmMsVal").textContent = llmMs + " ms";
+    document.getElementById("exzTtsMsVal").textContent = ttsMs + " ms";
+
+    var codecFrameMs = codecKey.indexOf("opus") === 0 ? 60 : 20;
+    var netMs = rttMs + codecFrameMs;
+    var vlmExtraMs = vlmFreq > 0 ? 180 : 0;
+    var totalMs = vadMs + netMs + asrMs + llmMs + ttsMs + vlmExtraMs;
+
+    var upKBPerTurn = (codec.kbps / 8) * userSec * codec.overheadFactor;
+    var downKBPerTurn = (codec.kbps / 8) * aiSec * codec.overheadFactor;
+    var imgKBPerTurn = vlmFreq * 45;
+    var dailyMB = ((upKBPerTurn + downKBPerTurn + imgKBPerTurn) * turns) / 1024;
+    var monthlyMB = dailyMB * 30;
+
+    var asrCostMonth = (userSec * turns * 30 / 60) * 0.006;
+    var ttsCostMonth = (aiSec * turns * 30 * 4.5 / 1000) * 0.015;
+    var llmCostMonth = (turns * 30 * 0.35 / 1000) * 0.003;
+    var vlmCostMonth = vlmFreq * turns * 30 * 0.0012;
+    var totalMonthUsd = asrCostMonth + ttsCostMonth + llmCostMonth + vlmCostMonth;
+    var totalMonthRmb = totalMonthUsd * 7.2;
+
+    var tierLabel = "极省（个人玩具档）";
+    var tierClass = "exz_pill_ok";
+    if (totalMonthRmb > 25) {
+      tierLabel = "高负载（建议限流/缓存）";
+      tierClass = "exz_pill_err";
+    } else if (totalMonthRmb > 6) {
+      tierLabel = "中等（高频日用档）";
+      tierClass = "exz_pill_warn";
+    }
+
+    var latLabel = "丝滑对话";
+    var latClass = "exz_pill_ok";
+    if (totalMs > 2200) {
+      latLabel = "偏慢（需优化流式分句）";
+      latClass = "exz_pill_err";
+    } else if (totalMs > 1300) {
+      latLabel = "可接受（常规水平）";
+      latClass = "exz_pill_warn";
+    }
+
+    var kpiWrap = document.getElementById("exzLatencyKpis");
+    clearEl(kpiWrap);
+
+    function addKpi(label, val, sub, pillText, pillCls) {
+      var box = makeEl("div", "exz_kpi");
+      box.appendChild(makeEl("div", "exz_kpi_label", label));
+      box.appendChild(makeEl("div", "exz_kpi_value", val));
+      if (sub) box.appendChild(makeEl("div", "exz_kpi_sub", sub));
+      if (pillText) box.appendChild(makeEl("span", "exz_pill " + pillCls, pillText));
+      kpiWrap.appendChild(box);
+    }
+
+    addKpi("总首包响应延迟", totalMs + " ms", "用户停口→首帧声音播放", latLabel, latClass);
+    addKpi("单日预估流量", dailyMB.toFixed(2) + " MB", "单轮约 " + (upKBPerTurn + downKBPerTurn + imgKBPerTurn).toFixed(0) + " KB", null, null);
+    addKpi("月度（30 天）流量", monthlyMB.toFixed(1) + " MB", "按每日 " + turns + " 轮估算", null, null);
+    addKpi("单台月度 API 估算", "约 " + totalMonthRmb.toFixed(1) + " 元/月", "教学量级估算，实际以服务商账单为准", tierLabel, tierClass);
+
+    var segs = [
+      { label: "VAD 尾点", ms: vadMs, color: "var(--exz-c1)" },
+      { label: "传输+打包", ms: netMs, color: "var(--exz-c2)" },
+      { label: "ASR 收敛", ms: asrMs, color: "var(--exz-c3)" },
+      { label: "LLM TTFT", ms: llmMs, color: "var(--exz-c4)" },
+      { label: "TTS 首包", ms: ttsMs, color: "var(--exz-c5)" }
+    ];
+    if (vlmExtraMs > 0) {
+      segs.push({ label: "VLM 抓拍附加", ms: vlmExtraMs, color: "var(--exz-c6)" });
+    }
+
+    var bar = document.getElementById("exzGanttBar");
+    var legend = document.getElementById("exzGanttLegend");
+    clearEl(bar);
+    clearEl(legend);
+
+    segs.forEach(function (s) {
+      var pct = (s.ms / totalMs) * 100;
+      var segEl = makeEl("div", "exz_gantt_seg", pct >= 12 ? s.ms + "ms" : "");
+      segEl.style.width = pct.toFixed(2) + "%";
+      segEl.style.background = s.color;
+      segEl.setAttribute("title", s.label + ": " + s.ms + " ms (" + pct.toFixed(1) + "%)");
+      bar.appendChild(segEl);
+
+      var li = makeEl("span", "exz_legend_item");
+      var dot = makeEl("span", "exz_dot");
+      dot.style.background = s.color;
+      li.appendChild(dot);
+      li.appendChild(makeEl("span", null, s.label + " " + s.ms + "ms"));
+      legend.appendChild(li);
+    });
+
+    var tip = document.getElementById("exzLatencyTip");
+    var bottle = segs.reduce(function (best, cur) { return cur.ms > best.ms ? cur : best; }, segs[0]);
+    tip.textContent = "编码提示：" + codec.cpuNote + " 当前最大延迟瓶颈是【" + bottle.label + "（" + bottle.ms + " ms）】。优化优先顺序：流式分句让 TTS 提前起播 → 选低 TTFT 模型 → 调紧 VAD 尾点但防截断。";
+  }
+
+  [elCodec, elUserSec, elAiSec, elTurns, elVlmFreq, elVadMs, elRttMs, elAsrMs, elLlmMs, elTtsMs].forEach(function (el) {
+    el.addEventListener("input", renderLatency);
+    el.addEventListener("change", renderLatency);
+  });
+
+  var filterWrap = document.getElementById("exzUseFilters");
+  var boardTbody = document.getElementById("exzBoardTbody");
+
+  function renderFiltersAndBoards() {
+    clearEl(filterWrap);
+    USE_FILTERS.forEach(function (f) {
+      var btn = makeEl("button", "exz_chip" + (state.useFilter === f.id ? " exz_active" : ""), f.label);
+      btn.setAttribute("type", "button");
+      btn.addEventListener("click", function () {
+        state.useFilter = f.id;
+        saveJson(STORE_STATE, state);
+        renderFiltersAndBoards();
+      });
+      filterWrap.appendChild(btn);
+    });
+
+    clearEl(boardTbody);
+    var list = BOARDS.filter(function (b) {
+      return state.useFilter === "all" || b.tags.indexOf(state.useFilter) !== -1;
+    });
+    list.forEach(function (b) {
+      var tr = document.createElement("tr");
+      var tdName = makeEl("td");
+      tdName.appendChild(makeEl("strong", null, b.name));
+      tdName.appendChild(document.createElement("br"));
+      b.tags.forEach(function (tg) {
+        var found = USE_FILTERS.find(function (uf) { return uf.id === tg; });
+        if (found) tdName.appendChild(makeEl("span", "exz_tag", found.label));
+      });
+      tr.appendChild(tdName);
+      tr.appendChild(makeEl("td", null, b.mcu));
+      tr.appendChild(makeEl("td", null, b.io));
+      tr.appendChild(makeEl("td", null, b.power));
+      tr.appendChild(makeEl("td", null, b.note));
+      boardTbody.appendChild(tr);
+    });
+  }
+
+  var symList = document.getElementById("exzSymptomList");
+  var diagOut = document.getElementById("exzDiagOutput");
+
+  function renderSymptoms() {
+    clearEl(symList);
+    SYMPTOMS.forEach(function (s) {
+      var wrap = makeEl("label", "exz_check_item");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!selectedSyms[s.id];
+      cb.addEventListener("change", function () {
+        selectedSyms[s.id] = cb.checked;
+        saveJson(STORE_SYMS, selectedSyms);
+        renderDiagOutput();
+      });
+      wrap.appendChild(cb);
+      wrap.appendChild(makeEl("span", null, s.label));
+      symList.appendChild(wrap);
+    });
+    renderDiagOutput();
+  }
+
+  function renderDiagOutput() {
+    clearEl(diagOut);
+    var hits = SYMPTOMS.filter(function (s) { return !!selectedSyms[s.id]; });
+    if (hits.length === 0) {
+      diagOut.appendChild(makeEl("div", "exz_muted_small", "请勾选上方 1 个或多个故障现象，诊断器会按工程优先级列出排查步骤。"));
+      return;
+    }
+    hits.forEach(function (h, idx) {
+      var box = makeEl("div", "exz_diag_item");
+      box.appendChild(makeEl("div", "exz_diag_head", (idx + 1) + ". " + h.title));
+      box.appendChild(makeEl("p", "exz_diag_body", h.detail));
+      diagOut.appendChild(box);
+    });
+  }
+
+  var secListWrap = document.getElementById("exzSecList");
+  var secStatusText = document.getElementById("exzSecStatusText");
+  var secPctText = document.getElementById("exzSecPctText");
+  var secFill = document.getElementById("exzSecProgressFill");
+  var secReport = document.getElementById("exzSecReport");
+  var secHint = document.getElementById("exzSecHint");
+
+  function updateSecProgress() {
+    var done = SECURITY_ITEMS.filter(function (it) { return !!checkedSec[it.id]; }).length;
+    var total = SECURITY_ITEMS.length;
+    var pct = Math.round((done / total) * 100);
+    secStatusText.textContent = "已完成 " + done + " / " + total + " 项";
+    secPctText.textContent = pct + "%";
+    secFill.style.width = pct + "%";
+  }
+
+  function renderSecurityList() {
+    clearEl(secListWrap);
+    var lastGroup = "";
+    SECURITY_ITEMS.forEach(function (it) {
+      if (it.group !== lastGroup) {
+        lastGroup = it.group;
+        secListWrap.appendChild(makeEl("div", "exz_group_title", it.group));
+      }
+      var row = makeEl("label", "exz_check_item" + (checkedSec[it.id] ? " exz_chk_done" : ""));
+      row.style.marginBottom = "6px";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!checkedSec[it.id];
+      cb.addEventListener("change", function () {
+        checkedSec[it.id] = cb.checked;
+        saveJson(STORE_CHECKS, checkedSec);
+        row.classList.toggle("exz_chk_done", cb.checked);
+        updateSecProgress();
+      });
+      var txt = makeEl("div");
+      txt.appendChild(makeEl("span", "exz_chk_text_main", it.title));
+      txt.appendChild(makeEl("span", "exz_chk_text_sub", it.sub));
+      row.appendChild(cb);
+      row.appendChild(txt);
+      secListWrap.appendChild(row);
+    });
+    updateSecProgress();
+  }
+
+  document.getElementById("exzGenReportBtn").addEventListener("click", function () {
+    var done = SECURITY_ITEMS.filter(function (it) { return !!checkedSec[it.id]; }).length;
+    var lines = [];
+    lines.push("【ESP32 视觉与 AI 语音智能体上线前安全核验记录】");
+    lines.push("完成度：" + done + " / " + SECURITY_ITEMS.length);
+    SECURITY_ITEMS.forEach(function (it) {
+      lines.push((checkedSec[it.id] ? "[x] " : "[ ] ") + "[" + it.group + "] " + it.title);
+    });
+    secReport.value = lines.join("\n");
+    secHint.textContent = "已生成纯文本摘要，可复制粘贴至评审单。";
+  });
+
+  document.getElementById("exzCopyReportBtn").addEventListener("click", function () {
+    if (!secReport.value) {
+      document.getElementById("exzGenReportBtn").click();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(secReport.value).then(function () {
+        secHint.textContent = "已复制到剪贴板。";
+      }).catch(function () {
+        secReport.select();
+        secHint.textContent = "请按 Ctrl+C 手动复制文本框内容。";
+      });
+    } else {
+      secReport.select();
+      secHint.textContent = "请按 Ctrl+C 手动复制文本框内容。";
+    }
+  });
+
+  document.getElementById("exzResetSecBtn").addEventListener("click", function () {
+    checkedSec = {};
+    saveJson(STORE_CHECKS, checkedSec);
+    secReport.value = "";
+    renderSecurityList();
+    secHint.textContent = "已清空核验状态。";
+  });
+
+  switchTab(panels[state.tab] ? state.tab : "latency");
+  renderLatency();
+  renderFiltersAndBoards();
+  renderSymptoms();
+  renderSecurityList();
+})();
+</script>
+</body>
+</html>

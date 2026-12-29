@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商业三维渲染算力预算、PBR 速查与故障诊断树</title>
+<style>
+:root {
+  color-scheme: light;
+  --c3d_bg: #f2f7f6;
+  --c3d_card: #ffffff;
+  --c3d_text: #112a2a;
+  --c3d_muted: #466969;
+  --c3d_border: #bddbd8;
+  --c3d_accent: #0f766e;
+  --c3d_soft: #dcf5f1;
+  --c3d_good: #0b7a54;
+  --c3d_good_bg: #e3f7ee;
+  --c3d_warn: #9a5b00;
+  --c3d_warn_bg: #fff3d6;
+  --c3d_bad: #b42318;
+  --c3d_bad_bg: #fdebe9;
+  --c3d_code: #0a1f1e;
+  --c3d_code_text: #e2fff9;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --c3d_bg: #f2f7f6;
+  --c3d_card: #ffffff;
+  --c3d_text: #112a2a;
+  --c3d_muted: #466969;
+  --c3d_border: #bddbd8;
+  --c3d_accent: #0f766e;
+  --c3d_soft: #dcf5f1;
+  --c3d_good: #0b7a54;
+  --c3d_good_bg: #e3f7ee;
+  --c3d_warn: #9a5b00;
+  --c3d_warn_bg: #fff3d6;
+  --c3d_bad: #b42318;
+  --c3d_bad_bg: #fdebe9;
+  --c3d_code: #0a1f1e;
+  --c3d_code_text: #e2fff9;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --c3d_bg: #071615;
+  --c3d_card: #102725;
+  --c3d_text: #edfffb;
+  --c3d_muted: #b3d5d0;
+  --c3d_border: #315c57;
+  --c3d_accent: #76e4d4;
+  --c3d_soft: #104039;
+  --c3d_good: #7ce0b9;
+  --c3d_good_bg: #10372e;
+  --c3d_warn: #ffd17a;
+  --c3d_warn_bg: #3b2d13;
+  --c3d_bad: #ffaaa0;
+  --c3d_bad_bg: #432023;
+  --c3d_code: #040f0e;
+  --c3d_code_text: #e2fff9;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --c3d_bg: #071615;
+    --c3d_card: #102725;
+    --c3d_text: #edfffb;
+    --c3d_muted: #b3d5d0;
+    --c3d_border: #315c57;
+    --c3d_accent: #76e4d4;
+    --c3d_soft: #104039;
+    --c3d_good: #7ce0b9;
+    --c3d_good_bg: #10372e;
+    --c3d_warn: #ffd17a;
+    --c3d_warn_bg: #3b2d13;
+    --c3d_bad: #ffaaa0;
+    --c3d_bad_bg: #432023;
+    --c3d_code: #040f0e;
+    --c3d_code_text: #e2fff9;
+  }
+}
+.c3d_lab { box-sizing: border-box; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--c3d_border); border-radius: 16px; background: var(--c3d_bg); color: var(--c3d_text); line-height: 1.58; }
+.c3d_lab * { box-sizing: border-box; }
+.c3d_lab h3, .c3d_lab h4, .c3d_lab p { margin-top: 0; }
+.c3d_lab h3 { margin-bottom: .35rem; font-size: 1.22rem; }
+.c3d_lab h4 { margin-bottom: .45rem; }
+.c3d_lab p { color: var(--c3d_muted); }
+.c3d_head { display: flex; gap: .8rem; align-items: flex-start; justify-content: space-between; margin-bottom: .8rem; }
+.c3d_tag { display: inline-block; margin-bottom: .25rem; padding: .1rem .5rem; border-radius: 999px; background: var(--c3d_soft); color: var(--c3d_accent); font-size: .74rem; font-weight: 700; }
+.c3d_stamp { padding: .22rem .5rem; border: 1px solid var(--c3d_border); border-radius: 8px; color: var(--c3d_muted); font-size: .76rem; }
+.c3d_tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .9rem; padding: .35rem; border-radius: 12px; background: var(--c3d_soft); }
+.c3d_tab { flex: 1 1 200px; padding: .62rem .7rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--c3d_muted); cursor: pointer; font: inherit; font-weight: 700; }
+.c3d_tab[aria-selected="true"] { border-color: var(--c3d_border); background: var(--c3d_card); color: var(--c3d_accent); }
+.c3d_tab:focus-visible, .c3d_input:focus-visible, .c3d_select:focus-visible, .c3d_btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--c3d_accent) 45%, transparent); outline-offset: 2px; }
+.c3d_hidden[hidden] { display: none !important; }
+.c3d_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.c3d_card, .c3d_out { min-width: 0; padding: .82rem; border: 1px solid var(--c3d_border); border-radius: 12px; background: var(--c3d_card); }
+.c3d_field { display: grid; gap: .28rem; color: var(--c3d_muted); font-size: .84rem; }
+.c3d_input, .c3d_select { width: 100%; padding: .58rem .62rem; border: 1px solid var(--c3d_border); border-radius: 9px; background: var(--c3d_card); color: var(--c3d_text); font: inherit; }
+.c3d_btn { margin-top: .7rem; padding: .58rem .82rem; border: 1px solid var(--c3d_accent); border-radius: 9px; background: var(--c3d_accent); color: #ffffff; cursor: pointer; font: inherit; font-weight: 700; }
+html[data-theme="dark"] .c3d_btn { color: #041a17; }
+.c3d_code { margin: .55rem 0 0; padding: .72rem; overflow-x: auto; border-radius: 9px; background: var(--c3d_code); color: var(--c3d_code_text); white-space: pre-wrap; word-break: break-word; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.c3d_list { margin: .45rem 0 0; padding-left: 1.15rem; color: var(--c3d_muted); }
+.c3d_list li { margin: .25rem 0; }
+.c3d_note { margin-top: .72rem; padding: .68rem .75rem; border-left: 3px solid var(--c3d_accent); border-radius: 8px; background: var(--c3d_soft); color: var(--c3d_text); font-size: .88rem; }
+.c3d_warn { border-left-color: var(--c3d_warn); background: var(--c3d_warn_bg); }
+.c3d_bad { border-left-color: var(--c3d_bad); background: var(--c3d_bad_bg); }
+.c3d_footer { margin-top: .8rem; padding-top: .62rem; border-top: 1px solid var(--c3d_border); color: var(--c3d_muted); font-size: .79rem; }
+@media (max-width: 780px) { .c3d_grid { grid-template-columns: 1fr; } .c3d_head { display: block; } .c3d_stamp { display: inline-block; margin-top: .35rem; } }
+</style></head><body>
+<div class="c3d_lab" id="c3d_lab">
+  <header class="c3d_head">
+    <div>
+      <span class="c3d_tag">OFFLINE COMMERCIAL 3D LAB</span>
+      <h3>渲染算力预算、PBR 材质速查与常见翻车诊断树</h3>
+      <p>把分辨率、采样、帧率、GPU 小时成本折算成报价依据，并快速核对 IOR、Roughness 与渲染排障顺序。</p>
+    </div>
+    <span class="c3d_stamp">零外链 · 本地估算</span>
+  </header>
+  <div class="c3d_tabs" role="tablist" aria-label="商业三维实验">
+    <button class="c3d_tab" type="button" role="tab" aria-selected="true" aria-controls="c3d_panel_budget" id="c3d_tab_budget" data-c3d-tab="budget">① 算力与成本预算</button>
+    <button class="c3d_tab" type="button" role="tab" aria-selected="false" aria-controls="c3d_panel_pbr" id="c3d_tab_pbr" data-c3d-tab="pbr" tabindex="-1">② PBR 材质速查库</button>
+    <button class="c3d_tab" type="button" role="tab" aria-selected="false" aria-controls="c3d_panel_fix" id="c3d_tab_fix" data-c3d-tab="fix" tabindex="-1">③ 渲染翻车诊断树</button>
+  </div>
+  <section class="c3d_panel" id="c3d_panel_budget" role="tabpanel" aria-labelledby="c3d_tab_budget" data-c3d-panel="budget">
+    <div class="c3d_grid">
+      <div class="c3d_card">
+        <h4>渲染任务参数</h4>
+        <label class="c3d_field" for="c3d_budget_w">宽度（px）
+          <input class="c3d_input" id="c3d_budget_w" type="number" min="320" max="7680" step="10" value="1920">
+        </label>
+        <label class="c3d_field" for="c3d_budget_h">高度（px）
+          <input class="c3d_input" id="c3d_budget_h" type="number" min="240" max="4320" step="10" value="1080">
+        </label>
+        <label class="c3d_field" for="c3d_budget_frames">总帧数
+          <input class="c3d_input" id="c3d_budget_frames" type="number" min="1" max="10000" step="1" value="120">
+        </label>
+        <label class="c3d_field" for="c3d_budget_samples">每帧采样数
+          <input class="c3d_input" id="c3d_budget_samples" type="number" min="8" max="2048" step="8" value="96">
+        </label>
+        <label class="c3d_field" for="c3d_budget_rate">折算单帧基准秒（教学参考）
+          <input class="c3d_input" id="c3d_budget_rate" type="number" min="0.1" max="600" step="0.1" value="4">
+        </label>
+        <label class="c3d_field" for="c3d_budget_hourly">GPU 小时成本（元）
+          <input class="c3d_input" id="c3d_budget_hourly" type="number" min="0" max="500" step="1" value="12">
+        </label>
+        <button class="c3d_btn" id="c3d_budget_run" type="button">估算总时长与成本</button>
+      </div>
+      <div class="c3d_card">
+        <h4>算力与报价基线</h4>
+        <pre class="c3d_code" id="c3d_budget_out">等待计算。</pre>
+        <ul class="c3d_list" id="c3d_budget_list"></ul>
+      </div>
+    </div>
+    <div class="c3d_note c3d_warn"><strong>口径：</strong>单帧基准秒需先在自己的 GPU 上实测（分辨率与采样各加倍，耗时通常显著上升）；报价还应包含建模、灯光、材质、缓存、返工缓冲与后期合成，不能只报机时。</div>
+  </section>
+  <section class="c3d_panel c3d_hidden" id="c3d_panel_pbr" role="tabpanel" aria-labelledby="c3d_tab_pbr" data-c3d-panel="pbr" hidden>
+    <div class="c3d_grid">
+      <div class="c3d_card">
+        <h4>选择商业材质</h4>
+        <label class="c3d_field" for="c3d_pbr_mat">材质类型
+          <select class="c3d_select" id="c3d_pbr_mat">
+            <option value="glass" selected>透明玻璃</option>
+            <option value="water">水 / 液态</option>
+            <option value="metal">抛光金属</option>
+            <option value="acrylic">亚克力</option>
+            <option value="plastic">磨砂塑料</option>
+            <option value="skin">皮肤 / 次表面散射</option>
+          </select>
+        </label>
+        <button class="c3d_btn" id="c3d_pbr_run" type="button">查看参数与布光建议</button>
+      </div>
+      <div class="c3d_card">
+        <h4>IOR、Roughness 与影棚提示</h4>
+        <pre class="c3d_code" id="c3d_pbr_out">等待选择。</pre>
+        <ul class="c3d_list" id="c3d_pbr_list"></ul>
+      </div>
+    </div>
+    <div class="c3d_note"><strong>物理基线：</strong>IOR 决定折射偏折强度，Roughness 决定高光模糊范围；透明材质必须给足内部反射/透射弹数并准备真实环境反射，否则容易发黑或发灰。</div>
+  </section>
+  <section class="c3d_panel c3d_hidden" id="c3d_panel_fix" role="tabpanel" aria-labelledby="c3d_tab_fix" data-c3d-panel="fix" hidden>
+    <div class="c3d_grid">
+      <div class="c3d_card">
+        <h4>选择画面症状</h4>
+        <label class="c3d_field" for="c3d_fix_symptom">渲染问题
+          <select class="c3d_select" id="c3d_fix_symptom">
+            <option value="noise" selected>噪点与萤火虫</option>
+            <option value="blackglass">玻璃发黑/发灰</option>
+            <option value="uv">贴标 UV 拉伸</option>
+            <option value="clip">模型穿模/接缝</option>
+          </select>
+        </label>
+        <button class="c3d_btn" id="c3d_fix_run" type="button">生成排障顺序</button>
+      </div>
+      <div class="c3d_card">
+        <h4>诊断树与先查项</h4>
+        <pre class="c3d_code" id="c3d_fix_out">等待诊断。</pre>
+        <ul class="c3d_list" id="c3d_fix_list"></ul>
+      </div>
+    </div>
+    <div class="c3d_note c3d_bad"><strong>商业红线：</strong>模型、HDRI、贴图、品牌 Logo 与字体须有商用授权；不得照搬他人产品外观或伪造品牌联名。合同写清定金、修改轮次、AOV 分层与源文件归属。</div>
+  </section>
+  <footer class="c3d_footer">离线教学工具：算力公式与材质数值为教学基线，最终渲染耗时与色感以本机 GPU 实测及客户签样为准。</footer>
+</div>
+<script>
+(function () {
+  var c3d_root = document.getElementById("c3d_lab");
+  if (!c3d_root) return;
+  function c3d_fillList(node, lines) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    for (var idx = 0; idx < lines.length; idx += 1) {
+      var item = document.createElement("li");
+      item.textContent = lines[idx];
+      node.appendChild(item);
+    }
+  }
+  var tabs = c3d_root.querySelectorAll("[data-c3d-tab]");
+  var panels = c3d_root.querySelectorAll("[data-c3d-panel]");
+  for (var tabIdx = 0; tabIdx < tabs.length; tabIdx += 1) {
+    tabs[tabIdx].addEventListener("click", function () {
+      var key = this.getAttribute("data-c3d-tab");
+      for (var t = 0; t < tabs.length; t += 1) {
+        var active = tabs[t] === this;
+        tabs[t].setAttribute("aria-selected", active ? "true" : "false");
+        tabs[t].tabIndex = active ? 0 : -1;
+      }
+      for (var p = 0; p < panels.length; p += 1) {
+        var show = panels[p].getAttribute("data-c3d-panel") === key;
+        panels[p].hidden = !show;
+        if (show) panels[p].classList.remove("c3d_hidden");
+        else panels[p].classList.add("c3d_hidden");
+      }
+    });
+  }
+  function c3d_renderBudget() {
+    var width = Number(document.getElementById("c3d_budget_w").value);
+    var height = Number(document.getElementById("c3d_budget_h").value);
+    var frames = Number(document.getElementById("c3d_budget_frames").value);
+    var samples = Number(document.getElementById("c3d_budget_samples").value);
+    var baseSec = Number(document.getElementById("c3d_budget_rate").value);
+    var hourly = Number(document.getElementById("c3d_budget_hourly").value);
+    var megapixels = width * height / 1000000;
+    var sampleFactor = samples / 96;
+    var perFrame = baseSec * (megapixels / (1920 * 1080 / 1000000)) * sampleFactor;
+    var totalSec = perFrame * frames;
+    var hours = totalSec / 3600;
+    var cost = hours * hourly;
+    document.getElementById("c3d_budget_out").textContent = [
+      "分辨率 " + width + "×" + height + "（" + megapixels.toFixed(2) + " MP），" + frames + " 帧，采样 " + samples,
+      "估算单帧：" + perFrame.toFixed(2) + " 秒；总渲染：" + totalSec.toFixed(1) + " 秒 ≈ " + hours.toFixed(2) + " 小时",
+      "机时成本估算：" + cost.toFixed(2) + " 元（按 " + hourly + " 元/小时，未含人工与返工缓冲）",
+      "建议报价缓冲：机时 × 1.3–1.5 + 建模/材质/灯光/合成人工费"
+    ].join("\n");
+    c3d_fillList(document.getElementById("c3d_budget_list"), [
+      "先用 1/4 分辨率与低采样打样确认构图、材质与灯光，再上全分辨率。",
+      "开降噪后通常可用更低采样达到交付质量，但透明与细线场景需实拍复核。",
+      "批量动画优先检查缓存可复用性，避免每帧重复计算物理模拟。"
+    ]);
+  }
+  document.getElementById("c3d_budget_run").addEventListener("click", c3d_renderBudget);
+  c3d_renderBudget();
+  function c3d_renderPbr() {
+    var key = document.getElementById("c3d_pbr_mat").value;
+    var mat = {
+      glass: ["透明玻璃", "IOR 1.45–1.52", "Roughness 0.02–0.08", "透射+足够反射弹数；用柔光板与黑卡勾边，别让环境全黑。"],
+      water: ["水 / 液态", "IOR 1.333", "Roughness 0.00–0.05", "控制液面法线扰动与折射深度，避免飞溅细节被降噪抹平。"],
+      metal: ["抛光金属", "IOR 不适用（金属度 1）", "Roughness 0.05–0.20", "反射决定质感，长条柔光与 HDRI 比直接加亮更重要。"],
+      acrylic: ["亚克力", "IOR 1.49", "Roughness 0.05–0.15", "注意边缘透光与倒角高光，避免和玻璃混用同一套参数。"],
+      plastic: ["磨砂塑料", "IOR 约 1.46–1.50", "Roughness 0.25–0.45", "高光柔和、微表面颗粒细腻；不要过度提高到镜面反射。"],
+      skin: ["皮肤 / SSS", "IOR 约 1.40", "Roughness 0.35–0.55 + SSS 半径", "次表面散射控制红润通透，薄耳与指缘单独观察是否蜡化。"]
+    };
+    var info = mat[key];
+    document.getElementById("c3d_pbr_out").textContent = [
+      "材质：" + info[0],
+      "折射率：" + info[1],
+      "粗糙度：" + info[2],
+      "影棚布光：" + info[3]
+    ].join("\n");
+    c3d_fillList(document.getElementById("c3d_pbr_list"), [
+      "PBR 参数先匹配真实物理量纲，再为商业观感做小幅艺术化微调。",
+      "HDRI 与柔光板决定反射形状，禁止用极端自发光硬凑高光。",
+      "同一产品的玻璃、金属与标签须在同一色温与曝光下核对一致性。"
+    ]);
+  }
+  document.getElementById("c3d_pbr_run").addEventListener("click", c3d_renderPbr);
+  c3d_renderPbr();
+  function c3d_renderFix() {
+    var key = document.getElementById("c3d_fix_symptom").value;
+    var tree = {
+      noise: ["① 先查光源强度与采样是否过低", "② 再查反射/透射/体积弹数是否不足（萤火虫常来自小强光）", "③ 用降噪与 Clamp 间接光，最后才提高采样", "④ 仍不收敛则拆小灯面积并检查法线翻转"],
+      blackglass: ["① 先查透射/透明阴影与最大弹数", "② 再查背后是否有可反射柔光板或 HDRI", "③ 检查玻璃厚度与法线方向，单层薄片常失真", "④ 最后核对 IOR、吸收色与渲染器玻璃模型"],
+      uv: ["① 先查 UV 接缝是否落在可见面", "② 再查 Texel Density 与长宽比例缩放", "③ 圆瓶/曲面优先用柱面或专门展开方式", "④ 用棋盘格贴图验证后再贴真实标签"],
+      clip: ["① 先查模型是否重叠或布尔残留", "② 再查倒角宽度与细分支撑环是否冲突", "③ 动画穿模要检查关键帧中间态与缓存", "④ 用剖面视图或线框逐层定位相交面"]
+    };
+    document.getElementById("c3d_fix_out").textContent = "诊断顺序：\n" + tree[key].join("\n");
+    c3d_fillList(document.getElementById("c3d_fix_list"), [
+      "一次只改一个变量并保存对比图，避免同时调采样、灯光和材质导致归因失败。",
+      "分层输出 Diffuse/Specular/Shadow/Depth/Cryptomatte 给 AE/PS 后期，减少重渲染。",
+      "商业项目保留资产授权清单、打样签字与客户确认版本。"
+    ]);
+  }
+  document.getElementById("c3d_fix_run").addEventListener("click", c3d_renderFix);
+  c3d_renderFix();
+})();
+</script></body></html>

@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（24 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
-  --accent-soft: #e0e7ff;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（32 课 + 4 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">分布式系统深入（24 课）</div>
-  <span class="progress-pill" id="progPill">0 / 25</span>
+  <div class="brand">分布式系统深入（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">25 节</div>
+      <div class="search-status" id="searchStatus">32 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,38 +38,63 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：分布式第一性原理（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 分布式计算八大谬误与“部分失败”</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 时钟不可信：NTP 跳变、单调时钟与逻辑时钟</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 CAP 定理与更实用的 PACELC（面试防答偏！）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：共识算法与分布式协调（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 Raft 共识算法直觉拆解（Leader 选举 + 日志复制）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全？</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 分布式锁安全实现 3 铁律</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 分布式全局唯一 ID 设计对比</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 服务发现、心跳租约与防脑裂（Split-Brain）</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：分布式事务 4 大工业解法（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 2PC / XA 协议：为什么高并发互联网很少用？</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Saga 模式：长流程编排与反向补偿</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 TCC（Try-Confirm-Cancel）：高并发资金预占神器</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 最终一致性的“最后一公里”：异步对账</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：弹性容错、幂等与流量治理（第 16–20 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 幂等键（Idempotency-Key）标准工业实现</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 重试风暴（Retry Storm） 如何把小抖动放大成全站雪崩？</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 限流算法 4 兄弟与真实选型</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 熔断器（Circuit Breaker）、舱壁隔离（Bulkhead）与降级</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 缓存三大灾难（穿透/击穿/雪崩）与双删一致性真相</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：多活架构、背压与混沌验证（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 负载均衡算法与一致性哈希</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 同城双活 vs 异地多活（单元化 Set 架构）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 混沌工程与故障注入演练（验证容错不是 PPT）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 架构权衡评审模板（如何写一份让 CTO 点头的 RFC）</span></a></li></ul></details>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础 · 分布式第一性原理（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 分布式计算八大谬误与“部分失败”</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 时钟不可信：NTP 跳变、单调时钟与逻辑时钟</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 CAP 定理与更实用的 PACELC（面试防答偏！）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门 · 共识算法与分布式协调（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 Raft 共识算法直觉拆解（Leader 选举 + 日志复制）</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全？</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 分布式锁安全实现 3 铁律</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 分布式全局唯一 ID 设计对比</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 服务发现、心跳租约与防脑裂（Split-Brain）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶 · 分布式事务 4 大工业解法（第 11–15 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 2PC / XA 协议：为什么高并发互联网很少用？</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Saga 模式：长流程编排与反向补偿</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 TCC（Try-Confirm-Cancel）：高并发资金预占神器</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 最终一致性的“最后一公里”：异步对账</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入 · 弹性容错、幂等与流量治理（第 16–20 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 幂等键（Idempotency-Key）标准工业实现</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 重试风暴（Retry Storm） 如何把小抖动放大成全站雪崩？</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 限流算法 4 兄弟与真实选型</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 熔断器（Circuit Breaker）、舱壁隔离（Bulkhead）与降级</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 缓存三大灾难（穿透/击穿/雪崩）与双删一致性真相</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通 · 多活、背压、混沌与事务体系精通（第 21–32 课）</span><span class="toc-count">12</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 负载均衡算法与一致性哈希</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 同城双活 vs 异地多活（单元化 Set 架构）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 混沌工程与故障注入演练（验证容错不是 PPT）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 架构权衡评审模板（如何写一份让 CTO 点头的 RFC）</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 2PC 与 3PC：原子提交为何会阻塞，互联网系统何时不该用</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 TCC 的 Try/Confirm/Cancel：空回滚、防悬挂与幂等三坑</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 Saga 编排与协同：长流程补偿、不可补偿步骤和可观测性</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 Transactional Outbox 与 CDC：可靠发布事件的双保险</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 分布式 ID：Snowflake 时钟回拨、号段模式与趋势有序</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 分布式锁 Redlock 争议与 Fencing Token：正确性不能寄托超时</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 读写分离“读自己写”、Raft 日志复制/压缩与网络分区自愈</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 真实电商库存与扣款跨服务一致性实战收官</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：核心概念一句话速查</a></div>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录 B：配套阅读</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
-<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
+<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">八大谬误与时钟漂移 → CAP/PACELC 真相 → Raft 共识拆解 → 分布式 ID 与锁 → 2PC/TCC/Saga/Outbox → 幂等/限流/熔断/多活容灾</p>
+    <p class="hero-sub">八大谬误与时钟漂移 → CAP/PACELC 真相 → Raft 共识拆解 → 分布式 ID 与锁 → 2PC/TCC/Saga/Outbox → 幂等/限流/熔断/多活容灾与真实电商一致性</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握网络/系统设计基础与消息队列概念 · Raft · etcd · Outbox/Saga/TCC · RFC 9562</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 OS 与系统设计 →</a><a class="pr-link" href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">先学：消息队列与搜索引擎 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1970s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">网络总会延迟、机器总会宕机，如何在多台不可靠节点间达成一致？从 Lamport 逻辑时钟、Paxos 到 Raft，奠定了现代分布式底座。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1978</span><span class="ztjh-origin-ev">Lamport 提出逻辑时钟与分布式事件序</span></li><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">Paxos 理论提出，奠定共识算法基础</span></li><li><span class="ztjh-origin-yr">2000</span><span class="ztjh-origin-ev">Brewer 提出著名的分布式 CAP 权衡猜想</span></li><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">Raft 论文发表，让工程共识算法易于理解落地</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>理解一致性、分区容错与选主复制，看透数据库/MQ/K8s 的核心设计。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-consistency_tx_lab">🛠 分布式事务与一致性方案对比选型器（2PC / TCC / Saga / Outbox / 本地事务）</a></div>
     <h1 id="top" class="book-title">分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错</h1>
-<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>Raft · etcd · Seata · Temporal · Martin Kleppmann DDIA 范式</code> · 核验 <code>2026-12</code>）：<a href="https://raft.github.io/" target="_blank" rel="noopener noreferrer">Raft 共识可视化官网</a> · <a href="https://jepsen.io/" target="_blank" rel="noopener noreferrer">Jepsen 分布式一致性测评</a> · <a href="https://etcd.io/docs/" target="_blank" rel="noopener noreferrer">etcd 官方文档</a> · <a href="https://docs.temporal.io/" target="_blank" rel="noopener noreferrer">Temporal 文档</a> · <a href="https://aws.amazon.com/builders-library/" target="_blank" rel="noopener noreferrer">AWS Builders' Library（重试/退避/幂等）</a><br /><em>治学提醒：分布式系统最大的成本是复杂度。<strong>能用单机 ACID 事务解决的问题，绝不要硬拆成跨库分布式事务！</strong></em></blockquote>
-<blockquote class="callout"><strong>前置知识与本课定位</strong>：请先学习 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《计算机网络、OS 与系统设计》</a> 与 <a href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">《分布式消息队列与搜索》</a>。本课讲透那些 <strong>只在多台机器同时工作且随时可能断网/卡顿/宕机时才会爆发的硬核理论与工业解法</strong>！</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：分布式第一性原理（第 1–5 课）</h2></section>
+<blockquote class="callout">官方权威文档直链（适配基线：<code>Raft · etcd · Seata · Temporal · Martin Kleppmann DDIA 范式</code> · 核验 <code>2026-12</code>）：<a href="https://raft.github.io/" target="_blank" rel="noopener noreferrer">Raft 共识可视化官网</a> · <a href="https://jepsen.io/" target="_blank" rel="noopener noreferrer">Jepsen 分布式一致性测评</a> · <a href="https://etcd.io/docs/" target="_blank" rel="noopener noreferrer">etcd 官方文档</a> · <a href="https://docs.temporal.io/" target="_blank" rel="noopener noreferrer">Temporal 文档</a> · <a href="https://aws.amazon.com/builders-library/" target="_blank" rel="noopener noreferrer">AWS Builders' Library（重试/退避/幂等）</a><br /><em>治学提醒：分布式系统最大的成本是复杂度。能用单机 ACID 事务解决的问题，绝不要硬拆成跨库分布式事务！</em></blockquote>
+<blockquote class="callout">前置知识与本课定位：请先学习 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《计算机网络、OS 与系统设计》</a> 与 <a href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">《分布式消息队列与搜索》</a>。本课讲透那些 只在多台机器同时工作且随时可能断网/卡顿/宕机时才会爆发的硬核理论与工业解法！</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础 · 分布式第一性原理（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 分布式计算八大谬误与“部分失败”"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 分布式计算八大谬误与“部分失败”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>单机里函数调用要么成功要么崩；分布式网络调用有 <strong>第三种结果：超时（未知！）</strong>——对方可能压根没收到，也可能已经把钱扣了只是回包丢了！所以永远别问“怎么避免网络超时”，而要问 <strong>“超时后怎么安全重试且不重复扣钱”</strong>！</p>
+<p>单机里函数调用要么返回成功、要么抛异常崩掉，结果非黑即白；分布式网络调用存在极其讨厌的 第三种结果：超时（未知状态！）——对方可能压根没收到请求，也可能已经把钱扣了、把库存减了，只是回包在半路丢了！</p>
+<ul><li>工程师思维转折：初级开发老问“怎么把网络超时降到 0%”（答案：不可能，光纤会被挖断、交换机会丢包、GC 会停顿）；资深架构师永远先问 “万一超时重试，怎么保证绝对不重复扣钱、不建两笔订单？”</li><li>经典八大谬误速记：网络不可靠、延迟不为零、带宽有限、网络不安全、拓扑会变、不止一个管理员、传输有成本、网络不同质——凡是把 RPC 当本地函数直接调用的系统，迟早在线上爆事故！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>把八大谬误变成设计评审问题：调用是否可能超时但成功、消息是否重复、时钟是否一致、节点是否异构，以及这些情况如何被状态机和对账兜底。</p>
 </div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 时钟不可信：NTP 跳变、单调时钟与逻辑时钟"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <strong>时钟不可信</strong>：NTP 跳变、单调时钟与逻辑时钟</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>两台服务器的物理墙上时间（<code>System.currentTimeMillis()</code> / <code>time.Now()</code>）永远存在偏差，甚至会因 NTP 校时<strong>倒退</strong>！</li><li><strong>计耗时/算超时</strong>必须用 <strong>单调时钟（Monotonic Clock）</strong>；判断跨节点事件先后顺序需要 <strong>逻辑时钟（Lamport / Vector Clock）</strong> 或数据库单调序列！</li></ul>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 时钟不可信：NTP 跳变、单调时钟与逻辑时钟"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 时钟不可信：NTP 跳变、单调时钟与逻辑时钟</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>墙上时钟（Wall Clock）会骗人！ 两台服务器的 <code>System.currentTimeMillis()</code> / <code>time.Now()</code> 永远有几毫秒到几百毫秒的漂移，甚至在 NTP 校时瞬间直接倒退（导致“结束时间 &lt; 开始时间”引发负耗时或雪花 ID 冲突！）。</li><li>两类时钟各司其职：</li></ul>
+<ol><li>测耗时 / 算超时：必须使用 单调时钟（Monotonic Clock）——如 Go <code>time.Since</code>、Java <code>System.nanoTime()</code>、Python <code>time.monotonic()</code>，保证只往前走绝不回退！</li><li>排跨节点事件先后顺序：使用 逻辑时钟（Lamport Clock / Vector Clock） 或中心数据库的单调递增序列号（LSN / Transaction ID）。</li></ol>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>墙钟用于排序会发生跳变，经过时间应使用单调时钟；逻辑时钟帮助表达因果，物理时钟只能配合误差边界，不能独自决定资金顺序。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 CAP 定理与更实用的 PACELC（面试防答偏！）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> CAP 定理与更实用的 <code>PACELC</code>（面试防答偏！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>网络分区（<code>P</code>）<strong>在真实广域网/机房中必然发生</strong>，所以你不是“选 CA/CP/AP”，而是在 <strong><code>P</code> 发生时二选一</strong>：保强一致 <code>C</code>（拒绝部分写入，如 Raft/etcd/ZooKeeper）还是保可用 <code>A</code>（继续响应允许暂不一致，如 DNS/购物车缓存）。<strong>PACELC</strong> 补充了无分区 <code>E</code> 时的真实日常权衡：低延迟 <code>L</code> vs 强一致 <code>C</code>！</p>
+<p>新手背八股常说“MySQL 是 CA、Redis 是 AP”——面试官一听就知道没踩过真坑！</p>
+<ul><li>真相 1：只要跨机器走网络，网络分区（<code>P</code>）就必然发生，不存在“不选 P 只选 CA”的分布式系统（CA 本质是单机！）。</li><li>真相 2：CAP 只讲了“断网分区 <code>P</code> 时怎么办”——保强一致 <code>C</code>（少数派分区拒绝写入，宁可报错也不产生分叉数据，如 Raft/etcd/ZooKeeper）还是保可用 <code>A</code>（两边各自接受写入，恢复后再冲突合并，如 DNS/购物推荐）。</li><li>更贴近日常的 <code>PACELC</code>：即使没断网（Else），你依然要在 低延迟（<code>L</code>） 和 强一致（<code>C</code>） 之间做权衡（例如多机房同步等待多数派落盘 = <code>C</code> 更稳但更慢；本地写完异步复制 = <code>L</code> 更快但可能丢最近几毫秒数据）。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>CAP 只在网络分区时讨论一致性与可用性取舍，PACELC 还提醒无分区时延迟与一致性也冲突；先说明业务不变量再选数据库。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>线性一致（Linearizability，最强）</strong>：一旦写入成功，全局所有后续读立刻看到最新值（代价高：跨节点 Quorum/RTT）。</li><li><strong>读己之写（Read-your-writes）</strong>：用户改完自己头像刷新必须看到新头像（最实用体验底线！）。</li><li><strong>最终一致（Eventual）</strong>：停止写入后过一会儿大家总会一致（如点赞数、搜索索引）。</li></ul>
+<p>从强到弱认清这 4 档，架构选型才不会过度设计或坑坏用户：</p>
+<ul><li>线性一致（Linearizability，最强）：表现得像全球只有唯一一份数据副本，任何写一旦返回成功，此后全局任何节点的读都必须立刻看到新值（代价高：需要 Raft/Paxos Quorum 协调，适合选主、扣余额）。</li><li>读己之写（Read-your-writes）：你改完自己头像/发完帖子，自己刷新必须立刻看到（哪怕别人晚 1 秒看到也无所谓——常见做法是用户写完短时间内把自己路由到主库读！）。</li><li>因果一致（Causal Consistency）：确保“提问”永远出现在“回复”前面，允许无关并发事件乱序。</li><li>最终一致（Eventual Consistency）：停止写入后过一会儿所有副本总会追平（点赞数、搜索索引、报表汇总最香，吞吐最高成本最低！）。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>一致性不是越强越好：展示数据可最终一致，库存与支付状态必须明确线性化或串行化范围，并把业务不变量写出来。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做架构评审别凭感觉选方案——点下面模拟器按“跨库与否、延迟要求、资损敏感度”一键看推荐解法与避坑提醒：</p>
 <div class="widget-embed" id="widget-consistency_tx_lab"><style>#widget-consistency_tx_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#eef2ff;color:#1e1b4b}
 #widget-consistency_tx_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #c7d2fe;border-radius:14px;padding:16px}
 #widget-consistency_tx_lab h3{margin:0 0 6px;font-size:16px}
@@ -413,85 +157,275 @@ function r(){
 }
 b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}}; r();
 </script></div>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>选型第一步是确认能否用单库事务解决；只有跨服务、长流程或外部副作用无法纳入同一事务时，再比较 Outbox、Saga、TCC 与 2PC 的成本。</p>
 </div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：共识算法与分布式协调（第 6–10 课）</h2></section>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门 · 共识算法与分布式协调（第 6–10 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Raft 共识算法直觉拆解（Leader 选举 + 日志复制）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> Raft 共识算法直觉拆解（Leader 选举 + 日志复制）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>所有节点分 <strong>Leader / Follower / Candidate</strong>：</p>
-<ol><li>任何写入只找 <strong>Leader</strong>，先追加到本地日志再并行发给 Follower；</li><li>收到 <strong>超过半数（Quorum = <code>N/2 + 1</code>）</strong> 节点落盘确认才算提交（所以 3 节点容忍挂 1 台，5 节点容忍挂 2 台，<strong>别部署 4 节点——和 3 节点一样只能挂 1 台！</strong>）；</li><li><code>Term</code>（任期号）确保新老 Leader 不会出现双主脑裂！</li></ol>
+<p>Raft 把难懂的 Paxos 拆成 2 个直白过程，所有节点只有 3 种身份：Leader / Follower / Candidate：</p>
+<ol><li>Leader 选举：Follower 在随机超时内没收到心跳 → 任期 <code>Term + 1</code> 变成 Candidate 拉票 → 拿到 超过半数（Quorum = <code>floor(N/2) + 1</code>） 选票就上任！随机超时错开，极大减少平票重选。</li><li>日志复制：一切写请求只交给 Leader，它先追加本地日志再并行发给 Follower；收到 Quorum 多数派 确认落盘后才提交（Commit）并返回客户端成功！</li><li>节点数铁律：3 节点需 2 台存活（容忍挂 1 台）；4 节点需 3 台存活（依然只能容忍挂 1 台，纯浪费机器！）；5 节点容忍挂 2 台——所以共识集群永远部署奇数台（3 / 5）！</li></ol>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>Raft 中 Leader 必须获得多数票并追加日志，已提交日志在多数派落盘后才对状态机可见；理解 quorum、term 与 commitIndex 才能分析脑裂。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全？"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 分布式锁的残酷真相：Redis <code>SET NX PX</code> 为什么并不绝对安全？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>假设进程 A 拿到锁后发生 <strong>15 秒 GC 停顿（Stop-The-World）</strong>，锁自动过期，进程 B 拿到锁开始写库，此时进程 A 苏醒继续写库——<strong>两个进程同时修改了共享资源！</strong></p>
-<ul><li><strong>真相</strong>：Redis 锁适合 <strong>防重复点击/效率优化</strong>；若涉及<strong>强正确性（账务/库存/抢占选主）</strong>，必须配合 <strong>数据库唯一约束 / 乐观版本号 / Fencing Token（单调递增令牌，由存储层拒绝过期令牌！）</strong>！</li></ul>
+<p>假设进程 A 拿到 Redis 锁后突发 15 秒 GC 停顿（Stop-The-World），锁在第 10 秒自动过期，进程 B 顺利抢到锁开始改数据；第 15 秒进程 A 苏醒过来浑然不知锁早就没了，继续写库——两个进程同时改写了同一笔共享资产！ 此外主从异步复制期间主节点刚挂掉、从节点升主时还没同步这把锁，也会出现双持锁！</p>
+<ul><li>工程师铁律：Redis 分布式锁非常适合 Efficiency（防重复点击、避免重复计算省 CPU）；凡涉及 Correctness（账务扣款、库存超卖、唯一任务防重跑），必须在底层存储层加上 数据库唯一索引 / 乐观版本号（<code>WHERE version = old_v</code>） / Fencing Token（单调递增令牌，由存储层拒绝过期旧令牌！） 兜底！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>Redis SET NX PX 加值只能减少并发，主从切换、GC 停顿和租约过期都可能双持锁；正确性必须由存储层条件或 fencing token 兜底。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 分布式锁安全实现 3 铁律"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 分布式锁安全实现 3 铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>① 必须带过期 TTL 防持锁节点崩溃死锁；② Value 放随机 UUID，解锁时用 <strong>Lua 脚本原子校验再删</strong>（防误删别人的锁！）；③ 长任务配合看门狗续期（如 Redisson）。</p>
+<p>即便用于常规并发互斥，也必须守住这 3 条底线，缺一条线上必踩坑：</p>
+<ol><li>必须带 TTL 过期时间（<code>SET lock_key random_uuid NX PX 10000</code>）：防止持锁进程崩溃断电变成永久死锁；</li><li>解锁必须原子校验 Value（用 Lua 脚本先 <code>GET</code> 比对 <code>random_uuid</code> 相等再 <code>DEL</code>）：防止 A 超时后误把 B 新抢到的锁删掉！</li><li>长任务必须配合看门狗自动续期（如 Redisson Watchdog 默认每 <code>TTL/3</code> 续期一次），且确保业务异常分支在 <code>finally</code> 里可靠释放锁。</li></ol>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>锁值唯一、续期、释放原子和超时只是基础；临界区还要写幂等、版本比较和资源隔离，业务不能假设拿到锁就永不重叠。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 分布式全局唯一 ID 设计对比"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 分布式全局唯一 ID 设计对比</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>方案</th><th>优点</th><th>坑</th></tr></thead><tbody><tr><td><strong>UUID v4</strong></td><td>零协调、无中心</td><td>无序随机 → B+Tree 索引疯狂页分裂！</td></tr><tr><td><strong><code>UUID v7</code>（RFC 9562 新标准！）</strong></td><td><strong>时间戳前缀有序 + 全球唯一</strong></td><td>128 位略宽，存储比 <code>BIGINT</code> 多 8 字节</td></tr><tr><td><strong>Snowflake 雪花算法</strong></td><td>64 位整数趋势递增、高性能</td><td><strong>需处理时钟回拨</strong> + JS 前端须转字符串防精度丢失！</td></tr></tbody></table></div>
+<p>分库分表后不能再靠单库 <code>AUTO_INCREMENT</code> 自增主键，主流 3 大方案按场景对号入座：</p>
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>优点</th><th>真实踩坑点</th></tr></thead><tbody><tr><td>UUID v4（随机）</td><td>零协调、无中心、代码一行搞定</td><td>完全无序 → MySQL InnoDB B+Tree 索引疯狂页分裂，写性能腰斩！</td></tr><tr><td><code>UUID v7</code>（RFC 9562 新标准！）</td><td>时间戳前缀趋势有序 + 全球唯一</td><td>128 位（16 字节）略宽，索引占用比 <code>BIGINT</code> 多一倍</td></tr><tr><td>Snowflake 雪花算法</td><td>64 位整数趋势递增、吞吐百万级/秒</td><td>必须防时钟回拨 + 超过 <code>2^53-1</code> 后 JS 前端必须转字符串传 防精度丢失变尾数 <code>00</code>！</td></tr></tbody></table></div>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>Snowflake 受时钟回拨影响，号段模式受数据库分配与预取影响，UUID 也有索引局部性差异；ID 要全局唯一、趋势有序且可监控耗尽。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 服务发现、心跳租约与防脑裂（Split-Brain）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 服务发现、心跳租约与防脑裂（Split-Brain）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>理解 etcd / Consul / Nacos 的 Lease 租约机制；脑裂保护核心靠 <strong>Quorum 多数派</strong>（少数派分区自动拒绝写入）与 Fencing。</p>
+<p>现代微服务（etcd / Consul / Nacos）都靠 Lease（租约）+ 心跳 维护活跃实例列表：实例定期续租；一旦网络抖动或宕机超时未续，注册中心自动摘除下线节点。</p>
+<ul><li>防脑裂核心思路：机房断网切出两个孤岛时，少数派孤岛拿不到 Quorum 多数派选票，必须主动退位拒绝写入，绝不“两头各自当老大”；配合上游网关健康检查与底层存储 Fencing，做到宁可短暂局部不可写也绝不出现两套互相打架的账本！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么一个分布式集群部署 4 台 Raft 节点，容错能力其实并不比 3 台强？</summary><div class='qa-body'>
 <p>Raft 多数派 Quorum 要求至少 floor(N/2)+1 节点存活。3 台需 2 台存活（容忍挂 1 台）；4 台需 3 台存活（依然只能容忍挂 1 台！），还平白多了一份网络复制开销。所以共识集群总是用奇数台（3 / 5）。</p>
 </div></details>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>心跳只能提供证据不能证明对方停止，租约要有单调时钟和续约；Quorum 决定谁有权做主，隔离或 fencing 阻止旧节点继续写。</p>
 </div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：分布式事务 4 大工业解法（第 11–15 课）</h2></section>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶 · 分布式事务 4 大工业解法（第 11–15 课）</h2></section>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 2PC / XA 协议：为什么高并发互联网很少用？"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 2PC / XA 协议：为什么高并发互联网很少用？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>协调者先 <code>Prepare</code>（所有参与者锁住数据库行等消息）再 <code>Commit/Rollback</code>。<strong>致命伤</strong>：锁持有时间横跨网络 RTT，吞吐暴跌；若协调者在阶段二挂机，参与者会一直阻塞卡死。</p>
+<p>传统两阶段提交（2PC / XA）把协调过程拆成 <code>Prepare</code>（所有参与库预执行并死死锁住数据行等协调者命令）和 <code>Commit / Rollback</code>。</p>
+<ul><li>三大致命伤：① 同步长锁——锁持有时间横跨跨机器网络 RTT，高并发下连接池瞬间打满、吞吐暴跌 10 倍；② 协调者单点阻塞——如果协调者在阶段二发出部分 Commit 后突然挂机，参与者既不敢提交也不敢回滚，一直阻塞卡死；③ 吞吐与可用性极差。因此只偶见于低频强一致传统金融核心迁移场景，互联网高并发业务基本淘汰。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>2PC 的协调者与参与者阻塞、锁持有与启发式决定使其不适合高并发长事务；能用单库事务或 Outbox 时应优先选择简单路径。</p>
 </div></article>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <strong>最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不搞跨库锁！在订单库<strong>同一个本地事务</strong>里同时做两件事：</p>
-<ol><li><code>INSERT INTO orders (...)</code>；</li><li><code>INSERT INTO outbox_events (event_id, payload, status=&#x27;NEW&#x27;)</code>。</li></ol>
-<p>随后后台 Relay（或 Debezium <strong>CDC 读 Binlog</strong>）把 <code>outbox_events</code> 可靠投递给 Kafka/下游 → 下游按 <code>event_id</code> <strong>幂等消费</strong>！简单、零性能黑洞、90% 场景通吃！</p>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不搞跨库锁！利用单库本地 ACID 事务，把“改业务数据”和“记录待发事件”捆成原子一体：</p>
+<ol><li>在订单库同一个本地事务内同时执行 <code>INSERT INTO orders (...)</code> 与 <code>INSERT INTO outbox_events (event_id, topic, payload, status=&#x27;NEW&#x27;)</code>；</li><li>提交成功后，由后台轻量 Relay 定时任务 或 Debezium CDC 读 Binlog 把 <code>outbox_events</code> 可靠投递至 Kafka/RocketMQ 并置状态为 <code>SENT</code>；</li><li>下游消费者用 <code>processed_events(event_id PRIMARY KEY)</code> 幂等去重消费！哪怕发 MQ 那一刻网络断了、进程崩了，重启后依然会续发——简单、高性能、零跨库锁、90% 互联网场景通吃！</li></ol>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>Outbox 把业务写入与事件插入放同一本地事务，再由 relay/CDC 至少一次发布；消费端唯一键与幂等状态机负责去重，发布器可安全重试。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Saga 模式：长流程编排与反向补偿"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Saga 模式：长流程编排与反向补偿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把跨服务事务拆成 <code>T1 → T2 → T3</code>，若 <code>T3</code> 失败则按逆序执行补偿 <code>C2 → C1</code>（如“扣款失败→取消航班→释放酒店”）。注意：<strong>补偿必须幂等、允许空补偿（未执行先收到回滚）与防悬挂（回滚后迟到的正向请求不再执行）！</strong></p>
+<p>像“订机票 → 订酒店 → 租车 → 扣积分”这类横跨 4 个微服务甚至第三方外部接口的长流程，无法把人家锁在事务里。Saga 把它拆成正向链 <code>T1 → T2 → T3</code>，若 <code>T3</code> 失败就按逆序调补偿 <code>C2 → C1</code>（退酒店 → 退机票）。</p>
+<ul><li>必须防住的 3 个幽灵异常：① 重复补偿（补偿接口必须幂等！）；② 空补偿（<code>T2</code> 还没收到/没执行，却先收到了 <code>C2</code> 回滚命令 → 直接记下回滚标记并返回成功！）；③ 悬挂（Hanging）（空补偿跑完后，迟到的正向 <code>T2</code> 请求突然抵达 → 查到已回滚标记直接拒绝，绝不扣资源！）。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>Saga 每一步都有补偿，但补偿不是数据库回滚，可能遇到不可补偿、补偿失败与业务变化；编排适合显式流程，协同适合松耦合但要观测全局。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 TCC（Try-Confirm-Cancel）：高并发资金预占神器"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> TCC（Try-Confirm-Cancel）：高并发资金预占神器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Try</strong>：检查并<strong>冻结</strong>资源（如把余额 100 移入 <code>frozen=100</code>）；</li><li><strong>Confirm</strong>：确认扣减（要求绝对成功、幂等）；</li><li><strong>Cancel</strong>：释放冻结。代码侵入性强，仅用于<strong>高并发金融/秒杀扣额</strong>场景。</li></ul>
+<p>如果业务需要同步强一致性体验且并发极高（如大促秒杀扣优惠券/钱包余额），TCC 把每个操作拆成 3 个业务方法：</p>
+<ul><li><code>Try</code>：校验额度并冻结预占（如 <code>available -= 100, frozen += 100</code>，资金还没真扣！）；</li><li><code>Confirm</code>：确认真扣（<code>frozen -= 100</code>——原则上必须绝对成功，失败无限重试 + 告警）；</li><li><code>Cancel</code>：释放冻结（<code>frozen -= 100, available += 100</code>）。</li><li>代价：每个接口都要写 3 套代码且同样要防幂等/空回滚/悬挂，研发维护成本极高——绝不要拿 TCC 杀鸡用牛刀！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>TCC 的 Try 是资源预留而非最终提交，Confirm/Cancel 必须幂等，并明确处理 Cancel 先到的空回滚与 Try 后到的防悬挂。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 最终一致性的“最后一公里”：异步对账"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 最终一致性的“最后一公里”：异步对账</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>任何基于 MQ/Outbox/Saga 的分布式事务，都要配一道 <strong>定时对账兜底任务</strong>（扫超期悬而未决状态），做到 <strong>万无一失可自愈</strong>！</p>
+<p>不管你用了 Outbox、Saga 还是 MQ，只要不是单机事务，就永远存在极端小概率状态停在半路（例如消息彻底进了死信队列、或人工误改了单边表）。</p>
+<ul><li>工程兜底铁律：配一套 准实时/T+1 异步对账任务，按业务主键批量扫描超过 N 分钟仍停留在 <code>PENDING / PROCESSING / PAYING</code> 的悬而未决记录，向权威上游主动查询并自动推进或转人工告警处理——有了对账，架构师晚上才睡得着！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>最终一致性不能承诺永远最终：要有超时、告警、人工接管和对账，长期不一致的数据会把“最终”变成事实上的丢失。</p>
 </div></article>
-<section class="stage-banner" id="stage-4"><h2>阶段四：弹性容错、幂等与流量治理（第 16–20 课）</h2></section>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入 · 弹性容错、幂等与流量治理（第 16–20 课）</h2></section>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 幂等键（Idempotency-Key）标准工业实现"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 幂等键（<code>Idempotency-Key</code>）标准工业实现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>客户端发 <code>POST /orders</code> 带随机 <code>Idempotency-Key: uuid</code> → 后端用数据库<strong>唯一索引</strong>锁住记录并缓存最终响应体；网络超时重试带同一个 Key 时，后端<strong>直接返回上次保存的结果</strong>，绝不建第二单！</p>
+<p>客户端发 <code>POST /api/orders</code> 等非幂等写请求时，由前端生成唯一随机 UUID 放在 Header <code>Idempotency-Key</code> 里（重试必须沿用同一个 Key！）：</p>
+<ol><li>后端先用数据库 <code>UNIQUE</code> 唯一索引 尝试插入 <code>(idem_key, status=&#x27;PROCESSING&#x27;)</code>——并发同时进来 5 个相同请求，只有 1 个插成功抢到执行权；</li><li>执行完真实业务后，把 HTTP 状态码与 JSON 响应体一并存入该记录并置 <code>DONE</code>；</li><li>网络超时客户端重发时，查到 <code>DONE</code> 直接原样返回上次存好的响应体，零重复建单、零重复扣款！设合理 TTL（如 24 小时）定期归档。</li></ol>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>幂等键要稳定表达业务意图，数据库唯一约束与请求摘要防同键异参；只在缓存去重或随机换键重试都不安全。</p>
 </div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 重试风暴（Retry Storm） 如何把小抖动放大成全站雪崩？"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <strong>重试风暴（Retry Storm）</strong> 如何把小抖动放大成全站雪崩？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>假设 <code>A → B → C</code> 三层各有 3 次重试：C 稍慢，A 重试 3 次 × B 重试 3 次 = <strong>9 倍流量砸向已经濒死的 C！</strong> <strong>铁律</strong>：① <strong>只在最靠用户/调用链单层重试</strong>；② 指数退避 + <strong>Jitter 随机抖动</strong>；③ 加 <strong>Retry Budget（重试预算，如不超过正常流量的 10%）</strong>！</p>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 重试风暴（Retry Storm） 如何把小抖动放大成全站雪崩？"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 重试风暴（Retry Storm） 如何把小抖动放大成全站雪崩？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>假设微服务调用链 <code>A → B → C</code> 每层都自作聪明地配了“失败自动重试 3 次”：当 C 只是稍微变慢超时时，A 重试 3 次 × B 重试 3 次 = 9 倍（含首次甚至 16 倍！）流量瞬间砸向已经喘不过气的 C，直接把一次 2 秒小抖动放大成全站瘫痪 30 分钟！</p>
+<ul><li>AWS / Google SRE 重试三铁律：① 只在最靠上游的单层重试（下层尽快失败暴露超时）；② 指数退避 + 随机抖动（Full Jitter），错开重发波峰；③ 强制设置 Retry Budget（重试预算，如重试流量不得超过正常请求数的 10%）！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>重试只在单层、幂等、瞬态错误和剩余预算内发生；指数退避加 jitter 并按调用链观察总尝试数，避免每层三次形成指数放大。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 限流算法 4 兄弟与真实选型"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 限流算法 4 兄弟与真实选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>固定窗口</strong>：边界突刺（59 秒和 01 秒各打满一次 = 2 倍流量！）；</li><li><strong>滑动窗口</strong>：平滑准确；</li><li><strong>令牌桶（Token Bucket，最常用）</strong>：允许合理短期突发；</li><li><strong>漏桶（Leaky Bucket）</strong>：绝对平滑匀速流出（保护脆弱下游）。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>算法</th><th>优点</th><th>缺点与适用场景</th></tr></thead><tbody><tr><td>固定窗口计数</td><td>实现最简单（Redis <code>INCR + EXPIRE</code>）</td><td>临界双倍突刺！ 第 59 秒和第 01 秒各打满 100 = 2 秒内涌入 200</td></tr><tr><td>滑动窗口</td><td>切细小槽平滑统计，消除临界突刺</td><td>内存略增，适合精确 API 配额（如“每分钟 60 次”）</td></tr><tr><td>令牌桶（Token Bucket）</td><td>恒速发令牌、允许合理短期突发</td><td>互联网网关（Nginx/Envoy/Sentinel）默认首选！</td></tr><tr><td>漏桶（Leaky Bucket）</td><td>强制绝对匀速流出、保护脆弱下游</td><td>无法响应正常突发流量，适合写库削峰/短信发送队列</td></tr></tbody></table></div>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>固定窗口有边界突刺，滑动近似更平滑，漏桶强调排队平滑，令牌桶允许容量内突发；还要配并发限制，分布式脚本必须原子。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 熔断器（Circuit Breaker）、舱壁隔离（Bulkhead）与降级"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 熔断器（Circuit Breaker）、舱壁隔离（Bulkhead）与降级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>熔断</strong>：下游错误率超过阈值直接“跳闸”（Closed → Open）快速失败，30 秒后 Half-Open 放少量探测请求验证恢复；</li><li><strong>舱壁</strong>：把慢接口（报表导出）和核心接口（下单）拆成<strong>独立线程池/连接池</strong>，防止慢接口耗尽全局资源拖死核心交易！</li></ul>
+<ul><li>熔断器（三态状态机）：下游错误率或慢调用比例超过阈值 → 从 <code>Closed</code> 跳闸到 <code>Open</code>（后续请求毫秒级快速失败返回降级值，不继续耗尽本端线程等待超时！）→ 冷静期（如 30s）后切 <code>Half-Open</code> 放 1–3 个探测请求，全成功才恢复 <code>Closed</code>！</li><li>舱壁隔离（Bulkhead）：像巨轮水密隔舱一样，把 慢接口（PDF 导出、大报表查询） 和 核心交易（登录、下单、支付） 拆进独立线程池与数据库连接池——就算导出报表全卡死，核心下单照样满血运行！</li><li>有损降级：大促极端峰值时，优先保“下单/付款”核心链路，暂时关闭推荐个性化、评论区图片等非核心旁路。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>熔断器要区分 Closed/Open/Half-Open、慢调用和最小样本，半开只放探针；舱壁按依赖隔池，降级不能伪造写成功。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 缓存三大灾难（穿透/击穿/雪崩）与双删一致性真相"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 缓存三大灾难（穿透/击穿/雪崩）与双删一致性真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>穿透</strong>（查不存在的 ID）：布隆过滤器 + 缓存短 TTL 空对象；</li><li><strong>击穿</strong>（单热点 Key 过期瞬间被打穿）：互斥锁/SingleFlight 回源；</li><li><strong>雪崩</strong>（大批量同时过期）：TTL 加随机抖动 + 多级本地缓存；</li><li><strong>更新正道</strong>：<strong>先更新数据库 → 再删除缓存</strong>（别“先更新后更新缓存”，并发乱序必脏！）；若删除失败则靠 MQ/Canal 订阅 Binlog 重试删除。</li></ul>
+<ul><li>穿透（查压根不存在的 ID）：恶意随机 <code>user_id=-999</code> 绕过缓存直击 DB → 布隆过滤器 + 缓存短 TTL（如 60s）空值对象！</li><li>击穿（单个超级热点 Key 过期瞬间）：10000 并发同时去 DB 查同一条爆款商品 → <code>SingleFlight</code> / 分布式互斥锁，只放 1 个 请求回源 DB 重建缓存，其余等待复用结果！</li><li>雪崩（大批 Key 同一秒过期或 Redis 宕机）：所有 TTL 加上随机偏移 <code>±10%</code> 打散 + 热点加本地 Caffeine/L1 缓存兜底！</li><li>缓存更新正道：优先 “先更新 DB → 再删除缓存”（而不是“先改 DB 再改缓存”——并发写乱序会永久留下脏数据！）；删除失败可订阅 Binlog 异步重试删除，必要时辅以极短延时双删。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>缓存穿透用空值/布隆与限流，击穿用 singleflight 和逻辑过期，雪崩用 TTL jitter 与多级缓存；更新 DB 后删除缓存并处理删除失败重试。</p>
 </div></article>
-<section class="stage-banner" id="stage-5"><h2>阶段五：多活架构、背压与混沌验证（第 21–24 课）</h2></section>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通 · 多活、背压、混沌与事务体系精通（第 21–32 课）</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 负载均衡算法与一致性哈希"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 负载均衡算法与一致性哈希</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>轮询/加权/最少连接/一致性哈希（带虚拟节点，加减 1 台节点只迁移 <code>1/N</code> 缓存数据，不会引发全站缓存雪崩！）。</p>
+<p>常见策略：轮询（Round Robin）、加权轮询（按机器配置分配）、最少连接（Least Connections，长短耗时混合接口最稳！）。</p>
+<ul><li>有状态节点 / 分布式缓存扩缩容必用 一致性哈希（Consistent Hashing）：把节点和数据映射到同一个 <code>0 ~ 2^32-1</code> 哈希环上，加减 1 台机器时只影响相邻 <code>1/N</code> 的数据迁移（普通取模 <code>hash % N</code> 会导致几乎 100% 缓存全部失效引发大雪崩！）。生产实现务必开启 虚拟节点（Virtual Nodes，如每台物理机 100–200 个） 避免数据倾斜热爆单机！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>一致性哈希减少扩缩容迁移，但热点键仍会集中；虚拟节点、复制与热点拆分并行考虑，不能把均匀哈希等同均匀负载。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 同城双活 vs 异地多活（单元化 Set 架构）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 同城双活 vs 异地多活（单元化 Set 架构）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>按用户 ID 维度把流量路由到<strong>各自独立单元（计算 + 缓存 + 分片库完整闭环）</strong>，避免跨城写数据库导致几十毫秒 RTT 拖死交易。</p>
+<p>机房停电/光纤挖断怎么办？</p>
+<ul><li>同城双活：两个机房距离通常 <code>&lt; 30km</code>（光速 RTT <code>&lt; 1–2ms</code>），可部署同一套数据库主从/Raft 多副本，兼顾低延迟与单机房级灾备。</li><li>异地多活（跨城/跨国 <code>&gt; 500km</code>，RTT <code>15–50ms+</code>）：如果让北京的应用每次同步跨网写上海的主库，光来回 5 次 SQL 延迟就飙破 200ms！工业标准解法是 单元化 Set 架构——按 <code>user_id</code> 哈希把流量路由到各自独立的 完整闭环单元（该单元内置专属计算 + 缓存 + 分片库），用户数据只在本单元读写，跨单元仅异步同步只读/中心全局表。</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>单元化以稳定用户分片，单主边界处理强不变量，全局服务与共享数据单独设计；故障演练要证明单单元爆炸半径与数据切换。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 混沌工程与故障注入演练（验证容错不是 PPT）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 混沌工程与故障注入演练（验证容错不是 PPT）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>在预发/受控生产环境模拟：丢包 20%、下游延迟 5s、干掉 1 个可用区节点、Redis 主从切换——<strong>没演练过的容灾预案 = 没有预案！</strong></p>
+<p>SRE 有一句名言：“没有演练过的容灾预案 = 根本没有预案！” 别等真断网那天发现熔断阈值配反了、降级页 500 了！</p>
+<ul><li>最小安全演练流程：先定义 稳态指标（如正常 P99 &lt; 150ms、错误率 &lt; 0.1%）→ 在预发/低峰受控环境用 Toxiproxy / Chaos Mesh 注入小范围可控故障（下游延迟 +3s、丢包 20%、摘除 1 个副节点、Redis 切主）→ 实时核验监控告警是否按期触发、熔断降级是否生效、有无数据错乱 → 记录复盘并补短板！</li></ul>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>混沌先定业务稳态、控爆炸半径、有独立急停、避免裸跑生产；从延迟/丢包到节点故障逐级验证，恢复后检查积压与数据。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 架构权衡评审模板（如何写一份让 CTO 点头的 RFC）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 架构权衡评审模板（如何写一份让 CTO 点头的 RFC）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>写清：背景与量化目标（QPS/P99/SLA） → 2–3 个备选方案对比（含成本与运维复杂度！） → 故障模式与降级预案 → 数据迁移与回滚路径 → 可观测指标。</p>
+<p>高级工程师和架构师的核心产出之一是 设计文档（RFC / ADR），避免拍脑袋乱上微服务！一份靠谱模板包含 6 块：</p>
+<ol><li>背景与量化目标：今天 QPS / 数据量 / 未来 12 个月预期、可验收 SLA 与 P99 目标；</li><li>明确不做（Non-Goals）：划清边界防范围失控；</li><li>2–3 个备选方案对比表：必须包含“最简方案（如单库加索引）” vs “目标方案”，诚实列出运维复杂度与云账单成本！</li><li>故障模式分析（FMEA）：DB 挂了、MQ 积压了、缓存空了、超时重试了各会怎样；</li><li>数据迁移、灰度与回滚路径：确保能无损退回旧版本；</li><li>可观测性指标与告警阈值：上线第一天就能看见真问题！</li></ol>
 <details class="qa-box">
 <summary>自测：更新用户资料时，为什么推荐“先更新 DB 再删缓存”而非“先改 DB 再改缓存”？</summary><div class='qa-body'>
 <p>并发两个写请求 A(值=1) 和 B(值=2) 时，可能出现 DB 写入顺序 A→B（最终值 2），但缓存写入网络乱序 B→A（最终值 1），导致永久脏数据；改为“删除缓存”后下次读取会从 DB 拉最新值 2 自动纠正。</p>
 </div></details>
+<h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
+<p>RFC 要写问题、约束、备选方案、数据与一致性、失败模式、成本、迁移、回滚和验证证据；不能只画组件框不说明业务不变量。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 2PC 与 3PC：原子提交为何会阻塞，互联网系统何时不该用"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> 2PC 与 3PC：原子提交为何会阻塞，互联网系统何时不该用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>两阶段提交先 Prepare 再 Commit，由协调者统一决定原子提交；参与者在 Prepare 后要锁资源并等待决定。协调者或网络故障会让资源长期阻塞，3PC 通过更多阶段降低阻塞假设但依赖同步网络和超时准确性，仍不适合高并发长事务。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Prepare 阶段每个参与者验证约束、写日志并承诺可提交，随后必须等待全局 Commit/Abort；锁持有时间跨网络往返。</li></ol>
+<ol><li>协调者故障、消息丢失和参与者不确定会使库存、账务或数据库锁无法释放；恢复要靠日志和协调者/参与者协议。</li></ol>
+<ol><li>3PC 增加预提交以减少部分阻塞，但在网络分区与超时误判下仍可能不一致，成本和复杂度高，不能当成普遍银弹。</li></ol>
+<ol><li>互联网交易优先单库事务、Outbox、TCC/Saga 或对账；XA/2PC 适合可控环境、短事务和成熟事务管理器，必须评估锁、吞吐与故障恢复。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>一次跨订单库和库存库的 2PC 在 Prepare 后库存库网络分区。订单库与库存库都保留锁等待协调者，用户请求超时，连接池被占满；即使最终恢复，吞吐已经崩塌。团队改用同库业务表加 Outbox 事件，库存预占由幂等 consumer 和补偿处理，不再跨库持锁。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>把 2PC 用在用户等待的秒杀链路；协调者单点且日志未持久化；Prepare 已成功却因超时当失败重试，参与者保留多份锁。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>写出协调者/参与者日志、资源锁、超时和故障恢复，计算持锁最坏时长。</li></ol>
+<ol><li>验证协调者宕机、消息丢失和参与者恢复后的状态，不出现静默不一致。</li></ol>
+<ol><li>说明为什么业务选择单库事务、Outbox 或 Saga，而不是默认引入 XA。</li></ol>
+<p>官方资料：<a href="https://pubs.opengroup.org/onlinepubs/009680699/toc.pdf" target="_blank" rel="noopener noreferrer">XA Transactions</a>；<a href="https://www.postgresql.org/docs/current/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL Transactions</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 TCC 的 Try/Confirm/Cancel：空回滚、防悬挂与幂等三坑"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> TCC 的 Try/Confirm/Cancel：空回滚、防悬挂与幂等三坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>TCC 把业务拆成 Try 预留资源、Confirm 确认、Cancel 释放。三个动作都可能重试或乱序：Cancel 先到时没有 Try 资源，之后迟到 Try 又会占用永远无人确认的资源，这就是空回滚与悬挂。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Try 插入唯一的 TC 记录并预占资源，状态从 INIT 到 TRIED；资源包括冻结库存、余额或额度，不放行最终效果。</li></ol>
+<ol><li>Cancel 若找不到 Try 要写一条 CANCELED 空回滚记录；迟到 Try 必须先看到 CANCELED 并拒绝，防止悬挂。</li></ol>
+<ol><li>Confirm/Cancel 都幂等并按 TC ID 条件更新，失败重试安全；Confirm 只能确认已 Try 且未被取消的资源。</li></ol>
+<ol><li>业务状态、预留表和幂等键要能在数据库唯一约束下原子变化；TC coordinator 只驱动，正确性不能只依赖消息顺序。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>扣余额 Try 先冻结 50 元并写 tc=42 TRIED；若 Cancel 因消息乱序先到，没有冻结记录就写 tc=42 CANCELED。之后迟到 Try 看到 CANCELED，直接返回已取消而不冻结。Confirm 到达时只有 TRIED 能转 CONFIRMED，其余重复返回原结果。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>Cancel 发现无记录直接返回，迟到 Try 又冻结资金；Confirm 重复执行扣两次；只用状态机在内存里不留 TC 唯一行。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>实现 TC 记录唯一键与 INIT/TRIED/CONFIRMED/CANCELED 状态约束。</li></ol>
+<ol><li>模拟 Cancel 先到、Try 后到、Confirm 重复和 coordinator 重试四种乱序。</li></ol>
+<ol><li>Confirm/Cancel 幂等且资源冻结、实扣、释放金额与实际账务一致。</li></ol>
+<p>官方资料：<a href="https://docs.temporal.io/" target="_blank" rel="noopener noreferrer">Temporal Saga/Durable Execution</a>；<a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener noreferrer">MQ Transactions</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 Saga 编排与协同：长流程补偿、不可补偿步骤和可观测性"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> Saga 编排与协同：长流程补偿、不可补偿步骤和可观测性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Saga 把长事务拆为本地事务和补偿动作。编排由中央流程定义步骤、重试与分支，容易观测但可能集中；协同由服务监听事件自行推进，松耦合但全局状态和死锁风险难查。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>每一步明确本地事务、产生事件、正向重试与补偿动作；补偿也必须幂等，并能处理补偿失败和人工接管。</li></ol>
+<ol><li>编排器保存流程状态与版本，超时触发补偿；服务只做自己的动作，避免 orchestrator 直接改库。</li></ol>
+<ol><li>协同式用事件关联 correlation_id，需追踪全局进度、循环、缺失事件和重复消费；复杂跨团队流程通常更适合显式编排。</li></ol>
+<ol><li>支付、发券、短信等外部副作用可能不可完全补偿，先做可逆资源预留、幂等和业务退款，不能让日志回滚掩盖现实世界。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>下单 Saga 依次创建订单、预占库存、扣款、发权益。扣款成功但发权益永久失败时，流程先重试并告警，再决定自动退款与释放库存；短信不可取消则记录已发生副作用。编排器按订单保存每步状态和补偿结果，运营能看到卡在哪与是否可以人工继续。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>只有正向没有补偿；补偿失败后流程状态丢失；把“超时”当步骤失败直接补偿，而外部其实已成功；协同式没有全局视图，没人知道流程是否完成。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>画出步骤、本地事务、事件、补偿、重试和人工接管，标注不可补偿副作用。</li></ol>
+<ol><li>验证任一步超时/失败后补偿幂等、可重试，最终状态可查询。</li></ol>
+<ol><li>为编排流程设置版本、超时和审计，为协同流程设关联追踪与缺失检测。</li></ol>
+<p>官方资料：<a href="https://docs.temporal.io/" target="_blank" rel="noopener noreferrer">Temporal Documentation</a>；<a href="https://docs.temporal.io/encyclopedia/compensating-transactions" target="_blank" rel="noopener noreferrer">Temporal Saga</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="第 28 课 Transactional Outbox 与 CDC：可靠发布事件的双保险"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-core">【核心必学】</span> Transactional Outbox 与 CDC：可靠发布事件的双保险</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>业务数据库提交成功但 MQ 发布失败，是跨服务不一致的经典来源。Outbox 在同一个本地事务写业务表与事件表，再由 relay 或 CDC 捕获事件发布；这样事件不会凭空丢失，但仍可能重复，消费端必须幂等。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>业务表变化和 outbox 行在同一数据库事务提交，outbox 含 event_id、aggregate_id、type、payload、created_at 与状态。</li></ol>
+<ol><li>Relay 轮询或 Debezium 等 CDC 读取已提交日志并发送 MQ，可重试、可批量；记录发布位点或 outbox 状态保证不漏。</li></ol>
+<ol><li>通常实现至少一次：发布后进程崩溃可能再发，消费端用 event_id 唯一表与业务状态条件更新去重。</li></ol>
+<ol><li>Outbox 要归档和监控积压，payload 带 schema 版本；CDC connector 权限、复制槽与故障恢复要演练。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>订单事务同时写 orders 与 outbox(order-created)。Debezium 读取 WAL 并发布 Kafka；发布后 consumer 已扣库存，但 connector 崩溃未更新位点，重启再次发送同一 event_id。consumer 的 processed_events 唯一键识别重复并返回已处理，不会二次扣减。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>业务提交后直接 try publish，失败丢失；先发 MQ 再写库，消费方读到不存在订单；双写看似事务其实没有；消费没有幂等，重发即双扣。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>验证业务与 outbox 同事务，进程在提交/发布各点崩溃都不丢事件。</li></ol>
+<ol><li>Relay/CDC 位点与积压可观测，schema 演进和归档有方案。</li></ol>
+<ol><li>消费端唯一键与业务状态幂等，重复事件不产生第二次副作用。</li></ol>
+<p>官方资料：<a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html" target="_blank" rel="noopener noreferrer">Debezium Outbox</a>；<a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener noreferrer">Kafka</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 分布式 ID：Snowflake 时钟回拨、号段模式与趋势有序"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 分布式 ID：Snowflake 时钟回拨、号段模式与趋势有序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>分布式 ID 要全局唯一、高吞吐且尽量趋势递增以便索引。Snowflake 用时间、机器位和序列组合，机器位冲突或时钟回拨会重复；号段模式由数据库批量发区间，减少竞争但要处理重启、预取和耗尽。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Snowflake 的唯一性取决于 epoch、节点 ID 分配、时间不倒退和序列不溢出；NTP 回拨时要等待、拒绝或进入安全模式，不能硬重发。</li></ol>
+<ol><li>机器/数据中心位通过租约或配置唯一分配，容器短生命周期频繁启动要有回收与冲突检测。</li></ol>
+<ol><li>号段数据库用事务分配 [start,end]，实例内存发号并分段持久化；重启会跳号但不应重复，预取和最大等待要监控。</li></ol>
+<ol><li>64 位 ID 在 JSON 中超过 JS 安全整数，对外统一字符串；业务可接受跳号不代表可接受重复或无序依赖。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>订单服务使用号段模式，每次从数据库取 1000 个 ID。实例崩溃会丢掉未使用区间造成跳号但无重复；多实例竞争只影响取段。若改用 Snowflake，监控发现时钟回拨 300ms 时暂停发号直到安全，不把序列绕回。API 响应把 64 位 ID 序列化为字符串。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>不同容器复制同一 workerId 导致重复；时钟回拨直接继续生成；数据库号段事务读后加一并发发放两个相同起点；前端 Number 精度截断 ID。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>证明节点 ID 唯一分配/回收、时钟回拨策略和序列溢出处理。</li></ol>
+<ol><li>号段领取原子、重启跳号不重号，监控耗尽与等待。</li></ol>
+<ol><li>ID 在数据库、消息、日志和 JSON 中类型一致，对外按字符串保护 64 位。</li></ol>
+<p>官方资料：<a href="https://www.rfc-editor.org/rfc/rfc9562" target="_blank" rel="noopener noreferrer">RFC 9562 UUID</a>；<a href="https://www.usenix.org/legacy/event/tidc11/tech/final_files/Twitter.pdf" target="_blank" rel="noopener noreferrer">Snowflake Paper</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 分布式锁 Redlock 争议与 Fencing Token：正确性不能寄托超时"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 分布式锁 Redlock 争议与 Fencing Token：正确性不能寄托超时</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Redlock 在多个 Redis 节点争取租约，看似降低单实例风险，但进程暂停、时钟漂移、网络延迟与锁过期仍可能让两个客户端同时进入临界区。Martin Kleppmann 与 antirez 的争论核心不是锁快不快，而是持有者假设能否证明旧持有者已停止写。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>锁只适合减少重复工作或提高效率，不能单独保护资金扣减、唯一编号、库存不超卖等强不变量。</li></ol>
+<ol><li>客户端获得锁时拿单调递增 fencing token，资源服务器拒绝小于已见 token 的写请求；GC 停顿的旧客户端恢复后 token 过期也无法覆盖新结果。</li></ol>
+<ol><li>正确性最终由数据库唯一约束、条件更新/版本比较或共识系统保证；分布式锁用于优化时也要设租约、续期与唯一 owner 值。</li></ol>
+<ol><li>不要自写时钟猜租约；跨节点单调 token 本身需要共识或持久序列，才能不受各客户端本地时钟影响。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>两个 worker 争同一订单执行导出，Redis 锁用于避免重复消耗 CPU；即使锁失效也不会产生资金错误，因为导出结果写入以订单加版本唯一约束。对提现等强动作，不依赖 Redis 锁，而在数据库用 status 条件和 version 校验，并给每笔出款单调序号。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>GC 暂停超过锁租期后旧 holder 恢复继续写，第二个 holder 已开始；用本机时间判断 token 新旧；为了“锁安全”只增加 Redis 节点却不改变临界区写入。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>区分锁用于效率还是正确性，强不变量必须由资源存储层兜底。</li></ol>
+<ol><li>验证进程暂停、锁过期、网络分区、主从切换和旧持有者恢复。</li></ol>
+<ol><li>Fencing token 在存储端被强制比较，单调来源和持久化有证明。</li></ol>
+<p>官方资料：<a href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html" target="_blank" rel="noopener noreferrer">Martin Kleppmann: How to do distributed locking</a>；<a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/" target="_blank" rel="noopener noreferrer">Redis Distributed Locks</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 读写分离“读自己写”、Raft 日志复制/压缩与网络分区自愈"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 读写分离“读自己写”、Raft 日志复制/压缩与网络分区自愈</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>读写分离能扩容，但异步副本看不见刚写入；Raft 通过 Leader 日志复制、多数派提交和日志压缩维持一致状态机。网络分区时旧 Leader 只有连接多数派才能推进，少数派无法提交，恢复后用 term/log 规则回退冲突日志。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>写后读可结合主库读、会话 LSN 等待、monotonic read token 或 read_index；普通副本无法保证线性读，除非走共识查询。</li></ol>
+<ol><li>Leader 接收命令追加日志并复制到多数派，提交后才应用；term、nextIndex 与 matchIndex 决定选主和新 Leader 修复 follower。</li></ol>
+<ol><li>Snapshot 压缩日志但不是删除状态，安装快照与后续日志必须和 commitIndex 一致；快照传输要限速并支持断点。</li></ol>
+<ol><li>分区少数派旧 Leader 的日志可能未提交，恢复后必须截断被新 Leader 覆盖的冲突尾项，业务不能把本机写成功但未提交当已确认。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>用户保存设置后马上读取，副本延迟导致旧值。系统把写响应带 commit_index/read token，本次会话读先等副本 APPLIED&gt;=token，超时则读主。Raft 集群网络分区后旧 Leader 所在少数派无法获得 quorum，新 Leader 多数派继续提交；旧 Leader 恢复并按新 term 截断未提交日志。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>客户端收到 Leader 本地追加日志就认为提交；读任意副本不检查 apply index；快照后丢掉需要的日志；分区恢复直接用旧 Leader 覆盖新多数派。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>定义 read-your-writes 所需 token、等待与超时降级，不让普通副本冒充强读。</li></ol>
+<ol><li>验证 Raft 提交多数派、选主 term、日志冲突修复和快照安装。</li></ol>
+<ol><li>少数派分区的客户端得到明确拒绝或未知，不承诺未提交写成功。</li></ol>
+<p>官方资料：<a href="https://raft.github.io/raft.pdf" target="_blank" rel="noopener noreferrer">Raft Paper</a>；<a href="https://etcd.io/docs/v3.5/learning/" target="_blank" rel="noopener noreferrer">etcd Learning</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 真实电商库存与扣款跨服务一致性实战收官"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 真实电商库存与扣款跨服务一致性实战收官</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>电商下单要同时守住库存不超卖、支付不重复、订单可恢复、券与积分不套现、最终能对账。正确方案通常是本地事务加资源预留、Outbox 事件、幂等消费、TCC/Saga 补偿和日终对账组合，不是选择一个“万能分布式事务框架”。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>库存预占用库存行条件更新或分桶，订单与预留记录同库事务；幂等键绑定订单 SKU，超时释放通过状态与对账确认。</li></ol>
+<ol><li>支付 Intent 独立于订单状态，回调 raw body 验签后写事件与 Outbox；订单 consumer 条件迁移并触发权益，重复通知不重复发券。</li></ol>
+<ol><li>取消或支付失败走 Saga/TCC 补偿释放库存/优惠并退款；Confirm/Cancel 幂等、空回滚防悬挂，补偿失败进入人工工单。</li></ol>
+<ol><li>P-233 对比 2PC、TCC、Saga、Outbox 的锁、延迟、补偿与适用边界；P-234 画出 Raft 多数派选主、日志复制与分区自愈。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>用户提交 1 件库存与 100 元支付。订单事务预占库存并写 Outbox；支付成功后 consumer 以 event_id 和订单状态把订单从待支付转已支付、确认库存、发权益。支付超时主动查单；取消 Saga 释放预占；日终对账检查渠道支付、订单、库存与账务。网络分区时数据库/共识只允许多数派写入，旧主恢复不能覆盖新提交。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>只在内存锁库存、支付回调直接发货不验签、库存和订单两库双写无 Outbox、取消与支付成功同时到达互相覆盖、补偿失败无人处理、用 LWW 多主解决余额。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>提交完整状态机、库存预留、幂等事件、补偿/对账和故障时间线。</li></ol>
+<ol><li>用并发下单、重复回调、支付超时、取消竞态与分区切换证明核心不变量。</li></ol>
+<ol><li>说明 2PC/TCC/Saga/Outbox 选择理由与成本，保留可运行和可审计证据。</li></ol>
+<p>官方资料：<a href="https://jepsen.io/" target="_blank" rel="noopener noreferrer">Jepsen Consistency</a>；<a href="https://docs.temporal.io/" target="_blank" rel="noopener noreferrer">Temporal</a>。</p>
+<blockquote class="callout">P-233 行内图解标记：<code>04-tcc-outbox-saga-compare.webp</code> 对比 2PC、TCC、Saga 与 Outbox 四种分布式事务路径。</blockquote>
+<blockquote class="callout">P-234 行内图解标记：<code>05-raft-leader-election-split.webp</code> 展示 Raft 多数派选主、日志复制与网络分区自愈。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：核心概念一句话速查</h2></section>
-<ul><li><strong>Quorum</strong>：至少 <code>N/2 + 1</code> 票确认，杜绝脑裂。</li><li><strong>Fencing Token</strong>：存储层拒收旧令牌，彻底根治 GC 停顿导致的锁失效覆盖写。</li><li><strong>Outbox</strong>：本地事务同时写业务表与消息表，兼得强原子性与高吞吐。</li><li><strong>SingleFlight</strong>：同进程内 1000 个并发请求查同一失效 Key，合并成 1 次回源 DB。</li></ul>
+<ul><li>Quorum：至少 <code>N/2 + 1</code> 票确认，杜绝脑裂。</li><li>Fencing Token：存储层拒收旧令牌，彻底根治 GC 停顿导致的锁失效覆盖写。</li><li>Outbox：本地事务同时写业务表与消息表，兼得强原子性与高吞吐。</li><li>SingleFlight：同进程内 1000 个并发请求查同一失效 Key，合并成 1 次回源 DB。</li></ul>
 <section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
 <ul><li>向上对接 <a href="../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html">《服务端性能调优与排障》</a> 与 <a href="../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html">《云架构与容灾》</a>。</li></ul>
-<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板"><div class="lesson-head"><h3 class="lesson-title">附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<section class="stage-banner" id="stage-8"><h2>附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</h2></section>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 业务表与 Outbox 表在同一本地事务内原子提交，彻底避免「写库成功但发 MQ 失败」
 CREATE TABLE orders (
   order_id    TEXT PRIMARY KEY,
@@ -527,17 +461,16 @@ CREATE TABLE processed_events (
     )
     conn.commit()
     return True</code></pre></div>
-</div></article>
-<section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
+<section class="stage-banner" id="stage-9"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>前面 24 课把名词讲清楚了；下面的 4 个实验让你有「我做过、能讲」的证据。全部只用 Python 标准库。</p>
-<h3 id="sec-8-179" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
+<h3 id="sec-9-573" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def quorum(n: int) -&gt; int:
     return n // 2 + 1
 
 for n in (3, 4, 5, 7):
     print(n, &quot;节点 → 多数派&quot;, quorum(n), &quot;，可容忍挂&quot;, n - quorum(n), &quot;台&quot;)</code></pre></div>
-<p>预期：<code>3 → 2 可容忍 1</code>、<code>4 → 3 可容忍 1</code>（4 台并不比 3 台强！）、<code>5 → 3 容忍 2</code>、<code>7 → 4 容忍 3</code>。 <strong>验收</strong>：不看答案说出「为什么共识集群爱用奇数台」。</p>
-<h3 id="sec-8-192" class="sub-h3">阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）</h3>
+<p>预期：<code>3 → 2 可容忍 1</code>、<code>4 → 3 可容忍 1</code>（4 台并不比 3 台强！）、<code>5 → 3 容忍 2</code>、<code>7 → 4 容忍 3</code>。 验收：不看答案说出「为什么共识集群爱用奇数台」。</p>
+<h3 id="sec-9-586" class="sub-h3">阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def lamport(events):
     t = 0
     out = []
@@ -548,8 +481,8 @@ for n in (3, 4, 5, 7):
 
 for e, t in lamport([&quot;下单&quot;, &quot;扣库存&quot;, &quot;写消息&quot;]):
     print(e, t)</code></pre></div>
-<p><strong>验收</strong>：说出「两台电脑的墙钟同一毫秒怎么办」「为什么不能用物理时间给分布式事件排序」；能画出 3 个事件的全序。</p>
-<h3 id="sec-8-209" class="sub-h3">阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）</h3>
+<p>验收：说出「两台电脑的墙钟同一毫秒怎么办」「为什么不能用物理时间给分布式事件排序」；能画出 3 个事件的全序。</p>
+<h3 id="sec-9-603" class="sub-h3">阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE idem(k TEXT PRIMARY KEY, v TEXT)&quot;)
@@ -563,745 +496,52 @@ def handle(key, value):
 
 print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # created
 print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # duplicate → 直接返回第一次的结果</code></pre></div>
-<p><strong>验收</strong>：解释「为什么先 SELECT 再 INSERT 在并发下不行」「幂等键存哪、TTL 多长、冲突返回 200 还是 409」；再用同表写一条 <code>outbox</code> 的 SQL 练习（见附录 C）。</p>
-<h3 id="sec-8-229" class="sub-h3">阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单</h3>
+<p>验收：解释「为什么先 SELECT 再 INSERT 在并发下不行」「幂等键存哪、TTL 多长、冲突返回 200 还是 409」；再用同表写一条 <code>outbox</code> 的 SQL 练习（见附录 C）。</p>
+<h3 id="sec-9-623" class="sub-h3">阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单</h3>
 <div class="table-wrap"><table><thead><tr><th>项</th><th>填写</th></tr></thead><tbody><tr><td>注入什么</td><td>下游超时 / 重复消费 / 丢响应 / 锁过期</td></tr><tr><td>在哪注入</td><td>本地 docker、单测里 mock，还是预发</td></tr><tr><td>预期现象</td><td>错误率、延迟、重试量、是否数据错乱</td></tr><tr><td>如何判定成功</td><td>从日志/指标里读到什么（具体字段和阈值）</td></tr><tr><td>结果与复盘</td><td>修复前后对比；哪些没有验证（写 <code>未验证</code>）</td></tr></tbody></table></div>
-<p><strong>验收</strong>：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。</p>
+<p>验收：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。</p>
 <hr />
-<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-245" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
-<ol><li>遇到跨服务超时别以为“肯定失败了”，它可能是“<strong>对方已扣款但回包丢了</strong>”！一切写操作先设计 <code>Idempotency-Key</code> 幂等，再谈安全重试。</li><li>Redis 分布式锁不是银弹：GC 停顿或主从切换可能导致锁失效双写；<strong>凡涉钱与强一致，务必靠存储层唯一约束 / 乐观版本号 / Fencing Token 兜底！</strong></li><li>重试必带 <strong>指数退避 + 随机 Jitter</strong> 且<strong>只在调用链单层重试</strong>（A→B→C 各重试 3 次 = 9 倍雪崩风暴！）；共识集群永远部署奇数节点（3 / 5，别用 4！）。</li></ol>
-<h3 id="sec-9-250" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<section class="stage-banner" id="stage-10"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-10-639" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>遇到跨服务超时别以为“肯定失败了”，它可能是“对方已扣款但回包丢了”！一切写操作先设计 <code>Idempotency-Key</code> 幂等，再谈安全重试。</li><li>Redis 分布式锁不是银弹：GC 停顿或主从切换可能导致锁失效双写；凡涉钱与强一致，务必靠存储层唯一约束 / 乐观版本号 / Fencing Token 兜底！</li><li>重试必带 指数退避 + 随机 Jitter 且只在调用链单层重试（A→B→C 各重试 3 次 = 9 倍雪崩风暴！）；共识集群永远部署奇数节点（3 / 5，别用 4！）。</li></ol>
+<h3 id="sec-10-644" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：拿普通 <code>SETNX</code> 没加唯一值和续期当分布式锁，GC 停顿后两台机器同时进临界区双扣款；把分布式事务误当零成本套在所有小接口。救火顺序：① 能单库事务解决绝不上分布式事务；② 分布式锁仅用于降耗而非唯一正确性保证（底层 DB 必挂唯一键/乐观锁兜底）；③ 跨服务一致性优先 Outbox + 异步幂等重试。</blockquote>
-<h3 id="sec-9-253" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-10-647" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>raft.github.io（交互可视化秒懂 Leader 选举与日志复制）</li><li>Debezium + Outbox（零跨库锁实现高可靠最终一致）</li><li>toxiproxy / Chaos Mesh（本地注入延迟/断网演练容错预案不是 PPT）</li></ul>
-<blockquote class="callout"><strong>组合用法口诀</strong>：核心写链路先画失败分支（网络超时≠对方失败！）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。</blockquote>
-<h3 id="sec-9-260" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：用一张纸画清“A 扣完库，调 B 超时，但其实 B 已经成功执行”时，你的接口靠什么机制防止重发请求扣两次钱或漏掉状态。</li></ul>
-  </main>
+<blockquote class="callout">组合用法口诀：核心写链路先画失败分支（网络超时≠对方失败！）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。</blockquote>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/distributed-systems-consensus-course/01-overview-concept.webp" data-ztjh-cap="多台分布式节点投票达成一致共识"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/distributed-systems-consensus-course/01-overview-concept.webp" alt="多台分布式节点投票达成一致共识" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>多台分布式节点投票达成一致共识</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+<!-- ZTJH_PLACEHOLDER_START -->
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-233"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-233</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/distributed-systems-consensus-course/04-tcc-outbox-saga-compare.webp</span></div><figcaption class="ztjh-ph-cap">四种分布式事务路径对比</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-234"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-234</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/distributed-systems-consensus-course/05-raft-leader-election-split.webp</span></div><figcaption class="ztjh-ph-cap">Raft 多数派选主、日志复制与网络分区自愈</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END --></main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "be_dist_v1_done";
-  const LS_THEME = "be_dist_v1_theme";
-  const LS_FONT = "be_dist_v1_font";
-  const LS_LAST = "be_dist_v1_last";
-  const TOTAL = 25;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "be_dist_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "be_dist_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "be_dist_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

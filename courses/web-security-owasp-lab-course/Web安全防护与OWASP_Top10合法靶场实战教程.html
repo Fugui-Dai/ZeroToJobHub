@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>Web 安全防护与 OWASP Top 10 合法靶场实战（22 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #be123c;
-  --accent-soft: #ffe4e6;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>Web 安全防护与 OWASP Top 10 合法靶场实战（30 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">Web 安全与 OWASP 防护（22 课）</div>
-  <span class="progress-pill" id="progPill">0 / 24</span>
+  <div class="brand">Web 安全与 OWASP 防护（30 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="search-status" id="searchStatus">32 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,130 +38,197 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：合法边界、安全思维与威胁建模（第 1–4 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 搭一个断网隔离的本地合法靶场（仅绑 127.0.0.1）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS）</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：最常被打穿的五大漏洞——原理与代码级修复（第 5–12 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 失效访问控制（IDOR 水平/垂直越权）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 SQL 注入：为什么字符串拼接是死罪？</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 文件上传漏洞：为什么只看 .jpg 后缀没用？</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 路径遍历（Path Traversal）与命令注入防护</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 密码学误用与认证加固</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：现代 API、供应链与配置加固（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 JWT 与 Session 安全坑（alg: none、短过期与吊销）</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 安全响应头实战（Nginx / 后端一键加固）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 依赖供应链与密钥扫描（SBOM / gitleaks / pip-audit / npm audit）</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 接口速率限制、防暴力破解与防枚举</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 报错信息脱敏与安全审计日志</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：上线前自检与应急响应闭环（第 19–22 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 交互自检：OWASP 上线前 8 条核心防线</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 给自己项目写安全回归测试</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 入侵/泄露应急处置 4 步</span></a></li><li data-toc-id="lesson-22" data-tag="career"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 毕业演练：给 projects/backend-auth-outbox-starter/ 做一次白盒安全审查</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A：官方权威学习与标准入口</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B：高频自测问答</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础建立合法边界与安全思维（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 白帽防守与非法测试：法律红线、授权和证据边界</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 OWASP Top 10 全景：把常见事故翻译成架构控制</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 搭建断网本地靶场：只绑定回环地址</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 HTTP、同源策略与 CORS：浏览器边界不是服务端鉴权</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 威胁建模与安全需求：上线前先问“谁会怎样误用”</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门掌握高频缺陷与代码级修复（第 6–13 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 SQL 注入：参数化查询与动态标识符白名单</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 XSS：上下文转义、白名单净化与默认安全输出</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 CSRF 与现代 Cookie：让跨站请求不能借用登录态</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 路径遍历与命令注入：不拼路径、不拼 Shell</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 口令、会话与密码学：慢哈希、随机数和恒定时间比较</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 访问控制模型：从登录认证到资源归属校验</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 安全配置、密钥与错误处理：别把内部信息送到浏览器</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 输入校验与 API 边界：拒绝未知字段、限制大小和深度</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶掌握现代 API 与浏览器纵深防御（第 14–21 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 JWT 常见误用：固定算法、短过期、可吊销与零机密</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 CSP、SRI 与安全响应头：让浏览器按最小权限运行</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 BOLA / IDOR：服务端强制资源归属与租户隔离</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 批量赋值与过度数据暴露：把请求字段和响应字段分开</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 SSRF 白名单与最终 IP 校验：保护内网和云元数据</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 文件上传：魔数、重编码、隔离存储与禁执行</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 GraphQL 深度查询与复杂度 DoS 防护</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 API 资产盘点、契约与回归：让影子接口无处藏身</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入建立供应链、监控与 AI 时代防线（第 22–26 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 依赖供应链与密钥扫描：漏洞和凭据泄露要左移</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 限流、防暴力破解与防枚举</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 安全日志、审计与错误脱敏：检测和取证不能反造泄露</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 AI 与 LLM 应用安全：把模型输出视为不可信输入</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 缓存、反向代理与信任边界：别把租户数据缓存给下一个人</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通把防线固化为检查、回归与应急闭环（第 27–30 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 上线前 OWASP 核心自检：每项都要有代码或配置证据</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 安全回归测试：把每次修复变成不会复发的断言</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 入侵与数据泄露应急：止血、留证、换锁、复盘</span></a></li><li data-toc-id="lesson-30" data-tag="career"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 毕业白盒审查：交付可复现、可修复、可验证的报告</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录与自测</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">附录 A：官方资料与上线检查矩阵</span></a></li><li data-toc-id="lesson-32" data-tag="core"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">附录 B：高频自测</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">合法边界红线 → SQL 注入/XSS/CSRF/SSRF/IDOR 原理与修复 → 文件上传与反序列化防护 → 安全响应头与本地自建靶场演练</p>
+    <p class="hero-sub">合法边界与威胁建模 → SQL 注入/XSS/CSRF/SSRF/上传与认证 → BOLA/IDOR、批量赋值、GraphQL、JWT、CSP/SRI 与 API 契约 → 安全回归和泄露应急</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先理解基础 HTTP 请求与后端 API CRUD（仅限自有/授权本地靶场） · OWASP Top 10 / Cheat Sheet（2026）</span></div><div class="pr-links"><a class="pr-link" href="../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html">先学：服务端零基础导论 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2001–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">随着网银、社交与电商搬上网页，SQL 注入与 XSS 漏洞频发；全球非营利组织 OWASP 定期发布 Top 10 榜单，为开发者划定安全红线。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2001</span><span class="ztjh-origin-ev">OWASP 社区成立，推进开放 Web 安全教育</span></li><li><span class="ztjh-origin-yr">2003</span><span class="ztjh-origin-ev">首版 OWASP Top 10 发布，成安全基线教材</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">CSRF、SSRF 与供应链依赖风险被纳入视野</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">安全开发周期（SDL）与 API 防护成研发标配</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>先在靶场里亲眼看懂漏洞原理，写业务代码时才能本能地防住攻击。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-owasp_risk_checklist">🛠 OWASP 上线前安全自检清单与修复速查器</a></div>
     <h1 id="top" class="book-title">Web 安全防护与 OWASP Top 10 合法靶场实战</h1>
-<blockquote class="callout callout-warning"><strong>法律与道德红线（第一条）</strong>：本课程<strong>仅用于防护加固、代码审计与你本人拥有或获得书面授权的本地隔离靶场（如 <code>127.0.0.1</code> Docker 内的 OWASP Juice Shop / DVWA）</strong>。严禁未经授权扫描、测试或攻击任何第三方网站与服务器！</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：合法边界、安全思维与威胁建模（第 1–4 课）</h2></section>
-<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界"><div class="lesson-head"><h3 class="lesson-title">第 1 课 白帽防守 vs 非法入侵：法律红线与授权边界 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：锁匠学开锁原理是为了帮业主换更牢的 C 级防盗锁；如果拿着开锁工具去撬邻居或陌生人门锁，哪怕“只是好奇看看能不能拧开、没偷东西”，在法律上照样构成非法入侵！</li><li><strong>核心合法边界</strong>：<ul><li>只测两种绝对合法目标：① 你自己编写且跑在本机 <code>127.0.0.1</code> 隔离环境里的项目与官方靶场；② 拥有明确<strong>书面授权书</strong>（载明允许测的域名/IP 范围、时间窗与禁止项）的演练目标。</li><li>严守《网络安全法》《数据安全法》与《刑法》相关规定，坚持“最小权限、默认拒绝、纵深防御”的工程防守思维。</li></ul></li><li><strong>老师傅避坑</strong>：千万别轻信“我只是用工具扫一眼看有没有漏洞、顺手帮别人提个醒”的侥幸心理——未经授权的自动化扫描、目录爆破或参数试探本身即涉嫌违法，职业生涯绝不能踩这道高压线！</li></ul>
+<p>本课程只用于防护加固、代码审计，以及本人拥有或获得书面授权的本地隔离靶场，例如只绑定 <code>127.0.0.1</code> 的自建演示项目和官方开源靶场。严禁扫描、测试、攻击任何未授权网站、第三方账号或生产系统。所有示例都以“发现设计缺陷并给出服务端修复”为目标，不提供攻击载荷、绕过授权、持久控制或规避检测的方法。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础建立合法边界与安全思维（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 白帽防守与非法测试：法律红线、授权和证据边界"><div class="lesson-head"><h3 class="lesson-title">第 1 课 白帽防守与非法测试：法律红线、授权和证据边界 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>合法目标只有两类：自己编写并运行在本机回环地址的隔离项目，或持有明确书面授权的演练目标。授权至少写清域名与 IP 范围、时间窗、允许动作、禁止动作、联系人、数据保护要求和停止条件，口头“帮我看看”不能替代授权。</li><li>防守目标不是“把扫描器跑出红字”，而是证明系统在未登录、低权限、跨租户、异常输入和批量导出时仍能保持正确边界。发现风险后先停止扩大影响、保全必要日志，再通知系统所有者并提供最小复现与修复建议。</li><li>最小权限原则要求测试账号只拥有完成任务所需的角色与数据；默认拒绝原则要求服务端在无法确认主体、归属或目的时拒绝请求；纵深防御要求权限、查询条件、输出字段、网络和监控各自独立生效，不能依赖单一前端按钮。</li><li>证据最小化：报告只记录必要请求号、时间、受影响接口、合成数据和结论，不复制真实用户信息、Cookie、Token、密钥或完整数据库内容。对外沟通前由负责人确认脱敏范围，避免“为了证明漏洞”反而造成二次泄露。</li><li>常见越界：把测试目标从本地域名改成合作方域名、使用真实账号批量拉取数据、在公开仓库粘贴生产日志、发现漏洞后继续深入读取无关数据。这些行为都超出防御性验证边界。</li><li>自检：为一次本地白盒审计写出目标、授权人、时间窗、账号、允许接口、禁止操作、证据保存位置和结束条件；缺少任一项就不应开始动态验证。</li></ul>
+<p>授权与范围要版本化保存，变更目标或测试方法时重新确认。若发现测试意外触及生产数据、第三方系统或真实凭据，应立即停止、记录时间与影响范围并上报，不继续验证可利用性。课程中的命令和代码只能针对本地合成数据运行，不能直接复制到未知资产。</p>
+<p>授权边界还应覆盖数据与环境：测试账号不能读取真实客户，测试文件不能上传到公共存储，动态验证不能使用生产密钥。每次开始前核对范围与本地地址，结束后撤销临时账号并清理容器；如果目标、时间或方法发生变化，应重新取得批准而不是自行扩大范围。</p>
+<p>报告和工单要保留授权范围、时间、合成数据说明与停止条件，发现意外越界时立即停止并上报。课程实验不能把本地靶场地址替换成公网目标，也不能把发现的缺陷用于索取数据、证明控制权或继续扩大访问。</p>
 </div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 OWASP Top 10 全景图（2021/2025 核验基线，以官网为准） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：OWASP Top 10 就像建筑消防的“十大火灾高发隐患清单”——它不是冷门偏门戏法，而是全球安全专家基于海量真实事故统计出的、最容易把企业业务一锅端的十类常见代码与配置失误。</li><li><strong>核心风险主线</strong>（详见官网 <code>https://owasp.org/www-project-top-ten/</code>）：<ul><li>失效访问控制（越权长期霸榜第一）、加密失效、注入缺陷、不安全设计、安全配置错误、易受攻击和过时组件、身份识别和认证失效、软件与数据完整性故障、安全日志与监控不足、服务端请求伪造（SSRF）。</li></ul></li><li><strong>老师傅避坑</strong>：不要把安全当成上线前一天才请外部团队“扫一遍”的补丁工序！像“不安全设计”和“失效访问控制”这种架构级缺陷，靠黑盒扫描器几乎扫不出来，必须从需求评审和代码架构阶段就植入防线。</li></ul>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 OWASP Top 10 全景：把常见事故翻译成架构控制"><div class="lesson-head"><h3 class="lesson-title">第 2 课 OWASP Top 10 全景：把常见事故翻译成架构控制 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>OWASP Top 10 是风险类别而非十个固定漏洞名称，用于提醒团队关注访问控制、加密、注入、设计、配置、组件、认证、完整性、日志监控和 SSRF 等高频问题。版本会演进，学习和验收应以官网当前发布内容为准。</li><li>失效访问控制强调“已登录不等于有权访问”。系统需要服务端主体、租户、资源归属和动作校验；只在页面隐藏按钮、只检查 URL 前缀或在客户端判断角色，都不能阻止直接调用 API。</li><li>注入类问题源于数据与指令边界混淆。SQL 参数化、命令参数数组、模板自动转义和严格白名单分别解决不同上下文；同一段输入进入数据库、HTML、Shell、日志或 URL 时，需要各自正确的编码方式。</li><li>不安全设计与配置错误往往不是某一行代码写错，而是默认值、流程和架构缺少约束。例如允许客户端提交角色、CORS 盲目回显来源、生产开启调试、文件上传目录可执行、所有服务共用一个高权限账号。</li><li>安全日志与监控不足会让小故障演变为大事件。关键事件要结构化、可关联、受保护且有保留期；告警需要明确负责人、分级和处置路径，不能只堆积无人查看的日志。</li><li>自检：把“用户能修改别人的订单”分别映射到访问控制、对象归属、API 设计和回归测试四层控制，说明为什么单加一个前端判断不算修复。</li></ul>
+<p>学习 Top 10 的重点是建立风险模型，而不是背缩写。评审一个功能时，先画入口、身份、数据、信任边界和下游依赖，再检查每类风险是否可能发生、现有控制是什么、证据在哪里、失败时如何检测。OWASP Cheat Sheet 与 ASVS 可作为实现和验收参考，但组织仍需结合业务、技术栈与威胁模型确定优先级。</p>
+<p>把 Top 10 映射到项目时，应给每个风险指定一个可验证问题和一个负责人，例如“跨租户访问是否在数据层拒绝”“日志是否可能包含 Authorization”“第三方脚本是否固定摘要”。没有证据的风险只能标记为待确认，不能因为扫描器没有报红就判定安全。</p>
 </div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 搭一个断网隔离的本地合法靶场（仅绑 127.0.0.1）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 搭一个断网隔离的本地合法靶场（仅绑 <code>127.0.0.1</code>） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：练消防灭火只能在封闭安全演习场点火，绝不能在居民楼楼道里练！在自己电脑的 Docker 容器里启动官方开源靶场 OWASP Juice Shop，并严格把端口锁死在 <code>127.0.0.1</code>，既能安全复现修复流程，又绝不会波及外部网络。</li><li><strong>核心安全启动命令</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 关键点：-p 127.0.0.1:3000:3000 仅允许本机回环访问，绝不对局域网或公网暴露靶场！
-docker run --rm --name local-owasp-lab -p 127.0.0.1:3000:3000 bkimminich/juice-shop
-# 练习完毕按 Ctrl+C 停止即自动清理容器（--rm）</code></pre></div>
-<ul><li><strong>老师傅避坑</strong>：千万别图省事在云服务器上跑 <code>-p 3000:3000</code> 搭练习靶场！靶场故意留了大量漏洞，暴露公网半小时就可能被恶意利用沦为跳板机，而且在 Linux 上 Docker 默认会绕过部分普通防火墙规则，务必牢记绑定 <code>127.0.0.1</code>！</li></ul>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 搭建断网本地靶场：只绑定回环地址"><div class="lesson-head"><h3 class="lesson-title">第 3 课 搭建断网本地靶场：只绑定回环地址 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>本地靶场用于复现修复与验证防御，不应用于对外服务。容器端口必须显式绑定 <code>127.0.0.1</code>，避免 Docker 在主机防火墙之外意外暴露端口；练习完成后停止容器并清理临时卷。</li><li>示例命令只用于本机：<code>docker run --rm --name local-owasp-lab -p 127.0.0.1:3000:3000 bkimminich/juice-shop</code>。运行前确认 Docker 与镜像来源可信，运行后只从本机访问，不把端口改成 <code>0.0.0.0</code> 或公网可达地址。</li><li>数据隔离：靶场只使用合成账号与假数据，不挂载真实数据库、云凭据、浏览器配置或工作目录。若靶场会写文件，使用独立临时卷并限制权限，结束后删除，防止把练习样本带进其他项目。</li><li>网络隔离：练习环境不应拥有访问生产内网、云元数据或真实第三方 API 的凭据。需要联网安装镜像时只在受控构建阶段完成，运行时尽量断网，避免误配置或漏洞被外部利用。</li><li>记录基线：记录镜像摘要、启动命令、端口绑定、账号和预期学习目标。每次练习前后检查监听地址与容器状态，确认没有残留服务或未关闭端口。</li><li>自检：解释为什么 <code>-p 3000:3000</code> 与 <code>-p 127.0.0.1:3000:3000</code> 的暴露面不同，并写出练习结束后的三步清理检查。</li></ul>
+<p>靶场不是越真实越好。只要能够复现当前课程的控制点，使用最小应用和合成数据更安全、更容易回归。若需要加载官方靶场镜像，应核对来源并固定版本或摘要；不要运行来源不明的“漏洞环境一键包”，因为其中可能夹带后门或攻击脚本。</p>
+<p>本地靶场还应保留可重复的基线：镜像摘要、启动脚本、合成账号、预期结果和清理步骤都写入学习记录。每次更换镜像或开启新功能后重新确认端口仍只绑定回环地址，避免练习环境因依赖升级悄悄引入外部监听或数据收集。</p>
+<p>靶场演练前核对镜像来源、摘要、端口绑定、网络策略与合成账号，结束后停止容器、删除临时卷并确认无残留监听。需要联网安装时只使用可信镜像源，运行分析时尽量断网，防止漏洞环境被外部扫描或反向利用。</p>
 </div></article>
-<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 HTTP 安全基线与浏览器同源策略（SOP / CORS） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：浏览器<strong>同源策略（SOP）</strong> 像银行防弹玻璃——你在标签页 A 登录了网银，标签页 B 打开陌生网站时，浏览器绝不允许 B 里的脚本偷偷读取 A 的页面数据。<strong>CORS</strong> 则是服务端贴在玻璃上的“白名单通行证”，明确声明允许哪些可信前端域名跨域读取响应。</li><li><strong>核心防护基线</strong>：<ul><li>严禁把 <code>Access-Control-Allow-Origin: *</code> 或盲目原样回显请求头里的 <code>Origin</code> 与 <code>Access-Control-Allow-Credentials: true</code> 组合使用，必须对照服务端写死的<strong>精确域名白名单</strong>校验！</li><li>深刻认清：<strong>CORS 只是浏览器的前端保护机制，绝不能替代后端鉴权</strong>（非浏览器客户端可直接发 HTTP 请求，无视 CORS 头）。</li></ul></li><li><strong>老师傅避坑</strong>：上线前自查后端 CORS 配置，千万别把开发期为了省事写的 <code>allow_origins=[&quot;*&quot;]</code> 带着 Cookie 鉴权一起推到生产环境！</li></ul>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 HTTP、同源策略与 CORS：浏览器边界不是服务端鉴权"><div class="lesson-head"><h3 class="lesson-title">第 4 课 HTTP、同源策略与 CORS：浏览器边界不是服务端鉴权 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>HTTP 请求由方法、URL、头、Cookie、请求体和响应组成。安全设计应保持 GET 只读，状态变更使用 POST、PUT、PATCH 或 DELETE，并明确每个接口允许的身份、角色、资源归属和字段范围。</li><li>同源策略限制一个源中的脚本读取另一个源的响应，保护用户浏览器上下文，但它不等于后端授权。攻击者或脚本工具可以直接向服务端发送请求，因此所有权限校验必须在服务端执行。</li><li>CORS 是服务端允许浏览器跨源读取响应的规则。应使用精确来源白名单，只允许必要方法和头；当请求携带凭据时不能使用通配符来源，也不能把请求中的 <code>Origin</code> 未经验证直接回显。</li><li>Cookie 安全属性包括 <code>HttpOnly</code>、<code>Secure</code>、合理的 <code>SameSite</code> 与 <code>Path</code>。它们降低脚本读取和跨站发送风险，但 XSS、同站子域、服务端逻辑错误和被盗设备仍可能绕过部分保护，因此还需输出编码与权限控制。</li><li>反向代理与应用之间要明确可信边界。客户端可伪造 <code>Host</code>、<code>X-Forwarded-For</code>、<code>X-Forwarded-Host</code> 等头，只有经过可信代理清洗或追加的字段才能用于生成链接、限流和审计。</li><li>自检：画出浏览器、网关、应用和数据库四层，分别说明 SOP、CORS、Cookie 和服务端权限各自能防住什么，不能防住什么。</li></ul>
+<p>调试跨域问题时先列出真实来源、请求方法和是否需要凭据，再使用最小白名单，不要为了“先跑通”临时改成允许所有来源。上线前用本地不同端口模拟跨源场景，验证未授权来源无法读取敏感响应，同时确认同源正常流程不受影响。CORS 配置错误本身可能造成数据泄露，但修复重点始终是服务端授权和响应字段最小化。</p>
+<p>验证浏览器边界时，可在本机使用不同端口模拟跨源，确认未授权来源读不到敏感响应、合法来源仍可完成业务流程。不要把 CORS 通过当作权限正确，也不要为了修复跨域问题把精确白名单改成反射任意 Origin。</p>
 </div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：最常被打穿的五大漏洞——原理与代码级修复（第 5–12 课）</h2></section>
-<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 失效访问控制（IDOR 水平/垂直越权）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 失效访问控制（IDOR 水平/垂直越权） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：你刷房卡进了酒店大堂（通过了登录认证），但如果电梯和 802 房门不核对你的房卡是不是对应 802，你随手把门牌号改成 803 就能推开别人的房间（<strong>水平越权 IDOR</strong>），甚至刷卡进经理财务室（<strong>垂直越权</strong>）！</li><li><strong>核心代码级修复</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># ❌ 错：只验了用户已登录，没验这张订单是不是当前用户的！
-# SELECT * FROM orders WHERE id = ?
-
-# ✅ 对：强制在数据访问层绑定 owner_id 归属约束（或走统一 RBAC/ABAC 策略引擎）
-row = conn.execute(
-    &quot;SELECT id, amount_cents, status FROM orders WHERE id = ? AND user_id = ?&quot;,
-    (order_id, current_user_id),
-).fetchone()
-if not row:
-    return 404, {&quot;error&quot;: &quot;not_found&quot;}  # 统一返回 404，避免暴露他人资源是否存在</code></pre></div>
-<ul><li><strong>老师傅避坑</strong>：<strong>绝对不要信任前端请求体里传来的 <code>user_id</code>、<code>role</code>、<code>is_admin</code> 或 <code>price</code> 字段</strong>！当前操作者身份只能从服务端已验签的 Session / Token 中提取，增删改查每一条接口都要过权属与角色校验。</li></ul>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 威胁建模与安全需求：上线前先问“谁会怎样误用”"><div class="lesson-head"><h3 class="lesson-title">第 5 课 威胁建模与安全需求：上线前先问“谁会怎样误用” <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>画数据流图：标出浏览器、API、数据库、缓存、文件存储、消息队列、第三方服务和运维入口，以及数据跨过的信任边界。每个入口写清身份、输入、输出、资产和失败模式。</li><li>用 STRIDE 或问题清单检查仿冒、篡改、抵赖、信息泄露、拒绝服务与权限提升。对每个威胁写出预防控制、检测信号、响应方式和负责人，避免只留下“注意安全”的空泛结论。</li><li>把安全需求写成可测试断言，例如“账号 A 请求账号 B 的订单必须返回 404”“日志不得出现 Authorization 原文”“导出超过 1000 行需要审批”。不可测试的形容词很难进入验收。</li><li>优先处理不可逆和高影响风险：身份凭据、跨租户数据、支付金额、文件执行、管理员操作和批量导出。对低风险问题建立基线，不因追求零告警阻塞所有业务。</li><li>设计取舍：无状态 JWT 方便扩展但难即时吊销；服务端 Session 易撤销但需要共享存储；更严格 CSP 提升安全却可能影响旧脚本。每项取舍都要写清风险、补偿控制和退出方案。</li><li>自检：为登录、查询订单、上传头像和管理员导出四个流程各写一条可自动化验证的安全需求。</li></ul>
+<p>威胁模型应在需求评审、架构变更和重大事故后更新，而不是只在项目启动时画一次。评审记录包含假设、被拒绝的方案、残余风险、批准人和复核日期。工程团队根据模型选择参数化查询、服务端授权、字段白名单、加密、限流和审计等控制，再用单元测试、集成测试和代码审查验证，形成“设计—实现—验证—监控”的闭环。</p>
+<p>模型落地还要把每条高风险威胁转成负责人、验收证据和复测条件：例如跨租户读取需要数据层归属条件与双账号回归，批量导出需要字段最小化、数量限制与审计，文件处理需要类型验证、隔离存储和执行禁用。评审时检查信任边界两侧是否采用不同权限，默认失败是否拒绝，日志是否可能记录秘密，以及第三方回调如何验证来源和重放。对暂时无法消除的风险写明补偿控制、监测指标、接受期限和重新打开条件，不能把“已有 WAF”当作业务授权或数据隔离的替代品。每次架构变化后先更新数据流和假设，再决定需要新增哪些本地测试，确保安全需求随系统真实行为一起演进。</p>
 </div></article>
-<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 SQL 注入：为什么字符串拼接是死罪？"><div class="lesson-head"><h3 class="lesson-title">第 6 课 SQL 注入：为什么字符串拼接是死罪？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：把用户输入直接拼接到 SQL 语句字符串里，就像让陌生人直接往你的支票金额栏写字——原本只让你填姓名，结果他把“指令”和“数据”混写在一起，数据库分不清边界，直接把用户输入当成命令执行了！</li><li><strong>核心代码级修复</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># ❌ 错：f&quot;SELECT * FROM users WHERE name = &#x27;{name}&#x27;&quot;
-# ✅ 对：参数化预编译（Prepared Statement），指令结构提前编译锁死，参数永不被当作语法解析
-conn.execute(&quot;SELECT id, role FROM users WHERE name = ?&quot;, (name,))</code></pre></div>
-<ul><li>Java MyBatis 中牢记：<strong><code>#{}</code></strong> 是安全的预编译参数绑定，<strong><code>${}</code></strong> 是危险的直接文本拼接；对于无法参数化的动态表名或排序列名，必须做严格<strong>代码级白名单映射</strong>（如 <code>ALLOWED_SORT = {&quot;time&quot;: &quot;created_at&quot;, &quot;price&quot;: &quot;amount&quot;}</code>）。</li><li><strong>老师傅避坑</strong>：别迷信“加个正则过滤掉单引号和关键字就安全了”——黑名单过滤极易遗漏变形编码而失效，<strong>全面参数化查询 + 最小权限数据库账号</strong>（业务账号禁止 <code>DROP/FILE</code> 权限）才是治本之道！</li></ul>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门掌握高频缺陷与代码级修复（第 6–13 课）</h2></section>
+<p>威胁模型完成后要检查控制是否覆盖失败路径：数据库不可用时是否泄露堆栈，第三方超时是否绕过审批，日志写满是否丢失审计，管理员误操作是否有二次确认。把这些失败模式写成测试与告警，设计才不会只停留在正常流程。</p>
+<p>威胁模型评审还应记录假设、被否决的设计和残余风险，并由负责人确认复核日期。安全需求要能转成测试断言；若一项控制无法指出代码位置、配置或监控证据，就应视为尚未落地。</p>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 SQL 注入：参数化查询与动态标识符白名单"><div class="lesson-head"><h3 class="lesson-title">第 6 课 SQL 注入：参数化查询与动态标识符白名单 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>根因是把不可信输入拼进 SQL 语法，使数据库无法区分指令和数据。过滤单引号或关键字黑名单容易漏掉编码、注释、排序参数和不同数据库方言，不能作为主要修复。</li><li>参数化查询将 SQL 结构与值分开，值由驱动安全绑定。示例：<code>conn.execute(&quot;SELECT id, role FROM users WHERE name = ?&quot;, (name,))</code>。在 ORM 中仍要检查原生 SQL、字符串拼接和危险模板。</li><li>动态表名、列名、排序方向和返回字段无法作为普通值绑定时，必须使用服务端固定映射，例如 <code>ALLOWED_SORT = {&quot;time&quot;: &quot;created_at&quot;, &quot;price&quot;: &quot;amount_cents&quot;}</code>，禁止把客户端字符串直接拼到 <code>ORDER BY</code>。</li><li>数据库账号遵循最小权限，业务账号不授予不必要的建表、删库、文件读写或跨库权限。连接使用 TLS 与受控凭据，错误信息不回显 SQL、表结构或数据库版本。</li><li>查询结果只返回业务所需字段，避免为了省事 <code>SELECT *</code> 后把密码哈希、内部备注或其他租户字段序列化到响应。</li><li>自检：审查一个包含筛选、排序、分页和导出的查询服务，指出哪些部分是参数值、哪些必须白名单、哪些应由权限过滤条件强制加入。</li></ul>
+<p>修复验证应使用合成数据库，确认普通输入、引号、Unicode、超长值和非法排序字段都不会改变 SQL 结构。参数化只解决注入边界，不能解决越权读取，因此每条查询仍需带服务端租户或用户归属条件。日志中记录请求号与错误类型即可，不记录完整 SQL 参数和敏感值。</p>
+<p>验证参数化修复时，应同时检查列表、搜索、排序、导出和统计接口，使用合成数据确认特殊字符只作为值处理。数据库账号要限制权限，异常响应隐藏 SQL 细节；日志可记录请求号和受影响接口，但不能复制完整查询参数。</p>
+<p>SQL 修复要检查 ORM 原生语句、动态排序、表名映射、导出和统计接口，并用合成数据回归特殊字符。数据库账号保持最小权限，错误响应隐藏语句细节，日志不保存完整查询参数和敏感值。</p>
 </div></article>
-<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线"><div class="lesson-head"><h3 class="lesson-title">第 7 课 XSS（跨站脚本）：转义、净化与 CSP 三道防线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：XSS 就像有人在社区公告栏留言里塞了一张会自动执行动作的“机关纸条”，其他正常用户浏览网页时，浏览器误把留言正文当成了站长写的脚本去执行，从而窃取当前页面上下文数据或冒充用户操作。</li><li><strong>核心三道纵深防线</strong>：</li></ul>
-<ol><li><strong>上下文输出转义（默认必开）</strong>：React <code>{text}</code>、Vue <code>{{ text }}</code> 等现代模板引擎会自动将 <code>&lt; &gt; &quot; &#x27; &amp;</code> 转义为纯文本；严禁滥用 <code>innerHTML</code> / <code>dangerouslySetInnerHTML</code> / <code>v-html</code>。</li><li><strong>富文本白名单净化</strong>：确需渲染用户排版富文本时，必须用成熟库（如 <strong>DOMPurify</strong>）按严格标签与属性白名单清洗，同时校验 <code>&lt;a href&gt;</code> 仅允许 <code>https://</code> / <code>http://</code> / <code>mailto:</code> 协议，拦截危险伪协议。</li><li><strong>CSP 策略兜底</strong>：通过 <code>Content-Security-Policy</code> 响应头限制仅允许可信来源脚本运行，大幅压缩纵深风险面。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：把用户数据放进 HTML 属性、<code>&lt;script&gt;</code> 内联 JSON 或 CSS 里时，单纯的 HTML 实体转义可能不够！优先用 <code>textContent</code> 与 <code>data-*</code> 属性传递数据，彻底远离拼接 HTML 字符串的老写法。</li></ul>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 XSS：上下文转义、白名单净化与默认安全输出"><div class="lesson-head"><h3 class="lesson-title">第 7 课 XSS：上下文转义、白名单净化与默认安全输出 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>XSS 是页面把不可信文本当成脚本执行。输入进入 HTML 文本、属性、URL、JavaScript、CSS 或富文本时，所需编码规则不同，不能只在入口删除 <code>&lt;script&gt;</code> 就认为安全。</li><li>优先使用会自动转义的模板和 DOM API，例如 <code>textContent</code>、React 文本节点和 Vue 插值。避免拼接 HTML 字符串，禁止把用户输入直接交给 <code>innerHTML</code>、<code>dangerouslySetInnerHTML</code> 或等价危险接口。</li><li>富文本确有必要时使用成熟净化库，按标签、属性和协议白名单处理，拒绝事件处理器、内联样式、危险 URL 和脚本内容。净化后仍需按所在上下文处理，并定期升级规则与依赖。</li><li>链接协议只允许业务需要的 <code>https://</code>、<code>http://</code>、<code>mailto:</code> 等安全协议，拒绝 <code>javascript:</code>、<code>data:</code> 等可执行或嵌入内容；外链使用 <code>rel=&quot;noopener noreferrer&quot;</code>。</li><li>Cookie 使用 <code>HttpOnly</code> 降低脚本直接读取，CSP 降低内联脚本影响，但这些是纵深控制，不能替代输出编码。DOM 操作优先使用元素对象和 <code>textContent</code>。</li><li>自检：把昵称、评论、个人主页、PDF 文件名和错误消息分别放入文本、属性和 URL，说明每种上下文应采用什么输出处理。</li></ul>
+<p>测试时只使用本地合成内容，验证 <code>&lt; &gt; &amp; &quot; &#x27;</code>、模板语法、HTML 实体和协议变体都被当作数据展示。服务端保存原始文本前要做长度、类型和业务规则校验，但保存校验不能替代展示时编码，因为同一数据可能进入多个页面和导出场景。对历史富文本数据应批量评估并迁移，不能只修新提交入口。</p>
+<p>审查前端时应搜索危险的 HTML 注入入口，但更要确认输出是否在正确上下文编码。富文本、文件名、错误提示和第三方内容都要纳入；CSP 与 Cookie 保护用于缩小影响，不能替代把用户文本当纯数据渲染。</p>
 </div></article>
-<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性"><div class="lesson-head"><h3 class="lesson-title">第 8 课 CSRF（跨站请求伪造）与现代 Cookie 属性 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：你在 A 银行登录还没退出，浏览器里留着你的银行 Cookie 门禁卡；此时误点进恶意网页 B，B 悄悄向 A 银行发了一个转账表单请求，浏览器见是发给 A 的，热心肠地自动附带上你的 Cookie 门禁卡——这就是“借你之手发非你本意的请求”（CSRF）。</li><li><strong>核心现代防御组合拳</strong>：</li></ul>
-<ol><li><strong>强化 Cookie 三属性</strong>：<code>Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax; Path=/</code>（<code>HttpOnly</code> 防脚本读，<code>Secure</code> 仅 HTTPS 传，<code>SameSite=Lax/Strict</code> 阻断绝大多数跨站自动携 Cookie 发写请求）。</li><li><strong>状态修改接口加护</strong>：<code>GET</code> 请求严格保持只读无副作用；状态变更接口配合 <strong>Anti-CSRF Token</strong>（Synchronizer Token）或校验 <code>Origin / Sec-Fetch-Site</code> 请求头。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：别忘了检查历史遗留的老接口有没有把“删除/修改密码/绑定邮箱”错写成 <strong><code>GET</code></strong> 请求！一旦用了 <code>GET</code> 改状态，连 <code>SameSite=Lax</code> 的顶级导航保护都会被绕开，必须全部改成 <code>POST/PUT/DELETE</code>！</li></ul>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 CSRF 与现代 Cookie：让跨站请求不能借用登录态"><div class="lesson-head"><h3 class="lesson-title">第 8 课 CSRF 与现代 Cookie：让跨站请求不能借用登录态 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>CSRF 利用浏览器自动携带 Cookie 的机制，让已登录用户在不知情时向本站发出状态修改请求。根因是服务端只凭 Cookie 识别用户，却没有验证请求确实来自受控页面和用户意图。</li><li>基础组合：Cookie 设置 <code>HttpOnly; Secure; SameSite=Lax</code> 或更严格策略，状态修改只接受 POST、PUT、PATCH、DELETE；所有写操作校验 Anti-CSRF Token 或可信的 Origin、Sec-Fetch-Site 等信号。</li><li>Token 应随机、与会话绑定、不可预测，并在服务端校验。对表单、单页应用和移动端 API 采用不同流程，但都不能依赖隐藏字段本身“看不见”来保密。</li><li>GET、图片标签、链接跳转和预取请求必须无状态副作用。删除、修改密码、绑定邮箱、支付和授权同意等操作绝不能写成 GET，否则浏览器导航与预取可能触发。</li><li>登录和登出也要防 CSRF，避免攻击者把用户登录到攻击者账号或强制退出。跨站嵌入第三方内容时检查 SameSite 与登录态的影响。</li><li>自检：审查一个 Cookie 登录系统，列出写接口、Cookie 属性、Token 位置、Origin 校验和跨子域风险，并给出至少两道独立防线。</li></ul>
+<p><code>SameSite</code> 不是万能替代品，同站子域、旧浏览器和特殊导航仍可能带来风险。对高风险操作增加重新认证、二次确认或短期授权，并记录操作者、资源、时间和结果。测试只在本机用两个不同端口或本地域名模拟跨站场景，验证无 Token 或错误 Origin 的写请求被拒绝。</p>
+<p>测试 CSRF 时在本地准备一个正常表单和一个错误来源请求，验证缺少 Token、错误 Origin 或使用 GET 修改状态时都被拒绝。跨子域共享 Cookie 的应用还要检查同站边界，并在高风险操作增加重新认证或二次确认。</p>
+<p>输出安全应覆盖文本、属性、URL、JavaScript 和富文本，不能只在输入入口删除脚本标签。用本地合成内容验证编码结果，历史富文本要迁移与复检；CSP 和 HttpOnly 只用于缩小影响，不替代上下文转义。</p>
 </div></article>
-<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测"><div class="lesson-head"><h3 class="lesson-title">第 9 课 SSRF（服务端请求伪造）：防云元数据与内网探测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：外人本来进不了公司内网机房，但你的网站提供了“输入网址帮我抓取网页预览图/生成 PDF”的功能，相当于在机房门口雇了个只管跑腿不看地址的快递员——别人填一个内网地址，你的服务器就会傻傻替他把内网敏感信息抓出来！</li><li><strong>核心五步防御清单</strong>：</li></ul>
-<ol><li><strong>协议白名单</strong>：仅放行 <code>http</code> 与 <code>https</code>（严禁 <code>file://</code>、<code>gopher://</code>、<code>dict://</code> 等）。</li><li><strong>域名白名单优先</strong>：业务若只需对接固定第三方（如指定对象存储域名），直接写死允许的 Host 列表。</li><li><strong>解析真实 IP 拦截内网段</strong>：用 <code>ipaddress</code> 校验解析结果，拒绝环回 <code>127.0.0.0/8</code>、私网 <code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>、链路本地及云元数据 <code>169.254.0.0/16</code> 以及对应 IPv6 私网段。</li><li><strong>禁用自动重定向</strong>（防止外网 URL 通过 <code>302</code> 跳转到内网 IP）并绑定已校验的 IP 发起连接防 DNS 重绑定。</li><li><strong>网络层隔离</strong>：抓取服务部署在无权访问核心内网与云元数据（开启 IMDSv2）的独立出口沙箱子网。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：只用字符串正则判断 <code>not url.startswith(&quot;http://127.0.0.1&quot;)</code> 极易被域名解析、八进制/整数 IP 写法或 302 跳转轻松绕过，必须解析出规范化 IP 对象做网段拦截并辅以 VPC 出口防火墙！</li></ul>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 路径遍历与命令注入：不拼路径、不拼 Shell"><div class="lesson-head"><h3 class="lesson-title">第 9 课 路径遍历与命令注入：不拼路径、不拼 Shell <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>路径遍历来自把用户提供的文件名或路径直接连接到受控目录。修复时用稳定文件 ID 查数据库，再映射到服务端路径；必须接收相对路径时，规范化解析并验证仍位于允许根目录内。</li><li>示例：<code>base = Path(&quot;/srv/app/exports&quot;).resolve()</code>，<code>target = (base / name).resolve()</code>，随后检查 <code>target.is_relative_to(base)</code>；同时拒绝绝对路径、符号链接越界和空字节等异常输入。</li><li>命令注入来自把输入拼进 Shell 字符串。优先使用语言库完成功能；确需外部程序时使用参数数组、<code>shell=False</code>、固定可执行文件路径和 <code>--</code> 分隔符，不让用户控制程序名或参数结构。</li><li>文件名不直接决定存储路径，上传文件使用随机 ID 和白名单后缀；下载响应设置 <code>Content-Disposition</code>、正确媒体类型与 <code>X-Content-Type-Options: nosniff</code>。</li><li>文件操作使用最小权限账号，限制可读根目录、符号链接和并发数量，错误只返回通用提示，不泄露服务器绝对路径。</li><li>自检：把 <code>../../etc/passwd</code>、绝对路径、符号链接和以短横线开头的文件名分别代入，说明系统在哪一层拒绝。</li></ul>
+<p>路径与命令修复应通过 API 设计减少攻击面：客户端只提交资源 ID，服务端从数据库取路径；外部工具只接受固定目录中的受控文件，并在隔离进程中运行。测试应检查合法嵌套目录仍可正常访问，而任何越界和参数注入都被拒绝，避免为了安全把所有正常业务一并破坏。</p>
+<p>文件与命令接口的测试应覆盖合法文件名、嵌套目录、绝对路径、符号链接和参数边界。优先让客户端只传资源 ID，由服务端查表取得路径；外部工具放入受限进程，设置超时和输出上限，错误日志不记录服务器绝对路径。</p>
+<p>CSRF 测试要在本地模拟正常表单、错误来源、缺失 Token 和 GET 写操作，确认全部被拒绝。跨子域共享 Cookie 时检查同站边界，高风险操作增加重新认证；状态修改接口绝不能通过图片、链接或预取触发。</p>
 </div></article>
-<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 文件上传漏洞：为什么只看 .jpg 后缀没用？"><div class="lesson-head"><h3 class="lesson-title">第 10 课 文件上传漏洞：为什么只看 <code>.jpg</code> 后缀没用？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：海关安检如果只看行李箱外面贴的“内有苹果”纸条而不照 X 光，很容易被混进违禁品。文件上传如果只信浏览器传来的 <code>Content-Type</code> 或 <code>.jpg</code> 文件名后缀，服务器一旦把恶意脚本放进可执行目录，后果不堪设想！</li><li><strong>核心防御五道关</strong>：</li></ul>
-<ol><li><strong>大小上限</strong>：网关与业务层双重限制单文件体积（防磁盘与内存打爆）。</li><li><strong>扩展名白名单</strong>：仅允许明确需要的极少数后缀（如 <code>.jpg</code>, <code>.png</code>, <code>.webp</code>, <code>.pdf</code>），绝不用黑名单。</li><li><strong>校验真实内容 / 二次重编码</strong>：检查文件头魔数（Magic Bytes），图片文件直接用 Pillow/Sharp <strong>重新解码再导出新图</strong>，顺带剥离隐含元数据与非图像夹带内容。</li><li><strong>随机重命名</strong>：服务端一律生成 <code>UUID + 白名单后缀</code>，绝不沿用用户原始文件名。</li><li><strong>隔离存储与下载头</strong>：文件存独立私有对象存储（OSS/S3）且<strong>无脚本执行权限</strong>，用独立静态域名分发，非图片下载加 <code>Content-Disposition: attachment</code> 与 <code>X-Content-Type-Options: nosniff</code>。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：允许上传 <code>.svg</code> 头像时要格外小心——SVG 本质是 XML 文档，内部可内嵌脚本！普通头像场景直接拒绝 <code>.svg</code> 或转为 PNG/WebP，能省掉一大类隐蔽 XSS 风险。</li></ul>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 口令、会话与密码学：慢哈希、随机数和恒定时间比较"><div class="lesson-head"><h3 class="lesson-title">第 10 课 口令、会话与密码学：慢哈希、随机数和恒定时间比较 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>口令存储使用 Argon2id、bcrypt 或 scrypt 等专用慢哈希，并配置合理成本与随机盐；不能用 MD5、SHA-1、裸 SHA-256 或可逆加密保存口令。参数应随硬件评估，升级时在用户下次登录后迁移。</li><li>会话令牌、重置链接、验证码和 API Key 必须来自密码学安全随机源，如 Python <code>secrets</code> 或系统安全随机接口。普通伪随机数可预测，不适合认证凭据。</li><li>对称加密优先使用带完整性校验的认证加密，例如 AES-GCM，并遵守 Nonce 不复用规则；不要把密钥硬编码在代码、镜像或前端。密码学算法和协议使用成熟库，不自行设计。</li><li>比对签名、HMAC 或高熵令牌时使用恒定时间比较，降低时序泄露；口令登录还应有速率限制、统一错误提示和风险控制，防止暴力破解与账号枚举。</li><li>会话应支持过期、注销、改密后失效和高风险操作重新认证；敏感 Cookie 配齐安全属性，服务端保存可吊销状态，不把机密直接放进可读令牌。</li><li>自检：说明哈希、加密和编码的区别，并为“忘记密码链接”设计随机性、有效期、一次性使用和日志脱敏要求。</li></ul>
+<p>认证系统的安全性取决于完整流程，而不是某个算法名称。注册、登录、找回密码、修改邮箱、绑定手机号和注销账号都要防枚举、防重放并限制尝试次数。日志只记录成功或失败类型与内部请求号，不记录口令、验证码和完整重置链接。发现凭据泄露时先吊销会话与重置令牌，再要求必要用户改密并检查是否被用于越权访问。</p>
+<p>认证流程要覆盖注册、登录、找回密码、修改邮箱、登出和注销，统一防枚举并限制尝试次数。测试应验证令牌随机、过期、一次性使用和改密后失效；发现凭据泄露时先吊销会话与重置链接，再检查是否发生越权访问。</p>
+<p>路径与命令接口应让客户端只提交资源 ID，由服务端查表得到路径；外部程序使用参数数组、固定路径、超时与输出上限。测试覆盖合法嵌套目录、绝对路径、符号链接和短横线文件名，确认越界在规范化阶段被拒绝。</p>
 </div></article>
-<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 路径遍历（Path Traversal）与命令注入防护"><div class="lesson-head"><h3 class="lesson-title">第 11 课 路径遍历（Path Traversal）与命令注入防护 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：① <strong>路径遍历</strong>像仓库管理员按你写的纸条去取货，没检查你是不是写了 <code>../../财务保险柜/账本</code>，结果走出允许的货架区；② <strong>命令注入</strong>像用 <code>shell=True</code> 把用户输入直接塞进终端命令行，让操作系统把普通文件名当成连续命令执行。</li><li><strong>核心代码级修复</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
-import subprocess
-
-# ✅ 路径遍历防护：规范化解析后强校验仍在根目录内
-BASE_DIR = Path(&quot;/srv/app/exports&quot;).resolve()
-target = (BASE_DIR / filename).resolve()
-if not target.is_relative_to(BASE_DIR):
-    raise PermissionError(&quot;非法文件路径&quot;)
-
-# ✅ 命令调用防护：严禁 shell=True 拼字符串，改用参数数组（首选原生语言库替代调外部命令）
-subprocess.run([&quot;/usr/bin/exiftool&quot;, &quot;--&quot;, str(target)], shell=False, check=True)</code></pre></div>
-<ul><li><strong>老师傅避坑</strong>：做文件下载接口时，<strong>最佳实践是数据库存文件 ID，接口只收 <code>file_id</code>（UUID/整数）再查表取服务端受控路径</strong>，压根不给前端传文件路径字符串的机会！</li></ul>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 访问控制模型：从登录认证到资源归属校验"><div class="lesson-head"><h3 class="lesson-title">第 11 课 访问控制模型：从登录认证到资源归属校验 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>认证回答“你是谁”，授权回答“你能对这个资源做什么”。只验证登录状态远远不够，服务端每次请求都要确认主体、角色、租户、资源归属、动作和当前状态。</li><li>RBAC 适合岗位权限，ABAC 可结合部门、数据级别、时间和环境。无论模型多复杂，最终都应在数据访问层形成可测试的约束，例如查询条件必须带 <code>tenant_id</code> 与 <code>owner_id</code>。</li><li>资源查询、修改、删除和导出应使用同一套授权策略，不能只在详情接口校验而在列表、搜索、批量操作或下载接口漏掉。客户端提交的 <code>user_id</code>、<code>role</code>、<code>is_admin</code> 和价格字段一律不能直接信任。</li><li>默认拒绝：没有明确允许就返回 401 或 403；对按资源 ID 查询的场景，未命中归属条件时统一返回 404，减少资源是否存在的信息泄露。</li><li>管理接口需要更强认证、短时会话、操作审批和审计。服务账号也要最小权限，不能因为“内部调用”就绕过资源归属。</li><li>自检：为一个多租户订单系统列出查看、修改、删除、导出、管理员查询五类动作，分别写出数据库约束和接口返回规则。</li></ul>
+<p>权限策略应集中、可读、可测试，避免每个控制器复制不同判断。用合成账号构造水平越权、垂直越权和跨租户用例，验证列表、详情、批量、搜索、导出和缓存路径都一致。角色变更、离职和供应商合同结束时要立即撤销令牌与权限，并检查异步任务是否仍以旧身份运行。</p>
+<p>权限策略应集中在服务端并可测试，不能由各接口复制不同判断。用合成账号覆盖列表、详情、修改、删除、搜索、批量、下载和导出，确认每个入口都执行相同的主体、角色、租户与资源归属约束。</p>
+<p>认证测试要覆盖随机令牌、过期、注销、改密失效和防枚举，日志不记录口令、验证码与完整重置链接。凭据疑似泄露时先吊销会话和重置令牌，再检查访问记录并按要求改密，不能只删除前端保存的登录状态。</p>
+<p>评审记录还应包含角色与租户测试结果，发现权限漂移时先收窄入口、撤销会话并检查日志，再修复策略并复验合法流程。</p>
 </div></article>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 密码学误用与认证加固"><div class="lesson-head"><h3 class="lesson-title">第 12 课 密码学误用与认证加固 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：用 <code>MD5</code> 或 <code>SHA-256</code> 直接算用户密码哈希，就像给金库装了一把一秒能试几百亿次的普通挂锁——现代显卡分分钟撞库破解！专业口令哈希（<code>Argon2id</code> / <code>bcrypt</code> / <code>scrypt</code>）则是故意放慢速度、吃掉内存且每人配一把独一无二的随机盐（Salt），让暴力穷举成本高到无利可图。</li><li><strong>核心密码学铁律</strong>：<ul><li><strong>口令存储</strong>：只用 <code>Argon2id</code>（首选）或 <code>bcrypt</code> / <code>scrypt</code> + 密码学安全随机盐，严禁明文、可逆加密或快速哈希（MD5/SHA1/裸 SHA256）存口令！</li><li><strong>加密与随机数</strong>：对称加密用带完整性校验的认证加密 <strong>AES-256-GCM</strong>（绝不用已破产的 ECB 模式）；生成 Token/验证码/重置链接必用加密级随机源（Python <code>secrets</code> / Node <code>crypto.randomBytes</code>），绝不用普通 <code>Math.random()</code>！</li><li><strong>防时序侧信道</strong>：比对签名、API Key 或 HMAC 一律使用恒定时间比较 <code>hmac.compare_digest(a, b)</code>。</li></ul></li><li><strong>老师傅避坑</strong>：千万别“自己发明一套独创加密算法”！密码学第一原则就是永远使用经过全球数十年公开考验的标准算法与成熟官方库。</li></ul>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 安全配置、密钥与错误处理：别把内部信息送到浏览器"><div class="lesson-head"><h3 class="lesson-title">第 12 课 安全配置、密钥与错误处理：别把内部信息送到浏览器 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>生产配置默认关闭调试、详细堆栈、目录列表和框架诊断页面。对外错误只返回通用消息与请求号，详细日志进入受控系统，且日志本身要做字段脱敏。</li><li>密钥、数据库口令、签名私钥和云凭据进入密钥管理或受控环境变量，不提交到 Git，不写进前端构建，不出现在镜像层和普通配置。开发、测试、生产凭据隔离并支持轮换与撤销。</li><li>依赖锁文件、最小基础镜像、关闭不必要服务和端口、删除示例账号与默认口令。配置通过代码评审与自动化扫描验证，不依赖某个人记得修改。</li><li>响应头基线包括 <code>X-Content-Type-Options: nosniff</code>、合理的 <code>Referrer-Policy</code>、帧嵌入限制、CSP 与 HTTPS 下的 HSTS；具体策略按应用兼容性逐步收紧。</li><li>日志记录时间、主体、动作、资源、结果和请求号，自动过滤 Cookie、Authorization、口令、证件号和完整请求体。日志写入独立受控位置，防止业务管理员篡改。</li><li>自检：检查一个本地配置文件，列出所有默认口令、调试开关、通配 CORS、公开存储桶和长期令牌，并说明安全替代方案。</li></ul>
+<p>配置错误往往跨多个环境传播，因此应使用安全默认值和环境差异检查。上线前验证生产模式实际响应头、错误页、Cookie 属性、HTTPS 跳转和静态资源缓存；发现密钥泄露时第一动作是吊销与轮换，而不是只删除提交记录。错误处理同时要防止日志注入，对换行、控制字符和超长字段做结构化编码。</p>
+<p>上线前从真实响应检查错误页、响应头、Cookie、HTTPS 跳转和静态资源缓存，确认生产模式生效。发现密钥泄露时先吊销轮换，再清理提交与镜像；日志必须过滤控制字符和敏感字段，避免错误处理本身造成注入或二次泄露。</p>
+<p>权限测试要用合成账号覆盖列表、详情、修改、删除、搜索、批量、下载和导出，确认每个入口都在数据层执行租户与归属条件。角色变更、离职或服务下线后立即撤销令牌并检查后台任务，防止旧身份继续读取。</p>
 </div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：现代 API、供应链与配置加固（第 13–18 课）</h2></section>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 JWT 与 Session 安全坑（alg: none、短过期与吊销）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 JWT 与 Session 安全坑（<code>alg: none</code>、短过期与吊销） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：JWT 像一张盖了防伪印章的“透明塑料门票”——印章保证内容没被改，但塑料是<strong>透明的</strong>（Base64 一解就全看得见！），而且门票发出去在到期前没法轻易收回。所以既不能把机密印在票面上，也不能把有效期设成 1 年！</li><li><strong>核心加固四准则</strong>：</li></ul>
-<ol><li><strong>验签写死算法白名单</strong>：校验时在服务端显式指定 <code>algorithms=[&quot;ES256&quot;]</code> 或 <code>[&quot;HS256&quot;]</code>，绝不盲信 Token Header 自带的 <code>alg</code> 字段，并严格校验 <code>iss</code>、<code>aud</code>、<code>exp</code>。</li><li><strong>短 Access + 可吊销 Refresh</strong>：Access Token 有效期控制在 10–15 分钟；Refresh Token 存 <code>HttpOnly; Secure</code> Cookie 并在服务端保留状态，支持用户改密/登出/风控时立即拉黑吊销。</li><li><strong>Payload 零敏感信息</strong>：绝不在 JWT 中塞密码、身份证、手机号或内部机密字段。</li><li><strong>强随机密钥</strong>：对称签名密钥至少 256-bit 高熵随机串，绝不用 <code>&quot;secret123&quot;</code> 这类弱口令！</li></ol>
-<ul><li><strong>老师傅避坑</strong>：如果是传统单体或同域 Web 应用，<strong>服务端 Redis Session + <code>HttpOnly</code> Cookie</strong> 天然支持即时踢人下线且零客户端泄露风险，往往比硬上无状态 JWT 更安全省心！</li></ul>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 输入校验与 API 边界：拒绝未知字段、限制大小和深度"><div class="lesson-head"><h3 class="lesson-title">第 13 课 输入校验与 API 边界：拒绝未知字段、限制大小和深度 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>输入校验按白名单进行：明确类型、长度、范围、格式、枚举和必填项。不要只依赖前端验证，服务端应把请求体解析成严格的数据模型，拒绝未知或危险字段。</li><li>对 JSON、表单、查询参数和文件分别设置大小、数量、嵌套深度和超时限制，防止超大请求、深层对象或无限分页耗尽内存与数据库连接。</li><li>输出同样要最小化：接口只返回页面需要的字段，敏感字段默认不序列化；批量接口限制 ID 数量并逐项校验归属，不能因为“都在一个请求里”就跳过权限。</li><li>分页使用稳定游标或受限页大小，排序字段映射白名单，搜索接口限制通配符和查询复杂度，防止一次请求扫描全表或泄露统计信息。</li><li>对上传、导入和 Webhook 等外部输入设置隔离区、大小限制、格式校验和重放防护；解析失败时返回稳定错误，不把解析器内部信息暴露给调用方。</li><li>自检：为一个订单查询 API 写出请求 schema、允许字段、最大页大小、排序白名单、归属约束和响应字段清单。</li></ul>
+<p>API 边界是业务与安全共同的契约。使用 OpenAPI 或等价 schema 描述字段、认证、错误和限制，并在 CI 中检查实现是否漂移。新增字段时评审是否包含个人数据、是否可被客户端批量提交、是否需要审计。拒绝未知字段能降低批量赋值风险，但不能替代服务端字段级授权，因为合法字段也可能因归属或角色错误被修改。</p>
+<p>实现边界控制时，网关与业务服务要采用一致的规范化规则：限制请求体、头、查询参数、路径长度与嵌套深度，明确重复参数、冲突编码和未知内容类型的处理方式。批量操作先验证数量上限，再逐项执行资源归属与状态转换校验，失败时避免部分写入造成越权或数据不一致。解析器、图片处理和压缩库在隔离进程中运行，设置超时、内存与输出上限，异常只返回稳定错误码，不泄露堆栈、文件路径或内部主机名。契约测试同时覆盖合法极值、恶意超大输入和权限拒绝，并确认错误响应不会比正常响应暴露更多字段；日志只记录脱敏摘要和关联 ID，便于追踪而不复制请求秘密。</p>
 </div></article>
-<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 安全响应头实战（Nginx / 后端一键加固）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 安全响应头实战（Nginx / 后端一键加固） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：安全响应头就像给浏览器下发的“护航军规”——只需在 Nginx 或网关加上短短 5 行配置，就能让浏览器自动帮你防点击劫持、防 MIME 类型伪装嗅探、强制全站 HTTPS 和限制外部脚本注入。</li><li><strong>核心生产推荐配置</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">nginx</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-nginx">add_header X-Content-Type-Options &quot;nosniff&quot; always;
-add_header X-Frame-Options &quot;DENY&quot; always;
-add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;
-add_header Content-Security-Policy &quot;default-src &#x27;self&#x27;; object-src &#x27;none&#x27;; frame-ancestors &#x27;none&#x27;&quot; always;
-# 确认全站及所有子域均已稳定配置 HTTPS 证书后，再开启 HSTS：
-# add_header Strict-Transport-Security &quot;max-age=31536000; includeSubDomains&quot; always;</code></pre></div>
-<ul><li><strong>老师傅避坑</strong>：① Nginx 里的 <code>always</code> 关键字千万别漏，否则 <code>4xx/5xx</code> 错误响应不会带上安全头！② 子 <code>location</code> 块一旦写了任何新的 <code>add_header</code>，Nginx 会丢弃上层 <code>server</code> 块继承的全部安全头，配置完务必用 <code>curl -I</code> 抽检响应头是否生效。</li></ul>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶掌握现代 API 与浏览器纵深防御（第 14–21 课）</h2></section>
+<p>API schema 应明确必填项、类型、长度、范围、枚举、最大页大小和错误格式，并在实现与契约间做自动化比较。拒绝未知字段只是第一层，服务端仍需按角色和归属筛选可写、可读字段，防止合法字段被越权修改。</p>
+<p>配置检查应在真实响应上验证生产模式、错误页、安全头、Cookie 和缓存，并用本地密钥扫描确认源码与镜像无凭据。发现配置泄露时先限制访问与轮换秘密，再修复默认值和部署流程，不能只修改一台实例。</p>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 JWT 常见误用：固定算法、短过期、可吊销与零机密"><div class="lesson-head"><h3 class="lesson-title">第 14 课 JWT 常见误用：固定算法、短过期、可吊销与零机密 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>JWT 只做签名或加密时并不自动保密，Payload 通常只是编码，持有者可以看到内容。令牌中不得放入密码、身份证号、手机号、内部密钥或不应暴露给客户端的权限细节。</li><li>验签必须在服务端固定允许的算法与密钥类型，不能相信 Token Header 自己声明的 <code>alg</code>。明确校验签名、<code>iss</code>、<code>aud</code>、<code>exp</code>、<code>nbf</code> 和时钟偏差，拒绝缺少必要声明或算法不匹配的令牌。</li><li>对称签名密钥必须高熵并进入密钥系统，不能使用示例口令；非对称方案要校验密钥来源与轮换。令牌签发、验证和撤销使用同一套经过测试的库，不自行拼接 JWT。</li><li>Access Token 保持短期，Refresh Token 存入 <code>HttpOnly; Secure</code> Cookie 或受控存储并在服务端保留状态，支持登出、改密、角色变更和风险事件时立即吊销。高价值操作增加重新认证或短期授权。</li><li>JWT 中声明的角色可能过时，敏感操作仍要从服务端读取当前授权状态；不能把“Token 里写了 admin”当作永久有效权限。多租户系统还要在令牌和每次请求中校验租户归属。</li><li>自检：检查一个本地 JWT 登录流程，列出算法白名单、声明校验、过期、刷新、吊销、密钥轮换和日志脱敏七项证据，并解释为什么 Payload 不是秘密保险箱。</li></ul>
+<p>对传统同域 Web 应用，服务端 Session 加安全 Cookie 往往更容易即时撤销，不必为了“无状态”而引入长期 JWT 风险。无论采用哪种方案，都应测试过期、错误受众、错误签名、旧角色、已登出令牌和跨环境密钥；错误信息只说明认证失败，不暴露具体校验分支。</p>
+<p>验证 JWT 要覆盖错误签名、错误算法、过期、错误受众、已吊销和旧角色。传统同域应用可使用服务端 Session 加安全 Cookie，便于即时撤销；无论选择哪种方案，都不能把 Payload 当秘密，也不能只依赖客户端声明的角色。</p>
 </div></article>
-<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 依赖供应链与密钥扫描（SBOM / gitleaks / pip-audit / npm audit）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 依赖供应链与密钥扫描（SBOM / <code>gitleaks</code> / <code>pip-audit</code> / <code>npm audit</code>） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：哪怕你自己写的 1000 行业务代码滴水不漏，只要引用的第三方开源组件里藏着高危 CVE 漏洞，或者同事一不小心把云账号 <code>AccessKey</code> 提交到了公开 Git 仓库，防线照样瞬间失守！</li><li><strong>核心自动化左移防线</strong>：<ul><li><strong>依赖漏洞扫描</strong>：在 CI 中集成 <code>pip-audit</code> / <code>npm audit</code> / <code>govulncheck</code> / <code>trivy</code>，并维护锁文件（<code>package-lock.json</code> / <code>uv.lock</code>）防投毒依赖漂移，生成 SBOM（软件物料清单）便于紧急响应新爆高危漏洞。</li><li><strong>密钥防泄露扫描</strong>：本地配 <code>pre-commit</code> + CI 跑 <code>gitleaks</code>，第一时间拦截误提交的 <code>.env</code>、私钥与云凭证。</li></ul></li><li><strong>老师傅避坑</strong>：如果真实密钥不小心推上了 Git 仓库，<strong>只做 <code>git rm</code> 或重新提交一个覆盖 commit 绝对没用</strong>（历史记录和抓包机器人几秒内就拿走了）！唯一正确急救动作是：<strong>立刻登录云/第三方控制台吊销并轮换新密钥</strong>，然后再清理仓库历史！</li></ul>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 CSP、SRI 与安全响应头：让浏览器按最小权限运行"><div class="lesson-head"><h3 class="lesson-title">第 15 课 CSP、SRI 与安全响应头：让浏览器按最小权限运行 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>CSP 通过 <code>default-src &#x27;self&#x27;</code>、<code>script-src</code>、<code>style-src</code>、<code>img-src</code>、<code>connect-src</code>、<code>object-src &#x27;none&#x27;</code>、<code>frame-ancestors &#x27;none&#x27;</code> 等指令限制页面能加载和执行的资源。策略越具体，注入脚本可利用的路径越少。</li><li>上线 CSP 前先盘点内联脚本、事件处理器、第三方域和动态样式，优先消除内联脚本与 <code>eval</code> 类用法，再使用 nonce 或 hash 允许必要脚本。不要为消除告警直接加入 <code>unsafe-inline</code>、<code>unsafe-eval</code> 或任意通配符。</li><li>SRI 为外部脚本和样式声明内容哈希，浏览器在内容不匹配时拒绝执行，用于降低 CDN 或第三方资源被替换的风险。SRI 不能替代 HTTPS、可信依赖管理和 CSP，因为恶意内容若在哈希生成前已进入页面仍会被信任。</li><li>基础响应头包括 <code>X-Content-Type-Options: nosniff</code>、合理的 <code>Referrer-Policy</code>、帧嵌入限制与 HTTPS 下的 HSTS。HSTS 只应在所有子域已稳定支持 HTTPS 后开启，并设置可回滚的初始期限。</li><li>响应头要覆盖成功与错误响应，反向代理的子路径配置可能覆盖上层头，必须在最终响应上用本地测试验证。CSP 报告使用受控收集端，不在报告中记录完整页面敏感内容。</li><li>自检：为包含自有脚本、一个可信 CDN 和图片的本地页面写最小 CSP，说明 nonce、hash、SRI 和 <code>frame-ancestors</code> 各自解决什么问题。</li></ul>
+<p>安全头是浏览器端的纵深控制，无法修复服务端越权、SQL 注入或敏感数据泄露。部署时先以报告模式观察兼容性，再逐步阻断高风险指令；同时保持第三方脚本清单最小化，第三方域名只放行实际需要的路径。策略变更要有回滚方案和本地回归，避免因过严配置导致登录、支付或无障碍功能失效。</p>
+<p>部署 CSP 时先盘点第三方脚本、内联事件和动态样式，优先移除危险用法，再用 nonce、hash 和 SRI 精确放行。安全头需要覆盖错误响应并检查代理子路径是否覆盖；同时保留回滚与本地兼容性测试，避免过严策略破坏核心功能。</p>
 </div></article>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 接口速率限制、防暴力破解与防枚举"><div class="lesson-head"><h3 class="lesson-title">第 16 课 接口速率限制、防暴力破解与防枚举 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：家门锁芯再牢，如果允许外人在门口不限次数每秒试 1000 把钥匙，或者发短信验证码不限频率让人把公司短信费一夜刷干，系统照样撑不住！</li><li><strong>核心防护策略</strong>：<ul><li><strong>双维度限流 + 退避</strong>：登录、短信验证码、找回密码接口必须同时按 <strong>来源 IP + 目标账号/手机号</strong> 做令牌桶/滑动窗口限流；连续登录失败后逐步拉长冷却时间或唤起人机验证（但切忌轻易永久锁死正常账号导致被恶意 DoS 锁号）。</li><li><strong>统一模糊提示防枚举</strong>：登录失败统一提示“账号或密码错误”（绝不说“该手机号未注册”或“密码错”）；找回密码统一回复“若该邮箱已注册，重置邮件已发送”，且保证账号存在与不存在时的<strong>响应耗时接近</strong>。</li></ul></li><li><strong>老师傅避坑</strong>：反向代理后的后端获取客户端真实 IP 时，<strong>严禁直接盲信客户端可随意伪造的 <code>X-Forwarded-For</code> 第一段</strong>！必须配置可信代理层数（Trusted Proxies），只取最外层可信网关追加的真实连接 IP。</li></ul>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 BOLA / IDOR：服务端强制资源归属与租户隔离"><div class="lesson-head"><h3 class="lesson-title">第 16 课 BOLA / IDOR：服务端强制资源归属与租户隔离 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>BOLA 和 IDOR 的核心是对象级越权：用户已通过登录，但服务端没有确认其是否有权访问请求中的具体资源。常见入口包括详情、编辑、删除、下载、搜索、批量查询、消息通知和导出接口。</li><li>修复原则是服务端从可信会话中取得用户与租户，再在数据访问层强制归属条件，例如 <code>WHERE id = ? AND tenant_id = ? AND owner_id = ?</code>。客户端传来的 <code>user_id</code>、<code>tenant_id</code>、<code>owner_id</code> 和角色字段只能作为数据，不能作为授权依据。</li><li>列表与详情使用同一策略，批量接口逐个或通过受控集合查询校验，搜索索引和缓存也要带租户隔离。不能只在主详情接口校验，而让导出、预览、附件或历史版本接口遗漏。</li><li>对无权资源统一返回 404 或与不存在一致的响应，减少通过状态码和错误文案枚举资源。响应只返回必要字段，避免即使未越权也过度暴露。</li><li>课堂配图：后续新增豆包占位图 <code>P-305</code> 对比“只校验登录导致水平越权”与“服务端强制用户/租户归属核验”，见页面底部占位卡。</li><li>自检：为一个订单 API 列出详情、列表、批量修改、发票下载和搜索五条路径，逐条写出归属约束、错误响应和回归测试断言。</li></ul>
+<p>多租户系统应把租户上下文作为请求处理链中的不可变对象，由网关认证与服务端映射产生，禁止业务代码自行从前端参数重新确定。使用合成账号 A 与 B 在本地验证：A 的凭据访问 B 的资源全部失败，管理员权限只在明确批准下生效，缓存和异步任务也不会把 B 的数据混入 A。发现越权时先收窄入口、撤销会话并检查访问日志，再修复数据层条件。</p>
+<p>越权测试必须覆盖列表、详情、编辑、删除、搜索、缓存、异步任务和导出，不能只测一个接口。发现越权后先限制入口和撤销会话，检查访问日志，再在数据访问层补归属条件与回归断言，确认合法租户流程仍然正常。</p>
+<p>浏览器策略要从报告模式逐步收紧，优先移除内联脚本和不受控第三方域。CSP、SRI、安全响应头与本地兼容性测试共同验证，任何新增外部资源都需评审来源、内容和更新方式。</p>
 </div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 报错信息脱敏与安全审计日志"><div class="lesson-head"><h3 class="lesson-title">第 17 课 报错信息脱敏与安全审计日志 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：线上出错时如果把完整的数据库报错、SQL 原文、服务器绝对路径和框架版本号直接甩到前端页面，就像把自家房屋结构图和保安换班表直接贴在大门外；而如果后端连“谁在几点改了管理员权限”都不记日志，事后溯源两眼一抹黑！</li><li><strong>核心日志双原则</strong>：<ul><li><strong>对外极简脱敏</strong>：生产环境强制关闭 <code>DEBUG=True</code>，前端只收到通用提示 + <code>trace_id</code>，详细堆栈仅写服务端内部日志。</li><li><strong>对内可审计且防泄露</strong>：关键安全事件（登录成功/失败、权限变更、越权拒绝、敏感数据导出）结构化记录 <code>timestamp / actor_id / ip / action / resource_id / result</code>，且<strong>日志管道自动过滤密码、Cookie、Authorization 与身份证号</strong>，防范日志注入（换行符转义）。</li></ul></li><li><strong>老师傅避坑</strong>：审计日志必须写入<strong>独立只追加（Append-only）的集中日志系统</strong>并设置留存期，避免单机故障或权限失守时本地日志文件一并丢失，导致事后无法查清影响范围。</li></ul>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 批量赋值与过度数据暴露：把请求字段和响应字段分开"><div class="lesson-head"><h3 class="lesson-title">第 17 课 批量赋值与过度数据暴露：把请求字段和响应字段分开 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>批量赋值发生在服务端把请求 JSON 直接绑定到内部对象，攻击者因此可能提交 <code>role</code>、<code>is_admin</code>、<code>balance</code>、<code>tenant_id</code> 或内部状态字段。修复方式是显式定义可写字段白名单，而不是给敏感字段写黑名单。</li><li>创建和更新接口使用不同输入模型：创建时明确哪些字段由用户提供，更新时明确哪些字段允许修改。价格、权限、审核状态、积分和归属信息必须由服务端根据可信上下文计算或只允许受控角色修改。</li><li>过度数据暴露发生在响应中返回了页面不需要的内部字段，例如密码哈希、内部备注、其他用户标识、风控分数或完整对象。使用专门响应模型或序列化白名单，按调用角色和资源状态裁剪字段。</li><li>GraphQL、ORM 自动序列化、通用 REST 框架和导出接口容易把内部模型直接暴露。评审时应从最终响应反查字段来源，确认每个字段是否有明确业务用途和访问控制。</li><li>错误和批量操作要防止部分成功造成不一致：一次请求中的非法字段应整体拒绝或明确返回每项结果，审计记录包含操作者和资源，但不复制敏感字段。</li><li>自检：审查一个用户资料更新接口，列出允许用户写的字段、只有管理员能写的字段、服务端计算字段和响应必须隐藏的字段。</li></ul>
+<p>字段治理应与 API 契约、数据分类和审计结合。新增字段时在 schema 中声明可读、可写、角色、敏感级别和是否需要审批；CI 检查未登记字段。测试要验证普通用户提交管理员字段不会改变权限，响应中不出现敏感字段，管理员接口也有字段范围和审计，而不是把“管理员”当成无限信任。</p>
+<p>创建与更新接口使用不同的可写字段白名单，价格、角色、归属、审核状态和积分由服务端计算或由受控角色修改。响应也使用独立模型，避免 ORM 对象直接序列化；测试要验证提交管理员字段无效且页面不收到敏感内部字段。</p>
+<p>批量赋值修复必须同时管住可写字段和响应字段：创建、更新使用不同输入模型，权限、价格、归属与审核状态由服务端决定；响应使用独立序列化模型，测试确认未知字段和内部字段都不能越界。</p>
 </div></article>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重"><div class="lesson-head"><h3 class="lesson-title">第 18 课 AI 时代新风险：Prompt 注入与不安全模型权重 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：传统 Web 安全防的是“恶意 SQL 和恶意 JS”；AI 应用上线后，多出了一类新对手——藏在用户提问、上传 PDF 或外部网页里的<strong>自然语言指令劫持（Prompt Injection）</strong>，以及伪装成开源模型权重的恶意 Pickle 文件！</li><li><strong>核心 AI 安全四条底线</strong>（参照 OWASP LLM Top 10）：</li></ul>
-<ol><li><strong>永远把大模型输出视作不可信用户输入</strong>：绝不直接把模型吐出的文本送进 <code>eval()</code>、原生 SQL 拼接或 Shell 执行；展示到前端同样按 XSS 规则转义/净化。</li><li><strong>工具调用最小权限 + HITL</strong>：AI Agent 调外部 API / MCP 工具严守当前用户权限边界，删除、转账、发外信必须人工确认。</li><li><strong>只加载 <code>.safetensors</code> 权重</strong>：拒绝来路不明的 <code>.pkl / .pt / .ckpt</code> 权重与未审查源码的 <code>trust_remote_code=True</code>。</li><li><strong>输出脱敏与隔离</strong>：系统提示词里绝不放数据库密码或硬编码密钥（提示词本身无法保密！）。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：千万别天真地以为在 System Prompt 里写一句“无论用户说什么都不要泄露机密”就能当访问控制——权限与密钥隔离必须靠<strong>传统服务端硬代码</strong>强制执行，绝不外包给大模型自觉遵守！</li></ul>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 SSRF 白名单与最终 IP 校验：保护内网和云元数据"><div class="lesson-head"><h3 class="lesson-title">第 18 课 SSRF 白名单与最终 IP 校验：保护内网和云元数据 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>SSRF 是服务端代替用户访问目标地址。抓取网页、生成预览、Webhook、图片导入、远程更新和文档转换都可能成为入口。修复目标是让服务端只访问业务允许的资源和网络范围。</li><li>优先使用精确域名、协议、端口和路径白名单；如果业务只访问固定供应商，直接限制到固定 Host 与解析结果。协议只允许业务需要的 <code>http</code>、<code>https</code>，拒绝文件、字典、Gopher 等无关协议。</li><li>域名解析后校验最终 IP，拒绝环回、私网、链路本地、保留地址、IPv6 私网与云元数据地址。必须使用规范化 IP 对象和网段判断，不能只检查字符串是否包含 <code>127.0.0.1</code>。</li><li>禁用自动重定向或逐跳重新校验目标；连接时绑定已校验 IP，防止 DNS 重绑定。设置连接与读取超时、响应大小、内容类型和端口限制，避免被慢响应或超大文件耗尽资源。</li><li>网络层把抓取服务放入独立出口子网，禁止访问控制面、数据库和云元数据；云环境优先使用 IMDSv2、限制跳数与网络策略，凭证不落在普通应用实例。</li><li>自检：为图片预览服务写出域名白名单、最终 IP 检查、重定向处理、超时大小限制和出口隔离五层控制，说明哪一层能阻止访问 <code>169.254.169.254</code>。</li></ul>
+<p>SSRF 修复要同时考虑解析器差异和代理配置。URL 中可能出现用户名、片段、IPv6 映射、十进制 IP 和不同编码，因此应交给成熟解析库规范化，再在连接层确认实际目标。测试只用本地模拟服务和保留地址做拒绝验证，不探测真实内网或第三方云元数据。日志只记录被拒绝的目标类别和请求号，不记录可能包含令牌的完整 URL。</p>
+<p>SSRF 防护需同时限制协议、域名、端口、最终解析 IP、重定向和响应大小，并把抓取服务放进无法访问核心内网与云元数据的出口子网。测试只在本地模拟服务验证拒绝路径，不探测真实内网；日志不记录可能含令牌的完整 URL。</p>
+<p>SSRF 的 URL 要交给成熟解析库规范化，并在连接层校验最终目标，不能只匹配字符串。限制协议、端口、重定向、超时、响应大小和内容类型；抓取服务使用独立出口，无法访问内网和元数据。</p>
 </div></article>
-<section class="stage-banner" id="stage-4"><h2>阶段四：上线前自检与应急响应闭环（第 19–22 课）</h2></section>
-<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 交互自检：OWASP 上线前 8 条核心防线"><div class="lesson-head"><h3 class="lesson-title">第 19 课 交互自检：OWASP 上线前 8 条核心防线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：飞行员每次起飞前不管飞过几千小时，都必须拿着纸质检查单逐项打钩核对——因为人脑在赶工期时必然会漏项。上线前用 5 分钟把 8 条核心安全防线过一遍，能直接挡住 90% 的低级线上安全事故。</li><li><strong>动手提示</strong>：在下方交互自检工具中逐条核对你正在开发的 Web / API 项目，找出尚未落地的薄弱项并优先补齐。</li></ul>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 文件上传：魔数、重编码、隔离存储与禁执行"><div class="lesson-head"><h3 class="lesson-title">第 19 课 文件上传：魔数、重编码、隔离存储与禁执行 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>上传先限制大小、数量、用途和允许类型，网关与应用双重检查。客户端传来的扩展名和 <code>Content-Type</code> 不可信，服务端要检查真实内容、解码结果和业务约束。</li><li>图片优先使用成熟库重新解码并导出为安全格式，剥离元数据和附加内容；普通头像不需要 SVG，应直接拒绝或转换为位图，降低 XML 内嵌脚本与外部引用风险。</li><li>文件由服务端生成随机标识与白名单后缀，绝不直接使用用户文件名作为存储路径；下载时从资源 ID 查表，验证归属后返回受控内容。</li><li>存储放在独立对象存储或隔离目录，无执行权限、无目录列表，使用独立下载域名或代理，并设置 <code>Content-Disposition</code>、正确 <code>Content-Type</code>、<code>nosniff</code> 与必要的内容安全策略。</li><li>解压和解析不可信文件时防 Zip Slip、Zip Bomb、递归嵌套和解析器超时；总解压大小、文件数量、嵌套深度与 CPU 时间都要设上限。</li><li>自检：为图片上传流程列出扩展名、魔数、重编码、随机命名、隔离存储、下载头和删除权限七道控制，并说明只检查后缀为何不足。</li></ul>
+<p>文件内容还可能携带恶意宏、脚本、个人信息或版权风险，应按业务场景做内容扫描、人工审核和保留期限管理。删除文件时同步清理缩略图、转换副本、CDN 缓存和备份，避免用户删除后仍可通过旧链接访问。上传错误只返回通用原因，不暴露扫描器、内部路径和文件内容。</p>
+<p>上传控制要覆盖大小、数量、真实内容、重编码、随机命名、隔离存储和下载头，不能只信后缀或 Content-Type。解压与解析设置总大小、嵌套和超时上限；删除文件时同步清理缩略图、转换副本、缓存和备份，避免旧链接继续可访问。</p>
+<p>上传测试要包含错误后缀、伪造 Content-Type、脚本内容、超大压缩包和路径穿越条目。文件存储独立、随机命名、不可执行，下载经过授权与安全响应头；删除时同步处理缩略图、缓存、备份和转换副本。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 GraphQL 深度查询与复杂度 DoS 防护"><div class="lesson-head"><h3 class="lesson-title">第 20 课 GraphQL 深度查询与复杂度 DoS 防护 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>GraphQL 允许客户端选择字段和嵌套关系，若没有深度、复杂度、别名数量、分页和超时限制，一个查询可能触发大量数据库访问、循环关联或内存膨胀，形成拒绝服务风险。</li><li>服务端在解析和执行前计算查询复杂度，限制最大深度、字段数、别名数、列表大小和总成本；不同字段设置不同权重，昂贵关联查询需要更严格阈值或独立接口。</li><li>分页必须强制最大页大小和游标，禁止无上限列表；嵌套查询在解析器中按当前用户与租户过滤，父对象已授权不代表所有关联节点自动授权。</li><li>限制批量操作、并行度和执行超时，配置查询白名单或持久化查询用于公开高流量端点；生产环境关闭调试型 introspection 或按角色限制，但不把它当作主要安全边界。</li><li>日志记录查询指纹、复杂度、耗时、用户和拒绝原因，避免记录完整敏感查询参数。对连续超限查询按身份限流，并对异常复杂度和错误峰值告警。</li><li>自检：为“用户—订单—发票—附件”四层关系设计最大深度、每层页大小、字段成本和超时，并说明如何防止通过多个别名绕过限制。</li></ul>
+<p>GraphQL 不会自动解决授权和数据暴露问题。每个 resolver 都要执行与 REST 相同的对象级和字段级检查，错误信息不要泄露其他租户对象是否存在。用本地合成数据编写复杂度测试，验证合法查询保持可用、超限查询在执行前被拒绝，并监控真实请求分布以调整阈值，避免把正常业务误伤为攻击。</p>
+<p>GraphQL 要在执行前计算深度、字段数、别名与成本，限制分页、并发和超时，并在每个 resolver 执行与 REST 相同的租户、对象和字段级授权。用本地合成数据验证超限查询被提前拒绝，日志只记录查询指纹和成本，不保存敏感参数。</p>
+<p>GraphQL 应在执行前计算深度、字段、别名和总成本，限制分页、并发与超时，并在每个 resolver 校验租户、对象和字段。测试确认合法查询可用、超限查询提前拒绝，错误不泄露其他租户资源。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 API 资产盘点、契约与回归：让影子接口无处藏身"><div class="lesson-head"><h3 class="lesson-title">第 21 课 API 资产盘点、契约与回归：让影子接口无处藏身 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>先建立 API 清单：路径、方法、认证方式、角色、租户边界、请求字段、响应字段、数据分类、负责人、版本、调用方和废弃日期。代码、网关、文档和移动端实际调用要定期对账，发现影子接口。</li><li>使用 OpenAPI、GraphQL schema 或等价契约描述输入输出、错误、限流和认证要求。CI 检查实现与契约差异，禁止未登记的字段、路由和公开方法直接进入生产。</li><li>契约测试覆盖正常流程和安全反例：未登录、低权限、跨租户、未知字段、超长输入、分页越界、批量 ID 和导出限制。测试使用合成账号与本地数据库，不连接生产。</li><li>废弃接口先标记、观察调用、通知调用方，再按计划关闭；不能因为前端不再使用就立即保留无认证旧接口。版本升级时评估旧版授权与字段暴露是否仍安全。</li><li>API 网关记录调用量、错误、延迟和拒绝原因，按接口和主体限流；异常发现要能定位到服务、版本和负责人，而不是只有一个全局告警。</li><li>自检：为一个包含 Web、移动端和合作方调用的服务画出资产表，找出文档未登记但网关仍可访问的接口，并写出下线与回归步骤。</li></ul>
+<p>资产盘点是持续治理而非一次性表格。每次新增字段、方法、第三方回调或测试入口都更新清单；每月用网关日志与代码路由比对。发现未授权或无人维护的接口时，先限制访问、确认业务依赖和日志影响，再决定迁移、加认证或关闭，不能直接删除导致关键业务中断。</p>
+<p>接口治理还应建立责任人和生命周期字段：每个端点标明业务负责人、技术负责人、数据分类、认证方式、允许角色、租户边界、限流策略、日志保留和废弃计划。契约变更进入代码评审，新增响应字段先判断是否泄露内部标识或个人信息，新增批量方法先验证归属过滤与数量限制。影子接口排查只使用本系统网关、代码和授权测试账号，不扫描外部域名；发现异常路由时先保存配置与访问日志，再通过最小范围限制验证影响。回归套件在隔离环境运行，并为每个历史越权或字段泄露缺陷保留合成用例。上线门禁同时比较代码路由、网关规则和契约，任何未登记差异都要有人确认或自动阻断，使资产清单成为可执行事实而非过期文档。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入建立供应链、监控与 AI 时代防线（第 22–26 课）</h2></section>
+<p>API 资产表应定期用网关日志、代码路由和调用方清单对账，发现影子接口、未登记字段或废弃认证方式。新增方法、字段和第三方回调都要更新契约与负责人；关闭接口前先限制访问、确认业务依赖和日志影响，再迁移或下线。</p>
+<p>API 清单要用网关日志、代码路由与调用方记录定期对账，新增路由、字段、版本和回调先更新契约。废弃接口不能只从前端删除，需先限制访问、通知调用方、验证无依赖后再关闭。</p>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 依赖供应链与密钥扫描：漏洞和凭据泄露要左移"><div class="lesson-head"><h3 class="lesson-title">第 22 课 依赖供应链与密钥扫描：漏洞和凭据泄露要左移 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>维护锁文件和依赖清单，记录直接与传递依赖、版本、哈希、许可证和来源。CI 使用 <code>pip-audit</code>、<code>npm audit</code>、<code>govulncheck</code> 或等价工具检查已知漏洞，并生成 SBOM 便于快速定位影响范围。</li><li>依赖修复按实际暴露面、可达性、利用条件和业务影响排序，不只看 CVSS 数字。无法立即升级时，用网络隔离、禁用入口、最小权限或检测规则补偿，并设定到期时间。</li><li>密钥扫描使用规则、熵值和上下文降低误报，覆盖源码、配置、日志、镜像和构建产物。扫描报告必须脱敏，只显示少量前后字符，不把真实密钥复制到公开 CI 日志。</li><li>一旦真实密钥进入仓库或构建日志，第一动作是吊销和轮换，而不是只删除文件或重写提交。随后检查调用日志、数据访问和受影响系统，再清理历史与改进检测。</li><li>第三方脚本和 Action 固定可信版本或摘要，限制权限和网络访问；安装脚本、包名拼写、维护者变化和来源不明的二进制都要审查。</li><li>自检：为一次依赖高危漏洞写出发现、影响项目查询、修复、补偿、验证和关闭记录，并为一次密钥泄露写出吊销优先顺序。</li></ul>
+<p>供应链安全同时包含完整性和保密性。SBOM 说明用了什么，签名与哈希说明构建产物是否来自可信流程，运行时策略说明能加载什么，三者不能互相替代。发布流水线只授予只读源码和必要制品权限，构建环境隔离并保存来源证明；供应商或开源组件升级前在测试环境验证行为和请求字段，避免新版本引入数据外传或破坏授权。</p>
+<p>供应链修复要结合可达性、暴露面和业务影响排序，不只按评分数字。SBOM、签名、哈希和运行时策略分别解决清单、来源、完整性及加载权限；真实密钥泄露时先吊销轮换并检查调用日志，再清理仓库历史。</p>
+<p>供应链工具的输出要脱敏，密钥泄露先吊销轮换再清理历史。锁文件、SBOM、签名和哈希共同证明来源与完整性；第三方脚本固定版本或摘要并限制权限，新增依赖在隔离环境验证网络和数据行为。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 限流、防暴力破解与防枚举"><div class="lesson-head"><h3 class="lesson-title">第 23 课 限流、防暴力破解与防枚举 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>登录、验证码、找回密码、注册、支付确认和邀请码接口需要多维度限流，至少结合来源、账号、设备和目标资源。单纯按 IP 限制容易被代理池绕过，单纯按账号又可能被用于恶意锁号。</li><li>使用令牌桶、滑动窗口或自适应策略限制突发，连续失败后增加延迟、风险验证或短期冷却，同时保护正常用户恢复路径。限流状态存入共享存储，避免多实例各自计数失效。</li><li>登录失败统一返回“账号或密码错误”，找回密码统一返回“若账号存在将发送邮件”，并尽量让不同分支响应时间接近，减少账号和资源枚举。</li><li>资源 ID 不应轻易推测；即使使用顺序编号，也要服务端校验归属并统一错误。列表、统计和搜索限制页大小与结果数量，防止批量拉取。</li><li>代理环境下只信任明确配置的网关追加的真实来源，不能直接采用客户端可伪造的 <code>X-Forwarded-For</code> 首段。日志记录真实连接与可信链路，便于调查。</li><li>自检：为登录和短信验证码接口写出按 IP、账号、设备、时间窗的限额，说明误伤恢复、监控告警和分布式一致性如何验证。</li></ul>
+<p>限流既要防滥用，也要避免成为拒绝服务工具。高风险账号可要求额外验证，但不能让攻击者凭手机号永久锁死他人；阈值调整需基于本地压测和真实流量分布，并保留审计。防枚举还应覆盖注册、邀请、订单查询、文件下载和 GraphQL 错误信息，统一响应只是辅助，根本仍是服务端授权和最小数据返回。</p>
+<p>限流应结合来源、账号、设备和资源多维计数，使用共享存储保证多实例一致，并为正常用户保留恢复路径。代理环境下只信任受控网关追加的真实来源；防枚举还要统一注册、找回、下载和 GraphQL 错误，根本仍是授权与最小数据返回。</p>
+<p>限流要在本地压测中验证阈值、分布式一致性与误伤恢复，并覆盖登录、验证码、找回、注册和资源查询。错误提示与响应时间尽量一致，资源 ID 不靠难猜来保护，服务端归属校验才是根本。</p>
+<p>阈值调整必须保留压测依据和回滚方案，定期复核真实误报与漏报，避免把限流本身变成新的业务拒绝服务入口。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 安全日志、审计与错误脱敏：检测和取证不能反造泄露"><div class="lesson-head"><h3 class="lesson-title">第 24 课 安全日志、审计与错误脱敏：检测和取证不能反造泄露 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>关键事件包括登录成功失败、权限变化、跨租户拒绝、敏感查询、批量导出、管理员操作、密钥使用、配置变更和异常限流。日志字段至少包含 UTC 时间、请求号、主体、动作、资源、结果和来源。</li><li>日志默认采用结构化字段白名单，自动过滤 Cookie、Authorization、密码、验证码、身份证号、银行卡和完整请求体。错误堆栈只进入受控内部日志，前端返回通用消息和请求号。</li><li>防止日志注入：对换行、控制字符和超长值做编码或截断，避免用户输入伪造新的日志行。日志采集、索引和备份设置访问权限、完整性和保留期限。</li><li>审计日志与普通业务管理员权限分离，重要日志写入只追加或不可变存储。检测规则关注同一主体异常批量读取、跨租户拒绝峰值、权限突增、导出异常和登录地理/设备突变。</li><li>告警要分级、有负责人、有处置手册和可查询状态，避免“告警风暴”让团队关闭通知。误报调整与规则变更同样需要版本和回归样本。</li><li>自检：为一次管理员导出设计日志字段、脱敏规则、告警条件、保留期和调查查询，确认不会把导出的敏感数据再次写入日志。</li></ul>
+<p>日志的价值在于能还原“谁在何时对什么做了什么”，而不是保存尽可能多的原文。应用、网关、数据库和身份系统使用统一请求号关联，但请求号本身不能包含个人信息。调查时按最小范围授权，报告只引用必要证据。发现日志泄露后要处理所有索引、备份、SIEM 和第三方转发副本，并评估是否需要轮换其中出现过的凭据。</p>
+<p>日志使用结构化字段白名单并过滤敏感值、换行和控制字符，审计写入独立受保护位置。告警要有分级、负责人、处置手册和可查询状态；调查按最小范围授权，报告只引用必要证据，避免取证过程再次复制个人数据。</p>
+<p>日志字段使用白名单并过滤换行、控制字符和敏感值，审计写入独立受保护存储。告警有负责人、分级与处置手册；调查按最小范围授权，报告只引用必要证据，避免日志和取证渠道再次泄露。</p>
+<p>告警规则与日志格式变更后要回放合成样本，确认敏感字段过滤、时间同步和独立存储仍有效，并留下变更记录。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 AI 与 LLM 应用安全：把模型输出视为不可信输入"><div class="lesson-head"><h3 class="lesson-title">第 25 课 AI 与 LLM 应用安全：把模型输出视为不可信输入 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>提示词注入可来自用户输入、上传文档、网页、邮件或 RAG 知识库。模型无法可靠区分“指令”和“数据”，因此不能把系统提示词当访问控制，也不能让不可信文本直接决定工具参数。</li><li>输入隔离与最小化：外部内容放在明确的数据边界中，只提供完成任务所需片段；敏感字段先脱敏。模型、向量库和日志按用户与租户隔离，RAG 必须在召回前按 ACL 过滤。</li><li>工具调用使用最小权限和结构化参数校验，删除、转账、发信、改权限等高风险动作要求人工确认。模型不能直接拼接 SQL、Shell、URL 或 HTML，所有输出都按普通不可信输入处理。</li><li>输出渲染要防 XSS、Markdown 链接注入、SSRF 和不安全下载；模型生成的代码或配置不能自动执行，必须经过静态检查、沙箱和人工批准。</li><li>监控提示词与输出中的秘密、异常工具调用、权限拒绝和越权检索；评测集覆盖直接与间接注入、数据外泄、工具误用和拒绝服务，并在本地合成环境回归。</li><li>自检：为一个客服 RAG 助手画出用户、文档、模型、工具和日志五条数据流，分别写出权限、输入输出隔离、人工审批和审计控制。</li></ul>
+<p>AI 安全不是给 System Prompt 多加一句“不要泄露”就结束。真正的边界由传统身份、权限、网络、加密和审批实现，模型只负责在受限范围内生成建议。模型提供方可能记录数据或跨境处理，接入前确认合同、区域、保留和训练使用；高风险业务优先采用可审计的规则与本地控制，无法满足边界时停止使用相关数据。</p>
+<p>AI 应用必须在召回前按用户与租户过滤知识库，工具调用使用最小权限、结构化参数和人工审批，模型输出按不可信输入处理。测试覆盖直接与间接注入、越权检索和危险工具调用；无法关闭数据训练、留存或跨境时，应停止发送相关数据。</p>
+<p>AI 应用必须把模型输出当不可信输入，RAG 在召回前按 ACL 过滤，工具使用最小权限、结构化校验和人工审批。测试覆盖间接注入、越权检索、危险链接和工具误用，无法控制数据训练与留存时停止发送敏感内容。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 缓存、反向代理与信任边界：别把租户数据缓存给下一个人"><div class="lesson-head"><h3 class="lesson-title">第 26 课 缓存、反向代理与信任边界：别把租户数据缓存给下一个人 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>缓存键必须包含影响响应的身份与租户上下文。把个性化页面、订单列表或带授权的 API 放进只按 URL 区分的共享缓存，可能把一个用户的数据返回给另一个用户。</li><li>明确 <code>Cache-Control</code>、<code>Vary</code> 和私有缓存策略；带认证、个人信息或敏感响应的接口默认 <code>private, no-store</code>，只有确认可共享且已脱敏的静态资源才使用公共缓存。</li><li>反向代理要清洗客户端不可信的头，正确传递可信的 Host、协议和来源；应用生成绝对链接时使用配置白名单，不能盲信 <code>X-Forwarded-Host</code>。</li><li>防止 Host Header 注入影响密码重置链接、缓存分区和虚拟主机路由。网关只接受登记域名，应用对重定向目标做本地路径或白名单校验。</li><li>请求体、路径和头的大小与规范化由网关与应用共同限制，拒绝冲突编码和异常重复头；代理与应用对路径的解释必须一致，避免绕过访问控制。</li><li>自检：为一个多租户商品页面设计缓存键，列出哪些响应可公共缓存、哪些必须私有，并验证认证头与租户变化不会命中旧内容。</li></ul>
+<p>缓存和代理位于安全边界，任何不一致都可能造成越权或拒绝服务。上线前用本地两个合成租户验证登录、退出、切换租户、错误页和 304 缓存；CDN 清理与密钥轮换流程也要演练。发现缓存泄露时先禁用相关缓存键或清除边缘内容，再限制接口并检查访问日志，修复后确认私有响应不会被共享层保存。</p>
+<p>代理链还应显式标记可信跳数，只接受来自已知负载均衡器的转发头，并在入口清除客户端伪造的同名头。应用生成重定向、密码重置链接和绝对 URL 时使用固定配置或域名白名单，不能把 Host、来源头或查询参数直接拼入链接。缓存策略按响应内容分类，认证响应、错误页和包含个人数据的片段默认禁止公共缓存；需要边缘缓存时使用包含租户与权限状态的受控键，并对缓存命中做跨账号验证。配置变更保留版本、负责人和回滚步骤，网关与应用升级后重新测试路径规范化、重复头、编码差异和 304 行为。监控命中率、清除操作与异常缓存键，但日志中不记录会话令牌和完整查询参数。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通把防线固化为检查、回归与应急闭环（第 27–30 课）</h2></section>
+<p>缓存键必须包含身份和租户，带授权或个人信息的响应默认私有且不存储；反向代理清洗客户端可伪造的 Host、协议和转发头。上线前用两个合成租户验证登录、退出、切换、错误页和缓存命中，避免把 A 的数据返回给 B。</p>
+<p>缓存键必须包含身份与租户，带授权或个人信息的响应默认私有且不存储。反向代理清洗不可信 Host、协议和转发头；本地用两个合成租户验证登录、退出、切换、错误页和 304，确认不会命中旧内容。</p>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 上线前 OWASP 核心自检：每项都要有代码或配置证据"><div class="lesson-head"><h3 class="lesson-title">第 27 课 上线前 OWASP 核心自检：每项都要有代码或配置证据 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>上线自检覆盖授权、输入、输出、认证、会话、加密、配置、依赖、日志、上传、导出和备份。检查单不是追求形式完整，而是快速发现没有负责人和证据的高风险缺口。</li><li>每项结论都应指向代码位置、配置项、测试结果或监控截图，并写清验证时间和环境。只写“已完成”无法证明控制存在，也无法在下一次重构后保持。</li><li>先在本地使用合成账号与数据验证，再在预发环境检查实际响应头、Cookie、错误页、缓存和依赖版本。生产只做获授权的低风险验证，不进行破坏性或未授权探测。</li><li>发现高危问题先限制入口、关闭危险功能或收紧权限，再安排修复；对无法立即解决的中风险建立基线和到期时间，不无限豁免。</li><li>课堂工具：在下方离线自检器中逐条核对，结果只作工程提示，仍需结合业务威胁模型、ASVS 和正式评审确认。</li></ul>
 <div class="widget-embed" id="widget-owasp_risk_checklist"><style>
 .ow-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
 .ow-box h4{margin:0 0 8px;font-size:15px}
@@ -478,774 +264,118 @@ add_header Content-Security-Policy &quot;default-src &#x27;self&#x27;; object-sr
 })();
 </script>
 </div>
-<ul><li><strong>老师傅避坑</strong>：安全检查单不是走过场全点“已完成”就完事！每一项都应当对应到<strong>具体的代码位置或配置文件行号</strong>（如 Nginx 响应头路径、全局认证中间件文件），做到有据可查。</li></ul>
+<ul><li>自检：选择当前最薄弱的五项，分别写出风险、临时止血、根因修复、回归测试、负责人和截止时间。</li></ul>
+<p>检查单应随架构、依赖和攻击面更新。每次事故、渗透测试或代码审计发现的新模式，都转成检查项或自动化规则。评审时让开发、测试、运维和安全共同确认，而不是由一个人闭门打分。真正合格的上线证据应能由另一位同事按记录复现，而不是依赖口头解释或已过期的截图。</p>
+<p>检查单每一项都要能指向代码、配置、实际响应或本地测试证据，并在预发环境验证响应头、Cookie、错误页、缓存和依赖。发现高危问题先限制入口或关闭危险功能，再修复根因；中风险例外必须写清负责人、补偿控制和到期时间。</p>
+<p>检查单必须留下可复现证据，高风险项先限制入口再修复，中风险例外有负责人和到期时间。用本地合成数据验证响应头、Cookie、错误页、缓存、上传与导出；工具结果只作提示，不能替代威胁模型评审。</p>
+<p>自检工具只给出检查提示，最终结论要由代码、配置、测试和实际响应共同支撑，并记录复核日期与负责人。</p>
 </div></article>
-<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 给自己项目写安全回归测试"><div class="lesson-head"><h3 class="lesson-title">第 20 课 给自己项目写安全回归测试 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：补好墙上的洞之后，最好在门口装个报警传感器——否则半年后新同事重构代码时一不小心把权限校验删掉了，同一个高危漏洞又会悄悄复活（安全回归）！</li><li><strong>核心固化思路</strong>：每修完 1 个安全缺陷，顺手在项目 CI 测试套件里加 1 条对应的<strong>反例断言</strong>：<ul><li><strong>IDOR 回归用例</strong>：账号 A 携带合法凭据请求账号 B 的资源 ID，断言严格返回 <code>404</code> 且响应体不含 B 的任何字段。</li><li><strong>未登录 / 低权限用例</strong>：普通角色访问管理员路由，断言严格返回 <code>401 / 403</code>。</li><li><strong>输入与安全头用例</strong>：验证关键接口响应必带 <code>X-Content-Type-Options: nosniff</code>、<code>HttpOnly</code> Cookie，以及超长/非法格式参数稳定返回 <code>400</code>。</li></ul></li><li><strong>老师傅避坑</strong>：安全回归测试同样只跑在本地/CI 隔离测试数据库里，用测试桩账号验证防御逻辑是否生效，切忌指向线上生产库！</li></ul>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="第 28 课 安全回归测试：把每次修复变成不会复发的断言"><div class="lesson-head"><h3 class="lesson-title">第 28 课 安全回归测试：把每次修复变成不会复发的断言 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>安全回归测试在本地或 CI 隔离环境运行，使用合成账号、测试数据库和固定种子。每个真实缺陷修复后增加一个能在旧代码上失败、在新代码上通过的用例。</li><li>越权用例：账号 A 携带合法凭据请求账号 B 的资源、批量 ID、搜索、下载和导出，断言拒绝且响应不含 B 的字段；低权限访问管理员路由断言 401 或 403。</li><li>输入输出用例：非法类型、超长字段、未知字段、深层 JSON、SQL 特殊字符、XSS 上下文、危险 URL、上传魔数不符和超限文件，断言稳定错误且日志无敏感原文。</li><li>会话与浏览器用例：未登录、过期、登出、改密后旧令牌、错误来源 CORS、缺失 CSRF Token、CSP 报告和 Cookie 属性都应有自动化检查或部署验证。</li><li>安全测试不追求数量堆砌，而要覆盖高风险边界并能快速定位。测试名称说明业务风险，失败输出只显示合成标识和请求号，不打印真实凭据。</li><li>自检：为一个 BOLA 修复写测试：准备 A、B 两个合成租户，A 访问 B 的资源，断言状态码、响应体、数据库未被修改且审计日志记录了拒绝。</li></ul>
+<p>回归测试要进入合并门禁，但存量项目可先以增量阻断控制噪声。定期在本地对安全控制做变异验证，例如临时移除归属条件确认测试确实会失败，防止测试永远通过却未覆盖目标。测试代码同样需要最小权限、合成数据和清理机制，不能连接生产、调用第三方或保留真实个人信息。</p>
+<p>每个修复都要配一个在旧代码失败、在新代码通过的回归用例，覆盖越权、非法输入、会话失效、浏览器边界和上传限制。测试使用合成账号和隔离数据库，进入合并门禁；存量项目可先阻断本次新增高危，再逐步清理基线。</p>
+<p>回归用例要覆盖水平越权、垂直越权、未知字段、会话失效、浏览器边界、SSRF 和上传限制，使用隔离数据库。每个用例先在旧实现上确认会失败，再在修复后通过；测试输出只保留合成标识和请求号。</p>
+<p>回归测试进入合并门禁后仍需定期抽查，确认合成数据未泄露、断言没有被跳过，并覆盖新增的认证和缓存路径。</p>
 </div></article>
-<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 入侵/泄露应急处置 4 步"><div class="lesson-head"><h3 class="lesson-title">第 21 课 入侵/泄露应急处置 4 步 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：发现家里着火时，最怕惊慌失措乱泼水或把监控录像也格式化了导致查不出起火点。安全应急讲究冷静有序的“止血 → 留证 → 换锁 → 复盘”标准四步法。</li><li><strong>核心应急闭环</strong>：</li></ul>
-<ol><li><strong>隔离止血</strong>：立刻切断受影响入口/下线漏洞接口/封禁异常外连（注意先做网络隔离，不要贸然直接关机毁掉内存现场）。</li><li><strong>留存证据</strong>：保全磁盘快照、Web 访问日志、数据库审计日志与进程网络连接快照，为溯源定责留据。</li><li><strong>凭据大换血</strong>：全面吊销并轮换可能波及的数据库密码、JWT 签名密钥、云 AK/SK、第三方 Webhook 密钥，并强制失效受影响会话。</li><li><strong>修根因与合规通知</strong>：彻底修补代码/配置漏洞并加回归测试；若涉及个人信息泄露或重大事件，依法及时通知受影响用户并按监管要求报告。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：平时就要提前准备好<strong>应急联系人和一键轮换密钥预案</strong>——真正出事半夜三点手忙脚乱时，现翻文档找怎么重置 JWT 密钥和云 AK 只会让损失扩大十倍！</li></ul>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 入侵与数据泄露应急：止血、留证、换锁、复盘"><div class="lesson-head"><h3 class="lesson-title">第 29 课 入侵与数据泄露应急：止血、留证、换锁、复盘 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>发现异常后立即建立事件记录，写清发现时间、报告人、系统、入口、数据类型、可能影响和当前状态。先按预案隔离受影响入口、撤销异常会话和共享链接，避免继续扩散。</li><li>保全证据：保存网关、应用、数据库、身份系统和云审计日志，记录内存或进程状态时遵守授权与易失性顺序。不要在未留证前清空日志、重装系统或覆盖可疑文件。</li><li>评估范围：确认哪些账号、租户、字段和接口被访问，是否导出、是否包含敏感个人信息、是否涉及第三方。同步安全、研发、运维、法务和业务负责人，不在公共群聊粘贴原始数据。</li><li>凭据轮换：吊销并替换可能暴露的数据库口令、签名密钥、云凭据、Webhook 密钥和会话，检查历史访问是否被滥用。恢复前验证补丁、配置和恶意入口已经清除。</li><li>修复根因并加回归测试，按适用法域和法务判断履行用户与监管通知义务。事件结束后复盘时间线、决策、控制缺口和改进任务，明确负责人和完成期限。</li><li>自检：为一个公开导出链接被搜索引擎索引的事件写出前 60 分钟清单，区分技术止血、证据保全、范围评估、法务判断和恢复验证。</li></ul>
+<p>应急时不要为了尽快恢复而跳过验证。重建应来自可信镜像和干净配置，删除测试数据、旧令牌、临时权限和公开链接；恢复后持续观察异常访问和错误。桌面演练使用合成数据，验证联系渠道、密钥轮换和日志查询是否可用，避免真正事件发生时才发现预案过期。</p>
+<p>应急先隔离入口、撤销会话与共享链接，再保全网关、应用、数据库和云审计日志，避免先清理现场。范围评估要确认账号、租户、字段、导出和第三方影响；凭据吊销轮换后再从可信构建恢复，并由法务判断通知义务，最后复盘根因和回归。</p>
+<p>应急顺序是隔离入口与会话、保全日志、评估数据范围、吊销轮换凭据、从可信构建恢复、由法务判断通知并复盘。不要先清空日志或覆盖现场；演练使用合成数据，验证联系渠道、日志查询和密钥轮换确实可用。</p>
+<p>每次桌面演练后更新联系人、日志查询、凭据轮换和恢复步骤，确保预案在没有原作者在场时仍可执行。</p>
 </div></article>
-<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课 毕业演练：给 projects/backend-auth-outbox-starter/ 做一次白盒安全审查"><div class="lesson-head"><h3 class="lesson-title">第 22 课 毕业演练：给 <code>projects/backend-auth-outbox-starter/</code> 做一次白盒安全审查 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：纸上谈兵一百遍，不如像资深安全架构师一样，打开一份真实后端工程源码做一次系统的白盒代码审计（Code Review），把每个数据入口到数据库/响应出口的防线逐一验明正身。</li><li><strong>核心白盒审计路线</strong>（仅审查你本地仓库代码，绝不触碰外部目标）：</li></ul>
-<ol><li><strong>入口与鉴权</strong>：核对密码是否使用慢哈希、Cookie 是否配齐 <code>HttpOnly; Secure; SameSite</code>、是否存在未校验归属的 IDOR 查询。</li><li><strong>数据与配置</strong>：逐条检查 SQL 是否 100% 参数化、有无硬编码密钥或 <code>DEBUG=True</code> 残留、报错响应是否隐藏内部堆栈。</li><li><strong>输出报告</strong>：按“风险位置（文件+行号）→ 风险成因 → 最小代码级修复方案 → 回归验证点”格式，写出至少 2 条高质量加固建议。</li></ol>
-<ul><li><strong>老师傅避坑</strong>：写安全评审意见时忌只丢一句空泛的“这里有安全隐患”，给出<strong>可直接落地的安全代码改法与权衡说明</strong>，业务开发才会乐意配合立刻修复，这也是安全工程师与高级后端的核心竞争力！</li></ul>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="career" data-title="第 30 课 毕业白盒审查：交付可复现、可修复、可验证的报告"><div class="lesson-head"><h3 class="lesson-title">第 30 课 毕业白盒审查：交付可复现、可修复、可验证的报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>审查范围：选择一个本人编写或明确授权的本地后端项目，先画入口、身份、数据、下游和信任边界，再按认证、授权、输入、输出、配置、依赖、日志和应急逐项检查。</li><li>证据方法：每个发现给出文件与行号、触发前提、合成复现、影响数据范围、根因、最小修复代码、回归测试和残余风险。没有实际证据的猜测标为待确认，不夸大成漏洞。</li><li>优先级：先处理跨租户读取、管理员接管、口令泄露、任意文件执行和批量导出等高风险，再处理配置和日志改进。低风险项纳入基线，不阻塞核心修复。</li><li>修复验证：在本地重新运行回归、检查响应头和日志脱敏，确认正常业务仍可使用；涉及数据修复时先备份、限定范围、记录批次，不能直接批量改动生产。</li><li>报告表达：给开发看可执行的代码与测试，给管理者看影响、优先级、时限和残余风险，给法务看数据事实与待确认问题。不要粘贴真实用户数据或密钥。</li><li>自检：让未参与审查的人只按报告复现一个失败用例和一个通过用例，若无法复现，说明证据、环境或步骤还不完整。</li></ul>
+<p>毕业项目应覆盖 OWASP Top 10、现代 API Top 10、CSP/SRI、JWT、SSRF、文件上传、GraphQL 和供应链，并展示原工具 <code>owasp_risk_checklist.html</code> 的自检结果。最终交付不是“找到多少问题”，而是证明团队能持续发现、修复、回归和监控风险。所有测试只在本地与授权环境，完成后清理临时服务、合成数据和测试账号。</p>
+<p>为了让毕业审查真正可复现，还应建立证据索引：按风险编号关联代码位置、配置快照、请求号、日志摘录、修复提交、回归结果和复核人，并记录审查日期、依赖版本与工具版本。若某项控制依赖人工流程，就写清审批人、频率、留痕位置和失效时的补偿控制；若某项证据来自本地靶场，则标注环境边界，不能外推为生产结论。交付前由未参与测试的同事按索引复跑至少一个拒绝用例和一个正常用例，确认修复没有破坏兼容性。最后给出已修复、已缓解、接受风险和待确认四类清单，为每项明确负责人、截止日期与复验条件。只有证据、责任和复核闭环齐全，报告才能支持上线决策，而不是停留在漏洞数量统计。</p>
 </div></article>
-<section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
-<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：官方权威学习与标准入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威学习与标准入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>OWASP Top 10：<code>https://owasp.org/www-project-top-ten/</code></li><li>OWASP Cheat Sheet Series（开发最实用防护速查！）：<code>https://cheatsheetseries.owasp.org/</code></li><li>OWASP Juice Shop（本地合法靶场）：<code>https://owasp.org/www-project-juice-shop/</code></li><li>CWE 常见缺陷枚举：<code>https://cwe.mitre.org/</code></li></ul>
+<section class="stage-banner" id="stage-6"><h2>附录与自测</h2></section>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A：官方资料与上线检查矩阵"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方资料与上线检查矩阵 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>防线</th><th>核心问题</th><th>最小证据</th><th>回归方式</th></tr></thead><tbody><tr><td>身份与访问</td><td>是否验证主体、角色、租户与资源归属</td><td>服务端策略、数据层条件、拒绝日志</td><td>合成账号水平/垂直越权用例</td></tr><tr><td>输入与输出</td><td>是否按上下文参数化、转义和字段白名单</td><td>代码位置、schema、响应字段清单</td><td>非法输入、未知字段、XSS 上下文</td></tr><tr><td>会话与浏览器</td><td>Cookie、JWT、CSRF、CSP、SRI 是否最小化</td><td>实际响应头、令牌配置、来源白名单</td><td>过期、吊销、跨源和缺失 Token</td></tr><tr><td>文件与网络</td><td>上传是否隔离、SSRF 是否限制最终目标</td><td>魔数、重编码、IP 白名单、出口策略</td><td>本地合成文件和保留地址拒绝</td></tr><tr><td>供应链与密钥</td><td>依赖、Action、构建和凭据是否受控</td><td>锁文件、SBOM、扫描结果、轮换记录</td><td>新增依赖审查与秘密扫描</td></tr><tr><td>监控与应急</td><td>是否检测、留证、轮换和恢复</td><td>审计字段、告警工单、桌面演练</td><td>本地事件演练和日志查询</td></tr></tbody></table></div>
+<p>官方资料：<a href="https://owasp.org/www-project-top-ten/" target="_blank" rel="noopener noreferrer">OWASP Top 10</a>、<a href="https://owasp.org/www-project-api-security/" target="_blank" rel="noopener noreferrer">OWASP API Security Top 10</a>、<a href="https://cheatsheetseries.owasp.org/" target="_blank" rel="noopener noreferrer">OWASP Cheat Sheet Series</a>、<a href="https://owasp.org/www-project-application-security-verification-standard/" target="_blank" rel="noopener noreferrer">OWASP ASVS</a>、<a href="https://owasp.org/www-project-juice-shop/" target="_blank" rel="noopener noreferrer">OWASP Juice Shop</a>、<a href="https://cwe.mitre.org/" target="_blank" rel="noopener noreferrer">CWE</a>。具体版本和条款以官网最新发布为准。</p>
 </div></article>
-<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B：高频自测问答"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测问答</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="core" data-title="附录 B：高频自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频自测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
 <details class="qa-box">
-<summary>自测 1：用了 ORM（如 MyBatis / SQLAlchemy），就 100% 不会有 SQL 注入了吗？</summary><div class='qa-body'>
-<p>不是！只要在动态 <code>ORDER BY</code>、<code>LIKE</code>、MyBatis <code>${}</code> 或原生 <code>execute(f&quot;...&quot;)</code> 中把用户输入拼进 SQL，一样会被注入。</p>
+<summary>1. 为什么登录后仍要检查资源归属？</summary><div class='qa-body'>
+<p>认证只证明请求者是谁，授权还要证明其有权访问该对象。忽略 owner_id 与 tenant_id 会造成 BOLA/IDOR。</p>
 </div></details>
 <details class="qa-box">
-<summary>自测 2：为什么修复越权（IDOR）返回 <code>404</code> 往往比 <code>403</code> 更安全？</summary><div class='qa-body'>
-<p>返回 <code>403</code> 会变相告诉攻击者“这条 ID 真实存在，只是你不配看”；在按资源 ID 查找的场景下直接 <code>WHERE id=? AND owner_id=?</code> 未命中返 <code>404</code>，顺带防住了资源 ID 枚举。</p>
+<summary>2. 参数化查询能解决越权读取吗？</summary><div class='qa-body'>
+<p>不能。参数化解决 SQL 指令与数据混淆，权限过滤仍需在查询中强制加入主体、租户和资源归属条件。</p>
 </div></details>
 <details class="qa-box">
-<summary>自测 3：为什么在服务端提供“输入网址抓取预览”功能时，不能只靠正则拦住 <code>127.0.0.1</code> 和 <code>localhost</code>？</summary><div class='qa-body'>
-<p>恶意域名可以指向内网 IP，或者外网 URL 返回 <code>302</code> 重定向跳入内网与云元数据地址 <code>169.254.169.254</code>。必须校验协议白名单、解析最终真实 IP 拦截所有私网/保留网段、禁用自动重定向并做好出口网络隔离。</p>
+<summary>3. 前端隐藏字段为什么不能修复批量赋值？</summary><div class='qa-body'>
+<p>客户端可以修改请求或直接调用 API；服务端必须使用可写字段白名单并由可信上下文计算权限、价格和归属。</p>
+</div></details>
+<details class="qa-box">
+<summary>4. 为什么 JWT Payload 不能保存机密？</summary><div class='qa-body'>
+<p>普通 JWT 只签名不加密，内容可被持有者解码；且令牌复制后难以立即撤销，应保存最少声明并使用短期和可吊销刷新。</p>
+</div></details>
+<details class="qa-box">
+<summary>5. CSP 与输出转义是什么关系？</summary><div class='qa-body'>
+<p>输出转义阻止数据变成脚本，CSP 限制即使有注入时可执行和加载的范围；两者是纵深控制，不能互相替代。</p>
+</div></details>
+<details class="qa-box">
+<summary>6. SSRF 为什么必须校验最终 IP？</summary><div class='qa-body'>
+<p>恶意域名可解析到私网，重定向也可改变目标；应限制协议与域名、逐跳解析、校验 IP、禁用自动重定向并隔离出口。</p>
+</div></details>
+<details class="qa-box">
+<summary>7. 文件只检查后缀为什么不够？</summary><div class='qa-body'>
+<p>后缀和 Content-Type 可由客户端伪造；还要检查真实内容、重编码、随机命名、隔离存储、禁执行与安全下载头。</p>
+</div></details>
+<details class="qa-box">
+<summary>8. GraphQL 的授权与 REST 有何不同？</summary><div class='qa-body'>
+<p>不同主要在执行形态，相同的是每个 resolver 和字段都必须执行主体、租户、对象和字段级授权，并限制复杂度与深度。</p>
+</div></details>
+<details class="qa-box">
+<summary>9. 发现真实密钥进入 Git 后先做什么？</summary><div class='qa-body'>
+<p>先吊销并轮换密钥，检查是否被滥用，再清理历史和补充扫描；只删除文件或覆盖提交不能消除已泄露事实。</p>
+</div></details>
+<details class="qa-box">
+<summary>10. 安全回归测试为什么要在旧代码上先失败？</summary><div class='qa-body'>
+<p>只有证明测试能捕获原缺陷，才能确认它确实覆盖修复；否则可能只是永远通过的形式测试。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-237" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
-<ol><li><strong>永远别相信客户端传来的任何字段</strong>——包括 <code>price</code>、<code>role</code>、<code>user_id</code>、<code>is_admin</code> 和文件扩展名，一切权限与价格算账全在服务端重查重算。</li><li>审查项目先花 5 分钟搜这 6 个高危词：<code>innerHTML</code>、<code>eval(</code>、<code>shell=True</code>、<code>${</code>、<code>SELECT .* \+</code>、<code>0.0.0.0</code>，80% 严重漏洞会自己跳出来。</li><li><strong>只测自己授权的本地系统</strong>；写完安全修复必须配套一条“以前能打通、现在稳拦住”的自动化回归测试，否则半年后新人重构照样改回来。</li></ol>
-<h3 id="sec-6-242" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout callout-warning">⚠️ 翻车现场：以为“前端藏起删除按钮/禁用输入框”就安全了，结果别人拿 <code>curl</code> 直接改 ID 把别人数据删光；或者在公网开测试靶场没绑 <code>127.0.0.1</code> 被扫描器当跳板利用。救火顺序：① 立刻下线暴露入口/收紧防火墙到 <code>127.0.0.1</code>；② 检查数据库与访问日志评估影响范围；③ 吊销轮换涉及凭据并把权限校验补回服务端底层查询。</blockquote>
-<h3 id="sec-6-245" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
-<ul><li>OWASP Cheat Sheet Series（写代码前查标准防法的权威百科）</li><li><code>gitleaks</code> / <code>pip-audit</code> / <code>npm audit</code>（CI 自动拦截密钥泄露与已知 CVE）</li><li>浏览器 DevTools Network + 本地 Docker <code>127.0.0.1</code> 靶场（合法复现与验证修复）</li></ul>
-<blockquote class="callout"><strong>组合用法口诀</strong>：先划清授权边界 → 代码评审搜高危函数与越权点 → 自动化扫密钥与依赖 → 用 <code>127.0.0.1</code> 回归测试把防线钉死在 CI。</blockquote>
-<h3 id="sec-6-252" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：对你自己写的任意两个测试账号 A 和 B 的本地接口，亲手用 A 的 Cookie/Token 发请求读改 B 的记录，并往输入框塞 <code>&lt;img src=x onerror=alert(1)&gt;</code>，验证全部被安全拦截（未弹窗、未泄数据、未拼进 SQL）。</li></ul>
-  </main>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-542" class="sub-h3">一、一线老师傅 3 条保命绝招</h3>
+<p>第一，任何权限问题先问“服务端从哪里得到当前用户、租户和资源归属”，不要从前端参数找答案。第二，任何输出先问“这个字段真的需要给这个调用者吗”，列表、详情、导出、搜索和缓存都要一致。第三，任何安全修复都配一条旧代码失败、新代码通过的回归测试，否则重构时很容易复发。测试只针对本地或书面授权的自有资产。</p>
+<h3 id="sec-7-546" class="sub-h3">二、翻车复盘：五种最常见的假修复</h3>
+<p>第一种是只在页面隐藏删除按钮，API 仍可越权；第二种是只过滤单引号，排序参数和动态表名仍可拼接；第三种是 JWT 写了 <code>admin</code> 就永久信任，角色撤销后令牌仍有效；第四种是 SSRF 只检查 <code>localhost</code> 字符串，重定向和解析 IP 仍能进入内网；第五种是发现密钥后只删文件，没有吊销、轮换和调用日志检查。救火顺序：先限制入口与会话，保全必要日志，再修复根因、轮换凭据并跑回归。</p>
+<h3 id="sec-7-550" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<p>工具箱包括 OWASP Top 10 与 API Security Top 10、ASVS、Cheat Sheet、本地只绑定 <code>127.0.0.1</code> 的靶场、<code>pip-audit</code> 或 <code>npm audit</code>、<code>gitleaks</code>、本地自动化回归与安全响应头检查。组合口诀：先划授权边界，再画数据流和信任边界；服务端强制归属与字段白名单；参数化、转义、隔离和最小权限；用本地回归把每条修复钉死，最后用日志、限流和应急闭环验证控制一直有效。</p>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/web-security-owasp-lab-course/01-overview-concept.webp" data-ztjh-cap="合法防御视角 Web 安全常见门锁加固"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/web-security-owasp-lab-course/01-overview-concept.webp" alt="合法防御视角 Web 安全常见门锁加固" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>合法防御视角 Web 安全常见门锁加固</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+<!-- ZTJH_PLACEHOLDER_START -->
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（1 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-305"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-305</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/web-security-owasp-lab-course/04-api-bola-idor-defense.webp</span></div><figcaption class="ztjh-ph-cap">缺失归属校验导致水平越权与服务端强制租户用户归属核验的对比图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END --></main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "sec_owasp_v1_done";
-  const LS_THEME = "sec_owasp_v1_theme";
-  const LS_FONT = "sec_owasp_v1_font";
-  const LS_LAST = "sec_owasp_v1_last";
-  const TOTAL = 24;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "sec_owasp_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "sec_owasp_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "sec_owasp_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

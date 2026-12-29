@@ -276,6 +276,3 @@ objdump -d -M intel ./hello_release | grep -A 15 "<main>:"
 - VirtualBox / VMware 快照隔离环境 + 官方开源 Ghidra（安全、合法、免费的标准起点）
 
 > **组合用法口诀**：先立红线建快照 → 自写小例看编译 → `file`/`strings` 摸底细 → 静动结合画导图。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：亲手编译一个包含 `if` 判断和求和函数的 10 行 C 程序，分别用 `-O0 -g` 与 `-O2 -s` 生成两个版本，用 `file`、`strings`、`objdump -d -M intel` 指出两者的 3 处明显差异，并用大白话向别人解释清楚“为什么 `-O2` 版里原本的函数不见了”。

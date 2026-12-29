@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围棋 9×9 互动算气提子棋盘 · 死活自测 · 数子粗算器</title>
+<style>
+  :root {
+    --wqz-bg: #f8fafc;
+    --wqz-card: #ffffff;
+    --wqz-surface: #f1f5f9;
+    --wqz-text: #0f172a;
+    --wqz-muted: #475569;
+    --wqz-line: #cbd5e1;
+    --wqz-accent: #334155;
+    --wqz-accent-hover: #1e293b;
+    --wqz-accent-soft: #e2e8f0;
+    --wqz-accent-text: #ffffff;
+    --wqz-ok-bg: #ecfdf5;
+    --wqz-ok-line: #10b981;
+    --wqz-ok-text: #065f46;
+    --wqz-warn-bg: #fffbeb;
+    --wqz-warn-line: #d97706;
+    --wqz-warn-text: #92400e;
+    --wqz-err-bg: #fef2f2;
+    --wqz-err-line: #dc2626;
+    --wqz-err-text: #991b1b;
+    --wqz-board-wood: #e3b878;
+    --wqz-board-border: #8b6233;
+    --wqz-board-ink: #2c1e0f;
+  }
+
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --wqz-bg: #0f172a;
+    --wqz-card: #1e293b;
+    --wqz-surface: #0f172a;
+    --wqz-text: #f1f5f9;
+    --wqz-muted: #94a3b8;
+    --wqz-line: #334155;
+    --wqz-accent: #94a3b8;
+    --wqz-accent-hover: #cbd5e1;
+    --wqz-accent-soft: #334155;
+    --wqz-accent-text: #0f172a;
+    --wqz-ok-bg: #064e3b;
+    --wqz-ok-line: #34d399;
+    --wqz-ok-text: #d1fae5;
+    --wqz-warn-bg: #451a03;
+    --wqz-warn-line: #fbbf24;
+    --wqz-warn-text: #fef3c7;
+    --wqz-err-bg: #450a0a;
+    --wqz-err-line: #f87171;
+    --wqz-err-text: #fee2e2;
+    --wqz-board-wood: #b88b50;
+    --wqz-board-border: #5c3d1e;
+    --wqz-board-ink: #1e1308;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]):root,
+    :root:not([data-theme="light"]) {
+      --wqz-bg: #0f172a;
+      --wqz-card: #1e293b;
+      --wqz-surface: #0f172a;
+      --wqz-text: #f1f5f9;
+      --wqz-muted: #94a3b8;
+      --wqz-line: #334155;
+      --wqz-accent: #94a3b8;
+      --wqz-accent-hover: #cbd5e1;
+      --wqz-accent-soft: #334155;
+      --wqz-accent-text: #0f172a;
+      --wqz-ok-bg: #064e3b;
+      --wqz-ok-line: #34d399;
+      --wqz-ok-text: #d1fae5;
+      --wqz-warn-bg: #451a03;
+      --wqz-warn-line: #fbbf24;
+      --wqz-warn-text: #fef3c7;
+      --wqz-err-bg: #450a0a;
+      --wqz-err-line: #f87171;
+      --wqz-err-text: #fee2e2;
+      --wqz-board-wood: #b88b50;
+      --wqz-board-border: #5c3d1e;
+      --wqz-board-ink: #1e1308;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background: var(--wqz-bg);
+    color: var(--wqz-text);
+    font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .wqz-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--wqz-card);
+    border: 1px solid var(--wqz-line);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  .wqz-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--wqz-line);
+  }
+
+  .wqz-header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    color: var(--wqz-text);
+    letter-spacing: 0.01em;
+  }
+
+  .wqz-header p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--wqz-muted);
+  }
+
+  .wqz-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .wqz-tab {
+    cursor: pointer;
+    border: 1px solid var(--wqz-line);
+    background: var(--wqz-surface);
+    color: var(--wqz-text);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .wqz-tab[aria-selected="true"] {
+    background: var(--wqz-accent);
+    color: var(--wqz-accent-text);
+    border-color: var(--wqz-accent);
+  }
+
+  .wqz-panel[hidden] { display: none; }
+
+  /* Board Layout */
+  .wqz-board-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 460px) minmax(240px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .wqz-board-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .wqz-canvas-wrap {
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--wqz-board-border);
+    background: var(--wqz-board-wood);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+  }
+
+  .wqz-canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .wqz-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wqz-status-box {
+    background: var(--wqz-surface);
+    border: 1px solid var(--wqz-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .wqz-turn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+  }
+
+  .wqz-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid #475569;
+  }
+
+  .wqz-dot-black {
+    background: radial-gradient(circle at 35% 30%, #4b5563, #0b0f19);
+  }
+
+  .wqz-dot-white {
+    background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1);
+  }
+
+  .wqz-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--wqz-muted);
+  }
+
+  .wqz-stat-pill {
+    background: var(--wqz-card);
+    border: 1px solid var(--wqz-line);
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .wqz-stat-pill strong {
+    display: block;
+    color: var(--wqz-text);
+    font-size: 0.98rem;
+  }
+
+  .wqz-msg {
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    border-left: 4px solid var(--wqz-accent);
+    background: var(--wqz-surface);
+    color: var(--wqz-text);
+    min-height: 44px;
+  }
+
+  .wqz-msg.ok {
+    background: var(--wqz-ok-bg);
+    border-left-color: var(--wqz-ok-line);
+    color: var(--wqz-ok-text);
+  }
+
+  .wqz-msg.warn {
+    background: var(--wqz-warn-bg);
+    border-left-color: var(--wqz-warn-line);
+    color: var(--wqz-warn-text);
+  }
+
+  .wqz-msg.err {
+    background: var(--wqz-err-bg);
+    border-left-color: var(--wqz-err-line);
+    color: var(--wqz-err-text);
+  }
+
+  .wqz-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--wqz-muted);
+    font-weight: 700;
+  }
+
+  .wqz-field select,
+  .wqz-field input[type="number"] {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--wqz-line);
+    background: var(--wqz-card);
+    color: var(--wqz-text);
+    font-size: 0.86rem;
+  }
+
+  .wqz-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .wqz-btn {
+    cursor: pointer;
+    border: 1px solid var(--wqz-line);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--wqz-surface);
+    color: var(--wqz-text);
+  }
+
+  .wqz-btn:hover {
+    border-color: var(--wqz-accent);
+  }
+
+  .wqz-btn-primary {
+    background: var(--wqz-accent);
+    color: var(--wqz-accent-text);
+    border-color: var(--wqz-accent);
+  }
+
+  .wqz-check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--wqz-text);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .wqz-hint-note {
+    font-size: 0.78rem;
+    color: var(--wqz-muted);
+    background: var(--wqz-surface);
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px dashed var(--wqz-line);
+    margin: 0;
+  }
+
+  /* Quiz Tab */
+  .wqz-quiz-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--wqz-surface);
+    border: 1px solid var(--wqz-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 0.86rem;
+  }
+
+  .wqz-quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wqz-q-card {
+    border: 1px solid var(--wqz-line);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--wqz-surface);
+  }
+
+  .wqz-q-title {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--wqz-text);
+  }
+
+  .wqz-q-diag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    background: var(--wqz-card);
+    border: 1px solid var(--wqz-line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 0 0 10px;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--wqz-text);
+  }
+
+  .wqz-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wqz-opt-btn {
+    text-align: left;
+    cursor: pointer;
+    border: 1px solid var(--wqz-line);
+    background: var(--wqz-card);
+    color: var(--wqz-text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .wqz-opt-btn:hover {
+    border-color: var(--wqz-accent);
+  }
+
+  .wqz-opt-btn.correct {
+    background: var(--wqz-ok-bg);
+    border-color: var(--wqz-ok-line);
+    color: var(--wqz-ok-text);
+    font-weight: 700;
+  }
+
+  .wqz-opt-btn.wrong {
+    background: var(--wqz-err-bg);
+    border-color: var(--wqz-err-line);
+    color: var(--wqz-err-text);
+  }
+
+  .wqz-explain {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--wqz-card);
+    border-left: 3px solid var(--wqz-accent);
+    font-size: 0.82rem;
+    color: var(--wqz-muted);
+  }
+
+  /* Score & Milestones Tab */
+  .wqz-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .wqz-result-box {
+    background: var(--wqz-surface);
+    border: 1px solid var(--wqz-line);
+    border-left: 4px solid var(--wqz-accent);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.86rem;
+    white-space: pre-line;
+    margin-bottom: 16px;
+  }
+
+  .wqz-milestone-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .wqz-milestone-head h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    color: var(--wqz-text);
+  }
+
+  .wqz-prog-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--wqz-surface);
+    border: 1px solid var(--wqz-line);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .wqz-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--wqz-accent);
+    transition: width 0.25s ease;
+  }
+
+  .wqz-ms-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+  }
+
+  .wqz-ms-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 1px solid var(--wqz-line);
+    border-radius: 9px;
+    background: var(--wqz-surface);
+    cursor: pointer;
+    font-size: 0.82rem;
+  }
+
+  .wqz-ms-item.done {
+    background: var(--wqz-ok-bg);
+    border-color: var(--wqz-ok-line);
+    color: var(--wqz-ok-text);
+  }
+
+  .wqz-ms-item input {
+    margin-top: 2px;
+    cursor: pointer;
+  }
+
+  .wqz-ms-meta {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--wqz-muted);
+    margin-top: 2px;
+  }
+
+  .wqz-ms-item.done .wqz-ms-meta {
+    color: var(--wqz-ok-text);
+    opacity: 0.85;
+  }
+</style>
+</head>
+<body>
+<div class="wqz-shell" id="wqz_app">
+  <div class="wqz-header">
+    <div>
+      <h2>围棋交互实验室（9×9 棋盘 · 死活自测 · 数子与里程碑）</h2>
+      <p>纯本地离线运算，无外部依赖，进度自动保存于本机浏览器（键名前缀 <code>wqz_</code>）。</p>
+    </div>
+  </div>
+
+  <div class="wqz-tabs" role="tablist" aria-label="围棋互动工具标签">
+    <button class="wqz-tab" id="wqz_tab_board" type="button" role="tab" aria-selected="true" aria-controls="wqz_panel_board" data-tab="board">① 9×9 互动落子算气棋盘</button>
+    <button class="wqz-tab" id="wqz_tab_quiz" type="button" role="tab" aria-selected="false" aria-controls="wqz_panel_quiz" data-tab="quiz">② 吃子与真假眼自测（6 题）</button>
+    <button class="wqz-tab" id="wqz_tab_score" type="button" role="tab" aria-selected="false" aria-controls="wqz_panel_score" data-tab="score">③ 中国规则数子粗算与里程碑</button>
+  </div>
+
+  <!-- Tab 1: 9x9 Go Board -->
+  <section class="wqz-panel" id="wqz_panel_board" role="tabpanel" aria-labelledby="wqz_tab_board">
+    <div class="wqz-board-layout">
+      <div class="wqz-canvas-wrap">
+        <canvas id="wqz_canvas" width="540" height="540" aria-label="9×9 互动围棋练习棋盘"></canvas>
+      </div>
+      <div class="wqz-side">
+        <div class="wqz-status-box">
+          <div class="wqz-turn-row">
+            <span class="wqz-dot wqz-dot-black" id="wqz_turn_dot"></span>
+            <span id="wqz_turn_label">轮到：黑棋落子</span>
+          </div>
+          <div class="wqz-stats-grid">
+            <div class="wqz-stat-pill">黑方提子<strong id="wqz_cap_b">0</strong></div>
+            <div class="wqz-stat-pill">白方提子<strong id="wqz_cap_w">0</strong></div>
+            <div class="wqz-stat-pill">棋盘黑子<strong id="wqz_cnt_b">0</strong></div>
+            <div class="wqz-stat-pill">棋盘白子<strong id="wqz_cnt_w">0</strong></div>
+          </div>
+        </div>
+
+        <div class="wqz-msg" id="wqz_board_msg" aria-live="polite">点击棋盘交叉点即可落子。引擎使用真实 BFS 连通块算气，自动提走 0 气棋子并拦截自杀禁入点与打劫禁手。</div>
+
+        <label class="wqz-field">载入练习局面
+          <select id="wqz_preset">
+            <option value="empty">空白棋盘（自由对弈 / 摆棋）</option>
+            <option value="atari">基础提子：围吃中央白子</option>
+            <option value="double">战术练习：黑棋双打吃</option>
+            <option value="ko">规则演示：打劫禁入点</option>
+            <option value="snapback">手筋演示：扑与倒扑</option>
+            <option value="eyes">死活对比：真眼 vs 假眼</option>
+          </select>
+        </label>
+
+        <div class="wqz-btn-row">
+          <button class="wqz-btn" id="wqz_btn_undo" type="button">悔棋</button>
+          <button class="wqz-btn" id="wqz_btn_pass" type="button">停一手（虚着）</button>
+          <button class="wqz-btn wqz-btn-primary" id="wqz_btn_clear" type="button">清空重来</button>
+        </div>
+
+        <label class="wqz-check-row">
+          <input type="checkbox" id="wqz_chk_libs" checked>
+          <span>在棋子上实时显示连通块“气数”（新手推荐）</span>
+        </label>
+
+        <label class="wqz-check-row">
+          <input type="checkbox" id="wqz_chk_coords" checked>
+          <span>显示棋盘坐标（A–J，按惯例跳过 I）</span>
+        </label>
+
+        <p class="wqz-hint-note" id="wqz_preset_note">提示：将鼠标悬停（或点击）任意交叉点。棋子旁边标注的蓝色/红色小数字代表该连通块当前的“气数”，红字 1 表示处于被打吃状态！</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Quiz -->
+  <section class="wqz-panel" id="wqz_panel_quiz" role="tabpanel" aria-labelledby="wqz_tab_quiz" hidden>
+    <div class="wqz-quiz-bar">
+      <span id="wqz_quiz_score">已完成：0 / 6 题 · 正确：0 题</span>
+      <button class="wqz-btn" id="wqz_quiz_reset" type="button">重置自测进度</button>
+    </div>
+    <div class="wqz-quiz-list" id="wqz_quiz_list"></div>
+  </section>
+
+  <!-- Tab 3: Score Calculator & Milestones -->
+  <section class="wqz-panel" id="wqz_panel_score" role="tabpanel" aria-labelledby="wqz_tab_score" hidden>
+    <div class="wqz-calc-grid">
+      <label class="wqz-field">棋盘规格
+        <select id="wqz_board_size">
+          <option value="19" selected>19×19（361 点 · 标准赛制）</option>
+          <option value="13">13×13（169 点 · 进阶练习）</option>
+          <option value="9">9×9（81 点 · 启蒙小棋盘）</option>
+        </select>
+      </label>
+      <label class="wqz-field">黑贴子数（中国规则标准 3.75）
+        <input type="number" id="wqz_komi_zi" value="3.75" step="0.25" min="0" max="10">
+      </label>
+      <label class="wqz-field">黑棋盘上活子数
+        <input type="number" id="wqz_b_stones" value="96" step="1" min="0" max="361">
+      </label>
+      <label class="wqz-field">黑棋围住的空点（目）
+        <input type="number" id="wqz_b_terr" value="89" step="1" min="0" max="361">
+      </label>
+      <label class="wqz-field">公气 / 未归属中立点（各分半点）
+        <input type="number" id="wqz_dame" value="0" step="1" min="0" max="80">
+      </label>
+    </div>
+
+    <div class="wqz-btn-row" style="margin-bottom:10px;">
+      <button class="wqz-btn wqz-btn-primary" id="wqz_calc_btn" type="button">按中国规则数子计算</button>
+      <button class="wqz-btn" id="wqz_calc_example_b" type="button">示例：黑刚好胜 1/4 子</button>
+      <button class="wqz-btn" id="wqz_calc_example_w" type="button">示例：白胜 1.25 子</button>
+    </div>
+
+    <div class="wqz-result-box" id="wqz_score_out" aria-live="polite"></div>
+
+    <div class="wqz-milestone-head">
+      <h3>学棋级位 → 段位里程碑打卡</h3>
+      <span id="wqz_ms_summary" style="font-size:0.84rem;color:var(--wqz-muted);font-weight:700;">已完成 0 / 10</span>
+    </div>
+    <div class="wqz-prog-track" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="wqz_ms_bar_wrap">
+      <div class="wqz-prog-fill" id="wqz_ms_fill"></div>
+    </div>
+    <div class="wqz-ms-list" id="wqz_ms_list"></div>
+    <div class="wqz-btn-row" style="margin-top:10px;">
+      <button class="wqz-btn" id="wqz_ms_clear" type="button">清空打卡记录</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIZE = 9;
+  var EMPTY = 0, BLACK = 1, WHITE = 2;
+  var COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "J"];
+  var KEY_STATE = "wqz_lab_state_v1";
+  var KEY_QUIZ = "wqz_quiz_v1";
+  var KEY_MS = "wqz_milestones_v1";
+
+  function safeGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, val) {
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function makeEmptyBoard() {
+    var b = [];
+    for (var r = 0; r < SIZE; r++) {
+      var row = [];
+      for (var c = 0; c < SIZE; c++) row.push(EMPTY);
+      b.push(row);
+    }
+    return b;
+  }
+
+  function cloneBoard(b) {
+    return b.map(function (row) { return row.slice(); });
+  }
+
+  function boardHash(b) {
+    return b.map(function (row) { return row.join(""); }).join("");
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+  }
+
+  var DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  function getGroup(b, r, c) {
+    var color = b[r][c];
+    if (color === EMPTY) return null;
+    var visited = {};
+    var libs = {};
+    var stones = [];
+    var stack = [[r, c]];
+    visited[r + "," + c] = true;
+    while (stack.length > 0) {
+      var cur = stack.pop();
+      var cr = cur[0], cc = cur[1];
+      stones.push([cr, cc]);
+      for (var i = 0; i < DIRS.length; i++) {
+        var nr = cr + DIRS[i][0];
+        var nc = cc + DIRS[i][1];
+        if (!inBounds(nr, nc)) continue;
+        var k = nr + "," + nc;
+        if (b[nr][nc] === EMPTY) {
+          libs[k] = true;
+        } else if (b[nr][nc] === color && !visited[k]) {
+          visited[k] = true;
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return { color: color, stones: stones, libCount: Object.keys(libs).length, libs: libs };
+  }
+
+  // Presets
+  var PRESETS = {
+    empty: {
+      note: "自由练习模式：黑白轮流落子。试着先下在星位（C3/G3/C7/G7）或天元（E5），观察单子与相连棋子的气数变化。",
+      turn: BLACK,
+      black: [],
+      white: []
+    },
+    atari: {
+      note: "练习目标：中央白子只剩 1 口气（已被黑棋三面合围）。请轮到黑棋落在白子仅剩的那口气上（E4），观察自动提子！",
+      turn: BLACK,
+      black: [[3, 4], [4, 3], [4, 5]],
+      white: [[4, 4]]
+    },
+    double: {
+      note: "双打吃练习：试着把黑棋落在 E5（或 D6），同时让两颗白子各自只剩 1 口气，白棋顾此失彼！",
+      turn: BLACK,
+      black: [[2, 4], [4, 2], [3, 5], [5, 3]],
+      white: [[3, 4], [4, 3]]
+    },
+    ko: {
+      note: "打劫演示：请黑棋落在 E5（提走 E6 白子）。提子后，白棋若想立刻下回 E6 回提黑棋，将被“打劫禁手”拦截，必须先在别处停一手或落子寻劫材。",
+      turn: BLACK,
+      black: [[3, 3], [3, 5], [2, 4]],
+      white: [[4, 3], [4, 5], [5, 4], [3, 4]]
+    },
+    snapback: {
+      note: "扑与倒扑演示：黑棋先扑入 D7（自剩 1 气）。若白棋不察而在 D6 提走 D7 黑子，白方整块 6 子反而只剩 D7 一口气，黑棋再落 D7 即可全盘倒扑反提！",
+      turn: BLACK,
+      black: [[0, 2], [0, 3], [0, 4], [1, 1], [2, 1], [1, 5], [2, 5], [3, 2], [3, 4], [4, 3]],
+      white: [[1, 2], [1, 3], [1, 4], [2, 2], [2, 4]]
+    },
+    eyes: {
+      note: "真假眼对比：左下角黑棋围住 A1 且唯一斜角 B2 为黑子，属稳固真眼。右下角白棋围住 J1，但斜角 H2 尚空——试试轮到黑棋点入 H2，看看白棋的眼位为何变成需要担心的假眼趋势！",
+      turn: BLACK,
+      black: [[8, 1], [7, 0], [7, 1], [6, 0], [6, 1], [6, 2], [7, 2], [8, 2], [6, 6], [6, 7], [8, 5]],
+      white: [[8, 7], [7, 8], [6, 8], [8, 6], [7, 6]]
+    }
+  };
+
+  // Board State
+  var board = makeEmptyBoard();
+  var turn = BLACK;
+  var capB = 0, capW = 0;
+  var lastMove = null;
+  var koPoint = null; // {r, c} forbidden for next player
+  var history = [];
+  var hoverCell = null;
+
+  var canvas = document.getElementById("wqz_canvas");
+  var ctx = canvas.getContext("2d");
+  var msgEl = document.getElementById("wqz_board_msg");
+  var turnDot = document.getElementById("wqz_turn_dot");
+  var turnLabel = document.getElementById("wqz_turn_label");
+  var capBEl = document.getElementById("wqz_cap_b");
+  var capWEl = document.getElementById("wqz_cap_w");
+  var cntBEl = document.getElementById("wqz_cnt_b");
+  var cntWEl = document.getElementById("wqz_cnt_w");
+  var chkLibs = document.getElementById("wqz_chk_libs");
+  var chkCoords = document.getElementById("wqz_chk_coords");
+  var presetSel = document.getElementById("wqz_preset");
+  var presetNote = document.getElementById("wqz_preset_note");
+
+  function setMsg(text, kind) {
+    msgEl.textContent = text;
+    msgEl.className = "wqz-msg" + (kind ? " " + kind : "");
+  }
+
+  function snapshot() {
+    return {
+      board: cloneBoard(board),
+      turn: turn,
+      capB: capB,
+      capW: capW,
+      lastMove: lastMove ? [lastMove[0], lastMove[1]] : null,
+      koPoint: koPoint ? [koPoint[0], koPoint[1]] : null
+    };
+  }
+
+  function restoreSnapshot(snap) {
+    board = cloneBoard(snap.board);
+    turn = snap.turn;
+    capB = snap.capB;
+    capW = snap.capW;
+    lastMove = snap.lastMove ? [snap.lastMove[0], snap.lastMove[1]] : null;
+    koPoint = snap.koPoint ? [snap.koPoint[0], snap.koPoint[1]] : null;
+  }
+
+  function loadPreset(name) {
+    var p = PRESETS[name] || PRESETS.empty;
+    board = makeEmptyBoard();
+    turn = p.turn || BLACK;
+    capB = 0;
+    capW = 0;
+    lastMove = null;
+    koPoint = null;
+    history = [];
+    for (var i = 0; i < p.black.length; i++) {
+      board[p.black[i][0]][p.black[i][1]] = BLACK;
+    }
+    for (var j = 0; j < p.white.length; j++) {
+      board[p.white[j][0]][p.white[j][1]] = WHITE;
+    }
+    presetNote.textContent = p.note;
+    setMsg("已载入局面：" + presetSel.options[presetSel.selectedIndex].text + "。", "");
+    updateBoardUI();
+    drawBoard();
+  }
+
+  function updateBoardUI() {
+    var bCnt = 0, wCnt = 0;
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (board[r][c] === BLACK) bCnt++;
+        else if (board[r][c] === WHITE) wCnt++;
+      }
+    }
+    capBEl.textContent = String(capB);
+    capWEl.textContent = String(capW);
+    cntBEl.textContent = String(bCnt);
+    cntWEl.textContent = String(wCnt);
+    turnDot.className = "wqz-dot " + (turn === BLACK ? "wqz-dot-black" : "wqz-dot-white");
+    turnLabel.textContent = turn === BLACK ? "轮到：黑棋落子" : "轮到：白棋落子";
+  }
+
+  function tryMove(r, c) {
+    if (!inBounds(r, c)) return;
+    if (board[r][c] !== EMPTY) {
+      setMsg("此处已有棋子，请选择空白交叉点。", "warn");
+      return;
+    }
+    if (koPoint && koPoint[0] === r && koPoint[1] === c) {
+      setMsg("打劫禁入点！对手刚单提一子成劫，规则禁止立刻回提。请先在别处寻劫材（或点击“停一手”模拟）。", "err");
+      return;
+    }
+
+    var testBoard = cloneBoard(board);
+    var opp = turn === BLACK ? WHITE : BLACK;
+    testBoard[r][c] = turn;
+    var captured = [];
+
+    for (var i = 0; i < DIRS.length; i++) {
+      var nr = r + DIRS[i][0];
+      var nc = c + DIRS[i][1];
+      if (!inBounds(nr, nc) || testBoard[nr][nc] !== opp) continue;
+      var grp = getGroup(testBoard, nr, nc);
+      if (grp && grp.libCount === 0) {
+        for (var j = 0; j < grp.stones.length; j++) {
+          var sr = grp.stones[j][0], sc = grp.stones[j][1];
+          if (testBoard[sr][sc] === opp) {
+            testBoard[sr][sc] = EMPTY;
+            captured.push([sr, sc]);
+          }
+        }
+      }
+    }
+
+    var ownGrp = getGroup(testBoard, r, c);
+    if (captured.length === 0 && ownGrp.libCount === 0) {
+      setMsg("自杀禁入点！落子后自身连通块气数为 0 且未能提走对方任何棋子，中国/日本规则均禁止此手。", "err");
+      return;
+    }
+
+    history.push(snapshot());
+    board = testBoard;
+
+    if (turn === BLACK) capB += captured.length;
+    else capW += captured.length;
+
+    // Detect simple Ko: captured exactly 1 stone, placed stone forms a 1-stone group with exactly 1 liberty (where captured stone sat)
+    var nextKo = null;
+    if (captured.length === 1 && ownGrp.stones.length === 1 && ownGrp.libCount === 1) {
+      // Only a true Ko if opponent immediately recapturing at captured[0] would restore the exact prior board state
+      var checkB = cloneBoard(testBoard);
+      var kr = captured[0][0], kc = captured[0][1];
+      checkB[kr][kc] = opp;
+      var wouldCap = 0;
+      for (var ci = 0; ci < DIRS.length; ci++) {
+        var ar = kr + DIRS[ci][0], ac = kc + DIRS[ci][1];
+        if (!inBounds(ar, ac) || checkB[ar][ac] !== turn) continue;
+        var agrp = getGroup(checkB, ar, ac);
+        if (agrp && agrp.libCount === 0) wouldCap += agrp.stones.length;
+      }
+      if (wouldCap === 1) {
+        nextKo = [kr, kc];
+      }
+    }
+    koPoint = nextKo;
+    lastMove = [r, c];
+
+    var coordStr = COLS[c] + String(SIZE - r);
+    var who = turn === BLACK ? "黑" : "白";
+    if (captured.length > 0) {
+      var tip = nextKo ? " 形成打劫！对手下一手禁止直接回提。" : "";
+      setMsg(who + "棋落于 " + coordStr + "，提走对方 " + captured.length + " 子！（当前该块剩余 " + ownGrp.libCount + " 气）" + tip, "ok");
+    } else if (ownGrp.libCount === 1) {
+      setMsg(who + "棋落于 " + coordStr + "。注意：这颗棋子落完只剩 1 口气（自处于被打吃状态）！", "warn");
+    } else {
+      setMsg(who + "棋落于 " + coordStr + "，所在连通块共 " + ownGrp.stones.length + " 子、" + ownGrp.libCount + " 口气。", "");
+    }
+
+    turn = opp;
+    updateBoardUI();
+    drawBoard();
+  }
+
+  function getMetrics() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas.getBoundingClientRect();
+    var cssSize = Math.max(240, Math.round(rect.width || 420));
+    if (canvas.width !== cssSize * dpr || canvas.height !== cssSize * dpr) {
+      canvas.width = cssSize * dpr;
+      canvas.height = cssSize * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var showC = chkCoords.checked;
+    var pad = showC ? Math.round(cssSize * 0.095) : Math.round(cssSize * 0.065);
+    var gridSize = cssSize - pad * 2;
+    var step = gridSize / (SIZE - 1);
+    return { size: cssSize, pad: pad, step: step, showCoords: showC };
+  }
+
+  function drawBoard() {
+    var m = getMetrics();
+    var s = m.size, pad = m.pad, step = m.step;
+    var isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
+      (!document.documentElement.getAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+    // Wood background gradient
+    var grad = ctx.createLinearGradient(0, 0, s, s);
+    if (isDark) {
+      grad.addColorStop(0, "#c3965b");
+      grad.addColorStop(1, "#a67942");
+    } else {
+      grad.addColorStop(0, "#ecc88e");
+      grad.addColorStop(1, "#d9aa65");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+
+    // Subtle wood grain lines
+    ctx.strokeStyle = isDark ? "rgba(60,38,16,0.12)" : "rgba(120,76,28,0.09)";
+    ctx.lineWidth = 1;
+    for (var y = 6; y < s; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(s * 0.35, y + 3, s * 0.65, y - 3, s, y + 1);
+      ctx.stroke();
+    }
+
+    // Grid lines
+    ctx.strokeStyle = "#2c1e0f";
+    for (var i = 0; i < SIZE; i++) {
+      var pos = pad + i * step;
+      ctx.lineWidth = (i === 0 || i === SIZE - 1) ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, pos);
+      ctx.lineTo(pad + (SIZE - 1) * step, pos);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pos, pad);
+      ctx.lineTo(pos, pad + (SIZE - 1) * step);
+      ctx.stroke();
+    }
+
+    // Star points (Hoshi) for 9x9: (2,2), (2,6), (6,2), (6,6), (4,4)
+    var stars = [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]];
+    ctx.fillStyle = "#2c1e0f";
+    for (var st = 0; st < stars.length; st++) {
+      var sx = pad + stars[st][1] * step;
+      var sy = pad + stars[st][0] * step;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(2.6, step * 0.085), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Coordinates
+    if (m.showCoords) {
+      ctx.fillStyle = "#3b2712";
+      ctx.font = "bold " + Math.max(10, Math.round(step * 0.25)) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (var c = 0; c < SIZE; c++) {
+        var cx = pad + c * step;
+        ctx.fillText(COLS[c], cx, pad * 0.44);
+        ctx.fillText(COLS[c], cx, s - pad * 0.44);
+      }
+      for (var r = 0; r < SIZE; r++) {
+        var ry = pad + r * step;
+        var num = String(SIZE - r);
+        ctx.fillText(num, pad * 0.44, ry);
+        ctx.fillText(num, s - pad * 0.44, ry);
+      }
+    }
+
+    // Ko marker
+    if (koPoint) {
+      var kx = pad + koPoint[1] * step;
+      var ky = pad + koPoint[0] * step;
+      var ks = step * 0.2;
+      ctx.strokeStyle = "#b91c1c";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(kx - ks, ky - ks, ks * 2, ks * 2);
+    }
+
+    // Hover preview
+    if (hoverCell && board[hoverCell[0]][hoverCell[1]] === EMPTY) {
+      var hx = pad + hoverCell[1] * step;
+      var hy = pad + hoverCell[0] * step;
+      ctx.beginPath();
+      ctx.arc(hx, hy, step * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = turn === BLACK ? "rgba(15, 23, 42, 0.35)" : "rgba(255, 255, 255, 0.55)";
+      ctx.fill();
+    }
+
+    // Precompute liberties per group for label display
+    var libMap = {};
+    if (chkLibs.checked) {
+      for (var lr = 0; lr < SIZE; lr++) {
+        for (var lc = 0; lc < SIZE; lc++) {
+          var key = lr + "," + lc;
+          if (board[lr][lc] !== EMPTY && !libMap[key]) {
+            var g = getGroup(board, lr, lc);
+            for (var gi = 0; gi < g.stones.length; gi++) {
+              libMap[g.stones[gi][0] + "," + g.stones[gi][1]] = g.libCount;
+            }
+          }
+        }
+      }
+    }
+
+    // Stones
+    var rad = step * 0.455;
+    for (var sr = 0; sr < SIZE; sr++) {
+      for (var sc = 0; sc < SIZE; sc++) {
+        var val = board[sr][sc];
+        if (val === EMPTY) continue;
+        var px = pad + sc * step;
+        var py = pad + sr * step;
+
+        // Soft drop shadow
+        ctx.beginPath();
+        ctx.arc(px + 1.6, py + 2.2, rad, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        ctx.fill();
+
+        // Stone radial gradient
+        var sg = ctx.createRadialGradient(px - rad * 0.32, py - rad * 0.32, rad * 0.08, px, py, rad);
+        if (val === BLACK) {
+          sg.addColorStop(0, "#525866");
+          sg.addColorStop(0.5, "#1e2430");
+          sg.addColorStop(1, "#090b10");
+        } else {
+          sg.addColorStop(0, "#ffffff");
+          sg.addColorStop(0.75, "#e2e8f0");
+          sg.addColorStop(1, "#94a3b8");
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fillStyle = sg;
+        ctx.fill();
+
+        if (val === WHITE) {
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.45)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+
+        // Last move ring
+        if (lastMove && lastMove[0] === sr && lastMove[1] === sc) {
+          ctx.beginPath();
+          ctx.arc(px, py, rad * 0.48, 0, Math.PI * 2);
+          ctx.strokeStyle = val === BLACK ? "#f8fafc" : "#0f172a";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        // Liberty count text
+        if (chkLibs.checked) {
+          var libs = libMap[sr + "," + sc];
+          ctx.font = "bold " + Math.max(9, Math.round(step * 0.27)) + "px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (libs === 1) {
+            ctx.fillStyle = val === BLACK ? "#fca5a5" : "#dc2626";
+          } else {
+            ctx.fillStyle = val === BLACK ? "#93c5fd" : "#1d4ed8";
+          }
+          ctx.fillText(String(libs), px, py + 0.5);
+        }
+      }
+    }
+  }
+
+  function pointerToCell(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var m = getMetrics();
+    var x = ev.clientX - rect.left;
+    var y = ev.clientY - rect.top;
+    var c = Math.round((x - m.pad) / m.step);
+    var r = Math.round((y - m.pad) / m.step);
+    if (!inBounds(r, c)) return null;
+    var dx = Math.abs(x - (m.pad + c * m.step));
+    var dy = Math.abs(y - (m.pad + r * m.step));
+    if (dx > m.step * 0.52 || dy > m.step * 0.52) return null;
+    return [r, c];
+  }
+
+  canvas.addEventListener("pointermove", function (ev) {
+    var cell = pointerToCell(ev);
+    var changed = (!hoverCell && cell) || (hoverCell && !cell) || (hoverCell && cell && (hoverCell[0] !== cell[0] || hoverCell[1] !== cell[1]));
+    if (changed) {
+      hoverCell = cell;
+      drawBoard();
+    }
+  });
+  canvas.addEventListener("pointerleave", function () {
+    if (hoverCell) { hoverCell = null; drawBoard(); }
+  });
+  canvas.addEventListener("click", function (ev) {
+    var cell = pointerToCell(ev);
+    if (cell) tryMove(cell[0], cell[1]);
+  });
+
+  presetSel.addEventListener("change", function () {
+    loadPreset(presetSel.value);
+  });
+
+  document.getElementById("wqz_btn_undo").addEventListener("click", function () {
+    if (history.length === 0) {
+      setMsg("当前已是起始局面，没有可悔的棋。", "warn");
+      return;
+    }
+    restoreSnapshot(history.pop());
+    setMsg("已悔棋一步，回到上一手状态。", "");
+    updateBoardUI();
+    drawBoard();
+  });
+
+  document.getElementById("wqz_btn_pass").addEventListener("click", function () {
+    history.push(snapshot());
+    var who = turn === BLACK ? "黑" : "白";
+    turn = turn === BLACK ? WHITE : BLACK;
+    koPoint = null;
+    lastMove = null;
+    setMsg(who + "方停一手（虚着），打劫禁手随之解除，轮到对方落子。", "");
+    updateBoardUI();
+    drawBoard();
+  });
+
+  document.getElementById("wqz_btn_clear").addEventListener("click", function () {
+    presetSel.value = "empty";
+    loadPreset("empty");
+    setMsg("已清空棋盘，黑棋先行。", "");
+  });
+
+  chkLibs.addEventListener("change", drawBoard);
+  chkCoords.addEventListener("change", drawBoard);
+  window.addEventListener("resize", drawBoard);
+
+  // Tab 2: Quiz Data (6 questions)
+  var QUIZ = [
+    {
+      id: "q1",
+      title: "第 1 题（气与位置）：棋盘上孤立的一颗棋子，放在“中腹 / 边上 / 角上”分别有几口气？",
+      diag: "角(●)      边(●)      中腹(●)\n+---      --+--      --+--\n|                     |\n                      +",
+      options: [
+        "中腹 4 气，边上 3 气，角上 2 气",
+        "中腹 8 气，边上 5 气，角上 3 气",
+        "无论放在哪里，孤立单子都有 4 气"
+      ],
+      ans: 0,
+      exp: "围棋的“气”只计算上下左右四个正交紧邻的交叉点，斜角不算气。因此中腹最多 4 气，边上少一条路只有 3 气，角上只有 2 气——这也是为什么在角上和边上更容易围空和吃子（金角银边草肚皮）。"
+    },
+    {
+      id: "q2",
+      title: "第 2 题（打劫规则）：白棋刚在劫口单提黑棋 1 子形成劫争。黑棋下一手应该怎么应对？",
+      diag: "  . ● . \n  ● ○ ●  ← 白刚刚提走下方黑子，\n  . . .     中间空点为禁入劫点",
+      options: [
+        "立即回提那颗白子，直到对方认输",
+        "规则禁止立即回提，必须先在全盘别处寻“劫材”，待白方应一手后再回提",
+        "双方立刻判定本盘和棋"
+      ],
+      ans: 1,
+      exp: "打劫（禁全同/同形反复规则）禁止立刻回提还原上一手盘面，否则棋局将陷入无限循环。黑方必须先在别处下“劫材”逼白方应对，使局面发生变化后，才允许提回劫子。"
+    },
+    {
+      id: "q3",
+      title: "第 3 题（征子失败）：黑棋一路扭羊头追吃白棋，什么时候征子会彻底失败？",
+      diag: "  ● . . . .\n  ○ ● . . .\n  ● ○ . . .  ↗ 前方对角线若遇白子接应…",
+      options: [
+        "当黑棋在边角已经多出 2 颗子时",
+        "当征子前进的对角线方向正好有白棋“引征子”接应，使白子气数变为 3 口或反吃黑棋时",
+        "征子永远不会失败，只需一路拐到底"
+      ],
+      ans: 1,
+      exp: "征子（扭羊头）是沿着全盘对角线推进的连锁打吃。只要落子前没有看清整条对角线，一旦白子撞到自己的接应子（引征），白方气数瞬间暴涨，黑棋反而全身都是断点，俗称“征子不利”。"
+    },
+    {
+      id: "q4",
+      title: "第 4 题（真眼 vs 假眼）：下列关于边上 1 点小眼位“真假眼”的判断口诀，哪句最准确？",
+      diag: "边线真眼参考：    边线假眼参考：\n ● ● ●            ○ ● ●\n ● . ●            ● . ●\n ───────          ───────",
+      options: [
+        "只要围成口字形，不管斜角是谁的子，都一定是真眼",
+        "边上眼位的两个斜角（肩部）至少全归己方（角上 1 点至少己方 1 个斜角），才算真眼",
+        "假眼只要填上自己的子就能变成两只真眼"
+      ],
+      ans: 1,
+      exp: "判断单点小眼真假，关键看“虎口斜角”：中腹眼位 4 个斜角至少要占 3 个，边上 2 个斜角至少要占 2 个，角上 1 个斜角至少要占 1 个（且相关眼边棋块不能自身只剩 1 气）。假眼被对手打吃眼边子时，己方必须粘住填满眼位！"
+    },
+    {
+      id: "q5",
+      title: "第 5 题（双活边界）：两块相邻的黑白棋都没有两只真眼，且中间留有两口公气，谁也不敢先紧气，这叫什么？",
+      diag: "  ● ○\n  ● . ○\n  ● . ○\n  ● ○",
+      options: [
+        "打劫杀",
+        "双活（共活），双方均算活棋，谁先落子紧气谁就送死",
+        "双方同时被提走"
+      ],
+      ans: 1,
+      exp: "这就是围棋中“非死即活之外的第三种结局”——双活（共活）。谁先去紧对方的气，自己就会先变成只剩 1 口气被对方提光，因此双方都停手不走，终局时这两块棋都保留在棋盘上算作活棋（日本规则公气不计目，中国规则按双方平分公气理解）。"
+    },
+    {
+      id: "q6",
+      title: "第 6 题（官子顺序）：进入终盘官子阶段，如果同时存在以下三类官子，通常的收束优先级是？",
+      diag: "A. 双先官子（约 6 目）\nB. 单先官子（约 8 目）\nC. 双方后手官子（约 10 目）",
+      options: [
+        "一定先抢数字最大的 10 目后手官子",
+        "一般优先抢“双先官子”，再比较“单先官子”与“大后手/逆先”的折算价值",
+        "先随意把棋盘上的单官填满"
+      ],
+      ans: 1,
+      exp: "双先官子意味着“我收是先手，对方收也是先手”，先抢到它不仅能多拿目数，还能保留先手转头再抢别处；因此通常优先级极高。记住：在官子阶段比较大小时，必须用“出入口差值（出入目数）”并考虑先手权，绝不能只看表面几目。"
+    }
+  ];
+
+  var quizState = {};
+  try {
+    var savedQ = safeGet(KEY_QUIZ);
+    if (savedQ) quizState = JSON.parse(savedQ) || {};
+  } catch (e) { quizState = {}; }
+
+  var quizListEl = document.getElementById("wqz_quiz_list");
+  var quizScoreEl = document.getElementById("wqz_quiz_score");
+
+  function renderQuiz() {
+    while (quizListEl.firstChild) quizListEl.removeChild(quizListEl.firstChild);
+    var done = 0, correct = 0;
+
+    for (var i = 0; i < QUIZ.length; i++) {
+      (function (q) {
+        var picked = typeof quizState[q.id] === "number" ? quizState[q.id] : null;
+        if (picked !== null) {
+          done++;
+          if (picked === q.ans) correct++;
+        }
+
+        var card = document.createElement("div");
+        card.className = "wqz-q-card";
+
+        var t = document.createElement("p");
+        t.className = "wqz-q-title";
+        t.textContent = q.title;
+        card.appendChild(t);
+
+        var d = document.createElement("pre");
+        d.className = "wqz-q-diag";
+        d.textContent = q.diag;
+        card.appendChild(d);
+
+        var opts = document.createElement("div");
+        opts.className = "wqz-opts";
+
+        for (var j = 0; j < q.options.length; j++) {
+          (function (idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wqz-opt-btn";
+            btn.textContent = String.fromCharCode(65 + idx) + ". " + q.options[idx];
+            if (picked !== null) {
+              if (idx === q.ans) btn.className += " correct";
+              else if (idx === picked && picked !== q.ans) btn.className += " wrong";
+            }
+            btn.addEventListener("click", function () {
+              quizState[q.id] = idx;
+              safeSet(KEY_QUIZ, JSON.stringify(quizState));
+              renderQuiz();
+            });
+            opts.appendChild(btn);
+          })(j);
+        }
+        card.appendChild(opts);
+
+        if (picked !== null) {
+          var exp = document.createElement("div");
+          exp.className = "wqz-explain";
+          exp.textContent = (picked === q.ans ? "回答正确！解析：" : "再想想，正确答案是 " + String.fromCharCode(65 + q.ans) + "。解析：") + q.exp;
+          card.appendChild(exp);
+        }
+
+        quizListEl.appendChild(card);
+      })(QUIZ[i]);
+    }
+    quizScoreEl.textContent = "已完成：" + done + " / " + QUIZ.length + " 题 · 正确：" + correct + " 题";
+  }
+
+  document.getElementById("wqz_quiz_reset").addEventListener("click", function () {
+    quizState = {};
+    safeSet(KEY_QUIZ, JSON.stringify(quizState));
+    renderQuiz();
+  });
+
+  // Tab 3: Chinese Scoring Calculator
+  var sizeSel = document.getElementById("wqz_board_size");
+  var komiInput = document.getElementById("wqz_komi_zi");
+  var bStonesInput = document.getElementById("wqz_b_stones");
+  var bTerrInput = document.getElementById("wqz_b_terr");
+  var dameInput = document.getElementById("wqz_dame");
+  var scoreOut = document.getElementById("wqz_score_out");
+
+  function calcScore() {
+    var n = Number(sizeSel.value) || 19;
+    var total = n * n;
+    var half = total / 2;
+    var komiZi = Math.max(0, Number(komiInput.value) || 0);
+    var komiMu = komiZi * 2;
+    var bS = Math.max(0, Math.floor(Number(bStonesInput.value) || 0));
+    var bT = Math.max(0, Math.floor(Number(bTerrInput.value) || 0));
+    var dame = Math.max(0, Math.floor(Number(dameInput.value) || 0));
+
+    var bRaw = bS + bT + dame * 0.5;
+    if (bS + bT + dame > total) {
+      scoreOut.textContent = "输入校验提示：黑活子(" + bS + ") + 黑空(" + bT + ") + 公气(" + dame + ") = " + (bS + bT + dame) + "，超过了 " + n + "×" + n + " 棋盘总点数(" + total + ")。请重新检查数字。";
+      return;
+    }
+
+    var wRaw = total - bRaw;
+    var threshold = half + komiZi;
+    var diffZi = bRaw - threshold;
+    var diffMu = diffZi * 2;
+    var resText = "";
+    if (diffZi > 0) {
+      resText = "判定结果：黑棋胜 " + diffZi.toFixed(2).replace(/\.00$/, "") + " 子（折合 " + diffMu.toFixed(1).replace(/\.0$/, "") + " 目）";
+    } else if (diffZi < 0) {
+      resText = "判定结果：白棋胜 " + Math.abs(diffZi).toFixed(2).replace(/\.00$/, "") + " 子（折合 " + Math.abs(diffMu).toFixed(1).replace(/\.0$/, "") + " 目）";
+    } else {
+      resText = "判定结果：罕见和棋（恰好持平）";
+    }
+
+    var lines = [
+      "棋盘规格：" + n + "×" + n + "（共 " + total + " 个交叉点，归属中点 = " + half + " 点）",
+      "贴子标准：黑贴 " + komiZi + " 子（即 " + komiMu + " 目）→ 黑棋获胜基准线 = " + threshold + " 点（整数通常需达到 " + Math.ceil(threshold + 0.0001) + " 子）",
+      "黑棋总计：" + bS + "（活子）+ " + bT + "（空点）+ " + (dame * 0.5) + "（公气折半）= " + bRaw + " 子",
+      "白棋推算：" + total + " − " + bRaw + " = " + wRaw + " 子（加受贴 " + komiZi + " 子后相当 " + (wRaw + komiZi) + " 子）",
+      resText,
+      "口诀提醒：数子法只需数完一方的“活子 + 空点”（终局先填完单官并清除死子），比双方逐格点数更不易漏数！"
+    ];
+    scoreOut.textContent = lines.join("\n");
+  }
+
+  document.getElementById("wqz_calc_btn").addEventListener("click", calcScore);
+  document.getElementById("wqz_calc_example_b").addEventListener("click", function () {
+    sizeSel.value = "19";
+    komiInput.value = "3.75";
+    bStonesInput.value = "96";
+    bTerrInput.value = "89";
+    dameInput.value = "0";
+    calcScore();
+  });
+  document.getElementById("wqz_calc_example_w").addEventListener("click", function () {
+    sizeSel.value = "19";
+    komiInput.value = "3.75";
+    bStonesInput.value = "95";
+    bTerrInput.value = "88";
+    dameInput.value = "0";
+    calcScore();
+  });
+  sizeSel.addEventListener("change", function () {
+    var n = Number(sizeSel.value) || 19;
+    if (n === 19) { bStonesInput.value = "96"; bTerrInput.value = "89"; }
+    else if (n === 13) { bStonesInput.value = "46"; bTerrInput.value = "43"; }
+    else { bStonesInput.value = "23"; bTerrInput.value = "22"; }
+    calcScore();
+  });
+
+  // Milestones
+  var MILESTONES = [
+    { id: "m1", title: "分清棋盘、星位、天元与基本落子礼仪", meta: "阶段一 · 零基础破冰" },
+    { id: "m2", title: "熟练说出任意单子与连通块的“气数”，识别自杀禁入点", meta: "阶段一 · 规则基础" },
+    { id: "m3", title: "打完人生第一盘 9×9 小棋盘并完成数子判胜负", meta: "阶段一 · 首盘达成" },
+    { id: "m4", title: "独立做对 30 道打吃、双打吃、征子与枷吃入门题", meta: "阶段二 · 约 20k–15k" },
+    { id: "m5", title: "准确区分真眼与假眼，懂得双活与打劫基本应对", meta: "阶段二 · 约 12k–10k" },
+    { id: "m6", title: "掌握 19 路“金角银边草肚皮”和星位/小目 3 个常用定式思路", meta: "阶段三 · 约 8k–5k" },
+    { id: "m7", title: "学会拆边、挂角、分投基本原则，少走愚形与撞气", meta: "阶段三 · 约 4k–1k" },
+    { id: "m8", title: "能用先手/后手和出入目数排定官子收束先后顺序", meta: "阶段四 · 冲击业余 1 段" },
+    { id: "m9", title: "养成“慢棋 + 复盘笔记 + 理性看 AI 胜率转折”的习惯", meta: "阶段五 · 业余 1d–3d" },
+    { id: "m10", title: "熟悉线下赛规、棋钟读秒与健康护眼对弈节奏", meta: "阶段五 · 业余高段修养" }
+  ];
+
+  var msState = {};
+  try {
+    var savedM = safeGet(KEY_MS);
+    if (savedM) msState = JSON.parse(savedM) || {};
+  } catch (e) { msState = {}; }
+
+  var msListEl = document.getElementById("wqz_ms_list");
+  var msSumEl = document.getElementById("wqz_ms_summary");
+  var msFillEl = document.getElementById("wqz_ms_fill");
+  var msBarWrap = document.getElementById("wqz_ms_bar_wrap");
+
+  function renderMilestones() {
+    while (msListEl.firstChild) msListEl.removeChild(msListEl.firstChild);
+    var count = 0;
+    for (var i = 0; i < MILESTONES.length; i++) {
+      (function (m) {
+        var checked = Boolean(msState[m.id]);
+        if (checked) count++;
+        var lbl = document.createElement("label");
+        lbl.className = "wqz-ms-item" + (checked ? " done" : "");
+
+        var chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = checked;
+        chk.addEventListener("change", function () {
+          msState[m.id] = chk.checked;
+          safeSet(KEY_MS, JSON.stringify(msState));
+          renderMilestones();
+        });
+
+        var box = document.createElement("span");
+        var titleSpan = document.createElement("span");
+        titleSpan.textContent = m.title;
+        var metaSpan = document.createElement("span");
+        metaSpan.className = "wqz-ms-meta";
+        metaSpan.textContent = m.meta;
+        box.appendChild(titleSpan);
+        box.appendChild(metaSpan);
+
+        lbl.appendChild(chk);
+        lbl.appendChild(box);
+        msListEl.appendChild(lbl);
+      })(MILESTONES[i]);
+    }
+    msSumEl.textContent = "已完成 " + count + " / " + MILESTONES.length;
+    msFillEl.style.width = Math.round((count / MILESTONES.length) * 100) + "%";
+    msBarWrap.setAttribute("aria-valuenow", String(count));
+  }
+
+  document.getElementById("wqz_ms_clear").addEventListener("click", function () {
+    msState = {};
+    safeSet(KEY_MS, JSON.stringify(msState));
+    renderMilestones();
+  });
+
+  // Tab switching
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".wqz-tab"));
+  var panels = {
+    board: document.getElementById("wqz_panel_board"),
+    quiz: document.getElementById("wqz_panel_quiz"),
+    score: document.getElementById("wqz_panel_score")
+  };
+
+  function selectTab(name) {
+    if (!panels[name]) name = "board";
+    for (var i = 0; i < tabButtons.length; i++) {
+      var btn = tabButtons[i];
+      var active = btn.getAttribute("data-tab") === name;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    Object.keys(panels).forEach(function (k) {
+      panels[k].hidden = (k !== name);
+    });
+    safeSet(KEY_STATE, JSON.stringify({ activeTab: name }));
+    if (name === "board") drawBoard();
+  }
+
+  for (var t = 0; t < tabButtons.length; t++) {
+    (function (btn) {
+      btn.addEventListener("click", function () {
+        selectTab(btn.getAttribute("data-tab"));
+      });
+    })(tabButtons[t]);
+  }
+
+  // Initial load
+  var initTab = "board";
+  try {
+    var st = JSON.parse(safeGet(KEY_STATE) || "{}");
+    if (st && panels[st.activeTab]) initTab = st.activeTab;
+  } catch (e) {}
+
+  loadPreset("empty");
+  renderQuiz();
+  calcScore();
+  renderMilestones();
+  selectTab(initTab);
+})();
+</script>
+</body>
+</html>

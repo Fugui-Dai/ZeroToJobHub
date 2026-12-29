@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAW 混音实验室：频段冲突 EQ · 压缩与 LUFS · 交付合规自查</title>
+<style>
+.daw_lab{--daw_bg:#eef2ff;--daw_card:#ffffff;--daw_surface:#f8fafc;--daw_text:#1e1b4b;--daw_muted:#4f4c7a;--daw_line:#c7d2fe;--daw_accent:#4338ca;--daw_soft:#e0e7ff;--daw_ok:#047857;--daw_ok_bg:#d1fae5;--daw_warn:#b45309;--daw_warn_bg:#fef3c7;--daw_bad:#b91c1c;--daw_bad_bg:#fee2e2;--daw_bar_a:#4338ca;--daw_bar_b:#db2777;--daw_bar_overlap:#f59e0b;display:block;color:var(--daw_text);font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;padding:0}
+html[data-theme="dark"] .daw_lab,[data-theme="dark"] .daw_lab{--daw_bg:#131226;--daw_card:#1e1c38;--daw_surface:#262447;--daw_text:#eef2ff;--daw_muted:#b4b8e2;--daw_line:#3d3a6e;--daw_accent:#818cf8;--daw_soft:#2e2b5c;--daw_ok:#34d399;--daw_ok_bg:#064e3b;--daw_warn:#fbbf24;--daw_warn_bg:#451a03;--daw_bad:#f87171;--daw_bad_bg:#450a0a;--daw_bar_a:#818cf8;--daw_bar_b:#f472b6;--daw_bar_overlap:#fbbf24}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .daw_lab{--daw_bg:#131226;--daw_card:#1e1c38;--daw_surface:#262447;--daw_text:#eef2ff;--daw_muted:#b4b8e2;--daw_line:#3d3a6e;--daw_accent:#818cf8;--daw_soft:#2e2b5c;--daw_ok:#34d399;--daw_ok_bg:#064e3b;--daw_warn:#fbbf24;--daw_warn_bg:#451a03;--daw_bad:#f87171;--daw_bad_bg:#450a0a;--daw_bar_a:#818cf8;--daw_bar_b:#f472b6;--daw_bar_overlap:#fbbf24}}
+body{margin:0;padding:12px;background:transparent}
+.daw_lab *{box-sizing:border-box}
+.daw_shell{max-width:960px;margin:0 auto;padding:18px;border:1px solid var(--daw_line);border-radius:16px;background:var(--daw_bg)}
+.daw_head h2{margin:0 0 4px;color:var(--daw_accent);font-size:1.12rem;line-height:1.35}
+.daw_head p{margin:0 0 14px;color:var(--daw_muted);font-size:.84rem}
+.daw_tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.daw_tab{cursor:pointer;border:1px solid var(--daw_line);background:var(--daw_card);color:var(--daw_text);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.84rem;transition:all .15s ease}
+.daw_tab:hover{border-color:var(--daw_accent)}
+.daw_tab[aria-selected="true"]{border-color:var(--daw_accent);background:var(--daw_accent);color:#ffffff}
+html[data-theme="dark"] .daw_tab[aria-selected="true"],[data-theme="dark"] .daw_tab[aria-selected="true"]{color:#0f0e1f}
+.daw_panel[hidden]{display:none}
+.daw_card{background:var(--daw_card);border:1px solid var(--daw_line);border-radius:12px;padding:14px;margin-bottom:12px}
+.daw_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.daw_field{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--daw_muted);font-weight:700}
+.daw_field input,.daw_field select{width:100%;border:1px solid var(--daw_line);background:var(--daw_surface);color:var(--daw_text);border-radius:8px;padding:8px 10px;font-size:.9rem}
+.daw_field input:focus,.daw_field select:focus{outline:2px solid var(--daw_accent);outline-offset:1px}
+.daw_btn_row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.daw_btn{border:0;border-radius:9px;background:var(--daw_accent);color:#ffffff;padding:8px 14px;font-weight:700;font-size:.84rem;cursor:pointer}
+html[data-theme="dark"] .daw_btn,[data-theme="dark"] .daw_btn{color:#0f0e1f}
+.daw_btn_sec{border:1px solid var(--daw_line);border-radius:9px;background:var(--daw_surface);color:var(--daw_text);padding:7px 12px;font-weight:600;font-size:.82rem;cursor:pointer}
+.daw_spec_wrap{margin-top:12px}
+.daw_spec_axis{display:grid;grid-template-columns:repeat(7,1fr);font-size:.7rem;color:var(--daw_muted);text-align:center;margin-bottom:6px;font-weight:600}
+.daw_spec_row{margin-bottom:8px}
+.daw_spec_label{font-size:.76rem;color:var(--daw_muted);margin-bottom:3px;display:flex;justify-content:space-between}
+.daw_spec_track{position:relative;height:20px;border-radius:6px;background:var(--daw_surface);border:1px solid var(--daw_line);overflow:hidden}
+.daw_spec_bar{position:absolute;top:0;bottom:0;border-radius:4px;opacity:.9}
+.daw_bar_main{background:var(--daw_bar_a)}
+.daw_bar_conf{background:var(--daw_bar_b)}
+.daw_bar_hit{background:var(--daw_bar_overlap);opacity:.95}
+.daw_legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.76rem;color:var(--daw_muted);margin-top:8px}
+.daw_dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.daw_advice{border-left:4px solid var(--daw_accent);background:var(--daw_surface);border-radius:8px;padding:10px 12px;margin-top:12px}
+.daw_advice_title{font-weight:800;font-size:.9rem;margin-bottom:4px;color:var(--daw_accent)}
+.daw_advice_list{margin:6px 0 0;padding-left:18px;font-size:.85rem}
+.daw_advice_list li{margin-bottom:4px}
+.daw_kpi_row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.daw_kpi{background:var(--daw_surface);border:1px solid var(--daw_line);border-radius:10px;padding:10px;text-align:center}
+.daw_kpi_lbl{font-size:.74rem;color:var(--daw_muted);font-weight:700}
+.daw_kpi_val{font-size:1.25rem;font-weight:800;color:var(--daw_accent);margin-top:2px;font-variant-numeric:tabular-nums}
+.daw_meter_wrap{margin-top:12px}
+.daw_meter_lbl{display:flex;justify-content:space-between;font-size:.76rem;color:var(--daw_muted);margin-bottom:4px}
+.daw_meter_bg{height:14px;border-radius:999px;background:var(--daw_surface);border:1px solid var(--daw_line);overflow:hidden}
+.daw_meter_fill{height:100%;background:linear-gradient(90deg,var(--daw_ok),var(--daw_warn),var(--daw_bad));transition:width .2s ease}
+.daw_table_wrap{overflow-x:auto}
+.daw_table{width:100%;border-collapse:collapse;font-size:.82rem}
+.daw_table th,.daw_table td{border:1px solid var(--daw_line);padding:7px 9px;text-align:left}
+.daw_table th{background:var(--daw_soft);color:var(--daw_text);font-weight:700}
+.daw_table tr:nth-child(even) td{background:var(--daw_surface)}
+.daw_prog_wrap{margin-bottom:12px}
+.daw_prog_top{display:flex;justify-content:space-between;align-items:center;font-size:.84rem;font-weight:700;margin-bottom:6px}
+.daw_prog_bar{height:10px;border-radius:999px;background:var(--daw_surface);border:1px solid var(--daw_line);overflow:hidden}
+.daw_prog_fill{height:100%;background:var(--daw_accent);transition:width .2s ease}
+.daw_cat_title{margin:12px 0 6px;font-size:.84rem;font-weight:800;color:var(--daw_accent)}
+.daw_chk_item{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border:1px solid var(--daw_line);border-radius:9px;background:var(--daw_surface);margin-bottom:6px;cursor:pointer;font-size:.84rem}
+.daw_chk_item input{margin-top:3px;accent-color:var(--daw_accent);width:16px;height:16px;flex:0 0 auto}
+.daw_chk_item.daw_done{background:var(--daw_ok_bg);border-color:var(--daw_ok)}
+.daw_note{font-size:.76rem;color:var(--daw_muted);margin:10px 0 0}
+.daw_badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:700}
+.daw_badge_ok{background:var(--daw_ok_bg);color:var(--daw_ok)}
+.daw_badge_warn{background:var(--daw_warn_bg);color:var(--daw_warn)}
+.daw_badge_bad{background:var(--daw_bad_bg);color:var(--daw_bad)}
+</style>
+</head>
+<body>
+<div class="daw_lab" id="daw_root">
+  <div class="daw_shell">
+    <div class="daw_head">
+      <h2>DAW 混音实验室：频段冲突 EQ · 压缩与 LUFS · 交付版权自查</h2>
+      <p>离线可用 · 自动保存至本地浏览器（键名前缀 daw_）· 听音提示：练习时监听耳机音量请控制在 65–75 dB SPL 并定时休耳。</p>
+    </div>
+
+    <div class="daw_tabs" role="tablist" aria-label="DAW 混音实验室功能标签">
+      <button class="daw_tab" id="daw_tab_eq" role="tab" aria-selected="true" aria-controls="daw_panel_eq" data-tab="eq">① 频段冲突与 EQ 减法速查</button>
+      <button class="daw_tab" id="daw_tab_comp" role="tab" aria-selected="false" aria-controls="daw_panel_comp" data-tab="comp">② 压缩器估算与 LUFS 参考</button>
+      <button class="daw_tab" id="daw_tab_chk" role="tab" aria-selected="false" aria-controls="daw_panel_chk" data-tab="chk">③ 交付前与版权 16 项自查</button>
+    </div>
+
+    <section class="daw_panel" id="daw_panel_eq" role="tabpanel" aria-labelledby="daw_tab_eq">
+      <div class="daw_card">
+        <div class="daw_grid">
+          <label class="daw_field">主乐器（优先保留清晰度）
+            <select id="daw_eq_main"></select>
+          </label>
+          <label class="daw_field">冲突乐器（执行减法让位）
+            <select id="daw_eq_conf"></select>
+          </label>
+        </div>
+        <div class="daw_spec_wrap">
+          <div class="daw_spec_axis">
+            <span>20Hz</span><span>60Hz</span><span>200Hz</span><span>600Hz</span><span>2kHz</span><span>6kHz</span><span>20kHz</span>
+          </div>
+          <div class="daw_spec_row">
+            <div class="daw_spec_label"><span id="daw_lbl_main">主乐器核心频段</span><span id="daw_rng_main"></span></div>
+            <div class="daw_spec_track"><div class="daw_spec_bar daw_bar_main" id="daw_bar_main"></div></div>
+          </div>
+          <div class="daw_spec_row">
+            <div class="daw_spec_label"><span id="daw_lbl_conf">冲突乐器核心频段</span><span id="daw_rng_conf"></span></div>
+            <div class="daw_spec_track"><div class="daw_spec_bar daw_bar_conf" id="daw_bar_conf"></div></div>
+          </div>
+          <div class="daw_spec_row">
+            <div class="daw_spec_label"><span>重叠冲突区（建议优先衰减）</span><span id="daw_rng_hit"></span></div>
+            <div class="daw_spec_track"><div class="daw_spec_bar daw_bar_hit" id="daw_bar_hit"></div></div>
+          </div>
+          <div class="daw_legend">
+            <span><i class="daw_dot daw_bar_main"></i>主乐器</span>
+            <span><i class="daw_dot daw_bar_conf"></i>冲突乐器</span>
+            <span><i class="daw_dot daw_bar_hit"></i>重叠冲突带</span>
+          </div>
+        </div>
+        <div class="daw_advice" id="daw_eq_advice"></div>
+      </div>
+    </section>
+
+    <section class="daw_panel" id="daw_panel_comp" role="tabpanel" aria-labelledby="daw_tab_comp" hidden>
+      <div class="daw_card">
+        <div class="daw_grid">
+          <label class="daw_field">输入峰值电平（dBFS）
+            <input id="daw_c_in" type="number" min="-48" max="6" step="0.5" value="-6">
+          </label>
+          <label class="daw_field">压缩阈值 Threshold（dB）
+            <input id="daw_c_thr" type="number" min="-48" max="0" step="0.5" value="-18">
+          </label>
+          <label class="daw_field">压缩比率 Ratio（N:1）
+            <input id="daw_c_rat" type="number" min="1" max="20" step="0.5" value="4">
+          </label>
+          <label class="daw_field">补偿增益 Makeup（dB）
+            <input id="daw_c_mk" type="number" min="-12" max="24" step="0.5" value="0">
+          </label>
+        </div>
+        <div class="daw_btn_row">
+          <button class="daw_btn_sec" type="button" data-preset="vocal">人声常规 4:1</button>
+          <button class="daw_btn_sec" type="button" data-preset="drum">鼓组粘合 3:1</button>
+          <button class="daw_btn_sec" type="button" data-preset="bass">贝斯稳固 6:1</button>
+          <button class="daw_btn_sec" type="button" data-preset="bus">总线微压 2:1</button>
+          <button class="daw_btn_sec" type="button" data-preset="limit">限幅防削波 12:1</button>
+        </div>
+        <div class="daw_kpi_row">
+          <div class="daw_kpi"><div class="daw_kpi_lbl">超阈值量</div><div class="daw_kpi_val" id="daw_k_over">0.0 dB</div></div>
+          <div class="daw_kpi"><div class="daw_kpi_lbl">增益衰减 GR</div><div class="daw_kpi_val" id="daw_k_gr">0.0 dB</div></div>
+          <div class="daw_kpi"><div class="daw_kpi_lbl">压缩后输出</div><div class="daw_kpi_val" id="daw_k_out">-6.0 dB</div></div>
+          <div class="daw_kpi"><div class="daw_kpi_lbl">含补偿最终峰值</div><div class="daw_kpi_val" id="daw_k_fin">-6.0 dB</div></div>
+        </div>
+        <div class="daw_meter_wrap">
+          <div class="daw_meter_lbl"><span>动态衰减表（GR 0–20 dB）</span><span id="daw_gr_state"></span></div>
+          <div class="daw_meter_bg"><div class="daw_meter_fill" id="daw_gr_bar" style="width:0%"></div></div>
+        </div>
+        <p class="daw_note" id="daw_comp_tip"></p>
+      </div>
+
+      <div class="daw_card">
+        <div class="daw_advice_title" style="margin-bottom:8px">主流流媒体平台与 CD 响度参考（Integrated LUFS / True Peak）</div>
+        <div class="daw_table_wrap">
+          <table class="daw_table">
+            <thead>
+              <tr><th>发行平台 / 介质</th><th>参考响度（LUFS）</th><th>建议 True Peak 上限</th><th>实操备注</th></tr>
+            </thead>
+            <tbody id="daw_lufs_tbody"></tbody>
+          </table>
+        </div>
+        <p class="daw_note">说明：以上为行业常见参考值；平台算法会定期微调，重点是保留动态余量并避免真峰值削波失真。</p>
+      </div>
+    </section>
+
+    <section class="daw_panel" id="daw_panel_chk" role="tabpanel" aria-labelledby="daw_tab_chk" hidden>
+      <div class="daw_card">
+        <div class="daw_prog_wrap">
+          <div class="daw_prog_top">
+            <span id="daw_chk_summary">已完成 0 / 16 项</span>
+            <span id="daw_chk_badge" class="daw_badge daw_badge_warn">待核查</span>
+          </div>
+          <div class="daw_prog_bar"><div class="daw_prog_fill" id="daw_chk_fill" style="width:0%"></div></div>
+        </div>
+        <div id="daw_chk_list"></div>
+        <div class="daw_btn_row">
+          <button class="daw_btn" type="button" id="daw_chk_all">一键全部勾选</button>
+          <button class="daw_btn_sec" type="button" id="daw_chk_reset">重置清单</button>
+        </div>
+        <p class="daw_note">进度自动保存于 localStorage 键名 daw_lab_state_v1，下次打开可继续核对。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STORE_KEY = "daw_lab_state_v1";
+  var LOG_MIN = Math.log10(20);
+  var LOG_MAX = Math.log10(20000);
+
+  var INSTRUMENTS = [
+    { id: "vocal", name: "主唱人声", low: 120, high: 10000, hpf: 90, key: "2–5kHz 存在感 / 200–350Hz 厚度" },
+    { id: "kick", name: "底鼓 Kick", low: 45, high: 4500, hpf: 30, key: "55–80Hz 冲击 / 2–4kHz 鼓槌点" },
+    { id: "bass", name: "贝斯 Bass", low: 40, high: 1500, hpf: 35, key: "80–160Hz 根音 / 700–1200Hz 颗粒" },
+    { id: "snare", name: "军鼓 Snare", low: 140, high: 8000, hpf: 100, key: "180–250Hz 箱体 / 3–6kHz 响弦" },
+    { id: "aguitar", name: "木吉他", low: 100, high: 12000, hpf: 100, key: "200–350Hz 浑浊区 / 3–6kHz 拨弦" },
+    { id: "eguitar", name: "电吉他", low: 110, high: 6500, hpf: 110, key: "250–500Hz 拥挤区 / 2–4kHz 咬合" },
+    { id: "piano", name: "钢琴 / 键盘", low: 70, high: 9000, hpf: 80, key: "200–400Hz 低中频 / 2–5kHz 琴槌" },
+    { id: "pad", name: "和声铺底 Pad", low: 150, high: 7000, hpf: 160, key: "250–600Hz 易掩蔽人声 / 1.5–4kHz" },
+    { id: "hihat", name: "踩镲 / 镲片", low: 400, high: 18000, hpf: 350, key: "6–12kHz 空气感，中低频可大刀切除" }
+  ];
+
+  var PAIR_TIPS = {
+    "kick|bass": [
+      "经典分工：底鼓占 55–80Hz，贝斯在 90–140Hz 留主峰；或反过来让贝斯托底、底鼓打 70–100Hz。",
+      "在贝斯轨对底鼓主峰频点做窄 Q 衰减 2–4 dB，必要时加 1–3 dB 轻度侧链闪避。",
+      "贝斯保留 700–1200Hz 泛音，避免在小喇叭或手机外放上彻底听不见贝斯线条。"
+    ],
+    "vocal|pad": [
+      "Pad 高通滤波提到 150–200Hz，并在 1.5–3.5kHz 宽 Q 减 2–4 dB，把主位让给人声唇齿与咬字。",
+      "可把 Pad 左右立体声拓宽，主唱稳居正中，空间上自然避让比硬挖 EQ 更自然。",
+      "使用动态 EQ 在人声发声时轻压 Pad 中频 2–3 dB，停顿时自动恢复丰满。"
+    ],
+    "vocal|aguitar": [
+      "木吉他高通滤至 100–130Hz，并在 250–350Hz 收掉共鸣浑浊，避免与人声胸腔打架。",
+      "2–4kHz 若拨弦太刺耳且盖过人声，对吉他做 1.5–3 dB 宽 Q 衰减；也可录双轨分别推向 L/R。",
+      "先检查编曲节奏密度，主歌减少扫弦高频比狂拉 EQ 更有用。"
+    ],
+    "vocal|eguitar": [
+      "电吉他高通 100–120Hz、低通 6–8kHz 去除高频毛刺，给空气感让人声和镲片。",
+      "主唱主频段集中在 2–4kHz，冲突时用动态 EQ 在吉他轨让位 2–3 dB。",
+      "双吉他墙声像拉极左极右，为中间人声留出清晰通道。"
+    ],
+    "vocal|piano": [
+      "伴奏钢琴高通 90–120Hz（有人声且有贝斯时可到 150Hz），减少 250–400Hz 堆积。",
+      "钢琴 1.8–3.5kHz 的琴槌亮音易与主唱抢镜，可适度压低 2 dB 或略微往两侧摆声像。",
+      "人声加一点 2.5–3.5kHz 存在感前，先试着在钢琴轨同频点减 2 dB。"
+    ]
+  };
+
+  var LUFS_ROWS = [
+    ["Spotify（Normal）", "-14 LUFS", "-1.0 dBTP", "若母带响于 -14 LUFS 平台会自动拉低；响度过猛会损失动态"],
+    ["Apple Music（Sound Check）", "-16 LUFS", "-1.0 dBTP", "偏向动态自然；建议留足余量防有损编码削波"],
+    ["YouTube", "-14 LUFS", "-1.0 dBTP", "不会主动大幅抬高过轻音频，避免交稿过轻"],
+    ["网易云音乐 / QQ 音乐", "-14 ~ -10 LUFS", "-1.0 dBTP", "流行华语商业稿常偏响，但建议不超过 -9 LUFS 并严控削波"],
+    ["CD / 实体母盘参考", "-11 ~ -9 LUFS", "-0.3 ~ -0.5 dBTP", "无流媒体强制归一，仍需防 DAC 间采样削波"]
+  ];
+
+  var CHECK_GROUPS = [
+    {
+      cat: "A. 技术参数与声场检查（6 项）",
+      items: [
+        "确认工程无爆音、相位抵消或削波红灯，主总线峰值留出足够余量",
+        "母带导出前 True Peak 不超过 -1.0 dBTP（CD 参考不超过 -0.3 dBTP）",
+        "检查单声道（Mono）折叠兼容性，底鼓/贝斯/主唱无明显塌陷或抵消",
+        "排查首尾空白、呼吸口噪、剪辑接缝爆音与淡入淡出平滑度",
+        "完成 Car Test / 蓝牙音箱 / 手机外放 / 监听耳机多设备对照听审",
+        "检查响度与参考曲目匹配（如流媒体 -14 LUFS 左右），无明显闷糊或刺耳"
+      ]
+    },
+    {
+      cat: "B. 交付文件与备份归档（5 项）",
+      items: [
+        "导出无损母带 WAV（24-bit / 48kHz 或按发行商规格要求）",
+        "按需导出伴奏版（Instrumental）、纯人声（Acapella）与分轨 Stems",
+        "命名清晰含曲名、BPM、调性、版本号与日期，不含乱码或特殊符号",
+        "执行工程 Collect/Consolidate 打包并确认脱离本机可完整打开",
+        "完成本地 + 移动硬盘 + 云端 3-2-1 备份并记录插件版本清单"
+      ]
+    },
+    {
+      cat: "C. 版权合规与安全健康（5 项）",
+      items: [
+        "工程内所有 DAW、插件与音源均为正版授权或合法免费软件（零盗版裂解）",
+        "使用的所有第三方采样/Loop 已核查免版税许可条款，未触发他人 Content ID 冲突",
+        "若含受保护音乐片段采样，已取得词曲与录音双边采样清关（Sample Clearance）",
+        "若含翻唱或 AI 音频生成元素，已办理对应许可并按平台规则如实标注来源",
+        "制作期间全程遵循安全监听（约 65–75 dB SPL）并安排定时休耳"
+      ]
+    }
+  ];
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (e) {}
+    return { tab: "eq", main: "vocal", conf: "pad", checks: {} };
+  }
+
+  var state = loadState();
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function freqToPct(f) {
+    var v = (Math.log10(Math.max(20, Math.min(20000, f))) - LOG_MIN) / (LOG_MAX - LOG_MIN);
+    return Math.max(0, Math.min(100, v * 100));
+  }
+
+  function fmtFreq(f) {
+    return f >= 1000 ? (f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + "kHz" : f + "Hz";
+  }
+
+  function findInst(id) {
+    for (var i = 0; i < INSTRUMENTS.length; i++) {
+      if (INSTRUMENTS[i].id === id) return INSTRUMENTS[i];
+    }
+    return INSTRUMENTS[0];
+  }
+
+  // Tabs
+  var tabs = document.querySelectorAll(".daw_tab");
+  var panels = {
+    eq: document.getElementById("daw_panel_eq"),
+    comp: document.getElementById("daw_panel_comp"),
+    chk: document.getElementById("daw_panel_chk")
+  };
+
+  function setTab(name) {
+    if (!panels[name]) name = "eq";
+    state.tab = name;
+    saveState();
+    tabs.forEach(function (btn) {
+      var active = btn.getAttribute("data-tab") === name;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function (k) {
+      panels[k].hidden = (k !== name);
+    });
+  }
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  // Tab 1: EQ Conflict Checker
+  var selMain = document.getElementById("daw_eq_main");
+  var selConf = document.getElementById("daw_eq_conf");
+  INSTRUMENTS.forEach(function (inst) {
+    var o1 = document.createElement("option");
+    o1.value = inst.id;
+    o1.textContent = inst.name;
+    selMain.appendChild(o1);
+    var o2 = document.createElement("option");
+    o2.value = inst.id;
+    o2.textContent = inst.name;
+    selConf.appendChild(o2);
+  });
+  selMain.value = state.main || "vocal";
+  selConf.value = state.conf || "pad";
+
+  function renderEQ() {
+    var a = findInst(selMain.value);
+    var b = findInst(selConf.value);
+    state.main = a.id;
+    state.conf = b.id;
+    saveState();
+
+    var aL = freqToPct(a.low), aR = freqToPct(a.high);
+    var bL = freqToPct(b.low), bR = freqToPct(b.high);
+    var hitLow = Math.max(a.low, b.low);
+    var hitHigh = Math.min(a.high, b.high);
+
+    var barMain = document.getElementById("daw_bar_main");
+    barMain.style.left = aL.toFixed(1) + "%";
+    barMain.style.width = Math.max(2, aR - aL).toFixed(1) + "%";
+
+    var barConf = document.getElementById("daw_bar_conf");
+    barConf.style.left = bL.toFixed(1) + "%";
+    barConf.style.width = Math.max(2, bR - bL).toFixed(1) + "%";
+
+    document.getElementById("daw_lbl_main").textContent = "主乐器：" + a.name;
+    document.getElementById("daw_rng_main").textContent = fmtFreq(a.low) + " – " + fmtFreq(a.high);
+    document.getElementById("daw_lbl_conf").textContent = "冲突乐器：" + b.name;
+    document.getElementById("daw_rng_conf").textContent = fmtFreq(b.low) + " – " + fmtFreq(b.high);
+
+    var barHit = document.getElementById("daw_bar_hit");
+    var rngHit = document.getElementById("daw_rng_hit");
+    if (hitLow < hitHigh) {
+      var hL = freqToPct(hitLow), hR = freqToPct(hitHigh);
+      barHit.style.display = "block";
+      barHit.style.left = hL.toFixed(1) + "%";
+      barHit.style.width = Math.max(2, hR - hL).toFixed(1) + "%";
+      rngHit.textContent = fmtFreq(hitLow) + " – " + fmtFreq(hitHigh);
+    } else {
+      barHit.style.display = "none";
+      rngHit.textContent = "无明显主频重叠";
+    }
+
+    var advice = document.getElementById("daw_eq_advice");
+    advice.replaceChildren();
+    var t = document.createElement("div");
+    t.className = "daw_advice_title";
+    if (a.id === b.id) {
+      t.textContent = "同一乐器叠加提示：" + a.name + " × " + b.name;
+    } else {
+      t.textContent = "EQ 减法让位建议：保留「" + a.name + "」，削减「" + b.name + "」";
+    }
+    advice.appendChild(t);
+
+    var ul = document.createElement("ul");
+    ul.className = "daw_advice_list";
+    var tips = [];
+    if (a.id === b.id) {
+      tips = [
+        "同类乐器叠轨最易导致相位抵消与中低频浑浊；建议分声像（L/R）或错开八度与节奏型。",
+        "保留主轨低频与存在感，副轨提高高通滤波截止点（建议从 " + fmtFreq(a.hpf + 60) + " 起试听）。",
+        "若仅为加厚质感，先关掉副轨对照 A/B，确认真的提升听感再保留。"
+      ];
+    } else {
+      var k1 = a.id + "|" + b.id;
+      var k2 = b.id + "|" + a.id;
+      var specific = PAIR_TIPS[k1] || PAIR_TIPS[k2];
+      tips.push("常规高通起点：" + a.name + " 约 " + fmtFreq(a.hpf) + "，" + b.name + " 约 " + fmtFreq(b.hpf) + "（用耳微调，勿一刀切死）。");
+      tips.push("关注点：" + a.name + " 核心在于 " + a.key + "；" + b.name + " 核心在于 " + b.key + "。");
+      if (specific) {
+        specific.forEach(function (s) { tips.push(s); });
+      } else if (hitLow < hitHigh) {
+        tips.push("重叠冲突带在 " + fmtFreq(hitLow) + "–" + fmtFreq(hitHigh) + "：优先在「" + b.name + "」该段做宽 Q 衰减 2–4 dB，而非猛拉主乐器。");
+        tips.push("进阶技巧：在「" + b.name + "」上挂载动态 EQ，由「" + a.name + "」侧链触发，仅在碰撞瞬间让位。");
+      } else {
+        tips.push("两者核心频段错落良好，重点检查 250–400Hz 是否因多轨累加发闷，必要时略微收窄声像。");
+      }
+    }
+    tips.forEach(function (txt) {
+      var li = document.createElement("li");
+      li.textContent = txt;
+      ul.appendChild(li);
+    });
+    advice.appendChild(ul);
+  }
+  selMain.addEventListener("change", renderEQ);
+  selConf.addEventListener("change", renderEQ);
+
+  // Tab 2: Compressor Calculator + LUFS Table
+  var cIn = document.getElementById("daw_c_in");
+  var cThr = document.getElementById("daw_c_thr");
+  var cRat = document.getElementById("daw_c_rat");
+  var cMk = document.getElementById("daw_c_mk");
+
+  function renderComp() {
+    var inp = parseFloat(cIn.value);
+    var thr = parseFloat(cThr.value);
+    var rat = Math.max(1, parseFloat(cRat.value) || 1);
+    var mk = parseFloat(cMk.value) || 0;
+    if (isNaN(inp)) inp = -6;
+    if (isNaN(thr)) thr = -18;
+
+    var over = Math.max(0, inp - thr);
+    var out = over > 0 ? thr + over / rat : inp;
+    var gr = inp - out; // positive dB reduced
+    var fin = out + mk;
+
+    document.getElementById("daw_k_over").textContent = over.toFixed(1) + " dB";
+    document.getElementById("daw_k_gr").textContent = (gr > 0 ? "-" : "") + gr.toFixed(1) + " dB";
+    document.getElementById("daw_k_out").textContent = out.toFixed(1) + " dB";
+    document.getElementById("daw_k_fin").textContent = fin.toFixed(1) + " dB";
+
+    var pct = Math.min(100, (gr / 20) * 100);
+    document.getElementById("daw_gr_bar").style.width = pct.toFixed(1) + "%";
+
+    var st = document.getElementById("daw_gr_state");
+    var tip = document.getElementById("daw_comp_tip");
+    if (gr === 0) {
+      st.textContent = "未触发压缩";
+      tip.textContent = "输入峰值未超过阈值，压缩器保持直通；如需控制瞬态可适当下调阈值。";
+    } else if (gr <= 3) {
+      st.textContent = "轻度粘合（自然）";
+      tip.textContent = "适合混音总线、木吉他或轻柔人声：几乎听不出压缩痕迹，动态保留充分。";
+    } else if (gr <= 6) {
+      st.textContent = "常规控制（推荐起点）";
+      tip.textContent = "适合主唱人声、军鼓和常规贝斯：稳固前后位置，记得通过 Bypass 做等响度 A/B 对比。";
+    } else if (gr <= 10) {
+      st.textContent = "中重度压缩（染色明显）";
+      tip.textContent = "适合强节奏鼓组并联压缩或爆发段人声；注意监听呼吸声、齿音与底噪是否被明显抬起。";
+    } else {
+      st.textContent = "极端压缩（小心窒息/泵感）";
+      tip.textContent = "瞬态可能被压平或出现明显抽吸感；除非有意追求风格化音效，否则建议抬高阈值或改用双级轻压（Serial Compression）。";
+    }
+    if (fin > -0.5) {
+      tip.textContent += " 注意：含补偿增益后最终峰值达 " + fin.toFixed(1) + " dB，逼近甚至超过 0 dBFS，请降低 Makeup 或检查后续限幅！";
+    }
+  }
+
+  [cIn, cThr, cRat, cMk].forEach(function (el) {
+    el.addEventListener("input", renderComp);
+  });
+
+  var PRESETS = {
+    vocal: { inp: -6, thr: -18, rat: 4, mk: 4 },
+    drum: { inp: -5, thr: -15, rat: 3, mk: 3 },
+    bass: { inp: -6, thr: -20, rat: 6, mk: 5 },
+    bus: { inp: -6, thr: -12, rat: 2, mk: 1.5 },
+    limit: { inp: -1, thr: -6, rat: 12, mk: 0 }
+  };
+  document.querySelectorAll("[data-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var p = PRESETS[btn.getAttribute("data-preset")];
+      if (!p) return;
+      cIn.value = p.inp;
+      cThr.value = p.thr;
+      cRat.value = p.rat;
+      cMk.value = p.mk;
+      renderComp();
+    });
+  });
+
+  var lufsBody = document.getElementById("daw_lufs_tbody");
+  LUFS_ROWS.forEach(function (row) {
+    var tr = document.createElement("tr");
+    row.forEach(function (cell) {
+      var td = document.createElement("td");
+      td.textContent = cell;
+      tr.appendChild(td);
+    });
+    lufsBody.appendChild(tr);
+  });
+
+  // Tab 3: 16-item Checklist
+  var chkContainer = document.getElementById("daw_chk_list");
+  var totalItems = 0;
+  var chkInputs = [];
+
+  function updateProgress() {
+    var done = 0;
+    chkInputs.forEach(function (obj) {
+      if (obj.input.checked) {
+        done++;
+        obj.label.classList.add("daw_done");
+      } else {
+        obj.label.classList.remove("daw_done");
+      }
+    });
+    var pct = totalItems > 0 ? Math.round((done / totalItems) * 100) : 0;
+    document.getElementById("daw_chk_summary").textContent = "已完成 " + done + " / " + totalItems + " 项（" + pct + "%）";
+    document.getElementById("daw_chk_fill").style.width = pct + "%";
+    var badge = document.getElementById("daw_chk_badge");
+    badge.className = "daw_badge";
+    if (done === totalItems) {
+      badge.classList.add("daw_badge_ok");
+      badge.textContent = "可安全交付";
+    } else if (done >= Math.ceil(totalItems * 0.6)) {
+      badge.classList.add("daw_badge_warn");
+      badge.textContent = "接近完成";
+    } else {
+      badge.classList.add("daw_badge_bad");
+      badge.textContent = "仍需核查";
+    }
+  }
+
+  CHECK_GROUPS.forEach(function (grp, gi) {
+    var h = document.createElement("div");
+    h.className = "daw_cat_title";
+    h.textContent = grp.cat;
+    chkContainer.appendChild(h);
+    grp.items.forEach(function (txt, ii) {
+      var key = "c_" + gi + "_" + ii;
+      totalItems++;
+      var lbl = document.createElement("label");
+      lbl.className = "daw_chk_item";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!(state.checks && state.checks[key]);
+      cb.addEventListener("change", function () {
+        if (!state.checks) state.checks = {};
+        state.checks[key] = cb.checked;
+        saveState();
+        updateProgress();
+      });
+      var sp = document.createElement("span");
+      sp.textContent = txt;
+      lbl.appendChild(cb);
+      lbl.appendChild(sp);
+      chkContainer.appendChild(lbl);
+      chkInputs.push({ key: key, input: cb, label: lbl });
+    });
+  });
+
+  document.getElementById("daw_chk_all").addEventListener("click", function () {
+    if (!state.checks) state.checks = {};
+    chkInputs.forEach(function (o) {
+      o.input.checked = true;
+      state.checks[o.key] = true;
+    });
+    saveState();
+    updateProgress();
+  });
+  document.getElementById("daw_chk_reset").addEventListener("click", function () {
+    state.checks = {};
+    chkInputs.forEach(function (o) { o.input.checked = false; });
+    saveState();
+    updateProgress();
+  });
+
+  // Init
+  setTab(state.tab || "eq");
+  renderEQ();
+  renderComp();
+  updateProgress();
+})();
+</script>
+</body>
+</html>

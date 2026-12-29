@@ -1,0 +1,212 @@
+<style>
+
+    :root {
+      color-scheme: light;
+      --sqa__bg: #f8fafc;
+      --sqa__surface: #ffffff;
+      --sqa__soft: #eef2f7;
+      --sqa__text: #111827;
+      --sqa__muted: #374151;
+      --sqa__border: #64748b;
+      --sqa__accent: #1d4ed8;
+      --sqa__accent_text: #ffffff;
+      --sqa__ok: #166534;
+      --sqa__warn: #9f1239;
+    }
+    html[data-theme="light"] { --sqa__bg: #f8fafc; --sqa__surface: #ffffff; --sqa__soft: #eef2f7; --sqa__text: #111827; --sqa__muted: #374151; --sqa__border: #64748b; --sqa__accent: #1d4ed8; --sqa__accent_text: #ffffff; --sqa__ok: #166534; --sqa__warn: #9f1239; color-scheme: light; }
+    html[data-theme="dark"] { --sqa__bg: #0b1220; --sqa__surface: #121c2e; --sqa__soft: #1e2c43; --sqa__text: #f8fafc; --sqa__muted: #cbd5e1; --sqa__border: #94a3b8; --sqa__accent: #93c5fd; --sqa__accent_text: #09111f; --sqa__ok: #86efac; --sqa__warn: #fda4af; color-scheme: dark; }
+    html:not([data-theme]) { --sqa__bg: #f8fafc; --sqa__surface: #ffffff; --sqa__soft: #eef2f7; --sqa__text: #111827; --sqa__muted: #374151; --sqa__border: #64748b; --sqa__accent: #1d4ed8; --sqa__accent_text: #ffffff; --sqa__ok: #166534; --sqa__warn: #9f1239; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) { --sqa__bg: #0b1220; --sqa__surface: #121c2e; --sqa__soft: #1e2c43; --sqa__text: #f8fafc; --sqa__muted: #cbd5e1; --sqa__border: #94a3b8; --sqa__accent: #93c5fd; --sqa__accent_text: #09111f; --sqa__ok: #86efac; --sqa__warn: #fda4af; color-scheme: dark; }
+    }
+    .sqa-shell, .sqa-shell * { box-sizing: border-box; }
+    .sqa-shell { display: grid; gap: 14px; padding: 18px; color: var(--sqa__text); background: var(--sqa__bg); border: 1px solid var(--sqa__border); border-radius: 16px; line-height: 1.65; }
+    .sqa-head h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .sqa-head p, .sqa-note { margin: 0; color: var(--sqa__muted); }
+    .sqa-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sqa-tab, .sqa-btn { min-height: 44px; padding: 9px 13px; border: 1px solid var(--P-border); border-radius: 10px; font: inherit; cursor: pointer; }
+    .sqa-tab { color: var(--sqa__text); background: var(--P-surface); }
+    .sqa-tab[aria-selected="true"] { color: var(--sqa__text); background: var(--P-soft); border-color: var(--P-accent); font-weight: 700; }
+    .sqa-btn { color: var(--P-accent_text); background: var(--P-accent); font-weight: 700; }
+    .sqa-panel[hidden] { display: none; }
+    .sqa-panel { display: grid; gap: 12px; }
+    .sqa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .sqa-card, .sqa-field { min-width: 0; padding: 12px; color: var(--sqa__text); background: var(--P-surface); border: 1px solid var(--P-border); border-radius: 12px; }
+    .sqa-field { display: grid; gap: 6px; }
+    .sqa-field label, .sqa-legend { color: var(--P-muted); font-size: .9rem; font-weight: 700; }
+    .sqa-field input, .sqa-field select { width: 100%; min-height: 42px; padding: 8px 10px; color: var(--sqa__text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; font: inherit; }
+    .sqa-check { display: flex; gap: 8px; align-items: flex-start; min-height: 34px; padding: 4px 0; }
+    .sqa-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--P-accent); }
+    .sqa-out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sqa-pre { margin: 0; padding: 10px; color: var(--P-text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sqa-ok { color: var(--P-ok); font-weight: 700; }
+    .sqa-warn { color: var(--P-warn); font-weight: 700; }
+    .sqa-shell :focus-visible { outline: 3px solid var(--P-accent); outline-offset: 2px; }
+    @media (max-width: 540px) { .sqa-shell { padding: 13px; } .sqa-tab { flex: 1 1 140px; } }
+
+    </style>
+    <section class="sqa-shell" id="sqa__lab" aria-label="边界用例、缺陷定级与质量左移右移实验台">
+      <header class="sqa-head"><h3>边界用例、缺陷定级与质量左移右移实验台</h3><p>离线生成边界样本、讨论严重度与优先级并自查全生命周期质量活动；结果属于测试设计提示。</p></header>
+      <div class="sqa-tabs" role="tablist" aria-label="实验切换"><button type="button" class="sqa-tab" id="sqa__tab_bounds" role="tab" aria-controls="sqa__panel_bounds" aria-selected="true" tabindex="0">等价类与边界样本生成器</button><button type="button" class="sqa-tab" id="sqa__tab_defect" role="tab" aria-controls="sqa__panel_defect" aria-selected="false" tabindex="-1">严重度与优先级判别</button><button type="button" class="sqa-tab" id="sqa__tab_life" role="tab" aria-controls="sqa__panel_life" aria-selected="false" tabindex="-1">左移 / 右移质量自查</button></div>
+      <section class="sqa-panel" id="sqa__panel_bounds" role="tabpanel" aria-labelledby="sqa__tab_bounds" tabindex="0">
+<div class="sqa-grid">
+  <div class="sqa-field"><label for="sqa_min">合法最小值</label><input id="sqa_min" type="number" value="1"></div>
+  <div class="sqa-field"><label for="sqa_max">合法最大值</label><input id="sqa_max" type="number" value="99"></div>
+  <div class="sqa-field"><label for="sqa_step">步长</label><input id="sqa_step" type="number" min="0.01" step="0.01" value="1"></div>
+</div>
+<button type="button" class="sqa-btn" id="sqa_btn_bounds">生成样本</button>
+<div class="sqa-card"><output class="sqa-out" id="sqa_bounds_out" aria-live="polite">等待生成。</output></div>
+</section><section class="sqa-panel" id="sqa__panel_defect" role="tabpanel" aria-labelledby="sqa__tab_defect" tabindex="0" hidden>
+<div class="sqa-grid">
+  <div class="sqa-field"><label for="sqa_impact">技术影响</label><select id="sqa_impact"><option value="block">数据损坏、安全泄露或核心不可用</option><option value="major">主要功能失败但无数据风险</option><option value="minor">显示或低影响功能问题</option></select></div>
+  <div class="sqa-field"><label for="sqa_users">用户范围</label><select id="sqa_users"><option value="all">全部或关键客户</option><option value="some">部分用户 / 单一租户</option><option value="few">少数边界场景</option></select></div>
+  <div class="sqa-field"><label for="sqa_work">临时规避</label><select id="sqa_work"><option value="none">没有可用替代路径</option><option value="hard">替代路径成本高</option><option value="easy">有低成本规避</option></select></div>
+  <div class="sqa-field"><label for="sqa_window">业务窗口</label><select id="sqa_window"><option value="now">大促 / 支付 / 发布窗口</option><option value="normal">普通工作日</option><option value="later">低峰且可排后</option></select></div>
+</div>
+<button type="button" class="sqa-btn" id="sqa_btn_defect">给出定级建议</button>
+<div class="sqa-card"><output class="sqa-out" id="sqa_defect_out" aria-live="polite">等待定级。</output></div>
+</section><section class="sqa-panel" id="sqa__panel_life" role="tabpanel" aria-labelledby="sqa__tab_life" tabindex="0" hidden>
+<label class="sqa-check"><input id="sqa_req" type="checkbox" checked> 需求澄清与可验证验收标准</label>
+<label class="sqa-check"><input id="sqa_design" type="checkbox"> 设计评审、威胁建模与可测性</label>
+<label class="sqa-check"><input id="sqa_review" type="checkbox" checked> 代码评审与静态检查</label>
+<label class="sqa-check"><input id="sqa_test" type="checkbox" checked> 分层自动化与真实依赖验证</label>
+<label class="sqa-check"><input id="sqa_gate" type="checkbox"> CI 质量门禁与失败工件</label>
+<label class="sqa-check"><input id="sqa_canary" type="checkbox"> 灰度 / 金丝雀与停止开关</label>
+<label class="sqa-check"><input id="sqa_monitor" type="checkbox"> 监控告警、追踪与反馈闭环</label>
+<label class="sqa-check"><input id="sqa_retro" type="checkbox"> 缺陷逃逸与无指责复盘</label>
+<button type="button" class="sqa-btn" id="sqa_btn_life">检查质量链</button>
+<div class="sqa-card"><output class="sqa-out" id="sqa_life_out" aria-live="polite">等待检查。</output></div>
+</section>
+    </section>
+    <script>
+
+    (function () {
+      "use strict";
+      var root = document.getElementById("sqa_lab");
+      if (!root) return;
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      function activate(tab) {
+        tabs.forEach(function (item) {
+          var selected = item === tab;
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+          item.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activate(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabs.length - 1;
+          activate(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+      function number(id, fallback) {
+        var node = root.querySelector("#" + id);
+        var value = node ? Number(node.value) : fallback;
+        return Number.isFinite(value) ? value : fallback;
+      }
+      function value(id, fallback) {
+        var node = root.querySelector("#" + id);
+        return node ? node.value : fallback;
+      }
+      function checked(id) {
+        var node = root.querySelector("#" + id);
+        return Boolean(node && node.checked);
+      }
+      function text(id, output) {
+        var node = root.querySelector("#" + id);
+        if (node) node.textContent = output;
+      }
+
+function boundaryCases() {
+        var min = number("sqa_min", 0);
+        var max = number("sqa_max", 0);
+        var step = Math.max(0.01, Math.abs(number("sqa_step", 1)));
+        if (min > max) { text("sqa_bounds_out", "最小值大于最大值，请先修正规则边界。"); return; }
+        var values = [min - step, min, min + step, Math.round(((min + max) / 2) / step) * step, max - step, max, max + step];
+        var unique = [];
+        values.forEach(function (v) {
+          var rounded = Math.round(v * 1000000) / 1000000;
+          if (unique.indexOf(rounded) === -1) unique.push(rounded);
+        });
+        var lines = unique.map(function (v) {
+          var kind = v < min ? "无效：低于下界" : (v > max ? "无效：高于上界" : (v === min || v === max ? "有效：临界端点" : "有效：区间内"));
+          return String(v) + " -> " + kind;
+        });
+        lines.push("另补：空值、非数字、错误类型、精度舍入、负零与超大数；还要确认业务组合约束。");
+        text("sqa_bounds_out", lines.join("\n"));
+      }
+      function defectLevel() {
+        var impact = value("sqa_impact", "minor");
+        var users = value("sqa_users", "few");
+        var work = value("sqa_work", "easy");
+        var windowNow = value("sqa_window", "normal");
+        var severity = impact === "block" ? "严重 / S1" : (impact === "major" ? "一般 / S2" : "轻微 / S3");
+        var p = 2;
+        if (impact === "block") p += 4;
+        if (impact === "major") p += 2;
+        if (users === "all") p += 2; else if (users === "some") p += 1;
+        if (work === "none") p += 2; else if (work === "hard") p += 1;
+        if (windowNow === "now") p += 2; else if (windowNow === "later") p -= 1;
+        var priority = p >= 8 ? "P1 紧急" : (p >= 5 ? "P2 高" : (p >= 3 ? "P3 中" : "P4 低"));
+        text("sqa_defect_out", "严重度建议：" + severity + "\n优先级建议：" + priority + "（" + p + " 分）\n严重度看技术与范围，优先级看业务窗口、替代方案和修复成本；最终由开发、测试与产品共同确认，不能用职级决定。");
+      }
+      function qualityChain() {
+        var ids = ["sqa_req", "sqa_design", "sqa_review", "sqa_test", "sqa_gate", "sqa_canary", "sqa_monitor", "sqa_retro"];
+        var names = ["需求澄清", "设计 / 威胁建模", "代码评审", "分层自动化", "CI 门禁", "灰度停止开关", "监控反馈", "缺陷复盘"];
+        var missing = [];
+        var done = 0;
+        ids.forEach(function (id, index) { if (checked(id)) done += 1; else missing.push(names[index]); });
+        var out = "质量链覆盖 " + done + "/8。";
+        if (missing.length) out += "\n优先补缺口：\n- " + missing.join("\n- ");
+        else out += "\n八类活动已列，下一步要验证每项是否真的有证据、负责人和失败动作，而不是只存在流程名称。";
+        out += "\n左移减少昂贵下游缺陷，右移用真实流量与监控止损，两者都不能替代清晰预期。";
+        text("sqa_life_out", out);
+      }
+      root.querySelector("#sqa_btn_bounds").addEventListener("click", boundaryCases);
+      root.querySelector("#sqa_btn_defect").addEventListener("click", defectLevel);
+      root.querySelector("#sqa_btn_life").addEventListener("click", qualityChain);
+      boundaryCases(); defectLevel(); qualityChain();
+    
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_qa_case_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>

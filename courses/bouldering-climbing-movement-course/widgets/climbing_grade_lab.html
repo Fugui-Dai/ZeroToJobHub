@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抱石攀岩交互实验台：难度换算 · A2/A4 滑车风险自评 · 训练打卡</title>
+  <style>
+    :root {
+      --accent: #c2410c;
+      --accent-hover: #9a3412;
+      --accent-soft: #ffedd5;
+      --accent-soft-2: #fed7aa;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-text: #166534;
+      --yellow-bg: #fef9c3;
+      --yellow-border: #fde047;
+      --yellow-text: #854d0e;
+      --red-bg: #fee2e2;
+      --red-border: #fca5a5;
+      --red-text: #991b1b;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --accent: #fb923c;
+        --accent-hover: #fdba74;
+        --accent-soft: #431407;
+        --accent-soft-2: #7c2d12;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-muted: #0f172a;
+        --text: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --border-strong: #475569;
+        --green-bg: #052e16;
+        --green-border: #166534;
+        --green-text: #86efac;
+        --yellow-bg: #422006;
+        --yellow-border: #854d0e;
+        --yellow-text: #fde047;
+        --red-bg: #450a0a;
+        --red-border: #991b1b;
+        --red-text: #fca5a5;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    [data-theme="dark"] {
+      --accent: #fb923c;
+      --accent-hover: #fdba74;
+      --accent-soft: #431407;
+      --accent-soft-2: #7c2d12;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-muted: #0f172a;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --green-bg: #052e16;
+      --green-border: #166534;
+      --green-text: #86efac;
+      --yellow-bg: #422006;
+      --yellow-border: #854d0e;
+      --yellow-text: #fde047;
+      --red-bg: #450a0a;
+      --red-border: #991b1b;
+      --red-text: #fca5a5;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 18px 20px 14px;
+      background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 72%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .badge {
+      color: #0f172a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .badge {
+        color: #0f172a;
+      }
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .tab-btn.active {
+      color: #0f172a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .tab-btn.active {
+        color: #0f172a;
+      }
+    }
+
+    .panel {
+      display: none;
+      padding: 18px 20px 22px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-3, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    select, input[type="range"], input[type="text"], textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--accent);
+    }
+
+    .range-row {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .range-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .kpi-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      text-align: center;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .kpi-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .detail-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .detail-box h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .detail-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .detail-list li {
+      margin-bottom: 5px;
+    }
+
+    .note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 12.5px;
+    }
+
+    .table-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-muted);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    tr.highlight td {
+      background: var(--accent-soft);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tr.clickable {
+      cursor: pointer;
+    }
+
+    tr.clickable:hover td {
+      background: var(--surface-muted);
+    }
+
+    .risk-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .risk-banner.green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .risk-banner.yellow {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+      color: var(--yellow-text);
+    }
+
+    .risk-banner.red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .risk-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .risk-summary {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+    }
+
+    .risk-actions {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+    }
+
+    .risk-actions li {
+      margin-bottom: 4px;
+    }
+
+    .check-group {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .check-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .check-item:last-child {
+      border-bottom: none;
+    }
+
+    .check-item:hover {
+      background: var(--surface-muted);
+    }
+
+    .check-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .check-text {
+      flex: 1 1 auto;
+    }
+
+    .check-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .check-item.done .check-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .check-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+    }
+
+    .progress-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0f172a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-primary {
+        color: #0f172a;
+      }
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .chip-check input {
+      accent-color: var(--accent);
+    }
+
+    .mt-12 {
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="header-top">
+        <h1 class="title">抱石攀岩交互实验台</h1>
+        <span class="badge">ZeroToJobHub · 运动安全版</span>
+      </div>
+      <p class="subtitle">难度换算（V / Font / YDS） · 手指滑车 A2/A4 风险自评 · 热身-主课-拮抗肌打卡（本地自动保存）</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="功能标签页">
+      <button type="button" class="tab-btn active" id="tab-grade" role="tab" aria-selected="true" aria-controls="panel-grade">① 难度等级换算器</button>
+      <button type="button" class="tab-btn" id="tab-pulley" role="tab" aria-selected="false" aria-controls="panel-pulley">② A2/A4 滑车风险自评</button>
+      <button type="button" class="tab-btn" id="tab-checklist" role="tab" aria-selected="false" aria-controls="panel-checklist">③ 单次训练与拮抗肌打卡</button>
+    </div>
+
+    <!-- Panel 1: Grade Converter -->
+    <section class="panel active" id="panel-grade" role="tabpanel" aria-labelledby="tab-grade">
+      <div class="grid-3">
+        <div class="field">
+          <label for="sel-v">V-Scale（美式抱石）</label>
+          <select id="sel-v"></select>
+        </div>
+        <div class="field">
+          <label for="sel-font">Fontainebleau（欧式抱石）</label>
+          <select id="sel-font"></select>
+        </div>
+        <div class="field">
+          <label for="sel-yds">YDS 参考（单段运动攀粗略对标）</label>
+          <select id="sel-yds"></select>
+        </div>
+      </div>
+
+      <div class="range-row">
+        <div class="field">
+          <label for="grade-slider">快速拖动定位难度层级</label>
+          <input type="range" id="grade-slider" min="0" max="10" step="1" value="2" />
+        </div>
+        <div class="range-meta">
+          <span>VB（初入岩馆）</span>
+          <span>V3（技术起步）</span>
+          <span>V6（力量+精细）</span>
+          <span>V9（高阶专项）</span>
+        </div>
+      </div>
+
+      <div class="grid-3 mt-12">
+        <div class="kpi-card">
+          <div class="kpi-label">V-Scale</div>
+          <div class="kpi-value" id="kpi-v">V1</div>
+          <div class="kpi-sub" id="kpi-stage">新手巩固阶段</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Fontainebleau</div>
+          <div class="kpi-value" id="kpi-font">5</div>
+          <div class="kpi-sub">抱石常用欧标</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">YDS 单动作近似</div>
+          <div class="kpi-value" id="kpi-yds">5.10a–5.10b</div>
+          <div class="kpi-sub">非耐力总难度等价</div>
+        </div>
+      </div>
+
+      <div class="detail-box">
+        <h3 id="grade-title">风格特征与典型技术要求</h3>
+        <ul class="detail-list" id="grade-details"></ul>
+      </div>
+
+      <div class="note">
+        重要提示：抱石（V/Font）衡量的是“短线路单步爆发与技术难点”，YDS 衡量的是“长线路连续难度、耐力与心理风险”。本表仅作常见单步动作强度的近似参考，不同岩馆、户外岩质、身高臂展与定线风格（协调动态 vs 仰角力量 vs 平衡贴板）都会带来 ±1–2 个等级的体感差异。
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>V-Scale</th>
+              <th>Font</th>
+              <th>YDS 粗略对标</th>
+              <th>典型阶段</th>
+              <th>常见岩点特征</th>
+            </tr>
+          </thead>
+          <tbody id="grade-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Panel 2: Pulley Risk Assessor -->
+    <section class="panel" id="panel-pulley" role="tabpanel" aria-labelledby="tab-pulley">
+      <div class="grid-2">
+        <div class="field">
+          <label for="p-pain">手指疼痛程度（0–10 分主观疼痛）</label>
+          <select id="p-pain">
+            <option value="0">0 分：完全无痛，仅正常酸胀</option>
+            <option value="1">1–2 分：按压轻微发紧，热身后消失</option>
+            <option value="2">3–4 分：发力或特定抓点有明确酸痛/刺痛</option>
+            <option value="3">5–7 分：抓杯子/推门也会痛，明显影响发力</option>
+            <option value="4">8–10 分：静息跳痛或锐痛，无法弯曲</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-site">疼痛/不适最明显的位置</label>
+          <select id="p-site">
+            <option value="none">无明显痛点</option>
+            <option value="a2">指根节掌侧中段（疑似 A2 滑车区）</option>
+            <option value="a4">指中节掌侧（疑似 A4 滑车区）</option>
+            <option value="joint">指间关节背侧/侧缘（滑膜/副韧带区）</option>
+            <option value="forearm">前臂/肘内侧（屈肌腱或高尔夫球肘区）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-grip">近期主要抓点方式</label>
+          <select id="p-grip">
+            <option value="open">开放手（Open-hand）/ 大抓点为主</option>
+            <option value="half">半抠（Half-crimp）为主</option>
+            <option value="full">全抠（Full-crimp，拇指锁指）频繁</option>
+            <option value="pocket">双指/单指洞（Pocket）或极限小边</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-age">连续规律抱石练龄</label>
+          <select id="p-age">
+            <option value="lt6">不到 6 个月（肌腱滑车适应期）</option>
+            <option value="6to12">6–12 个月（初学者过渡期）</option>
+            <option value="1to3">1–3 年（中阶进阶期）</option>
+            <option value="gt3">3 年以上（老岩友/专项期）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-freq">近 7 天上墙或指力板频次</label>
+          <select id="p-freq">
+            <option value="normal">1–2 次/周，无极限指力板</option>
+            <option value="mod">3 次/周，间歇充足</option>
+            <option value="high">4 次以上/周，或刚加练指力板/校园板</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-duration">症状持续时间</label>
+          <select id="p-duration">
+            <option value="0">无症状 / 仅当次训练后发紧</option>
+            <option value="1">1–3 天内</option>
+            <option value="2">4–14 天反复出现</option>
+            <option value="3">超过 2 周未缓解或逐步加重</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-list" aria-label="红旗警示症状">
+        <label class="chip-check"><input type="checkbox" id="p-pop" /> <span>抓点时听到或感到“啪 / Pop”响声</span></label>
+        <label class="chip-check"><input type="checkbox" id="p-swell" /> <span>明显肿胀、发热或皮下淤青</span></label>
+        <label class="chip-check"><input type="checkbox" id="p-bow" /> <span>屈指时疑似弓弦凸起（皮肤明显顶起）</span></label>
+        <label class="chip-check"><input type="checkbox" id="p-morning" /> <span>晨起手指明显僵硬且持续超过 30 分钟</span></label>
+      </div>
+
+      <div class="risk-banner green" id="risk-banner" role="status" aria-live="polite">
+        <h3 class="risk-title" id="risk-title">绿灯：低风险</h3>
+        <p class="risk-summary" id="risk-summary"></p>
+        <ul class="risk-actions" id="risk-actions"></ul>
+      </div>
+
+      <div class="note">
+        医疗免责声明：本自评工具仅用于室内抱石训练风险筛查与健康科普，不能替代执业医师、手外科或运动医学专科诊断。若出现“啪/Pop”响声、快速肿胀、明显淤青、指节无法伸直或抓握无力，请立即停练并尽快就医（超声或 MRI 评估 A2/A4 滑车完整性）。
+      </div>
+    </section>
+
+    <!-- Panel 3: Session Checklist -->
+    <section class="panel" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist">
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span id="progress-label">今日训练打卡进度：0 / 12 项（0%）</span>
+          <span class="status-msg" id="save-status">已开启本地自动保存</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="btn-check-warmup">一键勾选热身项</button>
+          <button type="button" class="btn" id="btn-reset-checks">重置今日打卡</button>
+          <span class="status-msg" id="streak-info">累计完成全套训练：0 次</span>
+        </div>
+      </div>
+
+      <div id="checklist-container"></div>
+
+      <div class="field mt-12">
+        <label for="session-note">今日体感与项目备注（自动保存）</label>
+        <textarea id="session-note" rows="3" placeholder="例如：今天完成 V1 两条、尝试 V2 仰角侧身；左手中指无痛；下次记得提前刷点并在下墙时屈膝后滚练习……"></textarea>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "clb_lab_state_v1";
+      var TAB_KEY = "clb_active_tab_v1";
+
+      var GRADE_DATA = [
+        {
+          v: "VB",
+          font: "3–4-",
+          yds: "5.5–5.7",
+          stage: "零基础体验",
+          holds: "超大把手点（Jug），大脚点",
+          style: "接近爬梯子，墙面多为正角/微斜（Slab），重点建立对高度与落地的信心。",
+          tips: [
+            "优先练习三点固定和轻声落脚，不急着用手臂硬拉。",
+            "每次完攀后学会主动向下爬 1–2 步，再观察坠落区安全落地。",
+            "若感觉手掌发滑，及时在墙下轻蘸镁粉，避免整手拍粉。"
+          ]
+        },
+        {
+          v: "V0",
+          font: "4–4+",
+          yds: "5.8–5.9",
+          stage: "零基础必修",
+          holds: "良好把手点与中等脚点，偶见斜坡点",
+          style: "开始出现基础重心左右移动、换脚（Foot Swap）和直线起攀。",
+          tips: [
+            "每条 V0 试着用“直臂挂身体”爬第二遍，对比二头肌酸胀差异。",
+            "起攀前先抬头找完攀点（TOP），规划大致路线避免半途卡死。",
+            "不要踩大脚趾以外的鞋边，养成用大脚趾内侧精准点踩的习惯。"
+          ]
+        },
+        {
+          v: "V1",
+          font: "5",
+          yds: "5.10a–5.10b",
+          stage: "新手巩固阶段",
+          holds: "中等把手点、宽捏点（Pinch）与圆坡点",
+          style: "需要主动扭胯、靠近墙面，部分线路要求简单的内外旗帜步（Flagging）。",
+          tips: [
+            "学会观察握点朝向：把手点朝斜下方时，身体要向相反方向荡开或压低重心。",
+            "手指优先使用开放手（Open-hand），不要在宽边点上强行抠拇指。",
+            "每次训练尝试把同一条 V1 用“静音脚”连爬 2 遍。"
+          ]
+        },
+        {
+          v: "V2",
+          font: "5+",
+          yds: "5.10c–5.10d",
+          stage: "入门过渡期",
+          holds: "小把手、开放斜坡点、较窄脚点",
+          style: "明显引入侧身（Twist-lock）、基础脚跟勾（Heel Hook）和轻度仰角线路。",
+          tips: [
+            "遇到“开门效应”（身体像门一样旋出墙面），立刻把同侧或异侧脚踩到侧边做 Flagging。",
+            "在仰角地形中收紧臀部和腹核，脚趾主动“抓拉”岩点防止脱脚。",
+            "控制每次尝试间隔至少 2 分钟，避免前臂泵血（Pump）后动作变形。"
+          ]
+        },
+        {
+          v: "V3",
+          font: "6A–6A+",
+          yds: "5.11a–5.11c",
+          stage: "技术起步分水岭",
+          holds: "浅边点（Edge）、捏点、造型体（Volume）",
+          style: "动作读线（Beta）开始成为关键，蛮力硬拽会迅速耗尽体能。",
+          tips: [
+            "上墙前花 45–60 秒在地面“空手比划”关键难点（Crux）的左右手顺序。",
+            "开始练精准 Deadpoint（定点动态抓点）：利用腿部蹬起在重心最高点轻握。",
+            "新手若 6–12 个月内刚到 V3，切忌急上极限指力板，继续用脚法提效。"
+          ]
+        },
+        {
+          v: "V4",
+          font: "6B–6B+",
+          yds: "5.11d–5.12a",
+          stage: "中阶进阶",
+          holds: "更浅的边点、圆滑斜坡点、复杂组合体积点",
+          style: "需要明确的脚跟勾/脚尖勾切换、Drop Knee 扭胯与核心抗摆张力。",
+          tips: [
+            "把 V4 拆成 2–3 个片段单独练（Working Moves），通顺后再做完整连接。",
+            "仅在必要难点短时使用半抠（Half-crimp），避免常规线路全抠习惯。",
+            "每周保证 2 次拮抗肌平衡训练（指伸肌、俯卧撑、肩外旋）。"
+          ]
+        },
+        {
+          v: "V5",
+          font: "6C–6C+",
+          yds: "5.12b–5.12c",
+          stage: "中阶突破",
+          holds: "小边点（15–20 mm）、强捏点、低摩擦斜坡",
+          style: "力量、指力与精密脚法开始同时受考验，失误常出现在脚点发力时机。",
+          tips: [
+            "满足练龄 ≥ 12 个月且手指完全无痛者，可循序引入低强度亚极限挂板。",
+            "学会在刷点前观察镁粉残留，同时记得为后来的岩友清理多余厚粉。",
+            "记录项目攻坚日志：每次掉落是因为脚滑、呼吸乱还是手没力？"
+          ]
+        },
+        {
+          v: "V6",
+          font: "7A",
+          yds: "5.12d–5.13a",
+          stage: "进阶高手门槛",
+          holds: "薄边点、仰角动态大跨度、强力挤压点",
+          style: "常要求高精度协调（Coordination）或强力仰角核心锁定（Tension）。",
+          tips: [
+            "进入项目攻坚期后，每组高质量尝试休息 3–5 分钟，追求动作质量而非数量。",
+            "定期安排减载周（每 4–6 周降低 30%–40% 训练量），给滑车和肘关节修复窗口。",
+            "重视肩峰空间与肩袖稳定，动态甩肩动作必须充分激活后再发力。"
+          ]
+        },
+        {
+          v: "V7",
+          font: "7A+",
+          yds: "5.13a–5.13b",
+          stage: "高阶专项",
+          holds: "窄小锐边、双指洞、大坡度压制",
+          style: "身体张力、指屈力量和心理冷静缺一不可，容易因过劳引发滑车炎。",
+          tips: [
+            "严格监控晨起手指僵硬与指根按压痛，一旦超过 3/10 立刻降强度。",
+            "补充专项核心与单臂肩稳定训练，而不是盲目堆高每日爬量。"
+          ]
+        },
+        {
+          v: "V8",
+          font: "7B–7B+",
+          yds: "5.13b–5.13c",
+          stage: "高阶强化",
+          holds: "极小边点（≤12 mm）、高难脚尖勾与强力压缩",
+          style: "对皮质、肌腱刚度与微重心控制要求极高，动作窗口往往只有厘米级。",
+          tips: [
+            "采用分期训练（耐力/力量/爆发分块），避免在同一天叠加强度极高的指力与校园板。",
+            "关注指尖皮肤厚度与修剪平衡，过厚死皮容易导致整块撕裂（Flapper）。"
+          ]
+        },
+        {
+          v: "V9+",
+          font: "7C+",
+          yds: "5.13d+",
+          stage: "竞技/户外尖端",
+          holds: "极限边点、强力动态、极端体态压缩",
+          style: "通常需要多年结构化训练、个体化营养与专业物理治疗/教练团队护航。",
+          tips: [
+            "高度依赖肌腱周期恢复、睡眠质量与长期防伤管理。",
+            "不要以 V 级高低评价岩友价值，无伤长期攀爬才是真正的赢家。"
+          ]
+        }
+      ];
+
+      var CHECKLIST_GROUPS = [
+        {
+          id: "warmup",
+          title: "第一部分：热身激活（约 12 分钟）",
+          items: [
+            { id: "w1", name: "全身心率升温（3 分钟）", desc: "开合跳、慢跑、爬梯或划船机，至微汗且能顺畅说话。" },
+            { id: "w2", name: "肩袖与胸椎活动（3 分钟）", desc: "弹力带外旋 15 次 × 2 组、肩绕环、胸椎旋转打开。" },
+            { id: "w3", name: "前臂与手腕渐进激活（3 分钟）", desc: "抓握展开、腕屈伸轻拉伸、大抓点轻悬吊激活 10 秒 × 2。" },
+            { id: "w4", name: "易线慢爬（3 分钟）", desc: "选 2–3 条低于最高难度 3 级的线路，直臂静音脚慢爬。" }
+          ]
+        },
+        {
+          id: "main",
+          title: "第二部分：主课技术与安全攀爬（约 50–70 分钟）",
+          items: [
+            { id: "m1", name: "坠落区确认与安全礼仪", desc: "起攀前扫视上方与两侧，确认不进入他人落点区。" },
+            { id: "m2", name: "一项核心技术聚焦", desc: "本日只抓 1 个主题：如静音踩点、侧身扭胯或外旗帜步。" },
+            { id: "m3", name: "开放手优先、限制全抠", desc: "普通动作优先 Open-hand/Half-crimp，避免无意义死抠。" },
+            { id: "m4", name: "组间充足休息（2–4 分钟）", desc: "感觉前臂泵血或动作变形时主动下垫休息，不连续猛冲。" }
+          ]
+        },
+        {
+          id: "cooldown",
+          title: "第三部分：拮抗肌平衡与冷身收尾（约 15 分钟）",
+          items: [
+            { id: "c1", name: "指伸肌抗阻张开", desc: "橡胶圈或握指伸器 15–20 次 × 2–3 组，平衡屈指拉力。" },
+            { id: "c2", name: "上肢推力拮抗（俯卧撑/哑铃推举）", desc: "可控标准动作 10–12 次 × 2–3 组，预防圆肩与肘部失衡。" },
+            { id: "c3", name: "肩外旋与下斜方肌激活", desc: "弹力带面拉（Face Pull）或 YTW 12 次 × 2 组。" },
+            { id: "c4", name: "皮肤护理与身体复盘", desc: "温水洗净镁粉、涂保湿霜；检查指根/肘部/肩部有无异常痛感。" }
+          ]
+        }
+      ];
+
+      function safeReadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return { gradeIndex: 2, checks: {}, note: "", completedRuns: 0, lastCompletedKey: "" };
+          }
+          var parsed = JSON.parse(raw);
+          return {
+            gradeIndex: typeof parsed.gradeIndex === "number" ? parsed.gradeIndex : 2,
+            checks: parsed.checks && typeof parsed.checks === "object" ? parsed.checks : {},
+            note: typeof parsed.note === "string" ? parsed.note : "",
+            completedRuns: typeof parsed.completedRuns === "number" ? parsed.completedRuns : 0,
+            lastCompletedKey: typeof parsed.lastCompletedKey === "string" ? parsed.lastCompletedKey : ""
+          };
+        } catch (err) {
+          return { gradeIndex: 2, checks: {}, note: "", completedRuns: 0, lastCompletedKey: "" };
+        }
+      }
+
+      function safeWriteState(next) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function safeReadTab() {
+        try {
+          return window.localStorage.getItem(TAB_KEY) || "grade";
+        } catch (err) {
+          return "grade";
+        }
+      }
+
+      function safeWriteTab(tab) {
+        try {
+          window.localStorage.setItem(TAB_KEY, tab);
+        } catch (err) {
+          // ignore storage errors
+        }
+      }
+
+      var state = safeReadState();
+
+      // Tabs logic
+      var tabMap = {
+        grade: { btn: document.getElementById("tab-grade"), panel: document.getElementById("panel-grade") },
+        pulley: { btn: document.getElementById("tab-pulley"), panel: document.getElementById("panel-pulley") },
+        checklist: { btn: document.getElementById("tab-checklist"), panel: document.getElementById("panel-checklist") }
+      };
+
+      function switchTab(name) {
+        if (!tabMap[name]) name = "grade";
+        Object.keys(tabMap).forEach(function (key) {
+          var active = key === name;
+          tabMap[key].btn.classList.toggle("active", active);
+          tabMap[key].btn.setAttribute("aria-selected", active ? "true" : "false");
+          tabMap[key].panel.classList.toggle("active", active);
+        });
+        safeWriteTab(name);
+      }
+
+      Object.keys(tabMap).forEach(function (key) {
+        tabMap[key].btn.addEventListener("click", function () {
+          switchTab(key);
+        });
+      });
+
+      // Panel 1: Grade converter
+      var selV = document.getElementById("sel-v");
+      var selFont = document.getElementById("sel-font");
+      var selYds = document.getElementById("sel-yds");
+      var slider = document.getElementById("grade-slider");
+      var kpiV = document.getElementById("kpi-v");
+      var kpiFont = document.getElementById("kpi-font");
+      var kpiYds = document.getElementById("kpi-yds");
+      var kpiStage = document.getElementById("kpi-stage");
+      var gradeTitle = document.getElementById("grade-title");
+      var gradeDetails = document.getElementById("grade-details");
+      var gradeTableBody = document.getElementById("grade-table-body");
+
+      function populateSelect(sel, getter) {
+        sel.replaceChildren();
+        GRADE_DATA.forEach(function (item, idx) {
+          var opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = getter(item);
+          sel.appendChild(opt);
+        });
+      }
+
+      populateSelect(selV, function (g) { return g.v + "（" + g.stage + "）"; });
+      populateSelect(selFont, function (g) { return g.font + "（对应 " + g.v + "）"; });
+      populateSelect(selYds, function (g) { return g.yds + "（对应 " + g.v + "）"; });
+
+      function buildGradeTable(activeIdx) {
+        gradeTableBody.replaceChildren();
+        GRADE_DATA.forEach(function (item, idx) {
+          var tr = document.createElement("tr");
+          tr.className = idx === activeIdx ? "highlight clickable" : "clickable";
+          tr.addEventListener("click", function () {
+            renderGrade(idx);
+          });
+
+          var cols = [item.v, item.font, item.yds, item.stage, item.holds];
+          cols.forEach(function (txt) {
+            var td = document.createElement("td");
+            td.textContent = txt;
+            tr.appendChild(td);
+          });
+          gradeTableBody.appendChild(tr);
+        });
+      }
+
+      function renderGrade(idx) {
+        var safeIdx = Math.max(0, Math.min(GRADE_DATA.length - 1, idx));
+        var item = GRADE_DATA[safeIdx];
+        state.gradeIndex = safeIdx;
+        safeWriteState(state);
+
+        selV.value = String(safeIdx);
+        selFont.value = String(safeIdx);
+        selYds.value = String(safeIdx);
+        slider.value = String(safeIdx);
+
+        kpiV.textContent = item.v;
+        kpiFont.textContent = item.font;
+        kpiYds.textContent = item.yds;
+        kpiStage.textContent = item.stage;
+
+        gradeTitle.textContent = item.v + " / Font " + item.font + " —— 风格与要点";
+        gradeDetails.replaceChildren();
+
+        var liStyle = document.createElement("li");
+        var b1 = document.createElement("strong");
+        b1.textContent = "典型风格：";
+        liStyle.appendChild(b1);
+        liStyle.appendChild(document.createTextNode(item.style));
+        gradeDetails.appendChild(liStyle);
+
+        var liHold = document.createElement("li");
+        var b2 = document.createElement("strong");
+        b2.textContent = "常见岩点：";
+        liHold.appendChild(b2);
+        liHold.appendChild(document.createTextNode(item.holds));
+        gradeDetails.appendChild(liHold);
+
+        item.tips.forEach(function (t) {
+          var li = document.createElement("li");
+          li.textContent = t;
+          gradeDetails.appendChild(li);
+        });
+
+        buildGradeTable(safeIdx);
+      }
+
+      [selV, selFont, selYds, slider].forEach(function (el) {
+        el.addEventListener("input", function () {
+          renderGrade(parseInt(el.value, 10) || 0);
+        });
+        el.addEventListener("change", function () {
+          renderGrade(parseInt(el.value, 10) || 0);
+        });
+      });
+
+      // Panel 2: Pulley risk assessor
+      var pPain = document.getElementById("p-pain");
+      var pSite = document.getElementById("p-site");
+      var pGrip = document.getElementById("p-grip");
+      var pAge = document.getElementById("p-age");
+      var pFreq = document.getElementById("p-freq");
+      var pDuration = document.getElementById("p-duration");
+      var pPop = document.getElementById("p-pop");
+      var pSwell = document.getElementById("p-swell");
+      var pBow = document.getElementById("p-bow");
+      var pMorning = document.getElementById("p-morning");
+      var riskBanner = document.getElementById("risk-banner");
+      var riskTitle = document.getElementById("risk-title");
+      var riskSummary = document.getElementById("risk-summary");
+      var riskActions = document.getElementById("risk-actions");
+
+      function evaluatePulley() {
+        var pain = parseInt(pPain.value, 10) || 0;
+        var site = pSite.value;
+        var grip = pGrip.value;
+        var age = pAge.value;
+        var freq = pFreq.value;
+        var dur = parseInt(pDuration.value, 10) || 0;
+        var pop = pPop.checked;
+        var swell = pSwell.checked;
+        var bow = pBow.checked;
+        var morning = pMorning.checked;
+
+        var score = pain * 2 + dur;
+        if (site === "a2" || site === "a4") score += (pain > 0 ? 2 : 0);
+        if (site === "joint" || site === "forearm") score += (pain > 0 ? 1 : 0);
+        if (grip === "full") score += 2;
+        if (grip === "pocket") score += 2;
+        if (grip === "half") score += 1;
+        if (age === "lt6" && (grip === "full" || grip === "pocket" || freq === "high")) score += 3;
+        if (age === "6to12" && (grip === "full" || freq === "high")) score += 2;
+        if (freq === "high") score += 2;
+        if (morning) score += 2;
+
+        var redFlag = pop || swell || bow || pain >= 3 || (site === "a2" && pain >= 2 && dur >= 2) || (site === "a4" && pain >= 2 && dur >= 2);
+        var level = "green";
+        if (redFlag || score >= 9) {
+          level = "red";
+        } else if (score >= 4 || pain >= 1 || (age === "lt6" && grip === "full")) {
+          level = "yellow";
+        }
+
+        riskBanner.className = "risk-banner " + level;
+        riskActions.replaceChildren();
+
+        var actions = [];
+        if (level === "red") {
+          riskTitle.textContent = "红灯：高风险 · 立即停练并就医排查";
+          if (pop || bow || swell) {
+            riskSummary.textContent = "检测到滑车/肌腱急性损伤强警示信号（响声、肿胀或弓弦征），疑似 A2/A4 滑车撕裂或重度劳损。";
+            actions.push("立刻停止一切攀岩、悬吊、提重物与抠边动作，切勿“热身压一压再试试”。");
+            actions.push("尽快前往手外科或运动医学科就诊，必要时通过超声或 MRI 明确滑车损伤等级。");
+          } else {
+            riskSummary.textContent = "当前疼痛强度、持续时间或负荷风险较高，继续攀爬极易从滑车炎演变为部分/完全撕裂。";
+            actions.push("强制休整至少 10–14 天远离攀岩抓点，仅保留无痛的下半身/核心/肩部常规训练。");
+            actions.push("若静息痛、按压锐痛或晨僵在休息 5–7 天后无明显下降，请就医评估。");
+          }
+          actions.push("急性肿痛期可短时冷敷并避免暴力揉搓指根，严禁自行做贴扎硬顶上墙。");
+          actions.push("复健期必须从无痛等长开放手轻负荷重新建立耐受（建议物理治疗师指导）。");
+        } else if (level === "yellow") {
+          riskTitle.textContent = "黄灯：中度风险 · 立即降量与改抓法";
+          riskSummary.textContent = "肌腱滑车或关节囊已出现早期过劳预警（或存在练龄不足但高负荷/全抠组合）。建议主动刹车。";
+          actions.push("未来 7–14 天暂停小边点、指洞、全抠、指力板与校园板；攀岩频率控制在 ≤ 2 次/周。");
+          actions.push("全部改用大抓点（Jug）、宽捏点或开放手（Open-hand），难度下调 1–2 个 V 级。");
+          actions.push("加强热身到 12–15 分钟，补齐指伸肌张开、俯卧撑与肩外旋拮抗训练。");
+          actions.push("若 1 周内出现“啪”声、肿胀或疼痛升到 5/10 以上，立刻切换为红灯方案并就医。");
+        } else {
+          riskTitle.textContent = "绿灯：低风险 · 维持健康渐进节奏";
+          riskSummary.textContent = "当前未见显著滑车急性风险。请保持“脚法省力、开放手优先、拮抗肌平衡”的长期防伤习惯。";
+          actions.push("继续遵守 12 分钟渐进热身，尤其是天气较冷或刚到岩馆时。");
+          actions.push("新练龄 6–12 个月内仍建议远离极限指力板与校园板，让滑车有充足重塑时间。");
+          actions.push("每 4–6 周安排 1 次减载周（容量减 30%–40%），预防慢性肌腱疲劳。");
+          actions.push("保持“每次攀爬后自查指根与肘内侧按压痛”的习惯。");
+        }
+
+        actions.forEach(function (txt) {
+          var li = document.createElement("li");
+          li.textContent = txt;
+          riskActions.appendChild(li);
+        });
+      }
+
+      [pPain, pSite, pGrip, pAge, pFreq, pDuration, pPop, pSwell, pBow, pMorning].forEach(function (el) {
+        el.addEventListener("change", evaluatePulley);
+      });
+
+      // Panel 3: Session checklist
+      var checklistContainer = document.getElementById("checklist-container");
+      var progressLabel = document.getElementById("progress-label");
+      var progressFill = document.getElementById("progress-fill");
+      var saveStatus = document.getElementById("save-status");
+      var streakInfo = document.getElementById("streak-info");
+      var sessionNote = document.getElementById("session-note");
+      var btnWarmup = document.getElementById("btn-check-warmup");
+      var btnReset = document.getElementById("btn-reset-checks");
+
+      var allItemIds = [];
+      CHECKLIST_GROUPS.forEach(function (g) {
+        g.items.forEach(function (it) { allItemIds.push(it.id); });
+      });
+
+      function todayStamp() {
+        var d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      }
+
+      function updateProgressUI() {
+        var doneCount = 0;
+        allItemIds.forEach(function (id) {
+          if (state.checks[id]) doneCount += 1;
+        });
+        var total = allItemIds.length;
+        var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        progressLabel.textContent = "今日训练打卡进度：" + doneCount + " / " + total + " 项（" + pct + "%）";
+        progressFill.style.width = pct + "%";
+
+        var stamp = todayStamp();
+        if (doneCount === total && total > 0 && state.lastCompletedKey !== stamp) {
+          state.completedRuns += 1;
+          state.lastCompletedKey = stamp;
+          safeWriteState(state);
+        }
+        streakInfo.textContent = "累计完成全套训练：" + state.completedRuns + " 次";
+
+        CHECKLIST_GROUPS.forEach(function (g) {
+          var gDone = 0;
+          g.items.forEach(function (it) {
+            if (state.checks[it.id]) gDone += 1;
+          });
+          var badgeEl = document.getElementById("grp-count-" + g.id);
+          if (badgeEl) {
+            badgeEl.textContent = gDone + " / " + g.items.length;
+          }
+        });
+      }
+
+      function persistWithFeedback() {
+        var ok = safeWriteState(state);
+        saveStatus.textContent = ok ? "已保存到本地（clb_）" : "当前环境禁用了本地存储";
+      }
+
+      function renderChecklist() {
+        checklistContainer.replaceChildren();
+        CHECKLIST_GROUPS.forEach(function (group) {
+          var box = document.createElement("div");
+          box.className = "check-group";
+
+          var head = document.createElement("div");
+          head.className = "check-group-header";
+          var titleSpan = document.createElement("span");
+          titleSpan.textContent = group.title;
+          var countSpan = document.createElement("span");
+          countSpan.id = "grp-count-" + group.id;
+          countSpan.textContent = "0 / " + group.items.length;
+          head.appendChild(titleSpan);
+          head.appendChild(countSpan);
+          box.appendChild(head);
+
+          group.items.forEach(function (item) {
+            var label = document.createElement("label");
+            label.className = state.checks[item.id] ? "check-item done" : "check-item";
+
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = Boolean(state.checks[item.id]);
+            cb.addEventListener("change", function () {
+              state.checks[item.id] = cb.checked;
+              label.classList.toggle("done", cb.checked);
+              persistWithFeedback();
+              updateProgressUI();
+            });
+
+            var textWrap = document.createElement("div");
+            textWrap.className = "check-text";
+            var nameEl = document.createElement("div");
+            nameEl.className = "check-name";
+            nameEl.textContent = item.name;
+            var descEl = document.createElement("div");
+            descEl.className = "check-desc";
+            descEl.textContent = item.desc;
+
+            textWrap.appendChild(nameEl);
+            textWrap.appendChild(descEl);
+            label.appendChild(cb);
+            label.appendChild(textWrap);
+            box.appendChild(label);
+          });
+
+          checklistContainer.appendChild(box);
+        });
+        updateProgressUI();
+      }
+
+      btnWarmup.addEventListener("click", function () {
+        CHECKLIST_GROUPS[0].items.forEach(function (it) {
+          state.checks[it.id] = true;
+        });
+        persistWithFeedback();
+        renderChecklist();
+      });
+
+      btnReset.addEventListener("click", function () {
+        state.checks = {};
+        if (state.lastCompletedKey === todayStamp()) {
+          state.lastCompletedKey = "";
+        }
+        persistWithFeedback();
+        renderChecklist();
+      });
+
+      sessionNote.value = state.note || "";
+      sessionNote.addEventListener("input", function () {
+        state.note = sessionNote.value;
+        persistWithFeedback();
+      });
+
+      // Init
+      switchTab(safeReadTab());
+      renderGrade(state.gradeIndex);
+      evaluatePulley();
+      renderChecklist();
+    })();
+  </script>
+</body>
+</html>

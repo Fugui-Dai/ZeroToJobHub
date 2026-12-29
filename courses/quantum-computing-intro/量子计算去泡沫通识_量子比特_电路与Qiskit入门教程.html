@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>量子计算去泡沫通识：量子比特、电路与 Qiskit 入门（20 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
-  --accent-soft: #e0e7ff;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>量子计算去泡沫通识：量子比特、电路与 Qiskit 入门（32 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">量子计算去泡沫通识（20 课）</div>
-  <span class="progress-pill" id="progPill">0 / 22</span>
+  <div class="brand">量子计算去泡沫通识（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">22 节</div>
+      <div class="search-status" id="searchStatus">32 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,844 +38,489 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：粉碎误解与核心物理直觉（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 先纠偏：量子电脑不是“更快的万能游戏机”！</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 经典比特（0 / 1）vs 量子比特（Qubit）</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 叠加态（Superposition）与概率幅</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 量子干涉（Interference）：算法真正变快的秘密！</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 量子纠缠（Entanglement）≠ 超光速发微信！</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 不可克隆定理：你不能随便 Ctrl+C 复制未知量子态</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：量子门与线路入门（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 常用单比特门：X、Z、H（Hadamard）</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 双比特纠缠门：CNOT 与贝尔态（Bell State）</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 测量为什么不可逆？需要跑 1024 次 shots</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 读懂 Qiskit 5 行极简模拟电路</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 退相干与噪声：为什么现实量子芯片动不动算错？</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 逻辑比特 vs 物理比特（NISQ 时代真相）</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：知名算法、安全冲击与职业清醒认知（第 13–20 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Grover 搜索算法：平方级加速而非魔法</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Shor 算法与现有加密的真相</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 后量子密码（PQC）：真正现在就能落地的工程！</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 量子化学/材料模拟：最先可能变现的真价值</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 主流物理实现路线对比</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 一眼识别社会上的量子伪科学骗局</span></a></li><li data-toc-id="lesson-19" data-tag="career"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 谁适合深耕量子计算？</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 【通关实战】 在脑海与纸上完成贝尔态电路推导</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">附录 A 核心术语速查表</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">附录 B 5 大量子常见谣言纠偏</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础：粉碎伪科学与物理直觉（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 先纠偏：量子计算机不是更快的万能游戏机</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 反伪科学：量子鞋垫、量子水杯与波动速读</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 经典比特与量子比特：不是同时算完所有答案</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 概率幅与相位：为什么允许负号很关键</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 量子干涉：算法变快的真正机制</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 量子纠缠 ≠ 超光速发微信</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门：Qubit、布洛赫球与测量（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 态向量与归一化：量子态的数学容器</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 布洛赫球：单量子比特的几何地图</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 测量基与投影：问不同问题得到不同答案</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 退相干与噪声：量子态为何如此娇气</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 单量子门矩阵：I、X、Y、Z</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Hadamard 门：制造叠加的标准入口</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶：量子门与电路代数（第 13–19 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="plus"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 相位门 S 与 T：微调相对相位</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 CNOT 双量子门：用控制位编织纠缠</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 CZ、SWAP 与通用门集：搭出任意计算</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 量子电路与线路图：从初态到测量</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 无克隆定理：为什么不能复制任意未知量子态</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 Deutsch-Jozsa 算法：一次查询的对称性判定</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 Grover 搜索：平方级加速与边界</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入：算法直觉与硬件平台（第 20–26 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 Shor 算法：因数分解与密码学冲击</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 量子模拟器：今天最务实的用武之地</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 物理平台：超导、离子阱、光量子与中性原子</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 量子纠错：物理比特到逻辑比特</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 NISQ 与容错量子计算：两个阶段的区别</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 后量子密码 PQC：现在就要迁移的原因</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 Kyber 与 Dilithium：基于格的两类标准</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通：PQC 迁移与工程判断（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 混合密码迁移：经典 + PQC 双栈过渡</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 量子密钥分发 QKD：不是万能密码替代</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 量子计算投资与宣传核查：读论文看什么</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 职业地图：量子硬件、算法、软件与密码迁移</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 量子软件栈与云平台：模拟器、编译与硬件噪声的诚实边界</span></a></li><li data-toc-id="lesson-32" data-tag="plus"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 10 问终审与终章：量子技术的诚实尺度</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：量子态与量子门速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：量子门、算法直觉与 PQC 自测（12 道折叠自测）</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：量子宣传核查五步法</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">粉碎“量子波动速读/包治百病”伪科学 → 量子比特/叠加/纠缠/干涉 → 经典门与线路 → Grover/Shor 边界 → 后量子密码</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先过数理逻辑（概率/向量）与 Python 基础 · Qiskit · 物理概念 · NIST PQC</span></div><div class="pr-links"><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">先学：数理与逻辑 →</a><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a></div></div>
-    
-    <h1 id="top" class="book-title">量子计算去泡沫通识：量子比特、电路与 Qiskit 入门（20 课 + 2 附录）</h1>
-<blockquote class="callout"><strong>权威免费交互与参考文档</strong>：<a href="https://learning.quantum.ibm.com/" target="_blank" rel="noopener noreferrer">IBM Quantum Learning</a> · <a href="https://docs.quantum.ibm.com/" target="_blank" rel="noopener noreferrer">Qiskit 官方文档</a> · <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST 后量子密码标准</a><br /><strong>防骗打假声明</strong>：市场上任何打着 <strong>“量子鞋垫 / 量子水杯 / 量子波动速读 / 量子养生保健 / 量子炒股稳赚”</strong> 旗号的商品，<strong>100% 都是利用大众不懂物理的智商税骗局！</strong> 本课只讲严谨、诚实、去泡沫的科学直觉。</blockquote>
-<blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先完成 <a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a>（理解概率、二进制、向量点积）与 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 基础》</a>。不用害怕物理博士公式，20 课帮你听懂新闻里真正发生了什么。</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：粉碎误解与核心物理直觉（第 1–6 课）</h2></section>
-<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 先纠偏：量子电脑不是“更快的万能游戏机”！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 先纠偏：量子电脑不是“更快的万能游戏机”！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout"><strong>先泼一盆清醒的冷水</strong>：哪怕未来造出完美的实用量子计算机，用它刷网页、剪 4K 视频、跑数据库 CRUD、打 3A 游戏<strong>不但不会变快，反而比你手里的普通手机慢得多！</strong></blockquote>
-<ul><li><strong>真正的应用边界</strong>：它是一台高度专用的“量子协处理器”，只在极少数拥有特殊数学对称结构的问题上有加速潜力——例如 <strong>分子电子结构与新材料模拟、特定大数分解（Shor 算法）、以及无序数据库平方级搜索（Grover 算法）</strong>。</li></ul>
+    <p class="hero-sub">布洛赫球、叠加纠缠与退相干、X/H/Z/CNOT 门矩阵、Deutsch-Jozsa/Grover/Shor、量子纠错与 Kyber/Dilithium 迁移</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先过数理逻辑（概率/向量）与 Python 基础 · Qubit/门矩阵 · Shor/Grover · NIST PQC</span></div><div class="pr-links"><a class="pr-link" href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">先学：数理与逻辑 →</a><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1980s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">费曼提出用量子系统模拟量子世界，Shor 算法展示了特定数学问题上的指数加速潜力；但在真正容错量产前，市场里充斥着大量概念炒作。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1982</span><span class="ztjh-origin-ev">费曼提出量子计算机模拟物理系统的构想</span></li><li><span class="ztjh-origin-yr">1994</span><span class="ztjh-origin-ev">Shor 算法理论上动摇传统 RSA 加密假设</span></li><li><span class="ztjh-origin-yr">2019+</span><span class="ztjh-origin-ev">超导/离子阱原型机持续刷新量子比特探索</span></li><li><span class="ztjh-origin-yr">当下</span><span class="ztjh-origin-ev">离日常替代传统电脑尚远，理性区分科普与营销</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>剥开“量子鞋垫/量子速读”伪科学包装，看清真科技边界与未来趋势。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-quantum_gate_lab">🛠 单量子门振幅、硬件平台与 PQC 迁移离线实验室</a></div>
+    <h1 id="top" class="book-title">量子计算去泡沫通识：量子比特、电路与 Qiskit 入门（32 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>官方与权威资料基线</strong>：<a href="https://learning.quantum.ibm.com/" target="_blank" rel="noopener noreferrer">IBM Quantum Learning</a> · <a href="https://docs.quantum.ibm.com/" target="_blank" rel="noopener noreferrer">Qiskit 官方文档</a> · <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST 后量子密码标准</a><br /><strong>安全、伦理与监管红线（必读）</strong>：反伪科学与密码迁移声明：量子鞋垫、量子水杯、量子波动速读均为智商税骗局；本课仅讲可验证物理与密码学原理，后量子密码迁移以 NIST 与权威标准为准，不承诺量子计算万能加速。<br /><strong>课程定位</strong>：用态向量、布洛赫球和门矩阵拆开量子计算的神秘感，理解叠加、纠缠、干涉、噪声、纠错与 PQC 迁移，同时粉碎量子保健品骗局。</blockquote>
+<p>布洛赫球、叠加纠缠与退相干、X/H/Z/CNOT 门矩阵、Deutsch-Jozsa/Grover/Shor、量子纠错与 Kyber/Dilithium 迁移</p>
+<p><strong>五阶学习路线</strong></p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>本阶段重点</th><th>验收产物</th></tr></thead><tbody><tr><td>零基础</td><td>量子鞋垫辟谣、叠加与干涉</td><td>谣言清单与概率幅</td></tr><tr><td>入门</td><td>态向量、相位、退相干</td><td>单比特状态计算</td></tr><tr><td>进阶</td><td>I/X/Y/Z/H/CNOT 矩阵与线路</td><td>门序与测量分布</td></tr><tr><td>深入</td><td>Deutsch-Jozsa/Grover/Shor、纠错</td><td>复杂度与平台对比</td></tr><tr><td>精通</td><td>Kyber/Dilithium、混合迁移与评估</td><td>迁移清单与 10 问</td></tr></tbody></table></div>
+<p><strong>真实物理量级与工程边界对照表</strong></p>
+<div class="table-wrap"><table><thead><tr><th>对象或指标</th><th>真实量级 / 关系</th><th>解释边界</th></tr></thead><tbody><tr><td>单量子比特态</td><td></td><td>ψ⟩ = α</td></tr><tr><td>超导量子比特</td><td>相干时间常为微秒至毫秒量级</td><td>门速度与相干时间都关键，必须看保真度和连通性</td></tr><tr><td>典型门保真度</td><td>先进平台可达到 99%–99.9% 量级</td><td>线路越深误差越累积，物理比特不等于逻辑比特</td></tr><tr><td>量子纠错</td><td>多个物理比特编码 1 个逻辑比特</td><td>纠错开销取决于码距、噪声与硬件连接</td></tr><tr><td>PQC 标准</td><td>NIST 已推进 ML-KEM（Kyber）与 ML-DSA（Dilithium）等</td><td>迁移应盘点资产并采用混合方案，不能等待容错量子电脑</td></tr></tbody></table></div>
+<p><strong>纯 Unicode 公式与数量关系（不使用原始 LaTeX）</strong></p>
+<ul><li>归一化：|α|² + |β|² = 1；测量 |0⟩ 的概率为 |α|²，测量 |1⟩ 的概率为 |β|²。</li><li>H|0⟩ = (|0⟩ + |1⟩)/√2；CNOT 控制位为 1 时翻转目标位，是制造纠缠的基本门。</li><li>Grover 搜索约需 O(√N) 次查询；Shor 对因数分解是多项式级量子算法，但需要容错与大量逻辑门。</li></ul>
+<p><strong>常见伪科学、泡沫谣言与事实核查</strong></p>
+<div class="table-wrap"><table><thead><tr><th>常见说法</th><th>更准确的事实与边界</th></tr></thead><tbody><tr><td>叠加态意味着一次并行算出所有答案</td><td>测量只能得到一个结果；算法必须用干涉放大正确答案的概率</td></tr><tr><td>量子纠缠可以超光速发消息</td><td>纠缠关联需要经典通信才能提取，不能突破光速传递信息</td></tr><tr><td>物理量子比特越多就越强</td><td>还要看保真度、连通性、线路深度、纠错开销与逻辑比特质量</td></tr><tr><td>量子鞋垫、量子水杯有量子效应所以更健康</td><td>这些是借量子名词包装的伪科学，缺乏可验证机制与临床证据</td></tr></tbody></table></div>
+<div class="widget-embed" id="widget-quantum_gate_lab"><!-- widget-prefix: qci_ -->
+<style>
+.qci_lab {
+  --qci_bg:#f4f7fb; --qci_card:#ffffff; --qci_text:#122033; --qci_muted:#53657b;
+  --qci_line:#c7d2e2; --qci_accent:#2563eb; --qci_soft:#e8f0ff;
+  --qci_ok:#087a57; --qci_bad:#b42318; --qci_warn:#915600;
+  box-sizing:border-box; margin:1.25rem 0; padding:1rem; border:1px solid var(--qci_line);
+  border-radius:16px; background:var(--qci_bg); color:var(--qci_text);
+  box-shadow:0 12px 30px rgba(15,23,42,.10); line-height:1.65;
+}
+html[data-theme="dark"] .qci_lab {
+  --qci_bg:#091321; --qci_card:#122036; --qci_text:#f1f6ff; --qci_muted:#bdcee3;
+  --qci_line:#3b5577; --qci_accent:#86bbff; --qci_soft:#173258;
+  --qci_ok:#74ddbd; --qci_bad:#ffaaa2; --qci_warn:#ffd27a;
+  box-shadow:0 16px 34px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme:dark) {
+  html:not([data-theme]) .qci_lab {
+    --qci_bg:#091321; --qci_card:#122036; --qci_text:#f1f6ff; --qci_muted:#bdcee3;
+    --qci_line:#3b5577; --qci_accent:#86bbff; --qci_soft:#173258;
+    --qci_ok:#74ddbd; --qci_bad:#ffaaa2; --qci_warn:#ffd27a;
+    box-shadow:0 16px 34px rgba(0,0,0,.35);
+  }
+}
+.qci_lab * { box-sizing:border-box; }
+.qci_lab h3 { margin:0 0 .35rem; color:var(--qci_text); font-size:1.24rem; }
+.qci_lab p { margin:.25rem 0 .75rem; color:var(--qci_muted); }
+.qci_tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.75rem 0; }
+.qci_tab, .qci_btn {
+  border:1px solid var(--qci_line); border-radius:10px; padding:.55rem .72rem;
+  background:var(--qci_card); color:var(--qci_text); font:inherit; cursor:pointer;
+}
+.qci_tab[aria-selected="true"], .qci_btn.primary {
+  border-color:var(--qci_accent); background:var(--qci_soft); color:var(--qci_accent);
+  font-weight:700;
+}
+.qci_panel { display:none; }
+.qci_panel.qci_on { display:block; }
+.qci_card {
+  padding:.8rem; border:1px solid var(--qci_line); border-radius:12px;
+  background:var(--qci_card);
+}
+.qci_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.6rem; }
+.qci_field { display:grid; gap:.28rem; margin:.45rem 0; color:var(--qci_muted); font-size:.9rem; }
+.qci_lab select, .qci_lab input[type="number"], .qci_lab input[type="text"], .qci_lab textarea {
+  width:100%; padding:.42rem .5rem; border:1px solid var(--qci_line); border-radius:8px;
+  background:var(--qci_card); color:var(--qci_text); font:inherit;
+}
+.qci_lab textarea { min-height:4.8rem; resize:vertical; }
+.qci_out {
+  margin-top:.65rem; padding:.72rem; border-left:4px solid var(--qci_accent);
+  border-radius:10px; background:var(--qci_soft); color:var(--qci_text);
+  white-space:pre-line;
+}
+.qci_check { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; color:var(--qci_text); }
+.qci_meter { width:100%; height:.62rem; border-radius:999px; background:var(--qci_soft); overflow:hidden; margin:.3rem 0; }
+.qci_meter > span { display:block; height:100%; width:0; background:var(--qci_accent); }
+.qci_table { width:100%; border-collapse:collapse; margin-top:.55rem; font-size:.9rem; }
+.qci_table th, .qci_table td { padding:.42rem; border:1px solid var(--qci_line); text-align:left; vertical-align:top; }
+.qci_table th { background:var(--qci_soft); }
+.qci_small { font-size:.82rem; color:var(--qci_muted); }
+.qci_lab button:focus-visible, .qci_lab select:focus-visible,
+.qci_lab input:focus-visible, .qci_lab textarea:focus-visible {
+  outline:3px solid var(--qci_accent); outline-offset:2px;
+}
+@media (max-width:640px) {
+  .qci_lab { padding:.75rem; }
+  .qci_tab { flex:1 1 135px; }
+}
+</style>
+<div class="qci_lab" id="qci_lab" data-widget-prefix="qci_">
+<h3>单量子门、硬件平台与 PQC 迁移实验室</h3><p>100% 离线交互：只在本页计算，不联网、不提交数据，也不替代医疗、法律或投资意见。</p>
+<div class="qci_tabs" role="tablist"><button type="button" class="qci_tab" id="qci_tab_0" role="tab" aria-selected="true" aria-controls="qci_panel_0" data-qci_tab="0">单比特门模拟</button><button type="button" class="qci_tab" id="qci_tab_1" role="tab" aria-selected="false" aria-controls="qci_panel_1" data-qci_tab="1">硬件平台对比</button><button type="button" class="qci_tab" id="qci_tab_2" role="tab" aria-selected="false" aria-controls="qci_panel_2" data-qci_tab="2">PQC 迁移紧迫度</button></div>
+<section class="qci_panel qci_on" id="qci_panel_0" role="tabpanel" aria-labelledby="qci_tab_0" data-qci_panel="0"><div class="qci_card"><div class="qci_out" id="qci_state_out"></div>
+<div class="qci_grid">
+<button type="button" class="qci_btn" data-qci_gate="I">I 恒等</button>
+<button type="button" class="qci_btn" data-qci_gate="X">X 翻转</button>
+<button type="button" class="qci_btn" data-qci_gate="Y">Y</button>
+<button type="button" class="qci_btn" data-qci_gate="Z">Z 相位</button>
+<button type="button" class="qci_btn" data-qci_gate="H">H 叠加</button>
+<button type="button" class="qci_btn primary" id="qci_reset">重置 |0⟩</button>
+</div><p class="qci_small">每次点击在上一个态上左乘门矩阵；按钮下方实时显示复数振幅、测量概率与布洛赫分量。</p></div></section><section class="qci_panel" id="qci_panel_1" role="tabpanel" aria-labelledby="qci_tab_1" data-qci_panel="1"><div class="qci_card"><label class="qci_field">量子硬件平台
+<select id="qci_platform"><option value="sc">超导电路</option><option value="ion">离子阱</option><option value="ph">光量子</option><option value="atom">中性原子</option></select></label>
+<button type="button" class="qci_btn primary" id="qci_run_platform">查看优势与边界</button>
+<div class="qci_out" id="qci_platform_out"></div></div></section><section class="qci_panel" id="qci_panel_2" role="tabpanel" aria-labelledby="qci_tab_2" data-qci_panel="2"><div class="qci_card"><div class="qci_grid">
+<label class="qci_field">敏感数据需保密年限（年）<input id="qci_years" type="number" min="1" max="100" value="15"></label>
+<label class="qci_field">你评估的容错量子威胁窗口（年）<input id="qci_window" type="number" min="1" max="50" value="10"></label>
+</div>
+<label class="qci_check"><input type="checkbox" id="qci_c1"> 已盘点 TLS、VPN、签名、固件与长期归档中的公钥算法</label>
+<label class="qci_check"><input type="checkbox" id="qci_c2"> 已了解 ML-KEM / ML-DSA 等 NIST PQC 标准</label>
+<label class="qci_check"><input type="checkbox" id="qci_c3"> 已规划经典与 PQC 混合过渡及回滚</label>
+<button type="button" class="qci_btn primary" id="qci_run_pqc">评估迁移紧迫度</button>
+<div class="qci_out" id="qci_pqc_out"></div>
+<p class="qci_small">‘先收集、后解密’让长期敏感数据现在就面临迁移压力；窗口输入只是你的假设，不是预言。</p></div></section>
+<script>(function(){const root=document.getElementById("qci_lab");if(!root)return;const tabs=Array.prototype.slice.call(root.querySelectorAll("[data-qci_tab]"));const panels=Array.prototype.slice.call(root.querySelectorAll("[data-qci_panel]"));tabs.forEach(function(tab){tab.addEventListener("click",function(){const i=tab.getAttribute("data-qci_tab");tabs.forEach(function(t){t.setAttribute("aria-selected",String(t===tab));});panels.forEach(function(panel){panel.classList.toggle("qci_on",panel.getAttribute("data-qci_panel")===i);});});});
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "hc_quantum_gate_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>
+</div>
+<script>(function(){const root=document.getElementById("qci_lab");if(!root)return;
+const out=function(id,text){root.querySelector(id).textContent=text;};
+let state=[{r:1,i:0},{r:0,i:0}];
+function fmt(c){const r=Math.abs(c.r)<1e-9?0:c.r, i=Math.abs(c.i)<1e-9?0:c.i;return r.toFixed(3)+(i>=0?"+":"")+i.toFixed(3)+"i";}
+function render(){const a=state[0],b=state[1],pa=a.r*a.r+a.i*a.i,pb=b.r*b.r+b.i*b.i;
+ const bx=2*(a.r*b.r+a.i*b.i),by=2*(a.i*b.r-a.r*b.i),bz=pa-pb;
+ out("#qci_state_out","|ψ⟩ = ("+fmt(a)+")|0⟩ + ("+fmt(b)+")|1⟩\nP(0)="+(pa*100).toFixed(1)+"%，P(1)="+(pb*100).toFixed(1)+"%；归一化="+(pa+pb).toFixed(6)+"\n布洛赫分量：x="+bx.toFixed(3)+"，y="+by.toFixed(3)+"，z="+bz.toFixed(3));}
+function apply(name){
+ const a=state[0],b=state[1];let na={r:a.r,i:a.i},nb={r:b.r,i:b.i};
+ if(name==="I"){na=a;nb=b;}
+ if(name==="X"){na=b;nb=a;}
+ if(name==="Y"){na={r:b.i,i:-b.r};nb={r:-a.i,i:a.r};}
+ if(name==="Z"){na=a;nb={r:-b.r,i:-b.i};}
+ if(name==="H"){na={r:(a.r+b.r)/Math.SQRT2,i:(a.i+b.i)/Math.SQRT2};nb={r:(a.r-b.r)/Math.SQRT2,i:(a.i-b.i)/Math.SQRT2};}
+ state=[na,nb];render();
+}
+Array.prototype.slice.call(root.querySelectorAll("[data-qci_gate]")).forEach(function(btn){btn.addEventListener("click",function(){apply(btn.getAttribute("data-qci_gate"));});});
+root.querySelector("#qci_reset").addEventListener("click",function(){state=[{r:1,i:0},{r:0,i:0}];render();});
+render();
+const platform={sc:"超导电路：门速度快、集成度与半导体工艺兼容性好；但需毫开尔文级稀释制冷，连线、频率拥挤与相干时间是挑战。",ion:"离子阱：比特相干与门保真度高、全连接灵活；但门速度较慢，扩展需要复杂光学寻址与真空系统。",ph:"光量子：室温传输、光子抗退相干、适合量子通信与部分测量型计算；但光子概率性、同步与单光子探测挑战大。",atom:"中性原子：易于大规模排布和可重构连接，里德堡门有潜力；但维持真空、激光阵列与读出速度需要工程权衡。"};
+root.querySelector("#qci_run_platform").addEventListener("click",function(){out("#qci_platform_out",platform[root.querySelector("#qci_platform").value]);});
+root.querySelector("#qci_run_pqc").addEventListener("click",function(){
+ const years=Math.max(1,Number(root.querySelector("#qci_years").value)||15), win=Math.max(1,Number(root.querySelector("#qci_window").value)||10);
+ let n=0;["#qci_c1","#qci_c2","#qci_c3"].forEach(function(id){if(root.querySelector(id).checked)n++;});
+ const risk=years>=win?"高":years+5>=win?"中高":"中";
+ out("#qci_pqc_out","紧迫度（教学评分）："+risk+"。若保密年限 "+years+" 年 ≥ 威胁窗口假设 "+win+" 年，‘先收集、后解密’已经值得进入迁移计划。\n准备度 "+n+"/3。建议从资产盘点、混合 PQC 试点、长度/性能评估与回滚演练开始，不等待容错量子计算机落地。");
+});
+})();</script></div>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础：粉碎伪科学与物理直觉（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 先纠偏：量子计算机不是更快的万能游戏机"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 先纠偏：量子计算机不是更快的万能游戏机</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释量子协处理器只在特定数学结构问题有加速潜力，日常 CRUD 与游戏不会变快</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把量子当万能加速卡。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出三类适合与三类不适合的问题。</p>
+<p><strong>安全、伦理与可靠性边界。</strong> 反伪科学与密码迁移声明：量子鞋垫、量子水杯、量子波动速读均为智商税骗局；本课仅讲可验证物理与密码学原理，后量子密码迁移以 NIST 与权威标准为准，不承诺量子计算万能加速。 如果涉及个人健康、遗传信息、神经数据或金融资产，默认最小化收集、本地处理、明确授权与可撤回；若涉及高压、强磁、激光、核材料、病原体或危险化学品，只做公开原理学习，不进行自制、扩能或规避监管。</p>
 </div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 经典比特（0 / 1）vs 量子比特（Qubit）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 经典比特（<code>0 / 1</code>）vs 量子比特（<code>Qubit</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>经典比特</strong>：像电灯开关，任意时刻只能处于 <code>0</code> 或 <code>1</code> 两种状态之一；</li><li><strong>纠正常见科普误导</strong>：千万别把量子比特粗暴背成“它同时算完了所有 0 和 1 的组合，所以瞬间出答案”！更准确的数学图景是：<strong>在被测量之前，它处于 <code>|0⟩</code> 和 <code>|1⟩</code> 的复数概率幅线性叠加（<code>α|0⟩ + β|1⟩</code>）；可一旦你伸手测量，它只会塌缩成 1 个确定的 <code>0</code> 或 <code>1</code>！</strong></li></ul>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 反伪科学：量子鞋垫、量子水杯与波动速读"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 反伪科学：量子鞋垫、量子水杯与波动速读</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>用可验证物理与实验设计戳破消费级量子营销</li><li>说明量子效应需隔离、低温或精密控制</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：用量子名词给普通商品溢价。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 写三条量子骗局识别话术。</p>
 </div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 叠加态（Superposition）与概率幅"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 叠加态（Superposition）与概率幅</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：普通概率（比如掷硬币 50% 正面、50% 反面）永远只能是正数相加；而量子比特的权重是<strong>可正可负甚至为复数的“概率幅”</strong> <code>α</code> 和 <code>β</code>！</blockquote>
-<ul><li><strong>玻恩定则（Born Rule）</strong>：测量得到 <code>0</code> 的概率是 <code>|α|²</code>，得到 <code>1</code> 的概率是 <code>|β|²</code>，且永远满足 <strong><code>|α|² + |β|² = 1</code></strong>。正是因为概率幅允许“带负号”，才诞生了下一课最神奇的“量子干涉”！</li></ul>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 经典比特与量子比特：不是同时算完所有答案"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 经典比特与量子比特：不是同时算完所有答案</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释态向量 α|0⟩ + β|1⟩、测量塌缩与玻恩定则 |α|² + |β|² = 1</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把叠加等同于并行穷举直接读结果。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 计算 |0⟩ 与 |1⟩ 测量概率。</p>
 </div></article>
-<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 量子干涉（Interference）：算法真正变快的秘密！"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 量子干涉（Interference）：算法真正变快的秘密！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：把石头扔进池塘，两圈水波的<strong>波峰碰波峰会叠得更高（相长干涉）</strong>，而<strong>波峰碰波谷会直接互相抵消归零（相消干涉）</strong>！</blockquote>
-<ul><li><strong>量子算法的全部精髓</strong>：并不是靠蛮力并行穷举，而是通过精心编排的量子门线路，让通往<strong>错误答案</strong>的概率幅一正一负互相抵消归零，让通往<strong>正确答案</strong>的概率幅同向叠加放大——这样最后测量时，高概率直接读出正确答案！</li></ul>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 概率幅与相位：为什么允许负号很关键"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 概率幅与相位：为什么允许负号很关键</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释经典概率非负而概率幅可带相位</li><li>说明相位本身不可直接观测但影响干涉</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把相位当额外随机噪声。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 比较 50/50 与反相抵消两种幅值。</p>
 </div></article>
-<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 量子纠缠（Entanglement）≠ 超光速发微信！"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 量子纠缠（Entanglement）≠ 超光速发微信！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>粉碎科幻谣言</strong>：两个纠缠的量子比特即便相隔一光年，只要测出 A 是 <code>0</code>，B 必然瞬间也是 <code>0</code>——但<strong>你无法控制 A 塌缩成 0 还是 1（完全随机）</strong>，对方在收到你用经典光速通道发去的对比消息之前，看到的只是一堆毫无规律的 0/1 随机数！</li><li><strong>真实作用</strong>：纠缠不违反相对论，它是把多个量子比特联结成一个庞大指数级状态空间的核心物理资源，也是量子隐形传态与量子密钥分发（QKD）的基石。</li></ul>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 量子干涉：算法变快的真正机制"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 量子干涉：算法变快的真正机制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释相长与相消干涉如何放大正确答案、抵消错误路径</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把速度来源说成硬件主频高。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 画两条路径幅值相加与相消示意。</p>
 </div></article>
-<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 不可克隆定理：你不能随便 Ctrl+C 复制未知量子态"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 不可克隆定理：你不能随便 <code>Ctrl+C</code> 复制未知量子态</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>经典电脑防数据出错很简单：把重要比特多备份 3 份，错 1 份少数服从多数。</li><li><strong>量子物理铁律（No-Cloning Theorem）</strong>：自然界不允许你把一个未知量子态原封不动复制出第二份！这正是为什么<strong>量子纠错（QEC）</strong>必须依赖巧妙的多比特纠缠校验测量（不直接读出原信息只测“有没有错”），工程难度比经典存储高出几个数量级！</li></ul>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 量子纠缠 ≠ 超光速发微信"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 量子纠缠 ≠ 超光速发微信</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释贝尔态关联、结果随机性与经典信道必要性</li><li>说明不违反相对论</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把纠缠当瞬时通信工具。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 复述无信号定理的直觉。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门：Qubit、布洛赫球与测量（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 态向量与归一化：量子态的数学容器"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 态向量与归一化：量子态的数学容器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释二维复向量、全局相位不可观测与归一化约束</li><li>说明 |+⟩ 与 |-⟩ 态</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把全局相位当可测差异。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 写出 |+⟩、|-⟩ 的展开式。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 布洛赫球：单量子比特的几何地图"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> 布洛赫球：单量子比特的几何地图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>用球面经纬解释基态、极点与赤道叠加</li><li>说明混合态在球内而非球面上</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把布洛赫球当真实空间位置。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 标出 |0⟩、|1⟩、|+⟩、|i⟩ 的位置。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 测量基与投影：问不同问题得到不同答案"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 测量基与投影：问不同问题得到不同答案</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释计算基 Z 与 X 基测量、投影概率与后续态变化</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：以为测量只是读出预先写好的值。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 计算 |+⟩ 在 Z 基与 X 基的测量分布。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 退相干与噪声：量子态为何如此娇气"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 退相干与噪声：量子态为何如此娇气</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释环境耦合导致相位信息丢失、T1/T2 时间与隔离需求</li><li>说明纠错必要性</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把退相干当软件 bug。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出三类主要物理噪声。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 单量子门矩阵：I、X、Y、Z"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 单量子门矩阵：I、X、Y、Z</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>给出四个 2×2 矩阵与物理意义：恒等、比特翻转、组合翻转加相位、相位翻转</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 X 门与经典 NOT 完全等同忽略相位。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 手算 X|0⟩ 与 Z|+⟩。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Hadamard 门：制造叠加的标准入口"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Hadamard 门：制造叠加的标准入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 H 矩阵、H|0⟩ = |+⟩、H|1⟩ = |-⟩ 与 H² = I</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 H 门当随机掷硬币。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 计算 H(H|0⟩) 并解释结果。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶：量子门与电路代数（第 13–19 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 相位门 S 与 T：微调相对相位"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 相位门 S 与 T：微调相对相位</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 S = diag(1,i)、T = diag(1,exp(iπ/4)) 与通用单门近似</li><li>说明相位对干涉的影响</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：以为相位门不产生可测后果。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 比较 HSH 与 HZH 的差异。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 CNOT 双量子门：用控制位编织纠缠"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> CNOT 双量子门：用控制位编织纠缠</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 4×4 矩阵、控制位与目标位规则</li><li>演示 Bell 态制备 (|00⟩+|11⟩)/√2</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 CNOT 当经典 XOR 完全等价。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 手算 CNOT(H⊗I)|00⟩。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 CZ、SWAP 与通用门集：搭出任意计算"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> CZ、SWAP 与通用门集：搭出任意计算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 CZ 与 CNOT 经 H 基变换等价、SWAP 交换态与通用门集概念</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把门集种类越多越好当目标。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 用 H 与 CZ 表达 CNOT 思路。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 量子电路与线路图：从初态到测量"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 量子电路与线路图：从初态到测量</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释时间从左到右、量子线、经典线与测量门</li><li>强调门序不可随意交换</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把电路当普通流程图。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 读出一个 Bell 态电路并写末态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 无克隆定理：为什么不能复制任意未知量子态"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 无克隆定理：为什么不能复制任意未知量子态</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释线性性导致无法完美克隆未知态</li><li>说明与经典文件复制的根本差异</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把量子态当可备份文件。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 复述无克隆定理的直觉证明。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 Deutsch-Jozsa 算法：一次查询的对称性判定"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> Deutsch-Jozsa 算法：一次查询的对称性判定</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释常量与平衡函数的相位 oracle 与干涉判别的直觉</li><li>说明其 oracle 模型限制</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把一次查询当解决所有现实问题。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 写出常量与平衡两种末态差异。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 Grover 搜索：平方级加速与边界"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> Grover 搜索：平方级加速与边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 oracle 标记、扩散算子和迭代约 √N 次</li><li>说明非结构化搜索与实测开销</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 √N 当任意数据库秒查。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 计算 N=100 万时理论迭代量级。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入：算法直觉与硬件平台（第 20–26 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 Shor 算法：因数分解与密码学冲击"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> Shor 算法：因数分解与密码学冲击</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释周期寻找与量子傅里叶变换直觉</li><li>说明 RSA 风险与大规模容错硬件门槛</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 Shor 当已能破解今日全部加密。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 说明需要多少逻辑量子比特级别。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 量子模拟器：今天最务实的用武之地"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 量子模拟器：今天最务实的用武之地</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释用可控量子系统模拟分子与材料哈密顿量</li><li>说明 NISQ 设备规模与误差限制</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把化学模拟当已全面替代实验。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出模拟可行性与验证条件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 物理平台：超导、离子阱、光量子与中性原子"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 物理平台：超导、离子阱、光量子与中性原子</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>从相干时间、门保真度、可扩展性、工作温度与读出比较平台</li><li>不做绝对胜出判断</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：凭单条指标宣布某平台胜出。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 制作四平台对比矩阵。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 量子纠错：物理比特到逻辑比特"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 量子纠错：物理比特到逻辑比特</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释表面码、稳定子测量与阈值定理</li><li>说明纠错开销可能达数千物理比特 per 逻辑比特</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把纠错当简单三重备份。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 估算一个逻辑比特的开销量级。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 NISQ 与容错量子计算：两个阶段的区别"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> NISQ 与容错量子计算：两个阶段的区别</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释含噪中等规模设备与大规模容错设备的算法与误差边界</li><li>说明近期变分算法探索</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 NISQ 结果当容错级结论。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出两类设备各自适用范围。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 后量子密码 PQC：现在就要迁移的原因"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 后量子密码 PQC：现在就要迁移的原因</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释“先窃取后解密”威胁与 NIST 标准化 Kyber（ML-KEM）/Dilithium（ML-DSA）</li><li>说明对称密码影响较小</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：等量子电脑成熟再换密码。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出 PQC 迁移驱动因素。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 Kyber 与 Dilithium：基于格的两类标准"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> Kyber 与 Dilithium：基于格的两类标准</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 KEM 密钥封装与数字签名用途、格问题 hardness 假设与性能取舍</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 PQC 当无法破解的数学神盾。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 比较 KEM 与签名各自解决什么问题。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通：PQC 迁移与工程判断（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 混合密码迁移：经典 + PQC 双栈过渡"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 混合密码迁移：经典 + PQC 双栈过渡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 TLS 混合密钥交换、算法协商、兼容性、证书大小与协议测试</li><li>说明盘点资产先于替换</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：一口气全量替换所有系统。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 写一份混合迁移阶段计划。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 量子密钥分发 QKD：不是万能密码替代"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 量子密钥分发 QKD：不是万能密码替代</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>解释 QKD 依赖物理信道与距离限制、需认证经典信道</li><li>说明与 PQC 互补而非替代</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把 QKD 当无需认证的绝对安全。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 列出 QKD 部署条件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 量子计算投资与宣传核查：读论文看什么"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> 量子计算投资与宣传核查：读论文看什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>核查逻辑比特数、门保真度、纠错开销、基准对比与可复现性</li><li>拒绝融资额替代技术指标</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：拿物理比特数直接比较能力。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 完成一份量子新闻核查表。</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 职业地图：量子硬件、算法、软件与密码迁移"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 职业地图：量子硬件、算法、软件与密码迁移</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>梳理低温物理、测控、编译、算法、误差缓解与 PQC 工程岗位</li><li>说明跨学科门槛</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把量子岗位当纯数学或纯物理。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 对照岗位列能力路线。</p>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 量子软件栈与云平台：模拟器、编译与硬件噪声的诚实边界"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 量子软件栈与云平台：模拟器、编译与硬件噪声的诚实边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>区分逻辑线路、门分解、映射到物理连接与脉冲校准的层次</li><li>说明无噪声模拟器与真实硬件噪声的差别</li><li>认识云平台排队、比特选择与错误缓解不能替代纠错</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：把模拟器跑通当成真实量子优势；只比较物理比特数量，不看保真度、连通性与线路深度。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 画出问题→逻辑门→映射→校准→测量的软件栈，并标出两个可能被隐藏的误差源。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="plus" data-title="第 32 课 10 问终审与终章：量子技术的诚实尺度"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-plus">【进阶精通】</span> 10 问终审与终章：量子技术的诚实尺度</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>先把机制拆开。</strong></p>
+<ol><li>用问题适用性、资源估算、噪声、纠错、验证、算法假设、密码迁移、成本、合规与失败模式十问评审</li><li>把关键输入、边界条件与失败路径写进可复现记录</li><li>把关键输入、边界条件与失败路径写进可复现记录</li></ol>
+<p><strong>放进真实场景。</strong> 在量子计算与后量子密码实践里，常见误区是：在量子万能论与量子虚无论间摇摆。这类错误往往不是公式不会，而是把测量条件、系统边界、证据等级或利益相关方漏掉。遇到争议时，先回到原始定义与数量级，再检查样本和对照，最后才讨论结论是否可推广。</p>
+<p><strong>动手验收。</strong> 写一份一页量子项目评审表。</p>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：量子态与量子门速查</h2></section>
+<div class="table-wrap"><table><thead><tr><th>符号</th><th>定义或矩阵</th><th>作用</th></tr></thead><tbody><tr><td>归一化</td><td></td><td>α</td></tr><tr><td>X 门</td><td>[[0,1],[1,0]]</td><td>比特翻转，类似经典 NOT</td></tr><tr><td>Z 门</td><td>[[1,0],[0,-1]]</td><td>相位翻转，改变</td></tr><tr><td>H 门</td><td>(1/√2)[[1,1],[1,-1]]</td><td>制造叠加，H² = I</td></tr><tr><td>Bell 态</td><td>(</td><td>00⟩ +</td></tr></tbody></table></div>
+<p>NIST 已标准化 ML-KEM（Kyber）与 ML-DSA（Dilithium）；后量子迁移以权威标准与实际协议测试为准，量子计算不构成医疗或消费伪科学背书。</p>
+<section class="stage-banner" id="stage-7"><h2>附录 B：量子门、算法直觉与 PQC 自测（12 道折叠自测）</h2></section>
 <details class="qa-box">
-<summary>自测：为什么“量子计算机能同时把所有密码全算一遍并瞬间读出全部结果”是错误科普？</summary><div class='qa-body'>
-<p>虽然量子态可以处于叠加状态，但测量时只能按概率塌缩得到单一结果。算法必须依赖巧妙的“量子干涉”抵消错误路径、放大正确答案，只有极少数特定问题做得到！</p>
+<summary>自测 1：先纠偏：量子计算机不是更快的万能游戏机 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释量子协处理器只在特定数学结构问题有加速潜力，日常 CRUD 与游戏不会变快；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
 </div></details>
-</div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：量子门与线路入门（第 7–12 课）</h2></section>
-<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 常用单比特门：X、Z、H（Hadamard）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 常用单比特门：<code>X</code>、<code>Z</code>、<code>H</code>（Hadamard）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>量子门本质上就是对状态向量做可逆的酉矩阵旋转，先记住最核心的 3 扇门：</p>
-<ul><li><strong><code>X</code> 门（比特翻转）</strong>：类似经典 <code>NOT</code> 非门，把 <code>|0⟩</code> 翻成 <code>|1⟩</code>，<code>|1⟩</code> 翻成 <code>|0⟩</code>；</li><li><strong><code>Z</code> 门（相位翻转）</strong>：保持 <code>|0⟩</code> 不变，把 <code>|1⟩</code> 前面乘上 <code>-1</code>（肉眼单测概率不变，但决定了后续干涉是抵消还是放大！）；</li><li><strong><code>H</code> 门（Hadamard 叠加门）</strong>：把确定态 <code>|0⟩</code> 推入 50%/50% 等概率叠加态，是绝大多数经典量子线路的起手式！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 双比特纠缠门：CNOT 与贝尔态（Bell State）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 双比特纠缠门：<code>CNOT</code> 与贝尔态（Bell State）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>CNOT</code>（受控非门）</strong>：需要 2 个比特——1 个控制位、1 个目标位。规则简单到极点：<strong>当控制位是 <code>1</code> 时，翻转目标位；控制位是 <code>0</code> 时什么也不做。</strong></li><li><strong>2 步造出最著名纠缠态（贝尔态）</strong>：初始 <code>|00⟩</code> → 对第 0 位加 <code>H</code> 门变成 <code>(|00⟩ + |10⟩)/√2</code> → 再加 <code>CNOT(0→1)</code> 变成 <code>(|00⟩ + |11⟩)/√2</code>！此后测量永远只会出现 <code>00</code>（50%）或 <code>11</code>（50%），绝不会出现 <code>01</code> 或 <code>10</code>！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 测量为什么不可逆？需要跑 1024 次 shots"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 测量为什么不可逆？需要跑 1024 次 <code>shots</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>一旦对量子线路末端执行测量（<code>measure</code>），精妙的叠加态瞬间塌缩成一串普通二进制数（如 <code>00</code> 或 <code>11</code>），<strong>单跑 1 次你根本看不出概率分布长啥样！</strong></li><li>因此所有量子实验（无论真机还是模拟器）都要把同一线路连续重跑几百到上万次（参数叫 <strong><code>shots=1024</code></strong>），最后画柱状图统计每个结果的出现频率！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 读懂 Qiskit 5 行极简模拟电路"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 读懂 <code>Qiskit</code> 5 行极简模拟电路</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不用买上亿元的稀释制冷机，在自己普通笔记本 Python 环境装 <strong><code>qiskit</code></strong> + <code>qiskit-aer</code> 即可零成本本地跑通经典贝尔态线路并核验 <code>00 / 11</code> 各约 50%：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from qiskit import QuantumCircuit
-qc = QuantumCircuit(2, 2)
-qc.h(0)              # 第 0 比特进入等概率叠加态
-qc.cx(0, 1)          # CNOT 门建立量子纠缠
-qc.measure([0, 1], [0, 1])  # 测量并写入经典比特</code></pre></div>
-</div></article>
-<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 退相干与噪声：为什么现实量子芯片动不动算错？"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 退相干与噪声：为什么现实量子芯片动不动算错？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>量子叠加和纠缠极其娇气：哪怕微弱的热辐射、宇宙射线、地板震动或电磁干扰，几微秒到几毫秒内就会把量子相位彻底搅乱（<strong>退相干 Decoherence</strong>），导致计算结果退化成一堆乱码！</li><li>这就是为什么超导量子机必须塞进吊灯般的巨型稀释制冷机里，冻到比外太空还冷的 <strong><code>~15 mK</code>（约 <code>-273.13°C</code>）</strong>！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 逻辑比特 vs 物理比特（NISQ 时代真相）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 逻辑比特 vs 物理比特（NISQ 时代真相）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>看懂科技新闻不交智商税</strong>：媒体大标题常喊“某公司突破 1,000 量子比特！”，先问一句：<strong>这是带噪声的物理比特（Physical Qubit），还是纠错后的逻辑比特（Logical Qubit）？</strong></li><li>当前处于 <strong>NISQ（含噪中等规模量子）向早期容错迈进的阶段</strong>：受限于门错误率，往往需要几十上百个甚至上千个物理比特抱团纠错，才能保护出 <strong>1 个</strong> 稳定可靠的逻辑比特！</li></ul>
-</div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：知名算法、安全冲击与职业清醒认知（第 13–20 课）</h2></section>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Grover 搜索算法：平方级加速而非魔法"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> <code>Grover</code> 搜索算法：平方级加速而非魔法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>在一本打乱顺序的 <code>100 万</code> 条电话簿里找一个号码，经典电脑平均要翻 <code>50 万</code> 次（<code>O(N)</code>）；<strong>Grover 算法</strong>靠反复“标记目标相位翻转 + 围绕均值放大振幅”，只需约 <strong><code>1,000</code> 次（<code>O(√N)</code>）</strong> 就能高概率找到！</li><li><strong>对密码学的实际影响</strong>：Grover 是平方级加速而非指数秒杀，相当于把对称加密和哈希的有效安全位宽减半——所以把 <code>AES-128</code> 升级到 <strong><code>AES-256</code></strong> 就能稳稳扛住 Grover 冲击！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Shor 算法与现有加密的真相"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <code>Shor</code> 算法与现有加密的真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>为什么密码学界高度重视 Shor 算法</strong>：当前互联网 HTTPS 证书、银行签名和区块链地址广泛依赖的 <strong><code>RSA</code></strong>（大数质因数分解难）与 <strong><code>ECC</code></strong>（椭圆曲线离散对数难），理论上在足够大规模的容错量子计算机面前会被 Shor 算法指数级加速攻破！</li><li><strong>理性判断时间线</strong>：目前全球离能破译 <code>RSA-2048</code> 的百万级物理比特容错量子机仍有很长的工程路要走；但对需要保密 15–30 年的机密数据，已存在 <strong>“先窃听囤密文，未来再解密（HNDL）”</strong> 的现实威胁！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 后量子密码（PQC）：真正现在就能落地的工程！"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 后量子密码（<code>PQC</code>）：真正现在就能落地的工程！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>普通软件与安全工程师立刻能干的实事</strong>：无需买量子电脑，现在就已经有基于数学格难题（Lattice）的抗量子经典加密算法——<strong>NIST 已正式发布首批后量子密码标准（如密钥封装 <code>ML-KEM</code> / 数字签名 <code>ML-DSA</code> / <code>SLH-DSA</code>，详见官方最新标准清单）</strong>！</li><li><strong>工程落地动作</strong>：在 TLS 握手与关键通信层推进 <strong>“传统算法 + 后量子算法混合加密”</strong>，并在架构上做到<strong>密码敏捷性（Crypto-Agility）</strong>，让未来换算法像改配置文件一样平滑。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 量子化学/材料模拟：最先可能变现的真价值"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 量子化学/材料模拟：最先可能变现的真价值</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>物理学家费曼提出量子计算的初衷就是：<strong>“自然界本身是量子的，想精准模拟它就该用量子计算机！”</strong></li><li>用经典超算精确求解复杂分子（如固氮酶催化机理、新型高密度锂电池电解液、靶向药物分子结合能）的电子波函数，计算量随电子数指数爆炸；未来容错量子模拟有望成为新药与新材料研发的颠覆性助手。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 主流物理实现路线对比"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 主流物理实现路线对比</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>全球科研与产业界目前呈“多路线赛跑”，谁都还没一统江湖：</p>
-<div class="table-wrap"><table><thead><tr><th>技术路线</th><th>优势特点</th><th>当前核心短板</th></tr></thead><tbody><tr><td><strong>超导量子比特</strong></td><td>门操作极快（纳秒级）、与半导体微纳工艺兼容</td><td>需极低温制冷机、退相干时间相对短</td></tr><tr><td><strong>离子阱</strong></td><td>比特保真度极高、全连接性强</td><td>门操作较慢、大规模扩展受限</td></tr><tr><td><strong>中性原子 / 光量子</strong></td><td>室温/高可扩展性或光通信天然优势</td><td>纠错操控精度与器件损耗仍在快速攻关</td></tr></tbody></table></div>
-</div></article>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 一眼识别社会上的量子伪科学骗局"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 一眼识别社会上的量子伪科学骗局</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>100% 智商税黑名单</strong>：“量子鞋垫治风湿”、“量子水杯改变水分子团”、“量子波动速读 5 分钟翻完 10 万字”、“量子能量吊坠/美容仪”、“量子量化交易稳赚不赔”！</li><li><strong>一句话戳破</strong>：真正的量子叠加与纠缠连在超净实验室极低温真空里都只能撑几毫秒，绝不可能靠一块塑料贴片在常温菜市场里起作用——遇到立刻拉黑并提醒家中长辈防骗！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课 谁适合深耕量子计算？"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-career">【求职考证】</span> 谁适合深耕量子计算？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>诚实职业导航</strong>：核心量子硬件器件、低温测控物理与量子纠错理论岗位高度学术化，通常要求<strong>物理/应用数学/微电子/CS 硕博学历</strong>；</li><li><strong>本科/转行程序员最务实的两条切入路</strong>：1) <strong>量子云平台、编译器与高性能经典仿真软件开发</strong>（扎实的 Python / C++ / Rust + GPU 加速内功）；2) <strong>企业安全与后量子密码（PQC）迁移工程</strong>，需求真实且马上能变现！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 【通关实战】 在脑海与纸上完成贝尔态电路推导"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <code>【通关实战】</code> 在脑海与纸上完成贝尔态电路推导</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>拿一张白纸完成 3 步检验（不看笔记讲给朋友听）：</p>
-<ol><li>画出 <code>q0 --[H]--●--[M]</code> 与 <code>q1 --------⊕--[M]</code> 贝尔态电路，解释为什么最终只测出 <code>00</code> 和 <code>11</code>；</li><li>用 2 句话说明“量子干涉”为何是加速关键、以及“量子纠缠不能超光速传消息”；</li><li>说明什么是 <strong>后量子密码（PQC）</strong>，以及为什么普通人现在不需要恐慌销掉网银账号！</li></ol>
 <details class="qa-box">
-<summary>自测：面对“以后量子计算机会破译 RSA，所以我现在就要把所有网银密码都关掉”这种恐慌怎么看？</summary><div class='qa-body'>
-<p>没必要恐慌！短期内尚无能破译实用 RSA-2048 的大规模容错量子机，且行业已经在逐步部署抗量子后量子密码（PQC，如 ML-KEM）进行平滑升级。平时管好独立强密码与 2FA 才是最重要的！</p>
+<summary>自测 2：概率幅与相位：为什么允许负号很关键 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释经典概率非负而概率幅可带相位；说明相位本身不可直接观测但影响干涉。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
 </div></details>
-</div></article>
-<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
-<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录 A 核心术语速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A 核心术语速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>Qubit</strong>：量子比特；<strong>Superposition</strong>：叠加态；<strong>Entanglement</strong>：纠缠；<strong>Interference</strong>：干涉；<strong>Decoherence</strong>：退相干（噪声失真）；<strong>PQC</strong>：后量子抗量子密码。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="附录 B 5 大量子常见谣言纠偏"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大量子常见谣言纠偏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li>“量子水杯/量子袜子/量子速读” → 100% 骗局。</li><li>“量子纠缠能超光速打电话” → 错，不传递可控超光速信息。</li><li>“物理比特数量就等于有用算力” → 错，必须看保真度、连通性与纠错逻辑比特。</li><li>“明天所有比特币和网银密码就作废” → 夸大恐慌，但长期应关注 PQC 迁移。</li><li>“学 3 天量子编程就能替代所有经典软件岗” → 幻想。</li></ol>
-</div></article>
-<section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-5-127" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
-<ol><li>先破除 90% 营销号神话：<strong>量子计算机不是“所有任务都比笔记本快一万倍”</strong>，它只对特定数学结构（如大数分解 Shor、模拟量子化学、特定搜索）具优势，日常写 CRUD/剪视频完全用不上！</li><li>量子计算初学者最容易绕晕的点是拿经典直觉套“叠加态”：把它当<strong>复数概率幅向量 + 酉矩阵旋转</strong>用 Python/NumPy 乘 3 行矩阵，比看 10 篇玄学科普清楚十倍。</li><li>关注真行业需求：<strong>后量子密码（PQC，NIST 已发布标准）迁移</strong> 是当下普通后端/安全工程师就能立刻落地的务实技能。</li></ol>
-<h3 id="sec-5-132" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：被营销号忽悠以为“量子计算机明天就秒破所有微信支付宝密码”或“能当家用电脑打游戏”、忽视量子退相干与纠错开销导致把概念混淆。救火顺序：① 先看真实物理逻辑门数量与保真度而非宣传总物理比特数；② 分清后量子密码（PQC）已在推进迁移而非无解；③ 动手跑 Qiskit 模拟器算清概率幅。</blockquote>
-<h3 id="sec-5-135" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
-<ul><li>Qiskit Aer 本地模拟器（零排队免费跑小量子电路与看 Bloch 球）</li><li>Quirk（浏览器拖拽式实时量子电路与振幅可视化神器）</li><li>NumPy / Matplotlib（手算验证 1–4 比特态矢量与纠缠测量分布）</li></ul>
-<blockquote class="callout"><strong>组合用法口诀</strong>：用线性代数矩阵乘法手算小电路 → 对比经典概率与量子干涉（Hadamard 叠加 + 相位抵消）→ 保持科学理性拒绝任何“量子保健/理财”骗局。</blockquote>
-<h3 id="sec-5-142" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：在 Qiskit 本地模拟器里搭建 2 比特贝尔态电路跑 1024 shots，亲眼验证测量结果仅集中于 <code>00</code> 和 <code>11</code> 各约 50% 而非四选一均匀。</li></ul>
-  </main>
+<details class="qa-box">
+<summary>自测 3：态向量与归一化：量子态的数学容器 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释二维复向量、全局相位不可观测与归一化约束；说明 |+⟩ 与 |-⟩ 态。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 4：测量基与投影：问不同问题得到不同答案 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释计算基 Z 与 X 基测量、投影概率与后续态变化；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 5：Hadamard 门：制造叠加的标准入口 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释 H 矩阵、H|0⟩ = |+⟩、H|1⟩ = |-⟩ 与 H² = I；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 6：CZ、SWAP 与通用门集：搭出任意计算 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释 CZ 与 CNOT 经 H 基变换等价、SWAP 交换态与通用门集概念；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 7：Deutsch-Jozsa 算法：一次查询的对称性判定 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释常量与平衡函数的相位 oracle 与干涉判别的直觉；说明其 oracle 模型限制。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 8：量子模拟器：今天最务实的用武之地 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释用可控量子系统模拟分子与材料哈密顿量；说明 NISQ 设备规模与误差限制。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 9：NISQ 与容错量子计算：两个阶段的区别 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释含噪中等规模设备与大规模容错设备的算法与误差边界；说明近期变分算法探索。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 10：Kyber 与 Dilithium：基于格的两类标准 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>解释 KEM 密钥封装与数字签名用途、格问题 hardness 假设与性能取舍；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 11：量子计算投资与宣传核查：读论文看什么 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>核查逻辑比特数、门保真度、纠错开销、基准对比与可复现性；拒绝融资额替代技术指标。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 12：10 问终审与终章：量子技术的诚实尺度 的关键机制与边界是什么？</summary><div class='qa-body'>
+<p>用问题适用性、资源估算、噪声、纠错、验证、算法假设、密码迁移、成本、合规与失败模式十问评审；把关键输入、边界条件与失败路径写进可复现记录。还要说明一个常见误区、一项验收证据和尚未验证的风险。</p>
+</div></details>
+<section class="stage-banner" id="stage-8"><h2>附录 C：量子宣传核查五步法</h2></section>
+<ol><li>是否把叠加曲解为“同时算完所有答案”？</li><li>是否混用物理量子比特与纠错后逻辑量子比特？</li><li>是否说明噪声、门保真度、纠错开销与基准测试口径？</li><li>是否把 Grover/Shor 的特定 oracle 与复杂度假设套到普通业务？</li><li>是否依据 NIST 等权威标准推进 PQC 混合迁移，而不是贩卖恐慌？</li></ol>
+<p>练习只用官方模拟器与公开教材，不宣称任何消费级量子疗效或算力神话。</p>
+<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-9-560" class="sub-h3">翻车复盘</h3>
+<p>把叠加当并行读答案、把纠缠当超光速通信、把单次 NISQ 演示当容错优势、把物理比特数当算力排行、把量子名词贴到保健商品、拖延 PQC 迁移。救火顺序：① 回到态向量与门矩阵核算；② 查保真度与逻辑比特；③ 核对 NIST 标准与混合迁移方案。</p>
+<h3 id="sec-9-564" class="sub-h3">三条保命与提效绝招</h3>
+<ol><li>先区分物理比特与逻辑比特，再谈能跑什么算法；纠错开销决定真实门槛。</li><li>量子加速来自干涉与问题结构，不是“并行穷举所有答案”。</li><li>PQC 迁移现在就应盘点资产并做混合过渡，不能等容错量子电脑出现。</li></ol>
+<h3 id="sec-9-570" class="sub-h3">随身工具箱</h3>
+<ul><li>IBM Quantum Learning / Qiskit 模拟器</li><li>NIST PQC 标准化资料</li><li>公开量子纠错与基准论文</li></ul>
+<h3 id="sec-9-576" class="sub-h3">组合工作流</h3>
+<p>用态向量与门矩阵建模 → 核查噪声与资源估算 → 判断算法适用性 → 按 NIST 标准推进密码迁移。</p>
+<blockquote class="callout"><strong>底线提醒</strong>：反伪科学与密码迁移声明：量子鞋垫、量子水杯、量子波动速读均为智商税骗局；本课仅讲可验证物理与密码学原理，后量子密码迁移以 NIST 与权威标准为准，不承诺量子计算万能加速。</blockquote>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（2 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/quantum-computing-intro/01-coin-vs-bloch-sphere.webp" data-ztjh-cap="经典比特开关 vs 量子比特布洛赫球"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/quantum-computing-intro/01-coin-vs-bloch-sphere.webp" alt="经典比特开关 vs 量子比特布洛赫球" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>经典比特开关 vs 量子比特布洛赫球</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/quantum-computing-intro/02-cryostat-chandelier-concept.webp" data-ztjh-cap="超导量子计算机稀释制冷机外观概念"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/quantum-computing-intro/02-cryostat-chandelier-concept.webp" alt="超导量子计算机稀释制冷机外观概念" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>超导量子计算机稀释制冷机外观概念</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "sci_qm_v1_done";
-  const LS_THEME = "sci_qm_v1_theme";
-  const LS_FONT = "sci_qm_v1_font";
-  const LS_LAST = "sci_qm_v1_last";
-  const TOTAL = 22;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "sci_qm_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "sci_qm_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "sci_qm_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

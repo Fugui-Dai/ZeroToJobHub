@@ -1,92 +1,572 @@
 <style>
-.cp-wrap{color:var(--text);font-size:.88rem}
-.cp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-.cp-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}
-.cp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.cp-tab{padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.78rem;font-weight:700}
-.cp-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
-.cp-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-.cp-box small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:3px}
-.cp-box strong{font-size:.88rem;line-height:1.4;display:block}
-.cp-note{padding:9px 12px;border-radius:9px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:.8rem;line-height:1.58}
-</style>
-<div class="cp-wrap" id="cp-root">
-  <div class="cp-head">
-    <h3 class="cp-title">四大车载互联平台开发对比与选型器</h3>
-    <span style="font-size:.74rem;color:var(--muted)">切换生态查看语言、准入资质、模拟器与安全边界</span>
-  </div>
-  <div class="cp-tabs" id="cp-tabs">
-    <button type="button" class="cp-tab active" data-k="aa">Android Auto</button>
-    <button type="button" class="cp-tab" data-k="cp">Apple CarPlay</button>
-    <button type="button" class="cp-tab" data-k="cl">百度 CarLife+</button>
-    <button type="button" class="cp-tab" data-k="hc">华为 HiCar</button>
-  </div>
-  <div class="cp-grid" id="cp-grid"></div>
-  <div class="cp-note" id="cp-note"></div>
-</div>
-<script>
-(function(){
-  var r=document.getElementById("cp-root");if(!r)return;
-  var DATA={
-    aa:{
-      os:"Android 手机投屏到车机",
-      lang:"Kotlin / Java（Android for Cars App Library）",
-      sim:"Desktop Head Unit (DHU) 电脑端车机仿真器",
-      gate:"Google Play 车载类别审核 + 严格受控模板",
-      conn:"USB 有线 / Wi-Fi + Bluetooth 无线（依车机支持）",
-      fit:"海外市场安卓用户、导航/音乐/有声/充电/停车/消息类 App",
-      note:"⚠️ <strong>常见误区：</strong>Android Auto（手机投屏）≠ Android Automotive OS（AAOS 原生车机系统），但两者可以共用大量 Car App Library 模板代码；行车场景禁止自由绘制复杂动画或播放视频。"
-    },
-    cp:{
-      os:"iPhone 投屏到车机（macOS + Xcode 必须）",
-      lang:"Swift / Objective-C（CarPlay Framework）",
-      sim:"Xcode 内置 CarPlay Simulator（选对外部显示器）",
-      gate:"必须先向 Apple 申请对应类别 CarPlay Entitlement 授权",
-      conn:"USB / 无线 Wi-Fi + 蓝牙（MFi 生态与车机支持）",
-      fit:"全球 iOS 生态，严格限定音频/导航/充电/停车/通信/快餐等授权品类",
-      note:"⚠️ <strong>关键门槛：</strong>没有获批 Apple 官方 CarPlay Entitlement 的 App 无法真机显示在 CarPlay 屏幕上；提交前务必核对 CarPlay App Programming Guide 最新授权品类清单。"
-    },
-    cl:{
-      os:"国内跨手机品牌（Android / iOS）车机互联",
-      lang:"官方合作 SDK（车机端 OEM/Tier-1 与 App 生态接入）",
-      sim:"按百度合作项目提供 SDK、测试套件与联调环境",
-      gate:"需面向车厂/Tier-1 或合作应用申请项目准入",
-      conn:"USB 有线 / 无线 Wi-Fi + 蓝牙（依车型方案）",
-      fit:"国内存量传统车机与合资车型适配项目、车载音频/导航生态",
-      note:"⚠️ <strong>重要提醒：</strong>CarLife+ 完整前装 SDK、协议规范与认证细节均属于合作准入范围，绝不可尝试逆向破解车机协议或安装来源不明的第三方破解包，一切以官方合作平台为准。"
-    },
-    hc:{
-      os:"华为 / HarmonyOS 生态手机与车机分布式互联",
-      lang:"ArkTS / Java / 官方 HiCar 生态接入能力",
-      sim:"DevEco Studio / 官方联调测试工具与认证车机",
-      gate:"需通过华为开发者联盟认证并按官方应用/车机类别准入",
-      conn:"无线 Wi-Fi/蓝牙近场无感连接 / USB 有线",
-      fit:"国内华为/鸿蒙生态用户、音频导航/卡片服务/车家互联场景",
-      note:"⚠️ <strong>生态特色：</strong>HiCar 强调手机与车机算力、麦克风、GPS 与屏幕的分布式协同；具体 SDK 版本、接口与认证周期以华为开发者联盟最新官方文档为准。"
-    }
-  };
-  var grid=r.querySelector("#cp-grid"),note=r.querySelector("#cp-note");
-  function draw(k){
-    var d=DATA[k];
-    var rows=[
-      ["形态与平台",d.os],
-      ["主力开发技术栈",d.lang],
-      ["调试与模拟器",d.sim],
-      ["上架与准入门槛",d.gate],
-      ["连接方式",d.conn],
-      ["典型适用场景",d.fit]
-    ];
-    grid.innerHTML=rows.map(function(x){return "<div class='cp-box'><small>"+x[0]+"</small><strong>"+x[1]+"</strong></div>";}).join("");
-    note.innerHTML=d.note;
+:root {
+  color-scheme: light;
+  --cpm-bg: #f4f8fb;
+  --cpm-card: #ffffff;
+  --cpm-text: #102a3a;
+  --cpm-muted: #506575;
+  --cpm-border: #bfd2df;
+  --cpm-accent: #0369a1;
+  --cpm-accent-soft: #e0f2fe;
+  --cpm-good: #087f5b;
+  --cpm-good-soft: #e4f7ef;
+  --cpm-warn: #985b00;
+  --cpm-warn-soft: #fff3d5;
+  --cpm-danger: #b42318;
+  --cpm-danger-soft: #fdebe9;
+  --cpm-code-bg: #0b1f2d;
+  --cpm-code: #e3f2fb;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --cpm-bg: #f4f8fb;
+  --cpm-card: #ffffff;
+  --cpm-text: #102a3a;
+  --cpm-muted: #506575;
+  --cpm-border: #bfd2df;
+  --cpm-accent: #0369a1;
+  --cpm-accent-soft: #e0f2fe;
+  --cpm-good: #087f5b;
+  --cpm-good-soft: #e4f7ef;
+  --cpm-warn: #985b00;
+  --cpm-warn-soft: #fff3d5;
+  --cpm-danger: #b42318;
+  --cpm-danger-soft: #fdebe9;
+  --cpm-code-bg: #0b1f2d;
+  --cpm-code: #e3f2fb;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cpm-bg: #08131d;
+  --cpm-card: #101f2d;
+  --cpm-text: #f0f7fc;
+  --cpm-muted: #b9ccd9;
+  --cpm-border: #35546b;
+  --cpm-accent: #7dd3fc;
+  --cpm-accent-soft: #123249;
+  --cpm-good: #6ee7b7;
+  --cpm-good-soft: #11352c;
+  --cpm-warn: #fbd37a;
+  --cpm-warn-soft: #3a2d12;
+  --cpm-danger: #fca5a5;
+  --cpm-danger-soft: #421e21;
+  --cpm-code-bg: #050d15;
+  --cpm-code: #e2f3fc;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --cpm-bg: #08131d;
+    --cpm-card: #101f2d;
+    --cpm-text: #f0f7fc;
+    --cpm-muted: #b9ccd9;
+    --cpm-border: #35546b;
+    --cpm-accent: #7dd3fc;
+    --cpm-accent-soft: #123249;
+    --cpm-good: #6ee7b7;
+    --cpm-good-soft: #11352c;
+    --cpm-warn: #fbd37a;
+    --cpm-warn-soft: #3a2d12;
+    --cpm-danger: #fca5a5;
+    --cpm-danger-soft: #421e21;
+    --cpm-code-bg: #050d15;
+    --cpm-code: #e2f3fc;
   }
-  r.querySelectorAll(".cp-tab").forEach(function(b){
-    b.addEventListener("click",function(){
-      r.querySelectorAll(".cp-tab").forEach(function(x){x.classList.remove("active");});
-      b.classList.add("active");
-      draw(b.dataset.k);
+}
+.cpm-lab {
+  box-sizing: border-box;
+  margin: 1.2rem 0;
+  padding: 1rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 16px;
+  background: var(--cpm-bg);
+  color: var(--cpm-text);
+  box-shadow: 0 12px 30px rgba(4, 38, 62, 0.10);
+  line-height: 1.6;
+}
+.cpm-lab *, .cpm-lab *::before, .cpm-lab *::after { box-sizing: border-box; }
+.cpm-lab h3, .cpm-lab h4, .cpm-lab p { margin-top: 0; }
+.cpm-lab h3 { margin-bottom: .3rem; color: var(--cpm-text); font-size: 1.25rem; }
+.cpm-lab h4 { margin-bottom: .25rem; color: var(--cpm-text); }
+.cpm-lab p { color: var(--cpm-muted); }
+.cpm-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: .85rem;
+}
+.cpm-kicker {
+  display: inline-block;
+  margin-bottom: .25rem;
+  padding: .12rem .5rem;
+  border-radius: 999px;
+  background: var(--cpm-accent-soft);
+  color: var(--cpm-accent);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+.cpm-offline {
+  padding: .22rem .5rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 8px;
+  color: var(--cpm-muted);
+  font-size: .76rem;
+}
+.cpm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-bottom: .9rem;
+  padding: .3rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cpm-border) 28%, transparent);
+}
+.cpm-tab {
+  flex: 1 1 230px;
+  padding: .62rem .75rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cpm-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+}
+.cpm-tab[aria-selected="true"] {
+  border-color: var(--cpm-border);
+  background: var(--cpm-card);
+  color: var(--cpm-accent);
+}
+.cpm-tab:focus-visible, .cpm-select:focus-visible, .cpm-input:focus-visible,
+.cpm-check:focus-within, .cpm-btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--cpm-accent) 50%, transparent);
+  outline-offset: 2px;
+}
+.cpm-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-bottom: .8rem;
+}
+.cpm-field {
+  display: grid;
+  gap: .25rem;
+  padding: .75rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 11px;
+  background: var(--cpm-card);
+  color: var(--cpm-muted);
+  font-size: .86rem;
+  font-weight: 700;
+}
+.cpm-select, .cpm-input {
+  width: 100%;
+  padding: .52rem .6rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 8px;
+  background: var(--cpm-card);
+  color: var(--cpm-text);
+  font: inherit;
+}
+.cpm-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .5rem 0 .75rem;
+  color: var(--cpm-muted);
+  font-size: .86rem;
+}
+.cpm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .18rem .5rem;
+  border-radius: 999px;
+  background: var(--cpm-accent-soft);
+  color: var(--cpm-accent);
+  font-size: .76rem;
+  font-weight: 800;
+}
+.cpm-results { display: grid; gap: .65rem; }
+.cpm-card {
+  padding: .8rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 11px;
+  background: var(--cpm-card);
+}
+.cpm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .35rem;
+}
+.cpm-card-head strong { color: var(--cpm-text); }
+.cpm-list { margin: .25rem 0 0; padding-left: 1.1rem; color: var(--cpm-muted); }
+.cpm-list li { margin: .15rem 0; }
+.cpm-ok { background: var(--cpm-good-soft); color: var(--cpm-good); }
+.cpm-warn { background: var(--cpm-warn-soft); color: var(--cpm-warn); }
+.cpm-stop { background: var(--cpm-danger-soft); color: var(--cpm-danger); }
+.cpm-empty {
+  padding: 1.1rem;
+  border: 1px dashed var(--cpm-border);
+  border-radius: 11px;
+  background: var(--cpm-card);
+  color: var(--cpm-muted);
+  text-align: center;
+}
+.cpm-limit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+.cpm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin: .65rem 0;
+}
+.cpm-check {
+  display: inline-flex;
+  gap: .4rem;
+  align-items: center;
+  padding: .45rem .6rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 9px;
+  background: var(--cpm-card);
+  color: var(--cpm-text);
+  cursor: pointer;
+}
+.cpm-check input { accent-color: var(--cpm-accent); }
+.cpm-btn {
+  padding: .5rem .7rem;
+  border: 1px solid var(--cpm-border);
+  border-radius: 8px;
+  background: var(--cpm-card);
+  color: var(--cpm-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.cpm-btn:hover { border-color: var(--cpm-accent); color: var(--cpm-accent); }
+.cpm-gauge {
+  margin: .65rem 0;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cpm-border) 55%, transparent);
+}
+.cpm-gauge-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cpm-accent);
+  transition: width 160ms ease;
+}
+.cpm-note {
+  margin-top: .7rem;
+  padding: .6rem .7rem;
+  border-left: 3px solid var(--cpm-accent);
+  border-radius: 7px;
+  background: var(--cpm-accent-soft);
+  color: var(--cpm-text);
+  font-size: .85rem;
+}
+.cpm-footer {
+  margin-top: .8rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--cpm-border);
+  color: var(--cpm-muted);
+  font-size: .8rem;
+}
+.cpm-hidden[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .cpm-controls, .cpm-limit-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cpm-gauge-fill { transition: none; }
+}
+</style>
+
+<script type="application/json" id="cpm_data">
+{
+  "markets": {
+    "global": {"label": "出海市场", "platforms": ["auto", "carplay"]},
+    "china": {"label": "国内市场", "platforms": ["hicar", "carlife", "iccoa"]},
+    "both": {"label": "双市场", "platforms": ["auto", "carplay", "hicar", "carlife", "iccoa"]}
+  },
+  "categories": {
+    "navigation": {"label": "导航", "allowed": ["auto", "carplay", "hicar", "carlife", "iccoa"], "driving": true, "note": "使用授权导航模板与短指令，不展示长路书、广告或自由视频。"},
+    "audio": {"label": "音乐音频", "allowed": ["auto", "carplay", "hicar", "carlife", "iccoa"], "driving": true, "note": "遵守音频焦点与平台媒体控件，处理导航播报、电话和 Ducking。"},
+    "messaging": {"label": "即时通讯", "allowed": ["auto", "carplay", "hicar", "carlife", "iccoa"], "driving": true, "note": "仅用受控通知、预置回复或语音；长对话和自由键盘延后到停车。"},
+    "charging": {"label": "充电停车", "allowed": ["auto", "carplay", "hicar", "carlife", "iccoa"], "driving": true, "note": "少量站点与状态优先，价格和空闲必须标注更新时间，不伪造实时数据。"},
+    "video": {"label": "视频娱乐", "allowed": ["auto", "carplay", "hicar", "carlife", "iccoa"], "driving": false, "note": "行车中默认禁用视频；仅可按平台与车辆官方定义的驻车场景处理，不得绕过限制。"}
+  },
+  "platforms": {
+    "auto": {"name": "Android Auto", "auth": "Play 车载品类审核、Car App Library 与 Host 兼容策略", "boundary": "使用官方模板、carAppApiLevel/MinCarApiLevel 与 ParkedOnly 规则", "verify": "DHU + 认证车机 + Google Play 政策中心"},
+    "carplay": {"name": "Apple CarPlay", "auth": "按品类申请 com.apple.developer.carplay 相关授权；硬件遵循 MFi 规则", "boundary": "CarPlay Framework 模板、Scene 生命周期与驾驶限制", "verify": "Xcode CarPlay 模拟器 + 授权车机 + Apple 审核"},
+    "hicar": {"name": "华为 HiCar", "auth": "HiCarKit/HiCar SDK 官方合作、设备与车型能力授权", "boundary": "分布式协同、卡片更新与隐私权限以交付 SDK 为准", "verify": "官方台架 + 合作车型 + OEM 验收"},
+    "carlife": {"name": "百度 CarLife+", "auth": "百度官方合作准入与双端 SDK 授权", "boundary": "手机端/车机端版本矩阵、音频路由与模板能力", "verify": "官方 SDK 工具 + 合作主机 + 车型矩阵"},
+    "iccoa": {"name": "ICCOA Carlink", "auth": "联盟/OEM 合作、能力协商与签名资料", "boundary": "按车型基线声明能力，不逆向私有协议或伪造设备身份", "verify": "联盟/OEM 文档 + 台架 + 多品牌车型"}
+  },
+  "ui": {
+    "selected": "选择后核对官方授权、模板能力与行驶状态",
+    "allowed": "可适配品类",
+    "notAllowed": "该市场未列为公开适配",
+    "driving": "行车态可用",
+    "parked": "默认仅驻车/禁用",
+    "auth": "授权门槛",
+    "boundary": "运行边界",
+    "verify": "验收证据",
+    "pass": "通过",
+    "warning": "警告",
+    "blocked": "阻断",
+    "noIssue": "未发现训练阈值内的高风险输入，仍需官方文档与真机验证。"
+  },
+  "limits": {"steps": 5, "items": 6, "refreshSeconds": 5, "warningRefreshSeconds": 8}
+}
+</script>
+
+<div class="cpm-lab" id="cpm_app">
+  <header class="cpm-head">
+    <div>
+      <span class="cpm-kicker">OFFLINE CAR PROJECTION LAB</span>
+      <h3 id="cpm_title">车载互联生态选型与行车模板合规实验室</h3>
+      <p>先选市场与品类，再检查步骤、列表、刷新、输入和视频。结果来自内置学习规则，不替代平台/OEM 最新官方要求。</p>
+    </div>
+    <span class="cpm-offline">零外链 · 本地计算</span>
+  </header>
+
+  <div class="cpm-tabs" role="tablist" aria-label="车载投屏实验工具">
+    <button class="cpm-tab" id="cpm_tab_select" type="button" role="tab" aria-selected="true" aria-controls="cpm_panel_select">① 五大生态选型对比器</button>
+    <button class="cpm-tab" id="cpm_tab_limits" type="button" role="tab" aria-selected="false" aria-controls="cpm_panel_limits" tabindex="-1">② Flow Limits 合规检查器</button>
+  </div>
+
+  <section id="cpm_panel_select" role="tabpanel" aria-labelledby="cpm_tab_select">
+    <div class="cpm-controls">
+      <label class="cpm-field" for="cpm_market">目标市场
+        <select class="cpm-select" id="cpm_market">
+          <option value="global">出海市场</option>
+          <option value="china">国内市场</option>
+          <option value="both">双市场</option>
+        </select>
+      </label>
+      <label class="cpm-field" for="cpm_category">应用品类
+        <select class="cpm-select" id="cpm_category">
+          <option value="navigation">导航</option>
+          <option value="audio">音乐音频</option>
+          <option value="messaging">即时通讯</option>
+          <option value="charging">充电停车</option>
+          <option value="video">视频娱乐</option>
+        </select>
+      </label>
+    </div>
+    <div class="cpm-summary" id="cpm_select_summary" aria-live="polite"></div>
+    <div class="cpm-results" id="cpm_select_results"></div>
+  </section>
+
+  <section class="cpm-hidden" id="cpm_panel_limits" role="tabpanel" aria-labelledby="cpm_tab_limits" hidden>
+    <div class="cpm-limit-grid">
+      <label class="cpm-field" for="cpm_steps">界面步骤数（1–8）
+        <input class="cpm-input" id="cpm_steps" type="number" min="1" max="8" step="1" value="5">
+      </label>
+      <label class="cpm-field" for="cpm_items">单列表项数（1–20）
+        <input class="cpm-input" id="cpm_items" type="number" min="1" max="20" step="1" value="6">
+      </label>
+      <label class="cpm-field" for="cpm_refresh">刷新间隔（秒）
+        <input class="cpm-input" id="cpm_refresh" type="number" min="1" max="60" step="1" value="5">
+      </label>
+    </div>
+    <div class="cpm-checks">
+      <label class="cpm-check"><input id="cpm_moving" type="checkbox" checked> 车辆行驶中</label>
+      <label class="cpm-check"><input id="cpm_text_input" type="checkbox"> 含自由输入/软键盘</label>
+      <label class="cpm-check"><input id="cpm_video" type="checkbox"> 含视频播放</label>
+      <button class="cpm-btn" id="cpm_reset" type="button">恢复教学默认值</button>
+    </div>
+    <div class="cpm-gauge" aria-hidden="true"><span class="cpm-gauge-fill" id="cpm_gauge"></span></div>
+    <div class="cpm-summary" id="cpm_limit_summary" aria-live="polite"></div>
+    <div class="cpm-results" id="cpm_limit_results"></div>
+    <div class="cpm-note">训练默认值：5 步、单层 6 项、刷新不短于 5 秒。实际模板上限随 API 等级与 Host 变化；发现阻断时应改信息架构或转语音/驻车，不得伪造车辆状态绕过。</div>
+  </section>
+
+  <footer class="cpm-footer">本工具不保存输入、不连接网络。NHTSA、ISO、Android Auto、CarPlay、HiCar/CarLife/ICCOA 的具体要求与授权状态以各平台及主管机构最新官方文档为准。</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("cpm_app");
+  if (!root) return;
+  var data = JSON.parse(document.getElementById("cpm_data").textContent);
+
+  function id(name) { return document.getElementById(name); }
+  function node(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+  function appendList(parent, values) {
+    var list = node("ul", "cpm-list");
+    values.forEach(function (value) { list.appendChild(node("li", "", value)); });
+    parent.appendChild(list);
+  }
+  function badge(text, cls) { return node("span", "cpm-badge" + (cls ? " " + cls : ""), text); }
+
+  var tabSelect = id("cpm_tab_select");
+  var tabLimits = id("cpm_tab_limits");
+  var panelSelect = id("cpm_panel_select");
+  var panelLimits = id("cpm_panel_limits");
+  function selectTab(which) {
+    var isSelect = which === "select";
+    tabSelect.setAttribute("aria-selected", isSelect ? "true" : "false");
+    tabLimits.setAttribute("aria-selected", isSelect ? "false" : "true");
+    tabSelect.tabIndex = isSelect ? 0 : -1;
+    tabLimits.tabIndex = isSelect ? -1 : 0;
+    panelSelect.hidden = !isSelect;
+    panelLimits.hidden = isSelect;
+    panelSelect.classList.toggle("cpm-hidden", !isSelect);
+    panelLimits.classList.toggle("cpm-hidden", isSelect);
+    (isSelect ? tabSelect : tabLimits).focus();
+  }
+  tabSelect.addEventListener("click", function () { selectTab("select"); });
+  tabLimits.addEventListener("click", function () { selectTab("limits"); });
+  [tabSelect, tabLimits].forEach(function (tab) {
+    tab.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        selectTab(tab === tabSelect ? "limits" : "select");
+      }
     });
   });
-  draw("aa");
+
+  var marketSelect = id("cpm_market");
+  var categorySelect = id("cpm_category");
+  var selectSummary = id("cpm_select_summary");
+  var selectResults = id("cpm_select_results");
+  function renderSelection() {
+    var market = data.markets[marketSelect.value];
+    var category = data.categories[categorySelect.value];
+    selectSummary.replaceChildren();
+    selectResults.replaceChildren();
+    selectSummary.appendChild(badge(market.label));
+    selectSummary.appendChild(badge(category.label));
+    selectSummary.appendChild(badge(data.ui.selected));
+    market.platforms.forEach(function (key) {
+      var platform = data.platforms[key];
+      var allowed = category.allowed.indexOf(key) !== -1;
+      var driving = allowed && category.driving;
+      var card = node("article", "cpm-card");
+      var head = node("div", "cpm-card-head");
+      head.appendChild(node("strong", "", platform.name));
+      head.appendChild(badge(
+        allowed ? (driving ? data.ui.driving : data.ui.parked)
+          : data.ui.notAllowed,
+        allowed ? (driving ? "cpm-ok" : "cpm-warn") : "cpm-stop"
+      ));
+      card.appendChild(head);
+      appendList(card, [
+        data.ui.auth + "：" + platform.auth,
+        data.ui.boundary + "：" + platform.boundary,
+        data.ui.verify + "：" + platform.verify,
+        "品类说明：" + category.note
+      ]);
+      selectResults.appendChild(card);
+    });
+  }
+  marketSelect.addEventListener("change", renderSelection);
+  categorySelect.addEventListener("change", renderSelection);
+  renderSelection();
+
+  var stepsInput = id("cpm_steps");
+  var itemsInput = id("cpm_items");
+  var refreshInput = id("cpm_refresh");
+  var movingInput = id("cpm_moving");
+  var textInput = id("cpm_text_input");
+  var videoInput = id("cpm_video");
+  var resetButton = id("cpm_reset");
+  var gauge = id("cpm_gauge");
+  var limitSummary = id("cpm_limit_summary");
+  var limitResults = id("cpm_limit_results");
+
+  function clampNumber(input, min, max, fallback) {
+    var value = Number(input.value);
+    if (!Number.isFinite(value)) value = fallback;
+    value = Math.max(min, Math.min(max, Math.round(value)));
+    input.value = String(value);
+    return value;
+  }
+  function issue(label, detail, severity) {
+    return { label: label, detail: detail, severity: severity };
+  }
+  function renderLimits() {
+    var steps = clampNumber(stepsInput, 1, 8, data.limits.steps);
+    var items = clampNumber(itemsInput, 1, 20, data.limits.items);
+    var refresh = clampNumber(refreshInput, 1, 60, data.limits.refreshSeconds);
+    var moving = movingInput.checked;
+    var longInput = textInput.checked;
+    var video = videoInput.checked;
+    var issues = [];
+    if (steps > data.limits.steps) {
+      issues.push(issue("step limit", "当前 " + steps + " 步，超过教学默认 " + data.limits.steps + " 步；合并入口或把高级筛选移到停车/语音。", "stop"));
+    }
+    if (items > data.limits.items) {
+      issues.push(issue("列表规模", "单层 " + items + " 项，超过保守训练阈值 " + data.limits.items + " 项；分页、缩小范围或只保留驾驶相关信息。", "stop"));
+    }
+    if (refresh < data.limits.refreshSeconds) {
+      issues.push(issue("Refresh Limit", "每 " + refresh + " 秒刷新，小于教学阈值 " + data.limits.refreshSeconds + " 秒；按内容变化合并更新，避免抢焦点。", "stop"));
+    } else if (refresh < data.limits.warningRefreshSeconds) {
+      issues.push(issue("刷新频率警告", "刷新偏频繁，应确认内容确实变化，并观察模板焦点与 Host 限制。", "warn"));
+    }
+    if (moving && longInput) {
+      issues.push(issue("自由输入/软键盘", "行驶中禁止长文本和软键盘；改为预置选项、语音或停车后处理。", "stop"));
+    }
+    if (moving && video) {
+      issues.push(issue("行车视频", "行驶中不得播放视频；仅按平台官方定义的驻车场景实现，不得绕过车辆状态。", "stop"));
+    }
+    if (steps >= 4 || items >= 5 || refresh < data.limits.warningRefreshSeconds) {
+      issues.push(issue("NHTSA / ISO 注意力警告", "信息或操作负担偏高，检查 2 秒瞥视目标、焦点、短句和异常恢复路径。", "warn"));
+    }
+    var blocked = issues.filter(function (item) { return item.severity === "stop"; }).length;
+    var warned = issues.filter(function (item) { return item.severity === "warn"; }).length;
+    limitSummary.replaceChildren();
+    limitSummary.appendChild(badge(data.ui.blocked + "：" + blocked, blocked ? "cpm-stop" : "cpm-ok"));
+    limitSummary.appendChild(badge(data.ui.warning + "：" + warned, warned ? "cpm-warn" : "cpm-ok"));
+    limitSummary.appendChild(badge("步骤 " + steps + " / 列表 " + items + " / 刷新 " + refresh + " 秒"));
+    limitResults.replaceChildren();
+    if (!issues.length) {
+      limitResults.appendChild(node("div", "cpm-empty cpm-ok", data.ui.pass + "：" + data.ui.noIssue));
+    } else {
+      issues.forEach(function (item) {
+        var card = node("article", "cpm-card");
+        var head = node("div", "cpm-card-head");
+        head.appendChild(node("strong", "", item.label));
+        head.appendChild(badge(item.severity === "stop" ? data.ui.blocked : data.ui.warning, item.severity === "stop" ? "cpm-stop" : "cpm-warn"));
+        card.appendChild(head);
+        card.appendChild(node("p", "", item.detail));
+        limitResults.appendChild(card);
+      });
+    }
+    var score = Math.min(100, Math.max(8, 100 - blocked * 28 - warned * 12));
+    gauge.style.width = String(score) + "%";
+  }
+  [stepsInput, itemsInput, refreshInput, movingInput, textInput, videoInput].forEach(function (input) {
+    input.addEventListener("input", renderLimits);
+    input.addEventListener("change", renderLimits);
+  });
+  resetButton.addEventListener("click", function () {
+    stepsInput.value = String(data.limits.steps);
+    itemsInput.value = String(data.limits.items);
+    refreshInput.value = String(data.limits.refreshSeconds);
+    movingInput.checked = true;
+    textInput.checked = false;
+    videoInput.checked = false;
+    renderLimits();
+  });
+  renderLimits();
 })();
 </script>

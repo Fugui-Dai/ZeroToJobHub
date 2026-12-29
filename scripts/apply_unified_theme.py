@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""
+Idempotently unify the visual theme across ALL 198 courses in ZeroToJobHub:
+- Removes the 39 random per-course light-mode :root accent overrides inside 180 native HTMLs.
+- Injects <!-- ZTJH_THEME_START --> <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css" /> <!-- ZTJH_THEME_END -->
+  right before </head> (after inline <style> so unified tokens win cleanly).
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+HUB = Path(__file__).resolve().parent.parent
+MANIFEST = json.loads((HUB / "data" / "courses.manifest.json").read_text(encoding="utf-8"))
+RT_THEME_LINK = (
+    '<!-- ZTJH_THEME_START -->\n'
+    '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />\n'
+    '<!-- ZTJH_THEME_END -->'
+)
+ACCENT_OVERRIDE_RE = re.compile(
+    r'\n?<style>\s*:root\s*\{\s*--accent:\s*[^;]+;\s*--accent-soft:\s*[^;]+;\s*\}\s*</style>',
+    re.S,
+)
+THEME_BLOCK_RE = re.compile(r"<!-- ZTJH_THEME_START -->.*?<!-- ZTJH_THEME_END -->", re.S)
+
+
+def apply_to_html(path: Path) -> bool:
+    orig = path.read_text(encoding="utf-8")
+    txt = ACCENT_OVERRIDE_RE.sub("", orig, count=1)
+    if THEME_BLOCK_RE.search(txt):
+        txt = THEME_BLOCK_RE.sub(RT_THEME_LINK, txt, count=1)
+    else:
+        m = re.search(r"</head>", txt, re.I)
+        if not m:
+            raise RuntimeError(f"Missing </head> in {path}")
+        txt = txt[: m.start()] + RT_THEME_LINK + "\n" + txt[m.start() :]
+    if txt != orig:
+        path.write_text(txt, encoding="utf-8")
+        return True
+    return False
+
+
+def main() -> None:
+    updated = 0
+    for c in MANIFEST["courses"]:
+        hp = HUB / "courses" / c["slug"] / c["main_html"]
+        if not hp.exists():
+            continue
+        if apply_to_html(hp):
+            updated += 1
+    print(f"[OK] apply_unified_theme: updated={updated} / {len(MANIFEST['courses'])}")
+
+
+if __name__ == "__main__":
+    main()

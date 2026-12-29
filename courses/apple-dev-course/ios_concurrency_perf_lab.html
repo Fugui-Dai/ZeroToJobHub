@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iOS 并发隔离与 120Hz 性能实验室</title>
+  <style>
+    :root,
+    html[data-theme="light"] {
+      --icl-bg: #edf3fa;
+      --icl-surface: #ffffff;
+      --icl-surface-2: #f5f8fc;
+      --icl-text: #142033;
+      --icl-muted: #526176;
+      --icl-border: #cbd7e6;
+      --icl-primary: #0b63ce;
+      --icl-primary-soft: #e4efff;
+      --icl-good: #11623a;
+      --icl-good-soft: #e8f7ee;
+      --icl-warn: #7a4b00;
+      --icl-warn-soft: #fff3d8;
+      --icl-bad: #9d1c2a;
+      --icl-bad-soft: #ffe8ec;
+      --icl-code: #101927;
+      --icl-code-text: #e8f1ff;
+      --icl-shadow: 0 14px 38px rgba(20, 32, 51, 0.09);
+    }
+
+    html[data-theme="sepia"] {
+      --icl-bg: #efe5d0;
+      --icl-surface: #fff8e9;
+      --icl-surface-2: #f3e8d1;
+      --icl-text: #2b241a;
+      --icl-muted: #665646;
+      --icl-border: #cbb895;
+      --icl-primary: #895014;
+      --icl-primary-soft: #f4dfbd;
+      --icl-good: #285b35;
+      --icl-good-soft: #e8efd8;
+      --icl-warn: #704000;
+      --icl-warn-soft: #f9e0af;
+      --icl-bad: #872532;
+      --icl-bad-soft: #f6d8d7;
+      --icl-code: #28211a;
+      --icl-code-text: #f7ecdb;
+      --icl-shadow: 0 14px 38px rgba(55, 38, 18, 0.13);
+    }
+
+    html[data-theme="dark"],
+    html.dark {
+      --icl-bg: #0c121b;
+      --icl-surface: #151f2d;
+      --icl-surface-2: #1c293b;
+      --icl-text: #e9eff9;
+      --icl-muted: #a9b8cc;
+      --icl-border: #35465e;
+      --icl-primary: #77b6ff;
+      --icl-primary-soft: #17345d;
+      --icl-good: #8ce0ad;
+      --icl-good-soft: #163925;
+      --icl-warn: #ffd486;
+      --icl-warn-soft: #3b2b12;
+      --icl-bad: #ff9eaa;
+      --icl-bad-soft: #451b24;
+      --icl-code: #080e17;
+      --icl-code-text: #e8f1ff;
+      --icl-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
+    }
+
+    body.theme-dark {
+      --icl-bg: #0c121b;
+      --icl-surface: #151f2d;
+      --icl-surface-2: #1c293b;
+      --icl-text: #e9eff9;
+      --icl-muted: #a9b8cc;
+      --icl-border: #35465e;
+      --icl-primary: #77b6ff;
+      --icl-primary-soft: #17345d;
+      --icl-good: #8ce0ad;
+      --icl-good-soft: #163925;
+      --icl-warn: #ffd486;
+      --icl-warn-soft: #3b2b12;
+      --icl-bad: #ff9eaa;
+      --icl-bad-soft: #451b24;
+      --icl-code: #080e17;
+      --icl-code-text: #e8f1ff;
+      --icl-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        --icl-bg: #0c121b;
+        --icl-surface: #151f2d;
+        --icl-surface-2: #1c293b;
+        --icl-text: #e9eff9;
+        --icl-muted: #a9b8cc;
+        --icl-border: #35465e;
+        --icl-primary: #77b6ff;
+        --icl-primary-soft: #17345d;
+        --icl-good: #8ce0ad;
+        --icl-good-soft: #163925;
+        --icl-warn: #ffd486;
+        --icl-warn-soft: #3b2b12;
+        --icl-bad: #ff9eaa;
+        --icl-bad-soft: #451b24;
+        --icl-code: #080e17;
+        --icl-code-text: #e8f1ff;
+        --icl-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--icl-bg);
+      color: var(--icl-text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    .icl-shell {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 24px 0 44px;
+    }
+
+    .icl-topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .icl-kicker {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--icl-primary);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .icl-topbar h1 {
+      margin: 0;
+      font-size: clamp(23px, 4vw, 34px);
+      line-height: 1.25;
+    }
+
+    .icl-subtitle {
+      max-width: 760px;
+      margin: 8px 0 0;
+      color: var(--icl-muted);
+    }
+
+    .icl-theme-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 230px;
+    }
+
+    .icl-theme-btn {
+      border: 1px solid var(--icl-border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: var(--icl-surface);
+      color: var(--icl-text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .icl-theme-btn:hover,
+    .icl-theme-btn:focus-visible,
+    .icl-theme-btn.is-active {
+      border-color: var(--icl-primary);
+      background: var(--icl-primary-soft);
+      outline: none;
+    }
+
+    .icl-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 6px;
+      border: 1px solid var(--icl-border);
+      border-radius: 13px;
+      background: var(--icl-surface);
+      box-shadow: var(--icl-shadow);
+    }
+
+    .icl-tab {
+      flex: 1;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: transparent;
+      color: var(--icl-muted);
+      cursor: pointer;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .icl-tab:hover,
+    .icl-tab:focus-visible {
+      color: var(--icl-text);
+      background: var(--icl-surface-2);
+      outline: none;
+    }
+
+    .icl-tab[aria-selected="true"] {
+      border-color: var(--icl-primary);
+      background: var(--icl-primary-soft);
+      color: var(--icl-text);
+    }
+
+    .icl-panel[hidden] {
+      display: none;
+    }
+
+    .icl-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.25fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .icl-card {
+      border: 1px solid var(--icl-border);
+      border-radius: 14px;
+      padding: 18px;
+      background: var(--icl-surface);
+      color: var(--icl-text);
+      box-shadow: var(--icl-shadow);
+    }
+
+    .icl-card h2,
+    .icl-card h3 {
+      margin: 0 0 10px;
+      line-height: 1.35;
+    }
+
+    .icl-card h2 {
+      font-size: 19px;
+    }
+
+    .icl-card h3 {
+      font-size: 15px;
+    }
+
+    .icl-hint {
+      margin: 6px 0 12px;
+      color: var(--icl-muted);
+      font-size: 13px;
+    }
+
+    .icl-field {
+      display: block;
+      margin: 13px 0;
+    }
+
+    .icl-field-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .icl-field select {
+      width: 100%;
+      border: 1px solid var(--icl-border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      background: var(--icl-surface-2);
+      color: var(--icl-text);
+    }
+
+    .icl-range {
+      width: 100%;
+      accent-color: var(--icl-primary);
+    }
+
+    .icl-segment {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .icl-segment label,
+    .icl-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--icl-border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      background: var(--icl-surface-2);
+      color: var(--icl-text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .icl-check-list {
+      display: grid;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .icl-check input,
+    .icl-segment input {
+      accent-color: var(--icl-primary);
+    }
+
+    .icl-code {
+      margin: 12px 0;
+      padding: 13px 14px;
+      overflow-x: auto;
+      border: 1px solid #30435f;
+      border-radius: 10px;
+      background: var(--icl-code);
+      color: var(--icl-code-text);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.62;
+      white-space: pre;
+    }
+
+    .icl-status {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .icl-status.is-good {
+      background: var(--icl-good-soft);
+      color: var(--icl-good);
+    }
+
+    .icl-status.is-warn {
+      background: var(--icl-warn-soft);
+      color: var(--icl-warn);
+    }
+
+    .icl-status.is-bad {
+      background: var(--icl-bad-soft);
+      color: var(--icl-bad);
+    }
+
+    .icl-result {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .icl-result-row {
+      padding: 10px 12px;
+      border: 1px solid var(--icl-border);
+      border-radius: 9px;
+      background: var(--icl-surface-2);
+    }
+
+    .icl-result-key {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--icl-muted);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .icl-result-value {
+      color: var(--icl-text);
+      font-size: 13.5px;
+    }
+
+    .icl-meter {
+      height: 15px;
+      margin: 8px 0 6px;
+      overflow: hidden;
+      border: 1px solid var(--icl-border);
+      border-radius: 999px;
+      background: var(--icl-surface-2);
+    }
+
+    .icl-meter-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--icl-good);
+      transition: width 160ms ease, background-color 160ms ease;
+    }
+
+    .icl-meter-fill.is-warn {
+      background: #c17b09;
+    }
+
+    .icl-meter-fill.is-bad {
+      background: #c83d4f;
+    }
+
+    .icl-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .icl-metric {
+      padding: 10px;
+      border: 1px solid var(--icl-border);
+      border-radius: 9px;
+      background: var(--icl-surface-2);
+    }
+
+    .icl-metric strong {
+      display: block;
+      font-size: 16px;
+    }
+
+    .icl-metric span {
+      color: var(--icl-muted);
+      font-size: 11.5px;
+    }
+
+    .icl-actions {
+      margin: 9px 0 0;
+      padding-left: 20px;
+    }
+
+    .icl-actions li {
+      margin: 5px 0;
+      color: var(--icl-text);
+      font-size: 13px;
+    }
+
+    .icl-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .icl-tag {
+      padding: 3px 8px;
+      border: 1px solid var(--icl-border);
+      border-radius: 999px;
+      background: var(--icl-primary-soft);
+      color: var(--icl-text);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .icl-footnote {
+      margin: 14px 0 0;
+      color: var(--icl-muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .icl-topbar {
+        display: block;
+      }
+
+      .icl-theme-box {
+        justify-content: flex-start;
+        margin-top: 12px;
+      }
+
+      .icl-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .icl-shell {
+        width: min(100% - 18px, 1120px);
+        padding-top: 14px;
+      }
+
+      .icl-tabs {
+        display: grid;
+      }
+
+      .icl-card {
+        padding: 14px;
+      }
+
+      .icl-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .icl-meter-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="icl-shell">
+    <header class="icl-topbar">
+      <div>
+        <span class="icl-kicker">离线诊断工具</span>
+        <h1>iOS 并发隔离与 120Hz 性能实验室</h1>
+        <p class="icl-subtitle">把 Swift 6 隔离边界、ProMotion 帧预算和隐私清单要求放进同一张可操作的检查台。结果用于学习与排查方向提示，最终以 Xcode 诊断、真机 Instruments 和 Apple 官方最新文档为准。</p>
+      </div>
+      <div class="icl-theme-box" aria-label="主题切换">
+        <button type="button" class="icl-theme-btn" id="icl_theme_light">浅色</button>
+        <button type="button" class="icl-theme-btn" id="icl_theme_sepia">护眼</button>
+        <button type="button" class="icl-theme-btn" id="icl_theme_dark">深色</button>
+        <button type="button" class="icl-theme-btn" id="icl_theme_auto">跟随系统</button>
+      </div>
+    </header>
+
+    <div class="icl-tabs" role="tablist" aria-label="实验室模式">
+      <button type="button" class="icl-tab" id="icl_tab_concurrency" role="tab" aria-selected="true" aria-controls="icl_panel_concurrency">① Swift 6 并发隔离诊断台</button>
+      <button type="button" class="icl-tab" id="icl_tab_perf" role="tab" aria-selected="false" aria-controls="icl_panel_perf" tabindex="-1">② ProMotion 与隐私清单</button>
+    </div>
+
+    <section id="icl_panel_concurrency" class="icl-panel" role="tabpanel" aria-labelledby="icl_tab_concurrency">
+      <div class="icl-grid">
+        <div class="icl-card">
+          <h2>选择并发场景</h2>
+          <p class="icl-hint">先判断“可变状态属于谁”，再决定隔离域；不要用 unchecked Sendable 掩盖竞争。</p>
+          <label class="icl-field" for="icl_scenario">
+            <span class="icl-field-label"><span>高频场景</span><span id="icl_scenario_name">UI 更新</span></span>
+            <select id="icl_scenario">
+              <option value="ui">UI 更新</option>
+              <option value="dictionary">共享字典读写</option>
+              <option value="legacy">旧 completion 回调</option>
+              <option value="model">跨 Task 传递 model</option>
+              <option value="compute">后台计算</option>
+            </select>
+          </label>
+          <pre class="icl-code" id="icl_scenario_code"></pre>
+          <p class="icl-hint">诊断依据：Swift 6 Strict Concurrency 会检查跨隔离域访问、非 Sendable 值传递和 actor 隔离；旧回调桥接还要确认 continuation 只恢复一次。</p>
+        </div>
+
+        <div class="icl-card">
+          <h2>即时诊断结果</h2>
+          <span class="icl-status is-warn" id="icl_diag_status">等待选择</span>
+          <div class="icl-result">
+            <div class="icl-result-row">
+              <span class="icl-result-key">正确隔离写法</span>
+              <span class="icl-result-value" id="icl_diag_fix"></span>
+            </div>
+            <div class="icl-result-row">
+              <span class="icl-result-key">为什么</span>
+              <span class="icl-result-value" id="icl_diag_reason"></span>
+            </div>
+            <div class="icl-result-row">
+              <span class="icl-result-key">边界与验证</span>
+              <span class="icl-result-value" id="icl_diag_boundary"></span>
+            </div>
+          </div>
+          <p class="icl-footnote">优先让编译器证明边界，再用 Task、AsyncStream、actor 或 withCheckedContinuation 组织异步流程。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="icl_panel_perf" class="icl-panel" role="tabpanel" aria-labelledby="icl_tab_perf" hidden>
+      <div class="icl-grid">
+        <div class="icl-card">
+          <h2>帧预算与隐私 API 输入</h2>
+          <p class="icl-hint">120Hz 的最大帧间隔约 8.33ms，60Hz 约 16.67ms；ProMotion 会动态降频，真机仍要实测。</p>
+
+          <div class="icl-field">
+            <span class="icl-field-label"><span>刷新率</span><span>每帧预算</span></span>
+            <div class="icl-segment" role="radiogroup" aria-label="刷新率">
+              <label><input type="radio" name="icl_hz" value="60" /> 60Hz · 16.67ms</label>
+              <label><input type="radio" name="icl_hz" value="120" checked /> 120Hz · 8.33ms</label>
+            </div>
+          </div>
+
+          <label class="icl-field" for="icl_main_ms">
+            <span class="icl-field-label"><span>主线程提交耗时</span><span id="icl_main_ms_value">6.0ms</span></span>
+            <input class="icl-range" id="icl_main_ms" type="range" min="0" max="20" step="0.1" value="6" />
+          </label>
+
+          <div class="icl-field">
+            <span class="icl-field-label"><span>渲染风险</span><span>保守附加估算</span></span>
+            <div class="icl-check-list">
+              <label class="icl-check"><input type="checkbox" id="icl_risk_offscreen" /> 离屏渲染 / 遮罩 / 复杂裁剪（+1.4ms）</label>
+              <label class="icl-check"><input type="checkbox" id="icl_risk_shadow" /> 图层阴影 / 未指定 shadowPath（+1.0ms）</label>
+            </div>
+          </div>
+
+          <div class="icl-field">
+            <span class="icl-field-label"><span>Required Reason API</span><span>PrivacyInfo.xcprivacy</span></span>
+            <div class="icl-check-list">
+              <label class="icl-check"><input type="checkbox" id="icl_api_userdefaults" /> 使用 UserDefaults</label>
+              <label class="icl-check"><input type="checkbox" id="icl_api_filetimestamp" /> 读取文件时间戳</label>
+              <label class="icl-check"><input type="checkbox" id="icl_api_diskspace" /> 读取磁盘空间</label>
+              <label class="icl-check"><input type="checkbox" id="icl_api_boottime" /> 读取启动时间</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="icl-card">
+          <h2>实时判定</h2>
+          <span class="icl-status is-good" id="icl_frame_status">预算内</span>
+          <div class="icl-meter" aria-hidden="true"><div class="icl-meter-fill" id="icl_frame_bar"></div></div>
+          <p class="icl-hint" id="icl_frame_detail"></p>
+
+          <div class="icl-metrics">
+            <div class="icl-metric"><strong id="icl_metric_budget">8.33ms</strong><span>帧预算</span></div>
+            <div class="icl-metric"><strong id="icl_metric_estimate">6.0ms</strong><span>保守估算</span></div>
+            <div class="icl-metric"><strong id="icl_metric_margin">+2.33ms</strong><span>剩余余量</span></div>
+          </div>
+
+          <h3>下一步排查动作</h3>
+          <ol class="icl-actions">
+            <li id="icl_perf_action_1"></li>
+            <li id="icl_perf_action_2"></li>
+            <li id="icl_perf_action_3"></li>
+          </ol>
+
+          <h3>隐私清单提示</h3>
+          <p class="icl-hint" id="icl_privacy_summary"></p>
+          <div class="icl-tag-list" id="icl_privacy_tags"></div>
+          <p class="icl-footnote">类别名与理由码必须按真实调用用途逐项核对；Xcode 的 Privacy Report 只做辅助，不能替代人工检查。以上为 Required Reason API 学习提示，不是法律或审核结论。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function iclById(id) {
+        return document.getElementById(id);
+      }
+
+      var themeButtons = [
+        { id: 'icl_theme_light', theme: 'light' },
+        { id: 'icl_theme_sepia', theme: 'sepia' },
+        { id: 'icl_theme_dark', theme: 'dark' },
+        { id: 'icl_theme_auto', theme: null }
+      ];
+
+      function setTheme(theme) {
+        if (theme) document.documentElement.setAttribute('data-theme', theme);
+        else document.documentElement.removeAttribute('data-theme');
+        for (var i = 0; i < themeButtons.length; i += 1) {
+          var button = iclById(themeButtons[i].id);
+          if (button) button.classList.toggle('is-active', themeButtons[i].theme === theme);
+        }
+      }
+
+      for (var t = 0; t < themeButtons.length; t += 1) {
+        (function (entry) {
+          var button = iclById(entry.id);
+          if (button) button.addEventListener('click', function () { setTheme(entry.theme); });
+        })(themeButtons[t]);
+      }
+      setTheme('light');
+
+      var tabConcurrency = iclById('icl_tab_concurrency');
+      var tabPerf = iclById('icl_tab_perf');
+      var panelConcurrency = iclById('icl_panel_concurrency');
+      var panelPerf = iclById('icl_panel_perf');
+
+      function showTab(which) {
+        var showConcurrency = which === 'concurrency';
+        tabConcurrency.setAttribute('aria-selected', showConcurrency ? 'true' : 'false');
+        tabPerf.setAttribute('aria-selected', showConcurrency ? 'false' : 'true');
+        tabConcurrency.setAttribute('tabindex', showConcurrency ? '0' : '-1');
+        tabPerf.setAttribute('tabindex', showConcurrency ? '-1' : '0');
+        panelConcurrency.hidden = !showConcurrency;
+        panelPerf.hidden = showConcurrency;
+      }
+
+      tabConcurrency.addEventListener('click', function () { showTab('concurrency'); });
+      tabPerf.addEventListener('click', function () { showTab('perf'); });
+
+      var scenarios = {
+        ui: {
+          name: 'UI 更新',
+          code: '@MainActor\nfinal class ProfileViewModel: ObservableObject {\n    @Published var title = ""\n    func load() async {\n        title = try await service.fetchTitle()\n    }\n}',
+          status: '会触发隔离诊断',
+          level: 'is-warn',
+          fix: '@MainActor 隔离 ViewModel，并用 Task { await model.load() } 进入主 actor。',
+          reason: 'UILabel、@State 和 ObservableObject 的 UI 发布都应在主 actor；后台任务直接改 UI 会触发跨隔离域访问或运行时警告。',
+          boundary: '网络等待可以离开主 actor，但回到 UI 状态前必须 hop 回 @MainActor；用 Task 的取消与错误处理检查页面退出后的更新。'
+        },
+        dictionary: {
+          name: '共享字典读写',
+          code: 'actor SessionCache {\n    private var values: [String: Data] = [:]\n    func store(_ data: Data, key: String) {\n        values[key] = data\n    }\n    func read(_ key: String) -> Data? {\n        values[key]\n    }\n}',
+          status: '需要 actor 隔离',
+          level: 'is-warn',
+          fix: '把可变字典收进 actor，并让所有读写都通过 async 方法进入其串行执行器。',
+          reason: '普通 class 加锁或字典不是 Swift 6 的隔离证明；actor 把同一状态的可变访问串行化，编译器可检查调用边界。',
+          boundary: 'actor 不自动让返回值可跨域传递；返回 Data、struct 或 Sendable 快照，不要在外部继续持有可变引用。'
+        },
+        legacy: {
+          name: '旧 completion 回调',
+          code: 'func loadTitle() async throws -> String {\n    try await withCheckedContinuation { continuation in\n        legacyClient.fetch { result in\n            continuation.resume(returning: result)\n        }\n    }\n}',
+          status: '桥接点要审计',
+          level: 'is-warn',
+          fix: '用 withCheckedContinuation 或 withCheckedThrowingContinuation 把一次性回调接到 async/await。',
+          reason: '回调没有结构化并发语义；continuation 必须且只能恢复一次，类型和错误也要在桥接层收敛。',
+          boundary: '回调取消、超时和重复调用要单独处理；用 typed throws 或明确错误映射，避免恢复两次导致运行时崩溃。'
+        },
+        model: {
+          name: '跨 Task 传递 model',
+          code: 'struct ArticleSnapshot: Sendable {\n    let id: UUID\n    let title: String\n}\n\nactor ArticleStore {\n    func snapshot() -> ArticleSnapshot {\n        ArticleSnapshot(id: id, title: title)\n    }\n}',
+          status: '需要 Sendable 边界',
+          level: 'is-warn',
+          fix: '跨隔离域传不可变 struct/enum 值；共享可变状态留在 actor，或让模型遵守 Sendable 并停止外部可变引用。',
+          reason: '跨 Task 传递的可变引用可能被两个执行器同时访问，Strict Concurrency 会要求 Sendable 证明或隔离归属。',
+          boundary: '不要把整个大型对象图硬标 @unchecked Sendable；优先传必要的值快照，并检查标识符、日期、集合的语义稳定性。'
+        },
+        compute: {
+          name: '后台计算',
+          code: 'actor PriceEngine {\n    func total(_ items: [Item]) -> Decimal {\n        items.reduce(0) { $0 + $1.price }\n    }\n}\n\nnonisolated func normalize(_ text: String) -> String {\n    text.trimmingCharacters(in: .whitespacesAndNewlines)\n}',
+          status: '按状态归属拆分',
+          level: 'is-warn',
+          fix: '有共享状态的计算放 actor；纯函数、不访问隔离状态的工具函数才标 nonisolated。',
+          reason: 'nonisolated 不是“性能更快”按钮，它只是声明不依赖某个 actor 的隔离状态；乱标会把数据竞争重新藏回来。',
+          boundary: '大量 CPU 工作要检查取消、批次大小和是否阻塞协作线程；必要时用 TaskGroup 限流，并用 Instruments 验证。'
+        }
+      };
+
+      var scenarioSelect = iclById('icl_scenario');
+
+      function renderScenario() {
+        var item = scenarios[scenarioSelect.value] || scenarios.ui;
+        iclById('icl_scenario_name').textContent = item.name;
+        iclById('icl_scenario_code').textContent = item.code;
+        var status = iclById('icl_diag_status');
+        status.textContent = item.status;
+        status.className = 'icl-status ' + item.level;
+        iclById('icl_diag_fix').textContent = item.fix;
+        iclById('icl_diag_reason').textContent = item.reason;
+        iclById('icl_diag_boundary').textContent = item.boundary;
+      }
+
+      scenarioSelect.addEventListener('change', renderScenario);
+      renderScenario();
+
+      var hzInputs = document.querySelectorAll('input[name="icl_hz"]');
+      var mainMs = iclById('icl_main_ms');
+      var mainMsValue = iclById('icl_main_ms_value');
+      var riskOffscreen = iclById('icl_risk_offscreen');
+      var riskShadow = iclById('icl_risk_shadow');
+      var frameStatus = iclById('icl_frame_status');
+      var frameBar = iclById('icl_frame_bar');
+      var frameDetail = iclById('icl_frame_detail');
+      var metricBudget = iclById('icl_metric_budget');
+      var metricEstimate = iclById('icl_metric_estimate');
+      var metricMargin = iclById('icl_metric_margin');
+
+      function selectedHz() {
+        for (var i = 0; i < hzInputs.length; i += 1) {
+          if (hzInputs[i].checked) return Number(hzInputs[i].value);
+        }
+        return 120;
+      }
+
+      function formatMs(value) {
+        return value.toFixed(2) + 'ms';
+      }
+
+      function renderPerformance() {
+        var hz = selectedHz();
+        var budget = 1000 / hz;
+        var mainCost = Number(mainMs.value);
+        var riskCost = 0;
+        if (riskOffscreen.checked) riskCost += 1.4;
+        if (riskShadow.checked) riskCost += 1.0;
+        var estimate = mainCost + riskCost;
+        var margin = budget - estimate;
+        var ratio = Math.min(100, Math.max(0, (estimate / budget) * 100));
+
+        mainMsValue.textContent = mainCost.toFixed(1) + 'ms';
+        metricBudget.textContent = formatMs(budget);
+        metricEstimate.textContent = formatMs(estimate);
+        metricMargin.textContent = (margin >= 0 ? '+' : '') + formatMs(margin);
+        frameBar.style.width = ratio.toFixed(1) + '%';
+        frameBar.classList.remove('is-warn', 'is-bad');
+        frameStatus.classList.remove('is-good', 'is-warn', 'is-bad');
+
+        if (estimate <= budget * 0.75) {
+          frameStatus.textContent = '预算内 · 余量健康';
+          frameStatus.classList.add('is-good');
+          frameBar.classList.add('is-good');
+        } else if (estimate <= budget) {
+          frameStatus.textContent = '临界 · 需压测';
+          frameStatus.classList.add('is-warn');
+          frameBar.classList.add('is-warn');
+        } else {
+          frameStatus.textContent = '掉帧高风险';
+          frameStatus.classList.add('is-bad');
+          frameBar.classList.add('is-bad');
+        }
+
+        if (margin >= 0) {
+          frameDetail.textContent = hz + 'Hz 预算 ' + formatMs(budget) + '，估算 ' + formatMs(estimate) + '（主线程 ' + formatMs(mainCost) + ' + 风险附加 ' + formatMs(riskCost) + '），尚余 ' + formatMs(margin) + '。';
+        } else {
+          frameDetail.textContent = hz + 'Hz 预算 ' + formatMs(budget) + '，估算 ' + formatMs(estimate) + '（主线程 ' + formatMs(mainCost) + ' + 风险附加 ' + formatMs(riskCost) + '），超出 ' + formatMs(Math.abs(margin)) + '。';
+        }
+
+        var actions = [];
+        if (margin < 0) {
+          actions.push('先用 Time Profiler 找到主线程热点，把解码、排序和 I/O 移出高频滚动路径。');
+        } else if (estimate > budget * 0.75) {
+          actions.push('余量不足 25%，在真机滚动、转场和首屏同时发生时用 Instruments 压测。');
+        } else {
+          actions.push('保持当前预算，再用真机 Instruments 确认长尾帧，不只观察平均值。');
+        }
+        if (riskOffscreen.checked) {
+          actions.push('检查遮罩、圆角裁剪和阴影组合；优先用预合成、shadowPath 或更轻的层级替代离屏路径。');
+        } else {
+          actions.push('继续检查图层树，确认没有隐藏的遮罩、透明度与阴影叠加。');
+        }
+        if (riskShadow.checked) {
+          actions.push('给固定尺寸阴影设置 shadowPath，并核对栅格化是否真的带来净收益与可接受的缓存成本。');
+        } else {
+          actions.push('用 Core Animation 模板核对离屏、混合和提交耗时，结合 ProMotion 动态刷新率判断。');
+        }
+        for (var a = 0; a < 3; a += 1) iclById('icl_perf_action_' + (a + 1)).textContent = actions[a];
+      }
+
+      for (var h = 0; h < hzInputs.length; h += 1) hzInputs[h].addEventListener('change', renderPerformance);
+      mainMs.addEventListener('input', renderPerformance);
+      riskOffscreen.addEventListener('change', renderPerformance);
+      riskShadow.addEventListener('change', renderPerformance);
+
+      var privacyInputs = [
+        { id: 'icl_api_userdefaults', label: 'UserDefaults', category: 'NSPrivacyAccessedAPICategoryUserDefaults', note: '核对是否只访问 App 自身偏好，或涉及 App Group 共享容器。' },
+        { id: 'icl_api_filetimestamp', label: '文件时间戳', category: 'NSPrivacyAccessedAPICategoryFileTimestamp', note: '说明读取时间戳的具体用户可见功能与文件范围。' },
+        { id: 'icl_api_diskspace', label: '磁盘空间', category: 'NSPrivacyAccessedAPICategoryDiskSpace', note: '说明容量检查用途，避免无界扫描或作为设备指纹。' },
+        { id: 'icl_api_boottime', label: '启动时间', category: 'NSPrivacyAccessedAPICategorySystemBootTime', note: '说明启动时间用途，并检查是否与设备标识或风控目标混用。' }
+      ];
+      var privacySummary = iclById('icl_privacy_summary');
+      var privacyTags = iclById('icl_privacy_tags');
+
+      function renderPrivacy() {
+        while (privacyTags.firstChild) privacyTags.removeChild(privacyTags.firstChild);
+        var selected = [];
+        for (var i = 0; i < privacyInputs.length; i += 1) {
+          if (iclById(privacyInputs[i].id).checked) selected.push(privacyInputs[i]);
+        }
+        if (selected.length === 0) {
+          privacySummary.textContent = '当前未勾选常见 Required Reason API。请搜代码依赖与二进制调用；若真实使用，仍需在 PrivacyInfo.xcprivacy 声明类别、理由码和用途。';
+          return;
+        }
+        var labels = [];
+        for (var j = 0; j < selected.length; j += 1) {
+          labels.push(selected[j].label);
+          var tag = document.createElement('span');
+          tag.className = 'icl-tag';
+          tag.textContent = selected[j].category;
+          privacyTags.appendChild(tag);
+        }
+        privacySummary.textContent = '已勾选：' + labels.join('、') + '。把每个类别写入 PrivacyInfo.xcprivacy 的访问 API 声明，并逐项对照真实调用选择理由码；不确定时查 Apple 官方最新文档与 Xcode Privacy Report。';
+      }
+
+      for (var p = 0; p < privacyInputs.length; p += 1) {
+        iclById(privacyInputs[p].id).addEventListener('change', renderPrivacy);
+      }
+      renderPrivacy();
+      renderPerformance();
+    })();
+  </script>
+</body>
+</html>

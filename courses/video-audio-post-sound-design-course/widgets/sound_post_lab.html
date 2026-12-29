@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>响度达标、麦克风选型与人声精修链诊断器</title>
+<style>
+:root {
+  color-scheme: light;
+  --snd_bg: #f5f3ff;
+  --snd_card: #ffffff;
+  --snd_text: #1f1735;
+  --snd_muted: #5b4f7a;
+  --snd_border: #d5c9f2;
+  --snd_accent: #6d28d9;
+  --snd_soft: #ede7ff;
+  --snd_good: #0b7a54;
+  --snd_good_bg: #e3f7ee;
+  --snd_warn: #9a5b00;
+  --snd_warn_bg: #fff3d6;
+  --snd_bad: #b42318;
+  --snd_bad_bg: #fdebe9;
+  --snd_code: #17102b;
+  --snd_code_text: #f0e8ff;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --snd_bg: #f5f3ff;
+  --snd_card: #ffffff;
+  --snd_text: #1f1735;
+  --snd_muted: #5b4f7a;
+  --snd_border: #d5c9f2;
+  --snd_accent: #6d28d9;
+  --snd_soft: #ede7ff;
+  --snd_good: #0b7a54;
+  --snd_good_bg: #e3f7ee;
+  --snd_warn: #9a5b00;
+  --snd_warn_bg: #fff3d6;
+  --snd_bad: #b42318;
+  --snd_bad_bg: #fdebe9;
+  --snd_code: #17102b;
+  --snd_code_text: #f0e8ff;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --snd_bg: #0d0919;
+  --snd_card: #1b1430;
+  --snd_text: #f5f0ff;
+  --snd_muted: #cabfe6;
+  --snd_border: #4b3c72;
+  --snd_accent: #c4a8ff;
+  --snd_soft: #2c2048;
+  --snd_good: #7ce0b9;
+  --snd_good_bg: #10372e;
+  --snd_warn: #ffd17a;
+  --snd_warn_bg: #3b2d13;
+  --snd_bad: #ffaaa0;
+  --snd_bad_bg: #432023;
+  --snd_code: #070511;
+  --snd_code_text: #efe6ff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --snd_bg: #0d0919;
+    --snd_card: #1b1430;
+    --snd_text: #f5f0ff;
+    --snd_muted: #cabfe6;
+    --snd_border: #4b3c72;
+    --snd_accent: #c4a8ff;
+    --snd_soft: #2c2048;
+    --snd_good: #7ce0b9;
+    --snd_good_bg: #10372e;
+    --snd_warn: #ffd17a;
+    --snd_warn_bg: #3b2d13;
+    --snd_bad: #ffaaa0;
+    --snd_bad_bg: #432023;
+    --snd_code: #070511;
+    --snd_code_text: #efe6ff;
+  }
+}
+.snd_lab { box-sizing: border-box; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--snd_border); border-radius: 16px; background: var(--snd_bg); color: var(--snd_text); line-height: 1.58; }
+.snd_lab * { box-sizing: border-box; }
+.snd_lab h3, .snd_lab h4, .snd_lab p { margin-top: 0; }
+.snd_lab h3 { margin-bottom: .35rem; font-size: 1.22rem; }
+.snd_lab h4 { margin-bottom: .45rem; }
+.snd_lab p { color: var(--snd_muted); }
+.snd_head { display: flex; gap: .8rem; align-items: flex-start; justify-content: space-between; margin-bottom: .8rem; }
+.snd_tag { display: inline-block; margin-bottom: .25rem; padding: .1rem .5rem; border-radius: 999px; background: var(--snd_soft); color: var(--snd_accent); font-size: .74rem; font-weight: 700; }
+.snd_stamp { padding: .22rem .5rem; border: 1px solid var(--snd_border); border-radius: 8px; color: var(--snd_muted); font-size: .76rem; }
+.snd_tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .9rem; padding: .35rem; border-radius: 12px; background: var(--snd_soft); }
+.snd_tab { flex: 1 1 200px; padding: .62rem .7rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--snd_muted); cursor: pointer; font: inherit; font-weight: 700; }
+.snd_tab[aria-selected="true"] { border-color: var(--snd_border); background: var(--snd_card); color: var(--snd_accent); }
+.snd_tab:focus-visible, .snd_input:focus-visible, .snd_select:focus-visible, .snd_btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--snd_accent) 45%, transparent); outline-offset: 2px; }
+.snd_hidden[hidden] { display: none !important; }
+.snd_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.snd_card, .snd_out { min-width: 0; padding: .82rem; border: 1px solid var(--snd_border); border-radius: 12px; background: var(--snd_card); }
+.snd_field { display: grid; gap: .28rem; color: var(--snd_muted); font-size: .84rem; }
+.snd_input, .snd_select { width: 100%; padding: .58rem .62rem; border: 1px solid var(--snd_border); border-radius: 9px; background: var(--snd_card); color: var(--snd_text); font: inherit; }
+.snd_btn { margin-top: .7rem; padding: .58rem .82rem; border: 1px solid var(--snd_accent); border-radius: 9px; background: var(--snd_accent); color: #ffffff; cursor: pointer; font: inherit; font-weight: 700; }
+html[data-theme="dark"] .snd_btn { color: #110924; }
+.snd_code { margin: .55rem 0 0; padding: .72rem; overflow-x: auto; border-radius: 9px; background: var(--snd_code); color: var(--snd_code_text); white-space: pre-wrap; word-break: break-word; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.snd_list { margin: .45rem 0 0; padding-left: 1.15rem; color: var(--snd_muted); }
+.snd_list li { margin: .25rem 0; }
+.snd_note { margin-top: .72rem; padding: .68rem .75rem; border-left: 3px solid var(--snd_accent); border-radius: 8px; background: var(--snd_soft); color: var(--snd_text); font-size: .88rem; }
+.snd_warn { border-left-color: var(--snd_warn); background: var(--snd_warn_bg); }
+.snd_bad { border-left-color: var(--snd_bad); background: var(--snd_bad_bg); }
+.snd_footer { margin-top: .8rem; padding-top: .62rem; border-top: 1px solid var(--snd_border); color: var(--snd_muted); font-size: .79rem; }
+@media (max-width: 780px) { .snd_grid { grid-template-columns: 1fr; } .snd_head { display: block; } .snd_stamp { display: inline-block; margin-top: .35rem; } }
+</style></head><body>
+<div class="snd_lab" id="snd_lab">
+  <header class="snd_head">
+    <div>
+      <span class="snd_tag">OFFLINE SOUND DESIGN &amp; MIXING LAB</span>
+      <h3>响度达标、麦克风选型与人声精修链诊断器</h3>
+      <p>按平台目标核对 LUFS 与 True Peak，按拍摄环境推荐收音方案，并给出人声处理链参数基线。</p>
+    </div>
+    <span class="snd_stamp">零外链 · 本地推演</span>
+  </header>
+  <div class="snd_tabs" role="tablist" aria-label="声音后期实验">
+    <button class="snd_tab" type="button" role="tab" aria-selected="true" aria-controls="snd_panel_lufs" id="snd_tab_lufs" data-snd-tab="lufs">① 平台响度达标核查</button>
+    <button class="snd_tab" type="button" role="tab" aria-selected="false" aria-controls="snd_panel_mic" id="snd_tab_mic" data-snd-tab="mic" tabindex="-1">② 麦克风与房间方案</button>
+    <button class="snd_tab" type="button" role="tab" aria-selected="false" aria-controls="snd_panel_chain" id="snd_tab_chain" data-snd-tab="chain" tabindex="-1">③ 人声精修链诊断</button>
+  </div>
+  <section class="snd_panel" id="snd_panel_lufs" role="tabpanel" aria-labelledby="snd_tab_lufs" data-snd-panel="lufs">
+    <div class="snd_grid">
+      <div class="snd_card">
+        <h4>输入实测响度与峰值</h4>
+        <label class="snd_field" for="snd_lufs_platform">交付平台
+          <select class="snd_select" id="snd_lufs_platform">
+            <option value="social" selected>短视频 / 流媒体（-14 LUFS）</option>
+            <option value="podcast">播客（-16 LUFS）</option>
+            <option value="broadcast">部分广电交付（-24 LKFS）</option>
+          </select>
+        </label>
+        <label class="snd_field" for="snd_lufs_value">实测综合响度（LUFS / LKFS）
+          <input class="snd_input" id="snd_lufs_value" type="number" min="-40" max="0" step="0.1" value="-17.5">
+        </label>
+        <label class="snd_field" for="snd_lufs_tp">实测 True Peak（dBTP）
+          <input class="snd_input" id="snd_lufs_tp" type="number" min="-12" max="3" step="0.1" value="-0.4">
+        </label>
+        <button class="snd_btn" id="snd_lufs_run" type="button">核查达标与调整量</button>
+      </div>
+      <div class="snd_card">
+        <h4>响度核查结论</h4>
+        <pre class="snd_code" id="snd_lufs_out">等待核查。</pre>
+        <ul class="snd_list" id="snd_lufs_list"></ul>
+      </div>
+    </div>
+    <div class="snd_note snd_warn"><strong>口径：</strong>不同平台与地区交付单可能有专属响度范围，本工具给教学常见基线；True Peak 通常不超过 -1dBTP，须用真峰值表复核，不能只看采样峰值。</div>
+  </section>
+  <section class="snd_panel snd_hidden" id="snd_panel_mic" role="tabpanel" aria-labelledby="snd_tab_mic" data-snd-panel="mic" hidden>
+    <div class="snd_grid">
+      <div class="snd_card">
+        <h4>拍摄环境与房间</h4>
+        <label class="snd_field" for="snd_mic_scene">收音场景
+          <select class="snd_select" id="snd_mic_scene">
+            <option value="outdoor" selected>室外采访 / 探店移动</option>
+            <option value="talk">室内口播 / 直播</option>
+            <option value="empty">空旷毛坯房 / 大会议室</option>
+            <option value="noisy">临街 / 空调与车流噪声</option>
+          </select>
+        </label>
+        <label class="snd_field" for="snd_mic_rt60">房间混响感觉
+          <select class="snd_select" id="snd_mic_rt60">
+            <option value="short">短（软装多，RT60 ≤0.5s）</option>
+            <option value="medium" selected>中（普通客厅/办公室）</option>
+            <option value="long">长（空房硬墙，回声明显）</option>
+          </select>
+        </label>
+        <button class="snd_btn" id="snd_mic_run" type="button">生成麦克风与吸音方案</button>
+      </div>
+      <div class="snd_card">
+        <h4>前期收音与声学处置</h4>
+        <pre class="snd_code" id="snd_mic_out">等待选择。</pre>
+        <ul class="snd_list" id="snd_mic_list"></ul>
+      </div>
+    </div>
+    <div class="snd_note"><strong>前期优先：</strong>后期降噪救不回严重削波、衣物摩擦与强混响；录音峰值保持在 -12~-6dBFS，先物理减弱噪声源，再进入后期处理链。</div>
+  </section>
+  <section class="snd_panel snd_hidden" id="snd_panel_chain" role="tabpanel" aria-labelledby="snd_tab_chain" data-snd-panel="chain" hidden>
+    <div class="snd_grid">
+      <div class="snd_card">
+        <h4>人声听感问题</h4>
+        <label class="snd_field" for="snd_chain_issue">主要问题
+          <select class="snd_select" id="snd_chain_issue">
+            <option value="boomy" selected>低频嗡嗡 / 空调轰鸣</option>
+            <option value="muddy">发闷 / 鼻音重</option>
+            <option value="dynamic">忽大忽小 / 动态过宽</option>
+            <option value="sibilant">齿音刺耳 / 喷麦</option>
+            <option value="hiss">底噪明显 / 房间回声</option>
+          </select>
+        </label>
+        <label class="snd_field" for="snd_chain_sex">人声类型
+          <select class="snd_select" id="snd_chain_sex">
+            <option value="male" selected>男声</option>
+            <option value="female">女声</option>
+          </select>
+        </label>
+        <button class="snd_btn" id="snd_chain_run" type="button">生成处理链参数</button>
+      </div>
+      <div class="snd_card">
+        <h4>HPF → 降噪 → EQ → 压缩 → De-Esser → 限幅</h4>
+        <pre class="snd_code" id="snd_chain_out">等待诊断。</pre>
+        <ul class="snd_list" id="snd_chain_list"></ul>
+      </div>
+    </div>
+    <div class="snd_note snd_bad"><strong>版权红线：</strong>BGM、音效包与 AI 配音须核查商用授权，禁止盗用热门歌曲与未授权人声克隆；AI 生成语音与数字人内容按平台要求标识，取得本人书面授权。</div>
+  </section>
+  <footer class="snd_footer">离线教学工具：所有 dB、Hz 与 LUFS 为教学起点，最终请以校准监听、真峰值表与目标平台实测为准。</footer>
+</div>
+<script>
+(function () {
+  var snd_root = document.getElementById("snd_lab");
+  if (!snd_root) return;
+  function snd_fillList(node, lines) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    for (var idx = 0; idx < lines.length; idx += 1) {
+      var item = document.createElement("li");
+      item.textContent = lines[idx];
+      node.appendChild(item);
+    }
+  }
+  var tabs = snd_root.querySelectorAll("[data-snd-tab]");
+  var panels = snd_root.querySelectorAll("[data-snd-panel]");
+  for (var tabIdx = 0; tabIdx < tabs.length; tabIdx += 1) {
+    tabs[tabIdx].addEventListener("click", function () {
+      var key = this.getAttribute("data-snd-tab");
+      for (var t = 0; t < tabs.length; t += 1) {
+        var active = tabs[t] === this;
+        tabs[t].setAttribute("aria-selected", active ? "true" : "false");
+        tabs[t].tabIndex = active ? 0 : -1;
+      }
+      for (var p = 0; p < panels.length; p += 1) {
+        var show = panels[p].getAttribute("data-snd-panel") === key;
+        panels[p].hidden = !show;
+        if (show) panels[p].classList.remove("snd_hidden");
+        else panels[p].classList.add("snd_hidden");
+      }
+    });
+  }
+  function snd_renderLufs() {
+    var key = document.getElementById("snd_lufs_platform").value;
+    var targetMap = { social: -14, podcast: -16, broadcast: -24 };
+    var labelMap = { social: "短视频 / 流媒体", podcast: "播客", broadcast: "部分广电交付" };
+    var measured = Number(document.getElementById("snd_lufs_value").value);
+    var tp = Number(document.getElementById("snd_lufs_tp").value);
+    var target = targetMap[key];
+    var delta = target - measured;
+    var lines = [
+      "平台基线：" + labelMap[key] + "，目标 " + target + " LUFS/LKFS",
+      "实测综合响度：" + measured + "，" + (Math.abs(delta) <= 1 ? "已接近目标（±1 LU）。" : "建议调整 " + (delta > 0 ? "+" : "") + delta.toFixed(1) + " dB。"),
+      "实测 True Peak：" + tp + " dBTP，" + (tp <= -1 ? "满足 ≤-1dBTP 基线。" : "超出 -1dBTP，需限幅并复查削波。")
+    ];
+    document.getElementById("snd_lufs_out").textContent = lines.join("\n");
+    snd_fillList(document.getElementById("snd_lufs_list"), [
+      "先整体做总线增益与限幅，再复测综合响度；不要单纯把峰值推到 0dBFS。",
+      "BGM 在人声出现时自动闪避 6–12dB，避免响度表被配乐带偏。",
+      "导出 48kHz/24bit 母版留档，再按平台要求转码分发。"
+    ]);
+  }
+  document.getElementById("snd_lufs_run").addEventListener("click", snd_renderLufs);
+  snd_renderLufs();
+  function snd_renderMic() {
+    var scene = document.getElementById("snd_mic_scene").value;
+    var room = document.getElementById("snd_mic_rt60").value;
+    var info = {
+      outdoor: { mic: "枪麦（强指向）为主，领夹麦备份", kit: "防风毛衣 + 减震架，枪麦对准嘴部 30–50cm 偏轴", risk: "风噪与车流突发：优先换安静机位，不要全靠软件降噪" },
+      talk: { mic: "领夹麦或近讲动圈麦", kit: "领夹距嘴 15–20cm，衣物用领夹胶固定防摩擦；配防喷罩", risk: "电脑风扇与键盘声：关掉噪声源并拉开麦与桌面距离" },
+      empty: { mic: "近讲动圈麦 + 便携吸音板", kit: "靠近墙面与软装，身后挂厚布/吸音棉，缩短混响时间", risk: "RT60 过长会让后期去混响发金属味，先做物理吸声" },
+      noisy: { mic: "紧密领夹麦 + 枪麦近距指向", kit: "关空调/停业时段录制，必要时分段补录环境底噪", risk: "低信噪比素材不可强拉增益，先增益适度再降噪" }
+    };
+    var rec = info[scene];
+    var roomNote = room === "long" ? "房间回声明显：必须增加软装/吸音板，使早期反射尽量落在 20ms 内。" : room === "medium" ? "中等混响：尽量缩短麦距并避开平行硬墙反射。" : "短混响：重点控制喷麦与衣物摩擦即可。";
+    document.getElementById("snd_mic_out").textContent = [
+      "推荐麦克风：" + rec.mic,
+      "摆位与附件：" + rec.kit,
+      "房间处置：" + roomNote,
+      "风险：" + rec.risk
+    ].join("\n");
+    snd_fillList(document.getElementById("snd_mic_list"), [
+      "录制峰值 -12~-6dBFS，不触顶 0dBFS；录前试录 10 秒戴耳机监听。",
+      "同一场戏尽量保持麦克风与增益一致，方便后期统一音色。",
+      "商业拍摄与录音场地需确认授权，人物肖像与声音使用取得书面同意。"
+    ]);
+  }
+  document.getElementById("snd_mic_run").addEventListener("click", snd_renderMic);
+  snd_renderMic();
+  function snd_renderChain() {
+    var issue = document.getElementById("snd_chain_issue").value;
+    var sex = document.getElementById("snd_chain_sex").value;
+    var hpf = sex === "male" ? "70–80Hz" : "90–100Hz";
+    var fixes = {
+      boomy: "HPF 提至 " + hpf + "，在 80–160Hz 做 −2~−4dB 宽 Q 削减；先查空调与桌面共振。",
+      muddy: "在 250–400Hz 窄带扫频削减 2–3dB，并用 3–5kHz 微提 1–2dB 增加清晰度。",
+      dynamic: "压缩比 2:1–4:1，阈值使增益衰减 2–6dB，Attack 10–20ms、Release 80–150ms。",
+      sibilant: "先调整喷麦距离与防喷罩，再用 De-Esser 只处理 5–8kHz，避免整段高频发哑。",
+      hiss: "降噪只采样纯底噪并控制衰减 2–6dB；强混响优先补录或物理吸声，不要用极端去混响。"
+    };
+    document.getElementById("snd_chain_out").textContent = [
+      "基础链：HPF(" + hpf + ") → 频谱降噪(2–6dB) → EQ(单点 ±3dB 内) → 压缩(2:1–4:1 / 2–6dB GR) → De-Esser(5–8kHz) → 限幅(≤-1dBTP)",
+      "当前问题处理：" + fixes[issue],
+      "会话规格：48kHz / 24bit，总线预留 1–2dB 余量。"
+    ].join("\n");
+    snd_fillList(document.getElementById("snd_chain_list"), [
+      "每加一个处理模块都要 A/B 对比，宁可少处理也不要把人声压出金属味。",
+      "Foley、Whoosh、Riser、Hit 与 BGM 分组走 Bus，人声出现时 BGM 自动闪避。",
+      "商用音效、配乐与 AI 配音核对许可，平台标识与肖像声音授权留证归档。"
+    ]);
+  }
+  document.getElementById("snd_chain_run").addEventListener("click", snd_renderChain);
+  snd_renderChain();
+})();
+</script></body></html>

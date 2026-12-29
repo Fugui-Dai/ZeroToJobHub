@@ -35,7 +35,7 @@ fun main() {
 }
 ```
 
-不需要像老 Java 那样先包一层 `public class Main { public static void main(String[] args) }`！同时记住 `build.gradle.kts` 是项目的“依赖与构建管家”（相当于 Python 的 `pyproject.toml` 或前端的 `package.json`），可配合 [《Git、Maven 与 Gradle》](../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html) 深入掌握。
+不需要像老 Java 那样先包一层 `public class Main { public static void main(String[] args) }`！同时记住 `build.gradle.kts` 是项目的“依赖与构建管家”（相当于 Python 的 `pyproject.toml` 或前端的 `package.json`），可配合 [《Git、Maven 与 Gradle》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html) 深入掌握。
 
 ### 第 4 课 `【核心必学】` 一眼看懂 Kotlin vs Java（离线对照器）
 
@@ -232,7 +232,7 @@ sealed interface UiState<out T> {
 - **后端**：Spring Boot 3 对 Kotlin 有官方一等支持（也可用轻量原生协程框架 **Ktor**），配合 PostgreSQL/Redis 与 Docker 即可独立上线 API 服务；
 - **跨平台（KMP）**：把业务逻辑、网络与数据库用 Kotlin 写一份，同时输出 Android 与 iOS（搭配 SwiftUI 或 Compose Multiplatform）。
 
-### 第 26 课 `【通关实战】` 毕业小项目：命令行异步待办 + JSON 存储器（附测试）
+### 第 26 课 `【进阶精通】` 毕业小项目：命令行异步待办 + JSON 存储器（附测试）
 
 不用写 10 万行，把今天学到的 **空安全 + `data class` + `sealed interface` + 集合变换 + 协程 + 单元测试** 串成一个真实 CLI 作品：
 1. 定义 `Task(id, title, done, tag)` 与 `sealed interface CommandResult`；
@@ -393,6 +393,3 @@ val t: String? = javaObj.getName()  // ✓ 接成可空，再 ?: 兜底或 requi
 - Turbine（专测 Kotlin `Flow` 异步流数据的优雅小库）
 
 > **组合用法口诀**：用 `data class` + `sealed interface` 建模状态 → 并发统一走 `CoroutineScope` + `Flow` → 配合 Kotlin 官方静态规则与 `ktlint` 守门。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：写出一段在 `suspend` 函数里捕获通用异常后导致协程取消失效的反例，再修复并证明外部 `job.cancel()` 后能立刻停机回收。

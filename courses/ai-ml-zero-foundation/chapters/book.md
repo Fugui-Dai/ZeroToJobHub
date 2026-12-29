@@ -118,7 +118,7 @@
 - **赛道 B（数据科学 / 业务算法）**：**表格机器学习** → 接 [《Python》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) → [《经典机器学习与 XGBoost》](../classic-ml-xgboost-course/经典机器学习实战_ScikitLearn_XGBoost_LightGBM教程.html)。
 - **赛道 C（深度学习 / 模型训练 / AI Infra）**：接 [《PyTorch 工程实战》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html) → [《Transformer 与 Hugging Face》](../transformer-huggingface-course/Transformer架构深解与HuggingFace_transformers实战教程.html) → [《本地推理 vLLM/SGLang》](../local-llm-vllm-sglang-course/本地大模型部署与推理服务_Ollama_vLLM_SGLang_量化与压测教程.html)。
 
-### 第 22 课 `【通关实战】` 不用写复杂数学，5 分钟复述一张“端到端机器学习项目闭环图”
+### 第 22 课 `【进阶精通】` 不用写复杂数学，5 分钟复述一张“端到端机器学习项目闭环图”
 拿出一张白纸，试着用自己的大白话向朋友讲清这 6 步：① 定义问题（回归还是分类？选什么指标？）→ ② 收集清洗数据与划分训练/验证/测试集 → ③ 挑简单基线模型（先跑通逻辑回归/树模型，别一上来就训大模型！）→ ④ 观察训练 vs 验证误差判断欠拟合/过拟合 → ⑤ 迭代数据与特征 → ⑥ 在从未碰过的测试集验收并持续监控线上漂移！能讲透这 6 步，你就真正跨进了 AI 工程的大门！
 
 ## 附录
@@ -262,6 +262,3 @@ print("准确率=%.1f%%  召回率=%.1f%%"%((TP+TN)/total*100, TP/(TP+FN)*100))
 - Hugging Face Hub（查阅开源模型权重，谨记优先 `.safetensors` 拒陌生 `.pkl`）
 
 > **组合用法口诀**：定问题选指标 → 按时间切分防泄漏 → 洗数据建强基线 → 看训练/验证曲线判欠拟合过拟合 → 必要时再上深度网络或 RAG
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：合上书你能用 3 句话给非技术朋友讲明白“什么是过拟合、为什么 99.9% 准确率可能是废物、大模型为什么会产生幻觉以及 RAG 怎么救它”。

@@ -1,0 +1,119 @@
+<style>
+.dbc_app { --dbc_bg:#fff4f2; --dbc_card:#ffffff; --dbc_accent:#14532d; --dbc_ink:#12221a; --dbc_muted:#42574b; --dbc_line:#a7bdaf; --dbc_soft:#e3f4e8; --dbc_warn:#8a3d00; --dbc_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--dbc_line); border-radius:16px; background:var(--dbc_bg); color:var(--dbc_ink); line-height:1.65; }
+html[data-theme="light"] .dbc_app, html:not([data-theme]) .dbc_app { --dbc_bg:#fff4f2; --dbc_card:#ffffff; --dbc_accent:#14532d; --dbc_ink:#12221a; --dbc_muted:#42574b; --dbc_line:#a7bdaf; --dbc_soft:#e3f4e8; --dbc_warn:#8a3d00; --dbc_code:#07130d; }
+html[data-theme="dark"] .dbc_app { --dbc_bg:#25100d; --dbc_card:#341713; --dbc_accent:#86efac; --dbc_ink:#f0fff5; --dbc_muted:#b8d2c2; --dbc_line:#3e6751; --dbc_soft:#163726; --dbc_warn:#f6c177; --dbc_code:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .dbc_app { --dbc_bg:#25100d; --dbc_card:#341713; --dbc_accent:#86efac; --dbc_ink:#f0fff5; --dbc_muted:#b8d2c2; --dbc_line:#3e6751; --dbc_soft:#163726; --dbc_warn:#f6c177; --dbc_code:#020805; } }
+.dbc_app *, .dbc_app *::before, .dbc_app *::after { box-sizing:border-box; }
+.dbc_app [hidden] { display:none !important; }
+.dbc_app h3, .dbc_app h4, .dbc_app p { margin-top:0; }
+.dbc_app p { color:var(--dbc_muted); }
+.dbc_tabs, .dbc_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.dbc_tab, .dbc_btn { min-height:2.45rem; padding:.5rem .75rem; border:1px solid var(--dbc_line); border-radius:9px; background:var(--dbc_card); color:var(--dbc_ink); font:inherit; font-weight:700; cursor:pointer; }
+.dbc_tab[aria-selected="true"] { border-color:var(--dbc_accent); background:var(--dbc_soft); color:var(--dbc_accent); }
+.dbc_btn { background:var(--dbc_accent); border-color:var(--dbc_accent); color:#fff; }
+html[data-theme="dark"] .dbc_btn { color:#06130c; }
+.dbc_app button:focus-visible, .dbc_app input:focus-visible, .dbc_app select:focus-visible { outline:3px solid var(--dbc_accent); outline-offset:2px; }
+.dbc_panel { padding:.9rem; border:1px solid var(--dbc_line); border-radius:12px; background:var(--dbc_card); }
+.dbc_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.dbc_field { display:grid; gap:.3rem; font-weight:700; }
+.dbc_field select, .dbc_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--dbc_line); border-radius:8px; background:var(--dbc_bg); color:var(--dbc_ink); font:inherit; }
+.dbc_result { margin-top:.75rem; padding:.75rem; border-left:4px solid var(--dbc_accent); border-radius:9px; background:var(--dbc_soft); }
+.dbc_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.7rem 0 0; padding:.75rem; border-radius:10px; background:var(--dbc_code); color:#eafff0; font:.85rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.dbc_check { display:inline-flex; gap:.4rem; align-items:center; padding:.4rem .55rem; border:1px solid var(--dbc_line); border-radius:8px; background:var(--dbc_bg); color:var(--dbc_ink); }
+.dbc_warn { color:var(--dbc_warn); }
+@media (max-width:680px) { .dbc_grid { grid-template-columns:1fr; } .dbc_app { padding:.75rem; } }
+</style>
+<div class="dbc_app" id="dbc_app">
+  <h3>数据库迁移与恢复闭环实验室</h3>
+  <p>只做风险与 RPO/RTO 教学估算；真实 DDL/恢复动作必须在隔离环境核对版本、锁和备份。</p>
+  <div class="dbc_tabs" role="tablist" aria-label="数据库迁移与恢复闭环实验室"><button class="dbc_tab" id="dbc_tab_ddl" type="button" role="tab" aria-selected="true" aria-controls="dbc_panel_ddl">① DDL 风险/Expand</button><button class="dbc_tab" id="dbc_tab_backup" type="button" role="tab" aria-selected="false" aria-controls="dbc_panel_backup">② RPO/RTO</button><button class="dbc_tab" id="dbc_tab_dual" type="button" role="tab" aria-selected="false" aria-controls="dbc_panel_dual">③ 双写核验清单</button></div>
+  <section class="dbc_panel" id="dbc_panel_ddl" role="tabpanel" aria-labelledby="dbc_tab_ddl">
+<div class="dbc_grid">
+  <label class="dbc_field">数据库<select id="dbc_db"><option value="mysql">MySQL</option><option value="pg">PostgreSQL</option></select></label>
+  <label class="dbc_field">表行数量级<select id="dbc_rows"><option value="small">小于 10 万</option><option value="medium">100 万</option><option value="large">1 亿</option></select></label>
+  <label class="dbc_field">DDL 操作<select id="dbc_op"><option value="add_nullable">新增可空字段</option><option value="add_default">新增带默认值/重写字段</option><option value="change_type">改字段类型</option><option value="rename">重命名列</option><option value="drop">删除列</option></select></label>
+  <label class="dbc_field">是否允许长锁表<select id="dbc_lock"><option value="no">否，要求在线</option><option value="yes">维护窗口可停写</option></select></label>
+</div>
+<div class="dbc_row"><button class="dbc_btn" id="dbc_ddl_btn" type="button">评估风险与步骤</button></div>
+<div class="dbc_result" id="dbc_ddl_result" aria-live="polite">等待评估。</div>
+<pre class="dbc_out" id="dbc_ddl_json">{}</pre>
+</section><section class="dbc_panel" id="dbc_panel_backup" role="tabpanel" aria-labelledby="dbc_tab_backup" hidden>
+<div class="dbc_grid">
+  <label class="dbc_field">全量备份间隔（小时）<input id="dbc_full_every" type="number" min="1" value="24"></label>
+  <label class="dbc_field">Binlog/WAL 是否持续归档<select id="dbc_wal"><option value="yes">是</option><option value="no">否</option></select></label>
+  <label class="dbc_field">恢复耗时（小时）<input id="dbc_restore_hours" type="number" min="0.1" step="0.1" value="2"></label>
+  <label class="dbc_field">目标 RPO（分钟）<input id="dbc_target_rpo" type="number" min="1" value="15"></label>
+  <label class="dbc_field">目标 RTO（小时）<input id="dbc_target_rto" type="number" min="0.1" step="0.1" value="4"></label>
+</div>
+<div class="dbc_row"><button class="dbc_btn" id="dbc_backup_btn" type="button">测算 RPO/RTO</button></div>
+<div class="dbc_result" id="dbc_backup_result" aria-live="polite">等待计算。</div>
+<pre class="dbc_out" id="dbc_backup_json">{}</pre>
+</section><section class="dbc_panel" id="dbc_panel_dual" role="tabpanel" aria-labelledby="dbc_tab_dual" hidden>
+<div class="dbc_row">
+  <label class="dbc_check"><input id="dbc_chk_outbox" type="checkbox">业务与事件同事务/Outbox</label>
+  <label class="dbc_check"><input id="dbc_chk_key" type="checkbox">全局幂等键/版本</label>
+  <label class="dbc_check"><input id="dbc_chk_shadow" type="checkbox">影子读/双读差异</label>
+  <label class="dbc_check"><input id="dbc_chk_recon" type="checkbox">定时对账与差异修复</label>
+  <label class="dbc_check"><input id="dbc_chk_stop" type="checkbox">旧写停止条件与确认</label>
+  <label class="dbc_check"><input id="dbc_chk_rollback" type="checkbox">切流回滚演练</label>
+</div>
+<div class="dbc_row"><button class="dbc_btn" id="dbc_dual_btn" type="button">检查双写闭环</button></div>
+<div class="dbc_result" id="dbc_dual_result" aria-live="polite">选择现状。</div>
+<pre class="dbc_out" id="dbc_dual_json">[]</pre>
+</section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const dbc_byId = (id) => document.getElementById("dbc_" + id);
+  const dbc_tabs = [["ddl","dbc_tab_ddl","dbc_panel_ddl"],["backup","dbc_tab_backup","dbc_panel_backup"],["dual","dbc_tab_dual","dbc_panel_dual"]];
+  function dbc_show(which) {
+    dbc_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+  dbc_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { dbc_show(row[0]); });
+  });
+
+  const dbcChecks = ["outbox", "key", "shadow", "recon", "stop", "rollback"];
+  dbc_byId("ddl_btn").addEventListener("click", function () {
+    const db = dbc_byId("db").value;
+    const rows = dbc_byId("rows").value;
+    const op = dbc_byId("op").value;
+    const offline = dbc_byId("lock").value === "yes";
+    let risk = 2;
+    if (rows === "large") risk += 2;
+    if (["change_type", "drop"].includes(op)) risk += 2;
+    if (op === "add_default" && db === "mysql") risk += 1;
+    if (!offline) risk += 1;
+    const level = risk >= 6 ? "高" : risk >= 4 ? "中" : "低";
+    const steps = op === "add_nullable"
+      ? ["扩展：新增可空/兼容列并发布应用双写", "回填：限批幂等写历史数据并核对", "切读：影子读与指标达标后切新列", "收缩：观察期后删除旧列/旧代码"]
+      : ["先评估版本与锁/重写行为并备份", "扩展兼容结构与应用双写", "分批回填并做影子读/对账", "切读、观察、再收缩旧结构"];
+    dbc_byId("ddl_result").textContent = "风险：" + level + "。建议采用 Expand-and-Contract，并在维护/演练环境验证锁等待与回滚。";
+    dbc_byId("ddl_json").textContent = JSON.stringify({ database: db, rows: rows, operation: op, offlineWindow: offline, riskLevel: level, steps: steps, note: "具体锁模式/是否重写取决于版本、数据类型、默认值和官方文档" }, null, 2);
+  });
+  dbc_byId("backup_btn").addEventListener("click", function () {
+    const full = Math.max(.1, Number(dbc_byId("full_every").value) || .1);
+    const wal = dbc_byId("wal").value === "yes";
+    const restore = Math.max(.1, Number(dbc_byId("restore_hours").value) || .1);
+    const targetRpo = Math.max(1, Number(dbc_byId("target_rpo").value) || 1);
+    const targetRto = Math.max(.1, Number(dbc_byId("target_rto").value) || .1);
+    const lossMinutes = wal ? 1 : full * 60;
+    const rpoPass = lossMinutes <= targetRpo;
+    const rtoPass = restore <= targetRto;
+    dbc_byId("backup_result").textContent = "预计最坏数据丢失约 " + lossMinutes + " 分钟；RPO " + (rpoPass ? "达标" : "不达标") + "，RTO " + (rtoPass ? "达标" : "不达标") + "。归档和恢复耗时都必须实测。";
+    dbc_byId("backup_json").textContent = JSON.stringify({ worstCaseDataLossMinutes: lossMinutes, continuousWal: wal, restoreHours: restore, targetRpoMinutes: targetRpo, targetRtoHours: targetRto, rpoPass: rpoPass, rtoPass: rtoPass, note: "未计跨区域传输、锁冲突、校验与业务切换时间" }, null, 2);
+  });
+  dbc_byId("dual_btn").addEventListener("click", function () {
+    const missing = dbcChecks.filter(function (id) { return !dbc_byId("chk_" + id).checked; });
+    const pass = missing.length === 0;
+    dbc_byId("dual_result").textContent = pass ? "六项证据齐全，仍需在隔离环境演练切流与回滚。" : "未闭环项：" + missing.join("、") + "。不要直接切读。";
+    dbc_byId("dual_json").textContent = JSON.stringify({ pass: pass, missing: missing, evidence: dbcChecks.filter(function (id) { return dbc_byId("chk_" + id).checked; }) }, null, 2);
+  });
+
+})();
+</script>

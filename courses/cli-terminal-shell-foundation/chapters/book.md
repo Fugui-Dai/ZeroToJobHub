@@ -256,11 +256,11 @@ Get-ChildItem -File | Sort-Object Length -Descending | Select-Object -First 5
 
 ### 第 23 课 `【核心必学】` 压缩包、备份与 Git 基础衔接
 
-学完终端，立刻就能无痛衔接 [《Git、Maven 与 Gradle》](../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html)！记住命令行里最常用的两个备份命令：
+学完终端，立刻就能无痛衔接 [《Git、Maven 与 Gradle》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html)！记住命令行里最常用的两个备份命令：
 - 打包：`tar -czf backup.tar.gz my-project/`
 - 解包：`tar -xzf backup.tar.gz`
 
-### 第 24 课 `【通关实战】` 终端毕业小项目：3 分钟搭建干净隔离的跨平台工作区
+### 第 24 课 `【进阶精通】` 终端毕业小项目：3 分钟搭建干净隔离的跨平台工作区
 
 不用背题，亲手完成这 6 步就算彻底通关：
 1. 在桌面以外建英文目录 `workspace/cli-check`；
@@ -318,6 +318,3 @@ Get-ChildItem -File | Sort-Object Length -Descending | Select-Object -First 5
 - tmux / Windows Terminal（分屏常驻会话，SSH 断网不杀任务）
 
 > **组合用法口诀**：先 `pwd` + `ls` 确认位置 → `rg` 搜内容、`find` 找文件 → 复杂命令用 `| Out-Host` 或 `| less` 预览，确认无误再落盘执行。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：盲敲出查看当前绝对路径、按关键词搜目录内文本、把结果追加写进临时文件再看最后 5 行的 3 条命令（Win PowerShell 或 Bash 二选一跑通）。

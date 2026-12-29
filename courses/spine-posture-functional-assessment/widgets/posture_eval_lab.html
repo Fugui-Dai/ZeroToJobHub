@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>四视角体态匹配与红旗分流实验室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --spa-bg: #f3f6ff;
+      --spa-card: #ffffff;
+      --spa-soft: #e7edff;
+      --spa-text: #17244d;
+      --spa-muted: #586584;
+      --spa-line: #c4cff1;
+      --spa-accent: #1d4ed8;
+      --spa-accent-2: #1e40af;
+      --spa-warn: #fff4d8;
+      --spa-warn-text: #6d4300;
+      --spa-shadow: 0 12px 30px rgba(31, 64, 175, 0.11);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --spa-bg: #f3f6ff;
+      --spa-card: #ffffff;
+      --spa-soft: #e7edff;
+      --spa-text: #17244d;
+      --spa-muted: #586584;
+      --spa-line: #c4cff1;
+      --spa-accent: #1d4ed8;
+      --spa-accent-2: #1e40af;
+      --spa-warn: #fff4d8;
+      --spa-warn-text: #6d4300;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --spa-bg: #081126;
+      --spa-card: #101d3d;
+      --spa-soft: #172d64;
+      --spa-text: #f2f6ff;
+      --spa-muted: #bdc9e8;
+      --spa-line: #38518f;
+      --spa-accent: #93c5fd;
+      --spa-accent-2: #bfdbfe;
+      --spa-warn: #382b14;
+      --spa-warn-text: #fde68a;
+      --spa-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --spa-bg: #081126;
+        --spa-card: #101d3d;
+        --spa-soft: #172d64;
+        --spa-text: #f2f6ff;
+        --spa-muted: #bdc9e8;
+        --spa-line: #38518f;
+        --spa-accent: #93c5fd;
+        --spa-accent-2: #bfdbfe;
+        --spa-warn: #382b14;
+        --spa-warn-text: #fde68a;
+        --spa-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--spa-bg);
+      color: var(--spa-text);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .spa-wrap { max-width: 1040px; margin: 0 auto; padding: 20px; }
+    .spa-card {
+      overflow: hidden;
+      background: var(--spa-card);
+      border: 1px solid var(--spa-line);
+      border-radius: 18px;
+      box-shadow: var(--spa-shadow);
+    }
+    .spa-head { padding: 22px 24px 16px; background: linear-gradient(135deg, var(--spa-soft), transparent); }
+    .spa-head h1 { margin: 0 0 6px; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+    .spa-head p { margin: 0; color: var(--spa-muted); }
+    .spa-tabs { display: flex; gap: 8px; padding: 0 18px; border-bottom: 1px solid var(--spa-line); }
+    .spa-tab {
+      padding: 12px 15px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--spa-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+    .spa-tab[aria-selected="true"] { color: var(--spa-accent); border-bottom-color: var(--spa-accent); font-weight: 700; }
+    .spa-panel { padding: 22px 24px 26px; }
+    .spa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .spa-field { display: grid; gap: 6px; }
+    .spa-field label, legend { color: var(--spa-muted); font-size: 0.92rem; }
+    select, button { min-height: 42px; border-radius: 10px; font: inherit; }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      color: var(--spa-text);
+      background: var(--spa-card);
+      border: 1px solid var(--spa-line);
+    }
+    .spa-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; margin: 16px 0 0; padding: 0; border: 0; }
+    .spa-check { display: flex; align-items: flex-start; gap: 8px; }
+    .spa-check input { margin-top: 5px; accent-color: var(--spa-accent); }
+    .spa-actions { margin-top: 16px; }
+    .spa-button {
+      padding: 9px 18px;
+      border: 1px solid var(--spa-accent);
+      background: var(--spa-accent);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    html[data-theme="dark"] .spa-button { color: #07122b; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) .spa-button { color: #07122b; }
+    }
+    .spa-result {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 16px;
+      background: var(--spa-soft);
+      border: 1px solid var(--spa-line);
+      border-radius: 14px;
+    }
+    .spa-result strong { color: var(--spa-accent-2); }
+    .spa-level { font-size: 1.15rem; font-weight: 800; }
+    .spa-note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      color: var(--spa-warn-text);
+      background: var(--spa-warn);
+      border-left: 4px solid var(--spa-accent);
+      border-radius: 8px;
+    }
+    @media (max-width: 720px) {
+      .spa-wrap { padding: 10px; }
+      .spa-grid, .spa-checks { grid-template-columns: 1fr; }
+      .spa-tabs { overflow-x: auto; }
+      .spa-tab { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="spa-wrap">
+    <section class="spa-card">
+      <header class="spa-head">
+        <h1>四视角体态匹配与红旗分流实验室</h1>
+        <p>把观察转成低风险功能练习，并优先识别需要医疗转介的红旗。结果不构成诊断。</p>
+      </header>
+      <div class="spa-tabs" id="spa_tabs" role="tablist" aria-label="体态评估实验室标签">
+        <button class="spa-tab" id="spa_tab_match" type="button" role="tab" aria-selected="true" aria-controls="spa_panel_match" data-spa-target="spa_panel_match">四视角与功能练习匹配</button>
+        <button class="spa-tab" id="spa_tab_triage" type="button" role="tab" aria-selected="false" aria-controls="spa_panel_triage" data-spa-target="spa_panel_triage" tabindex="-1">红旗征与就医速判</button>
+      </div>
+      <section class="spa-panel" id="spa_panel_match" role="tabpanel" aria-labelledby="spa_tab_match">
+        <div class="spa-grid">
+          <div class="spa-field">
+            <label for="spa_view">观察视角</label>
+            <select id="spa_view">
+              <option value="front">正面静态</option>
+              <option value="back">背面静态</option>
+              <option value="side">侧面静态</option>
+              <option value="dynamic">动态功能</option>
+            </select>
+          </div>
+          <div class="spa-field">
+            <label for="spa_finding">可见线索</label>
+            <select id="spa_finding">
+              <option value="shoulder_height">肩峰左右高度不同</option>
+              <option value="rib_flare">呼气末肋骨仍显外浮</option>
+              <option value="knee_valgus">慢站或下蹲膝内扣</option>
+              <option value="foot_arch">扁平 / 高足弓或落地不稳</option>
+            </select>
+          </div>
+        </div>
+        <div class="spa-actions"><button class="spa-button" id="spa_match_go" type="button">匹配低风险练习</button></div>
+        <div class="spa-result" aria-live="polite">
+          <div><strong>观察方向</strong>：<span id="spa_focus">等待选择</span></div>
+          <div><strong>验证动作</strong>：<span id="spa_test">等待选择</span></div>
+          <div><strong>低风险练习</strong>：<span id="spa_exercise">等待选择</span></div>
+          <div><strong>现场提醒</strong>：<span id="spa_caution">等待选择</span></div>
+          <div><strong>立即停止</strong>：<span id="spa_redflag">等待选择</span></div>
+        </div>
+        <p class="spa-note">高低肩、头前引、肋骨外翻、骨盆倾转和足弓外观都受拍摄、站姿、衣物、呼吸与疲劳影响。一次观察不能诊断脊柱侧弯或长短腿，同条件复测也不替代医生和影像。</p>
+      </section>
+      <section class="spa-panel" id="spa_panel_triage" role="tabpanel" aria-labelledby="spa_tab_triage" hidden>
+        <fieldset class="spa-checks">
+          <legend>当前是否有以下情况</legend>
+          <label class="spa-check"><input type="checkbox" id="spa_progress_neuro"><span>进行性麻木、无力或精细动作下降</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_bowel"><span>大小便功能变化</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_saddle"><span>鞍区麻木</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_radiate"><span>疼痛沿手臂或腿放射</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_night"><span>夜间静息痛</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_trauma"><span>近期外伤后持续疼痛</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_chest"><span>胸痛、晕厥或呼吸困难</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_fever"><span>发热伴明显脊柱或背部疼痛</span></label>
+          <label class="spa-check"><input type="checkbox" id="spa_scoliosis"><span>疑似结构性侧弯或外观快速变化</span></label>
+        </fieldset>
+        <div class="spa-actions"><button class="spa-button" id="spa_triage_go" type="button">生成分流建议</button></div>
+        <div class="spa-result" aria-live="polite">
+          <div class="spa-level"><span id="spa_triage_level">等待检查</span></div>
+          <div><strong>理由</strong>：<span id="spa_triage_reason">请据实勾选。</span></div>
+          <div><strong>行动</strong>：<span id="spa_triage_action">先排除医疗风险。</span></div>
+          <div><strong>转介方向</strong>：<span id="spa_department">骨科 / 康复科 / 急诊按情况选择。</span></div>
+        </div>
+        <p class="spa-note">胸痛、晕厥、大小便变化、鞍区麻木或进行性神经症状属于紧急信号。本工具只辅助停止训练与就医沟通，不做神经定位、侧弯分型或 Cobb 角判断。</p>
+      </section>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var spaFindings = {
+        front: [
+          ["shoulder_height", "肩峰左右高度不同"],
+          ["rib_flare", "呼气末肋骨仍显外浮"],
+          ["knee_valgus", "慢站或下蹲膝内扣"],
+          ["foot_arch", "扁平 / 高足弓或落地不稳"]
+        ],
+        back: [
+          ["scapula_edge", "肩胛边缘或下角不对称"],
+          ["spinal_midline", "腰线与背部轮廓左右不同"],
+          ["heel", "脚跟或足底承重左右不同"]
+        ],
+        side: [
+          ["forward_head", "头前引的外观"],
+          ["kyphosis", "胸椎后凸外观明显"],
+          ["pelvic_tilt", "骨盆前倾 / 后倾线索"],
+          ["knee_extension", "膝超伸或站立锁膝"]
+        ],
+        dynamic: [
+          ["overhead_squat", "过顶深蹲肩带或腰膝代偿"],
+          ["single_leg", "单腿站骨盆或膝踝不稳"],
+          ["raise_arm", "抬手先耸肩或手臂掉落"]
+        ]
+      };
+      var spaData = {
+        shoulder_height: {
+          focus: "肩峰高度会受站距、衣物、惯用侧和相机影响，先不算骨盆或脊柱结论。",
+          test: "同一条件下做自然抬手与单腿站，观察肩胛是否先耸。",
+          exercise: "坐姿呼吸、肩胛轻滑和小幅抬手。",
+          caution: "只轻触肩胛周围且先征得同意，不扳颈、不强行压肩。",
+          red: "手臂麻木、放射痛、握力下降或肩部锐痛。"
+        },
+        rib_flare: {
+          focus: "区分呼吸中正常肋骨运动与动作中失控的外翻。",
+          test: "比较吸气、呼气末和抬手时的肋骨与腰背。",
+          exercise: "自然呼吸、侧肋扩张与低负荷躯干控制。",
+          caution: "不靠死吸肚子或憋气把肋骨压下去。",
+          red: "胸痛、呼吸困难、术后疼痛或无法自然呼吸。"
+        },
+        knee_valgus: {
+          focus: "观察足底承重、膝踝方向和髋控制，不凭外观诊断 X 型腿。",
+          test: "坐站、小幅慢蹲或单腿站，比较左右与支撑。",
+          exercise: "足底三点、短步与髋外展控制。",
+          caution: "不强迫深蹲角度，地面防滑并允许扶稳。",
+          red: "膝卡锁、肿胀、突然无力或无法负重。"
+        },
+        foot_arch: {
+          focus: "足弓外观不等于功能；先看疼痛、落地与稳定性。",
+          test: "自然站、抬脚趾、慢蹲与短距离步行。",
+          exercise: "足底三点、脚趾轻张与慢重心转移。",
+          caution: "不凭照片开鞋垫或手术建议，避免足底痛处强压。",
+          red: "糖尿病足、伤口、麻木、急性扭伤或进行性畸形。"
+        },
+        scapula_edge: {
+          focus: "翼状肩胛是描述词，需结合抬手、负重与神经症状。",
+          test: "靠墙肩胛轻滑、抬手与轻物上举。",
+          exercise: "前锯肌参与的肩胛上回旋与胸椎轻活动。",
+          caution: "不压痛点、不绕环到极限，触觉先同意。",
+          red: "进行性无力、肌肉萎缩、手麻或夜间痛。"
+        },
+        spinal_midline: {
+          focus: "照片不能测 Cobb 角；观察腰线与前屈外观只作条件记录。",
+          test: "自然站立与一次慢速前屈，随时可起身。",
+          exercise: "呼吸、低风险胸椎活动与日常姿势觉察。",
+          caution: "不反复弯腰，不强行对称旋转；疑似侧弯先转介。",
+          red: "夜间静息痛、外伤、大小便变化或外观快速进展。"
+        },
+        heel: {
+          focus: "脚跟与足底承重可能随鞋袜、站姿和地面变化。",
+          test: "同地面自然站与短距离步行。",
+          exercise: "短步、足底三点与平衡扶手训练。",
+          caution: "不把左右不同直接归为骨盆或长短腿。",
+          red: "突然跛行、跌倒、无力或麻木。"
+        },
+        forward_head: {
+          focus: "头前引是二维外观，不能判断颈椎病。",
+          test: "坐姿与站姿自然转头、抬手。",
+          exercise: "下颌放松、胸椎轻活动与低阻抬手。",
+          caution: "不扳颈、不压颈前、不追求把头硬收回。",
+          red: "眩晕、手麻、放射痛、进行性无力。"
+        },
+        kyphosis: {
+          focus: "先问年龄、骨质疏松、外伤与夜间痛，不把所有驼背当可拉开。",
+          test: "靠墙自然呼吸与胸椎小幅度伸展。",
+          exercise: "侧卧呼吸、坐姿肩胛与小范围胸椎伸展。",
+          caution: "旁人不得压背；骨密度风险先取得医生许可。",
+          red: "身高快速下降、外伤、神经症状或呼吸困难。"
+        },
+        pelvic_tilt: {
+          focus: "ASIS/PSIS 只是体表参考，不能单凭倾转诊断骨盆旋转。",
+          test: "站、坐与单腿时的骨盆策略及慢站起。",
+          exercise: "呼气、髋屈伸分离与小幅度坐站。",
+          caution: "不追求骨盆闭合或强行拉伸髋前；孕产和术后先许可。",
+          red: "急性腰痛、髋卡锁、放射痛或步态突然改变。"
+        },
+        knee_extension: {
+          focus: "膝锁死是站立策略，可能与疲劳、稳定性或习惯相关。",
+          test: "自然站与微屈膝慢站。",
+          exercise: "坐站、足底承重与小幅半蹲。",
+          caution: "不强迫深屈膝或负重扭转。",
+          red: "膝痛、肿胀、卡锁或反复失稳。"
+        },
+        overhead_squat: {
+          focus: "深蹲是足踝、髋、躯干和肩带协作的动态地图。",
+          test: "自然深蹲、手臂前伸或脚跟轻垫的退阶。",
+          exercise: "坐站、靠墙抬手与髋踝低负荷活动。",
+          caution: "只改一个条件并同条件复测，不设网络动作分数。",
+          red: "头痛眩晕、胸痛、神经症状或关节锐痛。"
+        },
+        single_leg: {
+          focus: "左右秒数不同不等于神经或骨骼病，先看安全与功能。",
+          test: "靠墙短时抬脚、宽站重心转移与自然步行。",
+          exercise: "扶手平衡、小步与髋外展退阶。",
+          caution: "年长或跌倒风险者必须可扶稳，不闭眼挑战。",
+          red: "突然无力、拖步、跌倒或进行性麻木。"
+        },
+        raise_arm: {
+          focus: "抬手观察肩胛上回旋、胸椎与肋骨策略。",
+          test: "坐姿与站姿空手抬手、呼气提示后再测。",
+          exercise: "低阻肩胛滑动、胸椎旋转与靠墙抬手。",
+          caution: "不绕到疼痛弧末端，触觉提示先同意。",
+          red: "放射痛、手麻、握力下降或夜间痛。"
+        }
+      };
+      var spaButtons = document.querySelectorAll("[data-spa-target]");
+      var spaPanels = document.querySelectorAll(".spa-panel");
+      function spaSetText(id, value) {
+        var node = document.getElementById(id);
+        if (node) node.textContent = value;
+      }
+      function spaActivate(panelId) {
+        spaPanels.forEach(function (panel) {
+          panel.hidden = panel.id !== panelId;
+        });
+        spaButtons.forEach(function (button) {
+          var active = button.getAttribute("data-spa-target") === panelId;
+          button.setAttribute("aria-selected", active ? "true" : "false");
+          button.tabIndex = active ? 0 : -1;
+        });
+      }
+      spaButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          spaActivate(button.getAttribute("data-spa-target"));
+        });
+        button.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          var index = Array.prototype.indexOf.call(spaButtons, button);
+          var next = event.key === "ArrowRight" ? (index + 1) % spaButtons.length : (index - 1 + spaButtons.length) % spaButtons.length;
+          spaButtons[next].focus();
+          spaActivate(spaButtons[next].getAttribute("data-spa-target"));
+        });
+      });
+      function spaPopulateFindings() {
+        var view = document.getElementById("spa_view").value;
+        var select = document.getElementById("spa_finding");
+        while (select.firstChild) select.removeChild(select.firstChild);
+        spaFindings[view].forEach(function (row) {
+          var option = document.createElement("option");
+          option.value = row[0];
+          option.textContent = row[1];
+          select.appendChild(option);
+        });
+        spaMatch();
+      }
+      function spaMatch() {
+        var key = document.getElementById("spa_finding").value;
+        var item = spaData[key];
+        if (!item) return;
+        spaSetText("spa_focus", item.focus);
+        spaSetText("spa_test", item.test);
+        spaSetText("spa_exercise", item.exercise);
+        spaSetText("spa_caution", item.caution);
+        spaSetText("spa_redflag", item.red);
+      }
+      function spaChecked(id) {
+        var node = document.getElementById(id);
+        return Boolean(node && node.checked);
+      }
+      function spaTriage() {
+        var emergency = spaChecked("spa_progress_neuro") || spaChecked("spa_bowel") || spaChecked("spa_saddle") || spaChecked("spa_chest");
+        var caution = spaChecked("spa_radiate") || spaChecked("spa_night") || spaChecked("spa_trauma") || spaChecked("spa_fever") || spaChecked("spa_scoliosis");
+        if (emergency) {
+          spaSetText("spa_triage_level", "红灯 · 立即停止并尽快就医");
+          spaSetText("spa_triage_reason", "进行性神经症状、大小便变化、鞍区麻木或胸痛晕厥属于紧急信号。");
+          spaSetText("spa_triage_action", "停止训练和测试，保持安全体位，联系急救、急诊或医生建议的渠道。");
+          spaSetText("spa_department", "急诊 / 脊柱外科或神经科按紧急程度选择。");
+          return;
+        }
+        if (caution) {
+          spaSetText("spa_triage_level", "黄灯 · 暂停训练并转介评估");
+          spaSetText("spa_triage_reason", "放射痛、夜间静息痛、外伤、发热或疑似结构性侧弯需要医疗/康复评估。");
+          spaSetText("spa_triage_action", "不做强拉伸、扳脊、负重或动作测试；记录时间、范围、诱因与变化。");
+          spaSetText("spa_department", "骨科 / 康复科 / 脊柱专科；发热或急性外伤按医生建议。");
+          return;
+        }
+        spaSetText("spa_triage_level", "未报告所选红旗 · 仍非诊断");
+        spaSetText("spa_triage_reason", "这只能说明当前勾选清单未命中，不能排除疾病或确认结构正常。");
+        spaSetText("spa_triage_action", "可在知情同意下做低风险观察与功能练习；出现新症状立即停止。");
+        spaSetText("spa_department", "按需预约骨科/康复；照片和动作记录不能替代影像。");
+      }
+      document.getElementById("spa_view").addEventListener("change", spaPopulateFindings);
+      document.getElementById("spa_finding").addEventListener("change", spaMatch);
+      document.getElementById("spa_match_go").addEventListener("click", spaMatch);
+      document.getElementById("spa_triage_go").addEventListener("click", spaTriage);
+      ["spa_progress_neuro", "spa_bowel", "spa_saddle", "spa_radiate", "spa_night", "spa_trauma", "spa_chest", "spa_fever", "spa_scoliosis"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", spaTriage);
+      });
+      spaMatch();
+      spaTriage();
+    }());
+  </script>
+</body>
+</html>

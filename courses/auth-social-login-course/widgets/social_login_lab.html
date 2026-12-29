@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三方登录安全实验室</title>
+<style>
+:root { color-scheme:light; --osl_bg:#f4f8ff; --osl_card:#fff; --osl_text:#16243d; --osl_muted:#4f5f7d; --osl_border:#b9c9e5; --osl_accent:#2563eb; --osl_soft:#e5efff; --osl_good:#0f766e; --osl_bad:#b42318; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --osl_bg:#f4f8ff; --osl_card:#fff; --osl_text:#16243d; --osl_muted:#4f5f7d; --osl_border:#b9c9e5; --osl_accent:#1d4ed8; --osl_soft:#e5efff; --osl_good:#0f766e; --osl_bad:#b42318; }
+html[data-theme="dark"] { color-scheme:dark; --osl_bg:#0d1a31; --osl_card:#142642; --osl_text:#eff6ff; --osl_muted:#c8d7ee; --osl_border:#4f6a92; --osl_accent:#93c5fd; --osl_soft:#1b355f; --osl_good:#5eead4; --osl_bad:#fca5a5; }
+.osl_shell { box-sizing:border-box; color:var(--osl_text); background:var(--osl_bg); border:1px solid var(--osl_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.osl_shell * { box-sizing:border-box; }
+.osl_title { margin:0 0 4px; font-size:1.12rem; }
+.osl_lead { margin:0 0 12px; color:var(--osl_muted); font-size:.92rem; }
+.osl_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.osl_tab { border:1px solid var(--osl_border); background:var(--osl_card); color:var(--osl_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.osl_tab[aria-selected="true"] { background:var(--osl_accent); border-color:var(--osl_accent); color:#fff; }
+.osl_panel { background:var(--osl_card); border:1px solid var(--osl_border); border-radius:12px; padding:14px; }
+.osl_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.osl_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.osl_field select { width:100%; border:1px solid var(--osl_border); background:var(--osl_bg); color:var(--osl_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.osl_check { display:flex; align-items:flex-start; gap:8px; margin:7px 0; }
+.osl_check input { width:18px; height:18px; margin-top:3px; accent-color:var(--osl_accent); }
+.osl_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.osl_button { border:1px solid var(--osl_accent); background:var(--osl_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.osl_result { margin-top:12px; border-left:4px solid var(--osl_accent); background:var(--osl_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.osl_note { color:var(--osl_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .osl_shell { padding:12px; } .osl_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="osl_shell" id="osl_app">
+  <h3 class="osl_title">Google / 微信 / QQ 登录安全实验室</h3>
+  <p class="osl_lead">授权参数按提供方分别核对；身份绑定以稳定主体 ID 为准；任何跳转、令牌与回调都由后端建立可信闭环。</p>
+  <div class="osl_tabs" role="tablist" aria-label="三方登录实验">
+    <button class="osl_tab" id="osl_tab_params" type="button" role="tab" data-osl-tab="params" aria-selected="true">授权参数核对</button>
+    <button class="osl_tab" id="osl_tab_bind" type="button" role="tab" data-osl-tab="bind" aria-selected="false">跨端账号绑定判错</button>
+    <button class="osl_tab" id="osl_tab_guard" type="button" role="tab" data-osl-tab="guard" aria-selected="false">登录劫持自查</button>
+  </div>
+
+  <section class="osl_panel" id="osl_panel_params" data-osl-panel="params">
+    <div class="osl_grid">
+      <label class="osl_field" for="osl_provider">提供方
+        <select id="osl_provider">
+          <option value="google">Google OAuth/OIDC</option>
+          <option value="wechat">微信开放平台/小程序</option>
+          <option value="qq">QQ 互联</option>
+        </select>
+      </label>
+      <label class="osl_field" for="osl_flow">授权形态
+        <select id="osl_flow">
+          <option value="web">浏览器重定向授权码</option>
+          <option value="native">App/小程序原生 SDK</option>
+        </select>
+      </label>
+    </div>
+    <label class="osl_check"><input id="osl_check_state" type="checkbox">state 由会话生成、一次性校验并绑定回调租户/意图</label>
+    <label class="osl_check"><input id="osl_check_nonce" type="checkbox">OIDC id_token 请求与校验 nonce</label>
+    <label class="osl_check"><input id="osl_check_pkce" type="checkbox">使用 Authorization Code + PKCE，并校验 code_verifier</label>
+    <label class="osl_check"><input id="osl_check_redirect" type="checkbox">redirect_uri/回调域精确白名单，不接受任意外链</label>
+    <label class="osl_check"><input id="osl_check_backend" type="checkbox">code/ID Token 由后端换票验签，不信任前端身份声明</label>
+    <label class="osl_check"><input id="osl_check_login" type="checkbox">小程序/APP 的 code、AppID、签名与环境由后端核验</label>
+    <div class="osl_actions"><button class="osl_button" id="osl_params_run" type="button">核对必选项</button></div>
+    <div class="osl_result" id="osl_params_result" role="status">选择提供方与授权形态后核对。</div>
+    <p class="osl_note">各开放平台参数与最新安全要求不同；本工具强调通用防线，具体名称与必填项以官方文档为准。</p>
+  </section>
+
+  <section class="osl_panel" id="osl_panel_bind" data-osl-panel="bind" hidden>
+    <div class="osl_grid">
+      <label class="osl_field" for="osl_bind_provider">已有身份来源
+        <select id="osl_bind_provider">
+          <option value="google">Google（sub / email）</option>
+          <option value="wechat">微信（OpenID / UnionID）</option>
+          <option value="qq">QQ（OpenID / UnionID）</option>
+        </select>
+      </label>
+      <label class="osl_field" for="osl_union">UnionID / 跨应用同一主体证据
+        <select id="osl_union"><option value="no">没有或不适用</option><option value="yes">已验证存在</option></select>
+      </label>
+      <label class="osl_field" for="osl_email">邮箱已验证
+        <select id="osl_email"><option value="no">未验证/未知</option><option value="yes">提供方声明已验证</option></select>
+      </label>
+      <label class="osl_field" for="osl_consent">用户已登录并明确确认绑定
+        <select id="osl_consent"><option value="no">没有确认</option><option value="yes">当前已登录并二次确认</option></select>
+      </label>
+      <label class="osl_field" for="osl_other_account">该外部身份已被另一账号占用
+        <select id="osl_other_account"><option value="no">没有</option><option value="yes">存在冲突</option></select>
+      </label>
+    </div>
+    <div class="osl_actions"><button class="osl_button" id="osl_bind_run" type="button">判断绑定策略</button></div>
+    <div class="osl_result" id="osl_bind_result" role="status">填写冲突条件后判断。</div>
+    <p class="osl_note">稳定外部 ID 优先：Google 用 sub；微信跨应用优先 UnionID；QQ 跨应用能力按开放平台权限与 UnionID 状态。邮箱只作验证后的辅助线索。</p>
+  </section>
+
+  <section class="osl_panel" id="osl_panel_guard" data-osl-panel="guard" hidden>
+    <label class="osl_check"><input id="osl_guard_state" type="checkbox">授权 state 一次性且与当前浏览器会话绑定</label>
+    <label class="osl_check"><input id="osl_guard_nonce" type="checkbox">OIDC nonce/c_hash 与对应请求校验</label>
+    <label class="osl_check"><input id="osl_guard_pkce" type="checkbox">公共客户端使用 PKCE，服务端校验 verifier</label>
+    <label class="osl_check"><input id="osl_guard_redirect" type="checkbox">redirect_uri 与开放平台登记域精确匹配，无开放重定向</label>
+    <label class="osl_check"><input id="osl_guard_verify" type="checkbox">ID Token/code 由后端调用官方端点验签、校验 iss/aud/exp/nonce</label>
+    <label class="osl_check"><input id="osl_guard_cookie" type="checkbox">会话 Cookie 为 HttpOnly、Secure、SameSite，并支持撤销/轮换</label>
+    <label class="osl_check"><input id="osl_guard_secret" type="checkbox">AppSecret/AppKey/client_secret 不进前端、日志与仓库</label>
+    <label class="osl_check"><input id="osl_guard_merge" type="checkbox">不会仅凭未验证邮箱或昵称自动合并账号</label>
+    <div class="osl_actions"><button class="osl_button" id="osl_guard_run" type="button">检查劫持防线</button></div>
+    <div class="osl_result" id="osl_guard_result" role="status">逐项勾选后检查。</div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var oslRoot = document.getElementById("osl_app");
+  var oslTabs = oslRoot.querySelectorAll("[data-osl-tab]");
+  var oslPanels = oslRoot.querySelectorAll("[data-osl-panel]");
+
+  function osl_activate(name) {
+    oslTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-osl-tab") === name ? "true" : "false");
+    });
+    oslPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-osl-panel") !== name;
+    });
+  }
+  oslTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { osl_activate(tab.getAttribute("data-osl-tab")); });
+  });
+
+  function osl_params_run() {
+    var provider = document.getElementById("osl_provider").value;
+    var flow = document.getElementById("osl_flow").value;
+    var required = [
+      ["osl_check_state", "state 防登录 CSRF"],
+      ["osl_check_redirect", "精确回调白名单"],
+      ["osl_check_backend", "后端换票/验签"]
+    ];
+    if (provider === "google") {
+      required.push(["osl_check_nonce", "OIDC nonce"]);
+      if (flow === "web" || flow === "native") { required.push(["osl_check_pkce", "Authorization Code + PKCE"]); }
+    } else if (provider === "wechat") {
+      required.push(["osl_check_login", "微信 code/AppID/环境后端核验"]);
+      required.push(["osl_check_pkce", "若采用支持 PKCE 的授权流程则校验 verifier"]);
+    } else {
+      required.push(["osl_check_login", "QQ code/AppID/回调域后端核验"]);
+    }
+    var missing = [];
+    required.forEach(function (item) {
+      if (!document.getElementById(item[0]).checked) { missing.push(item[1]); }
+    });
+    document.getElementById("osl_params_result").textContent = missing.length === 0
+      ? "必选项齐全。下一步用错误 state、重放 code、错误 redirect、错误 nonce 与错 AppID 做负向测试。"
+      : "仍缺少 " + missing.length + " 项：\n- " + missing.join("\n- ");
+  }
+
+  function osl_bind_run() {
+    var provider = document.getElementById("osl_bind_provider").value;
+    var union = document.getElementById("osl_union").value === "yes";
+    var email = document.getElementById("osl_email").value === "yes";
+    var consent = document.getElementById("osl_consent").value === "yes";
+    var occupied = document.getElementById("osl_other_account").value === "yes";
+    var output = [];
+    if (occupied) {
+      output.push("检测到同一外部稳定标识已绑定另一账号：禁止自动抢绑。要求两边重新认证，由用户明确选择合并/换绑，并保留安全等待期与审计。");
+    }
+    if (provider === "google") {
+      output.push("主键使用已验证 issuer + sub；email 只有 email_verified 且当前用户明确确认时才可作为辅助匹配线索。");
+    } else if (provider === "wechat") {
+      output.push(union
+        ? "UnionID 已验证存在：可在同一开放平台主体下用它串联公众号/小程序/App 的稳定身份，但仍绑定到当前用户并记录应用来源。"
+        : "没有 UnionID：OpenID 仅在对应 AppID/主体内唯一，不能凭昵称或相同邮箱跨应用自动合并。");
+    } else {
+      output.push(union
+        ? "QQ UnionID 可用时作为跨应用稳定线索，仍需核对开放平台主体与权限范围。"
+        : "只拿到 QQ OpenID 时按 AppID 作用域保存，不能推断在另一个 QQ 应用里是同一人。");
+    }
+    output.push(email
+      ? "邮箱声明已验证，但仍不单独等同账号所有权；最终由当前已登录用户确认。"
+      : "邮箱未验证：绝不能自动合并，只可提示用户登录原账号后显式绑定。");
+    output.push(consent
+      ? "用户已明确确认：可执行受控绑定，写审计、允许解绑，并撤销旧回调/临时授权。"
+      : "用户未确认：只引导登录原账号，不自动合并或覆盖已有身份。");
+    document.getElementById("osl_bind_result").textContent = output.join("\n");
+  }
+
+  function osl_guard_run() {
+    var checks = [
+      ["osl_guard_state", "state 一次性绑定"],
+      ["osl_guard_nonce", "OIDC nonce/c_hash"],
+      ["osl_guard_pkce", "PKCE verifier"],
+      ["osl_guard_redirect", "回调白名单"],
+      ["osl_guard_verify", "后端验签/换票"],
+      ["osl_guard_cookie", "安全会话 Cookie"],
+      ["osl_guard_secret", "密钥不入前端/日志"],
+      ["osl_guard_merge", "禁止未验证自动合并"]
+    ];
+    var missing = [];
+    checks.forEach(function (item) {
+      if (!document.getElementById(item[0]).checked) { missing.push(item[1]); }
+    });
+    document.getElementById("osl_guard_result").textContent = missing.length === 0
+      ? "静态防线齐全。继续做 state 重放、开放重定向、伪造 ID Token、验证码接口刷取、密钥泄露轮换演练。"
+      : "高风险缺口 " + missing.length + " 项：\n- " + missing.join("\n- ");
+  }
+
+  document.getElementById("osl_params_run").addEventListener("click", osl_params_run);
+  document.getElementById("osl_bind_run").addEventListener("click", osl_bind_run);
+  document.getElementById("osl_guard_run").addEventListener("click", osl_guard_run);
+})();
+</script>
+</body>
+</html>

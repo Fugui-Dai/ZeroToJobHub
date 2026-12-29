@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaaS 多租户实验室</title>
+<style>
+:root { color-scheme:light; --smt_bg:#faf7ff; --smt_card:#fff; --smt_text:#261b35; --smt_muted:#625273; --smt_border:#cebce1; --smt_accent:#7c3aed; --smt_soft:#f1e9ff; --smt_good:#0f766e; --smt_bad:#b42318; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --smt_bg:#faf7ff; --smt_card:#fff; --smt_text:#261b35; --smt_muted:#625273; --smt_border:#cebce1; --smt_accent:#6d28d9; --smt_soft:#f1e9ff; --smt_good:#0f766e; --smt_bad:#b42318; }
+html[data-theme="dark"] { color-scheme:dark; --smt_bg:#1d1329; --smt_card:#2a1d3a; --smt_text:#fbf5ff; --smt_muted:#e4d5f3; --smt_border:#6f5688; --smt_accent:#c4b5fd; --smt_soft:#39254f; --smt_good:#5eead4; --smt_bad:#fca5a5; }
+.smt_shell { box-sizing:border-box; color:var(--smt_text); background:var(--smt_bg); border:1px solid var(--smt_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.smt_shell * { box-sizing:border-box; }
+.smt_title { margin:0 0 4px; font-size:1.12rem; }
+.smt_lead { margin:0 0 12px; color:var(--smt_muted); font-size:.92rem; }
+.smt_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.smt_tab { border:1px solid var(--smt_border); background:var(--smt_card); color:var(--smt_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.smt_tab[aria-selected="true"] { background:var(--smt_accent); border-color:var(--smt_accent); color:#fff; }
+.smt_panel { background:var(--smt_card); border:1px solid var(--smt_border); border-radius:12px; padding:14px; }
+.smt_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.smt_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.smt_field input, .smt_field select { width:100%; border:1px solid var(--smt_border); background:var(--smt_bg); color:var(--smt_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.smt_check { display:flex; align-items:flex-start; gap:8px; margin:7px 0; }
+.smt_check input { width:18px; height:18px; margin-top:3px; accent-color:var(--smt_accent); }
+.smt_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.smt_button { border:1px solid var(--smt_accent); background:var(--smt_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.smt_result { margin-top:12px; border-left:4px solid var(--smt_accent); background:var(--smt_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.smt_note { color:var(--smt_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .smt_shell { padding:12px; } .smt_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="smt_shell" id="smt_app">
+  <h3 class="smt_title">多租户架构实验室</h3>
+  <p class="smt_lead">隔离模式是成本与责任的取舍；配额必须原子并在服务端执行；IDOR 检查要覆盖数据库之外的缓存、对象与搜索。</p>
+  <div class="smt_tabs" role="tablist" aria-label="多租户实验">
+    <button class="smt_tab" id="smt_tab_model" type="button" role="tab" data-smt-tab="model" aria-selected="true">隔离模型选型</button>
+    <button class="smt_tab" id="smt_tab_quota" type="button" role="tab" data-smt-tab="quota" aria-selected="false">套餐与 Token 配额</button>
+    <button class="smt_tab" id="smt_tab_idor" type="button" role="tab" data-smt-tab="idor" aria-selected="false">租户越权检查</button>
+  </div>
+
+  <section class="smt_panel" id="smt_panel_model" data-smt-panel="model">
+    <div class="smt_grid">
+      <label class="smt_field" for="smt_tenants">预计租户数
+        <input id="smt_tenants" type="number" min="1" max="1000000" value="1200">
+      </label>
+      <label class="smt_field" for="smt_compliance">强合规/独立恢复
+        <select id="smt_compliance"><option value="no">普通要求</option><option value="yes">高要求</option></select>
+      </label>
+      <label class="smt_field" for="smt_ops">数据库运维能力
+        <select id="smt_ops"><option value="high">能管理大量独立库</option><option value="medium">有限，可管批次</option><option value="low">希望统一托管</option></select>
+      </label>
+      <label class="smt_field" for="smt_cost">单位成本敏感度
+        <select id="smt_cost"><option value="low">不敏感</option><option value="medium">中等</option><option value="high">高</option></select>
+      </label>
+    </div>
+    <div class="smt_actions"><button class="smt_button" id="smt_model_run" type="button">推荐隔离模型</button></div>
+    <div class="smt_result" id="smt_model_result" role="status">填写约束后生成建议。</div>
+    <p class="smt_note">Pool 必须配 RLS 与复合外键；Bridge 需要管理 Schema 迁移与搜索路径；Silo 要治理连接、升级和备份数量。</p>
+  </section>
+
+  <section class="smt_panel" id="smt_panel_quota" data-smt-panel="quota" hidden>
+    <div class="smt_grid">
+      <label class="smt_field" for="smt_plan">套餐
+        <select id="smt_plan">
+          <option value="free">Free：100 万 Token</option>
+          <option value="pro">Pro：1000 万 Token</option>
+          <option value="ent">Enterprise：5000 万 Token</option>
+        </select>
+      </label>
+      <label class="smt_field" for="smt_used">本月已用 Token
+        <input id="smt_used" type="number" min="0" max="100000000" value="8500000">
+      </label>
+      <label class="smt_field" for="smt_pending">本次预估 Token
+        <input id="smt_pending" type="number" min="0" max="10000000" value="200000">
+      </label>
+      <label class="smt_field" for="smt_overage">是否允许超量计费
+        <select id="smt_overage"><option value="no">硬封顶</option><option value="yes">允许每千 Token 加购</option></select>
+      </label>
+    </div>
+    <div class="smt_actions"><button class="smt_button" id="smt_quota_run" type="button">预留并判断</button></div>
+    <div class="smt_result" id="smt_quota_result" role="status">输入套餐与用量后判断。</div>
+    <p class="smt_note">真实系统用稳定 usage_event、幂等键和原子预留/结算；失败请求与平台错误按合同豁免。</p>
+  </section>
+
+  <section class="smt_panel" id="smt_panel_idor" data-smt-panel="idor" hidden>
+    <label class="smt_check"><input id="smt_idor_context" type="checkbox">tenant_id 由已验证 membership 生成，拒绝客户端伪造 Header</label>
+    <label class="smt_check"><input id="smt_idor_owner" type="checkbox">对象级 owner/role 检查，不只检查“已登录”</label>
+    <label class="smt_check"><input id="smt_idor_rls" type="checkbox">共享表启用 RLS、非拥有者运行账号与复合外键</label>
+    <label class="smt_check"><input id="smt_idor_cache" type="checkbox">私有缓存 Key 包含 tenant_id、主体与版本</label>
+    <label class="smt_check"><input id="smt_idor_object" type="checkbox">对象桶私有、后端生成租户前缀、下载短时签名</label>
+    <label class="smt_check"><input id="smt_idor_search" type="checkbox">搜索/向量查询模板强制 tenant 与 ACL 过滤</label>
+    <label class="smt_check"><input id="smt_idor_async" type="checkbox">MQ、DLQ、定时任务与重放携带并校验租户上下文</label>
+    <label class="smt_check"><input id="smt_idor_audit" type="checkbox">所有跨租户拒绝、导出、删除和管理员访问有审计</label>
+    <div class="smt_actions"><button class="smt_button" id="smt_idor_run" type="button">检查防线</button></div>
+    <div class="smt_result" id="smt_idor_result" role="status">逐项勾选后检查。</div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var smtRoot = document.getElementById("smt_app");
+  var smtTabs = smtRoot.querySelectorAll("[data-smt-tab]");
+  var smtPanels = smtRoot.querySelectorAll("[data-smt-panel]");
+
+  function smt_activate(name) {
+    smtTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-smt-tab") === name ? "true" : "false");
+    });
+    smtPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-smt-panel") !== name;
+    });
+  }
+  smtTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { smt_activate(tab.getAttribute("data-smt-tab")); });
+  });
+
+  function smt_model_run() {
+    var tenants = Number(document.getElementById("smt_tenants").value);
+    var compliance = document.getElementById("smt_compliance").value;
+    var ops = document.getElementById("smt_ops").value;
+    var cost = document.getElementById("smt_cost").value;
+    if (!Number.isFinite(tenants) || tenants < 1 || tenants > 1000000) {
+      document.getElementById("smt_model_result").textContent = "错误：租户数必须在 1–1,000,000。";
+      return;
+    }
+    var recommendation;
+    var reason;
+    if (compliance === "yes" && tenants <= 300) {
+      recommendation = "Silo 独立库为主";
+      reason = "强合规与独立恢复优先，需接受连接、备份和迁移管理成本；可对高价值大客户单独定价。";
+    } else if (ops === "high" && tenants <= 5000 && cost !== "high") {
+      recommendation = "Bridge 独立 Schema 或混合 Silo + Pool";
+      reason = "隔离与单位成本居中；Schema 迁移、search_path 和批次监控必须自动化。";
+    } else {
+      recommendation = "Pool 共享表 + PostgreSQL RLS";
+      reason = "租户数量与统一运维/成本需求更适合共享，但必须用 tenant 上下文、RLS、复合外键、缓存/对象/搜索隔离补足。";
+    }
+    document.getElementById("smt_model_result").textContent =
+      "建议：" + recommendation + "\n理由：" + reason + "\n约束：租户数=" + tenants +
+      "，合规=" + compliance + "，运维能力=" + ops + "，成本敏感=" + cost + "。上线前还要用真实备份恢复与噪声邻居压测验证。";
+  }
+
+  function smt_quota_run() {
+    var plans = { free: 1000000, pro: 10000000, ent: 50000000 };
+    var plan = document.getElementById("smt_plan").value;
+    var limit = plans[plan];
+    var used = Number(document.getElementById("smt_used").value);
+    var pending = Number(document.getElementById("smt_pending").value);
+    var overage = document.getElementById("smt_overage").value === "yes";
+    if (!Number.isInteger(used) || !Number.isInteger(pending) || used < 0 || pending < 0) {
+      document.getElementById("smt_quota_result").textContent = "错误：Token 使用整数计量。";
+      return;
+    }
+    var reservedTotal = used + pending;
+    var percent = limit === 0 ? 0 : (reservedTotal / limit) * 100;
+    var verdict;
+    if (percent >= 100 && !overage) {
+      verdict = "硬封顶：拒绝或排队本次调用，保留已产生用量；界面提示升级/等待新周期。";
+    } else if (percent >= 100 && overage) {
+      var extra = reservedTotal - limit;
+      verdict = "允许超量：" + extra + " Token 进入按量账单，使用不可变 usage_event 结算并展示预估费用。";
+    } else if (percent >= 80) {
+      verdict = "软阈值：放行并预留，通知管理员接近上限；并发请求仍需原子剩余额度。";
+    } else {
+      verdict = "正常：原子预留本次上限，完成后按实际 usage 释放/结算差额。";
+    }
+    document.getElementById("smt_quota_result").textContent =
+      "套餐上限=" + limit + "，已用=" + used + "，本次预估=" + pending + "，合计=" + reservedTotal +
+      "（" + percent.toFixed(1) + "%）。\n判断：" + verdict;
+  }
+
+  function smt_idor_run() {
+    var checks = [
+      ["smt_idor_context", "可信租户上下文"],
+      ["smt_idor_owner", "对象级权限"],
+      ["smt_idor_rls", "RLS 与复合外键"],
+      ["smt_idor_cache", "缓存租户 Key"],
+      ["smt_idor_object", "对象存储隔离"],
+      ["smt_idor_search", "搜索/向量过滤"],
+      ["smt_idor_async", "异步上下文"],
+      ["smt_idor_audit", "审计告警"]
+    ];
+    var missing = [];
+    checks.forEach(function (item) {
+      if (!document.getElementById(item[0]).checked) { missing.push(item[1]); }
+    });
+    document.getElementById("smt_idor_result").textContent = missing.length === 0
+      ? "清单通过。下一步用两个租户做 CRUD、关联、缓存、对象、搜索、DLQ 与导出交叉访问测试。"
+      : "仍有 " + missing.length + " 道缺口，不能判定隔离合格：\n- " + missing.join("\n- ");
+  }
+
+  document.getElementById("smt_model_run").addEventListener("click", smt_model_run);
+  document.getElementById("smt_quota_run").addEventListener("click", smt_quota_run);
+  document.getElementById("smt_idor_run").addEventListener("click", smt_idor_run);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>国际象棋战术实验室 · 坐标步法 / 五大战术自测 / 子力与复盘</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1e40af;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --accent-text: #1e3a8a;
+      --sq-light: #f0f4ff;
+      --sq-dark: #93b0df;
+      --sq-selected: #facc15;
+      --sq-move: rgba(30, 64, 175, 0.28);
+      --sq-capture: rgba(220, 38, 38, 0.35);
+      --sq-ok: #86efac;
+      --sq-bad: #fca5a5;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --bad: #b91c1c;
+      --bad-soft: #fee2e2;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-alt: #0f172a;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --accent-soft: rgba(59, 130, 246, 0.22);
+        --accent-text: #bfdbfe;
+        --sq-light: #cbd5e1;
+        --sq-dark: #475569;
+        --sq-selected: #eab308;
+        --sq-move: rgba(96, 165, 250, 0.45);
+        --sq-capture: rgba(248, 113, 113, 0.55);
+        --sq-ok: #4ade80;
+        --sq-bad: #f87171;
+        --ok: #4ade80;
+        --ok-soft: rgba(34, 197, 94, 0.18);
+        --warn: #fbbf24;
+        --warn-soft: rgba(245, 158, 11, 0.2);
+        --bad: #f87171;
+        --bad-soft: rgba(239, 68, 68, 0.2);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: rgba(59, 130, 246, 0.22);
+      --accent-text: #bfdbfe;
+      --sq-light: #cbd5e1;
+      --sq-dark: #475569;
+      --sq-selected: #eab308;
+      --sq-move: rgba(96, 165, 250, 0.45);
+      --sq-capture: rgba(248, 113, 113, 0.55);
+      --sq-ok: #4ade80;
+      --sq-bad: #f87171;
+      --ok: #4ade80;
+      --ok-soft: rgba(34, 197, 94, 0.18);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.2);
+      --bad: #f87171;
+      --bad-soft: rgba(239, 68, 68, 0.2);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 16px 20px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .header p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .integrity-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--accent-text);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--surface);
+      border-bottom-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+      padding: 20px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(280px, 430px) 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      body { padding: 8px; }
+      .panel { padding: 14px; }
+    }
+
+    .board-wrap {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      grid-template-rows: 1fr 22px;
+      gap: 4px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .rank-labels {
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      align-items: center;
+      justify-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .file-labels {
+      grid-column: 2;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      align-items: center;
+      justify-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .hide-coords { visibility: hidden; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid var(--accent);
+      border-radius: 6px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+    }
+
+    .mini-board {
+      max-width: 310px;
+    }
+
+    .sq {
+      position: relative;
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(20px, 5vw, 34px);
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      color: #0f172a;
+      transition: filter 0.1s ease;
+    }
+
+    .mini-board .sq {
+      font-size: clamp(18px, 4.2vw, 27px);
+      cursor: default;
+    }
+
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.selected { background: var(--sq-selected) !important; }
+    .sq.quiz-ok { background: var(--sq-ok) !important; }
+    .sq.quiz-bad { background: var(--sq-bad) !important; }
+    .sq.highlight {
+      box-shadow: inset 0 0 0 3px #f59e0b;
+    }
+
+    .sq.move-dot::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: rgba(30, 64, 175, 0.55);
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .sq.capture-ring::after {
+      content: "";
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      border: 4px solid rgba(220, 38, 38, 0.72);
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .piece-white {
+      color: #ffffff;
+      text-shadow: 0 0 2px #0f172a, 0 1px 3px rgba(15, 23, 42, 0.9);
+    }
+
+    .piece-black {
+      color: #0f172a;
+      text-shadow: 0 0 1px rgba(255, 255, 255, 0.55);
+    }
+
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .btn.primary:hover { background: var(--accent-hover); color: #ffffff; }
+    .btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    .target-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .target-coord {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--accent-text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.bad { background: var(--bad-soft); color: var(--bad); }
+
+    .kv-list {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .kv-list strong { color: var(--text); }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chip.cap {
+      border-color: var(--bad);
+      color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    /* Quiz styles */
+    .quiz-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .quiz-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quiz-dot.current { border-color: var(--accent); border-width: 2px; color: var(--accent); }
+    .quiz-dot.done-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .quiz-dot.done-bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .options { grid-template-columns: 1fr; }
+    }
+
+    .opt-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+    .opt-btn.correct { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .opt-btn.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+
+    .explain-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      font-size: 13px;
+    }
+
+    /* Material counter */
+    .mat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .mat-table th, .mat-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .mat-table th:first-child, .mat-table td:first-child { text-align: left; }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper button {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper span {
+      min-width: 18px;
+      display: inline-block;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eval-bar {
+      height: 16px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0 6px;
+      display: flex;
+    }
+
+    .eval-white {
+      height: 100%;
+      background: #60a5fa;
+      transition: width 0.2s ease;
+    }
+
+    .check-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .check-item input { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+    .check-item.checked { background: var(--ok-soft); border-color: var(--ok); }
+
+    textarea.review-pad {
+      width: 100%;
+      min-height: 76px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>国际象棋开局战术与残局实验室</h1>
+        <p>8×8 代数坐标与步法 · 五大战术决策自测 · 子力计数与防送子三问</p>
+      </div>
+      <span class="integrity-pill">纯智力竞技 · 严禁对局引擎作弊</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="board" role="tab" aria-selected="true">① 8×8 坐标与步法棋盘</button>
+      <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">② 五大战术决策测验（8 题）</button>
+      <button class="tab-btn" data-tab="material" role="tab" aria-selected="false">③ 子力计数与防送子三问</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section class="panel active" id="panel-board">
+      <div class="grid-2">
+        <div>
+          <div class="board-wrap">
+            <div class="rank-labels" id="rank-labels"></div>
+            <div class="board" id="lab-board" aria-label="8×8 国际象棋互动棋盘"></div>
+            <div class="file-labels" id="file-labels"></div>
+          </div>
+          <div class="row" style="justify-content:center; margin-top:10px;">
+            <button class="btn btn-sm" id="btn-flip">翻转视角（当前：白方在下）</button>
+            <button class="btn btn-sm" id="btn-toggle-coords">隐藏坐标标签</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3>练习模式切换</h3>
+            <div class="row">
+              <button class="btn active" id="mode-moves">步法可达格演示</button>
+              <button class="btn" id="mode-coord">找坐标小挑战</button>
+            </div>
+          </div>
+
+          <div id="moves-controls">
+            <div class="card">
+              <h3>1. 选择棋子与颜色（点击棋盘任意格放置）</h3>
+              <div class="row" id="piece-picker" style="margin-bottom:8px;"></div>
+              <div class="row">
+                <button class="btn btn-sm active" id="color-w">白方棋子</button>
+                <button class="btn btn-sm" id="color-b">黑方棋子</button>
+                <button class="btn btn-sm" id="btn-obstacles">显示示例阻挡/敌子</button>
+              </div>
+              <p class="kv-list" id="move-summary"></p>
+              <div class="chip-wrap" id="move-chips"></div>
+            </div>
+            <div class="card">
+              <h3>白格在右铁律</h3>
+              <p class="kv-list" style="margin-top:0;">
+                无论从白方（底部第 1 横线）还是黑方（底部第 8 横线）视角摆放棋盘，<strong>右手最角落的格一定是浅色格</strong>（白方视角为 <strong>h1</strong>，黑方视角为 <strong>a8</strong>）。
+                奇偶规律：列序号（a=1…h=8）+ 行序号为<strong>偶数 = 深格</strong>，<strong>奇数 = 浅格</strong>。
+              </p>
+            </div>
+          </div>
+
+          <div id="coord-controls" style="display:none;">
+            <div class="target-banner">
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:600;">请在棋盘上点击目标坐标：</div>
+                <div class="target-coord" id="coord-target">e4</div>
+              </div>
+              <button class="btn primary" id="btn-next-coord">跳过换一题</button>
+            </div>
+            <div class="card">
+              <h3>挑战统计（自动保存）</h3>
+              <p class="kv-list" id="coord-feedback" style="margin-bottom:8px;">提示：先找底部竖线字母（a–h），再找左侧横线数字（1–8）。</p>
+              <div class="row" style="gap:14px;">
+                <div>正确：<strong id="stat-ok">0</strong></div>
+                <div>总计：<strong id="stat-total">0</strong></div>
+                <div>准确率：<strong id="stat-acc">0%</strong></div>
+                <div>当前连对：<strong id="stat-streak">0</strong></div>
+                <div>最高连对：<strong id="stat-best">0</strong></div>
+              </div>
+              <div style="margin-top:10px;">
+                <button class="btn btn-sm" id="btn-reset-coord">清空坐标成绩</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section class="panel" id="panel-quiz">
+      <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <strong>五大战术主题自测（8 题）</strong>
+          <span class="badge" id="quiz-score-badge" style="margin-left:8px;">已答 0/8 · 正确 0</span>
+        </div>
+        <button class="btn btn-sm" id="btn-reset-quiz">重置全部答题</button>
+      </div>
+
+      <div class="quiz-nav" id="quiz-nav"></div>
+
+      <div class="grid-2">
+        <div>
+          <div class="board-wrap" style="max-width:330px;">
+            <div class="rank-labels" id="quiz-ranks"></div>
+            <div class="board mini-board" id="quiz-board" aria-label="战术题盘面"></div>
+            <div class="file-labels" id="quiz-files"></div>
+          </div>
+          <p style="text-align:center; font-size:12px; color:var(--text-muted); margin-top:6px;" id="quiz-side-note"></p>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <span class="badge" id="quiz-theme"></span>
+            <span class="badge warn" id="quiz-diff"></span>
+          </div>
+          <h3 id="quiz-title" style="font-size:16px; margin-bottom:6px;"></h3>
+          <p id="quiz-prompt" style="font-size:14px; margin:0 0 10px;"></p>
+          <div class="options" id="quiz-options"></div>
+          <div class="explain-box" id="quiz-explain" style="display:none;"></div>
+          <div class="row" style="justify-content:space-between; margin-top:14px;">
+            <button class="btn btn-sm" id="btn-prev-q">← 上一题</button>
+            <button class="btn primary btn-sm" id="btn-next-q">下一题 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section class="panel" id="panel-material">
+      <div class="grid-2">
+        <div class="card">
+          <h3>双方子力计数估算器（相对价值）</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <button class="btn btn-sm" id="preset-start">标准开局</button>
+            <button class="btn btn-sm" id="preset-mid">中局少兵</button>
+            <button class="btn btn-sm" id="preset-rook">车兵残局</button>
+            <button class="btn btn-sm" id="preset-clear">清零</button>
+          </div>
+          <table class="mat-table" id="mat-table">
+            <thead>
+              <tr>
+                <th>棋子（分值）</th>
+                <th>白方数量</th>
+                <th>黑方数量</th>
+              </tr>
+            </thead>
+            <tbody id="mat-tbody"></tbody>
+          </table>
+
+          <div style="margin-top:12px;">
+            <div class="row" style="justify-content:space-between; font-size:13px;">
+              <span>白方总分：<strong id="mat-w-total">39</strong></span>
+              <span class="badge" id="mat-diff-badge">均势 0</span>
+              <span>黑方总分：<strong id="mat-b-total">39</strong></span>
+            </div>
+            <div class="eval-bar"><div class="eval-white" id="eval-white" style="width:50%;"></div></div>
+            <p class="kv-list" id="mat-advice" style="margin-top:4px;"></p>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <h3 style="margin:0;">落子前“防送子三问”</h3>
+              <span class="badge warn" id="blunder-badge">0 / 3</span>
+            </div>
+            <div id="blunder-list"></div>
+            <button class="btn btn-sm" id="btn-reset-blunder">重置本步检查</button>
+          </div>
+
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <h3 style="margin:0;">赛后人工五步复盘清单</h3>
+              <span class="badge" id="review-badge">0 / 5</span>
+            </div>
+            <div id="review-list"></div>
+            <label for="review-note" style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin:8px 0 4px;">本局核心教训笔记（自动保存在本地 ich_ 键）</label>
+            <textarea id="review-note" class="review-pad" placeholder="记录：关键失误回合、错过的战术主题、下局要改进的习惯…"></textarea>
+            <div class="row" style="justify-content:space-between; margin-top:8px;">
+              <span style="font-size:12px; color:var(--text-muted);">提示：先独立复盘，再核对工具。</span>
+              <button class="btn btn-sm" id="btn-reset-review">清空复盘记录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+      var GLYPHS = {
+        wK: "\u2654", wQ: "\u2655", wR: "\u2656", wB: "\u2657", wN: "\u2658", wP: "\u2659",
+        bK: "\u265A", bQ: "\u265B", bR: "\u265C", bB: "\u265D", bN: "\u265E", bP: "\u265F"
+      };
+      var PIECE_META = [
+        { type: "K", name: "王 K", desc: "向周围 8 个方向每次移动 1 格；不能走入对方控制格。" },
+        { type: "Q", name: "后 Q", desc: "沿横、竖、斜线任意格数移动，不能越过其他棋子。" },
+        { type: "R", name: "车 R", desc: "沿横线或竖线任意格数移动，不能越过其他棋子。" },
+        { type: "B", name: "象 B", desc: "沿两条斜线任意格数移动，终生只在同色格活动。" },
+        { type: "N", name: "马 N", desc: "走“日”字（2+1 格），全棋盘唯一能跳过棋子的子。" },
+        { type: "P", name: "兵 P", desc: "直进 1 格（起始横线可进 2 格），斜前 1 格吃子。" }
+      ];
+
+      var STORAGE_STATE_KEY = "ich_lab_state_v1";
+      var STORAGE_COORD_KEY = "ich_coord_stats_v1";
+      var STORAGE_QUIZ_KEY = "ich_quiz_progress_v1";
+
+      function readJSON(key, fallback) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          if (!raw) return fallback;
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function writeJSON(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          /* ignore storage quota errors */
+        }
+      }
+
+      function clearEl(el) {
+        while (el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function coordName(f, r) {
+        return FILES[f] + String(r + 1);
+      }
+
+      function isLightSquare(f, r) {
+        return (f + r) % 2 === 1;
+      }
+
+      /* ---------------- Tabs ---------------- */
+      var tabButtons = document.querySelectorAll(".tab-btn");
+      var panels = {
+        board: document.getElementById("panel-board"),
+        quiz: document.getElementById("panel-quiz"),
+        material: document.getElementById("panel-material")
+      };
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-tab");
+          tabButtons.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          Object.keys(panels).forEach(function (k) {
+            panels[k].classList.toggle("active", k === target);
+          });
+        });
+      });
+
+      /* ---------------- TAB 1: Board & Coords ---------------- */
+      var labState = {
+        flipped: false,
+        hideCoords: false,
+        mode: "moves",
+        pieceType: "N",
+        pieceColor: "w",
+        pf: 3,
+        pr: 3,
+        showObstacles: false,
+        targetF: 4,
+        targetR: 3,
+        flashSq: null,
+        flashType: ""
+      };
+
+      var coordStats = readJSON(STORAGE_COORD_KEY, { ok: 0, total: 0, streak: 0, best: 0 });
+
+      var SAMPLE_OBSTACLES = {
+        "3,5": "bP",
+        "5,5": "wP",
+        "1,3": "bN",
+        "6,3": "bB",
+        "4,4": "bP",
+        "2,4": "bP",
+        "4,2": "bP",
+        "2,2": "wP"
+      };
+
+      var boardEl = document.getElementById("lab-board");
+      var rankLabelsEl = document.getElementById("rank-labels");
+      var fileLabelsEl = document.getElementById("file-labels");
+      var piecePickerEl = document.getElementById("piece-picker");
+      var moveSummaryEl = document.getElementById("move-summary");
+      var moveChipsEl = document.getElementById("move-chips");
+      var coordTargetEl = document.getElementById("coord-target");
+      var coordFeedbackEl = document.getElementById("coord-feedback");
+
+      function getObstacleAt(f, r) {
+        if (!labState.showObstacles) return null;
+        if (f === labState.pf && r === labState.pr) return null;
+        return SAMPLE_OBSTACLES[String(f) + "," + String(r)] || null;
+      }
+
+      function computeReachable(type, color, f, r) {
+        var moves = [];
+        var captures = [];
+
+        function inBounds(x, y) {
+          return x >= 0 && x < 8 && y >= 0 && y < 8;
+        }
+
+        function ray(dirs) {
+          dirs.forEach(function (d) {
+            var nf = f + d[0];
+            var nr = r + d[1];
+            while (inBounds(nf, nr)) {
+              var occ = getObstacleAt(nf, nr);
+              if (!occ) {
+                moves.push([nf, nr]);
+              } else {
+                if (occ.charAt(0) !== color) captures.push([nf, nr]);
+                break;
+              }
+              nf += d[0];
+              nr += d[1];
+            }
+          });
+        }
+
+        if (type === "R") {
+          ray([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+        } else if (type === "B") {
+          ray([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+        } else if (type === "Q") {
+          ray([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]);
+        } else if (type === "K") {
+          [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (d) {
+            var nf = f + d[0];
+            var nr = r + d[1];
+            if (!inBounds(nf, nr)) return;
+            var occ = getObstacleAt(nf, nr);
+            if (!occ) moves.push([nf, nr]);
+            else if (occ.charAt(0) !== color) captures.push([nf, nr]);
+          });
+        } else if (type === "N") {
+          [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(function (d) {
+            var nf = f + d[0];
+            var nr = r + d[1];
+            if (!inBounds(nf, nr)) return;
+            var occ = getObstacleAt(nf, nr);
+            if (!occ) moves.push([nf, nr]);
+            else if (occ.charAt(0) !== color) captures.push([nf, nr]);
+          });
+        } else if (type === "P") {
+          var dir = color === "w" ? 1 : -1;
+          var startRank = color === "w" ? 1 : 6;
+          if (inBounds(f, r + dir) && !getObstacleAt(f, r + dir)) {
+            moves.push([f, r + dir]);
+            if (r === startRank && inBounds(f, r + 2 * dir) && !getObstacleAt(f, r + 2 * dir)) {
+              moves.push([f, r + 2 * dir]);
+            }
+          }
+          [-1, 1].forEach(function (df) {
+            var nf = f + df;
+            var nr = r + dir;
+            if (!inBounds(nf, nr)) return;
+            var occ = getObstacleAt(nf, nr);
+            if (occ && occ.charAt(0) !== color) captures.push([nf, nr]);
+          });
+        }
+
+        return { moves: moves, captures: captures };
+      }
+
+      function renderPiecePicker() {
+        clearEl(piecePickerEl);
+        PIECE_META.forEach(function (pm) {
+          var b = document.createElement("button");
+          b.className = "btn btn-sm" + (labState.pieceType === pm.type ? " active" : "");
+          b.textContent = GLYPHS[labState.pieceColor + pm.type] + " " + pm.name;
+          b.addEventListener("click", function () {
+            labState.pieceType = pm.type;
+            renderPiecePicker();
+            renderLabBoard();
+          });
+          piecePickerEl.appendChild(b);
+        });
+      }
+
+      function renderCoordStats() {
+        document.getElementById("stat-ok").textContent = String(coordStats.ok);
+        document.getElementById("stat-total").textContent = String(coordStats.total);
+        var acc = coordStats.total > 0 ? Math.round((coordStats.ok / coordStats.total) * 100) : 0;
+        document.getElementById("stat-acc").textContent = String(acc) + "%";
+        document.getElementById("stat-streak").textContent = String(coordStats.streak);
+        document.getElementById("stat-best").textContent = String(coordStats.best);
+      }
+
+      function pickNextTarget() {
+        var nf, nr;
+        do {
+          nf = Math.floor(Math.random() * 8);
+          nr = Math.floor(Math.random() * 8);
+        } while (nf === labState.targetF && nr === labState.targetR);
+        labState.targetF = nf;
+        labState.targetR = nr;
+        coordTargetEl.textContent = coordName(nf, nr);
+      }
+
+      function renderLabBoard() {
+        clearEl(rankLabelsEl);
+        clearEl(fileLabelsEl);
+        clearEl(boardEl);
+
+        rankLabelsEl.classList.toggle("hide-coords", labState.hideCoords);
+        fileLabelsEl.classList.toggle("hide-coords", labState.hideCoords);
+
+        for (var i = 0; i < 8; i++) {
+          var rLabel = document.createElement("span");
+          rLabel.textContent = String(labState.flipped ? i + 1 : 8 - i);
+          rankLabelsEl.appendChild(rLabel);
+
+          var fLabel = document.createElement("span");
+          fLabel.textContent = FILES[labState.flipped ? 7 - i : i];
+          fileLabelsEl.appendChild(fLabel);
+        }
+
+        var moveSet = {};
+        var capSet = {};
+        var reach = { moves: [], captures: [] };
+
+        if (labState.mode === "moves") {
+          reach = computeReachable(labState.pieceType, labState.pieceColor, labState.pf, labState.pr);
+          reach.moves.forEach(function (m) { moveSet[m[0] + "," + m[1]] = true; });
+          reach.captures.forEach(function (c) { capSet[c[0] + "," + c[1]] = true; });
+        }
+
+        for (var rowIdx = 0; rowIdx < 8; rowIdx++) {
+          var r = labState.flipped ? rowIdx : 7 - rowIdx;
+          for (var colIdx = 0; colIdx < 8; colIdx++) {
+            var f = labState.flipped ? 7 - colIdx : colIdx;
+            var key = f + "," + r;
+            var sq = document.createElement("button");
+            sq.type = "button";
+            sq.className = "sq " + (isLightSquare(f, r) ? "light" : "dark");
+            sq.setAttribute("aria-label", coordName(f, r));
+
+            if (labState.mode === "moves") {
+              if (f === labState.pf && r === labState.pr) {
+                sq.classList.add("selected");
+                var pSpan = document.createElement("span");
+                var code = labState.pieceColor + labState.pieceType;
+                pSpan.className = labState.pieceColor === "w" ? "piece-white" : "piece-black";
+                pSpan.textContent = GLYPHS[code];
+                sq.appendChild(pSpan);
+              } else {
+                var occ = getObstacleAt(f, r);
+                if (occ) {
+                  var oSpan = document.createElement("span");
+                  oSpan.className = occ.charAt(0) === "w" ? "piece-white" : "piece-black";
+                  oSpan.textContent = GLYPHS[occ];
+                  sq.appendChild(oSpan);
+                }
+                if (moveSet[key]) sq.classList.add("move-dot");
+                if (capSet[key]) sq.classList.add("capture-ring");
+              }
+            } else {
+              if (labState.flashSq === key) {
+                sq.classList.add(labState.flashType === "ok" ? "quiz-ok" : "quiz-bad");
+              }
+            }
+
+            (function (cf, cr) {
+              sq.addEventListener("click", function () {
+                if (labState.mode === "moves") {
+                  labState.pf = cf;
+                  labState.pr = cr;
+                  renderLabBoard();
+                } else {
+                  var targetName = coordName(labState.targetF, labState.targetR);
+                  var clickedName = coordName(cf, cr);
+                  coordStats.total += 1;
+                  if (cf === labState.targetF && cr === labState.targetR) {
+                    coordStats.ok += 1;
+                    coordStats.streak += 1;
+                    if (coordStats.streak > coordStats.best) coordStats.best = coordStats.streak;
+                    labState.flashSq = cf + "," + cr;
+                    labState.flashType = "ok";
+                    coordFeedbackEl.textContent = "答对了！你点击的 " + clickedName + " 是" + (isLightSquare(cf, cr) ? "浅色格" : "深色格") + "。已切换下一题。";
+                    writeJSON(STORAGE_COORD_KEY, coordStats);
+                    renderCoordStats();
+                    renderLabBoard();
+                    window.setTimeout(function () {
+                      labState.flashSq = null;
+                      pickNextTarget();
+                      renderLabBoard();
+                    }, 380);
+                  } else {
+                    coordStats.streak = 0;
+                    labState.flashSq = cf + "," + cr;
+                    labState.flashType = "bad";
+                    coordFeedbackEl.textContent = "差一点！你点的是 " + clickedName + "，请重新寻找 " + targetName + "。";
+                    writeJSON(STORAGE_COORD_KEY, coordStats);
+                    renderCoordStats();
+                    renderLabBoard();
+                  }
+                }
+              });
+            })(f, r);
+
+            boardEl.appendChild(sq);
+          }
+        }
+
+        if (labState.mode === "moves") {
+          var meta = PIECE_META.filter(function (x) { return x.type === labState.pieceType; })[0];
+          var curColorText = isLightSquare(labState.pf, labState.pr) ? "浅色格" : "深色格";
+          moveSummaryEl.textContent = "";
+          var s1 = document.createElement("strong");
+          s1.textContent = "当前位置：" + coordName(labState.pf, labState.pr) + "（" + curColorText + "）";
+          moveSummaryEl.appendChild(s1);
+          moveSummaryEl.appendChild(document.createTextNode(" · " + meta.desc + " 可走空格 " + reach.moves.length + " 个，可吃敌子 " + reach.captures.length + " 个。"));
+
+          clearEl(moveChipsEl);
+          reach.moves.forEach(function (m) {
+            var ch = document.createElement("span");
+            ch.className = "chip";
+            ch.textContent = coordName(m[0], m[1]);
+            moveChipsEl.appendChild(ch);
+          });
+          reach.captures.forEach(function (c) {
+            var ch = document.createElement("span");
+            ch.className = "chip cap";
+            ch.textContent = "×" + coordName(c[0], c[1]);
+            moveChipsEl.appendChild(ch);
+          });
+          if (reach.moves.length === 0 && reach.captures.length === 0) {
+            var none = document.createElement("span");
+            none.className = "badge warn";
+            none.textContent = "当前格无合法走法（如兵已达底线，应升变！）";
+            moveChipsEl.appendChild(none);
+          }
+        }
+      }
+
+      document.getElementById("btn-flip").addEventListener("click", function () {
+        labState.flipped = !labState.flipped;
+        this.textContent = labState.flipped ? "翻转视角（当前：黑方在下）" : "翻转视角（当前：白方在下）";
+        renderLabBoard();
+      });
+
+      document.getElementById("btn-toggle-coords").addEventListener("click", function () {
+        labState.hideCoords = !labState.hideCoords;
+        this.textContent = labState.hideCoords ? "显示坐标标签" : "隐藏坐标标签";
+        renderLabBoard();
+      });
+
+      document.getElementById("mode-moves").addEventListener("click", function () {
+        labState.mode = "moves";
+        labState.flashSq = null;
+        this.classList.add("active");
+        document.getElementById("mode-coord").classList.remove("active");
+        document.getElementById("moves-controls").style.display = "block";
+        document.getElementById("coord-controls").style.display = "none";
+        renderLabBoard();
+      });
+
+      document.getElementById("mode-coord").addEventListener("click", function () {
+        labState.mode = "coord";
+        labState.flashSq = null;
+        this.classList.add("active");
+        document.getElementById("mode-moves").classList.remove("active");
+        document.getElementById("moves-controls").style.display = "none";
+        document.getElementById("coord-controls").style.display = "block";
+        coordTargetEl.textContent = coordName(labState.targetF, labState.targetR);
+        renderCoordStats();
+        renderLabBoard();
+      });
+
+      document.getElementById("color-w").addEventListener("click", function () {
+        labState.pieceColor = "w";
+        this.classList.add("active");
+        document.getElementById("color-b").classList.remove("active");
+        renderPiecePicker();
+        renderLabBoard();
+      });
+
+      document.getElementById("color-b").addEventListener("click", function () {
+        labState.pieceColor = "b";
+        this.classList.add("active");
+        document.getElementById("color-w").classList.remove("active");
+        renderPiecePicker();
+        renderLabBoard();
+      });
+
+      document.getElementById("btn-obstacles").addEventListener("click", function () {
+        labState.showObstacles = !labState.showObstacles;
+        this.classList.toggle("active", labState.showObstacles);
+        renderLabBoard();
+      });
+
+      document.getElementById("btn-next-coord").addEventListener("click", function () {
+        labState.flashSq = null;
+        pickNextTarget();
+        renderLabBoard();
+      });
+
+      document.getElementById("btn-reset-coord").addEventListener("click", function () {
+        coordStats = { ok: 0, total: 0, streak: 0, best: 0 };
+        writeJSON(STORAGE_COORD_KEY, coordStats);
+        coordFeedbackEl.textContent = "已清空成绩，重新开始计时感练习吧！";
+        renderCoordStats();
+      });
+
+      /* ---------------- TAB 2: 8 Tactical Puzzles ---------------- */
+      var QUIZZES = [
+        {
+          id: "q1",
+          theme: "捉双（Fork）",
+          diff: "入门",
+          side: "白方先行",
+          title: "第 1 题：经典的“马叉全家福”",
+          prompt: "白方只有一匹马活跃在前线，如何一步棋同时将杀威胁黑王并通吃黑后与黑车？",
+          pieces: { g1: "wK", b5: "wN", e1: "wR", f2: "wP", g2: "wP", h2: "wP", e8: "bK", d5: "bQ", a8: "bR", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["b5", "e8", "d5", "a8"],
+          options: ["Nc7+", "Nd6+", "Na7", "Rxe8+"],
+          answer: 0,
+          explain: "正确着法是 Nc7+！白马跳至 c7 后同时攻击黑王（e8）、黑后（d5）和黑车（a8），且没有任何黑子能吃掉 c7 的白马。黑王被迫避让后，白方下一回合吃掉 d5 黑后直接胜势。"
+        },
+        {
+          id: "q2",
+          theme: "捉双（Fork）",
+          diff: "入门",
+          side: "白方先行",
+          title: "第 2 题：最低成本的“兵叉”",
+          prompt: "黑方轻子并排站在 c5 和 e5，白方哪一步能用小兵一举捉双赢子？",
+          pieces: { g1: "wK", d1: "wQ", c3: "wP", d3: "wP", f2: "wP", g2: "wP", h2: "wP", g8: "bK", c5: "bB", e5: "bN", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["d3", "c5", "e5"],
+          options: ["d4", "Qa4", "Kf1", "g3"],
+          answer: 0,
+          explain: "正确着法是 d4！c3 小兵与 d1 白后共同保护 d4，因此黑方不敢吃掉 d4 兵（若 Bxd4 则 cxd4 或 Qxd4 白方净赚一子）。d4 兵同时攻击 c5 黑象与 e5 黑马，黑方顾此失彼。"
+        },
+        {
+          id: "q3",
+          theme: "牵制（Pin）",
+          diff: "基础",
+          side: "白方先行",
+          title: "第 3 题：绝对牵制生擒黑后",
+          prompt: "黑王尚未易位仍停留在 e8，黑后停在 d7。白方如何创造一个无解的绝对牵制？",
+          pieces: { g1: "wK", f1: "wB", c3: "wN", a4: "wP", f2: "wP", g2: "wP", h2: "wP", e8: "bK", d7: "bQ", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["f1", "d7", "e8"],
+          options: ["Bb5", "Ba6", "Nd5", "Be2"],
+          answer: 0,
+          explain: "正确着法是 Bb5！白象沿 b5–c6–d7–e8 斜线把黑后绝对牵制在黑王面前，黑后无法移开；同时白方 a4 兵与 c3 马双重保护 b5，黑方若 Qxb5 则白方 axb5（或 Nxb5）用象换后大赚。"
+        },
+        {
+          id: "q4",
+          theme: "牵制（Pin）",
+          diff: "进阶",
+          side: "白方先行",
+          title: "第 4 题：攻击已经被牵制的棋子",
+          prompt: "白象 g5 已经把黑马 f6 相对牵制在黑后 d8 前面。白方如何贯彻“用小兵压迫被牵制子”的铁律？",
+          pieces: { g1: "wK", e1: "wR", g5: "wB", e4: "wP", f2: "wP", g2: "wP", h2: "wP", e8: "bK", d8: "bQ", f6: "bN", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["g5", "f6", "d8"],
+          options: ["e5", "Bxf6", "Kf1", "h4"],
+          answer: 0,
+          explain: "正确着法是 e5！这是典型的“向被牵制子继续加压”。黑马 f6 背后就是黑后 d8，如果盲目逃马则 Bxd8；如果原地不动，下回合 exf6 净得一匹马。注意不要急于 Bxf6 轻易兑掉牵制者！"
+        },
+        {
+          id: "q5",
+          theme: "串击（Skewer）",
+          diff: "基础",
+          side: "白方先行",
+          title: "第 5 题：底线串击赢车",
+          prompt: "黑王与黑车同处第 8 横线，白车该如何发起一次经典的“糖葫芦”串击？",
+          pieces: { g1: "wK", a1: "wR", f2: "wP", g2: "wP", h2: "wP", c8: "bK", h8: "bR", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["a1", "c8", "h8"],
+          options: ["Ra8+", "Rc1", "Ra7", "Kf1"],
+          answer: 0,
+          explain: "正确着法是 Ra8+！白车沿第 8 横线将军，迫使黑王（高价值子）让路（Kd7 或 Kb7），暴露出其身后的黑车（h8）。下回合白方 Rxh8 轻松赢车。切记与牵制区分：串击是高价值子在前、低价值子在后。"
+        },
+        {
+          id: "q6",
+          theme: "闪击（Discovery）",
+          diff: "进阶",
+          side: "白方先行",
+          title: "第 6 题：闪将抽后",
+          prompt: "白马 e5 挡在白车 e1 与黑王 e8 之间，黑后在 b6。白马应跳向哪一格完成致命“闪将抽后”？",
+          pieces: { g1: "wK", e1: "wR", e5: "wN", f2: "wP", g2: "wP", h2: "wP", e8: "bK", b6: "bQ", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["e1", "e5", "e8", "b6"],
+          options: ["Nc4+", "Nd7+", "Nxf7+", "Ng6+"],
+          answer: 0,
+          explain: "正确着法是 Nc4+！白马离开 e 线后，白车 e1 立即给黑王将军；同时白马落在 c4 直接威胁黑后 b6。黑方不能用 b6 后吃 c4 马（因为王在被车将军），若用 Qe6 阻挡则 Rxe6+。注意 Nd7+ 会被黑王 Kxd7 吃掉，千万算清！"
+        },
+        {
+          id: "q7",
+          theme: "弱底线（Back-Rank）",
+          diff: "入门",
+          side: "白方先行",
+          title: "第 7 题：底线无气眼一步杀",
+          prompt: "黑车贪吃兵跑到了 a2，黑王被自家 f7/g7/h7 三个兵完全锁死在底线。白方如何一步将杀？",
+          pieces: { g1: "wK", d1: "wR", f2: "wP", g2: "wP", h2: "wP", g8: "bK", a2: "bR", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["d1", "g8", "a2"],
+          options: ["Rd8#", "Rd7", "h3", "Kf1"],
+          answer: 0,
+          explain: "正确着法是 Rd8#！黑王无逃生格（没有提前推 h6/g6 开气眼），黑车在 a2 又无法回到第 8 横线阻挡或吃车，一步将杀。警醒：若错走 Rd7，反而会被黑方 Ra1# 反杀！"
+        },
+        {
+          id: "q8",
+          theme: "弱底线 + 引离（Deflection）",
+          diff: "进阶",
+          side: "白方先行",
+          title: "第 8 题：看穿“假保护”，引离过载黑后",
+          prompt: "表面上黑后 e8 保护着黑车 d8，但黑王被三个兵锁在底线。白方如何利用弱底线打破幻想？",
+          pieces: { g1: "wK", d3: "wQ", d1: "wR", f2: "wP", g2: "wP", h2: "wP", g8: "bK", e8: "bQ", d8: "bR", f7: "bP", g7: "bP", h7: "bP" },
+          highlights: ["d3", "d1", "d8", "e8"],
+          options: ["Qxd8", "Qd7", "Re1", "h3"],
+          answer: 0,
+          explain: "正确着法是 Qxd8！这是经典的“过载/引离”。黑后 e8 同时承担防守底线将杀的义务，如果黑方贪心回吃 1...Qxd8，白方立刻 2. Rxd8# 底线将杀！黑方若不敢吃后（如 1...Kf8），白方净赚一整只车。"
+        }
+      ];
+
+      var quizProgress = readJSON(STORAGE_QUIZ_KEY, {});
+      var currentQ = 0;
+
+      var qNavEl = document.getElementById("quiz-nav");
+      var qBoardEl = document.getElementById("quiz-board");
+      var qRanksEl = document.getElementById("quiz-ranks");
+      var qFilesEl = document.getElementById("quiz-files");
+      var qOptionsEl = document.getElementById("quiz-options");
+      var qExplainEl = document.getElementById("quiz-explain");
+
+      function updateQuizScoreBadge() {
+        var answered = 0;
+        var correct = 0;
+        QUIZZES.forEach(function (q) {
+          if (typeof quizProgress[q.id] === "number") {
+            answered += 1;
+            if (quizProgress[q.id] === q.answer) correct += 1;
+          }
+        });
+        document.getElementById("quiz-score-badge").textContent = "已答 " + answered + "/" + QUIZZES.length + " · 正确 " + correct;
+      }
+
+      function renderQuiz() {
+        var q = QUIZZES[currentQ];
+        clearEl(qNavEl);
+        QUIZZES.forEach(function (item, idx) {
+          var d = document.createElement("button");
+          d.type = "button";
+          d.className = "quiz-dot";
+          d.textContent = String(idx + 1);
+          if (idx === currentQ) d.classList.add("current");
+          if (typeof quizProgress[item.id] === "number") {
+            d.classList.add(quizProgress[item.id] === item.answer ? "done-ok" : "done-bad");
+          }
+          d.addEventListener("click", function () {
+            currentQ = idx;
+            renderQuiz();
+          });
+          qNavEl.appendChild(d);
+        });
+
+        clearEl(qRanksEl);
+        clearEl(qFilesEl);
+        clearEl(qBoardEl);
+        for (var i = 0; i < 8; i++) {
+          var rl = document.createElement("span");
+          rl.textContent = String(8 - i);
+          qRanksEl.appendChild(rl);
+          var fl = document.createElement("span");
+          fl.textContent = FILES[i];
+          qFilesEl.appendChild(fl);
+        }
+
+        for (var r = 7; r >= 0; r--) {
+          for (var f = 0; f < 8; f++) {
+            var cname = coordName(f, r);
+            var sq = document.createElement("div");
+            sq.className = "sq " + (isLightSquare(f, r) ? "light" : "dark");
+            if (q.highlights.indexOf(cname) >= 0) sq.classList.add("highlight");
+            var code = q.pieces[cname];
+            if (code) {
+              var sp = document.createElement("span");
+              sp.className = code.charAt(0) === "w" ? "piece-white" : "piece-black";
+              sp.textContent = GLYPHS[code];
+              sq.appendChild(sp);
+            }
+            qBoardEl.appendChild(sq);
+          }
+        }
+
+        document.getElementById("quiz-side-note").textContent = q.side + " · 高亮格为本题关键子力与目标格";
+        document.getElementById("quiz-theme").textContent = q.theme;
+        document.getElementById("quiz-diff").textContent = q.diff;
+        document.getElementById("quiz-title").textContent = q.title;
+        document.getElementById("quiz-prompt").textContent = q.prompt;
+
+        var chosen = quizProgress[q.id];
+        var hasAnswered = typeof chosen === "number";
+
+        clearEl(qOptionsEl);
+        q.options.forEach(function (opt, idx) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt-btn";
+          btn.textContent = String.fromCharCode(65 + idx) + ". " + opt;
+          if (hasAnswered) {
+            btn.disabled = true;
+            if (idx === q.answer) btn.classList.add("correct");
+            else if (idx === chosen) btn.classList.add("wrong");
+          } else {
+            btn.addEventListener("click", function () {
+              quizProgress[q.id] = idx;
+              writeJSON(STORAGE_QUIZ_KEY, quizProgress);
+              renderQuiz();
+            });
+          }
+          qOptionsEl.appendChild(btn);
+        });
+
+        if (hasAnswered) {
+          qExplainEl.style.display = "block";
+          qExplainEl.textContent = (chosen === q.answer ? "✅ 回答正确！" : "❌ 再想一步：") + " " + q.explain;
+        } else {
+          qExplainEl.style.display = "none";
+          qExplainEl.textContent = "";
+        }
+
+        document.getElementById("btn-prev-q").disabled = currentQ === 0;
+        document.getElementById("btn-next-q").disabled = currentQ === QUIZZES.length - 1;
+        updateQuizScoreBadge();
+      }
+
+      document.getElementById("btn-prev-q").addEventListener("click", function () {
+        if (currentQ > 0) {
+          currentQ -= 1;
+          renderQuiz();
+        }
+      });
+
+      document.getElementById("btn-next-q").addEventListener("click", function () {
+        if (currentQ < QUIZZES.length - 1) {
+          currentQ += 1;
+          renderQuiz();
+        }
+      });
+
+      document.getElementById("btn-reset-quiz").addEventListener("click", function () {
+        quizProgress = {};
+        writeJSON(STORAGE_QUIZ_KEY, quizProgress);
+        renderQuiz();
+      });
+
+      /* ---------------- TAB 3: Material + Checklists ---------------- */
+      var MAT_PIECES = [
+        { key: "Q", label: "后 Q", val: 9, max: 9, gw: GLYPHS.wQ, gb: GLYPHS.bQ },
+        { key: "R", label: "车 R", val: 5, max: 10, gw: GLYPHS.wR, gb: GLYPHS.bR },
+        { key: "B", label: "象 B", val: 3, max: 10, gw: GLYPHS.wB, gb: GLYPHS.bB },
+        { key: "N", label: "马 N", val: 3, max: 10, gw: GLYPHS.wN, gb: GLYPHS.bN },
+        { key: "P", label: "兵 P", val: 1, max: 8, gw: GLYPHS.wP, gb: GLYPHS.bP }
+      ];
+
+      var BLUNDER_ITEMS = [
+        "1. 敌方上一步威胁什么？（检查将军、吃子、捉双、底线杀或弱格威胁）",
+        "2. 我要走的这步会不会送子？（目标格受几次攻击？是否足够保护？会否打开致命斜线/直线？）",
+        "3. 有没有更强的强硬着法？（先检查 CCT：将军 Check / 吃子 Capture / 威胁 Threat）"
+      ];
+
+      var REVIEW_ITEMS = [
+        "① 不开引擎，独立通读整盘记谱，圈出 3 个让你最犹豫的转折回合。",
+        "② 找出本局最大的分水岭（丢子、漏杀或错误简化），写下当时没看到的理由。",
+        "③ 识别是否违反开局三原则（占中心、出轻子、保王安全）或过早飞后贪兵。",
+        "④ 若本局进入残局，检查是否运用了平方规则、对王（Opposition）或车后置原则。",
+        "⑤ 总结 1 条可执行改进口诀（如下局每走一步默念“先防送子再看进攻”）。"
+      ];
+
+      var defaultLabPersist = {
+        matW: { Q: 1, R: 2, B: 2, N: 2, P: 8 },
+        matB: { Q: 1, R: 2, B: 2, N: 2, P: 8 },
+        blunder: [false, false, false],
+        review: [false, false, false, false, false],
+        note: ""
+      };
+
+      var persistState = readJSON(STORAGE_STATE_KEY, defaultLabPersist);
+      if (!persistState.matW) persistState.matW = Object.assign({}, defaultLabPersist.matW);
+      if (!persistState.matB) persistState.matB = Object.assign({}, defaultLabPersist.matB);
+      if (!Array.isArray(persistState.blunder)) persistState.blunder = [false, false, false];
+      if (!Array.isArray(persistState.review)) persistState.review = [false, false, false, false, false];
+      if (typeof persistState.note !== "string") persistState.note = "";
+
+      function savePersist() {
+        writeJSON(STORAGE_STATE_KEY, persistState);
+      }
+
+      function renderMaterial() {
+        var tbody = document.getElementById("mat-tbody");
+        clearEl(tbody);
+
+        var totalW = 0;
+        var totalB = 0;
+
+        MAT_PIECES.forEach(function (mp) {
+          var cw = Number(persistState.matW[mp.key] || 0);
+          var cb = Number(persistState.matB[mp.key] || 0);
+          totalW += cw * mp.val;
+          totalB += cb * mp.val;
+
+          var tr = document.createElement("tr");
+          var tdName = document.createElement("td");
+          tdName.textContent = mp.gw + " " + mp.label + "（" + mp.val + " 分）";
+          tr.appendChild(tdName);
+
+          function makeStepper(sideObj, count) {
+            var td = document.createElement("td");
+            var wrap = document.createElement("div");
+            wrap.className = "stepper";
+
+            var bMinus = document.createElement("button");
+            bMinus.type = "button";
+            bMinus.textContent = "−";
+            bMinus.addEventListener("click", function () {
+              sideObj[mp.key] = Math.max(0, Number(sideObj[mp.key] || 0) - 1);
+              savePersist();
+              renderMaterial();
+            });
+
+            var valSpan = document.createElement("span");
+            valSpan.textContent = String(count);
+
+            var bPlus = document.createElement("button");
+            bPlus.type = "button";
+            bPlus.textContent = "+";
+            bPlus.addEventListener("click", function () {
+              sideObj[mp.key] = Math.min(mp.max, Number(sideObj[mp.key] || 0) + 1);
+              savePersist();
+              renderMaterial();
+            });
+
+            wrap.appendChild(bMinus);
+            wrap.appendChild(valSpan);
+            wrap.appendChild(bPlus);
+            td.appendChild(wrap);
+            return td;
+          }
+
+          tr.appendChild(makeStepper(persistState.matW, cw));
+          tr.appendChild(makeStepper(persistState.matB, cb));
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("mat-w-total").textContent = String(totalW);
+        document.getElementById("mat-b-total").textContent = String(totalB);
+
+        var diff = totalW - totalB;
+        var diffBadge = document.getElementById("mat-diff-badge");
+        diffBadge.className = "badge";
+        if (diff > 0) {
+          diffBadge.textContent = "白方 +" + diff;
+          diffBadge.classList.add("ok");
+        } else if (diff < 0) {
+          diffBadge.textContent = "黑方 +" + Math.abs(diff);
+          diffBadge.classList.add("warn");
+        } else {
+          diffBadge.textContent = "子力均势 0";
+        }
+
+        var pct = Math.max(10, Math.min(90, 50 + diff * 4));
+        document.getElementById("eval-white").style.width = pct + "%";
+
+        var adviceEl = document.getElementById("mat-advice");
+        if (Math.abs(diff) >= 5) {
+          adviceEl.textContent = "策略提示：一方已拥有重大子力优势（≥5 分）。优势方应避免无谓复杂化，主动兑掉对手活跃重子并确保王的安全，稳健转入简化残局。";
+        } else if (Math.abs(diff) >= 3) {
+          adviceEl.textContent = "策略提示：约多出一只轻子（象/马）。优势方应保持兵结构完整并寻找简化兑子机会；劣势方应避免兑后，尽量制造战术复杂性或寻找长将机会。";
+        } else if (Math.abs(diff) >= 1) {
+          adviceEl.textContent = "策略提示：微弱兵数优势（1–2 分）。切记子力分数只是静态参考，还需结合中心控制、王的安全、通路兵与兵链完整性综合判断。";
+        } else {
+          adviceEl.textContent = "策略提示：静态子力平衡。此刻胜负关键在“子力活跃度、兵型弱点、开放线控制权与王的安全”。";
+        }
+      }
+
+      function renderChecklists() {
+        var bList = document.getElementById("blunder-list");
+        clearEl(bList);
+        var bDone = 0;
+        BLUNDER_ITEMS.forEach(function (text, idx) {
+          var checked = Boolean(persistState.blunder[idx]);
+          if (checked) bDone += 1;
+          var label = document.createElement("label");
+          label.className = "check-item" + (checked ? " checked" : "");
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.addEventListener("change", function () {
+            persistState.blunder[idx] = cb.checked;
+            savePersist();
+            renderChecklists();
+          });
+          var span = document.createElement("span");
+          span.textContent = text;
+          label.appendChild(cb);
+          label.appendChild(span);
+          bList.appendChild(label);
+        });
+        var bBadge = document.getElementById("blunder-badge");
+        bBadge.textContent = bDone === 3 ? "三问完成，可放心落子" : bDone + " / 3";
+        bBadge.className = "badge " + (bDone === 3 ? "ok" : "warn");
+
+        var rList = document.getElementById("review-list");
+        clearEl(rList);
+        var rDone = 0;
+        REVIEW_ITEMS.forEach(function (text, idx) {
+          var checked = Boolean(persistState.review[idx]);
+          if (checked) rDone += 1;
+          var label = document.createElement("label");
+          label.className = "check-item" + (checked ? " checked" : "");
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.addEventListener("change", function () {
+            persistState.review[idx] = cb.checked;
+            savePersist();
+            renderChecklists();
+          });
+          var span = document.createElement("span");
+          span.textContent = text;
+          label.appendChild(cb);
+          label.appendChild(span);
+          rList.appendChild(label);
+        });
+        var rBadge = document.getElementById("review-badge");
+        rBadge.textContent = rDone + " / 5";
+        rBadge.className = "badge " + (rDone === 5 ? "ok" : "");
+      }
+
+      var noteEl = document.getElementById("review-note");
+      noteEl.value = persistState.note;
+      noteEl.addEventListener("input", function () {
+        persistState.note = noteEl.value;
+        savePersist();
+      });
+
+      document.getElementById("preset-start").addEventListener("click", function () {
+        persistState.matW = { Q: 1, R: 2, B: 2, N: 2, P: 8 };
+        persistState.matB = { Q: 1, R: 2, B: 2, N: 2, P: 8 };
+        savePersist();
+        renderMaterial();
+      });
+
+      document.getElementById("preset-mid").addEventListener("click", function () {
+        persistState.matW = { Q: 1, R: 2, B: 1, N: 1, P: 5 };
+        persistState.matB = { Q: 1, R: 2, B: 2, N: 0, P: 6 };
+        savePersist();
+        renderMaterial();
+      });
+
+      document.getElementById("preset-rook").addEventListener("click", function () {
+        persistState.matW = { Q: 0, R: 1, B: 0, N: 0, P: 3 };
+        persistState.matB = { Q: 0, R: 1, B: 0, N: 0, P: 2 };
+        savePersist();
+        renderMaterial();
+      });
+
+      document.getElementById("preset-clear").addEventListener("click", function () {
+        persistState.matW = { Q: 0, R: 0, B: 0, N: 0, P: 0 };
+        persistState.matB = { Q: 0, R: 0, B: 0, N: 0, P: 0 };
+        savePersist();
+        renderMaterial();
+      });
+
+      document.getElementById("btn-reset-blunder").addEventListener("click", function () {
+        persistState.blunder = [false, false, false];
+        savePersist();
+        renderChecklists();
+      });
+
+      document.getElementById("btn-reset-review").addEventListener("click", function () {
+        persistState.review = [false, false, false, false, false];
+        persistState.note = "";
+        noteEl.value = "";
+        savePersist();
+        renderChecklists();
+      });
+
+      /* ---------------- Init ---------------- */
+      renderPiecePicker();
+      renderCoordStats();
+      renderLabBoard();
+      renderQuiz();
+      renderMaterial();
+      renderChecklists();
+    })();
+  </script>
+</body>
+</html>

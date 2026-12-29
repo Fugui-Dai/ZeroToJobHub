@@ -1,0 +1,132 @@
+<style>
+.tsb_app { --tsb_bg:#eefbff; --tsb_card:#ffffff; --tsb_accent:#14532d; --tsb_ink:#12221a; --tsb_muted:#42574b; --tsb_line:#a7bdaf; --tsb_soft:#e3f4e8; --tsb_warn:#8a3d00; --tsb_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--tsb_line); border-radius:16px; background:var(--tsb_bg); color:var(--tsb_ink); line-height:1.65; }
+html[data-theme="light"] .tsb_app, html:not([data-theme]) .tsb_app { --tsb_bg:#eefbff; --tsb_card:#ffffff; --tsb_accent:#14532d; --tsb_ink:#12221a; --tsb_muted:#42574b; --tsb_line:#a7bdaf; --tsb_soft:#e3f4e8; --tsb_warn:#8a3d00; --tsb_code:#07130d; }
+html[data-theme="dark"] .tsb_app { --tsb_bg:#071c24; --tsb_card:#0e2a34; --tsb_accent:#86efac; --tsb_ink:#f0fff5; --tsb_muted:#b8d2c2; --tsb_line:#3e6751; --tsb_soft:#163726; --tsb_warn:#f6c177; --tsb_code:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .tsb_app { --tsb_bg:#071c24; --tsb_card:#0e2a34; --tsb_accent:#86efac; --tsb_ink:#f0fff5; --tsb_muted:#b8d2c2; --tsb_line:#3e6751; --tsb_soft:#163726; --tsb_warn:#f6c177; --tsb_code:#020805; } }
+.tsb_app *, .tsb_app *::before, .tsb_app *::after { box-sizing:border-box; }
+.tsb_app [hidden] { display:none !important; }
+.tsb_app h3, .tsb_app h4, .tsb_app p { margin-top:0; }
+.tsb_app p { color:var(--tsb_muted); }
+.tsb_tabs, .tsb_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.tsb_tab, .tsb_btn { min-height:2.45rem; padding:.5rem .75rem; border:1px solid var(--tsb_line); border-radius:9px; background:var(--tsb_card); color:var(--tsb_ink); font:inherit; font-weight:700; cursor:pointer; }
+.tsb_tab[aria-selected="true"] { border-color:var(--tsb_accent); background:var(--tsb_soft); color:var(--tsb_accent); }
+.tsb_btn { background:var(--tsb_accent); border-color:var(--tsb_accent); color:#fff; }
+html[data-theme="dark"] .tsb_btn { color:#06130c; }
+.tsb_app button:focus-visible, .tsb_app input:focus-visible, .tsb_app select:focus-visible { outline:3px solid var(--tsb_accent); outline-offset:2px; }
+.tsb_panel { padding:.9rem; border:1px solid var(--tsb_line); border-radius:12px; background:var(--tsb_card); }
+.tsb_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.tsb_field { display:grid; gap:.3rem; font-weight:700; }
+.tsb_field select, .tsb_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--tsb_line); border-radius:8px; background:var(--tsb_bg); color:var(--tsb_ink); font:inherit; }
+.tsb_result { margin-top:.75rem; padding:.75rem; border-left:4px solid var(--tsb_accent); border-radius:9px; background:var(--tsb_soft); }
+.tsb_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.7rem 0 0; padding:.75rem; border-radius:10px; background:var(--tsb_code); color:#eafff0; font:.85rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.tsb_check { display:inline-flex; gap:.4rem; align-items:center; padding:.4rem .55rem; border:1px solid var(--tsb_line); border-radius:8px; background:var(--tsb_bg); color:var(--tsb_ink); }
+.tsb_warn { color:var(--tsb_warn); }
+@media (max-width:680px) { .tsb_grid { grid-template-columns:1fr; } .tsb_app { padding:.75rem; } }
+</style>
+<div class="tsb_app" id="tsb_app">
+  <h3>时序库基数、容量与选型实验室</h3>
+  <p>只做本地估算；序列数、压缩率与内存系数必须用真实数据量与目标后端实测。</p>
+  <div class="tsb_tabs" role="tablist" aria-label="时序库基数、容量与选型实验室"><button class="tsb_tab" id="tsb_tab_cardinality" type="button" role="tab" aria-selected="true" aria-controls="tsb_panel_cardinality">① 标签基数爆炸</button><button class="tsb_tab" id="tsb_tab_storage" type="button" role="tab" aria-selected="false" aria-controls="tsb_panel_storage">② 存储与降采样</button><button class="tsb_tab" id="tsb_tab_chooser" type="button" role="tab" aria-selected="false" aria-controls="tsb_panel_chooser">③ 时序库选型</button></div>
+  <section class="tsb_panel" id="tsb_panel_cardinality" role="tabpanel" aria-labelledby="tsb_tab_cardinality">
+<div class="tsb_grid">
+  <label class="tsb_field">基础设备/实例数<input id="tsb_base" type="number" min="1" value="1000"></label>
+  <label class="tsb_field">每个基础对象平均 user_id 数<input id="tsb_users" type="number" min="1" value="20"></label>
+  <label class="tsb_field">是否把 request_id/trace_id 放标签<select id="tsb_high"><option value="no">否</option><option value="yes">是（高风险）</option></select></label>
+  <label class="tsb_field">每对象观察窗口内唯一请求数<input id="tsb_requests" type="number" min="1" value="100000"></label>
+  <label class="tsb_field">采集间隔秒<input id="tsb_interval" type="number" min="1" value="15"></label>
+  <label class="tsb_field">每条序列内存估算字节<input id="tsb_mem" type="number" min="1" value="3000"></label>
+</div>
+<div class="tsb_row"><button class="tsb_btn" id="tsb_card_btn" type="button">测算标签基数</button></div>
+<div class="tsb_result" id="tsb_card_result" aria-live="polite">等待计算。</div>
+<pre class="tsb_out" id="tsb_card_json">{}</pre>
+</section><section class="tsb_panel" id="tsb_panel_storage" role="tabpanel" aria-labelledby="tsb_tab_storage" hidden>
+<div class="tsb_grid">
+  <label class="tsb_field">活跃序列数<input id="tsb_series" type="number" min="1" value="100000"></label>
+  <label class="tsb_field">采样间隔秒<input id="tsb_ret_interval" type="number" min="1" value="15"></label>
+  <label class="tsb_field">未压缩样本字节<input id="tsb_sample_bytes" type="number" min="1" value="16"></label>
+  <label class="tsb_field">压缩倍数<input id="tsb_ratio" type="number" min="1" step="0.1" value="6"></label>
+  <label class="tsb_field">原始保留天数<input id="tsb_days" type="number" min="1" value="30"></label>
+  <label class="tsb_field">降采样聚合倍数<input id="tsb_rollup" type="number" min="1" value="4"></label>
+</div>
+<div class="tsb_row"><button class="tsb_btn" id="tsb_store_btn" type="button">估算保留容量</button></div>
+<div class="tsb_result" id="tsb_store_result" aria-live="polite">等待计算。</div>
+<pre class="tsb_out" id="tsb_store_json">{}</pre>
+</section><section class="tsb_panel" id="tsb_panel_chooser" role="tabpanel" aria-labelledby="tsb_tab_chooser" hidden>
+<div class="tsb_grid">
+  <label class="tsb_field">主要场景<select id="tsb_use"><option value="monitor">云原生指标与告警</option><option value="iot">海量 IoT 设备遥测</option><option value="app">业务 SQL + 时序聚合</option><option value="metrics">超大规模 Prometheus 兼容指标</option></select></label>
+  <label class="tsb_field">是否刚需 PromQL/告警生态<select id="tsb_promql"><option value="yes">是</option><option value="no">否</option></select></label>
+  <label class="tsb_field">是否需要业务事务/SQL 关联<select id="tsb_sql"><option value="yes">是</option><option value="no">否</option></select></label>
+  <label class="tsb_field">重点约束<select id="tsb_constraint"><option value="ecosystem">生态与告警</option><option value="compression">高压缩与设备模型</option><option value="scale">高基数/大规模指标</option><option value="sql">PostgreSQL 技能栈</option></select></label>
+</div>
+<div class="tsb_row"><button class="tsb_btn" id="tsb_choose_btn" type="button">匹配时序库</button></div>
+<div class="tsb_result" id="tsb_choose_result" aria-live="polite">等待选择。</div>
+<pre class="tsb_out" id="tsb_choose_json">{}</pre>
+</section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const tsb_byId = (id) => document.getElementById("tsb_" + id);
+  const tsb_tabs = [["cardinality","tsb_tab_cardinality","tsb_panel_cardinality"],["storage","tsb_tab_storage","tsb_panel_storage"],["chooser","tsb_tab_chooser","tsb_panel_chooser"]];
+  function tsb_show(which) {
+    tsb_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+  tsb_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { tsb_show(row[0]); });
+  });
+
+  function tsbNum(id) { return Math.max(0, Number(tsb_byId(id).value) || 0); }
+  tsb_byId("card_btn").addEventListener("click", function () {
+    const base = Math.max(1, tsbNum("base"));
+    const users = Math.max(1, tsbNum("users"));
+    const high = tsb_byId("high").value === "yes" ? Math.max(1, tsbNum("requests")) : 1;
+    const interval = Math.max(1, tsbNum("interval"));
+    const mem = Math.max(1, tsbNum("mem"));
+    const series = base * users * high;
+    const samplesDay = series * 86400 / interval;
+    const memoryGB = series * mem / 1e9;
+    const verdict = series > 2e6 || memoryGB > 20 ? "极高风险：先移出高基数维度、做聚合/采样或专用指标后端。" : series > 2e5 ? "需治理：评估后端内存、查询扇出与标签白名单。" : "估算可控：仍要按峰值与增长率留余量。";
+    tsb_byId("card_result").textContent = "活跃序列约 " + series.toLocaleString() + "；" + verdict;
+    tsb_byId("card_json").textContent = JSON.stringify({
+      activeSeries: series, samplesPerDay: Math.round(samplesDay), estimatedSeriesMemoryGB: Number(memoryGB.toFixed(2)),
+      highCardinalityLabelIncluded: high > 1, recommendation: "user_id/request_id/trace_id 不得作为常规 Prometheus label"
+    }, null, 2);
+  });
+  tsb_byId("store_btn").addEventListener("click", function () {
+    const series = Math.max(1, tsbNum("series"));
+    const interval = Math.max(1, tsbNum("ret_interval"));
+    const bytes = Math.max(1, tsbNum("sample_bytes"));
+    const ratio = Math.max(1, Number(tsb_byId("ratio").value) || 1);
+    const days = Math.max(1, tsbNum("days"));
+    const rollup = Math.max(1, tsbNum("rollup"));
+    const rawBytes = series * (86400 / interval) * days * bytes;
+    const compressed = rawBytes / ratio;
+    const downsampled = rawBytes / Math.max(1, rollup);
+    tsb_byId("store_result").textContent = "原始未压缩约 " + (rawBytes / 1e9).toFixed(1) + "GB；压缩后 " + (compressed / 1e9).toFixed(1) + "GB；降采样数据理论量 " + (downsampled / 1e9).toFixed(1) + "GB。";
+    tsb_byId("store_json").textContent = JSON.stringify({
+      rawUncompressedGB: Number((rawBytes / 1e9).toFixed(2)), compressedGB: Number((compressed / 1e9).toFixed(2)),
+      rollupBeforeCompressionGB: Number((downsampled / 1e9).toFixed(2)), retentionDays: days,
+      note: "还需加索引、WAL/复制、临时空间与至少 20% 余量"
+    }, null, 2);
+  });
+  tsb_byId("choose_btn").addEventListener("click", function () {
+    const use = tsb_byId("use").value;
+    const promql = tsb_byId("promql").value === "yes";
+    const sql = tsb_byId("sql").value === "yes";
+    const c = tsb_byId("constraint").value;
+    let pick = "TimescaleDB";
+    let why = "PostgreSQL 生态、SQL 与业务表关联方便，适合业务时序；需治理分区与压缩。";
+    if (use === "monitor" || promql && !sql) { pick = "Prometheus"; why = "抓取、PromQL 与服务发现生态成熟，但高基数/长期存储要评估远程写与 HA。"; }
+    if (c === "scale" || use === "metrics") { pick = "VictoriaMetrics"; why = "Prometheus 兼容且强调高基数/压缩与规模化；要验证运维团队和查询兼容边界。"; }
+    if (use === "iot" || c === "compression") { pick = "TDengine"; why = "超级表/设备模型和高压缩适合 IoT；需评估 SQL/生态适配与集群运维。"; }
+    if (sql || c === "sql") { pick = "TimescaleDB"; why = "直接使用 PostgreSQL SQL、事务与业务关联；数据量/分区与连续聚合需压测。"; }
+    tsb_byId("choose_result").textContent = "建议优先评估：" + pick + "。" + why;
+    tsb_byId("choose_json").textContent = JSON.stringify({ recommendation: pick, promqlRequired: promql, sqlRequired: sql, constraint: c, why: why }, null, 2);
+  });
+
+})();
+</script>

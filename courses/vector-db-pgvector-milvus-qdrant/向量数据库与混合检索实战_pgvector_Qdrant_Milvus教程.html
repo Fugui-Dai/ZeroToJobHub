@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">向量数据库与混合检索实战（28 课）</div>
+  <span class="progress-pill" id="progPill">0 / 30</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">30 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——Embedding、距离、ANN 与内存账（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Embedding 的直觉：把语义变成可比较的坐标</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 距离度量：Cosine、Inner Product 与 L2 的坑</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Flat 精确搜索与 ANN 近似近邻：召回率三角</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 HNSW：分层可导航小世界图</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 IVF、PQ 与 DiskANN：聚类、量化与磁盘导航</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 向量内存账：条数×维度×类型×索引开销</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——pgvector 同库事务与索引调优（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 pgvector：与业务 SQL 同库的事务闭环</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 pgvector HNSW/IVF 索引与参数调优</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 标量过滤与 pgvector：预过滤、后过滤与召回</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 同库事务、权限与向量双写</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 pgvector 规模边界：分区、连接池与备份</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 pgvector 半精度、量化与候选重排</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——Qdrant、Milvus 与专用向量引擎（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Qdrant：Rust 向量引擎、Collection 与 Payload 模型</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Qdrant 过滤、HNSW 与多租户策略</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Qdrant 快照、更新删除与集群运维</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Milvus：存算分离、集合、分片与索引</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Milvus 索引、分区与过滤召回</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 DiskANN、量化与成本：十亿级的另一种账</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——混合检索、过滤、量化与删除泄露（第 19–23 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 混合检索：BM25 关键词、向量语义与候选集</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 RRF、权重与 Rerank：怎样融合才可解释</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 标量预过滤 vs 后过滤：召回为空与权限泄露</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 量化：4–32 倍内存节省的收益与误差</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 知识库增删改同步：已删除文档不能再被搜出</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——评估、摄取、容灾、选型与平台收官（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 向量检索评估：Recall、MRR、nDCG 与业务答案</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 RAG 摄取：分块、元数据、版本与增量重建</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 运维与容灾：快照、备份、升级与容量告警</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 pgvector、Qdrant、Milvus 与 Elasticsearch 选型</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 毕业实战：从 RAG 泄漏到可恢复的向量平台</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A pgvector/Qdrant/Milvus/ES 选型表</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">附录 B 14 道折叠自测</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Embedding 与距离 → Flat/ANN/HNSW/IVF/PQ → pgvector 同库事务 → Qdrant/Milvus → BM25+向量+RRF → 量化、删除同步与容灾</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需向量数据库基础；会 Python/JSON 与基本数据库概念更顺 · AI 时代向量数据库与混合检索实战</span></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2010s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">深度学习让文本、图片和行为被表示为高维向量，传统关键词索引难以高效完成语义近邻检索；pgvector、Qdrant、Milvus 等分别从数据库扩展、专用引擎和分布式平台路线发展。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">word2vec 与深度学习推动向量表示普及</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">HNSW、IVF、PQ 等 ANN 索引进入工程实践</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">RAG 与大模型应用带动向量数据库和混合检索需求</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">pgvector、Qdrant、Milvus 等生态分化，成本与过滤成为选型关键</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>学会距离度量、ANN 索引、过滤、量化、删除同步与成本核算，才能让 RAG 检索既准又不泄密。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-vdb_vector_mem_lab">🛠 向量内存、距离归一化与混合检索 RRF 三标签实验室</a></div>
+    <h1 id="top" class="book-title">AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener noreferrer">pgvector</a> · <a href="https://qdrant.tech/documentation/" target="_blank" rel="noopener noreferrer">Qdrant Docs</a> · <a href="https://milvus.io/docs" target="_blank" rel="noopener noreferrer">Milvus Docs</a> · <a href="https://www.postgresql.org/docs/" target="_blank" rel="noopener noreferrer">PostgreSQL</a></blockquote>
+<blockquote class="callout callout-warning"><strong>安全红线</strong>：检索前必须落实租户、ACL、删除状态与敏感字段过滤；不得把跨租户候选交给模型或精排。向量、embedding 版本、快照与密钥都要受权限和备份保护；模型/索引升级必须可回滚。</blockquote>
+<p>这门课不把向量库当‘AI 插件’，而是作为可评估、可治理的检索基础设施：先理解 embedding/距离/ANN，再比较 pgvector、Qdrant、Milvus，最后落到混合检索、过滤、删除同步、内存成本与灾难恢复。示例参数以各官方当前版本文档为准，任何召回/延迟数字都要在你自己的数据上复测。</p>
+<div class="widget-embed" id="widget-vdb_vector_mem_lab"><style>
+.vdb_app { --vdb_bg:#f7f3ff; --vdb_card:#ffffff; --vdb_accent:#14532d; --vdb_ink:#12221a; --vdb_muted:#42574b; --vdb_line:#a7bdaf; --vdb_soft:#e3f4e8; --vdb_warn:#8a3d00; --vdb_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--vdb_line); border-radius:16px; background:var(--vdb_bg); color:var(--vdb_ink); line-height:1.65; }
+html[data-theme="light"] .vdb_app, html:not([data-theme]) .vdb_app { --vdb_bg:#f7f3ff; --vdb_card:#ffffff; --vdb_accent:#14532d; --vdb_ink:#12221a; --vdb_muted:#42574b; --vdb_line:#a7bdaf; --vdb_soft:#e3f4e8; --vdb_warn:#8a3d00; --vdb_code:#07130d; }
+html[data-theme="dark"] .vdb_app { --vdb_bg:#171126; --vdb_card:#231a3b; --vdb_accent:#86efac; --vdb_ink:#f0fff5; --vdb_muted:#b8d2c2; --vdb_line:#3e6751; --vdb_soft:#163726; --vdb_warn:#f6c177; --vdb_code:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .vdb_app { --vdb_bg:#171126; --vdb_card:#231a3b; --vdb_accent:#86efac; --vdb_ink:#f0fff5; --vdb_muted:#b8d2c2; --vdb_line:#3e6751; --vdb_soft:#163726; --vdb_warn:#f6c177; --vdb_code:#020805; } }
+.vdb_app *, .vdb_app *::before, .vdb_app *::after { box-sizing:border-box; }
+.vdb_app [hidden] { display:none !important; }
+.vdb_app h3, .vdb_app h4, .vdb_app p { margin-top:0; }
+.vdb_app p { color:var(--vdb_muted); }
+.vdb_tabs, .vdb_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.vdb_tab, .vdb_btn { min-height:2.45rem; padding:.5rem .75rem; border:1px solid var(--vdb_line); border-radius:9px; background:var(--vdb_card); color:var(--vdb_ink); font:inherit; font-weight:700; cursor:pointer; }
+.vdb_tab[aria-selected="true"] { border-color:var(--vdb_accent); background:var(--vdb_soft); color:var(--vdb_accent); }
+.vdb_btn { background:var(--vdb_accent); border-color:var(--vdb_accent); color:#fff; }
+html[data-theme="dark"] .vdb_btn { color:#06130c; }
+.vdb_app button:focus-visible, .vdb_app input:focus-visible, .vdb_app select:focus-visible { outline:3px solid var(--vdb_accent); outline-offset:2px; }
+.vdb_panel { padding:.9rem; border:1px solid var(--vdb_line); border-radius:12px; background:var(--vdb_card); }
+.vdb_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.vdb_field { display:grid; gap:.3rem; font-weight:700; }
+.vdb_field select, .vdb_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--vdb_line); border-radius:8px; background:var(--vdb_bg); color:var(--vdb_ink); font:inherit; }
+.vdb_result { margin-top:.75rem; padding:.75rem; border-left:4px solid var(--vdb_accent); border-radius:9px; background:var(--vdb_soft); }
+.vdb_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.7rem 0 0; padding:.75rem; border-radius:10px; background:var(--vdb_code); color:#eafff0; font:.85rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.vdb_check { display:inline-flex; gap:.4rem; align-items:center; padding:.4rem .55rem; border:1px solid var(--vdb_line); border-radius:8px; background:var(--vdb_bg); color:var(--vdb_ink); }
+.vdb_warn { color:var(--vdb_warn); }
+@media (max-width:680px) { .vdb_grid { grid-template-columns:1fr; } .vdb_app { padding:.75rem; } }
+</style>
+<div class="vdb_app" id="vdb_app">
+  <h3>向量检索内存与融合实验室</h3>
+  <p>只在本机计算；估算单位为十进制 GB，生产需按索引实现、副本、payload 与构建临时空间实测。</p>
+  <div class="vdb_tabs" role="tablist" aria-label="向量检索内存与融合实验室"><button class="vdb_tab" id="vdb_tab_mem" type="button" role="tab" aria-selected="true" aria-controls="vdb_panel_mem">① 向量索引内存</button><button class="vdb_tab" id="vdb_tab_metric" type="button" role="tab" aria-selected="false" aria-controls="vdb_panel_metric">② 距离与归一化</button><button class="vdb_tab" id="vdb_tab_rrf" type="button" role="tab" aria-selected="false" aria-controls="vdb_panel_rrf">③ BM25+向量 RRF</button></div>
+  <section class="vdb_panel" id="vdb_panel_mem" role="tabpanel" aria-labelledby="vdb_tab_mem">
+<div class="vdb_grid">
+  <label class="vdb_field">向量条数<input id="vdb_rows" type="number" min="1" value="1000000"></label>
+  <label class="vdb_field">向量维度<input id="vdb_dim" type="number" min="1" value="1536"></label>
+  <label class="vdb_field">每维存储<select id="vdb_bytes"><option value="4">float32（4B）</option><option value="2">float16（2B）</option><option value="1">int8（1B）</option><option value="0.125">binary（1bit）</option></select></label>
+  <label class="vdb_field">HNSW/索引倍率<input id="vdb_factor" type="number" min="1" step="0.05" value="1.35"></label>
+  <label class="vdb_field">副本/索引份数<input id="vdb_copies" type="number" min="1" value="1"></label>
+  <label class="vdb_field">元数据/条字节<input id="vdb_payload" type="number" min="0" value="128"></label>
+</div>
+<div class="vdb_row"><button class="vdb_btn" id="vdb_mem_btn" type="button">估算内存</button></div>
+<div class="vdb_result" id="vdb_mem_result" aria-live="polite">等待计算。</div>
+<pre class="vdb_out" id="vdb_mem_json">{}</pre>
+</section><section class="vdb_panel" id="vdb_panel_metric" role="tabpanel" aria-labelledby="vdb_tab_metric" hidden>
+<div class="vdb_grid">
+  <label class="vdb_field">向量 A（逗号分隔）<input id="vdb_vec_a" value="0.6,0.8"></label>
+  <label class="vdb_field">向量 B（逗号分隔）<input id="vdb_vec_b" value="0.8,0.6"></label>
+  <label class="vdb_field">距离/相似度<select id="vdb_metric"><option value="cosine">Cosine 余弦</option><option value="dot">Dot 内积</option><option value="l2">L2 欧氏距离</option></select></label>
+</div>
+<div class="vdb_row"><button class="vdb_btn" id="vdb_metric_btn" type="button">计算与检查归一化</button></div>
+<div class="vdb_result" id="vdb_metric_result" aria-live="polite">等待计算。</div>
+<pre class="vdb_out" id="vdb_metric_json">{}</pre>
+</section><section class="vdb_panel" id="vdb_panel_rrf" role="tabpanel" aria-labelledby="vdb_tab_rrf" hidden>
+<div class="vdb_grid">
+  <label class="vdb_field">文档在 BM25 中排名（1 起，0=未召回）<input id="vdb_rank_bm25" type="number" min="0" value="3"></label>
+  <label class="vdb_field">文档在向量召回中排名（1 起，0=未召回）<input id="vdb_rank_vec" type="number" min="0" value="1"></label>
+  <label class="vdb_field">BM25 权重<input id="vdb_weight_bm25" type="number" min="0" step="0.1" value="1"></label>
+  <label class="vdb_field">向量权重<input id="vdb_weight_vec" type="number" min="0" step="0.1" value="1"></label>
+  <label class="vdb_field">RRF k 常数<input id="vdb_k" type="number" min="1" value="60"></label>
+</div>
+<div class="vdb_row"><button class="vdb_btn" id="vdb_rrf_btn" type="button">融合排名</button></div>
+<div class="vdb_result" id="vdb_rrf_result" aria-live="polite">等待计算。</div>
+<pre class="vdb_out" id="vdb_rrf_json">{}</pre>
+</section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const vdb_byId = (id) => document.getElementById("vdb_" + id);
+  const vdb_tabs = [["mem","vdb_tab_mem","vdb_panel_mem"],["metric","vdb_tab_metric","vdb_panel_metric"],["rrf","vdb_tab_rrf","vdb_panel_rrf"]];
+  function vdb_show(which) {
+    vdb_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+  vdb_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { vdb_show(row[0]); });
+  });
+
+  function vdbNum(id) { return Math.max(0, Number(vdb_byId(id).value) || 0); }
+  vdb_byId("mem_btn").addEventListener("click", function () {
+    const rows = Math.max(1, vdbNum("rows"));
+    const dim = Math.max(1, vdbNum("dim"));
+    const bytes = Math.max(.001, Number(vdb_byId("bytes").value) || 4);
+    const factor = Math.max(1, Number(vdb_byId("factor").value) || 1);
+    const copies = Math.max(1, vdbNum("copies"));
+    const payload = vdbNum("payload");
+    const raw = rows * dim * bytes;
+    const index = raw * factor;
+    const metadata = rows * payload;
+    const total = (index + metadata) * copies;
+    vdb_byId("mem_result").textContent = "单份索引估算约 " + (index / 1e9).toFixed(2) + "GB；含副本/元数据约 " + (total / 1e9).toFixed(2) + "GB。";
+    vdb_byId("mem_json").textContent = JSON.stringify({
+      rawVectorGB: Number((raw / 1e9).toFixed(3)),
+      indexGB: Number((index / 1e9).toFixed(3)),
+      metadataGB: Number((metadata / 1e9).toFixed(3)),
+      totalWithCopiesGB: Number((total / 1e9).toFixed(3)),
+      warning: "HNSW、payload、过滤索引、临时构建与 OS 余量需另留预算；不以向量原始大小当总内存"
+    }, null, 2);
+  });
+  vdb_byId("metric_btn").addEventListener("click", function () {
+    const a = vdb_byId("vec_a").value.split(",").map(Number);
+    const b = vdb_byId("vec_b").value.split(",").map(Number);
+    const good = a.length === b.length && a.length > 0 && a.every(Number.isFinite) && b.every(Number.isFinite);
+    if (!good) {
+      vdb_byId("metric_result").textContent = "向量必须维数相同且全为数字。";
+      vdb_byId("metric_json").textContent = "{}";
+      return;
+    }
+    let dot = 0, aa = 0, bb = 0, l2 = 0;
+    for (let i = 0; i < a.length; i += 1) {
+      dot += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; l2 += (a[i] - b[i]) ** 2;
+    }
+    const cosine = aa && bb ? dot / Math.sqrt(aa * bb) : 0;
+    const normA = Math.sqrt(aa), normB = Math.sqrt(bb);
+    const metric = vdb_byId("metric").value;
+    const value = metric === "cosine" ? cosine : metric === "dot" ? dot : Math.sqrt(l2);
+    vdb_byId("metric_result").textContent = "结果=" + value.toFixed(6) + "；A 范数=" + normA.toFixed(4) + "，B 范数=" + normB.toFixed(4) + "。若用内积模拟余弦，两个向量都应先归一化。";
+    vdb_byId("metric_json").textContent = JSON.stringify({
+      metric: metric, value: Number(value.toFixed(6)), cosine: Number(cosine.toFixed(6)),
+      dot: Number(dot.toFixed(6)), l2: Number(Math.sqrt(l2).toFixed(6)), normA: Number(normA.toFixed(6)), normB: Number(normB.toFixed(6))
+    }, null, 2);
+  });
+  vdb_byId("rrf_btn").addEventListener("click", function () {
+    const rb = Math.max(0, Math.floor(vdbNum("rank_bm25")));
+    const rv = Math.max(0, Math.floor(vdbNum("rank_vec")));
+    const wb = vdbNum("weight_bm25");
+    const wv = vdbNum("weight_vec");
+    const k = Math.max(1, vdbNum("k"));
+    const s = (rb ? wb / (k + rb) : 0) + (rv ? wv / (k + rv) : 0);
+    vdb_byId("rrf_result").textContent = "融合分数=" + s.toFixed(6) + "。RRF 只看名次，适合不同量表召回；仍应保留原始分数供精排与解释。";
+    vdb_byId("rrf_json").textContent = JSON.stringify({
+      bm25Rank: rb, vectorRank: rv, bm25Weight: wb, vectorWeight: wv, k: k,
+      score: Number(s.toFixed(8)), candidatesMissingOneRoute: !rb || !rv
+    }, null, 2);
+  });
+
+})();
+</script>
+</div>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——Embedding、距离、ANN 与内存账（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Embedding 的直觉：把语义变成可比较的坐标"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> Embedding 的直觉：把语义变成可比较的坐标</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Embedding 是模型把文本、图片或音频压成固定维度向量；语义相近的内容在向量空间里更接近。它不是“精确答案”，而是概率化的表示：模型、语言、切片方式、指令前缀和版本都会改变邻域。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>向量本身没有可读含义，单个维度通常不能解释成‘情绪’或‘主题’；要用一组标注查询和近邻样本评估模型。</li><li>不同模型、不同维度、不同归一化方式的向量通常不可混用；升级 embedding 模型意味着重建全量索引。</li><li>文档和查询最好使用同版模型，并按厂商要求处理 query/passage 前缀、截断长度与语言。</li><li>语义相似不等于业务正确；知识库还要靠元数据、权限过滤、关键词召回和精排约束。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用 10 条短文本生成小样本向量，观察同义句、无关句与否定句的近邻差异。</li><li>记录模型名、版本、维度、归一化和最大输入长度，禁止在索引里悄悄切换。</li><li>设计 20 个带标签查询，测 Recall@k 而不是只凭肉眼觉得‘搜得准’。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把向量相似度当事实真实性或权限凭证；模型可能把错误内容、过期文档或另一个租户的内容排到前面，必须用业务过滤与来源校验兜底。</blockquote>
+<p><strong>验收证据：</strong> 能解释 embedding 的不确定性和版本依赖，并建立最基本的检索评估集。 提交模型版本、维度、样本向量/近邻、评估指标与至少两个失败案例。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 距离度量：Cosine、Inner Product 与 L2 的坑"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 距离度量：Cosine、Inner Product 与 L2 的坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Cosine 看夹角，Inner Product 看方向与模长，L2 看直线距离。归一化后 Cosine 与 Inner Product 有固定关系，但量纲和向量范数变化会让三者排序不同；索引与模型必须使用同一距离。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>Cosine 适合文本语义常见的高维方向比较，计算时处理零向量和数值稳定；不要假设所有 embedding 已归一化。</li><li>内积会偏好模长长的向量，检索排序可能受频率/长度偏置；若模型训练目标是 inner product，应按模型说明使用。</li><li>L2 对绝对尺度敏感，图像特征或坐标类向量可能更自然；归一化 L2 与 Cosine 的转换需先确认前置。</li><li>pgvector/Qdrant/Milvus 的 operator/index metric 名称与归一化规则不同，建索引前用同一对向量手算验证。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用向量 (0.6,0.8) 与 (0.8,0.6) 手算 Cosine、Dot、L2，并在目标库查询。</li><li>把第二个向量乘 10 再比较三种排序，记录 Dot 为什么改变而 Cosine 不变。</li><li>核对索引 metric 与 SQL/API 查询 metric 完全一致，保存一对边界向量。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：距离度量不匹配会导致近邻质量断崖下降且难发现；不要因为数值看起来 0–1 就把不同 metric 的分数阈值混用。</blockquote>
+<p><strong>验收证据：</strong> 能根据模型训练与业务语义选择 metric，并用归一化前后样本证明排序变化。 证据包含手算、库内结果、metric 配置和零向量/尺度边界测试。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Flat 精确搜索与 ANN 近似近邻：召回率三角"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> Flat 精确搜索与 ANN 近似近邻：召回率三角</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Flat 暴力比较查询向量与所有向量，结果确定但成本随 N 线性增长；ANN 用图、聚类或量化缩小候选，速度快却可能漏掉真正最近邻。工程目标不是‘绝对最快’，而是在业务可接受的 Recall@k、P95 延迟和内存下运行。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>召回率衡量返回候选里有多少真实近邻；只看延迟不看质量会在用户侧表现为答非所问。</li><li>HNSW/IVF/PQ 的参数越大通常召回越高、内存/延迟越高；量化能在较少内存下保留方向，但引入近似误差和重排需求。</li><li>ANN 结果是概率性的，索引构建顺序、删除标记、过滤选择性、分布漂移都会影响命中。</li><li>小数据集（几万条以内）与低延迟要求允许先用 Flat；不要为 POC 提前背十亿级集群。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在 10 万样本上用 Flat 计算真实 top-k，与 ANN 的前 k 交集得到 Recall@k。</li><li>测 Recall@10/P50/P95 与内存，按业务阈值选择参数而非追极限。</li><li>保存查询分布与随机种子，更新索引后做回归，防止质量漂移。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不能只用一个 recall 指标覆盖所有租户/语言/过滤条件；跨租户/困难样本要分层评估，恶意或长尾查询可能完全不同。</blockquote>
+<p><strong>验收证据：</strong> 能定义 Recall@k、延迟和内存三角，并用 Flat 基线验证 ANN 参数。 提交评估脚本输出、参数表、失败查询和可复现实验。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 HNSW：分层可导航小世界图"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> HNSW：分层可导航小世界图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout">配图占位 <code>P-241</code>：分层可导航小世界图 HNSW 自顶向下跳跃逼近最近邻向量示意（目标文件 <code>assets/illustrations/vector-db-pgvector-milvus-qdrant/01-hnsw-graph-ann-search.webp</code>）</blockquote>
+<p>HNSW 构建多层近邻图，上层节点少、跳得远，下层节点多、找得细；查询从顶层入口向下贪心导航，候选集逐步收敛。它通常提供高召回与低延迟，但图连接与候选队列会吃掉额外内存。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li><code>M</code> 控制每个节点连接数，通常与内存和召回相关；<code>ef_construction</code> 影响构建质量和时间，<code>ef_search</code> 影响查询候选广度。</li><li>图搜索是贪心近似，不是保证全局最优；高维/分布偏斜、过滤过严和删除多时召回可能下降。</li><li>HNSW 图要留在内存或缓存中才有稳定延迟，内存估算应包含向量本体、邻接表、payload/过滤索引与副本。</li><li>动态更新会插入/标记删除节点，长期删除可能导致图膨胀；大批量重建与增量插入需要不同运维策略。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在小样本分别调大 <code>ef_search</code>，画 Recall@10 与延迟曲线。</li><li>改变 M 或构建参数，记录索引构建时间、索引大小与查询 P95。</li><li>删掉 20% 文档后观察召回与过滤，验证是否需要 vacuum/重建或查询重排。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把 HNSW 当作“加了就快且准”的开关；高过滤选择性时先过滤再搜索可能导致图断裂/候选不足，需要评估数据库支持的过滤策略。</blockquote>
+<p><strong>验收证据：</strong> 能解释层级搜索与 M/ef 作用，并给出业务可行的参数区间。 证据包含构建日志、图大小、Recall/延迟曲线与删除后回归。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 IVF、PQ 与 DiskANN：聚类、量化与磁盘导航"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> IVF、PQ 与 DiskANN：聚类、量化与磁盘导航</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>IVF 先用聚类把向量分成倒排桶，查询只扫最近若干桶；PQ 把向量切成子向量并用码本压缩；DiskANN/Vamana 类图索引把大索引放在磁盘/SSD 并通过内存压缩图与磁盘访问平衡成本。它们各有训练、重排和运维前提。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>IVF 的 <code>nlist</code> 桶数与 <code>nprobe</code> 决定候选范围，数据分布变化会使桶失衡；需要训练样本并监控空/热点桶。</li><li>PQ 把 float 向量压成短码，必须计算重建误差并保留原始向量/重排候选以恢复精度；压缩比与 Recall 要一起测。</li><li>DiskANN 降低内存但依赖 SSD IOPS、页缓存和延迟，适合超大规模；云端/本地磁盘故障与预热策略不能忽略。</li><li>不同系统的索引是近亲不是同名等价物；Milvus/Qdrant/pgvector 的参数、构建与过滤行为要查各自文档。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用合成向量比较 Flat、IVF-Flat、IVF-PQ 的内存、构建时间与 Recall@10。</li><li>把 nprobe 从 1 增到 16，记录延迟/召回，并查看桶分布。</li><li>为磁盘索引模拟冷启动与 SSD 饱和，记录 P95 是否满足 SLA。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：量化后不要直接用压缩码做最终答案；重排候选集合与原始向量可用性是正确性的一部分，索引重建期间双写/切换也要规划。</blockquote>
+<p><strong>验收证据：</strong> 能解释 IVF/PQ/DiskANN 的近似来源与成本，并给出至少一项实测指标。 提交 nlist/nprobe 或压缩码配置、重建误差、迭代评估与资源占用。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 向量内存账：条数×维度×类型×索引开销"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 向量内存账：条数×维度×类型×索引开销</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>内存估算不只是 <code>N×D×4</code>。还要加上 HNSW 边表、倒排/payload、过滤字段索引、版本/删除标记、副本、缓存、构建临时空间与操作系统余量；按峰值容量规划而不是平均值。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>float32 为 4 字节/维，float16 为 2、int8 为 1、binary 为 1bit；量化降低内存但需要重排/校准，实际实现开销不同于理想值。</li><li>HNSW 图通常每条边存 ID/距离，M 增大使图内存上升；可能远大于向量本体，需按数据库实际索引大小估算。</li><li>payload/元数据在过滤与返回中同样占内存和磁盘；多租户索引如果每租户复制一份，容量倍数要计入。</li><li>内存、磁盘、SSD IOPS 与 CPU 重排构成成本闭环；把索引放磁盘可能省钱但延迟 SLA 会改变。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用 100 万条×1536 维×float32 算出原始向量 6.14GB，再加 1.3–2 倍图/元数据/副本预算。</li><li>对比 float16/int8/binary 与保留原始向量做重排的混合方案。</li><li>写一份峰值表：数据增长、副本、构建临时空间、OS 20% 余量和故障单节点后的容量。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把十进制/二进制 GB 和厂商计量混算，也不要只看向量原始大小预估机器规格；启动预热和内存碎片会在峰值时放大。</blockquote>
+<p><strong>验收证据：</strong> 能独立做索引内存/磁盘/成本估算，并指出每个倍率的来源和不确定性。 提交可复算公式、输入假设、实际 <code>index size</code> 对比与容量余量。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——pgvector 同库事务与索引调优（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 pgvector：与业务 SQL 同库的事务闭环"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> pgvector：与业务 SQL 同库的事务闭环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>pgvector 是 PostgreSQL 扩展，把向量列、距离操作符和 HNSW/IVF 索引带进关系库。对中小规模知识库，它最大的价值是向量、文档元数据、权限与业务表在同一事务和 SQL 过滤中，不需要再维护一套同步链路。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>安装扩展与创建 <code>vector(n)</code> 列需固定维度；模型升级要新增列/表并双写回填，不能在一列里混不同维度。</li><li>距离操作符如 <code>&lt;=&gt;</code>、<code>&lt;#&gt;</code>、<code>&lt;-&gt;</code> 要与索引 operator class 一致；SQL 过滤条件和向量 ORDER 同时出现时要看执行计划。</li><li>同库事务能保证文档状态与向量更新一致，但大向量写入仍会增加 WAL、vacuum、备份和复制负担。</li><li>pgvector 不是无限扩展集群；单库连接数、索引构建锁与 CPU/内存限制决定适用规模。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>建 <code>documents</code> 表与 <code>embedding vector(1536)</code>，插入样本并计算 Cosine 距离排序。</li><li>在同一事务更新文档正文、权限和 embedding，模拟失败回滚。</li><li>用 <code>EXPLAIN (ANALYZE, BUFFERS)</code> 查看向量排序/过滤/索引选择。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把业务权限表放在外部应用过滤后才查向量；需要在 SQL 内加入 tenant/ACL 条件并验证越权，单库优势才会兑现。</blockquote>
+<p><strong>验收证据：</strong> 能写出正确的 vector 列/距离查询，并证明事务回滚与权限过滤同时成立。 提交扩展版本、表结构、SQL、执行计划和跨租户拒绝样本。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 pgvector HNSW/IVF 索引与参数调优"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> pgvector HNSW/IVF 索引与参数调优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>pgvector 支持 HNSW 与 IVFFlat 等索引，旨在近似最近邻而非替换 SQL 优化器。索引参数、operator class、maintenance_work_mem 与查询 <code>ef_search</code>/<code>probes</code> 决定召回与延迟；建索引本身也会消耗资源。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>先用 Flat 顺序扫描建立 Recall@k 基线，再建立 HNSW/IVF，比较是否真的命中索引与召回。</li><li>HNSW 的 <code>m</code>、<code>ef_construction</code> 和查询期参数影响图质量/搜索范围；IVF 的 <code>lists</code>、<code>probes</code> 依赖数据量与分布。</li><li>索引要匹配距离 operator class；维度/数据类型或排序度量不一致时，查询可能走顺序扫描。</li><li>大表建索引会占用内存、IO 与 WAL，生产要选维护窗口、可回滚并监控复制延迟。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在 10 万向量表比较顺序扫描与 HNSW 索引的 Recall@10/P95。</li><li>逐级调整 ef_search，把质量变化与延迟写入表，不只报默认值。</li><li>查看 <code>EXPLAIN ANALYZE</code> 确认 Index Scan 与过滤节点，记录构建耗时/大小。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要因为 <code>LIMIT 5</code> 就认为向量查询一定用索引；带前置过滤、过低限制或统计信息失真时优化器可能选择扫描，必须看计划。</blockquote>
+<p><strong>验收证据：</strong> 能选择索引类型与参数，并证明在目标查询上召回和延迟达标。 证据包括索引 DDL、构建日志、Recall/延迟表、执行计划与失败查询。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 标量过滤与 pgvector：预过滤、后过滤与召回"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 标量过滤与 pgvector：预过滤、后过滤与召回</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>向量搜索加 <code>tenant_id/权限/时间</code> 过滤时，先过滤再找近邻通常能减少错误候选，但过滤后数据少可能使 ANN 图/IVF 桶候选不足；后过滤则可能把 ANN 返回的 k 条全部滤没，召回为空。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>pgvector 的查询计划可能选择向量索引后 filter，或先用 B-tree 过滤再排序；取决于选择性、成本估计与版本。</li><li>高选择性过滤（例如只剩 0.1%）应先从标量索引定位，再对小集合精确排序；低选择性过滤则可 ANN 后过滤并扩大候选。</li><li>多租户常用分区表或租户 ID 复合/局部索引，避免跨租户向量图被无效候选占满；分区也要考虑连接、vacuum 与备份。</li><li>用实际过滤比例做基准：1%、10%、90%，分别测 Recall 和 P95，而不是只测无过滤。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>构造三档过滤比例的数据集，比较顺序扫描+先过滤与 ANN+后过滤。</li><li>用 <code>EXPLAIN ANALYZE</code> 确认过滤发生在索引前/后，并记录被滤掉的候选数。</li><li>为租户大表选择分区或标量索引，验证过滤后返回不是空集且无越权。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把 ANN top-k 的 k 当成最终业务 k；高选择性过滤时 k 可能需扩大或改用精确路径，但这会增加延迟与内存。</blockquote>
+<p><strong>验收证据：</strong> 能按选择性选择预/后过滤，并用分档实验证明召回和权限边界。 提交三档过滤的 Recall/P95、计划节点和被过滤候选统计。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 同库事务、权限与向量双写"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 同库事务、权限与向量双写</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>pgvector 把向量与文档放同一 PostgreSQL 数据库，应用可在事务内更新正文、ACL 与 embedding；这减少了跨系统双写，但仍要处理模型生成耗时、失败回滚、索引异步可见与长事务。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>不要在事务里调用慢 embedding 服务再持有锁；先生成并向临时表/草稿写向量，事务内完成短提交或用 outbox 重试。</li><li>文档删除/权限变化与向量更新要同一业务边界，失败时不能出现‘正文删了向量还在可搜’或‘权限收紧但检索仍可读’。</li><li>向量列写入会增加 WAL、备份和复制流量；批量回填要限速并监控复制延迟、表膨胀和 autovacuum。</li><li>只读分析/导出账号不能看到原始向量附近的敏感正文，SQL 视图/RBAC 与最小字段返回仍需设计。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>模拟正文、ACL、embedding 三者在一个短事务提交，让最后一步失败确认全部回滚。</li><li>删除一份文档后立即用普通检索和向量检索查询，确认都不可见。</li><li>导入 10 万向量并观察 WAL、复制延迟、表大小与 vacuum。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：同库不代表无需幂等；embedding 服务重试、事务超时和队列重复仍会造成重复文档/版本。</blockquote>
+<p><strong>验收证据：</strong> 能证明正文、权限、向量和删除的一致性，并用监控说明写入成本。 提交事务失败样本、删除回归、复制延迟与存储增长数据。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 pgvector 规模边界：分区、连接池与备份"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> pgvector 规模边界：分区、连接池与备份</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>pgvector 很适合中小规模和业务同库，但规模上限来自 PostgreSQL 单实例的连接、写入、vacuum、索引构建与内存，而不是向量公式单独决定。到边界时应通过基准和运维指标决定分区、读副本、独立向量库或混合架构。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>连接池要限制数据库和执行 embedding 的并发，索引构建/大批量回填与在线查询争抢 CPU/内存时需要隔离。</li><li>按租户/时间分区能缩小索引与清理范围，但跨分区查询、全局 ANN 和路由复杂度会增加；只对有数据依据的租户分。</li><li>备份恢复要包含扩展、vector 列、索引与文档 ACL；恢复后核对向量维度和距离结果，不只数行。</li><li>读副本的向量索引复制延迟会使新文档刚写入不可搜，搜索 SLA 要明确可见时间。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>压测 50/100/200 并发，记录 CPU、共享缓冲命中、连接等待和 P95。</li><li>为 3 个租户做分区试验，比较查询计划与备份恢复时间。</li><li>写一份何时迁出 pgvector 的触发表：数据量、QPS、召回、重建时间或隔离需求。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把‘PostgreSQL 能扩展’理解成无限水平扩容；没有评估跨节点事务、分区路由和备份窗口就拆集群，可能把一致性优势丢掉。</blockquote>
+<p><strong>验收证据：</strong> 能基于压测找到瓶颈并给出分区/迁出的可验证条件。 证据包含容量曲线、计划、备份恢复与成本比较。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 pgvector 半精度、量化与候选重排"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> pgvector 半精度、量化与候选重排</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>pgvector 提供不同精度向量类型与索引能力，支持以更低内存存储部分向量再回到精确向量重排的工程方案；具体类型、索引 operator class 与版本支持要以当前扩展文档为准，不能把其他引擎的 binary 参数名称直接套过来。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>降低精度前先建立 float32/Flat 质量基线，记录 Recall@k、距离误差、空结果与困难样本；不是所有嵌入对量化都同样稳健。</li><li>低精度索引用于扩大候选集合，最终可用原始向量或更高精度列重排；这需要双列/版本管理和额外存储预算。</li><li>维度、距离 operator class 与查询操作符必须匹配，半精度转换要处理溢出、NaN/Inf 以及零向量归一化。</li><li>模型与精度升级走新列/新表或影子索引，保留旧查询只读窗口，不能原地把所有行一次性转换后立即切流。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在一组归一化向量上比较 float32 与候选低精度类型的索引大小和 Recall@10。</li><li>设置候选扩大与原始向量重排，记录延迟、内存节省和最终质量。</li><li>注入异常值、零向量与模型升级样本，确认转换失败被拒绝并可回滚。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把降低精度当成‘无损压缩’；版本不支持某种类型或 operator class 时，强行建索引会失败或降级为扫描，必须先查文档并看执行计划。</blockquote>
+<p><strong>验收证据：</strong> 能证明精度变化对质量/内存/延迟的影响，并保留可用的精确重排和回滚路径。 提交列类型/索引定义、压缩前后大小、Recall/延迟表与异常样本。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——Qdrant、Milvus 与专用向量引擎（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Qdrant：Rust 向量引擎、Collection 与 Payload 模型"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Qdrant：Rust 向量引擎、Collection 与 Payload 模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Qdrant 是专用向量检索服务，核心概念包括 collection、point（id+vector+payload）、distance metric 与各类索引/量化配置。它擅长把向量近邻和结构化 payload 过滤结合，但运维依然要理解内存、分片、快照与版本兼容。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>point ID 用稳定业务键或 UUID，payload 保存 tenant、来源、权限与版本；不要把敏感正文无界塞进 payload。</li><li>collection 的向量维度、metric、分片/副本配置一旦创建，升级模型通常要新 collection 并回填，不应硬改现有数据。</li><li>payload 索引用于过滤/分面，不是全文 BM25 的替代；全文检索需用受支持的文本索引或与搜索引擎组合。</li><li>Qdrant 的过滤条件在 ANN 搜索中如何处理取决于配置/版本，必须用高选择性样本测召回。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>创建 collection，设置维度、Cosine、分片/副本和 HNSW 参数。</li><li>写入带 tenant/来源/ACL payload 的 point，执行向量+过滤查询。</li><li>删除一个 point 后确认普通和过滤检索都不可见，记录操作与结果。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要只看‘Rust 快’就忽略 payload 内存、过滤索引与一致性模式；专用服务增加网络、版本、备份与权限责任。</blockquote>
+<p><strong>验收证据：</strong> 能完整建模 collection/point/payload 并验证过滤、删除与版本重建。 提交 collection 配置、样本查询、payload 索引与快照恢复记录。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Qdrant 过滤、HNSW 与多租户策略"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Qdrant 过滤、HNSW 与多租户策略</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Qdrant 查询通常由 <code>filter</code> 限定 tenant/来源/时间，再对候选向量搜索。多租户可共享 collection 用 tenant payload，也可按大租户分 collection/分片；取舍在隔离、召回、内存与运维成本。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>高选择性 filter 适合先用 payload 索引缩小候选，低选择性时 ANN 搜索加过滤更高效；要用真实比例调参。</li><li>HNSW 的 <code>m</code>、<code>ef_construct</code>、<code>ef</code>/搜索参数影响图与候选，payload 索引也要占内存并随数据增长。</li><li>共享 collection 必须确保所有查询路径强制 tenant 过滤，API key/RBAC 与输入校验在服务层兜底，不能只靠调用方自律。</li><li>大租户单独 collection/分片可隔离热点和删除，但太多冷租户会浪费内存/元数据；按规模和 SLA 分层。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用 3 个租户共享 collection，分别执行正确 tenant、缺少 tenant 和跨 tenant 尝试。</li><li>比较共享与独立 collection 的索引大小、过滤延迟和召回。</li><li>在大租户写入峰值下观察小租户 P95，必要时拆分或设资源上限。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：过滤不能只做后置检查：ANN 若已返回别租户内容，日志/候选缓存/重排层可能泄露；必须在检索边界前强制条件并拒绝缺 tenant 的请求。</blockquote>
+<p><strong>验收证据：</strong> 能证明跨租户隔离、过滤召回与资源成本，并选出共享/独立策略。 验收包含越权拒绝、过滤比例实验、索引大小与租户 SLA。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Qdrant 快照、更新删除与集群运维"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Qdrant 快照、更新删除与集群运维</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>向量索引会因增量写入、删除和压缩产生碎片或旧版本；Qdrant 的 snapshot、replica/shard、aliases 与版本升级是上线的一部分。‘写入成功’不代表索引已优化，删除也不等于不可恢复。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>大模型版本升级使用新 collection 并行写入，完成回填/评估后用 alias 或路由切换，旧 collection 观察期后删除。</li><li>snapshot 要放到独立存储并做恢复演练，核对 point 数、payload、向量、索引/collection 参数。</li><li>删除敏感文档要覆盖 point、payload、缓存、日志、备份副本与下游；向量库自身删除不自动撤回已生成答案。</li><li>集群维护要监控磁盘、内存、shard/replica 状态、复制延迟与查询错误，滚动升级一次改一个变量。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>创建 collection snapshot，删除实验 collection 后恢复到新实例并查询。</li><li>用 alias 切换 v1→v2，出现质量或延迟问题按回滚计划切回。</li><li>删除一个含敏感标记的文档，检查检索、缓存、日志与下游同步任务。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要拿到 snapshot 文件就假定可跨版本/架构恢复；恢复前读官方兼容说明并预留索引重建与磁盘空间。</blockquote>
+<p><strong>验收证据：</strong> 能完成快照恢复、alias 回滚和敏感删除闭环，并提交验证结果。 证据包含 snapshot 校验、恢复 point 数、alias 切换与删除追踪。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Milvus：存算分离、集合、分片与索引"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> Milvus：存算分离、集合、分片与索引</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Milvus 面向十亿级向量检索，采用存算分离与多层组件：协调节点、query/search 节点、data 节点、对象存储与消息/日志组件共同工作。能力大也意味着部署、监控、版本升级、备份和故障域更复杂。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>collection 有 schema、向量字段、标量字段、分区/分片与索引；字段类型、主键和动态字段策略决定过滤与返回。</li><li>查询/搜索节点从对象存储和缓存服务向量，索引构建由独立任务完成；写入可见性与 consistency level 需要业务选择。</li><li>分片（shard）和分区（partition）不是同一层：shard 是数据并行/扩展，partition 常按租户/时间裁剪；分片过多会放大搜索扇出。</li><li>Milvus 的依赖版本、etcd/MinIO/Kafka 等组件和 SLO 要整套规划，不能用单机 Docker Compose 代表生产高可用。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>画一套 Milvus 组件数据流：写入→对象存储/日志→索引构建→查询节点→用户。</li><li>建 collection、插入带 tenant/时间字段的向量并创建索引。</li><li>停一个查询节点/升高写入负载，观察一致性级别、可见性和错误。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把 Milvus 当成‘规模大就无脑上’；如果数据只有千万级且有强 SQL 事务/权限要求，pgvector 或 Qdrant 可能更省运维。</blockquote>
+<p><strong>验收证据：</strong> 能说明存算分离组件与一致性/索引可见性，并给出规模选择依据。 提交拓扑图、schema/index、写入可见性与故障演练记录。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Milvus 索引、分区与过滤召回"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> Milvus 索引、分区与过滤召回</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Milvus 支持 Flat、IVF、HNSW、DiskANN、GPU 等多种索引，参数决定召回、内存、磁盘与延迟。标量过滤与向量搜索组合时，partition key 和标量索引可以减少扫描，但过滤过严会让 ANN 候选不足。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>按业务自然键设置 partition key（如 tenant_id）或按时间分区，避免把 request_id 这种高基数字段当分区键。</li><li>HNSW 的 M/efConstruction/ef 与 IVF nlist/nprobe、量化/压缩、DiskANN 的磁盘参数都需以 target Recall 和 P95 调。</li><li>高选择性过滤先减小搜索空间，低选择性过滤可在 ANN 后过滤并扩候选；过滤模式要与 Milvus 版本能力核对。</li><li>索引构建与数据写入争抢资源，大规模重建要离线/灰度并行；查询节点缓存/预热会影响冷启动 SLA。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在小规模数据分别建 HNSW 与 IVF，比较 Recall@10、P95、内存和构建时间。</li><li>按 tenant partition key 查询与不带 tenant 的广播查询对比扫描节点/延迟。</li><li>构造 1% 过滤比例，调整候选/搜索参数并验证不会返回空集或跨租户。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要在 tenancy 查询中漏传过滤条件后再由应用过滤；Milvus 的角色/路由可能已经返回了别租户数据，必须在搜索前设定边界。</blockquote>
+<p><strong>验收证据：</strong> 能根据数据规模/过滤选择性选索引和分区，并用测量结果证明召回与隔离。 提交索引参数、Recall/P95、分区路由、过滤边界与资源成本。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 DiskANN、量化与成本：十亿级的另一种账"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> DiskANN、量化与成本：十亿级的另一种账</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>超大规模下把所有 float 向量和 HNSW 图放内存成本高。DiskANN 用磁盘/SSD 存图并配合内存压缩/缓存，量化用 int8/binary 降低表示，但都要靠原始向量重排、校准与 IOPS 预算维持质量。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>DiskANN 比 HNSW 更依赖 SSD 随机读与页缓存，评测要看冷启动、并发与磁盘饱和后的 P99。</li><li>量化会改变距离分布与阈值，不能直接把旧阈值套给新码本；需要校准、重排候选和全量回归。</li><li>原始向量保留与否影响重建/重排可用性；只存压缩码会省内存却可能无法恢复精度和升级模型。</li><li>GPU 索引加速特定吞吐但显存/传输/运维复杂，先确认瓶颈是 CPU 距离计算还是 IO/内存。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用同一数据比较 HNSW 内存、DiskANN 磁盘+内存与量化索引的总成本。</li><li>模拟磁盘 IOPS 饱和/节点重启，记录召回、冷启动和 P99。</li><li>量化后开启候选重排，比较 Recall@10 与额外计算成本。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要只看每 GB 存储价格；SSD IOPS、预留容量、网络、构建时间与运维人力可能比节省的内存更贵。</blockquote>
+<p><strong>验收证据：</strong> 能建立十亿级索引的总拥有成本模型，并说明冷启动/故障降级。 证据包含三种索引硬件预算、压力曲线、精度与降级方案。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——混合检索、过滤、量化与删除泄露（第 19–23 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 混合检索：BM25 关键词、向量语义与候选集"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 混合检索：BM25 关键词、向量语义与候选集</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout">配图占位 <code>P-242</code>：关键词 BM25 路与向量语义路并行召回→RRF 融合→精排返回流程（目标文件 <code>assets/illustrations/vector-db-pgvector-milvus-qdrant/02-hybrid-bm25-vector-rrf.webp</code>）</blockquote>
+<p>关键词 BM25 对精确型号、错误码、人名很敏感，向量对同义改写强但对数字/否定/权限可能弱。混合检索并行或串行得到两路候选，再用分数融合与精排，能覆盖两种查询，但必须先对齐租户、过滤与去重。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>两路召回应有统一文档 ID、版本和 ACL；关键词索引与向量库如果延迟不同步，会出现一边搜到已删文档。</li><li>候选数量要受控，先过滤敏感/过期/权限再融合；不要合并不同租户或不同 embedding 版本的分数。</li><li>BM25 分词/同义词/字段权重与向量 model/距离是两套参数，要分别建立评估集。</li><li>混合不一定永远优于单路：精确查询可让关键词优先，开放问答可提高向量权重，路由策略也要版本化。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用 30 个查询分别跑 BM25、向量和混合，标注只被一路召回的困难样本。</li><li>统一过滤后再融合，检查已删除/跨租户文档是否可能进入候选。</li><li>比较 top-k 候选覆盖与最终答案质量，记录延迟增量和两路同步延迟。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要直接把 BM25 分数与 Cosine 分数相加；量纲不同会导致一个检索器完全压过另一个，RRF 或学习融合才是更稳妥起点。</blockquote>
+<p><strong>验收证据：</strong> 能画出两路召回/过滤/融合/精排链，并证明删除和权限在所有路径一致。 提交查询集、两路分数/名次、过滤审计与候选覆盖率。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 RRF、权重与 Rerank：怎样融合才可解释"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> RRF、权重与 Rerank：怎样融合才可解释</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Reciprocal Rank Fusion 用 <code>1/(k+rank)</code> 汇总不同检索器的名次，减少分数尺度差异；加权 RRF/加权分数适合已知业务偏重。Rerank 模型拿 top 候选逐对精排，质量可能提升但延迟和成本上升。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>RRF 只看名次不看原始分差；k 越大越平滑，权重应通过离线评估与可解释日志确定，不凭感觉。</li><li>候选集要保留 source/rank/score/pipeline version，方便重现某次答案为什么被召回与排序。</li><li>Rerank 需控制候选数与超时，失败时回退到融合排序并记录，而不是让整条检索不可用。</li><li>评估用 nDCG/MRR/Recall 与业务答案正确率多层指标；模型升级要固定测试集并做版本对比。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>实现 RRF：对同一文档 <code>w1/(k+rank1)+w2/(k+rank2)</code>，文档只在一路出现时不能当 rank=0。</li><li>扫描 BM25/向量权重，观察 nDCG@10 与困难样本变化。</li><li>给 reranker 加超时/降级，比较精排前后 top-5 与端到端 P95。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要让 reranker 读取未过滤的跨租户候选；融合前必须先做授权过滤，日志和缓存也不能保存敏感原文。</blockquote>
+<p><strong>验收证据：</strong> 能实现并解释 RRF 权重、rerank 降级与指标，保留每次排序证据。 验收包含公式、候选日志、权重扫描、精排前后指标和故障降级。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 标量预过滤 vs 后过滤：召回为空与权限泄露"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 标量预过滤 vs 后过滤：召回为空与权限泄露</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>预过滤先用 tenant/时间/状态缩小集合，再对子集做向量搜索；后过滤先 ANN 取 k 再删不匹配。极度严格的过滤会让后过滤候选全空，也可能让 ANN 图在稀疏子图中质量下降；预过滤更安全但需要正确索引与执行计划。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>高选择性过滤优先预过滤/精确搜索；低选择性可 ANN 后过滤并扩大候选，同时监控实际返回数与延迟。</li><li>过滤条件必须覆盖所有访问路径：向量、关键词、缓存、rerank、答案引用；一个路径漏了就是数据泄露。</li><li>多租户共享索引应把 tenant 作为 payload/分区/标量索引强约束，避免用默认空过滤查询全部。</li><li>用过滤器选择率、候选为空率、过滤后 Recall 与越权样本量化，不只测整体平均延迟。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>构造 10 万条中仅 100 条属于目标租户/权限的集合，分别跑预过滤、后过滤和扩大候选。</li><li>检查 <code>EXPLAIN</code>/搜索调试输出，记录被过滤候选与最终返回。</li><li>用已删除文档和跨租户 ID 做攻击样本，确认所有检索入口都拒绝。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把过滤放在 LLM/Prompt 里让模型自己遵守；模型不能承担访问控制，必须在检索数据进入上下文前完成强制过滤。</blockquote>
+<p><strong>验收证据：</strong> 能在高选择性过滤下保持非空召回，并证明跨租户/已删除内容在所有路径不可见。 提交选择率分档、召回/延迟表、计划/过滤日志与越权回归。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 量化：4–32 倍内存节省的收益与误差"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 量化：4–32 倍内存节省的收益与误差</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Scalar quantization 把 fp32 压到 int8 约 4 倍，binary 把维度压到 1bit 可达到约 32 倍；节省内存/带宽的同时，距离误差、校准、候选重排与更新复杂度会增加。压缩比必须与索引实现和实际布局一起算。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>量化需要训练/校准范围或基于数据分布的缩放，训练集漂移会让码本/阈值失效；要监控召回随数据增长下降。</li><li>常见两阶段检索是压缩索引召回较大候选，再用 float32 原向量重排；这要求保留原始向量或可重算的存储。</li><li>不同量化方式对 Cosine/Dot/L2 的误差不同，零向量/极端范数和异常值要单独测试。</li><li>压缩降低存储不必然降低总成本，CPU 解压/重排、SSD IO 与重建时间也要计入。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在同一样本比较 float32、int8、binary 的索引大小、Recall@10 与重排后 Recall。</li><li>压缩后把候选扩大到 100，观察延迟与召回是否恢复。</li><li>模拟数据分布漂移，比较校准前/后的距离误差与质量退化。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要在合规敏感或高风险检索中只凭压缩指标上线；量化误差可能把关键证据排到后面，需要领域测试和回退到精排。</blockquote>
+<p><strong>验收证据：</strong> 能量化内存节省、误差、重排和总成本，并设定质量回退阈值。 提交校准集、压缩比、Recall/重排曲线与漂移告警。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 知识库增删改同步：已删除文档不能再被搜出"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 知识库增删改同步：已删除文档不能再被搜出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>向量库是搜索副本，不是文档真相源。新增、更新、删除、权限变更要形成版本化事件与幂等同步；只删向量库中的 point 而不处理关键词索引、缓存、会话上下文和备份，仍可能泄露。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>以文档 ID+版本为主键，更新先写新向量/元数据再原子切 alias 或状态；旧版本删除要有延迟和审计。</li><li>权限收紧/租户迁移必须触发所有索引失效，查询前强制 ACL；已生成的聊天记录/prompt 缓存要按保留策略清理。</li><li>同步队列至少一次，重复事件由版本比较/幂等键处理；删除事件需要 tombstone 与确认回执，防止消费者漏掉。</li><li>对账任务比较源文档、向量、关键词索引与缓存数量/哈希，发现孤儿 point 或缺失文档要自动修复与告警。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>模拟文档 v1 更新 v2，确认旧向量不可再被命中且新内容可查。</li><li>删除文档并收紧权限，检查向量库、BM25、缓存、日志和会话上下文。</li><li>重放更新/删除事件，确认幂等且版本不会倒退。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要只在定时全量重建时清理删除；TTL、重试与缓存让‘已删除’在数小时内仍可被搜出，涉及隐私时这是安全事故。</blockquote>
+<p><strong>验收证据：</strong> 能证明更新/删除/权限变更跨全部检索路径一致，并有可审计回执。 验收包含版本事件、越权/删除回归、缓存清理与对账差异。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——评估、摄取、容灾、选型与平台收官（第 24–28 课）</h2></section>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 向量检索评估：Recall、MRR、nDCG 与业务答案"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 向量检索评估：Recall、MRR、nDCG 与业务答案</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>‘看起来相关’不是评估。离线需要带标注的 query→relevant doc 集，测 Recall@k、MRR、nDCG@k；在线看点击/满意度/无结果率，并保留 cold-start、长尾、跨语言和过滤查询分层。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>Recall@k 看真相关文档有无进候选，nDCG 看排序位置与相关等级，MRR 更偏首个相关项；指标要和业务任务匹配。</li><li>人工/LLM 评估会有偏差，应固定 rubric、双人抽检或盲评，并保存模型/提示词/样本版本。</li><li>A/B 与离线评估不能替代安全回归：删除、越权、过期、幻觉引用要单独设硬门禁。</li><li>每次更换 embedding、chunk、过滤、融合权重或 reranker 都跑同一集，记录差异与置信区间/样本量。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>建 100 条分层查询，标注相关文档与等级，至少覆盖精确词、同义改写、多跳、无答案和受限租户。</li><li>计算 Flat 基线与 ANN、BM25、混合、rerank 的 Recall/MRR/nDCG。</li><li>把失败分到 embedding 缺失、chunk 切坏、过滤过严、排序错和权限误拒五类。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要用答案看似流畅代替证据正确；评估集不要只由开发者和模型自己生成，否则会系统性偏向已有实现。</blockquote>
+<p><strong>验收证据：</strong> 能维护版本化评估集、分层指标与安全硬门禁，并解释一次失败原因。 提交评估集、脚本/输出、基线/候选对比和人工抽检。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 RAG 摄取：分块、元数据、版本与增量重建"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> RAG 摄取：分块、元数据、版本与增量重建</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>向量检索的上限很大程度由摄取决定。分块太长会稀释主题、太短会丢上下文；元数据要保留来源、章节、权限、语言、版本、有效时间，才能过滤、引用和增量更新。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>按文档结构（标题/段落/表格）切块，设 token/字符重叠与父子层级；表格/代码块要有专门处理，不能一刀切。</li><li>每块保存 parent doc、page/section、content hash 与 embedding model；哈希未变不重算，模型变了全量重建新索引。</li><li>正文抽取失败、重复页面、扫描 OCR 错误和时效标记要在入库前校验，脏数据会永久污染检索。</li><li>删除/权限变化与新增一样是一等事件，索引版本和 alias 切换必须与文档真相一致。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>拿一份 20 页文档设计 chunk 规则，比较 200/500/1000 token 与重叠的召回。</li><li>为每块加 source/page/section/ACL/modelVersion 元数据，查询时返回可溯源引用。</li><li>更新其中 1 页并删除 1 页，确认只有变化块重建，其他块幂等复用。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把整篇文档硬截成几段就入库；标题、表格、脚注与前后指代丢失会让模型‘找到却读不懂’，评估集能暴露这类问题。</blockquote>
+<p><strong>验收证据：</strong> 能设计可溯源、可过滤、可增量更新的摄取管线，并证明删除/版本一致。 提交分块策略、元数据 Schema、重建哈希和一次更新/删除回归。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 运维与容灾：快照、备份、升级与容量告警"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 运维与容灾：快照、备份、升级与容量告警</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>向量系统运维要覆盖数据本体、索引、元数据/ACL、模型版本与查询配置。快照恢复、跨版本升级、冷启动预热、节点故障和容量水位都要演练；向量库不是只备份 ‘collection’ 就完事。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>备份前记录 collection schema、distance metric、index/quantization/payload 配置、embedding model 版本与 alias 映射。</li><li>恢复后抽样用原始查询测 Recall、距离和权限；只数 point 数无法发现索引质量或 payload 丢失。</li><li>升级/重建采用新 collection/新节点与影子查询，验证质量、延迟、内存和删除同步后再切流量。</li><li>监控规模/内存/磁盘/IOPS/CPU、查询 P95/P99、召回探针、空结果率、过滤后召回、同步 lag 与备份年龄。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>在隔离实例从备份恢复，执行 20 条金丝雀查询并核对 ACL/删除。</li><li>用 alias 做 v1→v2 切换和回滚，记录切流期间的查询错误。</li><li>模拟一个节点/索引损坏，按 RTO 重建或从副本恢复并对比容量。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要把备份放在同宿主/同账号且未加密；向量与原文可能同时泄露，恢复验证必须包含权限和敏感删除。</blockquote>
+<p><strong>验收证据：</strong> 能恢复并验证向量、索引、元数据和权限，定义可执行的 RTO/RPO 与降级。 验收包括备份清单、恢复日志、金丝雀 Recall、alias 回滚与故障时长。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 pgvector、Qdrant、Milvus 与 Elasticsearch 选型"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> pgvector、Qdrant、Milvus 与 Elasticsearch 选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选型要按规模、事务、过滤、吞吐、生态和团队运维来，不是按人气。pgvector 适合同库事务/中小规模；Qdrant 适合专用过滤向量检索；Milvus 适合大规模存算分离；Elasticsearch/OpenSearch 适合已有全文与日志生态的混合检索。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>若核心痛点是强业务 SQL、权限和向量原子更新，pgvector 的简单性可能胜过更高 benchmark；但要看单库容量/连接/备份。</li><li>若 payload 过滤和独立服务很重要，Qdrant 的 collection/payload/量化模型要匹配；若十亿级多租户，Milvus 的组件与分片能力要配齐运维。</li><li>已有 ES 集群可少引入一套系统，但要算向量字段/内存、分片、JVM 与混合分数成本；不要把 ES 的全文优势当自动混合排序。</li><li>POC 必须使用真实数据/查询、过滤选择率、删除/更新、恢复和成本；没有单一 benchmark 能代表你的负载。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>列 5 个硬指标：最大数据量、并发 QPS、P95、过滤选择率、是否同库事务。</li><li>让两种候选跑同一 100 条查询，比较 Recall@10、延迟、内存、恢复和运维步骤。</li><li>写出首选、备选与迁移触发条件，以及不选择的理由。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要永久双写多套向量库，除非有清晰的读路由、权威源、对账和退役计划；双写会成倍放大重复/删除泄露与成本。</blockquote>
+<p><strong>验收证据：</strong> 能给出有证据的选型矩阵和迁移边界，明确未验证项。 提交 POC 数据、硬指标、成本/恢复对比与架构决策记录。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 毕业实战：从 RAG 泄漏到可恢复的向量平台"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 毕业实战：从 RAG 泄漏到可恢复的向量平台</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>最终项目要把 embedding、索引、过滤、混合检索、评估、删除同步和恢复连起来。验收一个向量平台，不是问‘能搜到吗’，而是问‘能证明搜对、搜不到不该看的、坏了能恢复、换模型可回滚吗’。</p>
+<p><strong>先把机制拆开。</strong></p>
+<ul><li>交付架构图：源文档→版本/ACL→摄取/embedding→向量与关键词→过滤融合→rerank→答案引用，标出每一步幂等与删除路径。</li><li>交付评估：Flat 基线、ANN/混合 Recall/延迟、高选择性过滤、跨租户与已删除样本。</li><li>交付容灾：collection/索引/模型版本/alias 备份恢复、节点故障、重建与回滚。</li><li>答辩时诚实说明模型、数据量、合成/真实样本与硬件局限；不要把实验室 P95 写成生产 SLA。</li></ul>
+<p><strong>落地顺序。</strong></p>
+<ol><li>用 10 万条合成文档搭完整流水线，做到新增、更新、删除、权限收紧和模型升级。</li><li>引发生成/ embedding 超时、索引删除不生效、过滤后空集三种故障并修复。</li><li>用 5 分钟讲清一次‘已删除文档仍被搜出’的事故复盘与防复发。</li></ol>
+<blockquote class="callout callout-warning">红线与边界：不要只展示漂亮问答：没有权限过滤、删除回执、评估和安全回归，系统就是能把错误内容包装得很流畅。</blockquote>
+<p><strong>验收证据：</strong> 能端到端展示正确性、延迟、内存、隔离、删除与恢复的证据，并承认边界。 材料包括代码/配置、评估集、日志、备份恢复、故障演练和风险清单。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A pgvector/Qdrant/Milvus/ES 选型表"><div class="lesson-head"><h3 class="lesson-title">附录 A pgvector/Qdrant/Milvus/ES 选型表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>场景/约束</th><th>优先候选</th><th>代价与前提</th></tr></thead><tbody><tr><td>与业务表强事务、中小规模</td><td>pgvector</td><td>单 PostgreSQL 容量/连接/vacuum/备份边界</td></tr><tr><td>专用过滤向量、独立服务</td><td>Qdrant</td><td>payload/索引/快照/多租户配置与运维</td></tr><tr><td>十亿级存算分离</td><td>Milvus</td><td>组件多、分片/索引/对象存储与一致性复杂</td></tr><tr><td>已有全文/日志生态</td><td>Elasticsearch/OpenSearch</td><td>向量内存、分片、JVM 与混合排序成本</td></tr><tr><td>小数据/精确基线</td><td>Flat（或库内精确扫描）</td><td>O(N) 成本，不可盲目扩大到海量</td></tr><tr><td>超大规模低内存</td><td>DiskANN/量化</td><td>SSD IOPS、重排、校准与重建成本</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="附录 B 14 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B 14 道折叠自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>Cosine 与 Dot 在归一化后是什么关系？</summary><div class='qa-body'>
+<p>对单位向量，Cosine 等于 Dot；未归一化时 Dot 会受模长影响，不能把两者排序和阈值混为一谈。</p>
+</div></details>
+<details class="qa-box">
+<summary>Flat 与 ANN 如何选择？</summary><div class='qa-body'>
+<p>Flat 精确但 O(N)，适合小规模/基线；ANN 近似、速度快但会漏，需以 Recall@k、P95、内存评估并保留精确复核路径。</p>
+</div></details>
+<details class="qa-box">
+<summary>HNSW 的 M、ef_construction、ef_search 分别影响什么？</summary><div class='qa-body'>
+<p>M 关系连接/内存与召回；ef_construction 影响构建候选质量与时间；ef_search 影响查询候选广度、召回和延迟。</p>
+</div></details>
+<details class="qa-box">
+<summary>IVF-PQ 为什么需要重排？</summary><div class='qa-body'>
+<p>PQ 用压缩码近似距离，会引入误差；先用压缩索引召回更大候选，再用原始/float 向量计算精确距离可恢复精度。</p>
+</div></details>
+<details class="qa-box">
+<summary>pgvector 为什么能减少同步问题？</summary><div class='qa-body'>
+<p>向量和业务表同库，可在同一事务维护正文/ACL/embedding；但不能消除慢模型调用、重试幂等和备份/复制成本。</p>
+</div></details>
+<details class="qa-box">
+<summary>高选择性过滤时先 ANN 后过滤会怎样？</summary><div class='qa-body'>
+<p>ANN 返回的 k 条可能全被过滤，最终为空；需要先过滤再精确/ANN，扩候选或采用租户分区，并实测召回与计划。</p>
+</div></details>
+<details class="qa-box">
+<summary>Qdrant collection 能否直接改向量维度？</summary><div class='qa-body'>
+<p>通常不行；模型/维度变更应建新 collection、回填与评估，再用 alias/路由切换并保留回滚。</p>
+</div></details>
+<details class="qa-box">
+<summary>Milvus 的 shard 与 partition 有何区别？</summary><div class='qa-body'>
+<p>shard 主要承担数据并行/扩展，partition 通常按租户/时间等业务维度裁剪；二者不能混用，分片过多会放大扇出。</p>
+</div></details>
+<details class="qa-box">
+<summary>DiskANN 为什么不是纯内存问题？</summary><div class='qa-body'>
+<p>它把图放磁盘/SSD，依赖磁盘 IOPS、缓存和冷启动；省内存但可能提高 P99 与硬件/运维成本。</p>
+</div></details>
+<details class="qa-box">
+<summary>混合检索为什么推荐 RRF？</summary><div class='qa-body'>
+<p>BM25 与向量分数尺度不同，RRF 按名次融合更稳定；仍需评估权重、k、候选过滤与 rerank 成本。</p>
+</div></details>
+<details class="qa-box">
+<summary>量化 binary 能省多少？</summary><div class='qa-body'>
+<p>理论上 float32→1bit 约 32 倍，但索引图/元数据/重排与实现开销会降低总节省，且召回误差必须验证。</p>
+</div></details>
+<details class="qa-box">
+<summary>已删除文档为什么还会被搜出？</summary><div class='qa-body'>
+<p>向量、关键词、缓存、rerank、Prompt/日志和备份的删除不同步，或同步先删失败/无 tombstone；要做版本化删除与全路径对账。</p>
+</div></details>
+<details class="qa-box">
+<summary>评估向量检索为什么不看平均延迟就够？</summary><div class='qa-body'>
+<p>平均延迟掩盖长尾和高选择性过滤，必须看 P95/P99、Recall@k、空结果率、权限/删除硬门禁与分层查询。</p>
+</div></details>
+<details class="qa-box">
+<summary>向量库备份恢复后只核对 point 数够吗？</summary><div class='qa-body'>
+<p>不够。还要核对 embedding model/维度/metric、payload、权限、索引/量化参数、alias 与金丝雀查询，确保删除和越权仍正确。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-711" class="sub-h3">一、四条保命提效绝招</h3>
+<p>第一，先用 Flat 建 Recall 基线，再调 ANN；没有真实相关文档标注，任何参数都只是猜。第二，所有检索在进入向量计算前落实 tenant/ACL/删除状态，过滤条件缺失应报错而非默认查全库。第三，内存按向量+图+payload+副本+构建+OS 余量算峰值，不能只按 N×D×4。第四，更新模型/索引走新 collection/版本和 alias，保留原始向量与重排路径，禁止原地糊改。</p>
+<h3 id="sec-7-715" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<p>常见翻车：用户提交的对象直接进过滤条件；高选择性过滤后 ANN 返回全被滤掉；模型升级混用维度；HNSW 删除后召回下降却无真空/重建；混合检索把跨租户候选交给 rerank；已删除文档仍在缓存或 Prompt；备份只存向量不存 ACL。救火先暂停相关检索/答案生成并保留 query/source/version，核对源真相与 ACL，清索引/缓存/下游，恢复服务后跑删除与越权回归，最后补固定评估和安全门禁。</p>
+<h3 id="sec-7-719" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<p>工具箱：pgvector 的 <code>EXPLAIN (ANALYZE, BUFFERS)</code>、Qdrant/ Milvus 的搜索调试与状态 API、Recall@k 脚本、向量/索引大小统计、snapshot/restore、alias 切换、删除/权限对账、rrf/rerank 日志与离线评估集。口诀：先归一，再检索；先过滤，再近邻；先基线，再 ANN；新模型，新索引；新版本，可回滚；删不动，不算删。带徒弟验真时让他故意把 ACL 过滤去掉，系统必须拒绝或返回空，而不是靠口头保证‘Prompt 会注意’。</p>
+<p>完成标准：有 Flat 基线，有真实评估，有强制过滤，有内存预算，有版本回滚，有删除回执，有恢复演练。</p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-241"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-241</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/vector-db-pgvector-milvus-qdrant/01-hnsw-graph-ann-search.webp</span></div><figcaption class="ztjh-ph-cap">分层可导航小世界图 HNSW 自顶向下跳跃逼近最近邻向量示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-242"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-242</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/vector-db-pgvector-milvus-qdrant/02-hybrid-bm25-vector-rrf.webp</span></div><figcaption class="ztjh-ph-cap">关键词 BM25 路与向量语义路并行召回→RRF 融合→精排返回流程</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "vdb_rag_v1", "total": 30};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

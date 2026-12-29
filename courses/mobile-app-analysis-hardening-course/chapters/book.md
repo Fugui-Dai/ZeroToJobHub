@@ -303,6 +303,3 @@ Android Java/Kotlin 层需要同次构建归档的 `mapping.txt` + `retrace`；A
 - 开源安全标准与本地自检：OWASP MASVS/MASTG 清单 + 本地回环 `127.0.0.1` MobSF
 
 > **组合用法口诀**：清单权限先体检 → 密钥明文全清零 → 混淆签名留符号 → 权威校验归云端。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：把你自己编译的一个 Android Release APK（或 iOS Release 构建产物）用官方工具打开，现场向搭档指认 4 件事：① `debuggable` 已关闭且无多余导出组件；② 业务类名已生效混淆（或符号已剥离）；③ `strings` 检索无明文密钥残留；④ 用归档的 `mapping.txt`（或 `.dSYM`）成功还原一条测试崩溃堆栈。

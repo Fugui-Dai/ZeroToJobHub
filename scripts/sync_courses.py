@@ -122,7 +122,6 @@ def build_meta_panel_html(course: dict, by_slug: dict[str, dict]) -> str:
     tools_items = "".join(f"<li>{_esc_md_inline(t)}</li>" for t in course.get("master_tools", []))
     pitfall = course.get("master_pitfall", "").strip()
     workflow = course.get("master_workflow", "").strip()
-    check = course.get("master_check", "").strip()
 
     vbase_html = f" · {_h.escape(vbase)}" if vbase else ""
     pr_chips_html = f'<div class="ztjh-chips">{"".join(pr_links)}</div>' if pr_links else ""
@@ -139,8 +138,6 @@ def build_meta_panel_html(course: dict, by_slug: dict[str, dict]) -> str:
     if tools_items:
         wf_html = f'<p class="ztjh-p" style="margin-top:6px"><strong>组合口诀：</strong>{_esc_md_inline(workflow)}</p>' if workflow else ""
         sections.append(f'<div class="ztjh-sec"><div class="ztjh-lbl">随身工具箱</div><ul class="ztjh-ul">{tools_items}</ul>{wf_html}</div>')
-    if check:
-        sections.append(f'<div class="ztjh-sec"><div class="ztjh-lbl">一招验真自检</div><p class="ztjh-p">{_esc_md_inline(check)}</p></div>')
     if extras_links:
         sections.append(f'<div class="ztjh-sec"><div class="ztjh-lbl">本课独立演示与速查页</div><div class="ztjh-chips">{"".join(extras_links)}</div></div>')
     if official_links:
@@ -237,8 +234,7 @@ def build_master_end_html(course: dict) -> str:
     tools = course.get("master_tools", [])
     pitfall = course.get("master_pitfall", "").strip()
     workflow = course.get("master_workflow", "").strip()
-    check = course.get("master_check", "").strip()
-    if not (tips or tools or pitfall or check):
+    if not (tips or tools or pitfall or workflow):
         return ""
 
     extra_css = ""
@@ -262,11 +258,6 @@ def build_master_end_html(course: dict) -> str:
         if pitfall else ""
     )
     wf_html = f'<div class="ztjh-me-callout ztjh-me-tip"><strong>组合用法口诀：</strong>{_esc_md_inline(workflow)}</div>' if workflow else ""
-    chk_html = (
-        f'<div class="ztjh-me-blk"><h3 class="ztjh-me-h3">四、「一招验真」带徒弟自检</h3>'
-        f'<div class="ztjh-me-callout ztjh-me-ok"><strong>通关动作：</strong>{_esc_md_inline(check)}</div></div>'
-        if check else ""
-    )
 
     return (
         "\n<!-- ZTJH_MASTER_END_START -->\n"
@@ -303,7 +294,6 @@ def build_master_end_html(course: dict) -> str:
         '<div class="ztjh-me-blk"><h3 class="ztjh-me-h3">一、一线老师傅 3 条保命 / 提效绝招</h3><ol class="ztjh-me-ol">' + tips_li + '</ol></div>'
         + pit_html +
         '<div class="ztjh-me-blk"><h3 class="ztjh-me-h3">三、随身工具箱与老手组合口诀</h3><ul class="ztjh-me-ul">' + tools_li + '</ul>' + wf_html + '</div>'
-        + chk_html +
         '</div></div></section>'
         "\n<!-- ZTJH_MASTER_END_END -->\n"
     )
@@ -341,13 +331,29 @@ def inject_master_end(dst_file: Path, course: dict, dry_run: bool) -> bool:
     return False
 
 
+def inject_unified_theme(dst_file: Path, dry_run: bool) -> bool:
+    """Idempotently inject shared unified-theme.css right before </head>."""
+    snippet = '\n<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />\n<!-- ZTJH_THEME_END -->\n'
+    text = dst_file.read_text(encoding="utf-8")
+    pat = re.compile(r"\n?<!-- ZTJH_THEME_START -->.*?<!-- ZTJH_THEME_END -->\n?", re.S)
+    stripped = pat.sub("", text)
+    m = re.search(r"</head>", stripped, re.I)
+    if not m:
+        return False
+    new_text = stripped[:m.start()] + snippet + stripped[m.start():]
+    if new_text != text:
+        if not dry_run:
+            dst_file.write_text(new_text, encoding="utf-8")
+        return True
+    return False
+
+
 def inject_highlighter(dst_file: Path, dry_run: bool) -> bool:
-    """Idempotently inject zero-dependency offline syntax highlighter before </body>."""
-    hl_path = HUB_ROOT / "scripts" / "code_highlight.js"
+    """Idempotently inject shared offline syntax highlighter ref before </body>."""
+    hl_path = HUB_ROOT / "assets" / "course-runtime" / "code_highlight.js"
     if not hl_path.exists():
         return False
-    js_code = hl_path.read_text(encoding="utf-8").strip()
-    snippet = f"\n<!-- ZTJH_HL_START -->\n<script>\n{js_code}\n</script>\n<!-- ZTJH_HL_END -->\n"
+    snippet = '\n<!-- ZTJH_HL_START -->\n<script src="../../assets/course-runtime/code_highlight.js"></script>\n<!-- ZTJH_HL_END -->\n'
     text = dst_file.read_text(encoding="utf-8")
     pat = re.compile(r"\n?<!-- ZTJH_HL_START -->.*?<!-- ZTJH_HL_END -->\n?", re.S)
     stripped = pat.sub("", text)
@@ -363,12 +369,11 @@ def inject_highlighter(dst_file: Path, dry_run: bool) -> bool:
 
 
 def inject_order_badges(dst_file: Path, dry_run: bool) -> bool:
-    """Idempotently inject zero-dependency offline lesson order badges (① ② ③ ...) before </body>."""
-    op = HUB_ROOT / "scripts" / "lesson_order_badges.js"
+    """Idempotently inject shared offline lesson order badges ref (① ② ③ ...) before </body>."""
+    op = HUB_ROOT / "assets" / "course-runtime" / "lesson_order_badges.js"
     if not op.exists():
         return False
-    js_code = op.read_text(encoding="utf-8").strip()
-    snippet = f"\n<!-- ZTJH_ORDER_START -->\n<script>\n{js_code}\n</script>\n<!-- ZTJH_ORDER_END -->\n"
+    snippet = '\n<!-- ZTJH_ORDER_START -->\n<script src="../../assets/course-runtime/lesson_order_badges.js"></script>\n<!-- ZTJH_ORDER_END -->\n'
     text = dst_file.read_text(encoding="utf-8")
     pat = re.compile(r"\n?<!-- ZTJH_ORDER_START -->.*?<!-- ZTJH_ORDER_END -->\n?", re.S)
     stripped = pat.sub("", text)
@@ -513,6 +518,7 @@ def main() -> None:
                     inject_highlighter(dst_file, args.dry_run)
                 if (rel_dir / fname).as_posix() == course["main_html"] and dst_file.exists():
                     strip_notes_boxes(dst_file, course["slug"], args.dry_run)
+                    inject_unified_theme(dst_file, args.dry_run)
                     inject_highlighter(dst_file, args.dry_run)
                     inject_order_badges(dst_file, args.dry_run)
                     if inject_meta_panel(dst_file, course, by_slug, args.dry_run):

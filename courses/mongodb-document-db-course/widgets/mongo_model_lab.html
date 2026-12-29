@@ -1,0 +1,150 @@
+<style>
+.mgd_lab { --mgd_bg:#f3fbf6; --mgd_card:#ffffff; --mgd_ink:#10251a; --mgd_muted:#405c4d; --mgd_line:#a9c9b7; --mgd_accent:#166534; --mgd_soft:#dcfce7; --mgd_warn:#8a3d00; --mgd_bad:#a61b1b; --mgd_dark:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--mgd_line); border-radius:16px; background:var(--mgd_bg); color:var(--mgd_ink); line-height:1.65; }
+html[data-theme="light"] .mgd_lab, html:not([data-theme]) .mgd_lab { --mgd_bg:#f3fbf6; --mgd_card:#ffffff; --mgd_ink:#10251a; --mgd_muted:#405c4d; --mgd_line:#a9c9b7; --mgd_accent:#166534; --mgd_soft:#dcfce7; --mgd_warn:#8a3d00; --mgd_bad:#a61b1b; --mgd_dark:#07130d; }
+html[data-theme="dark"] .mgd_lab { --mgd_bg:#07130d; --mgd_card:#10261a; --mgd_ink:#effff5; --mgd_muted:#b8d8c5; --mgd_line:#3b6b50; --mgd_accent:#86efac; --mgd_soft:#143824; --mgd_warn:#f6c177; --mgd_bad:#ff9b9b; --mgd_dark:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .mgd_lab { --mgd_bg:#07130d; --mgd_card:#10261a; --mgd_ink:#effff5; --mgd_muted:#b8d8c5; --mgd_line:#3b6b50; --mgd_accent:#86efac; --mgd_soft:#143824; --mgd_warn:#f6c177; --mgd_bad:#ff9b9b; --mgd_dark:#020805; } }
+.mgd_lab *, .mgd_lab *::before, .mgd_lab *::after { box-sizing:border-box; }
+.mgd_lab [hidden] { display:none !important; }
+.mgd_lab h3, .mgd_lab h4, .mgd_lab p { margin-top:0; }
+.mgd_lab h3 { font-size:1.2rem; margin-bottom:.35rem; }
+.mgd_lab p { color:var(--mgd_muted); }
+.mgd_tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.8rem 0; }
+.mgd_tab, .mgd_btn { min-height:2.5rem; padding:.55rem .8rem; border:1px solid var(--mgd_line); border-radius:9px; background:var(--mgd_card); color:var(--mgd_ink); font:inherit; font-weight:700; cursor:pointer; }
+.mgd_tab[aria-selected="true"] { border-color:var(--mgd_accent); background:var(--mgd_soft); color:var(--mgd_accent); }
+.mgd_btn { background:var(--mgd_accent); color:#fff; border-color:var(--mgd_accent); }
+html[data-theme="dark"] .mgd_btn { color:#06130c; }
+.mgd_lab button:focus-visible, .mgd_lab input:focus-visible, .mgd_lab select:focus-visible { outline:3px solid var(--mgd_accent); outline-offset:2px; }
+.mgd_panel { padding:.9rem; border:1px solid var(--mgd_line); border-radius:12px; background:var(--mgd_card); }
+.mgd_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.mgd_field { display:grid; gap:.3rem; color:var(--mgd_ink); font-weight:700; }
+.mgd_field select, .mgd_field input[type="number"] { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--mgd_line); border-radius:8px; background:var(--mgd_bg); color:var(--mgd_ink); font:inherit; }
+.mgd_result { margin-top:.8rem; padding:.75rem; border-left:4px solid var(--mgd_accent); border-radius:9px; background:var(--mgd_soft); }
+.mgd_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.75rem 0 0; padding:.75rem; border-radius:10px; background:var(--mgd_dark); color:#eafff0; font: .86rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.mgd_warn { color:var(--mgd_warn); }
+.mgd_bad { color:var(--mgd_bad); }
+.mgd_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.7rem 0; }
+.mgd_check { display:inline-flex; gap:.4rem; align-items:center; padding:.4rem .55rem; border:1px solid var(--mgd_line); border-radius:8px; background:var(--mgd_bg); color:var(--mgd_ink); }
+@media (max-width:680px) { .mgd_grid { grid-template-columns:1fr; } .mgd_lab { padding:.75rem; } }
+</style>
+<div class="mgd_lab" id="mgd_lab">
+  <h3>MongoDB 建模与执行实验室</h3>
+  <p>三个标签都只在本机计算，不连接数据库，也不会上传输入。</p>
+  <div class="mgd_tabs" role="tablist" aria-label="MongoDB 离线实验室">
+    <button class="mgd_tab" id="mgd_tab_model" type="button" role="tab" aria-selected="true" aria-controls="mgd_panel_model">① Embed vs Ref</button>
+    <button class="mgd_tab" id="mgd_tab_esr" type="button" role="tab" aria-selected="false" aria-controls="mgd_panel_esr">② ESR 索引</button>
+    <button class="mgd_tab" id="mgd_tab_pipe" type="button" role="tab" aria-selected="false" aria-controls="mgd_panel_pipe">③ 聚合管道</button>
+  </div>
+  <section class="mgd_panel" id="mgd_panel_model" role="tabpanel" aria-labelledby="mgd_tab_model">
+    <div class="mgd_grid">
+      <label class="mgd_field">单个父文档平均子项数量<input id="mgd_child_count" type="number" min="1" max="10000000" value="20"></label>
+      <label class="mgd_field">子项是否天然有界<select id="mgd_bounded"><option value="yes">是，通常有上限</option><option value="no">否，会持续增长</option></select></label>
+      <label class="mgd_field">是否经常与父文档一起读取<select id="mgd_read_together"><option value="yes">是，同一页面读取</option><option value="no">否，独立分页查询</option></select></label>
+      <label class="mgd_field">子项是否独立高频更新<select id="mgd_independent"><option value="yes">是，更新冲突明显</option><option value="no">否，偶尔变化</option></select></label>
+    </div>
+    <div class="mgd_row"><button class="mgd_btn" id="mgd_model_btn" type="button">生成建模建议</button></div>
+    <div class="mgd_result" id="mgd_model_result" aria-live="polite">等待计算。</div>
+    <pre class="mgd_out" id="mgd_model_json">{}</pre>
+  </section>
+  <section class="mgd_panel" id="mgd_panel_esr" role="tabpanel" aria-labelledby="mgd_tab_esr" hidden>
+    <div class="mgd_grid">
+      <label class="mgd_field">第 1 位索引字段<select id="mgd_esr_1"><option value="E">Equality 等值</option><option value="S">Sort 排序</option><option value="R">Range 范围</option></select></label>
+      <label class="mgd_field">第 2 位索引字段<select id="mgd_esr_2"><option value="S">Sort 排序</option><option value="E">Equality 等值</option><option value="R">Range 范围</option></select></label>
+      <label class="mgd_field">第 3 位索引字段<select id="mgd_esr_3"><option value="R">Range 范围</option><option value="E">Equality 等值</option><option value="S">Sort 排序</option></select></label>
+      <label class="mgd_field">查询是否同时存在多等值前缀<select id="mgd_multi_eq"><option value="yes">是</option><option value="no">否</option></select></label>
+    </div>
+    <div class="mgd_row"><button class="mgd_btn" id="mgd_esr_btn" type="button">检查 ESR</button></div>
+    <div class="mgd_result" id="mgd_esr_result" aria-live="polite">选择三个字段角色。</div>
+    <pre class="mgd_out" id="mgd_esr_json">{}</pre>
+  </section>
+  <section class="mgd_panel" id="mgd_panel_pipe" role="tabpanel" aria-labelledby="mgd_tab_pipe" hidden>
+    <p>勾选拟用阶段；下方会检查典型下推顺序。真实项目仍要用 <code>explain()</code> 验证。</p>
+    <div class="mgd_row">
+      <label class="mgd_check"><input id="mgd_stage_match" type="checkbox" checked>$match</label>
+      <label class="mgd_check"><input id="mgd_stage_project" type="checkbox" checked>$project</label>
+      <label class="mgd_check"><input id="mgd_stage_lookup" type="checkbox">$lookup</label>
+      <label class="mgd_check"><input id="mgd_stage_unwind" type="checkbox">$unwind</label>
+      <label class="mgd_check"><input id="mgd_stage_group" type="checkbox" checked>$group</label>
+      <label class="mgd_check"><input id="mgd_stage_limit" type="checkbox" checked>$limit</label>
+    </div>
+    <div class="mgd_row"><button class="mgd_btn" id="mgd_pipe_btn" type="button">生成教学管道</button></div>
+    <div class="mgd_result" id="mgd_pipe_result" aria-live="polite">等待选择阶段。</div>
+    <pre class="mgd_out" id="mgd_pipe_json">[]</pre>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const mgdById = (id) => document.getElementById("mgd_" + id);
+  const mgdTabs = [
+    ["model", "mgd_tab_model", "mgd_panel_model"],
+    ["esr", "mgd_tab_esr", "mgd_panel_esr"],
+    ["pipe", "mgd_tab_pipe", "mgd_panel_pipe"]
+  ];
+  function mgdShow(which) {
+    mgdTabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+  mgdTabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { mgdShow(row[0]); });
+  });
+  mgdById("model_btn").addEventListener("click", function () {
+    const count = Math.max(1, Number(mgdById("child_count").value) || 1);
+    const bounded = mgdById("bounded").value === "yes";
+    const together = mgdById("read_together").value === "yes";
+    const independent = mgdById("independent").value === "yes";
+    let choice = "引用";
+    let reason = "子集合独立分页、更新冲突或增长无界，优先把子项放进独立集合。";
+    if (bounded && together && !independent && count <= 200) {
+      choice = "嵌入";
+      reason = "有界、常一起读且很少独立更新，一次读取即可得到完整聚合。";
+    } else if (bounded && together && count > 200) {
+      choice = "Bucket/分桶或引用";
+      reason = "即使有界，接近 16MB 或大数组更新成本也会升高，应分桶或拆集合。";
+    }
+    mgdById("model_result").textContent = "建议：" + choice + "。" + reason;
+    mgdById("model_json").textContent = JSON.stringify({
+      pattern: choice,
+      childCount: count,
+      bounded: bounded,
+      readTogether: together,
+      independentUpdate: independent,
+      safety: "单文档必须小于 16MB，并预留数组增长与索引空间"
+    }, null, 2);
+  });
+  mgdById("esr_btn").addEventListener("click", function () {
+    const order = [mgdById("esr_1").value, mgdById("esr_2").value, mgdById("esr_3").value];
+    const joined = order.join("");
+    const valid = /^E*S?R?$/.test(joined) && !joined.includes("R") || joined === "ESR" || joined === "ER" || joined === "SR" || joined === "E";
+    mgdById("esr_result").textContent = valid
+      ? "顺序合理：等值字段在前，排序字段居中，范围字段最后。"
+      : "顺序高风险：范围条件之后的索引字段通常难以继续缩小扫描。";
+    mgdById("esr_json").textContent = JSON.stringify({
+      order: order,
+      verdict: valid ? "PASS" : "REVIEW",
+      multiEqualityPrefix: mgdById("multi_eq").value,
+      note: "ESR 是常见查询的起点，不是替代真实查询负载与 explain 的万能公式"
+    }, null, 2);
+  });
+  mgdById("pipe_btn").addEventListener("click", function () {
+    const stages = [];
+    if (mgdById("stage_match").checked) stages.push({ "$match": { status: "PAID", createdAt: { "$gte": "2026-01-01" } } });
+    if (mgdById("stage_project").checked) stages.push({ "$project": { orderId: 1, customerId: 1, total: 1, createdAt: 1 } });
+    if (mgdById("stage_lookup").checked) stages.push({ "$lookup": { from: "customers", localField: "customerId", foreignField: "_id", as: "customer" } });
+    if (mgdById("stage_unwind").checked) stages.push({ "$unwind": "$items" });
+    if (mgdById("stage_group").checked) stages.push({ "$group": { _id: "$customerId", orders: { "$sum": 1 }, amount: { "$sum": "$total" } } });
+    if (mgdById("stage_limit").checked) stages.push({ "$limit": 100 });
+    const lookupIndex = stages.findIndex((item) => "$lookup" in item);
+    const groupIndex = stages.findIndex((item) => "$group" in item);
+    const limitIndex = stages.findIndex((item) => "$limit" in item);
+    const warnings = [];
+    if (lookupIndex >= 0 && !mgdById("stage_match").checked) warnings.push("lookup 前缺少早过滤");
+    if (groupIndex >= 0 && lookupIndex > groupIndex) warnings.push("先 group 后 lookup 可能放大关联工作量");
+    if (limitIndex >= 0 && groupIndex > limitIndex) warnings.push("limit 在 group 前可能截断聚合输入");
+    mgdById("pipe_result").textContent = warnings.length ? "需要复查：" + warnings.join("；") : "教学顺序基本合理，仍需用 explain 与样本结果核验。";
+    mgdById("pipe_json").textContent = JSON.stringify(stages, null, 2);
+  });
+})();
+</script>

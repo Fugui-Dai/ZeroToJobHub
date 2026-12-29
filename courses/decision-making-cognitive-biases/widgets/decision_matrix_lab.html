@@ -1,0 +1,206 @@
+<style>
+  .dcm-shell {
+    --dcm-bg: #f7fbfa; --dcm-card: #ffffff; --dcm-text: #102a2a; --dcm-muted: #486163;
+    --dcm-border: #b9d4d0; --dcm-accent: #0d9488; --dcm-soft: #ccfbf1; --dcm-warn: #9a3412;
+  }
+  html[data-theme="light"] .dcm-shell {
+    --dcm-bg: #f7fbfa; --dcm-card: #ffffff; --dcm-text: #102a2a; --dcm-muted: #486163;
+    --dcm-border: #b9d4d0; --dcm-accent: #0d9488; --dcm-soft: #ccfbf1; --dcm-warn: #9a3412;
+  }
+  html[data-theme="dark"] .dcm-shell {
+    --dcm-bg: #0b1f20; --dcm-card: #123033; --dcm-text: #effcfa; --dcm-muted: #b7d1ce;
+    --dcm-border: #47706d; --dcm-accent: #5eead4; --dcm-soft: #153f3b; --dcm-warn: #fdba74;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) .dcm-shell {
+      --dcm-bg: #0b1f20; --dcm-card: #123033; --dcm-text: #effcfa; --dcm-muted: #b7d1ce;
+      --dcm-border: #47706d; --dcm-accent: #5eead4; --dcm-soft: #153f3b; --dcm-warn: #fdba74;
+    }
+  }
+  .dcm-shell, .dcm-shell * { box-sizing: border-box; }
+  .dcm-shell { padding: 18px; border: 1px solid var(--dcm-border); border-radius: 16px; background: var(--dcm-bg); color: var(--dcm-text); line-height: 1.65; }
+  .dcm-shell h3 { margin: 0 0 4px; color: var(--dcm-text); font-size: 1.25rem; }
+  .dcm-shell p { color: var(--dcm-muted); }
+  .dcm-tabs, .dcm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dcm-tabs { margin: 14px 0; }
+  .dcm-tab, .dcm-btn { min-height: 42px; padding: 8px 12px; border: 1px solid var(--dcm-border); border-radius: 10px; background: var(--dcm-card); color: var(--dcm-text); cursor: pointer; font: inherit; }
+  .dcm-tab[aria-selected="true"], .dcm-primary { border-color: var(--dcm-accent); background: var(--dcm-soft); color: var(--dcm-text); font-weight: 700; }
+  .dcm-tab:focus-visible, .dcm-btn:focus-visible, .dcm-shell input:focus-visible, .dcm-shell select:focus-visible { outline: 3px solid var(--dcm-accent); outline-offset: 2px; }
+  .dcm-panel { padding: 14px; border: 1px solid var(--dcm-border); border-radius: 12px; background: var(--dcm-card); }
+  .dcm-panel[hidden] { display: none; }
+  .dcm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .dcm-field { display: grid; gap: 5px; }
+  .dcm-field span { font-weight: 700; }
+  .dcm-shell input, .dcm-shell select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--dcm-border); border-radius: 9px; background: var(--dcm-bg); color: var(--dcm-text); font: inherit; }
+  .dcm-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+  .dcm-table th, .dcm-table td { padding: 6px; border: 1px solid var(--dcm-border); text-align: left; }
+  .dcm-table th { background: var(--dcm-bg); }
+  .dcm-table input { min-width: 58px; }
+  .dcm-output { margin-top: 12px; padding: 12px; min-height: 78px; white-space: pre-wrap; border: 1px solid var(--dcm-border); border-radius: 10px; background: var(--dcm-bg); color: var(--dcm-text); }
+  .dcm-note { color: var(--dcm-muted); font-size: 0.93rem; }
+  @media (max-width: 650px) { .dcm-grid { grid-template-columns: 1fr; } .dcm-table { font-size: 0.9rem; } }
+</style>
+<section class="dcm-shell" aria-label="科学决策三合一互动实验室">
+  <h3>科学决策三合一实验室</h3>
+  <p>把权重、门型和概率写在纸上，再决定是否承担。工具显示过程，不替你承担价值取舍。</p>
+  <div class="dcm-tabs" role="tablist" aria-label="决策实验室标签">
+    <button class="dcm-tab" id="dcm_tab_matrix" role="tab" aria-selected="true" aria-controls="dcm_panel_matrix" data-dcm-tab="matrix">① 加权决策矩阵</button>
+    <button class="dcm-tab" id="dcm_tab_door" role="tab" aria-selected="false" aria-controls="dcm_panel_door" data-dcm-tab="door">② 单向门/双向门定级</button>
+    <button class="dcm-tab" id="dcm_tab_ev" role="tab" aria-selected="false" aria-controls="dcm_panel_ev" data-dcm-tab="ev">③ 期望值 EV</button>
+  </div>
+  <section class="dcm-panel" id="dcm_panel_matrix" role="tabpanel" aria-labelledby="dcm_tab_matrix">
+    <label class="dcm-field"><span>选项 A 名称</span><input id="dcm_opt_a" value="方案 A"></label>
+    <label class="dcm-field" style="margin-top:8px"><span>选项 B 名称</span><input id="dcm_opt_b" value="方案 B"></label>
+    <table class="dcm-table" aria-label="加权决策矩阵输入表">
+      <thead><tr><th>标准（可改）</th><th>权重 %</th><th>A 分 1-5</th><th>B 分 1-5</th></tr></thead>
+      <tbody>
+        <tr><td><input data-dcm-label="0" value="成长/学习"></td><td><input data-dcm-weight="0" type="number" min="0" max="100" value="25"></td><td><input data-dcm-a="0" type="number" min="1" max="5" value="4"></td><td><input data-dcm-b="0" type="number" min="1" max="5" value="3"></td></tr>
+        <tr><td><input data-dcm-label="1" value="收入/回报"></td><td><input data-dcm-weight="1" type="number" min="0" max="100" value="20"></td><td><input data-dcm-a="1" type="number" min="1" max="5" value="3"></td><td><input data-dcm-b="1" type="number" min="1" max="5" value="4"></td></tr>
+        <tr><td><input data-dcm-label="2" value="时间/健康"></td><td><input data-dcm-weight="2" type="number" min="0" max="100" value="25"></td><td><input data-dcm-a="2" type="number" min="1" max="5" value="4"></td><td><input data-dcm-b="2" type="number" min="1" max="5" value="2"></td></tr>
+        <tr><td><input data-dcm-label="3" value="风险/可逆性"></td><td><input data-dcm-weight="3" type="number" min="0" max="100" value="20"></td><td><input data-dcm-a="3" type="number" min="1" max="5" value="3"></td><td><input data-dcm-b="3" type="number" min="1" max="5" value="4"></td></tr>
+        <tr><td><input data-dcm-label="4" value="重要关系/阶段约束"></td><td><input data-dcm-weight="4" type="number" min="0" max="100" value="10"></td><td><input data-dcm-a="4" type="number" min="1" max="5" value="5"></td><td><input data-dcm-b="4" type="number" min="1" max="5" value="4"></td></tr>
+      </tbody>
+    </table>
+    <p class="dcm-note">先固定权重再输入分数。先看生存线：若最高分触发不可承受损失，应直接排除。</p>
+    <div class="dcm-actions"><button class="dcm-btn dcm-primary" id="dcm_matrix_run" type="button">计算并做敏感性提醒</button></div>
+    <div class="dcm-output" id="dcm_matrix_out" aria-live="polite">输入权重和评分后点击计算。</div>
+  </section>
+  <section class="dcm-panel" id="dcm_panel_door" role="tabpanel" aria-labelledby="dcm_tab_door" hidden>
+    <div class="dcm-grid">
+      <label class="dcm-field"><span>可承受最大金额损失（元）</span><input id="dcm_door_money" type="number" min="1" value="3000"></label>
+      <label class="dcm-field"><span>预计本次最大损失（元）</span><input id="dcm_door_loss" type="number" min="0" value="3000"></label>
+      <label class="dcm-field"><span>恢复所需月数</span><input id="dcm_door_months" type="number" min="0" max="120" value="1"></label>
+      <label class="dcm-field"><span>声誉/关系影响</span><select id="dcm_door_rep"><option value="0">可忽略或可解释</option><option value="1">小范围需修复</option><option value="2">明显损失信任</option><option value="3">不可逆或严重伤害</option></select></label>
+      <label class="dcm-field"><span>是否涉及不可逆隐私/法律/健康后果？</span><select id="dcm_door_irrev"><option value="0">否</option><option value="1">不确定，需核实</option><option value="2">是</option></select></label>
+    </div>
+    <div class="dcm-actions"><button class="dcm-btn dcm-primary" id="dcm_door_run" type="button">评门型与下一步</button></div>
+    <div class="dcm-output" id="dcm_door_out" aria-live="polite">门型看的是可逆性，不只是“我以后还能不能改主意”。</div>
+  </section>
+  <section class="dcm-panel" id="dcm_panel_ev" role="tabpanel" aria-labelledby="dcm_tab_ev" hidden>
+    <p class="dcm-note">为三种结果填写概率（合计应 100%）和净价值（可用元或统一效用分）。</p>
+    <table class="dcm-table" aria-label="期望值输入表">
+      <thead><tr><th>结果</th><th>概率 %</th><th>净价值</th></tr></thead>
+      <tbody>
+        <tr><td><input id="dcm_ev_name0" value="成功"></td><td><input id="dcm_ev_p0" type="number" min="0" max="100" value="60"></td><td><input id="dcm_ev_v0" type="number" value="1000"></td></tr>
+        <tr><td><input id="dcm_ev_name1" value="一般"></td><td><input id="dcm_ev_p1" type="number" min="0" max="100" value="30"></td><td><input id="dcm_ev_v1" type="number" value="100"></td></tr>
+        <tr><td><input id="dcm_ev_name2" value="失败"></td><td><input id="dcm_ev_p2" type="number" min="0" max="100" value="10"></td><td><input id="dcm_ev_v2" type="number" value="-2000"></td></tr>
+      </tbody>
+    </table>
+    <div class="dcm-actions"><button class="dcm-btn dcm-primary" id="dcm_ev_run" type="button">计算 EV 并检查尾部</button></div>
+    <div class="dcm-output" id="dcm_ev_out" aria-live="polite">EV 是长期平均，不是单次保证。</div>
+  </section>
+</section>
+<script>
+(function(){
+  var root=document.getElementById("widget-dcm_decision_matrix_lab");
+  if(!root){return;}
+  var tabs=root.querySelectorAll("[data-dcm-tab]");
+  var panels=root.querySelectorAll(".dcm-panel");
+  function selectTab(name){
+    tabs.forEach(function(tab){tab.setAttribute("aria-selected",String(tab.getAttribute("data-dcm-tab")===name));});
+    panels.forEach(function(panel){panel.hidden=panel.id!=="dcm_panel_"+name;});
+  }
+  tabs.forEach(function(tab,index){
+    tab.addEventListener("click",function(){selectTab(tab.getAttribute("data-dcm-tab"));});
+    tab.addEventListener("keydown",function(event){
+      if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight"){return;}
+      event.preventDefault();
+      var next=(index+(event.key==="ArrowRight"?1:tabs.length-1))%tabs.length;
+      tabs[next].focus(); selectTab(tabs[next].getAttribute("data-dcm-tab"));
+    });
+  });
+  root.querySelector("#dcm_matrix_run").addEventListener("click",function(){
+    var weights=[],scoreA=[],scoreB=[],labels=[]; var weightSum=0,sumA=0,sumB=0;
+    for(var i=0;i<5;i++){
+      weights[i]=Math.max(0,Number(root.querySelector('[data-dcm-weight="'+i+'"]').value)||0);
+      scoreA[i]=Math.min(5,Math.max(1,Number(root.querySelector('[data-dcm-a="'+i+'"]').value)||1));
+      scoreB[i]=Math.min(5,Math.max(1,Number(root.querySelector('[data-dcm-b="'+i+'"]').value)||1));
+      labels[i]=root.querySelector('[data-dcm-label="'+i+'"]').value.trim()||("标准"+(i+1));
+      weightSum+=weights[i]; sumA+=weights[i]*scoreA[i]; sumB+=weights[i]*scoreB[i];
+    }
+    var out=root.querySelector("#dcm_matrix_out");
+    if(weightSum<=0){out.textContent="权重合计不能为 0。请先确定真正重要的标准。";return;}
+    var nameA=root.querySelector("#dcm_opt_a").value.trim()||"A"; var nameB=root.querySelector("#dcm_opt_b").value.trim()||"B";
+    var normA=sumA/weightSum,normB=sumB/weightSum;
+    var winner=normA>normB?nameA:(normB>normA?nameB:"两者持平");
+    var lines=["加权均分（1-5）："+nameA+" "+normA.toFixed(2)+"；"+nameB+" "+normB.toFixed(2),"当前排序："+winner];
+    if(Math.abs(weightSum-100)>0.01){lines.push("提示：权重合计为 "+weightSum+"%，已按比例归一化；最好明确改为 100% 以看清优先级。");}
+    var gaps=[];
+    for(var j=0;j<5;j++){gaps.push({name:labels[j],gap:Math.abs(scoreA[j]-scoreB[j])});}
+    gaps.sort(function(x,y){return y.gap-x.gap;});
+    lines.push("差异最大的标准："+gaps[0].name+"（相差 "+gaps[0].gap+" 分）。请核实这个评分有无证据。");
+    lines.push("敏感性：把最重要权重减半或把最大争议分改 1 分重算；若排序翻转，争议在价值或事实，不在计算器。");
+    lines.push("硬约束：任何选项若突破现金、健康、法律或伦理红线，应先排除，总分不能抵消。");
+    out.textContent=lines.join("\n");
+  });
+  root.querySelector("#dcm_door_run").addEventListener("click",function(){
+    var budget=Math.max(1,Number(root.querySelector("#dcm_door_money").value)||1);
+    var loss=Math.max(0,Number(root.querySelector("#dcm_door_loss").value)||0);
+    var months=Math.max(0,Number(root.querySelector("#dcm_door_months").value)||0);
+    var rep=Number(root.querySelector("#dcm_door_rep").value)||0;
+    var irrev=Number(root.querySelector("#dcm_door_irrev").value)||0;
+    var ratio=loss/budget; var score=0;
+    if(ratio>0.5){score+=2;} else if(ratio>0.2){score+=1;}
+    if(months>=12){score+=3;} else if(months>=3){score+=2;} else if(months>=1){score+=1;}
+    score+=rep+irrev*2;
+    var type=score<=2?"偏双向门":score<=6?"混合门：先做小试验":"偏单向门：提高证据门槛";
+    var lines=["定级："+type+"（风险分 "+score+"/12）","损失占预算："+(ratio*100).toFixed(0)+"%；恢复："+months+" 个月；声誉影响 "+rep+"；不可逆项 "+irrev+"。"];
+    if(type.indexOf("双向")!==-1){lines.push("建议：设小预算、短期限和书面验收，尽快获得真实反馈，但不要无限拖延。");}
+    else if(type.indexOf("混合")!==-1){lines.push("建议：把不可逆部分拆出；先试用、访谈、分期或可退定金，再决定是否跨门。");}
+    else{lines.push("建议：增加独立意见、等待期和书面证据；先问最坏情况能否生存，若不能就换方案。");}
+    lines.push("先写一句退出红线：出现什么结果立即停止加码。");
+    root.querySelector("#dcm_door_out").textContent=lines.join("\n");
+  });
+  root.querySelector("#dcm_ev_run").addEventListener("click",function(){
+    var probabilities=[],values=[],names=[],sumP=0,ev=0;
+    for(var i=0;i<3;i++){
+      names[i]=root.querySelector("#dcm_ev_name"+i).value.trim()||("结果"+(i+1));
+      probabilities[i]=Number(root.querySelector("#dcm_ev_p"+i).value)||0;
+      values[i]=Number(root.querySelector("#dcm_ev_v"+i).value)||0;
+      sumP+=probabilities[i]; ev+=probabilities[i]/100*values[i];
+    }
+    var lines=["概率合计："+sumP.toFixed(1)+"%"+(Math.abs(sumP-100)>0.01?"（不等于 100%，结果不可靠，请先修正）":"（已覆盖全部结果）"),"期望值 EV："+ev.toFixed(2)];
+    var worst=Math.min.apply(null,values);
+    lines.push("最坏结果："+worst.toFixed(2)+"；最好结果："+Math.max.apply(null,values).toFixed(2)+"。");
+    lines.push(worst<0?"若最坏结果会造成不可承受损失、负债或不可逆伤害，即使 EV 为正也先降仓或退出。":"仍需检查低概率尾部、方差、期限和现金流。");
+    lines.push("EV 只表示多次重复下的平均，不保证下一次发生；写下你的不可交易底线。");
+    root.querySelector("#dcm_ev_out").textContent=lines.join("\n");
+  });
+  selectTab("matrix");
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "grw_dcm_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return false;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return false;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+  if (_loadState()) {  }
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>

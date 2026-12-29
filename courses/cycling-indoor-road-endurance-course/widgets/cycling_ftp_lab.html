@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTP 七区间 · Bike Fit 排查 · 长距离补给实验室</title>
+<style>
+:root{
+  --cyc_bg:#f0f9ff;
+  --cyc_card:#ffffff;
+  --cyc_card_alt:#f8fafc;
+  --cyc_text:#0f172a;
+  --cyc_muted:#475569;
+  --cyc_line:#bae6fd;
+  --cyc_line_soft:#e2e8f0;
+  --cyc_accent:#0284c7;
+  --cyc_accent_hover:#0369a1;
+  --cyc_soft:#e0f2fe;
+  --cyc_ok:#0f766e;
+  --cyc_ok_bg:#ccfbf1;
+  --cyc_warn:#b45309;
+  --cyc_warn_bg:#fef3c7;
+  --cyc_danger:#b91c1c;
+  --cyc_danger_bg:#fee2e2;
+  --cyc_shadow:0 6px 20px rgba(2,132,199,0.08);
+}
+html[data-theme="dark"]{
+  --cyc_bg:#0b1220;
+  --cyc_card:#111c30;
+  --cyc_card_alt:#16233b;
+  --cyc_text:#e2e8f0;
+  --cyc_muted:#94a3b8;
+  --cyc_line:#1e4976;
+  --cyc_line_soft:#263854;
+  --cyc_accent:#38bdf8;
+  --cyc_accent_hover:#7dd3fc;
+  --cyc_soft:#0c2f4f;
+  --cyc_ok:#5eead4;
+  --cyc_ok_bg:#134e4a;
+  --cyc_warn:#fcd34d;
+  --cyc_warn_bg:#451a03;
+  --cyc_danger:#fca5a5;
+  --cyc_danger_bg:#450a0a;
+  --cyc_shadow:0 6px 24px rgba(0,0,0,0.4);
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --cyc_bg:#0b1220;
+    --cyc_card:#111c30;
+    --cyc_card_alt:#16233b;
+    --cyc_text:#e2e8f0;
+    --cyc_muted:#94a3b8;
+    --cyc_line:#1e4976;
+    --cyc_line_soft:#263854;
+    --cyc_accent:#38bdf8;
+    --cyc_accent_hover:#7dd3fc;
+    --cyc_soft:#0c2f4f;
+    --cyc_ok:#5eead4;
+    --cyc_ok_bg:#134e4a;
+    --cyc_warn:#fcd34d;
+    --cyc_warn_bg:#451a03;
+    --cyc_danger:#fca5a5;
+    --cyc_danger_bg:#450a0a;
+    --cyc_shadow:0 6px 24px rgba(0,0,0,0.4);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:transparent;color:var(--cyc_text);font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.cyc_shell{max-width:960px;margin:0 auto;padding:18px;border:1px solid var(--cyc_line);border-radius:16px;background:var(--cyc_bg);box-shadow:var(--cyc_shadow)}
+.cyc_head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
+.cyc_head h2{margin:0;font-size:1.12rem;color:var(--cyc_accent);letter-spacing:0.2px}
+.cyc_head p{margin:4px 0 0;font-size:.82rem;color:var(--cyc_muted)}
+.cyc_badge{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--cyc_soft);color:var(--cyc_accent);border:1px solid var(--cyc_line);white-space:nowrap}
+.cyc_tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--cyc_line_soft)}
+.cyc_tab{cursor:pointer;border:1px solid var(--cyc_line);background:var(--cyc_card);color:var(--cyc_text);border-radius:999px;padding:7px 14px;font-size:.85rem;font-weight:700;transition:background .15s,border-color .15s,color .15s}
+.cyc_tab:hover{border-color:var(--cyc_accent);color:var(--cyc_accent)}
+.cyc_tab[aria-selected="true"]{background:var(--cyc_accent);border-color:var(--cyc_accent);color:#ffffff}
+html[data-theme="dark"] .cyc_tab[aria-selected="true"]{color:#082f49}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .cyc_tab[aria-selected="true"]{color:#082f49}}
+.cyc_panel[hidden]{display:none}
+.cyc_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.cyc_field{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:var(--cyc_muted)}
+.cyc_field input,.cyc_field select{width:100%;padding:8px 10px;border:1px solid var(--cyc_line_soft);border-radius:9px;background:var(--cyc_card);color:var(--cyc_text);font-size:.9rem;font-weight:600}
+.cyc_field input:focus,.cyc_field select:focus{outline:2px solid var(--cyc_accent);outline-offset:1px;border-color:var(--cyc_accent)}
+.cyc_actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.cyc_btn{cursor:pointer;border:0;border-radius:9px;background:var(--cyc_accent);color:#ffffff;padding:8px 15px;font-size:.86rem;font-weight:800}
+.cyc_btn:hover{background:var(--cyc_accent_hover)}
+html[data-theme="dark"] .cyc_btn{color:#082f49}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .cyc_btn{color:#082f49}}
+.cyc_btn_ghost{cursor:pointer;border:1px solid var(--cyc_line);border-radius:9px;background:var(--cyc_card);color:var(--cyc_muted);padding:7px 13px;font-size:.82rem;font-weight:700}
+.cyc_btn_ghost:hover{color:var(--cyc_accent);border-color:var(--cyc_accent)}
+.cyc_kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.cyc_kpi{background:var(--cyc_card);border:1px solid var(--cyc_line_soft);border-radius:11px;padding:10px 12px}
+.cyc_kpi_label{font-size:.73rem;color:var(--cyc_muted);font-weight:600}
+.cyc_kpi_val{font-size:1.2rem;font-weight:800;color:var(--cyc_accent);margin-top:2px}
+.cyc_kpi_sub{font-size:.72rem;color:var(--cyc_muted);margin-top:2px}
+.cyc_zone_list{display:flex;flex-direction:column;gap:7px}
+.cyc_zone_row{display:grid;grid-template-columns:110px 115px 100px 1fr;gap:8px;align-items:center;background:var(--cyc_card);border:1px solid var(--cyc_line_soft);border-radius:10px;padding:8px 11px;font-size:.82rem}
+.cyc_zone_bar_wrap{height:8px;border-radius:999px;background:var(--cyc_line_soft);overflow:hidden;margin-top:4px}
+.cyc_zone_bar{height:100%;border-radius:999px}
+.cyc_zone_name{font-weight:800}
+.cyc_zone_watts{font-weight:800;font-variant-numeric:tabular-nums}
+.cyc_zone_hr{color:var(--cyc_muted);font-variant-numeric:tabular-nums;font-size:.78rem}
+.cyc_zone_desc{color:var(--cyc_muted);font-size:.78rem}
+.cyc_chip_group{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.cyc_chip{cursor:pointer;border:1px solid var(--cyc_line);background:var(--cyc_card);color:var(--cyc_text);border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:700}
+.cyc_chip[aria-pressed="true"]{background:var(--cyc_soft);border-color:var(--cyc_accent);color:var(--cyc_accent)}
+.cyc_box{background:var(--cyc_card);border:1px solid var(--cyc_line_soft);border-left:4px solid var(--cyc_accent);border-radius:10px;padding:12px 14px;margin-top:10px}
+.cyc_box.warn{border-left-color:var(--cyc_warn);background:var(--cyc_warn_bg)}
+.cyc_box.danger{border-left-color:var(--cyc_danger);background:var(--cyc_danger_bg)}
+.cyc_box.ok{border-left-color:var(--cyc_ok)}
+.cyc_box h4{margin:0 0 6px;font-size:.9rem}
+.cyc_box ul{margin:4px 0 0;padding-left:18px;font-size:.82rem}
+.cyc_box li{margin-bottom:4px}
+.cyc_timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:10px}
+.cyc_step{background:var(--cyc_card_alt);border:1px solid var(--cyc_line_soft);border-radius:9px;padding:8px 10px;font-size:.79rem}
+.cyc_step strong{color:var(--cyc_accent);display:block;margin-bottom:2px}
+.cyc_checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:7px;margin-top:10px}
+.cyc_check_item{display:flex;align-items:flex-start;gap:8px;background:var(--cyc_card);border:1px solid var(--cyc_line_soft);border-radius:9px;padding:8px 10px;font-size:.8rem;cursor:pointer}
+.cyc_check_item input{margin-top:3px;accent-color:var(--cyc_accent)}
+.cyc_check_item.done{border-color:var(--cyc_ok);background:var(--cyc_ok_bg)}
+.cyc_note{margin:12px 0 0;font-size:.76rem;color:var(--cyc_muted)}
+.cyc_saved_tip{font-size:.75rem;color:var(--cyc_ok);font-weight:700}
+@media (max-width:680px){
+  .cyc_zone_row{grid-template-columns:1fr 1fr;gap:4px}
+  .cyc_zone_desc{grid-column:1 / -1}
+}
+</style>
+</head>
+<body>
+<div class="cyc_shell" id="cyc_root">
+  <div class="cyc_head">
+    <div>
+      <h2>室内外骑行功率 × Bike Fit × 长距离补给实验室</h2>
+      <p>本地计算与训练参考，自动保存至浏览器本地存储（不上传数据、不替代医学诊断或个体化处方）。</p>
+    </div>
+    <span class="cyc_badge">离线单文件 · cyc_ 持久化</span>
+  </div>
+
+  <div class="cyc_tabs" role="tablist" aria-label="骑行科学工具切换">
+    <button type="button" class="cyc_tab" id="cyc_tab_ftp" role="tab" aria-selected="true" aria-controls="cyc_panel_ftp" data-tab="ftp">① FTP 七区间功率/心率</button>
+    <button type="button" class="cyc_tab" id="cyc_tab_fit" role="tab" aria-selected="false" aria-controls="cyc_panel_fit" data-tab="fit">② Bike Fit 座高与膝痛排查</button>
+    <button type="button" class="cyc_tab" id="cyc_tab_fuel" role="tab" aria-selected="false" aria-controls="cyc_panel_fuel" data-tab="fuel">③ 补水碳水补给与安全清单</button>
+  </div>
+
+  <!-- Tab 1: FTP -->
+  <section class="cyc_panel" id="cyc_panel_ftp" role="tabpanel" aria-labelledby="cyc_tab_ftp">
+    <div class="cyc_grid">
+      <label class="cyc_field">测试方式
+        <select id="cyc_ftp_mode">
+          <option value="direct">直接输入 FTP</option>
+          <option value="t20">20 分钟均值（×0.95）</option>
+          <option value="t8">8 分钟均值（×0.90）</option>
+          <option value="ramp">Ramp 最高 1 分钟（×0.75）</option>
+        </select>
+      </label>
+      <label class="cyc_field"><span id="cyc_ftp_input_label">FTP 瓦数（W）</span>
+        <input id="cyc_ftp_watts" type="number" min="60" max="600" step="1" value="200">
+      </label>
+      <label class="cyc_field">体重（kg）
+        <input id="cyc_ftp_weight" type="number" min="35" max="150" step="0.5" value="68">
+      </label>
+      <label class="cyc_field">乳酸阈值心率 LTHR（bpm，选填）
+        <input id="cyc_ftp_lthr" type="number" min="110" max="210" step="1" value="168">
+      </label>
+    </div>
+    <div class="cyc_actions">
+      <button type="button" class="cyc_btn" id="cyc_ftp_calc">计算七区间</button>
+      <button type="button" class="cyc_btn_ghost" id="cyc_ftp_reset">恢复默认</button>
+      <span class="cyc_saved_tip" id="cyc_ftp_saved"></span>
+    </div>
+    <div class="cyc_kpis" id="cyc_ftp_kpis"></div>
+    <div class="cyc_zone_list" id="cyc_ftp_zones"></div>
+    <p class="cyc_note">提示：区间参考 Andrew Coggan 7 区间体系与常见 LTHR 百分比估算。心率受高温、脱水、咖啡因、疲劳与海拔影响存在滞后，长间歇建议功率为主、心率漂移为辅、RPE 体感兜底。</p>
+  </section>
+
+  <!-- Tab 2: Bike Fit -->
+  <section class="cyc_panel" id="cyc_panel_fit" role="tabpanel" aria-labelledby="cyc_tab_fit" hidden>
+    <div class="cyc_grid">
+      <label class="cyc_field">跨高 Inseam（cm）
+        <input id="cyc_fit_inseam" type="number" min="60" max="105" step="0.5" value="81">
+      </label>
+      <label class="cyc_field">曲柄长度（mm）
+        <select id="cyc_fit_crank">
+          <option value="165">165 mm</option>
+          <option value="170" selected>170 mm</option>
+          <option value="172.5">172.5 mm</option>
+          <option value="175">175 mm</option>
+        </select>
+      </label>
+      <label class="cyc_field">骑行姿态倾向
+        <select id="cyc_fit_style">
+          <option value="endurance" selected>耐力舒适公路 / 室内单车</option>
+          <option value="race">进阶公路竞速（偏低趴）</option>
+          <option value="gravel">砾石 / 城市通勤偏直立</option>
+        </select>
+      </label>
+      <label class="cyc_field">鞋底与锁踏堆高差异
+        <select id="cyc_fit_stack">
+          <option value="0" selected>标准公路锁鞋 / 平踏基线</option>
+          <option value="3">厚底运动鞋（适当抬高 3–5 mm）</option>
+          <option value="-3">极薄碳底锁鞋 + 低堆高锁踏</option>
+        </select>
+      </label>
+    </div>
+    <div class="cyc_actions">
+      <button type="button" class="cyc_btn" id="cyc_fit_calc">计算初始几何参考</button>
+      <span class="cyc_saved_tip" id="cyc_fit_saved"></span>
+    </div>
+    <div class="cyc_kpis" id="cyc_fit_kpis"></div>
+
+    <div class="cyc_box ok">
+      <h4>常见痛点交互排查器（点击症状查看优先调整顺序）</h4>
+      <div class="cyc_chip_group" id="cyc_pain_chips"></div>
+      <div id="cyc_pain_detail"></div>
+    </div>
+    <p class="cyc_note">方法说明：LeMond 公式（0.883 × 跨高）是从五通中心（BB）沿立管量至座垫顶面的起点估算，实际还需结合鞋底厚度、锁踏堆高、座垫下陷与膝关节底部 25°–35° 屈角微调。每次只改 1 个参数且幅度控制在 2–3 mm，并试骑 2–3 次观察。</p>
+  </section>
+
+  <!-- Tab 3: Fueling & Safety -->
+  <section class="cyc_panel" id="cyc_panel_fuel" role="tabpanel" aria-labelledby="cyc_tab_fuel" hidden>
+    <div class="cyc_grid">
+      <label class="cyc_field">预计骑行时长（小时）
+        <input id="cyc_fuel_hours" type="number" min="0.5" max="14" step="0.5" value="3">
+      </label>
+      <label class="cyc_field">体重（kg）
+        <input id="cyc_fuel_weight" type="number" min="35" max="150" step="0.5" value="68">
+      </label>
+      <label class="cyc_field">气温与湿度环境
+        <select id="cyc_fuel_temp">
+          <option value="cool">凉爽（&lt;15°C）</option>
+          <option value="mild" selected>温和（15–25°C）</option>
+          <option value="hot">炎热/高湿/无风室内台（&gt;25°C）</option>
+        </select>
+      </label>
+      <label class="cyc_field">目标强度
+        <select id="cyc_fuel_intensity">
+          <option value="z2" selected>Z2 有氧耐力长骑</option>
+          <option value="tempo">甜区 / 团队拉练</option>
+          <option value="race">比赛 / 高强度拉扯</option>
+        </select>
+      </label>
+    </div>
+    <div class="cyc_actions">
+      <button type="button" class="cyc_btn" id="cyc_fuel_calc">生成补给计划</button>
+      <button type="button" class="cyc_btn_ghost" id="cyc_check_reset">清空安全勾选</button>
+      <span class="cyc_saved_tip" id="cyc_fuel_saved"></span>
+    </div>
+    <div class="cyc_kpis" id="cyc_fuel_kpis"></div>
+    <div id="cyc_fuel_timeline"></div>
+    <div class="cyc_box warn" id="cyc_fuel_alert"></div>
+
+    <div class="cyc_box">
+      <h4>出车前 M 检查与道路安全自查清单（状态自动保存）</h4>
+      <div class="cyc_kpi_sub" id="cyc_check_progress">已完成 0 / 10 项</div>
+      <div class="cyc_checklist" id="cyc_checklist"></div>
+    </div>
+    <p class="cyc_note">安全提示：出汗率与肠道耐受个体差异大，高碳水补给（&gt;60 g/h）须在平时训练中循序测试并搭配 2:1 葡萄糖:果糖类配方。若出现明显头晕、无汗高热、意识模糊、酱油色尿或持续胸痛，应立即停骑并就医。</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY_FTP = "cyc_ftp_state_v1";
+  var KEY_FIT = "cyc_fit_state_v1";
+  var KEY_FUEL = "cyc_fuel_state_v1";
+  var KEY_TAB = "cyc_active_tab_v1";
+
+  var ZONES = [
+    { id:"Z1", name:"主动恢复", pctLow:0, pctHigh:0.55, hrLow:0, hrHigh:0.68, color:"#94a3b8", desc:"轻松排酸、无压力踩踏，呼吸可顺畅长谈，适用于热身、冷身与次日恢复骑。" },
+    { id:"Z2", name:"有氧耐力", pctLow:0.56, pctHigh:0.75, hrLow:0.69, hrHigh:0.83, color:"#0284c7", desc:"线粒体与毛细血管增生核心区间，脂肪供能占比高，能说出完整长句。" },
+    { id:"Z3", name:"节奏巡航", pctLow:0.76, pctHigh:0.90, hrLow:0.84, hrHigh:0.94, color:"#0d9488", desc:"中等疲劳累积，适合集团巡航与长坡稳态；避免天天卡在 Z3 造成“灰区疲劳”。" },
+    { id:"Z4", name:"乳酸阈值", pctLow:0.91, pctHigh:1.05, hrLow:0.95, hrHigh:1.05, color:"#d97706", desc:"围绕 FTP 的强刺激，显著提升可持续巡航功率，单组常见 8–20 分钟。" },
+    { id:"Z5", name:"最大摄氧量", pctLow:1.06, pctHigh:1.20, hrLow:1.06, hrHigh:1.10, color:"#ea580c", desc:"VO2max 刺激，呼吸急促几乎无法说话，常见 3–5 分钟间歇与陡坡冲击。" },
+    { id:"Z6", name:"无氧容量", pctLow:1.21, pctHigh:1.50, hrLow:null, hrHigh:null, color:"#dc2626", desc:"30 秒–3 分钟高爆发输出，心率滞后严重，必须以功率和体感控制。" },
+    { id:"Z7", name:"神经肌肉", pctLow:1.51, pctHigh:2.20, hrLow:null, hrHigh:null, color:"#9333ea", desc:"5–15 秒全力冲刺与瞬间进攻，主要练峰值招募与踩踏爆发力。" }
+  ];
+
+  var PAIN_GUIDE = [
+    {
+      key:"knee_front",
+      label:"膝前痛（髌骨周围）",
+      severity:"warn",
+      summary:"常见于“坐垫偏低 / 偏前”或“长期重齿比低踏频硬踩”。",
+      causes:[
+        "座垫高度偏低，踩踏全程膝关节屈角过大，髌股关节压应力倍增。",
+        "座垫过度靠前，踩踏到 3 点位置时膝盖严重超出脚踏轴线。",
+        "长期用 50–65 rpm 大齿比硬踩，尤其是爬坡时未及时换轻挡。",
+        "曲柄过长导致踩踏最高点（12 点）髋膝过度折叠。"
+      ],
+      actions:[
+        "优先检查并尝试把座垫每次抬高 2–3 mm，同时略微后移 2–3 mm。",
+        "锁鞋锁片适当后移 2–4 mm，减轻脚尖发力导致的膝前负荷。",
+        "把日常平路踏频逐步提高到 82–92 rpm，减少重齿爬坡硬顶。",
+        "若下楼/静坐屈膝也明显疼痛或伴肿胀卡顿，立即停骑就医排查软骨或髌腱问题。"
+      ]
+    },
+    {
+      key:"knee_back",
+      label:"膝后痛（腘窝/股二头肌腱）",
+      severity:"warn",
+      summary:"典型诱因是“坐垫偏高 / 偏后”导致踩踏底部过度伸直拉扯。",
+      causes:[
+        "座垫过高，脚踏到 6 点时骨盆出现左右摇摆（“画圈蹭屁股”）。",
+        "座垫过于靠后，有效伸展距离变长。",
+        "锁片过度后移或踩踏时刻意“踮脚尖踩底”增加后链张力。",
+        "腘绳肌（大腿后侧）柔韧性不足，骤然增加长距离或爬坡负荷。"
+      ],
+      actions:[
+        "立即把座垫降低 3–5 mm（幅度宜果断但分步记录），观察骨盆是否稳定。",
+        "检查座垫前后是否超出导轨合理范围，必要时前移 2–3 mm。",
+        "避免在 6 点位置过度勾脚跟或用力拉提锁踏，保持流畅圆周踩踏。",
+        "出现腘窝明显包块、持续刺痛或小腿肿胀发烫时，停止训练并就医排查。"
+      ]
+    },
+    {
+      key:"knee_itb",
+      label:"膝外侧痛（ITB 髂胫束）",
+      severity:"warn",
+      summary:"多与“座垫偏高、Q 值/锁片内扣外撇、臀中肌力量弱”相关。",
+      causes:[
+        "座垫偏高造成下死点骨盆倾斜，外侧筋膜反复摩擦股骨外上髁。",
+        "锁片角度强行让脚尖过分朝内或朝外，与自身自然步态冲突。",
+        "单腿支撑稳定性差，踩踏时膝盖明显“内扣”靠近上管。",
+        "站立长度与 Q 值（双脚横向间距）过窄，外侧肌群持续代偿。"
+      ],
+      actions:[
+        "尝试降低座垫 2–3 mm，并把锁片调整到双脚悬空自然下垂的角度（保留 4.5°–6° 浮动）。",
+        "必要时使用脚踏垫片略微加宽 Q 值，检查踩踏正面视频是否膝盖内扣。",
+        "每周加入 2 次蚌式开合、侧向弹力带行走与单腿臀桥强化臀中肌。",
+        "急性外侧剧痛超过 48 小时未缓解时暂停骑行，避免带痛硬扛演变为顽固肌腱炎。"
+      ]
+    },
+    {
+      key:"hand_numb",
+      label:"尺神经手麻（小指/无名指）",
+      severity:"warn",
+      summary:"手腕过度承压或手变角度不当，常叠加重心前倾与核心泄力。",
+      causes:[
+        "座垫鼻尖前倾（低头），骑行时身体不断向前滑，双手被迫撑住体重。",
+        "把立过长或落差（Drop）过大，新手核心扛不住上半身重量。",
+        "手变头安装过高或过低，导致手腕长期背屈/尺偏压迫尺神经管（Guyon 管）。",
+        "全程死锁肘关节抓握下把/手变，路面震动直接冲击手掌外侧。"
+      ],
+      actions:[
+        "第一步用水平仪校准座垫水平（0° 或仅微倾 1°–2°），先排除前滑。",
+        "提高车把垫圈 10–15 mm 或缩短把立 10 mm，让手肘保持微弯缓冲。",
+        "佩戴掌垫适中的骑行手套并定期交替手位（横把 / 手变 / 下把），避免单手死压。",
+        "红旗提示：若下车后持续出现手指无力、夹不住东西或麻木超过 24 小时，必须就医排查神经卡压。"
+      ]
+    },
+    {
+      key:"neck_back",
+      label:"颈肩僵硬 / 下腰酸痛",
+      severity:"ok",
+      summary:"多为 Reach 过长、落差过大或骨盆后倾拱背骑行。",
+      causes:[
+        "车架偏大或把立太长，被迫耸肩伸手去够手变，斜方肌持续痉挛。",
+        "坐垫过高导致骨盆摇摆，腰方肌和竖脊肌过度代偿发力。",
+        "核心抗伸展耐力不足，长骑后段塌腰或死挺下背。",
+        "头盔帽檐过低或墨镜滑落，抬头看路时颈椎过度后仰。"
+      ],
+      actions:[
+        "检查座垫高度是否合理，并把垫圈调高或换用短 10–20 mm、角度偏正的把立。",
+        "每 20 分钟刻意做一次沉肩收下巴、交替手位与短暂站立摇车放松腰背。",
+        "日常搭配死虫、鸟狗、平板支撑与胸椎伸展，每周 2–3 次增强骑行姿势耐力。",
+        "若出现向臀部/大腿/小腿放射的电击样疼痛或脚趾麻木，立即停骑就医。"
+      ]
+    },
+    {
+      key:"perineal",
+      label:"会阴麻木 / 坐骨磨破",
+      severity:"danger",
+      summary:"高度警示！软组织长时间受压可能影响血管与阴部神经，绝不可“咬牙忍”。",
+      causes:[
+        "座垫宽度不匹配坐骨结节宽度，导致骨骼没坐实、中间会阴软组织直接承重。",
+        "座垫鼻尖上翘、座垫过高，或在平踏/骑行裤里穿了普通棉质内裤。",
+        "室内骑行台长时间“钉”在座垫上不离座，摩擦与压强比户外更大。",
+        "使用过软厚实“沙发式”座垫，坐下后中间反而向上顶压会阴。"
+      ],
+      actions:[
+        "务必光臀直接穿带立体护垫的骑行裤，骑行前可局部涂抹防磨霜（Chamois Cream）。",
+        "测量坐骨宽度，改选匹配宽度且带中央镂空/凹槽设计的支撑型座垫，并将座垫微前倾 1°–2°。",
+        "室内台或平路每 10–15 分钟主动站立踩踏 20–30 秒，恢复会阴血流。",
+        "就医红线：若出现持续性会阴麻木超过数小时、排尿异常或功能障碍，立即停止骑行并及时就诊泌尿/神经专科。"
+      ]
+    }
+  ];
+
+  var SAFETY_ITEMS = [
+    { id:"helmet", text:"头盔扣带调紧（两指余量）、壳体无裂纹，优先含 MIPS 等防旋转保护" },
+    { id:"lights", text:"前白灯 + 后红日行灯电量充足，白天也建议开启脉冲闪烁提高可见度" },
+    { id:"tires", text:"检查前后胎压与胎面割伤、无鼓包或碎玻璃嵌入" },
+    { id:"brakes", text:"捏紧前后刹把行程正常，无蹭碟/蹭圈，来令片或刹车皮余量充足" },
+    { id:"quick_rel", text:"快拆/桶轴锁紧到位，车轮左右无旷量，把立碗组无松动异响" },
+    { id:"drivetrain", text:"链条已合理润滑、无严重锈死或裂扣，变速上下挡干脆" },
+    { id:"repair_kit", text:"随车携备用内胎、撬胎棒、便携打气筒/CO₂、组合内六角与少量现金/证件" },
+    { id:"no_underwear", text:"骑行裤直接贴身穿（不穿内裤），口袋拉链闭合防手机掉落" },
+    { id:"route_law", text:"规划远离机动快车道与大货车盲区的路线，承诺严守红绿灯与交通法规" },
+    { id:"fuel_contact", text:"已带足电解质水与碳水补给，手机满电并告知家人预计路线与返程时间" }
+  ];
+
+  function safeRead(key, fallback){
+    try{
+      var raw = localStorage.getItem(key);
+      if(!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : fallback;
+    }catch(e){
+      return fallback;
+    }
+  }
+
+  function safeWrite(key, value){
+    try{
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function clearEl(el){
+    while(el.firstChild){
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeEl(tag, className, text){
+    var el = document.createElement(tag);
+    if(className) el.className = className;
+    if(text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  function makeKpi(label, val, sub){
+    var card = makeEl("div", "cyc_kpi");
+    card.appendChild(makeEl("div", "cyc_kpi_label", label));
+    card.appendChild(makeEl("div", "cyc_kpi_val", val));
+    if(sub) card.appendChild(makeEl("div", "cyc_kpi_sub", sub));
+    return card;
+  }
+
+  function flashSaved(el, msg){
+    el.textContent = msg || "已自动保存";
+    window.clearTimeout(el._timer);
+    el._timer = window.setTimeout(function(){ el.textContent = ""; }, 2200);
+  }
+
+  // --- Tabs ---
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".cyc_tab"));
+  var panels = {
+    ftp: document.getElementById("cyc_panel_ftp"),
+    fit: document.getElementById("cyc_panel_fit"),
+    fuel: document.getElementById("cyc_panel_fuel")
+  };
+
+  function activateTab(name, persist){
+    if(!panels[name]) name = "ftp";
+    tabButtons.forEach(function(btn){
+      var active = btn.getAttribute("data-tab") === name;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function(k){
+      if(k === name){ panels[k].removeAttribute("hidden"); }
+      else{ panels[k].setAttribute("hidden", ""); }
+    });
+    if(persist){
+      try{ localStorage.setItem(KEY_TAB, name); }catch(e){}
+    }
+  }
+
+  tabButtons.forEach(function(btn, idx){
+    btn.addEventListener("click", function(){
+      activateTab(btn.getAttribute("data-tab"), true);
+    });
+    btn.addEventListener("keydown", function(ev){
+      if(ev.key === "ArrowRight" || ev.key === "ArrowLeft"){
+        ev.preventDefault();
+        var next = ev.key === "ArrowRight" ? (idx + 1) % tabButtons.length : (idx - 1 + tabButtons.length) % tabButtons.length;
+        tabButtons[next].focus();
+        activateTab(tabButtons[next].getAttribute("data-tab"), true);
+      }
+    });
+  });
+
+  // --- Tab 1: FTP ---
+  var ftpMode = document.getElementById("cyc_ftp_mode");
+  var ftpInputLabel = document.getElementById("cyc_ftp_input_label");
+  var ftpWatts = document.getElementById("cyc_ftp_watts");
+  var ftpWeight = document.getElementById("cyc_ftp_weight");
+  var ftpLthr = document.getElementById("cyc_ftp_lthr");
+  var ftpKpis = document.getElementById("cyc_ftp_kpis");
+  var ftpZonesEl = document.getElementById("cyc_ftp_zones");
+  var ftpSaved = document.getElementById("cyc_ftp_saved");
+
+  function updateFtpLabel(){
+    var m = ftpMode.value;
+    if(m === "direct") ftpInputLabel.textContent = "FTP 瓦数（W）";
+    else if(m === "t20") ftpInputLabel.textContent = "20 分钟平均功率（W）";
+    else if(m === "t8") ftpInputLabel.textContent = "8 分钟平均功率（W）";
+    else ftpInputLabel.textContent = "Ramp 最高 1 分钟功率（W）";
+  }
+
+  function getLevelDesc(wkg){
+    if(wkg < 2.0) return "入门初骑（稳步积累 Z2）";
+    if(wkg < 2.6) return "休闲耐力（可冲 80–100 km）";
+    if(wkg < 3.2) return "进阶业余（集团拉练骨干）";
+    if(wkg < 3.8) return "强力业余（业余赛事前排）";
+    if(wkg < 4.5) return "顶尖业余 / 爬坡好手";
+    return "精英竞技水平";
+  }
+
+  function renderFtp(save){
+    updateFtpLabel();
+    var rawW = Math.max(60, Math.min(600, Number(ftpWatts.value) || 200));
+    var wKgVal = Math.max(35, Math.min(150, Number(ftpWeight.value) || 68));
+    var lthrVal = Number(ftpLthr.value);
+    var hasHr = !isNaN(lthrVal) && lthrVal >= 110 && lthrVal <= 210;
+    var factor = ftpMode.value === "t20" ? 0.95 : (ftpMode.value === "t8" ? 0.90 : (ftpMode.value === "ramp" ? 0.75 : 1.0));
+    var ftp = Math.round(rawW * factor);
+    var wkg = ftp / wKgVal;
+    var z2Low = Math.round(ftp * 0.56);
+    var z2High = Math.round(ftp * 0.75);
+    var ssLow = Math.round(ftp * 0.88);
+    var ssHigh = Math.round(ftp * 0.94);
+
+    clearEl(ftpKpis);
+    ftpKpis.appendChild(makeKpi("估算 FTP", ftp + " W", factor < 1 ? ("折算系数 ×" + factor.toFixed(2)) : "直接使用输入值"));
+    ftpKpis.appendChild(makeKpi("功体比 W/kg", wkg.toFixed(2) + " W/kg", getLevelDesc(wkg)));
+    ftpKpis.appendChild(makeKpi("Zone 2 耐力带", z2Low + "–" + z2High + " W", "有氧底座主力区间"));
+    ftpKpis.appendChild(makeKpi("甜区 Sweet Spot", ssLow + "–" + ssHigh + " W", "88%–94% FTP 高效区间"));
+
+    clearEl(ftpZonesEl);
+    ZONES.forEach(function(z){
+      var lowW = z.pctLow === 0 ? 0 : Math.round(ftp * z.pctLow);
+      var highW = z.id === "Z7" ? ("＞" + Math.round(ftp * 1.5)) : (Math.round(ftp * z.pctHigh) + " W");
+      var wattText = z.id === "Z1" ? ("＜" + highW) : (z.id === "Z7" ? highW : (lowW + "–" + highW));
+      var hrText = "功率/RPE 为主";
+      if(hasHr && z.hrHigh !== null){
+        var hrL = z.hrLow === 0 ? "＜" : (Math.round(lthrVal * z.hrLow) + "–");
+        var hrH = Math.round(lthrVal * z.hrHigh) + " bpm";
+        hrText = hrL + hrH;
+      }
+
+      var row = makeEl("div", "cyc_zone_row");
+      var nameWrap = makeEl("div", "");
+      var nameEl = makeEl("div", "cyc_zone_name", z.id + " · " + z.name);
+      nameEl.style.color = z.color;
+      var barWrap = makeEl("div", "cyc_zone_bar_wrap");
+      var bar = makeEl("div", "cyc_zone_bar");
+      var barPct = Math.min(100, Math.round((z.pctHigh / 2.2) * 100));
+      bar.style.width = barPct + "%";
+      bar.style.backgroundColor = z.color;
+      barWrap.appendChild(bar);
+      nameWrap.appendChild(nameEl);
+      nameWrap.appendChild(barWrap);
+
+      row.appendChild(nameWrap);
+      row.appendChild(makeEl("div", "cyc_zone_watts", wattText));
+      row.appendChild(makeEl("div", "cyc_zone_hr", hrText));
+      row.appendChild(makeEl("div", "cyc_zone_desc", z.desc));
+      ftpZonesEl.appendChild(row);
+    });
+
+    if(save){
+      if(safeWrite(KEY_FTP, { mode:ftpMode.value, watts:rawW, weight:wKgVal, lthr:hasHr ? lthrVal : "" })){
+        flashSaved(ftpSaved, "FTP 配置已保存");
+      }
+    }
+  }
+
+  ftpMode.addEventListener("change", function(){ renderFtp(true); });
+  document.getElementById("cyc_ftp_calc").addEventListener("click", function(){ renderFtp(true); });
+  document.getElementById("cyc_ftp_reset").addEventListener("click", function(){
+    ftpMode.value = "direct";
+    ftpWatts.value = 200;
+    ftpWeight.value = 68;
+    ftpLthr.value = 168;
+    renderFtp(true);
+  });
+
+  // --- Tab 2: Bike Fit ---
+  var fitInseam = document.getElementById("cyc_fit_inseam");
+  var fitCrank = document.getElementById("cyc_fit_crank");
+  var fitStyle = document.getElementById("cyc_fit_style");
+  var fitStack = document.getElementById("cyc_fit_stack");
+  var fitKpis = document.getElementById("cyc_fit_kpis");
+  var fitSaved = document.getElementById("cyc_fit_saved");
+  var painChips = document.getElementById("cyc_pain_chips");
+  var painDetail = document.getElementById("cyc_pain_detail");
+  var currentPainKey = "knee_front";
+
+  function renderPainDetail(key){
+    currentPainKey = key;
+    var buttons = Array.prototype.slice.call(painChips.querySelectorAll(".cyc_chip"));
+    buttons.forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-pain") === key ? "true" : "false");
+    });
+    var item = PAIN_GUIDE.filter(function(p){ return p.key === key; })[0] || PAIN_GUIDE[0];
+    clearEl(painDetail);
+    var box = makeEl("div", "cyc_box " + item.severity);
+    box.appendChild(makeEl("h4", "", item.label + " — " + item.summary));
+    box.appendChild(makeEl("div", "cyc_kpi_sub", "常见成因："));
+    var ul1 = makeEl("ul");
+    item.causes.forEach(function(c){ ul1.appendChild(makeEl("li", "", c)); });
+    box.appendChild(ul1);
+    box.appendChild(makeEl("div", "cyc_kpi_sub", "排查与调整顺序："));
+    var ul2 = makeEl("ul");
+    item.actions.forEach(function(a){ ul2.appendChild(makeEl("li", "", a)); });
+    box.appendChild(ul2);
+    painDetail.appendChild(box);
+  }
+
+  PAIN_GUIDE.forEach(function(p){
+    var chip = makeEl("button", "cyc_chip", p.label);
+    chip.setAttribute("type", "button");
+    chip.setAttribute("data-pain", p.key);
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", function(){
+      renderPainDetail(p.key);
+      safeWrite(KEY_FIT, {
+        inseam: Number(fitInseam.value) || 81,
+        crank: fitCrank.value,
+        style: fitStyle.value,
+        stack: fitStack.value,
+        pain: p.key
+      });
+    });
+    painChips.appendChild(chip);
+  });
+
+  function renderFit(save){
+    var inseam = Math.max(60, Math.min(105, Number(fitInseam.value) || 81));
+    var crank = Number(fitCrank.value) || 170;
+    var stackAdj = Number(fitStack.value) || 0;
+    var lemondMm = inseam * 0.883 * 10;
+    var crankAdj = (172.5 - crank) * 0.5;
+    var styleAdj = fitStyle.value === "race" ? 2 : (fitStyle.value === "gravel" ? -3 : 0);
+    var recMm = Math.round(lemondMm + crankAdj + stackAdj + styleAdj);
+    var lowMm = recMm - 5;
+    var highMm = recMm + 5;
+    var recCrankRange = inseam < 76 ? "165 mm" : (inseam < 82 ? "165–170 mm" : (inseam < 87 ? "170–172.5 mm" : "172.5–175 mm"));
+    var dropText = fitStyle.value === "race" ? "座把落差 6–10 cm" : (fitStyle.value === "endurance" ? "座把落差 2–6 cm" : "座把落差 0–3 cm（舒适平缓）");
+
+    clearEl(fitKpis);
+    fitKpis.appendChild(makeKpi("LeMond 基础公式", (lemondMm / 10).toFixed(1) + " cm", "0.883 × 跨高 " + inseam + " cm"));
+    fitKpis.appendChild(makeKpi("修正后建议座高", (recMm / 10).toFixed(1) + " cm", "调试范围 " + (lowMm / 10).toFixed(1) + "–" + (highMm / 10).toFixed(1) + " cm"));
+    fitKpis.appendChild(makeKpi("推荐曲柄长度区间", recCrankRange, "按跨高估算，短曲柄更护膝髋"));
+    fitKpis.appendChild(makeKpi("姿态与膝角目标", "25°–35° 屈角", dropText));
+
+    renderPainDetail(currentPainKey);
+
+    if(save){
+      if(safeWrite(KEY_FIT, { inseam:inseam, crank:fitCrank.value, style:fitStyle.value, stack:fitStack.value, pain:currentPainKey })){
+        flashSaved(fitSaved, "Fit 参数已保存");
+      }
+    }
+  }
+
+  document.getElementById("cyc_fit_calc").addEventListener("click", function(){ renderFit(true); });
+  fitCrank.addEventListener("change", function(){ renderFit(true); });
+  fitStyle.addEventListener("change", function(){ renderFit(true); });
+  fitStack.addEventListener("change", function(){ renderFit(true); });
+
+  // --- Tab 3: Fueling & Checklist ---
+  var fuelHours = document.getElementById("cyc_fuel_hours");
+  var fuelWeight = document.getElementById("cyc_fuel_weight");
+  var fuelTemp = document.getElementById("cyc_fuel_temp");
+  var fuelIntensity = document.getElementById("cyc_fuel_intensity");
+  var fuelKpis = document.getElementById("cyc_fuel_kpis");
+  var fuelTimeline = document.getElementById("cyc_fuel_timeline");
+  var fuelAlert = document.getElementById("cyc_fuel_alert");
+  var fuelSaved = document.getElementById("cyc_fuel_saved");
+  var checklistEl = document.getElementById("cyc_checklist");
+  var checkProgress = document.getElementById("cyc_check_progress");
+  var checkedMap = {};
+
+  function updateChecklistUI(){
+    var doneCount = 0;
+    var labels = Array.prototype.slice.call(checklistEl.querySelectorAll(".cyc_check_item"));
+    labels.forEach(function(lbl){
+      var id = lbl.getAttribute("data-id");
+      var cb = lbl.querySelector("input");
+      var isDone = Boolean(checkedMap[id]);
+      cb.checked = isDone;
+      if(isDone){
+        doneCount++;
+        lbl.classList.add("done");
+      }else{
+        lbl.classList.remove("done");
+      }
+    });
+    checkProgress.textContent = "已完成 " + doneCount + " / " + SAFETY_ITEMS.length + " 项" + (doneCount === SAFETY_ITEMS.length ? " — 车辆与装备准备就绪，祝骑行平安！" : " — 出发前请逐项核实");
+  }
+
+  function persistFuelState(msg){
+    if(safeWrite(KEY_FUEL, {
+      hours: Number(fuelHours.value) || 3,
+      weight: Number(fuelWeight.value) || 68,
+      temp: fuelTemp.value,
+      intensity: fuelIntensity.value,
+      checks: checkedMap
+    })){
+      if(msg) flashSaved(fuelSaved, msg);
+    }
+  }
+
+  SAFETY_ITEMS.forEach(function(item){
+    var lbl = makeEl("label", "cyc_check_item");
+    lbl.setAttribute("data-id", item.id);
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.addEventListener("change", function(){
+      checkedMap[item.id] = cb.checked;
+      updateChecklistUI();
+      persistFuelState("清单状态已保存");
+    });
+    lbl.appendChild(cb);
+    lbl.appendChild(makeEl("span", "", item.text));
+    checklistEl.appendChild(lbl);
+  });
+
+  function renderFuel(save){
+    var hours = Math.max(0.5, Math.min(14, Number(fuelHours.value) || 3));
+    var wt = Math.max(35, Math.min(150, Number(fuelWeight.value) || 68));
+    var temp = fuelTemp.value;
+    var inten = fuelIntensity.value;
+
+    var fluidPerHr = temp === "cool" ? 450 : (temp === "mild" ? 650 : 900);
+    if(wt > 78) fluidPerHr += 100;
+    else if(wt < 55) fluidPerHr -= 80;
+    if(inten === "race") fluidPerHr += 100;
+
+    var sodiumPerHr = temp === "cool" ? 350 : (temp === "mild" ? 550 : 850);
+    if(inten === "race") sodiumPerHr += 100;
+
+    var carbPerHr = 30;
+    if(hours <= 1.0){
+      carbPerHr = inten === "race" ? 40 : 0;
+    }else if(hours <= 2.0){
+      carbPerHr = inten === "z2" ? 35 : (inten === "tempo" ? 55 : 65);
+    }else{
+      carbPerHr = inten === "z2" ? 55 : (inten === "tempo" ? 75 : 90);
+    }
+
+    var totalFluid = Math.round(fluidPerHr * hours);
+    var bottles = (totalFluid / 600).toFixed(1);
+    var totalCarb = Math.round(carbPerHr * hours);
+    var totalSodium = Math.round(sodiumPerHr * hours);
+
+    clearEl(fuelKpis);
+    fuelKpis.appendChild(makeKpi("每小时补水量", fluidPerHr + " mL/h", "全程约 " + totalFluid + " mL（约 " + bottles + " 壶 600mL）"));
+    fuelKpis.appendChild(makeKpi("每小时钠电解质", sodiumPerHr + " mg/h", "全程约 " + totalSodium + " mg 钠（防低钠抽筋）"));
+    fuelKpis.appendChild(makeKpi("每小时碳水目标", carbPerHr + " g/h", "全程约 " + totalCarb + " g 碳水"));
+    fuelKpis.appendChild(makeKpi("单次饮水节奏", "每 15 分钟 3–4 口", "不要等口渴再猛灌"));
+
+    clearEl(fuelTimeline);
+    var tl = makeEl("div", "cyc_timeline");
+    var s1 = makeEl("div", "cyc_step");
+    s1.appendChild(makeEl("strong", "", "出发前 1–2 小时"));
+    s1.appendChild(makeEl("span", "", "摄入易消化主食碳水 " + Math.round(wt * 1.0) + "–" + Math.round(wt * 1.5) + " g，搭配 400–500 mL 含电解质饮品，避免高脂高纤维。"));
+    tl.appendChild(s1);
+
+    var s2 = makeEl("div", "cyc_step");
+    s2.appendChild(makeEl("strong", "", "骑行第 30–45 分钟"));
+    s2.appendChild(makeEl("span", "", hours > 1.2 ? "尽早开始第一次碳水补给（能量胶/软糖/香蕉/补给棒），别等体力下滑再吃。" : "1 小时以内 Z2 可仅补水与少量电解质；高强度冲刺前可小口漱口碳水饮料。"));
+    tl.appendChild(s2);
+
+    var s3 = makeEl("div", "cyc_step");
+    s3.appendChild(makeEl("strong", "", "全程执行节奏"));
+    s3.appendChild(makeEl("span", "", "一壶清水 + 一壶电解质碳水冲剂；每 20–30 分钟分批吃 1 份，防止胃部一次负担过重。"));
+    tl.appendChild(s3);
+
+    var s4 = makeEl("div", "cyc_step");
+    s4.appendChild(makeEl("strong", "", "下车后 30–60 分钟"));
+    s4.appendChild(makeEl("span", "", "按 3:1 碳水:蛋白质比例补给（约 " + Math.round(wt * 0.8) + " g 碳水 + " + Math.round(wt * 0.3) + " g 蛋白），并逐步补回流失水分。"));
+    tl.appendChild(s4);
+    fuelTimeline.appendChild(tl);
+
+    clearEl(fuelAlert);
+    fuelAlert.appendChild(makeEl("h4", "", "补给风险提醒"));
+    var ul = makeEl("ul");
+    if(carbPerHr >= 65){
+      ul.appendChild(makeEl("li", "", "当前目标超过 60 g/h 碳水，单靠葡萄糖可能引发肠胃胀痛/腹泻；建议选择葡萄糖:果糖 ≈ 2:1 配方，并在长骑中循序练胃。"));
+    }
+    if(temp === "hot"){
+      ul.appendChild(makeEl("li", "", "高温/室内无风环境核心体温上升快：室内必须加装强力风扇，户外严禁仅狂喝纯白开水，防止稀释性低钠血症与热射病。"));
+    }
+    ul.appendChild(makeEl("li", "", "咖啡因可选用量约 2–3 mg/kg，尽量安排在长骑后半程；心悸、高血压或下午敏感者慎用。"));
+    ul.appendChild(makeEl("li", "", "严防“撞墙（低血糖）”：若突感发冷冒汗、手抖心慌或视线发花，立刻安全靠边停骑，迅速吃快糖休息并联系接应。"));
+    fuelAlert.appendChild(ul);
+
+    if(save) persistFuelState("补给计划已保存");
+  }
+
+  document.getElementById("cyc_fuel_calc").addEventListener("click", function(){ renderFuel(true); });
+  fuelTemp.addEventListener("change", function(){ renderFuel(true); });
+  fuelIntensity.addEventListener("change", function(){ renderFuel(true); });
+  document.getElementById("cyc_check_reset").addEventListener("click", function(){
+    checkedMap = {};
+    updateChecklistUI();
+    persistFuelState("安全勾选已清空");
+  });
+
+  // --- Restore persisted state ---
+  var savedFtp = safeRead(KEY_FTP, null);
+  if(savedFtp){
+    if(savedFtp.mode) ftpMode.value = savedFtp.mode;
+    if(savedFtp.watts) ftpWatts.value = savedFtp.watts;
+    if(savedFtp.weight) ftpWeight.value = savedFtp.weight;
+    if(savedFtp.lthr !== undefined) ftpLthr.value = savedFtp.lthr;
+  }
+
+  var savedFit = safeRead(KEY_FIT, null);
+  if(savedFit){
+    if(savedFit.inseam) fitInseam.value = savedFit.inseam;
+    if(savedFit.crank) fitCrank.value = savedFit.crank;
+    if(savedFit.style) fitStyle.value = savedFit.style;
+    if(savedFit.stack !== undefined) fitStack.value = savedFit.stack;
+    if(savedFit.pain) currentPainKey = savedFit.pain;
+  }
+
+  var savedFuel = safeRead(KEY_FUEL, null);
+  if(savedFuel){
+    if(savedFuel.hours) fuelHours.value = savedFuel.hours;
+    if(savedFuel.weight) fuelWeight.value = savedFuel.weight;
+    if(savedFuel.temp) fuelTemp.value = savedFuel.temp;
+    if(savedFuel.intensity) fuelIntensity.value = savedFuel.intensity;
+    if(savedFuel.checks && typeof savedFuel.checks === "object") checkedMap = savedFuel.checks;
+  }
+
+  renderFtp(false);
+  renderFit(false);
+  renderFuel(false);
+  updateChecklistUI();
+
+  try{
+    var lastTab = localStorage.getItem(KEY_TAB);
+    if(lastTab && panels[lastTab]) activateTab(lastTab, false);
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

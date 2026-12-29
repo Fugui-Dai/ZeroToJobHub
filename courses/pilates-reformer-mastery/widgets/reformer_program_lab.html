@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>核心床动作与课表实验室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --rfl-bg: #f3faf8;
+      --rfl-card: #ffffff;
+      --rfl-soft: #e4f6f1;
+      --rfl-text: #153832;
+      --rfl-muted: #526d67;
+      --rfl-line: #bddcd4;
+      --rfl-accent: #0f766e;
+      --rfl-accent-2: #0e7490;
+      --rfl-warn: #fff5df;
+      --rfl-warn-text: #794200;
+      --rfl-shadow: 0 12px 30px rgba(14, 77, 69, 0.1);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --rfl-bg: #f3faf8;
+      --rfl-card: #ffffff;
+      --rfl-soft: #e4f6f1;
+      --rfl-text: #153832;
+      --rfl-muted: #526d67;
+      --rfl-line: #bddcd4;
+      --rfl-accent: #0f766e;
+      --rfl-accent-2: #0e7490;
+      --rfl-warn: #fff5df;
+      --rfl-warn-text: #794200;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --rfl-bg: #081514;
+      --rfl-card: #102522;
+      --rfl-soft: #173a34;
+      --rfl-text: #effefa;
+      --rfl-muted: #b5d3cc;
+      --rfl-line: #315b54;
+      --rfl-accent: #5eead4;
+      --rfl-accent-2: #67e8f9;
+      --rfl-warn: #382b17;
+      --rfl-warn-text: #fde68a;
+      --rfl-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --rfl-bg: #081514;
+        --rfl-card: #102522;
+        --rfl-soft: #173a34;
+        --rfl-text: #effefa;
+        --rfl-muted: #b5d3cc;
+        --rfl-line: #315b54;
+        --rfl-accent: #5eead4;
+        --rfl-accent-2: #67e8f9;
+        --rfl-warn: #382b17;
+        --rfl-warn-text: #fde68a;
+        --rfl-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--rfl-bg);
+      color: var(--rfl-text);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .rfl-wrap { max-width: 1040px; margin: 0 auto; padding: 20px; }
+    .rfl-card {
+      overflow: hidden;
+      background: var(--rfl-card);
+      border: 1px solid var(--rfl-line);
+      border-radius: 18px;
+      box-shadow: var(--rfl-shadow);
+    }
+    .rfl-head { padding: 22px 24px 16px; background: linear-gradient(135deg, var(--rfl-soft), transparent); }
+    .rfl-head h1 { margin: 0 0 6px; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+    .rfl-head p { margin: 0; color: var(--rfl-muted); }
+    .rfl-tabs { display: flex; gap: 8px; padding: 0 18px; border-bottom: 1px solid var(--rfl-line); }
+    .rfl-tab {
+      padding: 12px 15px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--rfl-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+    .rfl-tab[aria-selected="true"] { color: var(--rfl-accent); border-bottom-color: var(--rfl-accent); font-weight: 700; }
+    .rfl-panel { padding: 22px 24px 26px; }
+    .rfl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .rfl-field { display: grid; gap: 6px; }
+    .rfl-field label { color: var(--rfl-muted); font-size: 0.92rem; }
+    select, button {
+      min-height: 42px;
+      border-radius: 10px;
+      font: inherit;
+    }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      color: var(--rfl-text);
+      background: var(--rfl-card);
+      border: 1px solid var(--rfl-line);
+    }
+    .rfl-actions { margin-top: 14px; }
+    .rfl-button {
+      padding: 9px 18px;
+      border: 1px solid var(--rfl-accent);
+      background: var(--rfl-accent);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    html[data-theme="dark"] .rfl-button { color: #071514; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) .rfl-button { color: #071514; }
+    }
+    .rfl-result {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 16px;
+      background: var(--rfl-soft);
+      border: 1px solid var(--rfl-line);
+      border-radius: 14px;
+    }
+    .rfl-result strong { color: var(--rfl-accent-2); }
+    .rfl-note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      color: var(--rfl-warn-text);
+      background: var(--rfl-warn);
+      border-left: 4px solid var(--rfl-accent-2);
+      border-radius: 8px;
+    }
+    .rfl-plan { margin: 12px 0 0; padding-left: 22px; }
+    .rfl-plan li { margin: 7px 0; }
+    .rfl-kicker { margin: 0 0 4px; color: var(--rfl-accent); font-weight: 700; }
+    @media (max-width: 720px) {
+      .rfl-wrap { padding: 10px; }
+      .rfl-grid { grid-template-columns: 1fr; }
+      .rfl-tabs { overflow-x: auto; }
+      .rfl-tab { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="rfl-wrap">
+    <section class="rfl-card">
+      <header class="rfl-head">
+        <h1>核心床动作与课表实验室</h1>
+        <p>离线速查弹簧逻辑、退阶与 45 分钟课程骨架。不同品牌和型号以器材标签、培训与现场试推为准。</p>
+      </header>
+      <div class="rfl-tabs" id="rfl_tabs" role="tablist" aria-label="核心床实验室标签">
+        <button class="rfl-tab" id="rfl_tab_lookup" type="button" role="tab" aria-selected="true" aria-controls="rfl_panel_lookup" data-rfl-target="rfl_panel_lookup">动作与弹簧速查</button>
+        <button class="rfl-tab" id="rfl_tab_plan" type="button" role="tab" aria-selected="false" aria-controls="rfl_panel_plan" data-rfl-target="rfl_panel_plan" tabindex="-1">45 分钟课表生成</button>
+      </div>
+      <section class="rfl-panel" id="rfl_panel_lookup" role="tabpanel" aria-labelledby="rfl_tab_lookup">
+        <div class="rfl-grid">
+          <div class="rfl-field">
+            <label for="rfl_exercise">选择动作</label>
+            <select id="rfl_exercise">
+              <option value="footwork">Footwork</option>
+              <option value="elephant">Elephant</option>
+              <option value="shortbox">Short Box</option>
+              <option value="longstretch">Long Stretch</option>
+              <option value="straps">Feet in Straps</option>
+              <option value="knee">Knee Stretch</option>
+              <option value="jump">Jumpboard</option>
+            </select>
+          </div>
+          <div class="rfl-field">
+            <label for="rfl_level">当前控制层级</label>
+            <select id="rfl_level">
+              <option value="entry">退阶 / 初学</option>
+              <option value="standard">标准控制</option>
+              <option value="advanced">进阶控制</option>
+            </select>
+          </div>
+        </div>
+        <div class="rfl-actions"><button class="rfl-button" id="rfl_lookup_go" type="button">生成速查</button></div>
+        <div class="rfl-result" aria-live="polite">
+          <div><strong>弹簧逻辑</strong>：<span id="rfl_spring">等待选择</span></div>
+          <div><strong>训练目标</strong>：<span id="rfl_target">等待选择</span></div>
+          <div><strong>安全要点</strong>：<span id="rfl_safety">等待选择</span></div>
+          <div><strong>首选退阶</strong>：<span id="rfl_regression">等待选择</span></div>
+          <div><strong>停止信号</strong>：<span id="rfl_redflag">等待选择</span></div>
+        </div>
+        <p class="rfl-note">轻弹簧可能让部分动作的回位控制更难，重弹簧也可能增加压缩与拉扯；不能只按颜色或根数判断。出现胸痛、晕厥、进行性麻木无力、大小便异常、孕期出血腹痛或器械失控，立即停止并寻求医疗或场馆处理。</p>
+      </section>
+      <section class="rfl-panel" id="rfl_panel_plan" role="tabpanel" aria-labelledby="rfl_tab_plan" hidden>
+        <div class="rfl-grid">
+          <div class="rfl-field">
+            <label for="rfl_theme">课程主题</label>
+            <select id="rfl_theme">
+              <option value="entry">入门控制</option>
+              <option value="fatburn">核心燃脂</option>
+              <option value="posture">体态舒展</option>
+              <option value="lower">下肢塑型</option>
+            </select>
+          </div>
+          <div class="rfl-field">
+            <label for="rfl_group">课程对象</label>
+            <select id="rfl_group">
+              <option value="newbie">零基础 / 入门</option>
+              <option value="mixed">有基础混合班</option>
+            </select>
+          </div>
+        </div>
+        <div class="rfl-actions"><button class="rfl-button" id="rfl_plan_go" type="button">生成 45 分钟骨架</button></div>
+        <div class="rfl-result" aria-live="polite">
+          <p class="rfl-kicker" id="rfl_plan_title">等待生成</p>
+          <div id="rfl_plan_summary">选择主题与对象后生成。</div>
+          <ol class="rfl-plan" id="rfl_plan_steps">
+            <li>先完成问询、器械检查与停止条件。</li>
+          </ol>
+        </div>
+        <p class="rfl-note">课表是排课骨架，不是医疗处方。四到六人小班仍需逐人观察；设备异常、疼痛、眩晕、麻木或呼吸异常时暂停并降阶。</p>
+      </section>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var rflData = {
+        footwork: {
+          spring: "先选回位可预测的中等阻力，再用双脚三脚位试推；不照抄别馆根数。",
+          target: "足踝、膝髋与骨盆稳定。",
+          safety: "脚跟不稳、膝内扣或骨盆摇摆时先缩短行程与速度。",
+          regression: "屈膝短程、减少脚位、调脚杆角度。",
+          red: "膝踝锐痛、足底麻木、滑床失控。"
+        },
+        elephant: {
+          spring: "轻到中等，先把回位控制住；轻弹簧可能更考验抗伸展。",
+          target: "肩胛上回旋、胸椎与腹部抗伸展。",
+          safety: "手腕在肩下、肩不耸、肋骨不外翻，骨盆不塌。",
+          regression: "四足等长、短行程、手柄或掌根垫高。",
+          red: "腕肩锐痛、手麻、腰尖锐痛、头晕。"
+        },
+        shortbox: {
+          spring: "按版本与身体杠杆设置，脚带长度左右一致并先手拉检查。",
+          target: "坐姿屈伸、骨盆控制与胸椎旋转。",
+          safety: "尾骨不砸箱、脚带不猛拉；颈部和腰部不抢动作。",
+          regression: "缩小后倒、手放胸前、减轻脚带或改无带。",
+          red: "颈腰尖锐痛、尾骨压伤、脚带滑脱。"
+        },
+        longstretch: {
+          spring: "先试推回位，选能控掌根与肩胛的阻力；不凭轻或重贴标签。",
+          target: "水平支撑、肩胛上回旋与躯干稳定。",
+          safety: "掌根均匀、肩不耸、肋骨回收，后推末端能停住。",
+          regression: "膝着垫、短行程、改握把或垫腕。",
+          red: "手腕刺痛、肩麻、腰背挤压、滑床猛回。"
+        },
+        straps: {
+          spring: "通常从轻到中等，先确认套带不勒并能慢回；轻阻也要防被带拉扯。",
+          target: "髋屈伸、骨盆稳定与套带抗回弹。",
+          safety: "双腿先屈膝收近，套带位置与扣件确认后再抬腿。",
+          regression: "屈膝小圈、桌位、缩短套带行程。",
+          red: "带勒脚踝、麻木、髋前夹痛、骨盆失控。"
+        },
+        knee: {
+          spring: "轻到中等，关键看滑床能否停住和回位是否均匀。",
+          target: "骨盆后倾、膝髋控制与躯干抗伸展。",
+          safety: "膝盖有保护垫，手推稳，不靠腰反弓刹车。",
+          regression: "小行程、膝不离床、双手支撑重新定位。",
+          red: "膝前刺痛、卡锁、肿胀、腰尖锐痛。"
+        },
+        jump: {
+          spring: "按器材标签、体重与场馆规范设置；先小幅慢跳，确认软落与回位。",
+          target: "低冲击心肺、足踝与下肢弹性。",
+          safety: "先测板锁、脚杆与周围空间，能说短句且落地轻。",
+          regression: "无腾空推板、缩短组时、增加休息。",
+          red: "胸痛、眩晕、漏尿加重、足踝膝痛、板具异常。"
+        }
+      };
+      var rflPlans = {
+        entry: {
+          title: "45 分钟入门控制骨架",
+          summary: "目标：会控床、会呼吸、会安全退出。每人至少被观察两次。",
+          steps: [
+            "0–5 分钟：问询、红旗、器械点检与安全退床说明。",
+            "5–12 分钟：呼吸定位与 Footwork 三脚位，慢推慢收。",
+            "12–20 分钟：Elephant 四足等长或 Half Hundred，观察肩胛与腰背。",
+            "20–28 分钟：Feet in Straps 屈膝小圈，先确认套带与退出顺序。",
+            "28–36 分钟：轻阻 Arm Work 双手屈伸，保持肋骨与颈部放松。",
+            "36–42 分钟：坐姿呼吸、短箱定位或站姿重心整合。",
+            "42–45 分钟：同条件下单腿或站姿复测，记录下一次只改一个变量。"
+          ]
+        },
+        fatburn: {
+          title: "45 分钟核心燃脂骨架",
+          summary: "目标：在能说话的速度下完成低冲击循环，不以动作数量换取失控。",
+          steps: [
+            "0–5 分钟：风险问询、器械点检与心肺停止条件。",
+            "5–12 分钟：Footwork 节奏热身，确认膝踝与骨盆。",
+            "12–20 分钟：Hundred 退阶与 Rowing 轻阻短组，组间自然呼吸。",
+            "20–28 分钟：Elephant 短行程或 Knee Stretch 等长，保持躯干控制。",
+            "28–35 分钟：经许可的 Jumpboard 慢跳或无腾空推板，能说短句。",
+            "35–41 分钟：站姿步行、髋控制与低冲击整合。",
+            "41–45 分钟：冷身、症状复盘与恢复时间记录。"
+          ]
+        },
+        posture: {
+          title: "45 分钟体态舒展骨架",
+          summary: "目标：增加活动与控制，不追求强拉或一次性永久改变。",
+          steps: [
+            "0–5 分钟：问诊红旗、触觉同意与相机/站姿条件。",
+            "5–12 分钟：坐姿或侧卧呼吸，观察肋骨与肩颈。",
+            "12–20 分钟：Arm Work 轻阻肩胛滑动，抬手不耸肩。",
+            "20–28 分钟：胸椎小幅度旋转、髋屈伸或 Mermaid 退阶。",
+            "28–36 分钟：Long Stretch 膝着垫或站姿拉力整合。",
+            "36–42 分钟：同条件坐站与抬手复测，不用镜头制造效果。",
+            "42–45 分钟：记录一个功能变化与一条停止条件。"
+          ]
+        },
+        lower: {
+          title: "45 分钟下肢塑型骨架",
+          summary: "目标：膝踝对线、髋控制与离心能力，不承诺固定围度。",
+          steps: [
+            "0–5 分钟：足踝与膝髋问询、红旗和器械检查。",
+            "5–13 分钟：Footwork Toes/Arches/Heels 与 Tendon Stretch 退阶。",
+            "13–21 分钟：Feet in Straps 屈膝圈与 Frog，先控制骨盆。",
+            "21–29 分钟：Short Box 无带或轻带坐姿，控制回位。",
+            "29–37 分钟：站姿髋外展、单腿支撑与慢站起。",
+            "37–42 分钟：Elephant 短程或 Rowing 轻阻整合。",
+            "42–45 分钟：同条件左右对比与第二天观察说明。"
+          ]
+        }
+      };
+      var rflLevelNote = {
+        entry: "退阶层级：优先缩小行程、增加支撑并确认安全退出。",
+        standard: "标准层级：在不屏气、不失控的前提下完成既定幅度。",
+        advanced: "进阶层级：只增加一个控制变量，不跳过退阶与停止条件。"
+      };
+      var rflButtons = document.querySelectorAll("[data-rfl-target]");
+      var rflPanels = document.querySelectorAll(".rfl-panel");
+      function rflSetText(id, value) {
+        var node = document.getElementById(id);
+        if (node) node.textContent = value;
+      }
+      function rflActivate(panelId) {
+        rflPanels.forEach(function (panel) {
+          panel.hidden = panel.id !== panelId;
+        });
+        rflButtons.forEach(function (button) {
+          var active = button.getAttribute("data-rfl-target") === panelId;
+          button.setAttribute("aria-selected", active ? "true" : "false");
+          button.tabIndex = active ? 0 : -1;
+        });
+      }
+      rflButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          rflActivate(button.getAttribute("data-rfl-target"));
+        });
+        button.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          var index = Array.prototype.indexOf.call(rflButtons, button);
+          var next = event.key === "ArrowRight" ? (index + 1) % rflButtons.length : (index - 1 + rflButtons.length) % rflButtons.length;
+          rflButtons[next].focus();
+          rflActivate(rflButtons[next].getAttribute("data-rfl-target"));
+        });
+      });
+      function rflLookup() {
+        var key = document.getElementById("rfl_exercise").value;
+        var level = document.getElementById("rfl_level").value;
+        var item = rflData[key];
+        rflSetText("rfl_spring", rflLevelNote[level] + " " + item.spring);
+        rflSetText("rfl_target", item.target);
+        rflSetText("rfl_safety", item.safety);
+        rflSetText("rfl_regression", item.regression);
+        rflSetText("rfl_redflag", item.red);
+      }
+      function rflPlan() {
+        var theme = document.getElementById("rfl_theme").value;
+        var group = document.getElementById("rfl_group").value;
+        var plan = rflPlans[theme];
+        rflSetText("rfl_plan_title", plan.title + (group === "newbie" ? " · 零基础版" : " · 混合班分层版"));
+        rflSetText("rfl_plan_summary", plan.summary + (group === "mixed" ? " 混合班每人至少设置一个退阶与一个进阶。" : " 新手不追求完整经典序列。"));
+        var list = document.getElementById("rfl_plan_steps");
+        while (list.firstChild) list.removeChild(list.firstChild);
+        plan.steps.forEach(function (step) {
+          var item = document.createElement("li");
+          item.textContent = step;
+          list.appendChild(item);
+        });
+      }
+      document.getElementById("rfl_lookup_go").addEventListener("click", rflLookup);
+      document.getElementById("rfl_plan_go").addEventListener("click", rflPlan);
+      document.getElementById("rfl_exercise").addEventListener("change", rflLookup);
+      document.getElementById("rfl_level").addEventListener("change", rflLookup);
+      document.getElementById("rfl_theme").addEventListener("change", rflPlan);
+      document.getElementById("rfl_group").addEventListener("change", rflPlan);
+      rflLookup();
+      rflPlan();
+    }());
+  </script>
+</body>
+</html>

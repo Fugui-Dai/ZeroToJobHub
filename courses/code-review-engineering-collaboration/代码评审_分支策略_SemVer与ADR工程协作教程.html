@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>代码评审、分支策略、语义化版本与 ADR：高质量工程协作（26 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Code Review 与工程协作（26 课）</div>
+  <span class="progress-pill" id="progPill">0 / 29</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">29 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一｜零基础（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：代码评审的真正目标：降低风险、传递上下文而不是证明谁更聪明</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：小批量 PR：四百行不是硬法律，而是注意力预算</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：写清 PR 意图：问题、方案、边界、证据和回滚</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：评审正确性与边界：先从输入、状态和失败路径找问题</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：建设性评语：说清影响、证据、建议和严重级别</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二｜入门（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：Conventional Commits：提交信息表达变更意图</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：原子提交与历史整理：每个提交都应能解释和回退</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：自动 Changelog 与发布说明：从提交规范到用户语言</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：SemVer 语义化版本：主版本、次版本和修订各承诺什么</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：Issue、标签、里程碑与验收：把讨论落到可完成对象</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三｜进阶（第 11–16 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：Trunk-Based Development：短生命周期分支与 Feature Flag</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：GitHub Flow：主干加短分支的轻量协作</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：GitFlow 与发布分支：它解决什么，又付出什么代价</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：分支策略选择：以发布节奏、团队规模和回滚能力决策</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：评审吞吐与 WIP：等待中的 PR 也是库存</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：RFC：在昂贵实现前对齐问题、约束和备选方案</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四｜深入（第 17–21 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：ADR：记录“当初为什么这样选”而不只是最终架构</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：架构评审的边界：高风险横切变化需要更宽视角</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：技术债登记与偿还：把模糊的烂代码变成可排序风险</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：跨团队交接与运行手册：代码交付必须包含运行知识</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：异步与远程评审礼仪：文字必须能跨越时区保持清晰</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五｜精通（第 22–26 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：评审容量与所有权：CODEOWNERS 不能让少数人成为瓶颈</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：自动检查与人工判断：门禁负责一致规则，人负责上下文风险</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：安全、隐私与合规评审：敏感变更不能只做功能走查</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课：无指责事故复盘：从个人错误追到系统防线</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课：结课实战：用质量指标改进协作而不制造数字表演</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">附录 A：PR/MR 检查表与 Conventional Commits 速查</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">附录 B：12 道折叠自测</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 C：分支策略决策卡</span></a></li></ul></details>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">小粒度评审与建设性评语 → Conventional Commits 与 SemVer → 三种分支模型 → RFC/ADR、技术债、交接与无指责复盘</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>不要求管理职位；有 Git 提交或团队协作经历更容易实践，建议先了解分支与提交 · 2026 官方文档与工具核验</span></div><div class="pr-links"><a class="pr-link" href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">顺手看：Git 分支与提交基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1970s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">软件检查实践先证明同行评审能更早发现缺陷，随后版本控制与代码托管把评审、提交信息、分支和版本发布连接成日常工程协作。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1970s</span><span class="ztjh-origin-ev">Fagan 式软件检查把结构化同行评审带入软件工程</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">分布式版本控制与 Web 代码评审工具降低跨地点协作成本</span></li><li><span class="ztjh-origin-yr">2008</span><span class="ztjh-origin-ev">GitHub Pull Request 普及围绕变更讨论、评审和合并的协作方式</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">SemVer 与 Conventional Commits 等规范推动沟通和发布自动化</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>评审和分支策略保护的不只是代码正确性，还有团队理解、兼容承诺、决策记忆和持续交付能力。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-pr_semver_lab">🛠 提交规范、SemVer 与分支策略匹配实验台</a></div>
+    <h1 id="top" class="book-title">代码评审、分支策略、语义化版本与 ADR：高质量工程协作</h1>
+<p>把 Code Review 从挑格式问题提升为共同承担正确性、边界、安全、可维护性和交付风险。课程覆盖小粒度 PR、建设性评语、Conventional Commits、SemVer、Trunk-Based/GitHub Flow/GitFlow 取舍、Issue 与看板、RFC/ADR、技术债、跨团队交接、无指责复盘和质量度量。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一｜零基础（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：代码评审的真正目标：降低风险、传递上下文而不是证明谁更聪明"><div class="lesson-head"><h3 class="lesson-title">第 1 课：代码评审的真正目标：降低风险、传递上下文而不是证明谁更聪明 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>拿一段历史改动，用正确性、边界、安全、性能、可读性和一致性六栏标注发现，再删去纯风格偏好。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把评审变成缩进争吵、资历压制或无休止重写提案，导致作者隐藏小改动并绕过评审。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：小批量 PR：四百行不是硬法律，而是注意力预算"><div class="lesson-head"><h3 class="lesson-title">第 2 课：小批量 PR：四百行不是硬法律，而是注意力预算 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把一个大改动拆成前置整理、接口变更、实现和文档四部分，每部分能独立构建并可单独回滚。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：机械按文件数量判断大小，或为了拆小而制造无法独立运行的半成品提交。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：写清 PR 意图：问题、方案、边界、证据和回滚"><div class="lesson-head"><h3 class="lesson-title">第 3 课：写清 PR 意图：问题、方案、边界、证据和回滚 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为一个缺陷修复写出关联问题、复现、根因假设、最小改动、测试证据、风险与回滚六段说明。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：描述只有“优化代码”或“修复问题”，评审者无法知道哪些行为应保持不变。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：评审正确性与边界：先从输入、状态和失败路径找问题"><div class="lesson-head"><h3 class="lesson-title">第 4 课：评审正确性与边界：先从输入、状态和失败路径找问题 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>围绕一个函数列出三组正常输入、三组边界和两类系统失败，逐项对照实现是否保持不变量。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只关注命名与格式，忽略跨租户访问、重复提交、状态机跳跃和清理遗漏。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：建设性评语：说清影响、证据、建议和严重级别"><div class="lesson-head"><h3 class="lesson-title">第 5 课：建设性评语：说清影响、证据、建议和严重级别 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把“这里不对”改写成触发条件、可能影响、证据、建议方案与是否阻断，并要求作者确认理解。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：用“显然”“随便”“你总是”攻击个人，或把偏好在没有项目规则时标成阻断项。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+<blockquote class="callout">图解占位 <code>P-287</code>：小粒度 PR、自动检查、同行评审、修改复审与合入打标的闭环流程图。目标文件 <code>assets/illustrations/code-review-engineering-collaboration/02-code-review-pr-loop.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二｜入门（第 6–10 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：Conventional Commits：提交信息表达变更意图"><div class="lesson-head"><h3 class="lesson-title">第 6 课：Conventional Commits：提交信息表达变更意图 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为兼容新增、缺陷修复、重构和破坏性接口各写一条提交，确认类型、范围、影响与关联问题一致。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把类型当装饰随意选择，或用 fix 掩盖行为改造，导致自动版本与变更日志失真。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：原子提交与历史整理：每个提交都应能解释和回退"><div class="lesson-head"><h3 class="lesson-title">第 7 课：原子提交与历史整理：每个提交都应能解释和回退 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>先在本地梳理一组杂乱提交，按可构建意图重新分组，再检查每条消息是否准确描述最终差异。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：为了漂亮历史重写共享分支，或把大量无关文件塞进一个名为 refactor 的提交。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：自动 Changelog 与发布说明：从提交规范到用户语言"><div class="lesson-head"><h3 class="lesson-title">第 8 课：自动 Changelog 与发布说明：从提交规范到用户语言 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>从一组提交生成分类草稿，补充迁移步骤、已知限制和破坏性影响，再由产品与技术共同确认发布说明。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把内部重构标题原样发给用户，或漏写破坏性变更与数据迁移步骤。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：SemVer 语义化版本：主版本、次版本和修订各承诺什么"><div class="lesson-head"><h3 class="lesson-title">第 9 课：SemVer 语义化版本：主版本、次版本和修订各承诺什么 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>给五个 API 或包变更分别判断主次修订级别，并写出消费者是否需要改代码或只需升级。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：认为删除字段只是小改动，或把内部实现变化误判成公共接口破坏而制造无效大版本。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：Issue、标签、里程碑与验收：把讨论落到可完成对象"><div class="lesson-head"><h3 class="lesson-title">第 10 课：Issue、标签、里程碑与验收：把讨论落到可完成对象 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把一个模糊需求拆成含用户结果、边界、非目标、依赖和验证的 Issue，再与对应 PR 相互链接。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：大量孤立卡片长期积压、状态不反映真实阻塞，或以点击完成代替验收证据。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三｜进阶（第 11–16 课）</h2></section>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Trunk-Based Development：短生命周期分支与 Feature Flag"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Trunk-Based Development：短生命周期分支与 Feature Flag 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>设计一个未完成功能从暗发布、内部用户到全量的开关路径，明确默认值、清理时间和失败行为。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把未完成危险代码直接暴露给所有用户，或开关只增不减形成无法推理的组合矩阵。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：GitHub Flow：主干加短分支的轻量协作"><div class="lesson-head"><h3 class="lesson-title">第 12 课：GitHub Flow：主干加短分支的轻量协作 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为一个普通功能列出分支创建、提交、PR、检查、合并、发布和回滚七步，标明每步证据。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：短分支长期不合并变成事实上的长分支，或发布后没有可用的回滚与功能关闭手段。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：GitFlow 与发布分支：它解决什么，又付出什么代价"><div class="lesson-head"><h3 class="lesson-title">第 13 课：GitFlow 与发布分支：它解决什么，又付出什么代价 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>画出一次常规发布和一次紧急修复经过的分支，比较冲突、重复验证和主干同步成本。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：在持续部署团队照搬重分支流程，造成长期分支、重复合并和 hotfix 丢失。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：分支策略选择：以发布节奏、团队规模和回滚能力决策"><div class="lesson-head"><h3 class="lesson-title">第 14 课：分支策略选择：以发布节奏、团队规模和回滚能力决策 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为 Web 服务、客户端、SDK 和强监管产品分别选择模型，说明为什么另一个模型成本更高。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把分支模型当宗教，忽略团队实际自动化、代码所有权和发布责任。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+<blockquote class="callout">图解占位 <code>P-286</code>：Trunk-Based 短分支、GitHub Flow 与 GitFlow 多分支泳道对比图。目标文件 <code>assets/illustrations/code-review-engineering-collaboration/01-branch-strategies-compare.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：评审吞吐与 WIP：等待中的 PR 也是库存"><div class="lesson-head"><h3 class="lesson-title">第 15 课：评审吞吐与 WIP：等待中的 PR 也是库存 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>画出当前 PR 从打开到合并的状态流，统计等待评审、等作者、等检查和返工时间，提出一个限流动作。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只追求评审数量或合并速度，导致大量半成品堆积并被行政催促强行通过。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+<div class="widget-embed" id="widget-pr_semver_lab"><style>
+
+    :root {
+      color-scheme: light;
+      --crv__bg: #f8fafc;
+      --crv__surface: #ffffff;
+      --crv__soft: #eef2f7;
+      --crv__text: #111827;
+      --crv__muted: #374151;
+      --crv__border: #64748b;
+      --crv__accent: #1d4ed8;
+      --crv__accent_text: #ffffff;
+      --crv__ok: #166534;
+      --crv__warn: #9f1239;
+    }
+    html[data-theme="light"] { --crv__bg: #f8fafc; --crv__surface: #ffffff; --crv__soft: #eef2f7; --crv__text: #111827; --crv__muted: #374151; --crv__border: #64748b; --crv__accent: #1d4ed8; --crv__accent_text: #ffffff; --crv__ok: #166534; --crv__warn: #9f1239; color-scheme: light; }
+    html[data-theme="dark"] { --crv__bg: #0b1220; --crv__surface: #121c2e; --crv__soft: #1e2c43; --crv__text: #f8fafc; --crv__muted: #cbd5e1; --crv__border: #94a3b8; --crv__accent: #93c5fd; --crv__accent_text: #09111f; --crv__ok: #86efac; --crv__warn: #fda4af; color-scheme: dark; }
+    html:not([data-theme]) { --crv__bg: #f8fafc; --crv__surface: #ffffff; --crv__soft: #eef2f7; --crv__text: #111827; --crv__muted: #374151; --crv__border: #64748b; --crv__accent: #1d4ed8; --crv__accent_text: #ffffff; --crv__ok: #166534; --crv__warn: #9f1239; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) { --crv__bg: #0b1220; --crv__surface: #121c2e; --crv__soft: #1e2c43; --crv__text: #f8fafc; --crv__muted: #cbd5e1; --crv__border: #94a3b8; --crv__accent: #93c5fd; --crv__accent_text: #09111f; --crv__ok: #86efac; --crv__warn: #fda4af; color-scheme: dark; }
+    }
+    .crv-shell, .crv-shell * { box-sizing: border-box; }
+    .crv-shell { display: grid; gap: 14px; padding: 18px; color: var(--crv__text); background: var(--crv__bg); border: 1px solid var(--crv__border); border-radius: 16px; line-height: 1.65; }
+    .crv-head h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .crv-head p, .crv-note { margin: 0; color: var(--crv__muted); }
+    .crv-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .crv-tab, .crv-btn { min-height: 44px; padding: 9px 13px; border: 1px solid var(--P-border); border-radius: 10px; font: inherit; cursor: pointer; }
+    .crv-tab { color: var(--crv__text); background: var(--P-surface); }
+    .crv-tab[aria-selected="true"] { color: var(--crv__text); background: var(--P-soft); border-color: var(--P-accent); font-weight: 700; }
+    .crv-btn { color: var(--P-accent_text); background: var(--P-accent); font-weight: 700; }
+    .crv-panel[hidden] { display: none; }
+    .crv-panel { display: grid; gap: 12px; }
+    .crv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .crv-card, .crv-field { min-width: 0; padding: 12px; color: var(--crv__text); background: var(--P-surface); border: 1px solid var(--P-border); border-radius: 12px; }
+    .crv-field { display: grid; gap: 6px; }
+    .crv-field label, .crv-legend { color: var(--P-muted); font-size: .9rem; font-weight: 700; }
+    .crv-field input, .crv-field select { width: 100%; min-height: 42px; padding: 8px 10px; color: var(--crv__text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; font: inherit; }
+    .crv-check { display: flex; gap: 8px; align-items: flex-start; min-height: 34px; padding: 4px 0; }
+    .crv-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--P-accent); }
+    .crv-out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .crv-pre { margin: 0; padding: 10px; color: var(--P-text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .crv-ok { color: var(--P-ok); font-weight: 700; }
+    .crv-warn { color: var(--P-warn); font-weight: 700; }
+    .crv-shell :focus-visible { outline: 3px solid var(--P-accent); outline-offset: 2px; }
+    @media (max-width: 540px) { .crv-shell { padding: 13px; } .crv-tab { flex: 1 1 140px; } }
+
+    </style>
+    <section class="crv-shell" id="crv__lab" aria-label="提交规范、SemVer 与分支策略实验台">
+      <header class="crv-head"><h3>提交规范、SemVer 与分支策略实验台</h3><p>离线拼装 Conventional Commit、判断兼容版本边界并比较分支模型；不会改写 Git 历史。</p></header>
+      <div class="crv-tabs" role="tablist" aria-label="实验切换"><button type="button" class="crv-tab" id="crv__tab_commit" role="tab" aria-controls="crv__panel_commit" aria-selected="true" tabindex="0">Conventional Commit 拼装器</button><button type="button" class="crv-tab" id="crv__tab_semver" role="tab" aria-controls="crv__panel_semver" aria-selected="false" tabindex="-1">SemVer 升级判别器</button><button type="button" class="crv-tab" id="crv__tab_branch" role="tab" aria-controls="crv__panel_branch" aria-selected="false" tabindex="-1">分支策略匹配器</button></div>
+      <section class="crv-panel" id="crv__panel_commit" role="tabpanel" aria-labelledby="crv__tab_commit" tabindex="0">
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_type">类型</label><select id="crv_type"><option value="feat">feat 新功能</option><option value="fix">fix 修复</option><option value="refactor">refactor 重构</option><option value="docs">docs 文档</option><option value="test">test 测试</option><option value="perf">perf 性能</option></select></div>
+  <div class="crv-field"><label for="crv_scope">范围 scope</label><input id="crv_scope" type="text" value="api"></div>
+  <div class="crv-field"><label for="crv_subject">摘要</label><input id="crv_subject" type="text" value="支持批量查询"></div>
+</div>
+<label class="crv-check"><input id="crv_breaking" type="checkbox"> 破坏性变更（BREAKING CHANGE）</label>
+<div class="crv-field"><label for="crv_body">正文 / 迁移说明（可选）</label><input id="crv_body" type="text" value="说明影响与升级步骤"></div>
+<button type="button" class="crv-btn" id="crv_btn_commit">校验并拼装</button>
+<div class="crv-card"><output class="crv-out" id="crv_commit_out" aria-live="polite">等待校验。</output></div>
+</section><section class="crv-panel" id="crv__panel_semver" role="tabpanel" aria-labelledby="crv__tab_semver" tabindex="0" hidden>
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_change">公共接口变化</label><select id="crv_change"><option value="break">删除字段或改变语义，消费者要改代码</option><option value="feature">向后兼容新增能力</option><option value="fix">向后兼容修复缺陷</option></select></div>
+  <div class="crv-field"><label for="crv_major">当前主版本</label><input id="crv_major" type="number" min="0" value="2"></div>
+</div>
+<button type="button" class="crv-btn" id="crv_btn_semver">计算下一版本</button>
+<div class="crv-card"><output class="crv-out" id="crv_semver_out" aria-live="polite">等待计算。</output></div>
+</section><section class="crv-panel" id="crv__panel_branch" role="tabpanel" aria-labelledby="crv__tab_branch" tabindex="0" hidden>
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_freq">发布节奏</label><select id="crv_freq"><option value="daily">持续部署 / 每日多次</option><option value="version">周月或客户端版本发布</option><option value="multi">同时维护多个旧版本</option></select></div>
+  <div class="crv-field"><label for="crv_flags">功能开关与自动回滚</label><select id="crv_flags"><option value="yes">可靠可用</option><option value="no">尚不成熟</option></select></div>
+  <div class="crv-field"><label for="crv_auto">自动检查与评审容量</label><select id="crv_auto"><option value="strong">稳定且响应快</option><option value="weak">不稳定或集中在一人</option></select></div>
+</div>
+<button type="button" class="crv-btn" id="crv_btn_branch">匹配策略</button>
+<div class="crv-card"><output class="crv-out" id="crv_branch_out" aria-live="polite">等待匹配。</output></div>
+</section>
+    </section>
+    <script>
+
+    (function () {
+      "use strict";
+      var root = document.getElementById("crv_lab");
+      if (!root) return;
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      function activate(tab) {
+        tabs.forEach(function (item) {
+          var selected = item === tab;
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+          item.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activate(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabs.length - 1;
+          activate(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+      function number(id, fallback) {
+        var node = root.querySelector("#" + id);
+        var value = node ? Number(node.value) : fallback;
+        return Number.isFinite(value) ? value : fallback;
+      }
+      function value(id, fallback) {
+        var node = root.querySelector("#" + id);
+        return node ? node.value : fallback;
+      }
+      function checked(id) {
+        var node = root.querySelector("#" + id);
+        return Boolean(node && node.checked);
+      }
+      function text(id, output) {
+        var node = root.querySelector("#" + id);
+        if (node) node.textContent = output;
+      }
+
+function buildCommit() {
+        var type = value("crv_type", "feat");
+        var scope = value("crv_scope", "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+        var subject = value("crv_subject", "").trim().replace(/[。.!！]+$/g, "");
+        var breaking = checked("crv_breaking");
+        var body = value("crv_body", "").trim();
+        var problems = [];
+        if (!subject) problems.push("摘要不能为空");
+        if (subject.length > 72) problems.push("摘要超过 72 个字符，建议缩短到单一意图");
+        if (/^[A-Z]/.test(subject)) problems.push("摘要通常使用小写开头（项目规范优先）");
+        if (!scope && type !== "docs") problems.push("可考虑补充 scope 便于检索，但以团队规范为准");
+        var head = type + (scope ? "(" + scope + ")" : "") + (breaking ? "!" : "") + ": " + subject;
+        var out = head;
+        if (body) out += "\n\n" + body;
+        if (breaking) out += "\n\nBREAKING CHANGE: " + (body || "写明迁移步骤与影响范围");
+        out += "\n\n检查：" + (problems.length ? problems.join("；") : "格式与单一意图初步通过；提交前仍需核对 diff、测试与敏感文件。");
+        text("crv_commit_out", out);
+      }
+      function nextVersion() {
+        var change = value("crv_change", "break");
+        var major = Math.max(0, Math.floor(number("crv_major", 0)));
+        var next = change === "break" ? (major + 1) + ".0.0" : (change === "feature" ? major + "." + (major === 0 ? 1 : 0) + ".0" : major + (major === 0 ? ".1.1" : ".0.1"));
+        if (change === "break") next = (major + 1) + ".0.0";
+        if (change === "feature") next = major + ".1.0";
+        if (change === "fix") next = major + ".0.1";
+        var note = major === 0 ? "\n当前是 0.x：公共 API 仍可能变化，但团队应明确并记录自己的兼容承诺。" : "\n版本号只表达公共接口承诺；内部重构和无消费者可见变化的发布不要夸大版本。";
+        text("crv_semver_out", "下一正式版本：" + next + note + "\n若存在预发布，还需按项目规则处理 rc/beta 标识。");
+      }
+      function branchFit() {
+        var freq = value("crv_freq", "daily");
+        var flags = value("crv_flags", "yes");
+        var auto = value("crv_auto", "strong");
+        if (freq === "multi") text("crv_branch_out", "优先考虑带维护分支的发布模型，可借鉴 GitFlow 的版本分支原则。\n必须写清 cherry-pick、回滚、合并回流和老版本验证，否则多分支会复制缺陷。");
+        else if (freq === "daily" && flags === "yes" && auto === "strong") text("crv_branch_out", "优先 Trunk-Based：短分支、小 PR、功能开关与快速回滚。\n控制同时打开数量和数据迁移兼容，定期删除陈旧开关。");
+        else if (freq === "daily") text("crv_branch_out", "可先采用 GitHub Flow，但先修测试稳定、评审容量或开关。\n若继续主干直附功能，未成熟能力可能直接暴露给真实用户。");
+        else text("crv_branch_out", "可采用 GitHub Flow 加版本标签；若维护多个不兼容版本，再引入发布分支。\n不要只因“团队都这样”选择 GitFlow，评估重复合并与验证成本。");
+      }
+      root.querySelector("#crv_btn_commit").addEventListener("click", buildCommit);
+      root.querySelector("#crv_btn_semver").addEventListener("click", nextVersion);
+      root.querySelector("#crv_btn_branch").addEventListener("click", branchFit);
+      buildCommit(); nextVersion(); branchFit();
+    
+  // LocalStorage persistence (controls only, zero innerHTML)
+  var _lsKey = "it_pr_semver_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：RFC：在昂贵实现前对齐问题、约束和备选方案"><div class="lesson-head"><h3 class="lesson-title">第 16 课：RFC：在昂贵实现前对齐问题、约束和备选方案 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为一个跨服务接口写两页 RFC，列出两个可行方案和放弃理由，指定决策人、截止时间与如何记录结论。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：RFC 变成无限讨论或审批仪式，没有决策机制；或代码完成后再补 RFC 只是追认。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四｜深入（第 17–21 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：ADR：记录“当初为什么这样选”而不只是最终架构"><div class="lesson-head"><h3 class="lesson-title">第 17 课：ADR：记录“当初为什么这样选”而不只是最终架构 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为数据库或通信方案写一份 ADR，说明当时约束、被弃方案、接受的技术债和未来在什么信号下重审。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只记录最终选型不写备选与后果，或决策失效后从不更新状态。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课：架构评审的边界：高风险横切变化需要更宽视角"><div class="lesson-head"><h3 class="lesson-title">第 18 课：架构评审的边界：高风险横切变化需要更宽视角 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>用一张上下文图列出新组件的输入输出、信任边界、容量假设、故障模式和退役计划，再决定是否需要评审。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：所有小改动都走重型架构会，真正高风险的数据与权限变化却只看代码语法。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课：技术债登记与偿还：把模糊的烂代码变成可排序风险"><div class="lesson-head"><h3 class="lesson-title">第 19 课：技术债登记与偿还：把模糊的烂代码变成可排序风险 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>选三项历史妥协，分别量化故障概率、变更耗时、维护成本或安全风险，再安排持续小额或专项窗口偿还。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把技术债当道德标签随意重写，或以“以后再说”永久延期没有触发条件。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课：跨团队交接与运行手册：代码交付必须包含运行知识"><div class="lesson-head"><h3 class="lesson-title">第 20 课：跨团队交接与运行手册：代码交付必须包含运行知识 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>模拟一名新人处理一次小故障，只按交接文档完成定位、验证和升级；记录缺失信息并补齐。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：交接依赖口头会议或原作者在线，密钥位置与应急步骤不在受控知识库。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：异步与远程评审礼仪：文字必须能跨越时区保持清晰"><div class="lesson-head"><h3 class="lesson-title">第 21 课：异步与远程评审礼仪：文字必须能跨越时区保持清晰 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为一个跨时区 PR 写评审摘要：结论、必须修、建议、问题和待讨论，让作者无需猜语气也能行动。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：用讽刺、模糊省略和私聊施压代替明确评语，或在公开群重复催促制造表演性加班。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五｜精通（第 22–26 课）</h2></section>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：评审容量与所有权：CODEOWNERS 不能让少数人成为瓶颈"><div class="lesson-head"><h3 class="lesson-title">第 22 课：评审容量与所有权：CODEOWNERS 不能让少数人成为瓶颈 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>统计关键目录的评审集中度与平均等待，挑选一个高风险领域增加第二负责人和轮换机制。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：所有关键变更只等一位专家，专家休假就阻塞；或所有人都是所有者等于没人负责。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课：自动检查与人工判断：门禁负责一致规则，人负责上下文风险"><div class="lesson-head"><h3 class="lesson-title">第 23 课：自动检查与人工判断：门禁负责一致规则，人负责上下文风险 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把现有评审意见分成可自动化和需人工两类，为前者配置确定规则，为后者更新简短检查表。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：重复让资深工程师检查格式，或认为自动扫描全绿就无需人工评审。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课：安全、隐私与合规评审：敏感变更不能只做功能走查"><div class="lesson-head"><h3 class="lesson-title">第 24 课：安全、隐私与合规评审：敏感变更不能只做功能走查 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为支付、账号或数据导出改动列出威胁与数据流，标明新增权限、外部依赖和验证证据。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：以紧急为由跳过安全评审，或把可利用细节与真实凭据公开贴在 PR 评论。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课：无指责事故复盘：从个人错误追到系统防线"><div class="lesson-head"><h3 class="lesson-title">第 25 课：无指责事故复盘：从个人错误追到系统防线 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>选一次小故障写时间线、影响、五个为何、已经有效的防线、缺失的防线和带负责人日期的行动项。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：复盘停在“某人粗心”，行动只有加强培训，或对外隐瞒真实影响导致同类风险不断重演。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课：结课实战：用质量指标改进协作而不制造数字表演"><div class="lesson-head"><h3 class="lesson-title">第 26 课：结课实战：用质量指标改进协作而不制造数字表演 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为一个团队设计月度质量回顾，定义两三个领先指标与反指标，说明数据来源、隐私、讨论机制和试点范围。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：按提交数、代码行数或找到 Bug 数考核个人，导致拆小刷量、隐报问题和拒绝高风险任务。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：PR/MR 检查表与 Conventional Commits 速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：PR/MR 检查表与 Conventional Commits 速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>评审从变更说明开始：问题是否清楚，方案是否保持最小，哪些行为必须不变，是否混入无关重构，风险与回滚是什么。接着看正确性：正常路径、空值与极限、并发与重试、时间与地域、权限与租户、事务与清理是否成立。再看工程性：命名能否说明意图，职责是否集中，错误是否可观察，配置和迁移是否兼容，测试是否验证真实契约而不是实现细节。安全和供应链部分检查密钥、输入、依赖新增、外部请求、日志隐私和许可证。最后确认作者已经处理阻塞项，建议项是否另开任务有明确决定。评审者应标注严重级别：阻断缺陷、必须补充证据、建议改进、纯提问或个人偏好；没有任何项目规则支持时，不允许把个人风格当阻断。</p>
+<p>Conventional Commits 常用形式为 <code>type(scope): description</code>。常见 type 包括 <code>feat</code>、<code>fix</code>、<code>docs</code>、<code>test</code>、<code>refactor</code>、<code>perf</code>、<code>build</code>、<code>ci</code>、<code>chore</code>、<code>revert</code>；scope 表示模块，description 用祈使语气说明变更。正文解释为什么和做了什么，footer 关联 Issue、评审或破坏性变更。破坏性变更可在 type 后加感叹号，也可在 footer 用 <code>BREAKING CHANGE:</code> 描述迁移。提交规范只有进入自动版本、Changelog 或检索流程才有价值，否则只是另一层装饰；一旦进入工具链，就必须防止作者为了触发某个版本而错标类型。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：12 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：12 道折叠自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：好的 Code Review 首先保护什么？</summary><div class='qa-body'>
+<p>参考答案：保护正确性、边界、安全、兼容性和长期可维护性，同时共享上下文；个人风格远低于这些目标。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：为什么大 PR 的评审质量会下降？</summary><div class='qa-body'>
+<p>参考答案：评审者难以保持完整上下文，容易只扫表面并在低价值细节耗尽注意力；问题发现率和响应时间都会变差。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：评语中“影响”与“建议”为什么必须写清？</summary><div class='qa-body'>
+<p>参考答案：说明触发场景、风险证据和最小行动，作者才能判断优先级并采取行动；只有结论会引发猜测和争论。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 4：什么情况应视为破坏性变更？</summary><div class='qa-body'>
+<p>参考答案：既有消费者必须修改代码、配置或数据才能继续工作，或既有语义、权限与兼容承诺被移除和改变。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 5：SemVer 中次版本和修订版本分别承诺什么？</summary><div class='qa-body'>
+<p>参考答案：次版本表示向后兼容的新增，修订表示向后兼容的修复；破坏性变化进入主版本，预发布另有稳定性边界。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 6：Trunk-Based 为什么需要 Feature Flag？</summary><div class='qa-body'>
+<p>参考答案：小步合并允许未完成代码进入主干，但功能开关可让危险或未完成行为不对用户生效，并支持快速关闭。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 7：GitFlow 的主要成本是什么？</summary><div class='qa-body'>
+<p>参考答案：多分支和双向合并增加冲突、重复验证与等待，持续部署团队可能承担比收益更高的流程成本。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 8：RFC 与 ADR 的区别是什么？</summary><div class='qa-body'>
+<p>参考答案：RFC 用于实现前收集意见并推动决策，ADR 记录已经作出的架构选择、备选与后果，二者可相互链接。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 9：技术债为什么不能只用“代码丑”描述？</summary><div class='qa-body'>
+<p>参考答案：技术债应绑定可量化或可观察的影响、触发条件、利息、修复成本与负责人，才能与功能工作公平排序。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 10：无指责复盘是否意味着不追责任？</summary><div class='qa-body'>
+<p>参考答案：不是。它先理解个人为何做出当时合理的决定，再修复让错误容易发生且难发现的系统，同时保留明确责任。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 11：为什么不能用评审评语数考核工程师？</summary><div class='qa-body'>
+<p>参考答案：数量会鼓励碎评、重复表达和形式化活动，不衡量发现风险或帮助作者交付的质量，还会伤害协作。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 12：一个可直接行动的交接包至少有什么？</summary><div class='qa-body'>
+<p>参考答案：架构和接口、运行方式、配置与权限、监控告警、常见故障、回滚步骤、所有者与升级路径，并经过新人试跑。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 C：分支策略决策卡"><div class="lesson-head"><h3 class="lesson-title">附录 C：分支策略决策卡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先问产品一年内是否维护多个不兼容版本。若是，客户端、SDK 或嵌入式产品可能需要发布分支与明确的 cherry-pick、回滚和后向移植规则；若只有一个持续部署服务，短分支加主干通常更容易保持反馈速度。再问测试与功能开关是否可靠：主干开发要求随时可发布、未完成能力可隔离，没有这些基础只会在主干上制造事故。然后看外部贡献和合规：公开仓库需要清晰贡献指南与自动化，强监管环境要保留审批、签名和审计。最后评估团队瓶颈：合并越快但评审拥堵，库存只是从分支转移到打开 PR。选择后用周期时间、等待、返工和事故数据复盘，不把模型写进教条。</p>
+</div></article>
+<h3 id="sec-5-428" class="sub-h3">老师傅压箱底：实战绝招与随身工具箱</h3>
+<h4 class="sub-h4">一、评审先找“会伤到谁”，再谈代码好不好看</h4>
+<p>老师傅拿到 PR 先读标题、说明和改动范围，再问三件事：谁使用这条路径，坏了会造成什么后果，作者用什么证据证明没坏。然后沿数据输入、权限边界、状态变化、外部依赖和失败清理逐层检查。命名与格式若不符合自动规则，就让工具处理，不占人的注意力。小问题和阻断问题分开写，阻断项必须说明触发条件、证据和最小修复；建议项允许作者解释或另开任务。好评审会让改动更小、风险更清楚、后人能看懂为什么，而不是让作者觉得必须猜评审者喜好。</p>
+<h4 class="sub-h4">二、分支和版本都是承诺，不是仪式</h4>
+<p>短分支能缩短反馈，但前提是主干随时可发布、功能能开关、测试可信；多发布分支能支持老版本，却会制造重复合并和验证成本。版本号表达对消费者的兼容承诺，提交类型和自动日志只是帮助机器汇总，不能代替人的发布判断。涉及公共接口、数据库迁移或配置默认值时，应把破坏性影响写到冻结的迁移说明里，并考虑混合版本运行期间新旧客户端和服务器能否共存。遇到发布事故，先用开关、回滚或旧版本恢复用户，再定位根因。</p>
+<h4 class="sub-h4">三、翻车复盘与救火顺序</h4>
+<p>评审慢通常不是评审者不努力，而是 WIP 太多、改动太大、所有者集中、作者背景不清或检查不稳定。老师傅会统计 PR 等待在谁手里，限制同时打开数量，把大改动拆开，给关键目录增加影子评审，并让自动检查只做确定性规则。管理者不应按提交数、代码行数、评语数排名，否则团队会学会刷数量和隐藏风险。每月挑几条真实变更复盘：问题在哪里被发现，评审发现了什么，上线后是否返工。流程改进以缩短反馈、提升发现率和减少无效等待为目标。</p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-286"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-286</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/code-review-engineering-collaboration/01-branch-strategies-compare.webp</span></div><figcaption class="ztjh-ph-cap">Trunk-Based 短分支、GitHub Flow 与 GitFlow 三条协作泳道对比图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-287"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-287</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/code-review-engineering-collaboration/02-code-review-pr-loop.webp</span></div><figcaption class="ztjh-ph-cap">小粒度 PR 经自动检查、同行评审、修改复审与合入打标的闭环流程图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "crv_eng_v1", "total": 29};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

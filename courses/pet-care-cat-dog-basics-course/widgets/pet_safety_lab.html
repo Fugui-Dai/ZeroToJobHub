@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猫狗安全速查、热量饮水粗算与疫苗封窗打卡实验室</title>
+<style>
+  .pet_lab {
+    --pl-bg: #fffbeb;
+    --pl-surface: #ffffff;
+    --pl-surface-alt: #fef3c7;
+    --pl-border: #fcd34d;
+    --pl-border-soft: #fde68a;
+    --pl-text: #292524;
+    --pl-muted: #78716c;
+    --pl-accent: #d97706;
+    --pl-accent-hover: #b45309;
+    --pl-accent-soft: #fef3c7;
+    --pl-accent-text: #92400e;
+    --pl-red-bg: #fef2f2;
+    --pl-red-border: #fca5a5;
+    --pl-red-text: #b91c1c;
+    --pl-yellow-bg: #fefce8;
+    --pl-yellow-border: #fde047;
+    --pl-yellow-text: #a16207;
+    --pl-green-bg: #f0fdf4;
+    --pl-green-border: #86efac;
+    --pl-green-text: #15803d;
+    --pl-shadow: 0 2px 10px rgba(120, 53, 15, 0.08);
+    display: block;
+    color: var(--pl-text);
+    font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-theme="dark"] .pet_lab,
+  html[data-theme="dark"] .pet_lab,
+  body[data-theme="dark"] .pet_lab {
+    --pl-bg: #1c1712;
+    --pl-surface: #262018;
+    --pl-surface-alt: #332718;
+    --pl-border: #664920;
+    --pl-border-soft: #4d3719;
+    --pl-text: #f5f5f4;
+    --pl-muted: #b8aba0;
+    --pl-accent: #f59e0b;
+    --pl-accent-hover: #fbbf24;
+    --pl-accent-soft: #3d2c14;
+    --pl-accent-text: #fcd34d;
+    --pl-red-bg: #3b1717;
+    --pl-red-border: #7f1d1d;
+    --pl-red-text: #fca5a5;
+    --pl-yellow-bg: #362c12;
+    --pl-yellow-border: #713f12;
+    --pl-yellow-text: #fde047;
+    --pl-green-bg: #122e1d;
+    --pl-green-border: #166534;
+    --pl-green-text: #86efac;
+    --pl-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .pet_lab {
+      --pl-bg: #1c1712;
+      --pl-surface: #262018;
+      --pl-surface-alt: #332718;
+      --pl-border: #664920;
+      --pl-border-soft: #4d3719;
+      --pl-text: #f5f5f4;
+      --pl-muted: #b8aba0;
+      --pl-accent: #f59e0b;
+      --pl-accent-hover: #fbbf24;
+      --pl-accent-soft: #3d2c14;
+      --pl-accent-text: #fcd34d;
+      --pl-red-bg: #3b1717;
+      --pl-red-border: #7f1d1d;
+      --pl-red-text: #fca5a5;
+      --pl-yellow-bg: #362c12;
+      --pl-yellow-border: #713f12;
+      --pl-yellow-text: #fde047;
+      --pl-green-bg: #122e1d;
+      --pl-green-border: #166534;
+      --pl-green-text: #86efac;
+      --pl-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background: transparent;
+  }
+
+  .pet_lab * {
+    box-sizing: border-box;
+  }
+
+  .pl-shell {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid var(--pl-border);
+    background: var(--pl-bg);
+    box-shadow: var(--pl-shadow);
+  }
+
+  .pl-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--pl-border);
+  }
+
+  .pl-title {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--pl-accent-text);
+  }
+
+  .pl-subtitle {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--pl-muted);
+  }
+
+  .pl-badge-safe {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--pl-red-bg);
+    border: 1px solid var(--pl-red-border);
+    color: var(--pl-red-text);
+  }
+
+  .pl-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .pl-tab {
+    cursor: pointer;
+    border: 1px solid var(--pl-border);
+    background: var(--pl-surface);
+    color: var(--pl-text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .pl-tab:hover {
+    border-color: var(--pl-accent);
+  }
+
+  .pl-tab[aria-selected="true"] {
+    background: var(--pl-accent);
+    border-color: var(--pl-accent);
+    color: #ffffff;
+  }
+
+  .pl-panel[hidden] {
+    display: none;
+  }
+
+  /* Filter controls */
+  .pl-controls {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .pl-controls {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .pl-controls {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .pl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--pl-muted);
+  }
+
+  .pl-field input,
+  .pl-field select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--pl-border);
+    background: var(--pl-surface);
+    color: var(--pl-text);
+    font-size: 0.88rem;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .pl-field input:focus,
+  .pl-field select:focus {
+    border-color: var(--pl-accent);
+    box-shadow: 0 0 0 2px var(--pl-accent-soft);
+  }
+
+  .pl-stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    color: var(--pl-muted);
+  }
+
+  .pl-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pl-mini-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .pl-mini-pill.red {
+    background: var(--pl-red-bg);
+    border-color: var(--pl-red-border);
+    color: var(--pl-red-text);
+  }
+
+  .pl-mini-pill.yellow {
+    background: var(--pl-yellow-bg);
+    border-color: var(--pl-yellow-border);
+    color: var(--pl-yellow-text);
+  }
+
+  .pl-mini-pill.green {
+    background: var(--pl-green-bg);
+    border-color: var(--pl-green-border);
+    color: var(--pl-green-text);
+  }
+
+  .pl-mini-pill.cat {
+    background: var(--pl-accent-soft);
+    border-color: var(--pl-border);
+    color: var(--pl-accent-text);
+  }
+
+  .pl-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 10px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .pl-item-card {
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border-soft);
+    border-left: 4px solid var(--pl-border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pl-item-card.level-red {
+    border-left-color: var(--pl-red-text);
+  }
+
+  .pl-item-card.level-yellow {
+    border-left-color: var(--pl-yellow-text);
+  }
+
+  .pl-item-card.level-green {
+    border-left-color: var(--pl-green-text);
+  }
+
+  .pl-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pl-item-name {
+    font-weight: 800;
+    font-size: 0.94rem;
+    color: var(--pl-text);
+  }
+
+  .pl-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .pl-item-text {
+    font-size: 0.8rem;
+    color: var(--pl-text);
+    line-height: 1.5;
+  }
+
+  .pl-item-action {
+    font-size: 0.76rem;
+    color: var(--pl-muted);
+    background: var(--pl-bg);
+    border: 1px solid var(--pl-border-soft);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+
+  .pl-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--pl-muted);
+    background: var(--pl-surface);
+    border: 1px dashed var(--pl-border);
+    border-radius: 12px;
+  }
+
+  /* Tab 2: Calculator */
+  .pl-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .pl-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+
+  .pl-presets-label {
+    font-size: 0.76rem;
+    color: var(--pl-muted);
+    font-weight: 700;
+  }
+
+  .pl-btn-ghost {
+    cursor: pointer;
+    border: 1px solid var(--pl-border);
+    background: var(--pl-surface);
+    color: var(--pl-accent-text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .pl-btn-ghost:hover {
+    background: var(--pl-accent-soft);
+  }
+
+  .pl-btn-primary {
+    cursor: pointer;
+    border: 0;
+    background: var(--pl-accent);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+
+  .pl-btn-primary:hover {
+    background: var(--pl-accent-hover);
+  }
+
+  .pl-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .pl-kpi-card {
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .pl-kpi-label {
+    font-size: 0.76rem;
+    color: var(--pl-muted);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .pl-kpi-value {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--pl-accent-text);
+    line-height: 1.25;
+  }
+
+  .pl-kpi-unit {
+    font-size: 0.78rem;
+    color: var(--pl-muted);
+    margin-top: 2px;
+  }
+
+  .pl-info-card {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border-soft);
+    border-left: 4px solid var(--pl-accent);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .pl-info-card.warn {
+    border-left-color: var(--pl-red-text);
+    background: var(--pl-red-bg);
+    color: var(--pl-red-text);
+    border-color: var(--pl-red-border);
+  }
+
+  /* Tab 3: Checklist */
+  .pl-profile-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border-soft);
+  }
+
+  .pl-progress-wrap {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border);
+  }
+
+  .pl-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .pl-progress-bar {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--pl-accent-soft);
+    overflow: hidden;
+  }
+
+  .pl-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--pl-accent);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+
+  .pl-group-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pl-check-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pl-group-card {
+    background: var(--pl-surface);
+    border: 1px solid var(--pl-border-soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .pl-group-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: var(--pl-accent-text);
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--pl-border-soft);
+  }
+
+  .pl-check-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+  }
+
+  .pl-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--pl-border-soft);
+    background: var(--pl-bg);
+    cursor: pointer;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .pl-check-item.done {
+    background: var(--pl-green-bg);
+    border-color: var(--pl-green-border);
+  }
+
+  .pl-check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--pl-accent);
+    flex-shrink: 0;
+  }
+
+  .pl-check-title {
+    font-weight: 700;
+    color: var(--pl-text);
+    display: block;
+  }
+
+  .pl-check-desc {
+    font-size: 0.75rem;
+    color: var(--pl-muted);
+    display: block;
+  }
+
+  .pl-footer-tip {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--pl-border);
+    font-size: 0.76rem;
+    color: var(--pl-muted);
+  }
+</style>
+</head>
+<body>
+<div class="pet_lab" id="pet_lab_root">
+  <div class="pl-shell">
+    <header class="pl-header">
+      <div>
+        <h3 class="pl-title">🐾 科学养宠安全速查与日常护理实验室</h3>
+        <p class="pl-subtitle">纯科普辅助工具：不可替代执业兽医诊疗与处方。若宠发生误食剧毒物、公猫闭尿、呼吸困难或抽搐，请立即就医。</p>
+      </div>
+      <span class="pl-badge-safe">🚑 急症铁律：勿盲目催吐</span>
+    </header>
+
+    <div class="pl-tabs" role="tablist" aria-label="科学养宠工具标签页">
+      <button type="button" class="pl-tab" id="pl_tab_toxic" role="tab" aria-selected="true" aria-controls="pl_panel_toxic" data-pl-tab="toxic">① 毒物与食物安全速查</button>
+      <button type="button" class="pl-tab" id="pl_tab_cal" role="tab" aria-selected="false" aria-controls="pl_panel_cal" data-pl-tab="cal">② 热量 RER/DER 与饮水粗算</button>
+      <button type="button" class="pl-tab" id="pl_tab_check" role="tab" aria-selected="false" aria-controls="pl-panel-check" data-pl-tab="check">③ 疫苗驱虫与封窗打卡</button>
+    </div>
+
+    <!-- Panel 1: Toxic Food/Plant/Drug Lookup -->
+    <section class="pl-panel" id="pl_panel_toxic" role="tabpanel" aria-labelledby="pl_tab_toxic">
+      <div class="pl-controls">
+        <label class="pl-field">关键词搜索（名称、别称、症状）
+          <input type="search" id="pl_search" placeholder="例：百合、巧克力、布洛芬、鸡胸肉、木糖醇">
+        </label>
+        <label class="pl-field">类别筛选
+          <select id="pl_cat">
+            <option value="all">全部类别</option>
+            <option value="食物与食材">食物与食材</option>
+            <option value="植物与花卉">植物与花卉</option>
+            <option value="药物与日化">药物与日化</option>
+            <option value="饮品与调味">饮品与调味</option>
+            <option value="零食与副食">零食与副食</option>
+          </select>
+        </label>
+        <label class="pl-field">猫狗对象筛选
+          <select id="pl_species">
+            <option value="all">猫狗通用视图</option>
+            <option value="cat_risk">对猫高危/慎喂</option>
+            <option value="dog_risk">对狗高危/慎喂</option>
+            <option value="safe_both">猫狗均相对安全</option>
+          </select>
+        </label>
+        <label class="pl-field">红黄绿灯分级
+          <select id="pl_level">
+            <option value="all">全部等级</option>
+            <option value="red">🔴 红灯：剧毒/严禁</option>
+            <option value="yellow">🟡 黄灯：慎喂/高风险限量</option>
+            <option value="green">🟢 绿灯：相对安全可少量</option>
+          </select>
+        </label>
+      </div>
+      <div class="pl-stats-bar">
+        <span id="pl_result_count">加载中…</span>
+        <div class="pl-pill-row">
+          <span class="pl-mini-pill red">🔴 剧毒/禁止</span>
+          <span class="pl-mini-pill yellow">🟡 慎喂/观察</span>
+          <span class="pl-mini-pill green">🟢 无调料少量</span>
+        </div>
+      </div>
+      <div class="pl-card-grid" id="pl_toxic_grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Panel 2: RER / DER / Water Calculator -->
+    <section class="pl-panel" id="pl_panel_cal" role="tabpanel" aria-labelledby="pl_tab_cal" hidden>
+      <div class="pl-presets">
+        <span class="pl-presets-label">快捷体重：</span>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="cat" data-preset-w="1.5" data-preset-stage="cat_kitten">幼猫 1.5kg</button>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="cat" data-preset-w="4.0" data-preset-stage="cat_neutered">绝育成猫 4kg</button>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="cat" data-preset-w="6.0" data-preset-stage="cat_diet">减重猫 6kg</button>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="dog" data-preset-w="5.0" data-preset-stage="dog_neutered">小型犬 5kg</button>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="dog" data-preset-w="15.0" data-preset-stage="dog_neutered">中型犬 15kg</button>
+        <button type="button" class="pl-btn-ghost" data-preset-sp="dog" data-preset-w="30.0" data-preset-stage="dog_active">活跃大犬 30kg</button>
+      </div>
+
+      <div class="pl-calc-grid">
+        <label class="pl-field">宠物种类
+          <select id="pl_cal_species">
+            <option value="cat">🐱 猫咪</option>
+            <option value="dog">🐶 狗狗</option>
+          </select>
+        </label>
+        <label class="pl-field">当前体重（kg，减重按理想体重填）
+          <input type="number" id="pl_cal_weight" min="0.2" max="90" step="0.1" value="4.0">
+        </label>
+        <label class="pl-field">阶段与活动系数（DER 倍数）
+          <select id="pl_cal_stage"></select>
+        </label>
+        <label class="pl-field">干粮代谢能（kcal / 100g，选填）
+          <input type="number" id="pl_cal_dry_kcal" min="200" max="600" step="5" value="380">
+        </label>
+        <label class="pl-field">每日湿粮/主食罐热量（kcal，选填）
+          <input type="number" id="pl_cal_wet_kcal" min="0" max="2000" step="5" value="0">
+        </label>
+        <label class="pl-field">每日分餐次数
+          <select id="pl_cal_meals">
+            <option value="2">2 餐 / 天</option>
+            <option value="3" selected>3 餐 / 天</option>
+            <option value="4">4 餐 / 天（幼宠/少食多餐）</option>
+          </select>
+        </label>
+      </div>
+
+      <button type="button" class="pl-btn-primary" id="pl_cal_btn">重新计算并保存本地</button>
+
+      <div class="pl-kpi-grid" id="pl_kpi_area"></div>
+      <div class="pl-info-card" id="pl_cal_detail"></div>
+      <div class="pl-info-card warn">
+        ⚠️ 医学声明：RER = 70 × (体重 kg)^0.75，DER = RER × 生理系数，仅作健康伴侣动物日常喂食起点粗算，绝非处方饮食或疾病治疗剂量。孕期/哺乳期、幼龄、糖尿病、慢性肾病、胰腺炎或心脏病患宠，必须由执业兽医制定营养方案。
+      </div>
+    </section>
+
+    <!-- Panel 3: Vaccine / Deworm / Window Safety Checklist -->
+    <section class="pl-panel" id="pl_panel_check" role="tabpanel" aria-labelledby="pl_tab_check" hidden>
+      <div class="pl-profile-row">
+        <label class="pl-field">爱宠昵称（仅存本机）
+          <input type="text" id="pl_pet_name" maxlength="20" placeholder="例：橘子 / 豆包">
+        </label>
+        <label class="pl-field">下次驱虫提醒日
+          <input type="date" id="pl_next_deworm">
+        </label>
+        <label class="pl-field">下次疫苗/体检日
+          <input type="date" id="pl_next_vaccine">
+        </label>
+        <label class="pl-field">紧急 24h 医院备忘
+          <input type="text" id="pl_vet_memo" maxlength="40" placeholder="例：XX动物医院 24h 急诊">
+        </label>
+      </div>
+
+      <div class="pl-progress-wrap">
+        <div class="pl-progress-head">
+          <span id="pl_progress_text">总完成度：0 / 28（0%）</span>
+          <span id="pl_save_status" style="color: var(--pl-muted); font-size: 0.76rem;">自动保存至浏览器本地</span>
+        </div>
+        <div class="pl-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pl_progress_bar">
+          <div class="pl-progress-fill" id="pl_progress_fill"></div>
+        </div>
+      </div>
+
+      <div class="pl-group-filters">
+        <div class="pl-pill-row" id="pl_group_btns"></div>
+        <button type="button" class="pl-btn-ghost" id="pl_reset_btn">重置勾选</button>
+      </div>
+
+      <div class="pl-check-groups" id="pl_check_groups"></div>
+    </section>
+
+    <div class="pl-footer-tip">
+      本实验室所有记录仅保存在当前浏览器的 localStorage（键名前缀：pet_），不上传任何个人或宠物信息。请结合课程正文第 1–32 课与执业兽医意见使用。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEYS = {
+    tab: "pet_lab_tab_v1",
+    calc: "pet_lab_calc_v1",
+    checks: "pet_lab_checklist_v1",
+    meta: "pet_lab_meta_v1"
+  };
+
+  function safeRead(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function safeWrite(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "className") {
+          node.className = attrs[k];
+        } else if (k === "textContent") {
+          node.textContent = attrs[k];
+        } else if (k === "checked" || k === "disabled" || k === "hidden" || k === "selected") {
+          node[k] = Boolean(attrs[k]);
+        } else if (k.indexOf("on") === 0 && typeof attrs[k] === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
+        } else {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      });
+    }
+    if (Array.isArray(children)) {
+      children.forEach(function (c) {
+        if (c !== null && c !== undefined) {
+          node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+        }
+      });
+    } else if (typeof children === "string") {
+      node.textContent = children;
+    }
+    return node;
+  }
+
+  /* 1. Built-in 42 items toxicity & food safety dataset */
+  var SAFETY_ITEMS = [
+    { name: "百合花（全株/花粉/花瓶水）", cat: "植物与花卉", level: "red", catStatus: "剧毒致命", dogStatus: "中低危胃肠刺激", risk: "对猫具有极高肾毒性！哪怕舔舐到沾上花粉的毛或饮用插过百合的花瓶水，数小时内即可诱发急性肾衰竭。", action: "养猫家庭严禁入户！若接触或疑舔，立即连同花品种照片急诊送医，黄金抢救窗极短。" },
+    { name: "巧克力与可可制品", cat: "零食与副食", level: "red", catStatus: "剧毒", dogStatus: "剧毒", risk: "含可可碱与咖啡因，黑巧/烘焙可可粉含量最高。可致呕吐、心律失常、高热、震颤甚至抽搐死亡。", action: "记录误食克数、可可浓度与宠物体重，立即联系急诊兽医，勿在家自行灌水。" },
+    { name: "木糖醇（无糖口香糖/无糖烘焙/部分花生酱）", cat: "零食与副食", level: "red", catStatus: "严禁", dogStatus: "极度剧毒", risk: "对狗会引发灾难性胰岛素飙升、急性低血糖与爆发性肝衰竭；对猫亦具潜在风险，严禁喂食任何无糖代糖食品。", action: "携带配料表立即急诊！低血糖可能在 15–60 分钟内出现（虚弱、步态不稳、抽搐）。" },
+    { name: "葡萄、葡萄干与黑加仑", cat: "食物与食材", level: "red", catStatus: "高危禁止", dogStatus: "剧毒", risk: "酒石酸等因素可导致狗急性肾损伤，极小量即可引发无尿性肾衰；猫亦有中毒报告，严禁尝试。", action: "一旦误食哪怕几颗葡萄干，立即电话联系兽医评估去污与住院输液监测。" },
+    { name: "洋葱、大蒜、韭菜与香葱（葱属）", cat: "食物与食材", level: "red", catStatus: "极度剧毒", dogStatus: "剧毒", risk: "含硫化物破坏红细胞引发溶血性贫血（生、熟、调味粉均有害），猫对葱属尤为敏感。", action: "严防人类炒菜汤汁、饺子馅与蒜蓉酱。出现尿色深褐/血尿、牙龈苍白发黄立即急诊。" },
+    { name: "对乙酰氨基酚（扑热息痛/复合感冒药）", cat: "药物与日化", level: "red", catStatus: "极度致命", dogStatus: "高毒", risk: "猫缺乏代谢酶，半片甚至更少即可致高铁血红蛋白血症、面部水肿、呼吸窘迫与肝坏死死亡。", action: "严禁擅自给猫狗喂人用感冒退烧药！疑误食立即带药盒冲急诊。" },
+    { name: "布洛芬 / 萘普生 / 双氯芬酸（NSAIDs 止痛药）", cat: "药物与日化", level: "red", catStatus: "剧毒致命", dogStatus: "剧毒", risk: "可造成严重胃肠道溃疡穿孔、黑便吐血及急性肾衰竭，猫的耐受安全窗几乎为零。", action: "所有人用止痛药必须上锁存放。误食立即急诊，切勿等待症状出现。" },
+    { name: "犬用含氯菊酯/拟除虫菊酯外驱药（用于猫）", cat: "药物与日化", level: "red", catStatus: "极度致命", dogStatus: "犬用合规", risk: "猫缺乏肝脏葡萄糖醛酸转移酶，误滴或舔舐同居犬刚滴的药液会导致剧烈震颤、癫痫与死亡。", action: "猫狗驱虫药必须分开存放、严禁混用！误用猫需立即在兽医指导下温水洗去并急诊。" },
+    { name: "夏威夷果", cat: "零食与副食", level: "red", catStatus: "禁止", dogStatus: "剧毒", risk: "狗误食 12 小时内可出现后肢无力、瘫痪、呕吐、颤抖与高热；高脂肪亦易诱发胰腺炎。", action: "立即联系兽医评估，留意后肢站立困难及高热表现。" },
+    { name: "酒精与含乙醇饮品/发酵面团", cat: "饮品与调味", level: "red", catStatus: "剧毒", dogStatus: "剧毒", risk: "抑制中枢神经导致低血糖、低体温、呼吸抑制；生酵母面团在胃内膨胀产生大量气体与酒精。", action: "立即急诊。切勿认为“少量啤酒无妨”或随意让宠物舔舐酒糟食品。" },
+    { name: "咖啡、浓茶、奶茶与能量饮料（咖啡因）", cat: "饮品与调味", level: "red", catStatus: "剧毒", dogStatus: "剧毒", risk: "引起烦躁、呼吸急促、心跳异常加快、高血压、肌肉震颤与癫痫。", action: "杯子加盖防偷舔，咖啡渣密封丢弃；误食后立即急诊。" },
+    { name: "樟脑丸、蚊香液/电蚊香（拟除虫菊酯类）", cat: "药物与日化", level: "red", catStatus: "剧毒致命", dogStatus: "高危", risk: "封闭空间吸入或舔舐会导致猫流涎、共济失调、震颤及溶血。", action: "有猫家庭改用物理防蚊（纱窗、蚊帐）；出现流口水发抖立即通风并送医。" },
+    { name: "香薰精油（茶树、尤加利、柑橘、薄荷等）", cat: "药物与日化", level: "red", catStatus: "剧毒高危", dogStatus: "慎用/高危", risk: "猫极难代谢酚类与萜烯类，长期扩香或皮肤接触可导致肝损伤与神经毒性。", action: "避免在宠物活动空间使用精油扩香机、香薰蜡烛或涂抹精油。" },
+    { name: "滴水观音、绿萝、龟背竹、万年青", cat: "植物与花卉", level: "red", catStatus: "有毒禁止", dogStatus: "有毒禁止", risk: "含不溶性草酸钙针晶，嚼食立即刺痛口腔黏膜，引起流涎、口舌红肿、呕吐及吞咽困难。", action: "移除或隔离在宠物绝不可触及的密封区域。误嚼后尽快就医冲洗排查喉头水肿。" },
+    { name: "夹竹桃、水仙、郁金香球茎、杜鹃花", cat: "植物与花卉", level: "red", catStatus: "剧毒", dogStatus: "剧毒", risk: "含强心苷、生物碱等毒素，误食可导致严重吐泻、心律失常、抽搐甚至休克。", action: "居家摆花先查毒物表；疑似啃咬立即携植物标本/清晰照片急诊。" },
+    { name: "熟禽类骨头（鸡鸭鹅骨）与尖锐鱼刺", cat: "食物与食材", level: "red", catStatus: "危险禁止", dogStatus: "危险禁止", risk: "加热后的禽骨极易纵向劈裂成锋利碎片，刺穿口腔、食道、胃肠道引发大出血与腹膜炎。", action: "切勿投喂剩菜骨头！若出现卡喉干呕、拒绝吞咽、便血黑便立即拍片急诊。" },
+    { name: "抗凝血杀鼠剂 / 蟑螂药 / 蜗牛药", cat: "药物与日化", level: "red", catStatus: "极度致命", dogStatus: "极度致命", risk: "杀鼠剂导致内出血（常延迟 2–5 天爆发）；蜗牛药（四聚乙醛）引发剧烈抽搐高热。", action: "务必连同原包装急诊，严禁自行灌肥皂水或等出现流血症状再就医。" },
+    { name: "乙二醇（汽车防冻液）与玻璃水", cat: "药物与日化", level: "red", catStatus: "极度致命", dogStatus: "极度致命", risk: "口感微甜极易吸引猫狗舔舐，数毫升即可导致致命性草酸钙结晶与急性肾衰竭。", action: "停车场与家中严密收纳，一旦怀疑舔舐须分秒必争送急诊使用解毒支持。" },
+    { name: "阿司匹林（未经医嘱自行投喂）", cat: "药物与日化", level: "red", catStatus: "高毒禁止", dogStatus: "高危禁止", risk: "水杨酸毒性可诱发严重胃溃疡、出血倾向及代谢性酸中毒，猫半衰期极长极易蓄积中毒。", action: "任何止痛消炎药均须执业兽医按体重开具处方，禁止人药减量代用。" },
+    { name: "生骨肉/未灭菌生猪肉/生鱼/生鸡蛋清", cat: "食物与食材", level: "red", catStatus: "高风险禁止", dogStatus: "高风险禁止", risk: "未规范杀菌的生食极易携带沙门氏菌、大肠杆菌、弓形虫、裂头蚴或伪狂犬病毒（生猪肉）；生蛋清含抗生物素蛋白影响营养吸收。", action: "反对盲目喂养不杀菌网红生骨肉；如需补蛋白请完全煮熟、去骨、无油无盐。" },
+    { name: "人类腌腊、火腿、腊肉、重油盐剩菜", cat: "食物与食材", level: "red", catStatus: "禁止", dogStatus: "禁止", risk: "高钠、高脂、常含葱蒜与香辛料，增加肾脏与心脏负担，易诱发急性胰腺炎与盐中毒。", action: "坚持“餐桌食物不进碗”，家人聚餐提前沟通防长辈偷偷投喂。" },
+    { name: "牛奶（普通全脂/脱脂牛奶）", cat: "饮品与调味", level: "yellow", catStatus: "慎喂", dogStatus: "慎喂", risk: "绝大多数断奶后的猫狗缺乏乳糖酶，饮用牛奶容易引起腹泻、胀气与软便。", action: "幼宠断奶前须喝宠物专用羊奶粉/配方奶，绝不可用人喝纯牛奶代替。" },
+    { name: "牛油果（鳄梨）", cat: "食物与食材", level: "yellow", catStatus: "慎喂/不推荐", dogStatus: "慎喂/不推荐", risk: "果皮、果核与叶片含 Persin 毒素且脂肪含量极高，果核易造成肠梗阻。", action: "不要主动喂食；若误吞果核出现呕吐不排便立即就医。" },
+    { name: "花朵、菊花茶、含菊花提取物花露水", cat: "植物与花卉", level: "yellow", catStatus: "慎防", dogStatus: "慎防", risk: "部分菊科植物含倍半萜内酯与天然除虫菊素，接触或啃食可致流涎、皮炎与呕吐。", action: "避开直接接触，出现持续流涎或反复呕吐需兽医评估。" },
+    { name: "无糖纯花生酱（仅在确认不含木糖醇前提下）", cat: "零食与副食", level: "yellow", catStatus: "不推荐", dogStatus: "严格限量", risk: "部分进口/烘焙花生酱暗藏木糖醇（剧毒）；即便无木糖醇也属于极高脂肪，易发胖及诱发胰腺炎。", action: "喂狗前逐字核对配料表确认无木糖醇、无盐、无代糖，仅作涂抹玩具奖励。" },
+    { name: "奶酪 / 黄油 / 奶油", cat: "零食与副食", level: "yellow", catStatus: "严格限量", dogStatus: "严格限量", risk: "脂肪与钠含量偏高，易造成腹泻或急性胰腺炎，猫的日常饮食亦不需要乳制品。", action: "仅可用极小粒无盐低脂奶酪辅助狗吃药，不可作日常零食。" },
+    { name: "人类罐头（金枪鱼罐头/午餐肉/火腿肠）", cat: "零食与副食", level: "yellow", catStatus: "慎喂/禁止长期", dogStatus: "慎喂/禁止长期", risk: "人类罐头盐分高、油多、缺牛磺酸且常含葱蒜香辛料，长期当主食会导致营养严重失衡。", action: "只选符合 AAFCO/GB/T 标准且标明“全价主食”的宠物主食罐。" },
+    { name: "菠菜 / 甘蓝类（生食过量）", cat: "食物与食材", level: "yellow", catStatus: "限量煮熟", dogStatus: "限量煮熟", risk: "生菠菜含较高草酸，有泌尿道结石风险的猫狗长期多食不利于尿液酸碱平衡。", action: "泌尿史宠慎喂；普通犬偶尝极少熟叶无碍，猫以肉食主粮为核心。" },
+    { name: "海苔 / 紫菜 / 海带（调味版禁止）", cat: "零食与副食", level: "yellow", catStatus: "限量无调味", dogStatus: "限量无调味", risk: "钠与碘含量较高，市售海苔常含油盐与香辛料，甲状腺或肾病宠忌食。", action: "仅无盐原味碎屑偶尝，禁止整片投喂包装海苔。" },
+    { name: "白米饭 / 馒头 / 面包（无糖无盐无葡萄干）", cat: "食物与食材", level: "yellow", catStatus: "不推荐", dogStatus: "极少量应急", risk: "猫缺乏利用高碳水的代谢需求，狗长期以碳水为主食会导致肌肉流失与肥胖。", action: "日常不要用米饭拌汤喂猫狗；仅兽医短期建议时用于肠胃过渡。" },
+    { name: "柑橘类果皮（橘子/柠檬/柚子皮）", cat: "植物与花卉", level: "yellow", catStatus: "远离", dogStatus: "慎防", risk: "果皮含柠檬烯、补骨脂素及刺激性精油，易引发口舌不适、呕吐腹泻。", action: "猫天生讨厌柑橘味，不要用橘皮水喷猫强迫改行为。" },
+    { name: "白水煮鸡胸肉（纯肉、去骨、无盐无调料）", cat: "食物与食材", level: "green", catStatus: "相对安全", dogStatus: "相对安全", risk: "优质高蛋白低脂辅食，适合作为训练小奖励或暂时食欲不佳时的诱食。", action: "撕成小块，热量计入每日总零食≤10%配额，绝不可单靠水煮鸡胸肉长期替代全价主粮（缺牛磺酸/钙/维生素）。" },
+    { name: "白水煮瘦牛肉 / 瘦火鸡肉（全熟无调味）", cat: "食物与食材", level: "green", catStatus: "相对安全", dogStatus: "相对安全", risk: "富含优质蛋白与铁元素，无调料全熟状态下猫狗均可少量享用。", action: "剔除肥油与筋膜，放温后再喂，初次试喂观察 24 小时有无软便或皮肤过敏。" },
+    { name: "蒸熟南瓜泥（纯南瓜、无糖无黄油）", cat: "食物与食材", level: "green", catStatus: "相对安全", dogStatus: "相对安全", risk: "温和的可溶性膳食纤维来源，少量拌粮有助于辅助调节轻度软便或便秘。", action: "切小块蒸熟压泥即可，不要买市售甜味南瓜派馅料；过量反而引起稀便。" },
+    { name: "白水煮熟蛋黄（少量）", cat: "食物与食材", level: "green", catStatus: "相对安全", dogStatus: "相对安全", risk: "富含卵磷脂与脂溶性维生素，但脂肪与热量较高，仅作偶发加餐。", action: "必须彻底煮熟！成猫每周半颗至 1 颗即可，中型犬每周 1–2 颗，避免整颗噎喉。" },
+    { name: "蒸熟胡萝卜（切碎）", cat: "食物与食材", level: "green", catStatus: "相对安全", dogStatus: "相对安全", risk: "低卡耐嚼小零食（尤其适合狗狗磨牙解馋），富含 β-胡萝卜素。", action: "生硬大块易卡喉或难消化，建议蒸熟或切小丁，猫通常兴趣有限无需强喂。" },
+    { name: "苹果果肉（必须彻底去核去籽！）", cat: "食物与食材", level: "green", catStatus: "限量去籽", dogStatus: "相对安全去籽", risk: "果肉富含纤维与水分；注意苹果籽与果核含氰苷类物质且易卡喉，必须挖除干净。", action: "猫通常尝不到甜味且易高碳水敏感，仅狗可少量作清爽训练奖励。" },
+    { name: "蓝莓（洗净少量）", cat: "食物与食材", level: "green", catStatus: "极少量可", dogStatus: "相对安全", risk: "低热量、含花青素抗氧化成分，是常见的狗狗健康训练小零食。", action: "小体宠每次 2–4 颗即可，防范过量糖分引起软便。" },
+    { name: "西瓜果肉（彻底去籽去皮、极少量）", cat: "食物与食材", level: "green", catStatus: "极少量可", dogStatus: "相对安全", risk: "含水量高、夏日清爽解馋，但含糖量不低，果皮易引发胃肠梗阻。", action: "绝不喂冰镇大块或含籽瓜肉；糖尿病、肥胖宠避免喂食。" },
+    { name: "水煮西蓝花（无调料极少量）", cat: "食物与食材", level: "green", catStatus: "极少量可", dogStatus: "相对安全", risk: "富含维生素与纤维，但过量（＞每日摄入 10%）会因异硫氰酸酯引起肠胃胀气刺激。", action: "切碎焯熟后偶尝一小朵，保持新鲜多样而非天天大量喂。" },
+    { name: "猫草 / 小麦草（自种洁净）", cat: "植物与花卉", level: "green", catStatus: "安全益处多", dogStatus: "安全少量", risk: "提供安全咀嚼丰容与植物纤维，有助于减少猫啃咬有毒绿植并辅助排毛。", action: "定期更换保持新鲜，防止霉变或土壤施用农药肥料。" },
+    { name: "无糖无代糖原味酸奶（确认无木糖醇）", cat: "零食与副食", level: "green", catStatus: "极少量试耐受", dogStatus: "少量可", risk: "发酵后乳糖降低，但仍有部分猫狗对其乳蛋白或残留乳糖不耐受。", action: "购买前逐字排查配料表无木糖醇与果酱，仅可舔食半茶匙观察大便。" }
+  ];
+
+  /* 2. DER Stage Options */
+  var DER_STAGES = {
+    cat: [
+      { id: "cat_neutered", label: "绝育成年猫（常规室内）：1.2 × RER", factor: 1.2, tip: "绝大多数室内绝育家猫的起点系数，每 2 周称重微调 ±5%–10%。" },
+      { id: "cat_intact", label: "未绝育成年猫：1.4 × RER", factor: 1.4, tip: "激素水平影响基础代谢，绝育后需及时下调食量防发胖。" },
+      { id: "cat_diet", label: "减重管理（按理想体重）：0.9 × RER", factor: 0.9, tip: "猫绝禁断食减肥！急速饿瘦会诱发致命脂肪肝，减重速度宜 ≤ 1% 体重/周。" },
+      { id: "cat_senior", label: "老年猫（7 岁+ 活动下降）：1.1 × RER", factor: 1.1, tip: "老年猫常兼顾防胖或慢性病瘦弱，建议配合半年体检动态评估 BCS。" },
+      { id: "cat_active", label: "极活跃 / 多猫追逐成年猫：1.6 × RER", factor: 1.6, tip: "仅适用于每天高频跑酷消耗极高的个体，室内懒猫勿用此高系数。" },
+      { id: "cat_kitten", label: "生长期幼猫（< 12 月龄）：2.5 × RER", factor: 2.5, tip: "幼猫须吃符合幼猫营养标准的全价幼猫粮，少食多餐（每天 3–4 餐）。" }
+    ],
+    dog: [
+      { id: "dog_neutered", label: "绝育成年犬（常规居家）：1.6 × RER", factor: 1.6, tip: "一般城市家养绝育犬起点系数，结合遛狗时长与体况评分调整。" },
+      { id: "dog_intact", label: "未绝育成年犬：1.8 × RER", factor: 1.8, tip: "保持每周摸肋骨自检（轻压可清晰摸到肋骨且有薄脂覆盖）。" },
+      { id: "dog_low", label: "易胖 / 低运动量成年犬：1.4 × RER", factor: 1.4, tip: "适合日常散步少、易增重犬种（如柯基、巴哥、拉布拉多等）。" },
+      { id: "dog_diet", label: "减重管理（按理想体重）：1.0 × RER", factor: 1.0, tip: "减重同时须同步减少高脂零食，安全目标约 1%–2% 体重/周。" },
+      { id: "dog_senior", label: "老年犬（7 岁+ 维护）：1.4 × RER", factor: 1.4, tip: "大型犬约 6–7 岁进入老年期，关注关节与低磷易消化需求。" },
+      { id: "dog_active", label: "高运动 / 工作犬：2.5 × RER", factor: 2.5, tip: "适用于每天高强度奔跑、飞盘训练或长距离徒步犬只。" },
+      { id: "dog_puppy_s", label: "幼犬（4 月龄以内）：3.0 × RER", factor: 3.0, tip: "极快速成长期，建议每天分 3–4 餐，大型犬避免盲目过补钙。" },
+      { id: "dog_puppy_l", label: "幼犬（4–12 月龄）：2.0 × RER", factor: 2.0, tip: "定期随体重增长更新计算，避免幼年超重损伤髋肘关节。" }
+    ]
+  };
+
+  /* 3. Checklist Data */
+  var CHECK_GROUPS = [
+    {
+      id: "home",
+      title: "🪟 居家金刚网封窗与防毒防坠排查",
+      items: [
+        { id: "h1", t: "全屋可开启窗安装金刚网封窗", d: "普通尼龙纱窗会被猫爪抓破顶开，绝不算封窗！" },
+        { id: "h2", t: "平开窗与推拉门加装限位器/锁扣", d: "防止高智商猫狗自行拨开窗户或阳台移门" },
+        { id: "h3", t: "阳台防护网无明显缝隙（≤4cm）", d: "防幼宠或小体猫从栏杆空隙钻出坠楼" },
+        { id: "h4", t: "彻底清出百合花及已知剧毒绿植", d: "百合花粉/花瓶水对猫极度致命，切勿留侥幸" },
+        { id: "h5", t: "人用感冒止痛药/驱虫药上锁高处", d: "对乙酰氨基酚、布洛芬与精油严防宠物翻咬" },
+        { id: "h6", t: "电线加装防咬套管与收纳盒", d: "幼宠换牙期极易啃咬带电线缆引发电击" },
+        { id: "h7", t: "带盖垃圾桶与马桶盖随手闭合", d: "防偷吃熟禽骨头、木糖醇包装或呛水溺水" },
+        { id: "h8", t: "关洗衣机/烘干机门前必低头确认", d: "猫最爱钻入滚筒与狭小暗处睡觉" }
+      ]
+    },
+    {
+      id: "vaccine",
+      title: "💉 疫苗免疫与绝育节点追踪",
+      items: [
+        { id: "v1", t: "核心疫苗第 1 针（猫三联/犬联苗）", d: "通常 6–8 周龄起接种，保存盖章疫苗本" },
+        { id: "v2", t: "核心疫苗第 2 针（间隔 3–4 周）", d: "未完成全部基础针前暂避免接触陌生宠" },
+        { id: "v3", t: "核心疫苗第 3 针（巩固母源抗体窗）", d: "按执业兽医评估确保 16 周龄左右末针覆盖" },
+        { id: "v4", t: "狂犬病疫苗接种与登记", d: "犬只按当地法规办理养犬登记与芯片" },
+        { id: "v5", t: "考虑抗体滴度检测评估加强频次", d: "成宠加强针可先做 ELISA 检测或按医嘱执行" },
+        { id: "v6", t: "记录本年度免疫到期提醒日期", d: "已在上方日期栏填好下次疫苗备忘" },
+        { id: "v7", t: "咨询绝育最佳时机与术前生化检查", d: "大型犬与猫个体差异大，术前必查肝肾麻醉风险" }
+      ]
+    },
+    {
+      id: "care",
+      title: "🧼 驱虫、日常护理与排泄观察",
+      items: [
+        { id: "c1", t: "本月已完成体外驱虫（按体重滴剂/片剂）", d: "即使纯室内猫也需按风险定期预防跳蚤耳螨" },
+        { id: "c2", t: "本季度已完成体内驱虫", d: "有户外散步、捕食昆虫习惯的宠需遵医嘱缩短周期" },
+        { id: "c3", t: "复核：猫狗驱虫药已分开存放绝不混用", d: "犬用含氯菊酯驱虫药对猫极度致命！" },
+        { id: "c4", t: "本周完成宠物专用牙膏刷牙 3 次+", d: "严禁使用含木糖醇/高氟的人用牙膏" },
+        { id: "c5", t: "双周剪指甲（避开粉红色血线）与护爪", d: "修剪前先脱敏奖励，不强按体罚" },
+        { id: "c6", t: "每日铲屎观察尿团大小与粪便成型度", d: "公猫尿团骤减、频繁蹲盆无尿属急症红灯！" },
+        { id: "c7", t: "完成每 6–12 个月年度基础体检", d: "含理学检查、血常规与基础生化（老年宠建议加拍片/B超）" }
+      ]
+    },
+    {
+      id: "er",
+      title: "🚑 急症预案、转运与家庭应急包",
+      items: [
+        { id: "e1", t: "收藏 1–2 家 24 小时宠物急诊地址电话", d: "确认夜间急诊是否接诊、打车/自驾最短路线" },
+        { id: "e2", t: "常备硬质透气航空箱/外出包并提前脱敏", d: "平时开门放零食，避免真急诊时抓猫应激" },
+        { id: "e3", t: "配备急救包（电子体温计、无菌纱布、弹力绷带）", d: "仅作临时压迫止血与记录，禁止擅自灌人药" },
+        { id: "e4", t: "手机留存宠物体重、芯片号、过敏与疫苗本照片", d: "送急诊时可直接出示节省黄金问诊时间" },
+        { id: "e5", t: "完成搬家/寄养/春节防逃逸预案", d: "入户门设玄关挡门提示，防陌生人来访宠冲出" },
+        { id: "e6", t: "建立宠物专项急诊备用金或了解医疗保险", d: "常见急症住院可能数千至万元，提前缓冲风险" }
+      ]
+    }
+  ];
+
+  var totalItems = 0;
+  CHECK_GROUPS.forEach(function (g) { totalItems += g.items.length; });
+
+  /* Tab switching */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".pl-tab"));
+  var panels = {
+    toxic: document.getElementById("pl_panel_toxic"),
+    cal: document.getElementById("pl_panel_cal"),
+    check: document.getElementById("pl_panel_check")
+  };
+
+  function activateTab(name, persist) {
+    if (!panels[name]) name = "toxic";
+    tabs.forEach(function (btn) {
+      var active = btn.getAttribute("data-pl-tab") === name;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function (k) {
+      panels[k].hidden = (k !== name);
+    });
+    if (persist !== false) {
+      safeWrite(KEYS.tab, { active: name });
+    }
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activateTab(btn.getAttribute("data-pl-tab"), true);
+    });
+  });
+
+  /* Render Tab 1: Toxicity Lookup */
+  var elSearch = document.getElementById("pl_search");
+  var elCat = document.getElementById("pl_cat");
+  var elSpecies = document.getElementById("pl_species");
+  var elLevel = document.getElementById("pl_level");
+  var elCount = document.getElementById("pl_result_count");
+  var elGrid = document.getElementById("pl_toxic_grid");
+
+  function levelLabel(lvl) {
+    if (lvl === "red") return "🔴 红灯严禁";
+    if (lvl === "yellow") return "🟡 黄灯慎喂";
+    return "🟢 绿灯相对安全";
+  }
+
+  function renderToxic() {
+    var q = (elSearch.value || "").trim().toLowerCase();
+    var cat = elCat.value;
+    var sp = elSpecies.value;
+    var lvl = elLevel.value;
+
+    var matched = SAFETY_ITEMS.filter(function (item) {
+      if (cat !== "all" && item.cat !== cat) return false;
+      if (lvl !== "all" && item.level !== lvl) return false;
+      if (sp === "cat_risk" && item.level === "green") return false;
+      if (sp === "dog_risk" && item.level === "green") return false;
+      if (sp === "safe_both" && item.level !== "green") return false;
+      if (sp === "cat_risk" && item.name.indexOf("夏威夷果") !== -1) {
+        return true;
+      }
+      if (q) {
+        var hay = (item.name + " " + item.cat + " " + item.catStatus + " " + item.dogStatus + " " + item.risk + " " + item.action).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      }
+      return true;
+    });
+
+    elCount.textContent = "匹配 " + matched.length + " / " + SAFETY_ITEMS.length + " 项常见食物、植物与药品";
+    elGrid.replaceChildren();
+
+    if (matched.length === 0) {
+      elGrid.appendChild(el("div", { className: "pl-empty", textContent: "未找到匹配条目。若怀疑宠物误食冷门植物、药品或化学物，请直接联系执业兽医确认，勿盲目等待或自行催吐。" }));
+      return;
+    }
+
+    matched.forEach(function (item) {
+      var card = el("article", { className: "pl-item-card level-" + item.level }, [
+        el("div", { className: "pl-item-top" }, [
+          el("div", { className: "pl-item-name", textContent: item.name }),
+          el("span", { className: "pl-mini-pill " + item.level, textContent: levelLabel(item.level) })
+        ]),
+        el("div", { className: "pl-item-meta" }, [
+          el("span", { className: "pl-mini-pill cat", textContent: item.cat }),
+          el("span", { className: "pl-mini-pill " + (item.level === "green" ? "green" : item.level === "yellow" ? "yellow" : "red"), textContent: "猫：" + item.catStatus }),
+          el("span", { className: "pl-mini-pill " + (item.level === "green" ? "green" : item.level === "yellow" ? "yellow" : "red"), textContent: "狗：" + item.dogStatus })
+        ]),
+        el("div", { className: "pl-item-text", textContent: "机制与风险：" + item.risk }),
+        el("div", { className: "pl-item-action", textContent: "处置建议：" + item.action })
+      ]);
+      elGrid.appendChild(card);
+    });
+  }
+
+  [elSearch, elCat, elSpecies, elLevel].forEach(function (ctrl) {
+    ctrl.addEventListener("input", renderToxic);
+    ctrl.addEventListener("change", renderToxic);
+  });
+
+  /* Render Tab 2: Calculator */
+  var elCalSp = document.getElementById("pl_cal_species");
+  var elCalW = document.getElementById("pl_cal_weight");
+  var elCalStage = document.getElementById("pl_cal_stage");
+  var elCalDry = document.getElementById("pl_cal_dry_kcal");
+  var elCalWet = document.getElementById("pl_cal_wet_kcal");
+  var elCalMeals = document.getElementById("pl_cal_meals");
+  var elCalBtn = document.getElementById("pl_cal_btn");
+  var elKpiArea = document.getElementById("pl_kpi_area");
+  var elCalDetail = document.getElementById("pl_cal_detail");
+
+  function populateStages(selectedId) {
+    var list = DER_STAGES[elCalSp.value] || DER_STAGES.cat;
+    elCalStage.replaceChildren();
+    list.forEach(function (opt) {
+      elCalStage.appendChild(el("option", {
+        value: opt.id,
+        textContent: opt.label,
+        selected: opt.id === selectedId
+      }));
+    });
+  }
+
+  function calcRER(kg) {
+    return 70 * Math.pow(kg, 0.75);
+  }
+
+  function renderCalc(persist) {
+    var sp = elCalSp.value;
+    var w = parseFloat(elCalW.value);
+    if (!isFinite(w) || w <= 0) w = 4.0;
+    if (w > 90) w = 90;
+
+    var stageList = DER_STAGES[sp] || DER_STAGES.cat;
+    var stage = stageList[0];
+    for (var i = 0; i < stageList.length; i++) {
+      if (stageList[i].id === elCalStage.value) {
+        stage = stageList[i];
+        break;
+      }
+    }
+
+    var dryKcal = parseFloat(elCalDry.value);
+    if (!isFinite(dryKcal) || dryKcal < 100) dryKcal = 380;
+    var wetKcal = parseFloat(elCalWet.value);
+    if (!isFinite(wetKcal) || wetKcal < 0) wetKcal = 0;
+    var meals = parseInt(elCalMeals.value, 10) || 3;
+
+    var rer = calcRER(w);
+    var der = rer * stage.factor;
+    var treatCap = der * 0.1;
+    var remainForDry = Math.max(0, der - wetKcal);
+    var dryGrams = remainForDry / (dryKcal / 100);
+    var perMealGrams = dryGrams / meals;
+
+    var waterLow = Math.round(w * 40);
+    var waterHigh = Math.round(w * 60);
+
+    elKpiArea.replaceChildren(
+      el("div", { className: "pl-kpi-card" }, [
+        el("div", { className: "pl-kpi-label", textContent: "静息能量需求 RER" }),
+        el("div", { className: "pl-kpi-value", textContent: Math.round(rer) + " kcal" }),
+        el("div", { className: "pl-kpi-unit", textContent: "70 × (" + w.toFixed(1) + ")^0.75 / 天" })
+      ]),
+      el("div", { className: "pl-kpi-card" }, [
+        el("div", { className: "pl-kpi-label", textContent: "每日总能量估算 DER" }),
+        el("div", { className: "pl-kpi-value", textContent: Math.round(der) + " kcal" }),
+        el("div", { className: "pl-kpi-unit", textContent: "系数 " + stage.factor.toFixed(1) + " × RER" })
+      ]),
+      el("div", { className: "pl-kpi-card" }, [
+        el("div", { className: "pl-kpi-label", textContent: "建议干粮参考量" }),
+        el("div", { className: "pl-kpi-value", textContent: Math.round(dryGrams) + " g/天" }),
+        el("div", { className: "pl-kpi-unit", textContent: "按 " + meals + " 餐，约 " + Math.round(perMealGrams) + " g/餐" })
+      ]),
+      el("div", { className: "pl-kpi-card" }, [
+        el("div", { className: "pl-kpi-label", textContent: "总饮水量参考（含湿粮水）" }),
+        el("div", { className: "pl-kpi-value", textContent: waterLow + "–" + waterHigh + " ml" }),
+        el("div", { className: "pl-kpi-unit", textContent: "按 40–60 ml/kg/天 粗算" })
+      ])
+    );
+
+    elCalDetail.replaceChildren(
+      el("div", { textContent: "📌 阶段提示：" + stage.tip }),
+      el("div", { textContent: "🍬 零食上限参考：每日约 ≤ " + Math.round(treatCap) + " kcal（不超过总热量 DER 的 10%），避免挤占主粮营养。" }),
+      el("div", { textContent: wetKcal >= der ? "🥣 提醒：当前输入的湿粮热量已覆盖或超过全天 DER，请核对罐头克重并暂不额外加干粮，以免过量发胖。" : "🥣 干湿搭配：已从 DER 中扣除每日湿粮 " + Math.round(wetKcal) + " kcal，剩余 " + Math.round(remainForDry) + " kcal 由干粮提供（按每 100g 干粮 " + Math.round(dryKcal) + " kcal 换算）。" })
+    );
+
+    if (persist !== false) {
+      safeWrite(KEYS.calc, {
+        sp: sp,
+        w: w,
+        stage: stage.id,
+        dryKcal: dryKcal,
+        wetKcal: wetKcal,
+        meals: meals
+      });
+    }
+  }
+
+  elCalSp.addEventListener("change", function () {
+    populateStages();
+    renderCalc(true);
+  });
+  [elCalW, elCalStage, elCalDry, elCalWet, elCalMeals].forEach(function (ctrl) {
+    ctrl.addEventListener("change", function () { renderCalc(true); });
+    ctrl.addEventListener("input", function () { renderCalc(true); });
+  });
+  elCalBtn.addEventListener("click", function () { renderCalc(true); });
+
+  Array.prototype.slice.call(document.querySelectorAll("[data-preset-sp]")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var sp = btn.getAttribute("data-preset-sp");
+      var w = btn.getAttribute("data-preset-w");
+      var st = btn.getAttribute("data-preset-stage");
+      elCalSp.value = sp;
+      elCalW.value = w;
+      populateStages(st);
+      renderCalc(true);
+    });
+  });
+
+  /* Render Tab 3: Checklist */
+  var elPetName = document.getElementById("pl_pet_name");
+  var elNextDeworm = document.getElementById("pl_next_deworm");
+  var elNextVaccine = document.getElementById("pl_next_vaccine");
+  var elVetMemo = document.getElementById("pl_vet_memo");
+  var elProgText = document.getElementById("pl_progress_text");
+  var elProgBar = document.getElementById("pl_progress_bar");
+  var elProgFill = document.getElementById("pl_progress_fill");
+  var elSaveStatus = document.getElementById("pl_save_status");
+  var elGroupBtns = document.getElementById("pl_group_btns");
+  var elCheckGroups = document.getElementById("pl_check_groups");
+  var elResetBtn = document.getElementById("pl_reset_btn");
+
+  var checkState = safeRead(KEYS.checks, {});
+  var activeGroup = "all";
+  var resetArmed = false;
+  var resetTimer = null;
+
+  function saveMeta() {
+    var ok = safeWrite(KEYS.meta, {
+      name: elPetName.value || "",
+      nextDeworm: elNextDeworm.value || "",
+      nextVaccine: elNextVaccine.value || "",
+      vetMemo: elVetMemo.value || ""
+    });
+    elSaveStatus.textContent = ok ? "已保存备忘至本地" : "当前环境不可写入本地存储";
+  }
+
+  [elPetName, elNextDeworm, elNextVaccine, elVetMemo].forEach(function (inp) {
+    inp.addEventListener("change", saveMeta);
+    inp.addEventListener("input", saveMeta);
+  });
+
+  function updateProgress() {
+    var done = 0;
+    CHECK_GROUPS.forEach(function (g) {
+      g.items.forEach(function (it) {
+        if (checkState[it.id]) done += 1;
+      });
+    });
+    var pct = totalItems > 0 ? Math.round((done / totalItems) * 100) : 0;
+    var who = (elPetName.value || "").trim();
+    elProgText.textContent = (who ? who + " 的" : "") + "总完成度：" + done + " / " + totalItems + "（" + pct + "%）";
+    elProgFill.style.width = pct + "%";
+    elProgBar.setAttribute("aria-valuenow", String(pct));
+  }
+
+  function renderGroupFilters() {
+    elGroupBtns.replaceChildren();
+    var allBtn = el("button", {
+      type: "button",
+      className: "pl-btn-ghost",
+      textContent: "全部 (" + totalItems + ")"
+    });
+    if (activeGroup === "all") {
+      allBtn.style.background = "var(--pl-accent)";
+      allBtn.style.color = "#ffffff";
+      allBtn.style.borderColor = "var(--pl-accent)";
+    }
+    allBtn.addEventListener("click", function () {
+      activeGroup = "all";
+      renderGroupFilters();
+      renderChecklist();
+    });
+    elGroupBtns.appendChild(allBtn);
+
+    CHECK_GROUPS.forEach(function (g) {
+      var doneInG = g.items.filter(function (it) { return Boolean(checkState[it.id]); }).length;
+      var labelShort = g.title.split(" ")[0] + " " + doneInG + "/" + g.items.length;
+      var b = el("button", {
+        type: "button",
+        className: "pl-btn-ghost",
+        textContent: labelShort
+      });
+      if (activeGroup === g.id) {
+        b.style.background = "var(--pl-accent)";
+        b.style.color = "#ffffff";
+        b.style.borderColor = "var(--pl-accent)";
+      }
+      b.addEventListener("click", function () {
+        activeGroup = g.id;
+        renderGroupFilters();
+        renderChecklist();
+      });
+      elGroupBtns.appendChild(b);
+    });
+  }
+
+  function renderChecklist() {
+    elCheckGroups.replaceChildren();
+    CHECK_GROUPS.forEach(function (g) {
+      if (activeGroup !== "all" && activeGroup !== g.id) return;
+      var doneInG = g.items.filter(function (it) { return Boolean(checkState[it.id]); }).length;
+      var listWrap = el("div", { className: "pl-check-list" });
+      g.items.forEach(function (it) {
+        var isDone = Boolean(checkState[it.id]);
+        var cb = el("input", { type: "checkbox", checked: isDone });
+        var row = el("label", { className: "pl-check-item" + (isDone ? " done" : "") }, [
+          cb,
+          el("span", {}, [
+            el("span", { className: "pl-check-title", textContent: it.t }),
+            el("span", { className: "pl-check-desc", textContent: it.d })
+          ])
+        ]);
+        cb.addEventListener("change", function () {
+          checkState[it.id] = cb.checked;
+          row.className = "pl-check-item" + (cb.checked ? " done" : "");
+          var ok = safeWrite(KEYS.checks, checkState);
+          elSaveStatus.textContent = ok ? "打卡已保存（" + new Date().toLocaleTimeString() + "）" : "当前环境不可写入本地存储";
+          updateProgress();
+          renderGroupFilters();
+          renderChecklist();
+        });
+        listWrap.appendChild(row);
+      });
+      elCheckGroups.appendChild(el("div", { className: "pl-group-card" }, [
+        el("h4", { className: "pl-group-title" }, [
+          el("span", { textContent: g.title }),
+          el("span", { textContent: doneInG + " / " + g.items.length, style: "font-size:0.8rem;" })
+        ]),
+        listWrap
+      ]));
+    });
+    updateProgress();
+  }
+
+  elResetBtn.addEventListener("click", function () {
+    if (!resetArmed) {
+      resetArmed = true;
+      elResetBtn.textContent = "再点一次确认清空";
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () {
+        resetArmed = false;
+        elResetBtn.textContent = "重置勾选";
+      }, 3500);
+      return;
+    }
+    resetArmed = false;
+    elResetBtn.textContent = "重置勾选";
+    if (resetTimer) clearTimeout(resetTimer);
+    checkState = {};
+    safeWrite(KEYS.checks, checkState);
+    elSaveStatus.textContent = "已清空所有打卡记录";
+    renderGroupFilters();
+    renderChecklist();
+  });
+
+  /* Hydrate initial state */
+  var savedCalc = safeRead(KEYS.calc, null);
+  if (savedCalc && (savedCalc.sp === "cat" || savedCalc.sp === "dog")) {
+    elCalSp.value = savedCalc.sp;
+    if (isFinite(savedCalc.w)) elCalW.value = String(savedCalc.w);
+    if (isFinite(savedCalc.dryKcal)) elCalDry.value = String(savedCalc.dryKcal);
+    if (isFinite(savedCalc.wetKcal)) elCalWet.value = String(savedCalc.wetKcal);
+    if (savedCalc.meals) elCalMeals.value = String(savedCalc.meals);
+    populateStages(savedCalc.stage);
+  } else {
+    populateStages("cat_neutered");
+  }
+
+  var savedMeta = safeRead(KEYS.meta, null);
+  if (savedMeta) {
+    elPetName.value = savedMeta.name || "";
+    elNextDeworm.value = savedMeta.nextDeworm || "";
+    elNextVaccine.value = savedMeta.nextVaccine || "";
+    elVetMemo.value = savedMeta.vetMemo || "";
+  }
+
+  var savedTab = safeRead(KEYS.tab, null);
+  if (savedTab && savedTab.active) {
+    activateTab(savedTab.active, false);
+  }
+
+  renderToxic();
+  renderCalc(false);
+  renderGroupFilters();
+  renderChecklist();
+})();
+</script>
+</body>
+</html>

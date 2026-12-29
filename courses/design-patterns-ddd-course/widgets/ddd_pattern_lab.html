@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模式、重构与 DDD 边界实验室</title>
+<style>
+html[data-theme="light"] .dpd-lab,html:not([data-theme]) .dpd-lab{--dpd-bg:#fff8fa;--dpd-card:#ffffff;--dpd-text:#2b151d;--dpd-muted:#6e4b57;--dpd-line:#e8c0cb;--dpd-accent:#be123c;--dpd-soft:#ffe4e6;--dpd-ok:#047857;--dpd-warn:#b91c1c}
+html[data-theme="dark"] .dpd-lab{--dpd-bg:#190a10;--dpd-card:#271119;--dpd-text:#ffe8ef;--dpd-muted:#d3aab6;--dpd-line:#6c3042;--dpd-accent:#fda4af;--dpd-soft:#4b1828;--dpd-ok:#6ee7b7;--dpd-warn:#fca5a5}
+.dpd-lab{--dpd-bg:#fff8fa;--dpd-card:#ffffff;--dpd-text:#2b151d;--dpd-muted:#6e4b57;--dpd-line:#e8c0cb;--dpd-accent:#be123c;--dpd-soft:#ffe4e6;--dpd-ok:#047857;--dpd-warn:#b91c1c;box-sizing:border-box;background:var(--dpd-bg);color:var(--dpd-text);border:1px solid var(--dpd-line);border-radius:16px;padding:18px;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.dpd-lab *{box-sizing:border-box}
+.dpd-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dpd-head h3{margin:0;font-size:18px;color:inherit}
+.dpd-tabs,.dpd-row{display:flex;flex-wrap:wrap;gap:8px}
+.dpd-tab,.dpd-btn{border:1px solid var(--dpd-line);background:var(--dpd-card);color:var(--dpd-text);border-radius:10px;padding:8px 12px;cursor:pointer}
+.dpd-tab.dpd-active,.dpd-btn.dpd-primary{background:var(--dpd-accent);color:#fff;border-color:var(--dpd-accent)}
+.dpd-panel{display:none;background:var(--dpd-card);border:1px solid var(--dpd-line);border-radius:12px;padding:14px}
+.dpd-panel.dpd-active{display:block}
+.dpd-field{display:flex;flex-direction:column;gap:6px;color:var(--dpd-muted);margin:10px 0}
+.dpd-field select,.dpd-field input{border:1px solid var(--dpd-line);border-radius:9px;padding:9px;background:var(--dpd-bg);color:var(--dpd-text)}
+.dpd-result{margin-top:12px;padding:12px;border-left:4px solid var(--dpd-accent);background:var(--dpd-soft);border-radius:9px;white-space:pre-wrap;line-height:1.65}
+.dpd-note{color:var(--dpd-muted);line-height:1.65;font-size:13px}
+.dpd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.dpd-check{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--dpd-line);border-radius:9px;padding:9px;background:var(--dpd-bg)}
+.dpd-steps{margin:10px 0;padding-left:20px;line-height:1.75}
+.dpd-ok{color:var(--dpd-ok);font-weight:700}.dpd-warn{color:var(--dpd-warn);font-weight:700}
+@media(max-width:640px){.dpd-lab{padding:12px}.dpd-tab,.dpd-btn{width:100%}.dpd-head{align-items:stretch}}
+</style>
+</head>
+<body>
+<section class="dpd-lab" id="dpd_lab" aria-label="模式选型、重构路径与 DDD 边界实验室">
+  <div class="dpd-head">
+    <h3>模式与 DDD 边界实验室</h3>
+    <div class="dpd-tabs" role="tablist">
+      <button type="button" class="dpd-tab dpd-active" data-dpd-tab="pattern">坏味道到模式候选</button>
+      <button type="button" class="dpd-tab" data-dpd-tab="refactor">安全重构路径</button>
+      <button type="button" class="dpd-tab" data-dpd-tab="ddd">DDD 边界选择</button>
+    </div>
+  </div>
+  <div class="dpd-panel dpd-active" id="dpd_panel_pattern">
+    <label class="dpd-field">观察到的真实变化点
+      <select id="dpd_smell">
+        <option value="branch">不断膨胀的 if / switch 算法分支</option>
+        <option value="create">创建对象步骤复杂且随平台变化</option>
+        <option value="interface">外部旧接口与内部接口不兼容</option>
+        <option value="cross">日志、缓存、权限等横切职责叠加</option>
+        <option value="notify">状态变化要通知多个互不相关模块</option>
+        <option value="state">多个布尔值组合出非法生命周期状态</option>
+        <option value="pipeline">请求要经过可增删的审批或校验步骤</option>
+        <option value="subsystem">复杂子系统被业务调用方直接依赖</option>
+      </select>
+    </label>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_pick_pattern">给候选与反方证据</button></div>
+    <div class="dpd-result" id="dpd_pattern_out" aria-live="polite">选择真实变化点，系统只给第一候选，不自动鼓励套模式。</div>
+  </div>
+  <div class="dpd-panel" id="dpd_panel_refactor">
+    <p class="dpd-note">勾选当前保护网与风险，再生成最小安全步骤。没有行为测试时，第一步不是大改结构，而是确认外部契约。</p>
+    <div class="dpd-grid" id="dpd_refactor_checks">
+      <label class="dpd-check"><input type="checkbox" data-dpd-clear="1"><span>已有覆盖正常路径与边界的测试或差分快照</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-clear="1"><span>能单独发布并可快速回滚</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>同一规则散落在三个以上文件</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>函数同时做校验、计算、数据库和通知</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>方法主要访问另一个对象的内部数据</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>修改基于可变的多个布尔状态组合</span></label>
+    </div>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_plan_refactor">生成小步计划</button></div>
+    <div class="dpd-result" id="dpd_refactor_out" aria-live="polite">勾选后生成按风险排序的重构步骤。</div>
+    <ol class="dpd-steps" id="dpd_refactor_steps"></ol>
+  </div>
+  <div class="dpd-panel" id="dpd_panel_ddd">
+    <label class="dpd-field">场景
+      <select id="dpd_scene">
+        <option value="external">旧会员系统状态码污染订单核心</option>
+        <option value="sameword">目录、库存和营销都叫“商品”</option>
+        <option value="aggregate">订单与库存必须同时“绝对一致”</option>
+        <option value="event">付款成功后要通知积分、物流和消息</option>
+        <option value="legacy">旧系统模块准备逐步替换</option>
+        <option value="micro">业务规则复杂，团队想马上拆微服务</option>
+      </select>
+    </label>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_resolve_boundary">定位边界与依赖</button></div>
+    <div class="dpd-result" id="dpd_boundary_out" aria-live="polite">选择场景查看限界上下文、端口、聚合或迁移策略。</div>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("dpd_lab");
+  const tabs = root.querySelectorAll("[data-dpd-tab]");
+  const panels = root.querySelectorAll(".dpd-panel");
+  root.classList.add("wrap", "card", "panel");
+  panels.forEach(function (panel) { panel.classList.add("panel"); });
+  root.querySelectorAll(".dpd-result").forEach(function (node) { node.classList.add("result", "out"); });
+  root.querySelectorAll(".dpd-note").forEach(function (node) { node.classList.add("note"); });
+  root.querySelectorAll(".dpd-check").forEach(function (node) { node.classList.add("box"); });
+  root.querySelectorAll(".dpd-primary").forEach(function (node) { node.classList.add("primary"); });
+  tabs.forEach(function (tab) { if (tab.classList.contains("dpd-active")) { tab.classList.add("primary"); } });
+  function dpdActivate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.dpdTab === name;
+      tab.classList.toggle("dpd-active", active);
+      tab.classList.toggle("primary", active);
+    });
+    panels.forEach(function (panel) { panel.classList.toggle("dpd-active", panel.id === "dpd_panel_" + name); });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { dpdActivate(tab.dataset.dpdTab); });
+  });
+  const patternMap = {
+    branch: ["策略模式或带名字的函数表", "先确认变化维度是算法整体替换，不是固定流程中的一个钩子；只有一个实现且稳定时保留直接分支。", "警惕上下文与接口空壳，策略选择器也可能继续膨胀，需要按变化来源集中注册。"],
+    create: ["工厂方法、抽象工厂或建造者", "若产品族需成组匹配用抽象工厂，若构造步骤复杂用建造者；依赖注入可替代部分工厂。", "不要隐藏所有 new，构造丢失类型提示和装配透明度会让调试更难。"],
+    interface: ["适配器或防腐层", "外部模型转换要处理错误、枚举和未知值，最好由领域端口定义内部契约。", "只改字段名不等于隔离，外部类型若透传进核心仍会形成依赖。"],
+    cross: ["装饰器、代理或责任链", "按顺序叠加缓存、日志、权限时可用装饰器或管线，但语义顺序和短路规则必须明确。", "中间件链过深会隐藏调用位置、异常和延迟；代理连接要设置超时与幂等。"],
+    notify: ["观察者或领域事件", "同步观察者适合进程内低耦合通知，跨边界用可靠事件与消费者幂等。", "事件不是命令；退订、异常隔离、重复投递和事务发布时机都要设计。"],
+    state: ["状态模式或密封联合类型", "互斥状态和合法迁移比多个布尔值更安全；简单状态表可由函数表实现，不必为每个状态建类。", "必须显式拒绝非法迁移，并考虑并发更新与持久化版本。"],
+    pipeline: ["责任链或可组合中间件", "每个处理器明确消费、传递或拒绝，顺序可配置且有最大长度。", "责任链不能悄然漏处理或重复处理，错误要能指出具体步骤。"],
+    subsystem: ["外观或端口适配器", "为高频业务提供窄而稳定的入口，内部复杂细节留在适配器。", "外观若承载业务规则就会变成上帝类；端口应按领域需求而非库 API 设计。"]
+  };
+  document.getElementById("dpd_pick_pattern").addEventListener("click", function () {
+    const item = patternMap[document.getElementById("dpd_smell").value];
+    document.getElementById("dpd_pattern_out").textContent = "第一候选：" + item[0] + "\n适用前提：" + item[1] + "\n不要忘记：" + item[2];
+  });
+  document.getElementById("dpd_plan_refactor").addEventListener("click", function () {
+    const clear = root.querySelectorAll("[data-dpd-clear]:checked").length;
+    const riskNodes = root.querySelectorAll("[data-dpd-risk]:checked");
+    const list = document.getElementById("dpd_refactor_steps");
+    while (list.firstChild) {
+      list.removeChild(list.firstChild);
+    }
+    const steps = [];
+    if (clear === 0) {
+      steps.push("先记录当前外部契约、输入输出和错误扩散，为正常与边界建立测试或差分快照。");
+    } else if (clear === 1) {
+      steps.push("补齐缺失的发布回滚或保护网，确认重构前后可用同一组证据比较。");
+    } else {
+      steps.push("保护网已具备：先运行基线并保存测试、构建和性能结果。");
+    }
+    if (!riskNodes.length) {
+      steps.push("当前没有勾选高风险坏味道；不要为展示模式而抽象，优先验证真实变更痛点。");
+    } else {
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("散落"); })) {
+        steps.push("按业务规则建立归属对象或策略，每次只搬移一条规则，并运行差分与编译检查。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("函数同时"); })) {
+        steps.push("把长函数按“为什么做”提成命名步骤，先分离纯决策与数据库通知边界，不顺手改业务规则。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("内部数据"); })) {
+        steps.push("把依恋情结涉及的数据与规则搬进真正拥有它的对象，或定义窄输入契约，检查循环依赖。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("布尔状态"); })) {
+        steps.push("先列出现有状态组合和合法动作，再迁移为互斥联合或状态表，旧字段只做过渡映射。");
+      }
+      steps.push("每完成一小步即提交可回滚差异，最后删除旧路径前确认没有调用者和兼容映射仍依赖。");
+    }
+    steps.forEach(function (step) {
+      const row = document.createElement("li");
+      row.textContent = step;
+      list.appendChild(row);
+    });
+    document.getElementById("dpd_refactor_out").textContent = "保护网信号 " + clear + "/2，风险线索 " + riskNodes.length + " 项。上方步骤按“先保护、再结构、后删除”排序。";
+  });
+  const dddMap = {
+    external: ["订单上下文 + 支付/会员防腐层", "内部定义端口与稳定领域状态；适配器翻译旧状态码，未知值显式失败或隔离，不把旧字段带入聚合。", "不要让外部 SDK 类型成为领域实体字段。"],
+    sameword: ["至少三个限界上下文", "目录商品关注展示，库存商品关注数量与位置，营销商品关注活动资格；同名各自建模。", "共享数据库表不能自动充当共享内核；跨上下文用明确契约。"],
+    aggregate: ["拆分订单与库存聚合", "订单聚合守订单总额与行项目不变量；库存聚守可售数量，跨聚合通过预留命令、幂等事件和补偿协调。", "吞并成大聚合会把锁和加载成本扩大到全系统，强一致也不是免费。"],
+    event: ["订单聚合发布领域事件", "事务内记录“订单已支付”，可靠中继后由积分、物流、消息消费者幂等处理；事件描述事实。", "提交前外发会造成幽灵事件，提交后丢失需要本地事件表或外箱。"],
+    legacy: ["绞杀者模式 + ACL + 双读校验", "路由逐步切流，新模型承载规则，旧系统经适配器短期协作；回填、影子比对和回滚先行。", "不要先推倒重写；双写要明确一致性边界和外部副作用。"],
+    micro: ["先做模块化单体", "识别子域、限界上下文、聚合和依赖规则，在单体内验证边界；只有独立扩缩、团队和数据冲突出现后再拆。", "微服务会把原有耦合网络化，不会自动建立领域模型。"]
+  };
+  document.getElementById("dpd_resolve_boundary").addEventListener("click", function () {
+    const item = dddMap[document.getElementById("dpd_scene").value];
+    document.getElementById("dpd_boundary_out").textContent = "设计边界：" + item[0] + "\n关键动作：" + item[1] + "\n红线：" + item[2];
+  });
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_ddd_pattern_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</body>
+</html>

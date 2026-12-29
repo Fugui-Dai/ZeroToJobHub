@@ -1,0 +1,553 @@
+<style>
+.hpn_app { --hpn_bg:#f4f7f5; --hpn_card:#ffffff; --hpn_accent:#14532d; --hpn_accent_soft:#e3f4e8; --hpn_ink:#12221a; --hpn_muted:#42574b; --hpn_line:#a7bdaf; --hpn_warn_bg:#fff4e5; --hpn_warn_border:#c2410c; --hpn_warn_ink:#7c2d12; --hpn_code:#091710; --hpn_code_ink:#eafff0; box-sizing:border-box; margin:1.1rem 0; padding:1rem; border:1px solid var(--hpn_line); border-radius:16px; background:var(--hpn_bg); color:var(--hpn_ink); line-height:1.65; }
+html[data-theme="light"] .hpn_app, html:not([data-theme]) .hpn_app { --hpn_bg:#f4f7f5; --hpn_card:#ffffff; --hpn_accent:#14532d; --hpn_accent_soft:#e3f4e8; --hpn_ink:#12221a; --hpn_muted:#42574b; --hpn_line:#a7bdaf; --hpn_warn_bg:#fff4e5; --hpn_warn_border:#c2410c; --hpn_warn_ink:#7c2d12; --hpn_code:#091710; --hpn_code_ink:#eafff0; }
+html[data-theme="dark"] .hpn_app { --hpn_bg:#0d1a14; --hpn_card:#14261d; --hpn_accent:#86efac; --hpn_accent_soft:#1a3a29; --hpn_ink:#ecfdf3; --hpn_muted:#b4cebe; --hpn_line:#2f5440; --hpn_warn_bg:#33180b; --hpn_warn_border:#fb923c; --hpn_warn_ink:#fed7aa; --hpn_code:#050c08; --hpn_code_ink:#e4ffed; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .hpn_app { --hpn_bg:#0d1a14; --hpn_card:#14261d; --hpn_accent:#86efac; --hpn_accent_soft:#1a3a29; --hpn_ink:#ecfdf3; --hpn_muted:#b4cebe; --hpn_line:#2f5440; --hpn_warn_bg:#33180b; --hpn_warn_border:#fb923c; --hpn_warn_ink:#fed7aa; --hpn_code:#050c08; --hpn_code_ink:#e4ffed; } }
+.hpn_app *, .hpn_app *::before, .hpn_app *::after { box-sizing:border-box; }
+.hpn_app [hidden] { display:none !important; }
+.hpn_app h3, .hpn_app h4, .hpn_app p { margin-top:0; }
+.hpn_app p { color:var(--hpn_muted); margin-bottom:.6rem; }
+.hpn_tabs, .hpn_row, .hpn_seg { display:flex; flex-wrap:wrap; gap:.5rem; margin:.7rem 0; }
+.hpn_tab, .hpn_btn, .hpn_mode_btn { min-height:2.4rem; padding:.45rem .8rem; border:1px solid var(--hpn_line); border-radius:9px; background:var(--hpn_card); color:var(--hpn_ink); font:inherit; font-weight:700; cursor:pointer; }
+.hpn_tab[aria-selected="true"], .hpn_mode_btn[aria-pressed="true"] { border-color:var(--hpn_accent); background:var(--hpn_accent_soft); color:var(--hpn_accent); }
+.hpn_btn { background:var(--hpn_accent); border-color:var(--hpn_accent); color:#ffffff; }
+html[data-theme="dark"] .hpn_btn { color:#06130c; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .hpn_btn { color:#06130c; } }
+.hpn_app button:focus-visible, .hpn_app input:focus-visible, .hpn_app select:focus-visible { outline:3px solid var(--hpn_accent); outline-offset:2px; }
+.hpn_panel { padding:.95rem; border:1px solid var(--hpn_line); border-radius:12px; background:var(--hpn_card); }
+.hpn_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.hpn_field { display:grid; gap:.28rem; font-weight:700; font-size:.92rem; }
+.hpn_field select, .hpn_field input { width:100%; min-height:2.4rem; padding:.42rem .58rem; border:1px solid var(--hpn_line); border-radius:8px; background:var(--hpn_bg); color:var(--hpn_ink); font:inherit; font-weight:500; }
+.hpn_alert { margin:.7rem 0; padding:.7rem .85rem; border:1px solid var(--hpn_warn_border); border-left:4px solid var(--hpn_warn_border); border-radius:10px; background:var(--hpn_warn_bg); color:var(--hpn_warn_ink); font-size:.9rem; font-weight:600; }
+.hpn_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.75rem 0 0; padding:.85rem; border-radius:10px; background:var(--hpn_code); color:var(--hpn_code_ink); font:.86rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+@media (max-width:680px) { .hpn_grid { grid-template-columns:1fr; } .hpn_app { padding:.75rem; } }
+</style>
+
+<div class="hpn_app" id="hpn_app">
+  <h3>功率/丝杠、气缸液缸与故障排障实验室</h3>
+  <p>离线工程速算与现场排障决策器（用于学习与方案初算，终版设计请按厂家样本与国家标准复核）。</p>
+
+  <div class="hpn_tabs" role="tablist" aria-label="机械传动与液压气动实验室">
+    <button class="hpn_tab" id="hpn_tab_drive" type="button" role="tab" aria-selected="true" aria-controls="hpn_panel_drive">功率扭矩与丝杠减速比</button>
+    <button class="hpn_tab" id="hpn_tab_cylinder" type="button" role="tab" aria-selected="false" aria-controls="hpn_panel_cylinder">气缸/液压缸推拉力</button>
+    <button class="hpn_tab" id="hpn_tab_fault" type="button" role="tab" aria-selected="false" aria-controls="hpn_panel_fault">气液与传动排障清单</button>
+  </div>
+
+  <!-- Tab 1: 功率扭矩与丝杠减速比 -->
+  <section class="hpn_panel" id="hpn_panel_drive" role="tabpanel" aria-labelledby="hpn_tab_drive">
+    <h4>功率扭矩与丝杠减速比核算</h4>
+    <p>切换“旋转轴功率/扭矩”或“直线滚珠丝杠选型”，同步校核减速比、丝杠转速与临界转速/压曲风险。</p>
+
+    <div class="hpn_seg" role="group" aria-label="驱动计算模式">
+      <button class="hpn_mode_btn" id="hpn_driveMode_linear" type="button" aria-pressed="true">直线滚珠丝杠选型</button>
+      <button class="hpn_mode_btn" id="hpn_driveMode_rotary" type="button" aria-pressed="false">旋转轴 T = 9550×P÷n</button>
+    </div>
+
+    <div id="hpn_box_linear">
+      <div class="hpn_grid">
+        <label class="hpn_field"><span>轴向负载 F (N)</span><input id="hpn_force" type="number" inputmode="decimal" step="any" value="3000" /></label>
+        <label class="hpn_field"><span>直线速度 v (mm/s)</span><input id="hpn_speed" type="number" inputmode="decimal" step="any" value="250" /></label>
+        <label class="hpn_field"><span>丝杠导程 Ph (mm/r)</span><input id="hpn_lead" type="number" inputmode="decimal" step="any" value="10" /></label>
+        <label class="hpn_field"><span>综合传动效率 η (%)</span><input id="hpn_efficiency" type="number" inputmode="decimal" step="any" value="85" /></label>
+        <label class="hpn_field"><span>安全系数 S</span><input id="hpn_safety" type="number" inputmode="decimal" step="any" value="1.5" /></label>
+        <label class="hpn_field"><span>减速比 i（直连填 1）</span><input id="hpn_ratio" type="number" inputmode="decimal" step="any" value="1" /></label>
+        <label class="hpn_field"><span>丝杠底径 dr (mm，校临界转速)</span><input id="hpn_screwDr" type="number" inputmode="decimal" step="any" value="21.8" /></label>
+        <label class="hpn_field"><span>无支撑跨距 L (mm)</span><input id="hpn_screwSpan" type="number" inputmode="decimal" step="any" value="1000" /></label>
+        <label class="hpn_field"><span>轴承支撑方式</span>
+          <select id="hpn_screwSupport">
+            <option value="fs" selected>固定-支撑（BK+BF，最常用）</option>
+            <option value="ff">固定-固定（BK+BK，高刚高速）</option>
+            <option value="ss">支撑-支撑（S-S）</option>
+            <option value="ffree">固定-自由（F-Free，极短低速）</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div id="hpn_box_rotary" hidden>
+      <div class="hpn_grid">
+        <label class="hpn_field"><span>电机功率 P (kW)</span><input id="hpn_rotPower" type="number" inputmode="decimal" step="any" value="1.5" /></label>
+        <label class="hpn_field"><span>电机转速 n (r/min)</span><input id="hpn_rotRpm" type="number" inputmode="decimal" step="any" value="1440" /></label>
+        <label class="hpn_field"><span>减速机速比 i</span><input id="hpn_rotRatio" type="number" inputmode="decimal" step="any" value="20" /></label>
+        <label class="hpn_field"><span>传动总效率 η (%)</span><input id="hpn_rotEff" type="number" inputmode="decimal" step="any" value="88" /></label>
+        <label class="hpn_field"><span>工况安全系数 S</span><input id="hpn_rotSf" type="number" inputmode="decimal" step="any" value="1.5" /></label>
+      </div>
+    </div>
+
+    <div class="hpn_row"><button class="hpn_btn" id="hpn_runDrive" type="button">计算驱动参数</button></div>
+    <pre class="hpn_out" id="hpn_driveOut" aria-live="polite"></pre>
+  </section>
+
+  <!-- Tab 2: 气缸/液压缸推拉力 -->
+  <section class="hpn_panel" id="hpn_panel_cylinder" role="tabpanel" aria-labelledby="hpn_tab_cylinder" hidden>
+    <h4>气缸 / 液压缸推拉力、流量与功率估算</h4>
+    <p>切换气动（0.4–0.8 MPa）或液压（5–31.5 MPa），分别按无杆腔与有杆腔面积计算理论值与可用值。</p>
+
+    <div class="hpn_seg" role="group" aria-label="流体介质模式">
+      <button class="hpn_mode_btn" id="hpn_cylMode_pneu" type="button" aria-pressed="true">气动模式（0.4–0.8 MPa）</button>
+      <button class="hpn_mode_btn" id="hpn_cylMode_hyd" type="button" aria-pressed="false">液压模式（5–31.5 MPa）</button>
+    </div>
+
+    <div class="hpn_grid">
+      <label class="hpn_field"><span id="hpn_lbl_pressure">工作气压 p (MPa，推荐 0.4–0.8)</span><input id="hpn_pressure" type="number" inputmode="decimal" step="any" value="0.6" /></label>
+      <label class="hpn_field"><span>缸筒内径 D (mm)</span><input id="hpn_bore" type="number" inputmode="decimal" step="any" value="63" /></label>
+      <label class="hpn_field"><span>活塞杆径 d (mm)</span><input id="hpn_rod" type="number" inputmode="decimal" step="any" value="20" /></label>
+      <label class="hpn_field"><span>缸机械效率 η (%)</span><input id="hpn_cylEff" type="number" inputmode="decimal" step="any" value="90" /></label>
+      <label class="hpn_field"><span id="hpn_lbl_loadRate">允许负载率 β (%)（气动推荐 50–70%）</span><input id="hpn_loadRate" type="number" inputmode="decimal" step="any" value="50" /></label>
+      <label class="hpn_field" id="hpn_wrap_stroke"><span>行程 S (mm)</span><input id="hpn_stroke" type="number" inputmode="decimal" step="any" value="100" /></label>
+      <label class="hpn_field" id="hpn_wrap_cpm"><span>每分钟往返次数 N (次/分)</span><input id="hpn_cpm" type="number" inputmode="decimal" step="any" value="20" /></label>
+      <label class="hpn_field" id="hpn_wrap_hydSpeed" hidden><span>液压缸工进速度 v (mm/s)</span><input id="hpn_hydSpeed" type="number" inputmode="decimal" step="any" value="100" /></label>
+    </div>
+
+    <div class="hpn_alert" id="hpn_cylSafetyTip">垂直重载防坠红线：双作用缸断电/断气无机械自锁！垂直提升气缸必须配锁杆气缸或紧贴缸口的双气控单向阀+导轨制动钳；垂直液压缸必须缸口法兰直装平衡阀并配机械防坠止挡。</div>
+
+    <div class="hpn_row"><button class="hpn_btn" id="hpn_runCylinder" type="button">计算推拉力与流量</button></div>
+    <pre class="hpn_out" id="hpn_cylinderOut" aria-live="polite"></pre>
+  </section>
+
+  <!-- Tab 3: 气液与传动排障清单 -->
+  <section class="hpn_panel" id="hpn_panel_fault" role="tabpanel" aria-labelledby="hpn_tab_fault" hidden>
+    <h4>气液与机械传动结构化排障清单</h4>
+    <p>选择故障介质与典型症状，输出 2 分钟隔离验证动作、Top 根因排序与现场测检要点。</p>
+
+    <div class="hpn_alert">保命红线：液压高压油（10–35 MPa）针孔射流严禁徒手试漏或凑近目视！射流可穿透皮肤造成组织坏死甚至截肢；试漏必须戴护目镜用硬纸板/木片探测，拆修前务必停泵、泄压、放空蓄能器余压并确认压力表归零！</div>
+
+    <div class="hpn_grid">
+      <label class="hpn_field"><span>故障介质 / 系统</span>
+        <select id="hpn_medium">
+          <option value="pneu">气动系统（FRL / 电磁阀 / 气缸 / 真空）</option>
+          <option value="hyd">液压系统（泵站 / 溢流阀 / 换向阀 / 油缸）</option>
+          <option value="mech">机械传动（丝杠 / 导轨 / 齿轮 / 轴承 / 同步带）</option>
+        </select>
+      </label>
+      <label class="hpn_field"><span>主要故障症状</span>
+        <select id="hpn_fault">
+          <option value="slow">无力 / 掉压 / 速度慢</option>
+          <option value="creep">爬行 / 抖动 / 定位漂移</option>
+          <option value="noise">异响 / 啸叫 / 冲击</option>
+          <option value="heat">温升飙升 / 过热发烫</option>
+          <option value="leak">外泄 / 电磁阀窜气 / 保压不住</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="hpn_row"><button class="hpn_btn" id="hpn_runFault" type="button">生成结构化排障清单</button></div>
+    <pre class="hpn_out" id="hpn_faultOut" aria-live="polite"></pre>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const hpn_byId = function (id) { return document.getElementById("hpn_" + id); };
+  const hpn_tabs = [
+    ["drive", "hpn_tab_drive", "hpn_panel_drive"],
+    ["cylinder", "hpn_tab_cylinder", "hpn_panel_cylinder"],
+    ["fault", "hpn_tab_fault", "hpn_panel_fault"]
+  ];
+  let hpn_driveMode = "linear";
+  let hpn_cylMode = "pneu";
+
+  function hpn_showTab(which) {
+    hpn_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+
+  hpn_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () {
+      hpn_showTab(row[0]);
+    });
+  });
+
+  function hpn_setDriveMode(mode) {
+    hpn_driveMode = mode;
+    const isLinear = mode === "linear";
+    hpn_byId("driveMode_linear").setAttribute("aria-pressed", isLinear ? "true" : "false");
+    hpn_byId("driveMode_rotary").setAttribute("aria-pressed", isLinear ? "false" : "true");
+    hpn_byId("box_linear").hidden = !isLinear;
+    hpn_byId("box_rotary").hidden = isLinear;
+    hpn_runDrive();
+  }
+
+  function hpn_setCylMode(mode) {
+    hpn_cylMode = mode;
+    const isPneu = mode === "pneu";
+    hpn_byId("cylMode_pneu").setAttribute("aria-pressed", isPneu ? "true" : "false");
+    hpn_byId("cylMode_hyd").setAttribute("aria-pressed", isPneu ? "false" : "true");
+    hpn_byId("wrap_stroke").hidden = !isPneu;
+    hpn_byId("wrap_cpm").hidden = !isPneu;
+    hpn_byId("wrap_hydSpeed").hidden = isPneu;
+    if (isPneu) {
+      hpn_byId("lbl_pressure").textContent = "工作气压 p (MPa，推荐 0.4–0.8)";
+      hpn_byId("lbl_loadRate").textContent = "允许负载率 β (%)（气动推荐 50–70%）";
+      hpn_byId("pressure").value = "0.6";
+      hpn_byId("bore").value = "63";
+      hpn_byId("rod").value = "20";
+      hpn_byId("cylEff").value = "90";
+      hpn_byId("loadRate").value = "50";
+    } else {
+      hpn_byId("lbl_pressure").textContent = "工作油压 p (MPa，常见 5–31.5)";
+      hpn_byId("lbl_loadRate").textContent = "工程留余负载率 β (%)（液压常见 70–85%）";
+      hpn_byId("pressure").value = "16";
+      hpn_byId("bore").value = "100";
+      hpn_byId("rod").value = "56";
+      hpn_byId("cylEff").value = "92";
+      hpn_byId("loadRate").value = "80";
+    }
+    hpn_runCylinder();
+  }
+
+  function hpn_runDrive() {
+    const out = hpn_byId("driveOut");
+    if (hpn_driveMode === "rotary") {
+      const pKw = Number(hpn_byId("rotPower").value);
+      const nRpm = Number(hpn_byId("rotRpm").value);
+      const ratio = Number(hpn_byId("rotRatio").value);
+      const effPct = Number(hpn_byId("rotEff").value);
+      const sf = Number(hpn_byId("rotSf").value);
+      if (![pKw, nRpm, ratio, effPct, sf].every(Number.isFinite) || pKw <= 0 || nRpm <= 0 || ratio <= 0 || effPct <= 0 || effPct > 100 || sf <= 0) {
+        out.textContent = "输入无效：请确认功率 > 0、转速 > 0、速比 > 0、效率在 (0, 100]、安全系数 > 0。";
+        return;
+      }
+      const eff = effPct / 100;
+      const tMotor = 9550 * pKw / nRpm;
+      const nOut = nRpm / ratio;
+      const tOut = tMotor * ratio * eff;
+      const pOut = pKw * eff;
+      const tDesign = tOut / sf;
+      out.textContent = [
+        "【旋转轴灵魂方程 T = 9550 × P ÷ n】",
+        "电机轴额定扭矩 Tm   : " + tMotor.toFixed(3) + " N·m",
+        "减速后输出转速 n_out : " + nOut.toFixed(2) + " r/min",
+        "减速后实际输出扭矩   : " + tOut.toFixed(2) + " N·m（计入效率 " + effPct.toFixed(1) + "%）",
+        "减速后有效输出功率   : " + pOut.toFixed(3) + " kW（热损耗约 " + (pKw - pOut).toFixed(3) + " kW）",
+        "计入安全系数 S=" + sf.toFixed(2) + " 许用负载扭矩 : " + tDesign.toFixed(2) + " N·m",
+        "提示：别只看稳态扭矩，还需核对减速机许用输出扭矩、径向悬臂力及惯量比 (J_L ÷ i² ÷ J_m)。"
+      ].join("\n");
+      return;
+    }
+
+    const f = Number(hpn_byId("force").value);
+    const v = Number(hpn_byId("speed").value);
+    const lead = Number(hpn_byId("lead").value);
+    const effPct = Number(hpn_byId("efficiency").value);
+    const sf = Number(hpn_byId("safety").value);
+    const ratio = Number(hpn_byId("ratio").value);
+    const dr = Number(hpn_byId("screwDr").value);
+    const span = Number(hpn_byId("screwSpan").value);
+    const sup = hpn_byId("screwSupport").value;
+
+    if (![f, v, lead, effPct, sf, ratio, dr, span].every(Number.isFinite) || f < 0 || v < 0 || lead <= 0 || effPct <= 0 || effPct > 100 || sf <= 0 || ratio <= 0 || dr <= 0 || span <= 0) {
+      out.textContent = "输入无效：请检查负载、速度、导程、效率、安全系数、减速比、丝杠底径与跨距均为合理正值。";
+      return;
+    }
+
+    const eff = effPct / 100;
+    const pLinW = f * (v / 1000);
+    const pInW = pLinW / eff;
+    const screwRpm = (v * 60) / lead;
+    const motorRpm = screwRpm * ratio;
+    const tScrew = (f * (lead / 1000)) / (2 * Math.PI * eff);
+    const tMotorNoSf = tScrew / ratio;
+    const tMotorReq = tMotorNoSf * sf;
+    const pMotorReqKw = (tMotorReq * motorRpm) / 9550;
+
+    const supMap = {
+      fs: { name: "固定-支撑 (BK+BF)", fCrit: 15.1, fBuck: 10.0 },
+      ff: { name: "固定-固定 (BK+BK)", fCrit: 21.9, fBuck: 20.0 },
+      ss: { name: "支撑-支撑 (S-S)", fCrit: 9.7, fBuck: 5.0 },
+      ffree: { name: "固定-自由 (F-Free)", fCrit: 3.4, fBuck: 1.3 }
+    };
+    const coeff = supMap[sup] || supMap.fs;
+    const nPerm = coeff.fCrit * 1e7 * dr / (span * span);
+    const pBuckPerm = coeff.fBuck * 1e4 * Math.pow(dr, 4) / (span * span);
+    const dmn = (dr + 3.2) * screwRpm;
+
+    const warns = [];
+    if (screwRpm > nPerm) {
+      warns.push("【危险警告】丝杠转速 (" + screwRpm.toFixed(0) + " r/min) 已超许用临界转速 (" + nPerm.toFixed(0) + " r/min)！易共振甩弯，请增大导程、加粗丝杠或改固定-固定支撑！");
+    } else if (screwRpm > nPerm * 0.85) {
+      warns.push("【注意】丝杠转速接近许用临界转速的 85% 警戒线，建议复核共振裕量。");
+    } else {
+      warns.push("【通过】丝杠转速低于许用临界转速 (" + nPerm.toFixed(0) + " r/min)。");
+    }
+
+    if (f > pBuckPerm) {
+      warns.push("【危险警告】轴向压载 (" + f.toFixed(0) + " N) 超出许用压曲载荷 (" + pBuckPerm.toFixed(0) + " N)！受压时会侧向屈曲失稳！");
+    } else {
+      warns.push("【通过】轴向载荷满足许用压曲载荷 (" + pBuckPerm.toFixed(0) + " N)。");
+    }
+
+    if (dmn > 70000) {
+      warns.push("【注意】估算 Dm·N ≈ " + dmn.toFixed(0) + " > 70,000，普通循环管螺母超限，需选高速端盖式丝杠！");
+    }
+    if (motorRpm > 3000) {
+      warns.push("【注意】折算电机转速 " + motorRpm.toFixed(0) + " r/min 超过常规伺服 3000 r/min 额定转速，请调小减速比或加大导程。");
+    }
+
+    out.textContent = [
+      "【直线滚珠丝杠驱动选型结果】",
+      "直线有效功率 / 输入功率 : " + pLinW.toFixed(1) + " W / " + pInW.toFixed(1) + " W (" + (pInW / 1000).toFixed(3) + " kW)",
+      "丝杠转速 / 电机转速     : " + screwRpm.toFixed(1) + " r/min / " + motorRpm.toFixed(1) + " r/min（速比 i=" + ratio + "）",
+      "丝杠轴稳态驱动扭矩      : " + tScrew.toFixed(3) + " N·m",
+      "折算电机轴扭矩(含S=" + sf.toFixed(2) + ") : " + tMotorReq.toFixed(3) + " N·m（对应安全功率 " + pMotorReqKw.toFixed(3) + " kW）",
+      "支撑校核（" + coeff.name + "）: 许用临界转速 " + nPerm.toFixed(0) + " r/min | 许用压曲载荷 " + pBuckPerm.toFixed(0) + " N",
+      "--------------------------------------------------",
+      warns.join("\n"),
+      "提醒：滚珠丝杠无自锁！垂直应用必配失电抱闸，高速启停须另算加速惯性扭矩与惯量比。"
+    ].join("\n");
+  }
+
+  function hpn_runCylinder() {
+    const out = hpn_byId("cylinderOut");
+    const pMPa = Number(hpn_byId("pressure").value);
+    const bore = Number(hpn_byId("bore").value);
+    const rod = Number(hpn_byId("rod").value);
+    const effPct = Number(hpn_byId("cylEff").value);
+    const lrPct = Number(hpn_byId("loadRate").value);
+
+    if (![pMPa, bore, rod, effPct, lrPct].every(Number.isFinite) || pMPa <= 0 || bore <= 0 || rod < 0 || rod >= bore || effPct <= 0 || effPct > 100 || lrPct <= 0 || lrPct > 100) {
+      out.textContent = "输入无效：请确保压力 > 0、缸径 > 杆径 >= 0、效率与负载率在 (0, 100]。";
+      return;
+    }
+
+    const eff = effPct / 100;
+    const lr = lrPct / 100;
+    const a1Mm2 = Math.PI * bore * bore / 4;
+    const aRodMm2 = Math.PI * rod * rod / 4;
+    const a2Mm2 = a1Mm2 - aRodMm2;
+    const f1Th = pMPa * a1Mm2;
+    const f2Th = pMPa * a2Mm2;
+    const f1Use = f1Th * eff * lr;
+    const f2Use = f2Th * eff * lr;
+
+    const lines = [
+      hpn_cylMode === "pneu" ? "【气动双作用气缸核算结果】" : "【液压双作用油缸核算结果】",
+      "无杆腔面积 A1 / 有杆腔面积 A2 : " + a1Mm2.toFixed(0) + " mm² (" + (a1Mm2 / 100).toFixed(2) + " cm²) / " + a2Mm2.toFixed(0) + " mm² (" + (a2Mm2 / 100).toFixed(2) + " cm²)",
+      "理论伸出推力 / 理论缩回拉力   : " + f1Th.toFixed(0) + " N (" + (f1Th / 1000).toFixed(2) + " kN) / " + f2Th.toFixed(0) + " N (" + (f2Th / 1000).toFixed(2) + " kN)",
+      "可用伸出推力 / 可用缩回拉力   : " + f1Use.toFixed(0) + " N (≈" + (f1Use / 9.8).toFixed(1) + " kgf) / " + f2Use.toFixed(0) + " N (≈" + (f2Use / 9.8).toFixed(1) + " kgf) [效率 " + effPct + "% × 负载率 " + lrPct + "%]"
+    ];
+
+    if (hpn_cylMode === "pneu") {
+      const stroke = Number(hpn_byId("stroke").value);
+      const cpm = Number(hpn_byId("cpm").value);
+      if (![stroke, cpm].every(Number.isFinite) || stroke < 0 || cpm < 0) {
+        out.textContent = "输入无效：行程与每分钟往返次数必须 >= 0。";
+        return;
+      }
+      const compRatio = (pMPa + 0.1013) / 0.1013;
+      const volCycleL = ((a1Mm2 + a2Mm2) * stroke) / 1e6;
+      const qAnr = volCycleL * compRatio * cpm;
+      const qRec = qAnr * 1.4;
+      lines.push("单次往返几何容积 / 绝对压缩比 : " + volCycleL.toFixed(3) + " L / " + compRatio.toFixed(2));
+      lines.push("理论自由空气耗气量 (ANR)      : " + qAnr.toFixed(1) + " L/min（计 1.4× 管路余量推荐 ≥ " + qRec.toFixed(1) + " L/min）");
+      if (pMPa < 0.4 || pMPa > 0.8) {
+        lines.push("【压力提示】当前气压 " + pMPa + " MPa 超出常规气动推荐范围 (0.4–0.8 MPa)，请核对滤杯耐压与元件额定压。");
+      }
+      if (lrPct > 70) {
+        lines.push("【负载率警告】气动负载率超过 70% 红线，易爬行失速或气压波动停滞！中高速/垂直建议压至 50% 以内。");
+      }
+      lines.push("安全铁律：垂直提升必须选用锁杆气缸或紧贴缸口装双气控单向阀+导轨制动钳，并配排气节流与外部缓冲器。");
+    } else {
+      const spd = Number(hpn_byId("hydSpeed").value);
+      if (!Number.isFinite(spd) || spd < 0) {
+        out.textContent = "输入无效：液压缸速度必须 >= 0。";
+        return;
+      }
+      const qExtend = (a1Mm2 * spd * 60) / 1e6;
+      const qRetract = (a2Mm2 * spd * 60) / 1e6;
+      const pHydKw = (pMPa * qExtend) / 60;
+      const pMotorKw = pHydKw / 0.80;
+      lines.push("伸出需求流量 Q1 / 缩回流量 Q2 : " + qExtend.toFixed(2) + " L/min / " + qRetract.toFixed(2) + " L/min（按 " + spd + " mm/s）");
+      lines.push("伸出液压功率 P = p×Q÷60       : " + pHydKw.toFixed(2) + " kW（按泵总效率 80% 估算电机功率 ≥ " + pMotorKw.toFixed(2) + " kW）");
+      if (pMPa < 5 || pMPa > 31.5) {
+        lines.push("【压力提示】当前油压 " + pMPa + " MPa 超出常见工业液压范围 (5–31.5 MPa)，请复核高压管路与元件耐压等级。");
+      }
+      lines.push("安全铁律：垂直重载液压缸必须在缸口刚性法兰直装平衡阀/防爆管阀；严禁徒手试漏，先停泵放空蓄能器归零再检修！");
+    }
+
+    out.textContent = lines.join("\n");
+  }
+
+  function hpn_runFault() {
+    const medium = hpn_byId("medium").value;
+    const fault = hpn_byId("fault").value;
+
+    const hpn_matrix = {
+      pneu: {
+        slow: {
+          iso: "1) 看机台入口 FR 压力表动态压降（动作瞬间是否掉压 >0.05 MPa）；2) 拆掉电磁阀消声器试动看速度是否骤增。",
+          causes: [
+            "供气支管太细（流速 >20 m/s）或 FRL 滤芯/电磁阀铜珠消声器被油水乳化泥糊死。",
+            "电磁阀通径（Cv/有效截面积）选小，或单向节流阀拧得太死、装反。",
+            "气缸负载率超 70% 或导轨别劲摩擦过大、活塞密封内泄。"
+          ],
+          check: "核对动态供气压 ≥0.5 MPa；测量主支管内径；清理或更换消声器与 5 μm 滤芯；核对缸负载率。"
+        },
+        creep: {
+          iso: "脱开气缸末端连接空跑气缸：空载平滑则查外部导轨；空载仍抖则查节流方式与密封润滑。",
+          causes: [
+            "错把单向节流阀装成了“进气节流”，或节流阀离气缸太远导致长气管弹簧效应。",
+            "外部直线导轨平行度超差别劲，或活塞杆受过大径向侧载卡滞。",
+            "免给油气缸被误装油雾器冲走原厂脂后断油干磨，或低温脂黏度飙升。"
+          ],
+          check: "确认单向节流阀紧贴缸口且为“排气节流”；加装浮动接头消除偏心别劲；排查 FRL 进水。"
+        },
+        noise: {
+          iso: "定位声源是“排气啸叫”还是“行程终点金属撞击”，严禁带压探手进入运动区。",
+          causes: [
+            "排气口未装消声器或消声器破损，高频排气噪声超 85 dB。",
+            "重负载高速气缸末端动能超内置橡胶垫极限，活塞猛撞端盖。",
+            "真空发生器供气压力调得高于最佳工作压（0.4–0.5 MPa），产生激波尖啸。"
+          ],
+          check: "加装消声器或集中排气箱；调紧气缸可调气垫缓冲并外加液压缓冲器；用减压阀稳住真空发生器供气压。"
+        },
+        heat: {
+          iso: "测温枪扫电磁阀线圈与气缸缸筒，区分电气线圈过热还是机械高频摩擦。",
+          causes: [
+            "电磁阀线圈电压选错（如 AC220V/DC24V 混用）或阀芯被水锈卡死导致交流线圈长期吸合不良烧烫。",
+            "气缸超高频往复且缺油干磨、缓冲剧烈压缩生热。"
+          ],
+          check: "万用表测线圈电压与电阻；拆检电磁阀先导口是否进水结垢；检查气缸往复频率是否超样本极限。"
+        },
+        leak: {
+          iso: "【黄金一秒隔离法】气缸不动时拔掉当前“排气侧（非进气侧）”气管：气缸接头喷气 = 气缸活塞密封坏；气管/阀侧喷气 = 电磁阀内泄！",
+          causes: [
+            "气缸活塞密封圈磨损/划伤导致两腔内部窜气，顺管倒灌至电磁阀排气口嘶嘶作响。",
+            "电磁阀主阀芯密封泡胀、水锈划伤导致阀内串气。",
+            "快插接头气管端面剪斜、未插到底或聚氨酯管老化裂纹外漏。"
+          ],
+          check: "执行拔管定性测试切忌盲目连换电磁阀；用肥皂水涂抹快插接头排查外漏；同时查冷干机与 FR 自动排水。"
+        }
+      },
+      hyd: {
+        slow: {
+          iso: "在泵出口与油缸入口接标准耐震压力表：压力建不起来查泵/溢流阀；压力够但缸慢查流量/内泄。",
+          causes: [
+            "溢流阀先导阻尼孔堵塞或主阀芯脏卡半开，高压油直接泄回油箱建不起压。",
+            "油泵磨损容积效率暴跌，或电机转向接反、联轴器打滑。",
+            "液压缸活塞格莱圈/斯特封严重划伤内泄，或吸油滤网堵塞吸油不足。"
+          ],
+          check: "测溢流阀调定压与回油温度；做油缸停机保压及有杆腔脱管内泄量测试；核对油泵排量与 ISO 4406 清洁度。"
+        },
+        creep: {
+          iso: "观察压力表是否同步抖动、油箱有无乳白泡沫，检查垂直下降是否出现周期性“点头”。",
+          causes: [
+            "液压缸与管路内混入未排净的空气，不可压缩油柱变成软弹簧。",
+            "垂直重载下降仅用液控单向阀而未配平衡阀，产生“解锁猛坠→失压锁死”剧烈点头。",
+            "节流阀/比例阀阀芯被油泥污染微卡，或外部导轨偏载别劲。"
+          ],
+          check: "低压低速全行程往复并从油缸最高点排气螺钉排气；垂直重载改配缸口直装平衡阀；送检油样清洁度。"
+        },
+        noise: {
+          iso: "听泵体是否发出“嚼碎石子/爆豆子”刺耳尖叫（典型气蚀！），检查油箱液面泡沫。",
+          causes: [
+            "液压泵吸油气蚀：吸油滤网糊死、吸油管太细、油位过低或冬天油太稠（需先预热）。",
+            "吸油管法兰/接头负压漏气（外壁涂浓润滑脂试机，噪音瞬间消失即可确诊！）。",
+            "泵与电机联轴器偏心敲击，或高压硬管未加防振管夹共振。"
+          ],
+          check: "严禁在吸油口装 5–10 μm 精滤芯（仅用 100–150 μm 粗网）；检查油位与吸油真空度；校准泵-电机同轴度。"
+        },
+        heat: {
+          iso: "拿红外测温枪扫描全场（油泵、溢流阀、换向阀、油缸、冷却器）：温度最高点即核心节流发热源！",
+          causes: [
+            "定量泵配 O 型中位阀待机时全流量走溢流阀高压放油（P=p×Q÷60 全变热量）。",
+            "油缸或柱塞泵严重内泄，高压油经微小间隙节流疯狂磨热。",
+            "风冷翅片积灰/水冷结垢堵塞，或油箱油位偏低、黏度选错。"
+          ],
+          check: "目标油温严控 35–55℃（上限 65℃）；待机改 M/H 型中位卸荷或电磁溢流阀卸荷；清洗冷却器并核对换热量。"
+        },
+        leak: {
+          iso: "【最高保命红线】严禁徒手摸管或近眼直视！戴护目镜用硬纸板/木片沿管路外侧探查针孔高压油束！",
+          causes: [
+            "高压胶管疲劳鼓包裂纹、扣压接头松动或 O 型圈因油温 >70℃ 硬化龟裂。",
+            "油缸活塞杆拉毛划伤防尘圈与主密封（斯特封）造成杆口外渗。",
+            "液控单向阀/平衡阀阀座粘入硬颗粒关闭不严，导致保压缓慢掉压。"
+          ],
+          check: "确诊渗漏后立刻停泵 → 换向泄压 → 打开蓄能器手动卸荷阀 → 确认所有压力表归零挂 LOTO 锁后，方可拆修换密封。"
+        }
+      },
+      mech: {
+        slow: {
+          iso: "【二分法隔离】停机断电拆开联轴器：手盘丝杠/推滑台测阻力，空转电机看是否报警。",
+          causes: [
+            "双直线导轨平行度超差（>0.02 mm）或基面扭曲，滑块互相别劲死沉。",
+            "多级传动效率链漏算（如蜗轮蜗杆+梯形丝杠总效跌破 25%）或电机选型忽略了加速峰值扭矩。",
+            "同步带张紧过死压爆电机轴承，或梯形丝杠干磨胶合。"
+          ],
+          check: "用扭力扳手实测丝杠空载启动扭矩；松开副轨螺钉试推确认是否别劲；核对传动效率链与供电电压。"
+        },
+        creep: {
+          iso: "观察是“双向来回固定差值（背隙）”还是“跑久了单向越跑越偏（热伸长/跳齿）”。",
+          causes: [
+            "同步带张紧力不足急停跳齿，或联轴器顶丝/平键松动打滑。",
+            "高速丝杠摩擦温升导致热伸长（12 μm/(m·℃)），半闭环编码器无法察觉。",
+            "转盘/丝杠折算惯量比严重超标（>10–20 倍），伺服定位来回震荡整定慢。"
+          ],
+          check: "画漆标查联轴器与同步轮打滑；红外测丝杠温升；核对减速机背隙与负载惯量比 (J_L ÷ i² ÷ J_m)。"
+        },
+        noise: {
+          iso: "停机拆联轴器分检电机与负载，运行安全区外用听音棒分辨“嗡嗡/咯噔/尖啸”音色。",
+          causes: [
+            "滚动轴承压装敲伤滚道（周期咯噔响）、缺脂或油脂塞满 100% 搅拌过热、游隙吃光抱死。",
+            "长丝杠转速突破许用临界转速产生共振甩动，或滚珠螺母回珠器损坏。",
+            "齿轮中心距偏小无齿侧间隙顶死，或双膜片联轴器偏心超差金属疲劳撕裂。"
+          ],
+          check: "拆检轴承滚道压痕；百分表打联轴器径向与端面跳动（压在样本允许值 1/3 内）；复核丝杠临界转速。"
+        },
+        heat: {
+          iso: "红外测温枪对比电机本体、减速机、BK/BF 轴承座与丝杠螺母温度。",
+          causes: [
+            "高速轴承润滑脂填充过满（应严控 1/3–1/2 自由空间），或双端全固定轴系热膨胀无处释放把轴承挤死。",
+            "散装未配对角接触球轴承强行背靠背锁紧产生巨额过盈预紧。",
+            "蜗轮蜗杆/梯形丝杠超高占空比连续滑磨发热，或伺服长期过载运行。"
+          ],
+          check: "确认轴系“一端固定、一端游动”；核对轴承配对后缀与游隙组别 (CN/C3)；测量电机持续有效电流 (RMS)。"
+        },
+        leak: {
+          iso: "检查减速机输入/输出油封、丝杠螺母防尘刮油片与气液旋转接头渗漏痕迹。",
+          causes: [
+            "减速机输出轴承受超标径向悬臂力或安装偏心，把骨架油封磨偏漏油。",
+            "齿轮箱透气塞堵塞，温升后箱内憋出正压把润滑油从油封硬挤出来。",
+            "润滑脂选错黏度/滴点过低，高温稀化甩出污染产品。"
+          ],
+          check: "清理齿轮箱透气帽；核对减速机输出轴径向力与倾覆力矩；检查安装轴封配合表面粗糙度与划痕。"
+        }
+      }
+    };
+
+    const item = hpn_matrix[medium][fault];
+    hpn_byId("faultOut").textContent = [
+      "【2 分钟黄金隔离验证】",
+      item.iso,
+      "",
+      "【Top 3 高频根因排序】",
+      "1. " + item.causes[0],
+      "2. " + item.causes[1],
+      "3. " + item.causes[2],
+      "",
+      "【仪表测检与根治动作】",
+      item.check,
+      "",
+      "【通用安全铁律】动扳手前必须执行 LOTO（断电、排空残气、泄放液压与蓄能器归零、插上垂直机械防坠销）；严禁戴手套靠近旋转件，严禁徒手试漏高压液压油！"
+    ].join("\n");
+  }
+
+  hpn_byId("driveMode_linear").addEventListener("click", function () { hpn_setDriveMode("linear"); });
+  hpn_byId("driveMode_rotary").addEventListener("click", function () { hpn_setDriveMode("rotary"); });
+  hpn_byId("cylMode_pneu").addEventListener("click", function () { hpn_setCylMode("pneu"); });
+  hpn_byId("cylMode_hyd").addEventListener("click", function () { hpn_setCylMode("hyd"); });
+  hpn_byId("runDrive").addEventListener("click", hpn_runDrive);
+  hpn_byId("runCylinder").addEventListener("click", hpn_runCylinder);
+  hpn_byId("runFault").addEventListener("click", hpn_runFault);
+  hpn_byId("medium").addEventListener("change", hpn_runFault);
+  hpn_byId("fault").addEventListener("change", hpn_runFault);
+
+  hpn_runDrive();
+  hpn_runCylinder();
+  hpn_runFault();
+})();
+</script>

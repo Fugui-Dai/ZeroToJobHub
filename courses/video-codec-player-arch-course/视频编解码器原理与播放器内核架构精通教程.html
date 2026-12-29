@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>视频编解码器原理、播放器内核架构与端侧渲染精通（32 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">视频编解码与播放器内核（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 35</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">35 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——视频冗余、色彩空间与编解码基础认知（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 课程全景与交互式编解码/播放器实验室</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 为什么 1080p60 原始视频高达 373 MB/s：数字视频与四大冗余本质</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 色度抽样（4:4:4/4:2:2/4:2:0）、像素布局与内存步长对齐陷阱</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 混合视频编码闭环：为什么编码器内部必须内置一台完整解码器</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 码流层次全景剖析：从 GOP、图像帧、Slice/Tile 到宏块与 CTU</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 生产级播放器六大核心模块与端到端数据流架构</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——混合编码内核：预测、变换量化、环路滤波与熵编码（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 帧内预测深度剖析：H.264 九模式、HEVC 三十五模式与 AV1 方向/Paeth 预测</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 帧间运动估计与运动补偿（ME/MC）：亚像素插值、搜索算法与 MVD 编码</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 参考帧管理与 DPB 状态机：List0/List1、B 帧金字塔与 PTS/DTS 重排</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 整数 DCT/DST 变换、量化与 RDO 率失真优化原理</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 环路滤波三代演进：去块滤波、HEVC SAO 与 AV1 CDEF/环路恢复</span></a></li><li data-toc-id="lesson-12" data-tag="plus"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 熵编码引擎：指数哥伦布、CAVLC 与 CABAC 算术编码上下文建模</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 码流底层抓包与十六进制解剖：NALU 起始码、防竞争字节 0x03 与 SPS/PPS 字段解析</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——多代编码标准演进、码控、HDR 色调映射与画质工程（第 14–20 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 H.264/AVC 到 H.265/HEVC 架构跃迁：CTU/CU/PU/TU 四叉树、WPP 与 Tile 并行</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 AV1 与 H.266/VVC 新一代工具集：128×128 超级块、胶片颗粒合成、QTMT 与专利生态</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 码率控制内核揭秘：Lookahead、自适应量化 AQ、MB-Tree 与 VBV/HRD 缓冲约束</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 HDR 与广色域工程：BT.2020、10-bit PQ（ST 2084）与 HLG 及动态元数据机制</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 SDR/HDR 色调映射实战：Reinhard、Hable、BT.2390 与修复发灰洗白画面</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 主观与客观画质工程：BD-Rate、VMAF、SSIM、PSNR 与码率阶梯自动寻优</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 硬件编码器调优避坑：MediaCodec、VideoToolbox 与 NVENC 的 B 帧/色彩/关键帧怪癖</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——生产级播放器内核：多线程管线、音画同步与短视频秒开（第 21–26 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 播放器多线程架构模型：解封装/音视频解码/渲染线程、有界队列、内存池与 Flush Serial</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 时钟系统与音画同步算法：音频主时钟/视频主时钟/外部时钟、丢帧重复与倍速不变调</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 精准 Seek 与拖动预览工程：关键帧索引定位、极速解码丢弃与缩略图雪碧图管线</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 短视频秒开架构实战：DNS/TLS 预连、Range 预加载、解码器复用池与 Surface 无缝切换</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 播放器内置缓存与自适应码率引擎：本地 HTTP 代理缓存、Media3 CacheDataSource 与 ABR 算法</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 字幕渲染与多轨无缝切换：SRT/ASS/WebVTT/TTML 排版渲染、音轨热切与多视角同步</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——端侧零拷贝 GPU 渲染、帧步调同步与线上故障治理（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 Android 零拷贝渲染管线：MediaCodec 到 SurfaceTexture OES 纹理、HardwareBuffer 与 Vulkan</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 iOS 零拷贝渲染管线：VTDecompressionSession、CVPixelBuffer 与 CVMetalTextureCache Metal 着色器</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 跨平台与 Web 播放器内核对比：ExoPlayer/Media3、mpv/libplacebo、AVPlayer 与 WebCodecs+WebGPU</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 VSync 与帧步调同步（Frame Pacing）：Choreographer、CADisplayLink 与 3:2 Pulldown 抖动消除</span></a></li><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 线上播放故障法医级排查：绿屏步长越界、花屏丢包、黑屏 Surface 分离与解码器泄漏 OOM</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 视频编解码与播放器架构师毕业实战与大厂高频面试 10 题</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A 主流视频编解码标准与硬件能力速查矩阵</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B 播放器核心状态机、音画同步与秒开指标 SLO 速查表</span></a></li><li data-toc-id="lesson-35" data-tag="core"><a href="#lesson-35" class="toc-link"><span class="toc-dot" data-dot="lesson-35"></span><span class="toc-text">附录 C 色彩空间、传递函数、YUV 转换矩阵与 HDR 元数据参数对照表</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">视频冗余与混合编码闭环 → 帧内/帧间预测、变换量化、环路滤波与 CABAC → H.264/HEVC/AV1/VVC 与 HDR 色调映射 → 播放器多线程管线、音画同步与短视频秒开 → 端侧零拷贝 GPU 渲染与异常治理</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备 FFmpeg、容器/像素格式与基础多线程/C++ 概念 · H.264/HEVC/AV1/VVC · Media3 · Metal/Vulkan</span></div><div class="pr-links"><a class="pr-link" href="../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html">先学：音视频 FFmpeg/WebRTC →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1980s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">未经压缩的高清视频每秒吞噬数百兆字节带宽；四十年视频编解码演进与商业播放器架构，本质上是一场“百倍压缩率 + 零卡顿零拷贝渲染”的极限工程竞赛。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1993</span><span class="ztjh-origin-ev">MPEG-1/MPEG-2 确立“预测 + DCT 变换 + 量化 + 熵编码”混合视频编码范式</span></li><li><span class="ztjh-origin-yr">2003</span><span class="ztjh-origin-ev">H.264/AVC 发布，凭超高压缩率统治互联网视频、直播与移动终端二十年</span></li><li><span class="ztjh-origin-yr">2013</span><span class="ztjh-origin-ev">H.265/HEVC 支持 4K/8K 与 10-bit HDR，随后免专利费的 AV1（2018）崛起</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">短视频秒开预加载、端侧硬件零拷贝渲染与 WebCodecs 重塑现代播放器内核</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>吃透混合视频编码内核、音画同步、短视频秒开与端侧零拷贝 GPU/HDR 渲染，胜任商业播放器架构设计。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-codec_player_lab">🛠 视频压缩比与 VBV 预算 · 音画同步与秒开模拟 · 花屏/绿屏/HDR 排障树（3 标签）</a></div>
+    <h1 id="top" class="book-title">视频编解码器原理、播放器内核架构与端侧渲染精通（32 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>课程定位</strong>：本课程面向已经了解基础音视频概念或 FFmpeg 命令行用法、渴望真正打通「视频压缩内核 → 多代编码标准与 HDR 色彩管线 → 生产级播放器多线程与秒开架构 → 端侧零拷贝 GPU 渲染与线上故障法医级治理」的客户端、音视频引擎与媒体架构工程师。不同于停留在调用工具和 API 封装的入门资料，全书从数学物理直觉、比特流十六进制结构、解码器 DPB 状态机、VBV 码控缓冲、音画时钟闭环到 OpenGL ES / Metal / Vulkan 零拷贝着色器逐层拆解，配套 3 大交互仿真实验与大厂高频面试专题，助你建立工业级音视频底层护城河。<br /><strong>合规与版权边界</strong>：视频编解码标准涉及复杂的专利池授权体系（如 H.264/AVC、H.265/HEVC、H.266/VVC 受 MPEG LA / Access Advance 等专利池约束，商业分发硬件或商业软件编解码器须遵守对应专利许可条款；而 AV1 由开放媒体联盟 AOMedia 推出，采用免版税开源许可）。本课程所有码流剖析、播放器开发与故障排查实验均仅限于自有版权素材、开源测试序列（如 Xiph.org / Tears of Steel）或已获合法授权的媒体内容；严禁将课程技术用于绕过 DRM 数字版权保护（如 Widevine / FairPlay / PlayReady）、破解加密协议或未经授权抓取受版权保护的影视资源。</blockquote>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——视频冗余、色彩空间与编解码基础认知（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 课程全景与交互式编解码/播放器实验室"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 课程全景与交互式编解码/播放器实验室</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>大多数工程师第一次接触音视频开发时，往往是从一条 <code>ffmpeg -i input.mp4 -c:v libx264 output.mp4</code> 命令或调用系统原生播放控件开始的。工具虽然顺手，但一旦进入真实生产环境，棘手的问题就会接踵而至：为什么同样是 4 Mbps 码率，有人压出的 1080p60 丝滑通透，你的画面一到转场就满屏块效应？为什么用户把手机横竖屏切换或切回前台时，播放器突然有声黑屏？为什么 iPhone 拍的 HDR 视频传到部分 Android 机上整屏发灰洗白？为什么短视频团队能把首帧耗时（TTFF）压到 180 毫秒以内，而常规播放器动辄卡顿一两秒？</p>
+<p>这些问题的根源，全部隐藏在「黑盒」之下——分别是<strong>混合视频编解码器的内部状态机</strong>、<strong>播放器多线程与时钟调度内核</strong>以及<strong>端侧 GPU 零拷贝色彩渲染管线</strong>。本课程将用 32 课的系统化路径带你拆开这三座黑盒：</p>
+<div class="table-wrap"><table><thead><tr><th>成长阶段</th><th>课次范围</th><th>核心攻克目标</th><th>产出与能力跃迁</th></tr></thead><tbody><tr><td>阶段一：零基础筑基</td><td>第 1–6 课</td><td>原始视频吞吐量、四大冗余、YUV 内存步长、混合编码闭环、码流层级与播放器六大模块</td><td>建立端到端物理量级直觉，看懂像素内存与码流骨架</td></tr><tr><td>阶段二：混合编码内核</td><td>第 7–13 课</td><td>帧内/帧间预测、亚像素插值、DPB 参考管理、DCT 变换量化、RDO、环路滤波、CABAC 与 NALU 解剖</td><td>能够手算量化步长、推演 B 帧金字塔并肉眼读懂 H.264/HEVC 十六进制码流</td></tr><tr><td>阶段三：标准与画质工程</td><td>第 14–20 课</td><td>HEVC/AV1/VVC 工具集演进、VBV 码控、BT.2020/PQ/HLG、HDR 色调映射、VMAF/BD-Rate 与硬编避坑</td><td>具备制定转码码率阶梯、排查 HDR 发灰与压榨硬编极限画质的能力</td></tr><tr><td>阶段四：播放器内核架构</td><td>第 21–26 课</td><td>多线程队列与 Flush Serial、音频主时钟同步、精准 Seek、短视频秒开、本地代理缓存/ABR 与多轨字幕</td><td>能从零设计高并发低卡顿的跨平台播放器调度内核</td></tr><tr><td>阶段五：零拷贝渲染与治理</td><td>第 27–32 课</td><td>Android OES/Vulkan、iOS CVMetalTextureCache、mpv/WebCodecs、VSync 帧步调与线上法医排障</td><td>彻底消除 CPU 拷贝与 3:2 抖动，具备大厂资深音视频架构师排障与面试实战力</td></tr></tbody></table></div>
+<p>为了让你在阅读抽象公式和架构图之前，就对视频码率、DPB 显存、VBV 缓冲、音画同步动作以及线上花屏绿屏建立可交互的工程手感，我们先启动本课程专属的<strong>离线交互式实验室</strong>。你可以在下面的 3 个标签页中自由调节分辨率、色度抽样、码率、时钟偏移和预加载参数，观察底层指标如何实时联动：</p>
+<div class="widget-embed" id="widget-codec_player_lab"><style>
+:root {
+  --vcp-accent: #0891b2;
+  --vcp-accent-hover: #0e7490;
+  --vcp-accent-soft: #cffafe;
+  --vcp-bg: #ffffff;
+  --vcp-surface: #f8fafc;
+  --vcp-surface-2: #f1f5f9;
+  --vcp-border: #cbd5e1;
+  --vcp-text: #0f172a;
+  --vcp-muted: #475569;
+  --vcp-ok: #059669;
+  --vcp-ok-bg: #ecfdf5;
+  --vcp-warn: #d97706;
+  --vcp-warn-bg: #fffbeb;
+  --vcp-err: #dc2626;
+  --vcp-err-bg: #fef2f2;
+  --vcp-code-bg: #0f172a;
+  --vcp-code-text: #e2e8f0;
+  --vcp-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] #vcp_widget {
+  --vcp-accent: #0891b2;
+  --vcp-accent-hover: #0e7490;
+  --vcp-accent-soft: #cffafe;
+  --vcp-bg: #ffffff;
+  --vcp-surface: #f8fafc;
+  --vcp-surface-2: #f1f5f9;
+  --vcp-border: #cbd5e1;
+  --vcp-text: #0f172a;
+  --vcp-muted: #475569;
+  --vcp-ok: #059669;
+  --vcp-ok-bg: #ecfdf5;
+  --vcp-warn: #d97706;
+  --vcp-warn-bg: #fffbeb;
+  --vcp-err: #dc2626;
+  --vcp-err-bg: #fef2f2;
+  --vcp-code-bg: #0f172a;
+  --vcp-code-text: #e2e8f0;
+  --vcp-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="dark"] #vcp_widget {
+  --vcp-accent: #22d3ee;
+  --vcp-accent-hover: #06b6d4;
+  --vcp-accent-soft: rgba(34, 211, 238, 0.16);
+  --vcp-bg: #0f172a;
+  --vcp-surface: #1e293b;
+  --vcp-surface-2: #334155;
+  --vcp-border: #475569;
+  --vcp-text: #f1f5f9;
+  --vcp-muted: #94a3b8;
+  --vcp-ok: #34d399;
+  --vcp-ok-bg: rgba(16, 185, 129, 0.15);
+  --vcp-warn: #fbbf24;
+  --vcp-warn-bg: rgba(245, 158, 11, 0.15);
+  --vcp-err: #f87171;
+  --vcp-err-bg: rgba(239, 68, 68, 0.15);
+  --vcp-code-bg: #020617;
+  --vcp-code-text: #e2e8f0;
+  --vcp-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) #vcp_widget {
+    --vcp-accent: #22d3ee;
+    --vcp-accent-hover: #06b6d4;
+    --vcp-accent-soft: rgba(34, 211, 238, 0.16);
+    --vcp-bg: #0f172a;
+    --vcp-surface: #1e293b;
+    --vcp-surface-2: #334155;
+    --vcp-border: #475569;
+    --vcp-text: #f1f5f9;
+    --vcp-muted: #94a3b8;
+    --vcp-ok: #34d399;
+    --vcp-ok-bg: rgba(16, 185, 129, 0.15);
+    --vcp-warn: #fbbf24;
+    --vcp-warn-bg: rgba(245, 158, 11, 0.15);
+    --vcp-err: #f87171;
+    --vcp-err-bg: rgba(239, 68, 68, 0.15);
+    --vcp-code-bg: #020617;
+    --vcp-code-text: #e2e8f0;
+    --vcp-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+}
+
+#vcp_widget {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--vcp-bg);
+  color: var(--vcp-text);
+  border: 1px solid var(--vcp-border);
+  border-radius: 14px;
+  box-shadow: var(--vcp-shadow);
+  overflow: hidden;
+  margin: 18px 0;
+  line-height: 1.55;
+  box-sizing: border-box;
+}
+
+#vcp_widget *, #vcp_widget *::before, #vcp_widget *::after {
+  box-sizing: border-box;
+}
+
+.vcp_header {
+  padding: 16px 20px 12px;
+  background: var(--vcp-surface);
+  border-bottom: 1px solid var(--vcp-border);
+}
+
+.vcp_title_row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vcp_title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vcp-text);
+  margin: 0;
+}
+
+.vcp_badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--vcp-accent-soft);
+  color: var(--vcp-accent);
+}
+
+.vcp_subtitle {
+  font-size: 13px;
+  color: var(--vcp-muted);
+  margin: 4px 0 0;
+}
+
+.vcp_tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 20px;
+  background: var(--vcp-surface);
+  border-bottom: 1px solid var(--vcp-border);
+}
+
+.vcp_tab_btn {
+  appearance: none;
+  border: 1px solid var(--vcp-border);
+  background: var(--vcp-bg);
+  color: var(--vcp-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.vcp_tab_btn:hover {
+  border-color: var(--vcp-accent);
+  color: var(--vcp-text);
+}
+
+.vcp_tab_btn.vcp_active {
+  background: var(--vcp-accent);
+  border-color: var(--vcp-accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] #vcp_widget .vcp_tab_btn.vcp_active {
+  color: #0f172a;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) #vcp_widget .vcp_tab_btn.vcp_active {
+    color: #0f172a;
+  }
+}
+
+.vcp_panel {
+  display: none;
+  padding: 18px 20px 20px;
+}
+
+.vcp_panel.vcp_active {
+  display: block;
+}
+
+.vcp_grid_2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.vcp_grid_3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.vcp_card {
+  background: var(--vcp-surface);
+  border: 1px solid var(--vcp-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.vcp_card_title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vcp-text);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vcp_field {
+  margin-bottom: 10px;
+}
+
+.vcp_field:last-child {
+  margin-bottom: 0;
+}
+
+.vcp_label_row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--vcp-muted);
+  margin-bottom: 4px;
+}
+
+.vcp_val_pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: var(--vcp-accent);
+}
+
+.vcp_select, .vcp_range {
+  width: 100%;
+}
+
+.vcp_select {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--vcp-border);
+  background: var(--vcp-bg);
+  color: var(--vcp-text);
+  font-size: 13px;
+}
+
+.vcp_range {
+  accent-color: var(--vcp-accent);
+  cursor: pointer;
+}
+
+.vcp_kpi_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.vcp_kpi {
+  background: var(--vcp-surface);
+  border: 1px solid var(--vcp-border);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.vcp_kpi_label {
+  font-size: 12px;
+  color: var(--vcp-muted);
+}
+
+.vcp_kpi_value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--vcp-text);
+  margin-top: 3px;
+}
+
+.vcp_kpi_sub {
+  font-size: 11px;
+  color: var(--vcp-muted);
+  margin-top: 2px;
+}
+
+.vcp_alert {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.vcp_alert_ok {
+  background: var(--vcp-ok-bg);
+  color: var(--vcp-ok);
+  border-color: var(--vcp-ok);
+}
+
+.vcp_alert_warn {
+  background: var(--vcp-warn-bg);
+  color: var(--vcp-warn);
+  border-color: var(--vcp-warn);
+}
+
+.vcp_alert_err {
+  background: var(--vcp-err-bg);
+  color: var(--vcp-err);
+  border-color: var(--vcp-err);
+}
+
+.vcp_bar_wrap {
+  margin-top: 12px;
+}
+
+.vcp_bar_track {
+  height: 18px;
+  width: 100%;
+  background: var(--vcp-surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  border: 1px solid var(--vcp-border);
+}
+
+.vcp_bar_seg {
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
+.vcp_legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--vcp-muted);
+}
+
+.vcp_legend_item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vcp_dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.vcp_toggle_row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.vcp_check_label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vcp-text);
+  cursor: pointer;
+}
+
+.vcp_symptom_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.vcp_sym_btn {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--vcp-border);
+  background: var(--vcp-surface);
+  color: var(--vcp-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vcp_sym_btn:hover {
+  border-color: var(--vcp-accent);
+}
+
+.vcp_sym_btn.vcp_active {
+  border-color: var(--vcp-accent);
+  background: var(--vcp-accent-soft);
+}
+
+.vcp_sym_title {
+  font-size: 13px;
+  font-weight: 700;
+  display: block;
+}
+
+.vcp_sym_tag {
+  font-size: 11px;
+  color: var(--vcp-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+.vcp_code {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--vcp-code-bg);
+  color: var(--vcp-code-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.vcp_checklist {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.vcp_checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: var(--vcp-text);
+}
+
+.vcp_section_heading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vcp-accent);
+  margin: 12px 0 4px;
+}
+
+.vcp_section_heading:first-child {
+  margin-top: 0;
+}
+</style>
+
+<div id="vcp_widget">
+  <div class="vcp_header">
+    <div class="vcp_title_row">
+      <h3 class="vcp_title">视频编解码与播放器内核交互式实验室</h3>
+      <span class="vcp_badge">离线实时计算 · 3 大仿真模块</span>
+    </div>
+    <p class="vcp_subtitle">直观验证原始视频吞吐与 VBV 码控缓冲、音频主时钟同步与短视频秒开耗时拆解，以及线上绿屏/花屏/HDR 发灰排障树。</p>
+  </div>
+
+  <div class="vcp_tabs" role="tablist">
+    <button type="button" class="vcp_tab_btn vcp_active" data-vcp-tab="vcp_tab_codec" role="tab" aria-selected="true">1. 压缩比、DPB 与 VBV 预算</button>
+    <button type="button" class="vcp_tab_btn" data-vcp-tab="vcp_tab_sync" role="tab" aria-selected="false">2. 音画同步与秒开模拟器</button>
+    <button type="button" class="vcp_tab_btn" data-vcp-tab="vcp_tab_debug" role="tab" aria-selected="false">3. 花屏/绿屏/HDR 排障树</button>
+  </div>
+
+  <div id="vcp_tab_codec" class="vcp_panel vcp_active" role="tabpanel">
+    <div class="vcp_grid_2">
+      <div class="vcp_card">
+        <div class="vcp_card_title"><span>视频源规格与色彩抽样</span></div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>分辨率</span><span id="vcp_res_text" class="vcp_val_pill">1920×1080</span></div>
+          <select id="vcp_res" class="vcp_select">
+            <option value="1280x720">720p HD (1280×720)</option>
+            <option value="1920x1080" selected>1080p FHD (1920×1080)</option>
+            <option value="2560x1440">1440p QHD (2560×1440)</option>
+            <option value="3840x2160">4K UHD (3840×2160)</option>
+            <option value="7680x4320">8K FUHD (7680×4320)</option>
+          </select>
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>帧率 (FPS)</span><span id="vcp_fps_text" class="vcp_val_pill">60 fps</span></div>
+          <select id="vcp_fps" class="vcp_select">
+            <option value="24">24 fps (电影)</option>
+            <option value="30">30 fps (常规视频)</option>
+            <option value="50">50 fps (PAL 广电)</option>
+            <option value="60" selected>60 fps (高帧率/电竞)</option>
+            <option value="120">120 fps (高刷流媒体)</option>
+          </select>
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>色度抽样与位深</span><span id="vcp_chroma_text" class="vcp_val_pill">4:2:0 · 8-bit</span></div>
+          <div class="vcp_grid_2">
+            <select id="vcp_chroma" class="vcp_select">
+              <option value="1.5" selected>YUV 4:2:0 (1.5×)</option>
+              <option value="2">YUV 4:2:2 (2.0×)</option>
+              <option value="3">YUV 4:4:4 / RGB (3.0×)</option>
+            </select>
+            <select id="vcp_depth" class="vcp_select">
+              <option value="8" selected>8-bit (SDR)</option>
+              <option value="10">10-bit (HDR/广色域)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="vcp_card">
+        <div class="vcp_card_title"><span>编码器、码率与 VBV/DPB 约束</span></div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>编码标准</span><span id="vcp_codec_text" class="vcp_val_pill">H.265 / HEVC</span></div>
+          <select id="vcp_codec" class="vcp_select">
+            <option value="h264">H.264 / AVC (基线 1.0×)</option>
+            <option value="hevc" selected>H.265 / HEVC (约省 38% 码率)</option>
+            <option value="av1">AV1 (免专利费 · 约省 50% 码率)</option>
+          </select>
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>目标码率 (Mbps)</span><span id="vcp_bitrate_text" class="vcp_val_pill">6.0 Mbps</span></div>
+          <input id="vcp_bitrate" class="vcp_range" type="range" min="0.5" max="60" step="0.5" value="6">
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>VBV 缓冲区大小 (Mbits)</span><span id="vcp_vbv_text" class="vcp_val_pill">12.0 Mbits</span></div>
+          <input id="vcp_vbv" class="vcp_range" type="range" min="1" max="120" step="1" value="12">
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>DPB 参考帧槽位数</span><span id="vcp_dpb_text" class="vcp_val_pill">6 帧</span></div>
+          <input id="vcp_dpb" class="vcp_range" type="range" min="1" max="16" step="1" value="6">
+        </div>
+      </div>
+    </div>
+
+    <div class="vcp_kpi_grid">
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">未压缩原始码率</div>
+        <div id="vcp_raw_mbs" class="vcp_kpi_value">186.6 MB/s</div>
+        <div id="vcp_raw_mbps" class="vcp_kpi_sub">1493.0 Mbps</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">实际压缩比</div>
+        <div id="vcp_ratio" class="vcp_kpi_value">249 : 1</div>
+        <div id="vcp_bpp" class="vcp_kpi_sub">0.048 bit/pixel</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">DPB 解码缓冲显存</div>
+        <div id="vcp_dpb_ram" class="vcp_kpi_value">18.7 MB</div>
+        <div id="vcp_dpb_note" class="vcp_kpi_sub">含 64 字节对齐与参考槽位</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">VBV 充满时长</div>
+        <div id="vcp_vbv_sec" class="vcp_kpi_value">2.00 s</div>
+        <div id="vcp_vbv_mode" class="vcp_kpi_sub">点播/稳态推荐 1.5–3.0s</div>
+      </div>
+    </div>
+
+    <div id="vcp_codec_alert" class="vcp_alert vcp_alert_ok"></div>
+  </div>
+
+  <div id="vcp_tab_sync" class="vcp_panel" role="tabpanel">
+    <div class="vcp_grid_2">
+      <div class="vcp_card">
+        <div class="vcp_card_title"><span>音画同步决策器 (AV Sync)</span></div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>主时钟策略</span><span id="vcp_clock_text" class="vcp_val_pill">音频主时钟</span></div>
+          <select id="vcp_clock" class="vcp_select">
+            <option value="audio" selected>音频主时钟 (Audio Master · 生产默认)</option>
+            <option value="video">视频主时钟 (Video Master · 弱音轨/监控)</option>
+            <option value="external">外部单调时钟 (External Clock · 多路合流)</option>
+          </select>
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>当前视频帧率 (单帧间隔)</span><span id="vcp_sync_fps_text" class="vcp_val_pill">30 fps (33.3 ms)</span></div>
+          <select id="vcp_sync_fps" class="vcp_select">
+            <option value="24">24 fps (41.7 ms/帧)</option>
+            <option value="30" selected>30 fps (33.3 ms/帧)</option>
+            <option value="60">60 fps (16.7 ms/帧)</option>
+          </select>
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>音画偏差 Δ = Video_PTS − Master_Clock</span><span id="vcp_drift_text" class="vcp_val_pill">+18 ms</span></div>
+          <input id="vcp_drift" class="vcp_range" type="range" min="-300" max="300" step="2" value="18">
+        </div>
+        <div id="vcp_sync_alert" class="vcp_alert vcp_alert_ok"></div>
+      </div>
+
+      <div class="vcp_card">
+        <div class="vcp_card_title"><span>短视频首帧秒开 (TTFF) 模拟器</span></div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>GOP 长度 (关键帧间隔)</span><span id="vcp_gop_text" class="vcp_val_pill">2.0 s</span></div>
+          <input id="vcp_gop" class="vcp_range" type="range" min="1" max="10" step="0.5" value="2">
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>Range 预加载缓存量 (KB)</span><span id="vcp_preload_text" class="vcp_val_pill">512 KB</span></div>
+          <input id="vcp_preload" class="vcp_range" type="range" min="0" max="2048" step="64" value="512">
+        </div>
+        <div class="vcp_field">
+          <div class="vcp_label_row"><span>用户下行有效带宽 (Mbps)</span><span id="vcp_net_text" class="vcp_val_pill">20 Mbps</span></div>
+          <input id="vcp_net" class="vcp_range" type="range" min="2" max="100" step="2" value="20">
+        </div>
+        <div class="vcp_toggle_row">
+          <label class="vcp_check_label"><input id="vcp_preconnect" type="checkbox" checked> 开启 DNS/TLS 预建连</label>
+          <label class="vcp_check_label"><input id="vcp_warmdec" type="checkbox" checked> 开启硬解实例复用池</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="vcp_kpi_grid">
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">同步执行动作</div>
+        <div id="vcp_sync_action" class="vcp_kpi_value">正常上屏</div>
+        <div id="vcp_sync_delay" class="vcp_kpi_sub">下一帧调度延迟：33.3 ms</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">估算首帧耗时 (TTFF)</div>
+        <div id="vcp_ttff_total" class="vcp_kpi_value">142 ms</div>
+        <div id="vcp_ttff_grade" class="vcp_kpi_sub">评级：极速秒开（≤ 250 ms）</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">建连与元数据耗时</div>
+        <div id="vcp_ttff_net" class="vcp_kpi_value">28 ms</div>
+        <div id="vcp_ttff_net_sub" class="vcp_kpi_sub">DNS/TCP/TLS + moov 解析</div>
+      </div>
+      <div class="vcp_kpi">
+        <div class="vcp_kpi_label">首 IDR 拉取与解码上屏</div>
+        <div id="vcp_ttff_dec" class="vcp_kpi_value">114 ms</div>
+        <div id="vcp_ttff_dec_sub" class="vcp_kpi_sub">预加载命中与首帧渲染</div>
+      </div>
+    </div>
+
+    <div class="vcp_bar_wrap">
+      <div id="vcp_ttff_bar" class="vcp_bar_track"></div>
+      <div id="vcp_ttff_legend" class="vcp_legend"></div>
+    </div>
+  </div>
+
+  <div id="vcp_tab_debug" class="vcp_panel" role="tabpanel">
+    <div id="vcp_symptom_grid" class="vcp_symptom_grid"></div>
+    <div id="vcp_forensics_card" class="vcp_card"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("vcp_widget");
+  if (!root) return;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  var tabBtns = root.querySelectorAll(".vcp_tab_btn");
+  var panels = root.querySelectorAll(".vcp_panel");
+  for (var i = 0; i < tabBtns.length; i++) {
+    tabBtns[i].addEventListener("click", function (ev) {
+      var targetId = ev.currentTarget.getAttribute("data-vcp-tab");
+      for (var j = 0; j < tabBtns.length; j++) {
+        var active = tabBtns[j].getAttribute("data-vcp-tab") === targetId;
+        tabBtns[j].classList.toggle("vcp_active", active);
+        tabBtns[j].setAttribute("aria-selected", active ? "true" : "false");
+      }
+      for (var k = 0; k < panels.length; k++) {
+        panels[k].classList.toggle("vcp_active", panels[k].id === targetId);
+      }
+    });
+  }
+
+  /* Tab 1: Codec Compression, DPB RAM & VBV Budget */
+  var codecEff = {
+    h264: { name: "H.264 / AVC", refBpp: 0.085, factor: 1.0 },
+    hevc: { name: "H.265 / HEVC", refBpp: 0.052, factor: 0.62 },
+    av1: { name: "AV1 (免专利费)", refBpp: 0.042, factor: 0.50 }
+  };
+
+  function updateCodecTab() {
+    var resParts = byId("vcp_res").value.split("x");
+    var w = parseInt(resParts[0], 10);
+    var h = parseInt(resParts[1], 10);
+    var fps = parseFloat(byId("vcp_fps").value);
+    var chromaFactor = parseFloat(byId("vcp_chroma").value);
+    var depth = parseInt(byId("vcp_depth").value, 10);
+    var codecKey = byId("vcp_codec").value;
+    var bitrateMbps = parseFloat(byId("vcp_bitrate").value);
+    var vbvMbits = parseFloat(byId("vcp_vbv").value);
+    var dpbSlots = parseInt(byId("vcp_dpb").value, 10);
+
+    var chromaLabel = chromaFactor === 1.5 ? "4:2:0" : (chromaFactor === 2 ? "4:2:2" : "4:4:4");
+    byId("vcp_res_text").textContent = w + "×" + h;
+    byId("vcp_fps_text").textContent = fps + " fps";
+    byId("vcp_chroma_text").textContent = chromaLabel + " · " + depth + "-bit";
+    byId("vcp_codec_text").textContent = codecEff[codecKey].name;
+    byId("vcp_bitrate_text").textContent = bitrateMbps.toFixed(1) + " Mbps";
+    byId("vcp_vbv_text").textContent = vbvMbits.toFixed(1) + " Mbits";
+    byId("vcp_dpb_text").textContent = dpbSlots + " 帧";
+
+    var rawBitsPerSec = w * h * fps * chromaFactor * depth;
+    var rawMbps = rawBitsPerSec / 1e6;
+    var rawMBs = rawBitsPerSec / 8 / (1024 * 1024);
+    var ratio = rawMbps / bitrateMbps;
+    var bpp = (bitrateMbps * 1e6) / (w * h * fps);
+
+    /* Hardware decoders store 10-bit in 16-bit containers (P010/YUV420P10LE) and align stride to 64 bytes */
+    var bytesPerSample = depth > 8 ? 2 : 1;
+    var alignedW = Math.ceil(w / 64) * 64;
+    var alignedH = Math.ceil(h / 16) * 16;
+    var singleFrameBytes = alignedW * alignedH * chromaFactor * bytesPerSample;
+    /* Add +2 buffers for active decode + display surface queue */
+    var totalDpbMB = (singleFrameBytes * (dpbSlots + 2)) / (1024 * 1024);
+
+    var vbvFillSec = vbvMbits / bitrateMbps;
+
+    byId("vcp_raw_mbs").textContent = rawMBs.toFixed(1) + " MB/s";
+    byId("vcp_raw_mbps").textContent = rawMbps.toFixed(1) + " Mbps (RGB24 约 " + ((w * h * fps * 3) / (1024 * 1024)).toFixed(1) + " MB/s)";
+    byId("vcp_ratio").textContent = Math.round(ratio) + " : 1";
+    byId("vcp_bpp").textContent = bpp.toFixed(3) + " bit/pixel";
+    byId("vcp_dpb_ram").textContent = totalDpbMB.toFixed(1) + " MB";
+    byId("vcp_dpb_note").textContent = "含 64B 步长对齐 + 2 个显示输出槽（共 " + (dpbSlots + 2) + " 帧）";
+    byId("vcp_vbv_sec").textContent = vbvFillSec.toFixed(2) + " s";
+
+    var alertBox = byId("vcp_codec_alert");
+    var refBpp = codecEff[codecKey].refBpp;
+    var messages = [];
+    var level = "ok";
+
+    if (vbvFillSec < 0.4) {
+      level = "err";
+      messages.push("VBV 缓冲区过小（" + vbvFillSec.toFixed(2) + "s < 0.4s）：遇到复杂转场或大 IDR 帧极易触发 VBV 下溢（Underflow），引发码控暴力拉高 QP 导致画面骤糊。");
+      byId("vcp_vbv_mode").textContent = "风险：极低延迟但易下溢";
+    } else if (vbvFillSec > 5.0) {
+      if (level !== "err") level = "warn";
+      messages.push("VBV 缓冲区偏大（" + vbvFillSec.toFixed(2) + "s > 5.0s）：虽有利于离线点播平滑画质，但直播或弱网起播时端到端延迟与首缓冲压力显著增加。");
+      byId("vcp_vbv_mode").textContent = "偏大：适合离线点播";
+    } else {
+      byId("vcp_vbv_mode").textContent = vbvFillSec <= 1.2 ? "低延迟直播区间" : "点播稳态区间";
+    }
+
+    if (bpp < refBpp * 0.45) {
+      level = "err";
+      messages.push("当前码率严重低于 " + codecEff[codecKey].name + " 清晰度安全线（bpp=" + bpp.toFixed(3) + "，参考≥" + (refBpp * 0.65).toFixed(3) + "），高运动场景必然出现块效应与振铃。");
+    } else if (bpp < refBpp * 0.7) {
+      if (level !== "err") level = "warn";
+      messages.push("码率处于紧凑压缩区间（bpp=" + bpp.toFixed(3) + "）：建议开启 2-pass 或 Lookahead + AQ-Mode 抑制暗部色带。");
+    } else {
+      messages.push("码率充裕（bpp=" + bpp.toFixed(3) + "），在 " + codecEff[codecKey].name + " 下可兼顾细节保留与 VMAF 高分；单实例解码 DPB+输出队列约占 " + totalDpbMB.toFixed(1) + " MB 显存/DMA-BUF。");
+    }
+
+    if (totalDpbMB > 200) {
+      if (level === "ok") level = "warn";
+      messages.push("注意：4K/8K 10-bit 配合大 DPB 槽位占用高达 " + totalDpbMB.toFixed(1) + " MB，移动端多实例预热（短视频上下滑）极易触发 OOM，建议限制 max_dec_frame_buffering ≤ 4。");
+    }
+
+    alertBox.className = "vcp_alert vcp_alert_" + level;
+    alertBox.textContent = messages.join(" ");
+  }
+
+  ["vcp_res", "vcp_fps", "vcp_chroma", "vcp_depth", "vcp_codec", "vcp_bitrate", "vcp_vbv", "vcp_dpb"].forEach(function (id) {
+    byId(id).addEventListener("input", updateCodecTab);
+    byId(id).addEventListener("change", updateCodecTab);
+  });
+
+  /* Tab 2: AV Sync & Instant Start-Up Simulator */
+  function updateSyncTab() {
+    var clockMode = byId("vcp_clock").value;
+    var fps = parseFloat(byId("vcp_sync_fps").value);
+    var frameMs = 1000 / fps;
+    var driftMs = parseFloat(byId("vcp_drift").value);
+
+    var clockNames = {
+      audio: "音频主时钟",
+      video: "视频主时钟",
+      external: "外部单调时钟"
+    };
+    byId("vcp_clock_text").textContent = clockNames[clockMode];
+    byId("vcp_sync_fps_text").textContent = fps + " fps (" + frameMs.toFixed(1) + " ms)";
+    byId("vcp_drift_text").textContent = (driftMs >= 0 ? "+" : "") + driftMs + " ms";
+
+    var syncThreshold = Math.min(Math.max(frameMs, 25), 80);
+    var actionText = "";
+    var delayText = "";
+    var alertLevel = "ok";
+    var alertMsg = "";
+
+    if (clockMode === "video") {
+      actionText = "视频按帧率节拍上屏";
+      delayText = "下一帧调度延迟：" + frameMs.toFixed(1) + " ms（由音频重采样拉伸追赶）";
+      if (Math.abs(driftMs) > 60) {
+        alertLevel = "warn";
+        alertMsg = "视频主时钟模式下，音频需通过 WSOLA / Sonic 或轻微重采样（±1%–2%）追平 " + Math.abs(driftMs) + " ms 偏差；若直接丢弃音频 PCM 会产生明显咔哒爆音。";
+      } else {
+        alertLevel = "ok";
+        alertMsg = "视频按 VSync 节拍稳定输出，当前偏差 " + driftMs + " ms 在音频平滑微调范围内。";
+      }
+    } else {
+      if (Math.abs(driftMs) <= syncThreshold) {
+        actionText = "正常上屏（区间内）";
+        delayText = "下一帧调度延迟：" + frameMs.toFixed(1) + " ms";
+        alertLevel = "ok";
+        alertMsg = "偏差 " + driftMs + " ms 处于人眼无感同步阈值（±" + syncThreshold.toFixed(1) + " ms）内，直接按标称帧间隔调度渲染。";
+      } else if (driftMs > 200) {
+        actionText = "时钟异常/重置等待";
+        delayText = "限制单次最大等待 100 ms，校验时钟跳变";
+        alertLevel = "err";
+        alertMsg = "视频严重超前主时钟 +" + driftMs + " ms（> 200 ms）：不能无限阻塞渲染线程，需检查是否发生 Seek 后未递增 Flush Serial 或 PTS 封装错乱。";
+      } else if (driftMs > syncThreshold) {
+        var waitMs = frameMs + Math.min(driftMs, frameMs);
+        actionText = "延长展示（重复帧）";
+        delayText = "下一帧调度延迟：" + waitMs.toFixed(1) + " ms（延缓视频）";
+        alertLevel = "warn";
+        alertMsg = "视频快于主时钟 +" + driftMs + " ms：通过延长当前帧停留时间（最多叠加 1 帧周期）等待音频时钟追上，避免画面快进。";
+      } else if (driftMs < -200) {
+        actionText = "硬同步 / 跳至下一关键帧";
+        delayText = "立即丢弃过期帧并触发 Skip-Non-Ref / 追帧";
+        alertLevel = "err";
+        alertMsg = "视频严重落后主时钟 " + driftMs + " ms（< -200 ms）：常见于软解 CPU 过载或高码率 4K 阻塞；播放器应跳过非参考帧（B 帧）解码甚至直接跳至下一个 IDR。";
+      } else {
+        actionText = "加速渲染 / 丢弃过期帧";
+        delayText = "下一帧调度延迟：0 ms（立即上屏或丢弃）";
+        alertLevel = "warn";
+        alertMsg = "视频落后主时钟 " + driftMs + " ms：若落后超过 1.5 倍帧周期且存在后续待渲染帧，则直接丢弃本帧（Drop Frame）以迅速追平嘴型。";
+      }
+    }
+
+    byId("vcp_sync_action").textContent = actionText;
+    byId("vcp_sync_delay").textContent = delayText;
+    var syncAlert = byId("vcp_sync_alert");
+    syncAlert.className = "vcp_alert vcp_alert_" + alertLevel;
+    syncAlert.textContent = alertMsg;
+
+    /* TTFF Simulator */
+    var gopSec = parseFloat(byId("vcp_gop").value);
+    var preloadKB = parseFloat(byId("vcp_preload").value);
+    var netMbps = parseFloat(byId("vcp_net").value);
+    var preconnect = byId("vcp_preconnect").checked;
+    var warmDec = byId("vcp_warmdec").checked;
+
+    byId("vcp_gop_text").textContent = gopSec.toFixed(1) + " s";
+    byId("vcp_preload_text").textContent = preloadKB + " KB";
+    byId("vcp_net_text").textContent = netMbps + " Mbps";
+
+    /* Model first-frame components */
+    var dnsTcpTlsMs = preconnect ? 12 : 145;
+    var moovSizeKB = 64;
+    /* Assume 4 Mbps stream, IDR + first few packets around 180 KB + GOP overhead */
+    var idrNeedKB = 180 + gopSec * 28;
+    var totalNeedKB = moovSizeKB + idrNeedKB;
+    var remainingKB = Math.max(0, totalNeedKB - preloadKB);
+    var manifestMs = preloadKB >= moovSizeKB ? 8 : Math.round((moovSizeKB * 8) / (netMbps * 1000) * 1000 + 28);
+    var downloadMs = remainingKB === 0 ? 4 : Math.round((remainingKB * 8) / (netMbps * 1000) * 1000 + 18);
+    var decInitMs = warmDec ? 24 : 115;
+    var firstDecodeRenderMs = 28 + Math.round(frameMs * 0.5);
+
+    var ttffTotal = dnsTcpTlsMs + manifestMs + downloadMs + decInitMs + firstDecodeRenderMs;
+    byId("vcp_ttff_total").textContent = ttffTotal + " ms";
+    byId("vcp_ttff_net").textContent = (dnsTcpTlsMs + manifestMs) + " ms";
+    byId("vcp_ttff_dec").textContent = (downloadMs + decInitMs + firstDecodeRenderMs) + " ms";
+
+    var gradeText = ttffTotal <= 250 ? "评级：极速秒开（≤ 250 ms）" : (ttffTotal <= 600 ? "评级：良好起播（250–600 ms）" : "评级：起播偏慢（> 600 ms，用户易划走）");
+    byId("vcp_ttff_grade").textContent = gradeText;
+
+    var segs = [
+      { label: "建连 DNS/TCP/TLS", ms: dnsTcpTlsMs, color: "#0284c7" },
+      { label: "moov/Manifest", ms: manifestMs, color: "#0891b2" },
+      { label: "首 IDR 拉取", ms: downloadMs, color: "#0d9488" },
+      { label: "解码器初始化", ms: decInitMs, color: "#d97706" },
+      { label: "首帧解码与 VSync 上屏", ms: firstDecodeRenderMs, color: "#7c3aed" }
+    ];
+
+    var bar = byId("vcp_ttff_bar");
+    var legend = byId("vcp_ttff_legend");
+    bar.replaceChildren();
+    legend.replaceChildren();
+
+    for (var s = 0; s < segs.length; s++) {
+      var pct = Math.max(2, (segs[s].ms / ttffTotal) * 100);
+      var segEl = el("div", "vcp_bar_seg");
+      segEl.style.width = pct.toFixed(1) + "%";
+      segEl.style.background = segs[s].color;
+      segEl.title = segs[s].label + ": " + segs[s].ms + " ms";
+      bar.appendChild(segEl);
+
+      var legItem = el("span", "vcp_legend_item");
+      var dot = el("span", "vcp_dot");
+      dot.style.background = segs[s].color;
+      legItem.appendChild(dot);
+      legItem.appendChild(document.createTextNode(segs[s].label + " " + segs[s].ms + "ms"));
+      legend.appendChild(legItem);
+    }
+  }
+
+  ["vcp_clock", "vcp_sync_fps", "vcp_drift", "vcp_gop", "vcp_preload", "vcp_net", "vcp_preconnect", "vcp_warmdec"].forEach(function (id) {
+    byId(id).addEventListener("input", updateSyncTab);
+    byId(id).addEventListener("change", updateSyncTab);
+  });
+
+  /* Tab 3: Visual Artifact Forensics Tree */
+  var forensicsData = [
+    {
+      id: "green_stride",
+      title: "右侧/底部绿边或斜纹撕裂",
+      tag: "内存对齐 / Stride 越界",
+      cause: "硬解输出缓冲区（如 MediaCodec Buffer 模式或 CVPixelBuffer）按 16/32/64 字节对齐了行跨度（stride）与切片高度（slice-height），渲染层却误用逻辑宽 width/height 直接紧凑拷贝或上传纹理，导致末尾零填充字节（Y=0, U=0, V=0）经 YUV→RGB 矩阵换算为纯绿色（R=0, G≈135, B=0），或逐行错位呈斜纹。",
+      checks: [
+        "核对 MediaFormat 中的 KEY_STRIDE、KEY_SLICE_HEIGHT 与 KEY_CROP_LEFT/RIGHT/TOP/BOTTOM",
+        "检查 OpenGL ES 上传 YUV 纹理前是否设置 glPixelStorei(GL_UNPACK_ROW_LENGTH, stride) 或逐行 memcpy",
+        "验证 UV 平面偏移量是否基于 aligned_height = slice_height 而非逻辑 height"
+      ],
+      fix: "方案 A（推荐）：切到 Surface / CVMetalTextureCache 零拷贝通道，由 GPU 采样器自动应用 Crop Rect 与变换矩阵。\n方案 B（CPU Buffer 兜底）：按 stride 逐行拷贝有效 width 字节，或在 Fragment Shader 中用 uTexScale = vec2(width/stride, height/sliceHeight) 裁剪 UV 坐标。"
+    },
+    {
+      id: "macroblock",
+      title: "局部马赛克、拖影与色块扩散",
+      tag: "参考帧污染 / 丢包 / 缺 SPS",
+      cause: "帧间预测（P/B 帧）强依赖参考帧像素。当弱网丢包导致参考帧损坏、或未等 IDR 帧到达就直接喂入非参考/依赖帧，解码器强行基于错误参考像素叠加残差，误差会沿着运动矢量持续向后续帧扩散，直到下一个 IDR 关键帧清空 DPB。",
+      checks: [
+        "抓包或日志检查输入解码器的首个 NALU 是否包含完整 SPS + PPS + IDR（type=5/19/20）",
+        "检查网络丢包后是否仍向解码器送入残缺包，未设置丢弃非完整 GOP 策略",
+        "确认多 Slice 帧是否在拼接完整一帧（Access Unit）后再调用 queueInputBuffer"
+      ],
+      fix: "1. 严格以完整 Access Unit 送解，起播与 Seek 后必须先送 SPS/PPS + IDR；\n2. 直播弱网检测到丢包标记（corrupt flag）时，丢弃至下一个 IDR（或向推流端发送 RTCP PLI/FIR 请求关键帧），避免把脏帧送进 DPB。"
+    },
+    {
+      id: "hdr_gray",
+      title: "HDR 视频在普通屏发灰洗白",
+      tag: "传递函数 / 色调映射缺失",
+      cause: "HDR10 采用 BT.2020 广色域与 10-bit PQ（ST 2084）光电传递函数，把 0–10000 nits 亮度非线性压缩进码值。若播放器或 GPU 着色器直接把 PQ 原始码值当成 SDR Gamma 2.2（BT.709）线性上屏，暗部被强行抬亮、高光失去对比度，整屏发灰且色相偏暗。",
+      checks: [
+        "用 ffprobe 检查 color_primaries=bt2020、color_transfer=smpte2084（PQ）或 arib-std-b67（HLG）",
+        "确认渲染管线是否识别了 10-bit 纹理（P010 / Y410 / EGL_EXT_gl_colorspace_bt2020_pq）",
+        "核对 SDR 屏幕下是否在 Fragment Shader 中执行了 EOTF 逆变换 → BT.2020 到 BT.709 色域映射 → 色调映射（BT.2390 / Hable）→ Gamma 编码"
+      ],
+      fix: "Android 13+ 优先启用 MediaCodec HDR-to-SDR Tone Mapping 硬件转码或 SurfaceControl HDR 元数据直通；自定义 OpenGL/Metal/Vulkan 管线必须按像素元数据动态分支加载 PQ/HLG EOTF + BT.2390 Tone Mapping 着色器。"
+    },
+    {
+      id: "black_audio",
+      title: "有声音无画面（黑屏）",
+      tag: "Surface 分离 / 硬解 Profile / DRM",
+      cause: "音频时钟正常推进说明解封装与音频管线畅通，问题集中在视频解码或显示上屏：常见原因包括 Android SurfaceView/TextureView 切后台销毁后未调用 setOutputSurface 重绑、码流 Profile（如 High 10 / Main 10 / 4:2:2）超出硬解支持范围被静默失败，或安全加密内容未配置 Protected Surface。",
+      checks: [
+        "检查视频解码线程是否持续吐出 Frame，以及 releaseOutputBuffer(index, true) 是否返回异常",
+        "检查 Activity 生命周期 onSurfaceTextureDestroyed 与 MediaCodec setOutputSurface 同步锁",
+        "核对码流 profile/level 与 MediaCodecList 硬件能力是否匹配，确认失败后是否自动降级软解"
+      ],
+      fix: "1. 在 Surface 重建前先挂载 1×1 Placeholder/Dummy Surface 保活硬解实例，重建后无缝 setOutputSurface；\n2. 初始化解码器前通过 CodecCapabilities 预检 Profile/Level，不支持时自动无缝回退 FFmpeg 软解并上报埋点。"
+    },
+    {
+      id: "judder_60hz",
+      title: "24fps 电影在 60Hz 屏规律微卡顿",
+      tag: "3:2 Pulldown / VSync 帧步调失调",
+      cause: "60 不能被 24 整除（60 ÷ 24 = 2.5），在 60Hz 屏幕上 24fps 视频只能以 3 次刷新、2 次刷新交替展示（3:2 Pulldown），单帧展示时长在 50ms 与 33.3ms 间剧烈跳变，在横移摇镜头中人眼会感知明显的周期性抖动（Judder）。若渲染线程未对齐 VSync，还叠加线程唤醒抖动。",
+      checks: [
+        "记录连续 60 帧的 Choreographer / CADisplayLink 实际呈现时间戳间隔（delta vsync）",
+        "检查设备屏幕是否支持 48Hz / 120Hz（24 的整数倍）动态刷新率切换",
+        "检查 Android 是否通过 releaseOutputBuffer(index, renderTimeNs) 传入对齐 VSync 的纳秒时间戳"
+      ],
+      fix: "1. Android 11+ 调用 Surface.setFrameRate(24.0f, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) 请求屏幕切至 120Hz/48Hz；\n2. 借助 Choreographer 采集真实 VSync 相位，将视频 PTS 吸附到最近的 VSync 边沿并交由 SurfaceFlinger 精确按时间戳上屏。"
+    },
+    {
+      id: "seek_jump",
+      title: "Seek 后画面回跳或卡顿数秒",
+      tag: "关键帧吸附 / Flush Serial 竞态",
+      cause: "MP4/FLV 解封装只能跳转到目标时间点之前的最近关键帧（Keyframe）。若未做精准 Seek 解码丢弃，画面会倒退回前一个 IDR（若 GOP=10s 则回跳近 10 秒）；若清空队列时未递增 serial 编号，解码线程残留的旧帧会晚于 Seek 冲入渲染队列，造成画面闪回旧位置。",
+      checks: [
+        "检查 av_seek_frame 是否使用了 AVSEEK_FLAG_BACKWARD 并记录精确 target_pts",
+        "核对 PacketQueue、FrameQueue 与解码器 flush 时是否原子递增 serial，且渲染层丢弃 serial != queue.serial 的旧帧",
+        "排查长 GOP 视频在 Seek 后是否开启了精准丢帧保护阈值，防止单次解码 200+ 帧拖死 CPU"
+      ],
+      fix: "1. 为 Packet/Frame/Clock 统一绑定单调递增 serial，Seek 时立刻清空缓冲、调用 codec flush 并 serial++；\n2. 精准 Seek 循环解码并静默丢弃 pts < target_pts 的中间帧（不上传 GPU 纹理），直至首帧 pts ≥ target_pts 立即上屏。"
+    }
+  ];
+
+  var selectedSymId = forensicsData[0].id;
+
+  function renderForensics() {
+    var grid = byId("vcp_symptom_grid");
+    var card = byId("vcp_forensics_card");
+    grid.replaceChildren();
+
+    var current = forensicsData[0];
+    for (var i = 0; i < forensicsData.length; i++) {
+      var item = forensicsData[i];
+      if (item.id === selectedSymId) current = item;
+      var btn = el("button", "vcp_sym_btn" + (item.id === selectedSymId ? " vcp_active" : ""));
+      btn.type = "button";
+      btn.setAttribute("data-vcp-sym", item.id);
+      btn.appendChild(el("span", "vcp_sym_title", item.title));
+      btn.appendChild(el("span", "vcp_sym_tag", item.tag));
+      btn.addEventListener("click", function (ev) {
+        selectedSymId = ev.currentTarget.getAttribute("data-vcp-sym");
+        renderForensics();
+      });
+      grid.appendChild(btn);
+    }
+
+    card.replaceChildren();
+    card.appendChild(el("div", "vcp_section_heading", "根因机理剖析"));
+    card.appendChild(el("p", "", current.cause));
+
+    card.appendChild(el("div", "vcp_section_heading", "线上排查检查清单（可勾选核验）"));
+    var ul = el("ul", "vcp_checklist");
+    for (var c = 0; c < current.checks.length; c++) {
+      var li = el("li");
+      var cb = el("input");
+      cb.type = "checkbox";
+      var sp = el("span", "", current.checks[c]);
+      li.appendChild(cb);
+      li.appendChild(sp);
+      ul.appendChild(li);
+    }
+    card.appendChild(ul);
+
+    card.appendChild(el("div", "vcp_section_heading", "工程级根治方案"));
+    card.appendChild(el("pre", "vcp_code", current.fix));
+  }
+
+  updateCodecTab();
+  updateSyncTab();
+  renderForensics();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_codec_player_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</div>
+<p>建议你在学习后续每一阶段时都回到这个实验室做一次交叉验证：学完第 2–3 课后用标签 1 验证 1080p60 原始吞吐与 10-bit 对齐显存；学完第 16 课后观察 VBV 缓冲过小如何触发下溢告警；学完第 22、24 课后在标签 2 测试音频主时钟的丢帧/重复边界以及预建连对 TTFF 的决定性影响；学完第 31 课后对照标签 3 的法医排障树逐一核对绿屏、花屏与黑屏根因。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 为什么 1080p60 原始视频高达 373 MB/s：数字视频与四大冗余本质"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 为什么 1080p60 原始视频高达 373 MB/s：数字视频与四大冗余本质</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果把一块高清摄像机传感器直接采集到的未压缩视频流不加任何压缩地塞进互联网，会发生什么？我们来做一笔最朴素的物理账。</p>
+<p>假设一段主流的 <strong>1080p60 RGB 8-bit</strong> 原始视频，分辨率为 1920 × 1080，帧率为 60 fps，每个像素包含红（R）、绿（G）、蓝（B）三个通道，每个通道用 8 bit（1 字节）表示 0–255 共 256 级亮度：</p>
+<ul><li>单帧像素总数：1920 × 1080 = 2,073,600 像素（约 207 万像素）</li><li>单帧 RGB24 数据量：2,073,600 × 3 字节 = 6,220,800 字节 ≈ 5.93 MiB（按十进制约 6.22 MB）</li><li>每秒数据吞吐量：6,220,800 × 60 = 373,248,000 字节/秒 ≈ <strong>373.25 MB/s</strong>（换算成通信比特率高达 <strong>2.986 Gbps</strong>！）</li></ul>
+<p>这意味着什么？一段仅仅 1 小时的 1080p60 原始视频，就会吞噬掉 <strong>1.34 TB</strong> 的硬盘空间；如果是 4K 60fps 10-bit RGB HDR 视频，原始码率更会飙升至 <strong>14.93 Gbps（1.87 GB/s）</strong>，连绝大多数 PCIe 3.0 固态硬盘和千兆家用宽带都瞬间瘫痪。然而在现实中，B 站、YouTube 或抖音只用 <strong>4–8 Mbps</strong> 就能流畅传输清晰度极高的 1080p60 视频——这背后是高达 <strong>370 : 1 甚至 700 : 1</strong> 的恐怖压缩比。</p>
+<p>视频压缩之所以能做到如此惊人的瘦身，并不是靠 ZIP/GZIP 那种通用无损算法（通用无损压缩对自然影像通常只能做到 1.5:1–2.5:1），而是精准狙击了数字视频中天然存在的<strong>四大冗余</strong>：</p>
+<div class="table-wrap"><table><thead><tr><th>冗余类型</th><th>物理/信号成因</th><th>典型例子</th><th>编解码器核心破解武器</th><th>性质</th></tr></thead><tbody><tr><td><strong>空间冗余（Spatial）</strong></td><td>同一帧画面内，相邻像素的亮度与色彩高度连续平滑</td><td>蓝天、白墙、人脸皮肤大片渐变区域</td><td>帧内预测（Intra Prediction）+ 2D 整数 DCT 变换</td><td>预测去相关（近似无损）</td></tr><tr><td><strong>时间冗余（Temporal）</strong></td><td>相邻两帧仅相隔 16.7 ms（60fps），90% 以上背景静止，前景只发生微小位移</td><td>新闻播报员背景不动，仅嘴唇和手部微动</td><td>帧间运动估计与运动补偿（ME/MC）+ 多参考帧 DPB</td><td>消除最大头冗余（贡献 &gt; 70% 压缩率）</td></tr><tr><td><strong>视觉心理冗余（Psychovisual）</strong></td><td>人眼视网膜杆状细胞（管亮度）远多于锥状细胞（管色彩），且对高频细微噪点不敏感</td><td>树叶高频细节、暗部微弱色差、高速运动模糊</td><td>YUV 4:2:0 色度抽样 + 量化表（高频率用大步长）+ AQ 自适应量化</td><td><strong>有损压缩</strong>核心来源</td></tr><tr><td><strong>统计/编码冗余（Statistical）</strong></td><td>变换量化后的残差系数绝大多数是 0 和 ±1，符号出现概率极不均匀</td><td>8×8 块量化后出现连续 50 个零系数</td><td>指数哥伦布、CAVLC、CABAC 自适应算术编码</td><td>严格<strong>无损</strong>压缩</td></tr></tbody></table></div>
+<p>下面这段 C 语言工具函数演示了如何精确计算任意规格原始视频的理论吞吐与相对目标码率的压缩比，工程中常用于评估采集卡 PCIe 带宽与内存拷贝预算：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+typedef struct {
+    uint32_t width;
+    uint32_t height;
+    double   fps;
+    uint8_t  bit_depth;      /* 8 或 10 */
+    double   chroma_factor;  /* RGB/4:4:4=3.0, 4:2:2=2.0, 4:2:0=1.5 */
+} RawVideoSpec;
+
+void calc_raw_throughput(const RawVideoSpec *spec, double target_mbps) {
+    double bits_per_sec = (double)spec-&gt;width * spec-&gt;height * spec-&gt;fps
+                          * spec-&gt;chroma_factor * spec-&gt;bit_depth;
+    double raw_mbps = bits_per_sec / 1e6;
+    double raw_mbs_decimal = bits_per_sec / 8.0 / 1e6;
+    double ratio = raw_mbps / target_mbps;
+
+    printf(&quot;%ux%u @%.1ffps %u-bit (factor=%.1f):\n&quot;,
+           spec-&gt;width, spec-&gt;height, spec-&gt;fps, spec-&gt;bit_depth, spec-&gt;chroma_factor);
+    printf(&quot;  Raw Bitrate : %.2f Mbps (%.2f MB/s)\n&quot;, raw_mbps, raw_mbs_decimal);
+    printf(&quot;  Target      : %.2f Mbps  =&gt;  Compression Ratio = %.1f : 1\n&quot;,
+           target_mbps, ratio);
+}</code></pre></div>
+<p>请牢记一个贯穿全书的底层铁律：<strong>视频编解码的本质不是在「压缩像素」，而是在「用极少比特描述预测模型参数，再把人眼不在乎的微小残差合理丢弃」</strong>。理解了四大冗余，你就拿到了读懂 H.264、HEVC、AV1 乃至 VVC 一切复杂模块的钥匙。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 色度抽样（4:4:4/4:2:2/4:2:0）、像素布局与内存步长对齐陷阱"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 色度抽样（4:4:4/4:2:2/4:2:0）、像素布局与内存步长对齐陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>为什么视频编码世界几乎统一抛弃了 RGB，转而拥抱 <strong>YUV（严格称为 Y'CbCr）</strong>？因为 RGB 三个通道之间存在极强的相关性——当你调暗一盏灯时，R、G、B 三个数值会同时下降，无法把「人眼极度敏感的明暗细节」与「人眼相对迟钝的色彩信息」拆开处理。</p>
+<p>通过线性矩阵变换（例如高清标准 BT.709），我们可以把非线性伽马编码后的 R'G'B' 分离为：</p>
+<ul><li><strong>Y'（Luma，亮度分量）</strong>：承载绝大部分边缘、纹理与清晰度感知；</li><li><strong>Cb / U（蓝色差分量）与 Cr / V（红色差分量）</strong>：仅承载色度偏移信息。</li></ul>
+<p>以 BT.709 有限范围（Limited Range / TV Range，Y ∈ [16, 235]，Cb/Cr ∈ [16, 240]）为例，亮度分量的权重近似为： <code>Y&#x27; = 0.2126 × R&#x27; + 0.7152 × G&#x27; + 0.0722 × B&#x27;</code> 注意绿色权重高达 71.5%，这也解释了为什么当 YUV 内存解析出错全零填充时，屏幕往往呈现出刺眼的绿色。</p>
+<h4 class="sub-h4">1. 色度抽样（Chroma Subsampling）：第一刀立砍 50% 体积</h4>
+<p>利用人眼对色度空间分辨率不敏感的特性，我们用 <code>J : a : b</code> 记号描述一个宽为 J（通常为 4）、高为 2 的像素宏块中色度采样点的保留比例：</p>
+<ul><li><strong>4:4:4</strong>：每 4 个亮度像素配 4 个第一行色度与 4 个第二行色度，完全不抽样（系数 3.0）。用于影视后期调色、屏幕共享文字保真。</li><li><strong>4:2:2</strong>：水平方向色度减半，垂直方向全保留（系数 2.0，节省 33%）。广电摄录机（如 ProRes 422）常用，方便抠像。</li><li><strong>4:2:0</strong>：水平与垂直方向色度各减半，每 <strong>2 × 2 共 4 个亮度像素共享 1 组 (U, V)</strong>（系数 1.5，直接砍掉 50% 原始数据量！）。它是互联网流媒体、短视频与蓝光影碟的绝对统治者。</li></ul>
+<h4 class="sub-h4">2. 内存排布家族：I420、NV12、NV21 与 P010</h4>
+<p>同样是 YUV 4:2:0，不同硬件平台在内存中的字节排布截然不同，接错格式轻则人脸变蓝（阿凡达效应），重则整屏花屏：</p>
+<div class="table-wrap"><table><thead><tr><th>格式名称</th><th>内存平面结构</th><th>位深与单采样字节</th><th>典型生态与硬件归属</th></tr></thead><tbody><tr><td><strong>I420 / YUV420P</strong></td><td>三平面 Planar：<code>YYYY...</code> + <code>UUUU...</code> + <code>VVVV...</code></td><td>8-bit（1 字节）</td><td>FFmpeg 软解默认、WebRTC 内部处理</td></tr><tr><td><strong>NV12</strong></td><td>双平面 Semi-Planar：<code>YYYY...</code> + <code>UVUVUV...</code></td><td>8-bit（1 字节）</td><td>iOS <code>CVPixelBuffer</code>、Android MediaCodec 现代硬解、Windows DXVA</td></tr><tr><td><strong>NV21</strong></td><td>双平面 Semi-Planar：<code>YYYY...</code> + <code>VUVUVU...</code></td><td>8-bit（1 字节）</td><td>早期 Android Camera1 预览默认格式（UV 反序）</td></tr><tr><td><strong>P010</strong></td><td>双平面 Semi-Planar，高位有效 10-bit 存入 16-bit（低 6 位补 0）</td><td>10-bit（占 2 字节）</td><td>10-bit HDR10 硬解输出（Android/iOS/Windows/Vulkan 通用）</td></tr></tbody></table></div>
+<h4 class="sub-h4">3. 致命工程陷阱：内存步长（Stride / Linesize）与 Slice Height 对齐</h4>
+<p>新手写视频渲染或算法前处理代码时，踩过最多、最隐蔽的坑就是<strong>误以为 Y 平面的内存长度永远等于 <code>width × height</code></strong>。</p>
+<p>现代 CPU SIMD 指令集（NEON / AVX2）与移动 GPU 纹理单元要求每一行图像的首地址必须按 <strong>16、32、64 甚至 128 字节对齐</strong>。假设视频逻辑分辨率是 <code>1080 × 1920</code>，而高通或联发科芯片硬解要求的水平对齐步长（<code>stride</code> / <code>linesize</code>）为 <code>1088</code> 字节（64 字节倍数），垂直切片高度（<code>slice_height</code>）对齐为 <code>1920</code> 甚至 <code>1936</code> 行。此时内存里每一行有效像素末尾都多出 <strong>8 字节未初始化或零填充的 Padding</strong>，且 Y 平面与 UV 平面之间还可能夹着 <code>16</code> 行空白间距！</p>
+<p>如果你写下 <code>memcpy(dst, y_plane, width * height)</code>，第二行起就会把上一行的 8 字节 Padding 吞进画面左侧，导致整张图逐行斜切撕裂；或者 UV 偏移错用 <code>width * height</code> 而非 <code>stride * slice_height</code>，造成画面底部出现一条刺眼的荧光绿带。正确的逐行安全拷贝写法如下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+/* 将带硬件对齐的 NV12 帧安全拷贝为紧凑 NV12（避免绿边与斜纹） */
+void copy_nv12_aligned_to_packed(
+    const uint8_t *src_y, int src_y_stride, int src_slice_height,
+    const uint8_t *src_uv, int src_uv_stride,
+    uint8_t *dst_packed, int width, int height)
+{
+    /* 1. 逐行拷贝 Y 平面，跳过行尾 padding */
+    for (int row = 0; row &lt; height; ++row) {
+        memcpy(dst_packed + (size_t)row * width,
+               src_y + (size_t)row * src_y_stride,
+               (size_t)width);
+    }
+
+    /* 2. 若调用方未单独传 src_uv，需按 src_y_stride * src_slice_height 定位 UV 起点 */
+    const uint8_t *uv_base = src_uv
+        ? src_uv
+        : (src_y + (size_t)src_y_stride * src_slice_height);
+
+    uint8_t *dst_uv = dst_packed + (size_t)width * height;
+    int chroma_h = (height + 1) / 2;
+    int chroma_w_bytes = ((width + 1) / 2) * 2; /* NV12 每个色度对占 U+V 共 2 字节 */
+
+    for (int row = 0; row &lt; chroma_h; ++row) {
+        memcpy(dst_uv + (size_t)row * chroma_w_bytes,
+               uv_base + (size_t)row * src_uv_stride,
+               (size_t)chroma_w_bytes);
+    }
+}</code></pre></div>
+<p>此外，<strong>色彩范围（Limited Range 16–235 vs Full Range 0–255）</strong> 也是高频坑点：若摄像头采集的是 Full Range，封装元数据却漏写 <code>color_range=pc</code>，播放器按 Limited Range 拉伸后，暗部 0–16 会全部死黑（Crushed Blacks），亮部 235–255 会全部过曝死白。工程中务必做到 YUV 格式、Stride、Crop 矩形与 Color Range 四项元数据全链路透传。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 混合视频编码闭环：为什么编码器内部必须内置一台完整解码器"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 混合视频编码闭环：为什么编码器内部必须内置一台完整解码器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从 1990 年代的 H.261、MPEG-2，到今天的 H.264、H.265、AV1 和 H.266/VVC，跨越三十余年、历经五代演进，所有主流现代视频标准都共享同一套伟大架构——<strong>基于块的混合视频编码框架（Block-based Hybrid Video Coding）</strong>。所谓「混合」，指的是它将<strong>空域/时域预测（Prediction）</strong>与<strong>频域变换量化（Transform + Quantization）</strong>两大思想无缝融合在一个反馈闭环之中。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-359）</strong>：<code>assets/illustrations/video-codec-player-arch-course/01-hybrid-video-codec-loop.webp</code>（16:9）—— 混合视频编码闭环：帧内/帧间预测、DCT 变换、量化、环路滤波与熵编码图。</blockquote>
+<h4 class="sub-h4">1. 一帧视频在编码器内部走过的完整七步旅程</h4>
+<p>假设编码器正在处理当前图像块 <code>Orig</code>（例如 16×16 宏块或 64×64 CTU）：</p>
+<ol><li><strong>预测（Prediction）</strong>：编码器尝试利用当前帧已重建的左/上邻近像素做<strong>帧内预测</strong>，或利用先前已重建的参考帧做<strong>帧间运动补偿预测</strong>，生成一个尽可能接近原图的预测块 <code>Pred</code>。</li><li><strong>求残差（Residual）</strong>：用原图减去预测块，得到像素差值矩阵 <code>Res = Orig − Pred</code>。只要预测够准，残差矩阵里的数值会集中在 0 附近，动态范围大幅萎缩。</li><li><strong>正变换（Forward Transform）</strong>：将空域残差送入整数 DCT/DST 变换，把分散在二维块里的能量瞬间集中到左上角的极少数低频系数中，右下角高频系数趋近于零。</li><li><strong>量化（Quantization）</strong>：用量化步长 <code>Qstep</code>（由量化参数 <code>QP</code> 控制）去除掉每个变换系数并取整。<strong>这是整个混合编码闭环中唯一引入有损失真的环节</strong>！大量微小的高频系数直接被抹成 0。</li><li><strong>熵编码（Entropy Coding）</strong>：把量化后的稀疏系数矩阵，连同预测模式、运动矢量差（MVD）、QP 等语法元素，送入 CABAC/CAVLC 无损压缩成最终比特流（Bitstream）。</li><li><strong>本地重建（Inverse Q + Inverse T）</strong>：编码器内部紧接着对量化系数做<strong>反量化（IQ）</strong>与<strong>反变换（IT）</strong>，得到含失真的重建残差 <code>Res&#x27;</code>，再加回预测块得到本地重建块 <code>Rec = Pred + Res&#x27;</code>。</li><li><strong>环路滤波与存入 DPB（In-Loop Filter → DPB）</strong>：对 <code>Rec</code> 施加去块滤波（Deblocking）、SAO/CDEF 消除块边界伪影，得到最终参考像素 <code>FilteredRec</code>，写入<strong>解码图像缓冲区（DPB）</strong>，供后续图像块与后续帧参考。</li></ol>
+<h4 class="sub-h4">2. 灵魂拷问：为什么编码器内部必须内置一台一模一样的解码器？</h4>
+<p>初学视频编码的人最容易产生一个直觉误解：编码器手里明明握着最清晰的原始高清图像 <code>Orig</code>，做下一帧运动预测时，为什么不直接拿原始上一帧做参考，偏要费尽周折在内部跑一遍「反量化 + 反变换 + 环路滤波」，去参考那张画质已经受损的 <code>FilteredRec</code>？</p>
+<p>答案只有四个字：<strong>防止误差漂移（Error Drift）</strong>！</p>
+<p>远端用户的播放器手里<strong>根本没有原始图像</strong>，解码器能拿到的唯一参考画面，就是它自己通过反量化、反变换和环路滤波重建出来的 <code>FilteredRec</code>。如果编码器拿完美的 <code>Orig</code> 预测第 2 帧并算出残差 <code>Res₂</code>，而解码器只能拿带量化噪声 <code>e₁</code> 的 <code>FilteredRec₁</code> 去加回 <code>Res₂</code>，那么第 2 帧的误差就会变成 <code>e₁ + e₂</code>；到了第 30 帧，误差滚雪球般累积成 <code>e₁ + e₂ + ... + e₃₀</code>，画面会迅速发绿、扭曲、彻底崩溃——这在信号处理中叫做<strong>开环漂移</strong>。</p>
+<p>通过在编码器内部嵌入一条与解码器<strong>比特级完全一致（Bit-Exact）</strong>的本地重建环路，编码器在第 2 帧做预测时，主动把第 1 帧已经引入的量化失真 <code>e₁</code> 纳入参考基线，算出的新残差天然包含了对旧误差的补偿。只要码流不丢包，无论连续预测多少帧，编码端 DPB 与解码端 DPB 里的每一个像素都保证分毫不差。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 混合编码闭环核心数据流伪代码：编码端本地重建与解码端比特精确对齐 */
+void encode_block_closed_loop(const Block *orig, const DPB *dpb,
+                              int qp, BitstreamWriter *bs, Block *rec_out) {
+    PredInfo mode;
+    Block pred, res, coeff, qcoeff, dqcoeff, rec_res;
+
+    /* 1-2. 预测与残差：严格使用 dpb 中已重建的参考帧，绝不碰原始帧 */
+    pred = select_best_prediction_rdo(orig, dpb, qp, &amp;mode);
+    sub_block(orig, &amp;pred, &amp;res);
+
+    /* 3-4. 变换与量化（唯一有损点） */
+    forward_integer_dct(&amp;res, &amp;coeff);
+    quantize_block(&amp;coeff, qp, &amp;qcoeff);
+
+    /* 5. 熵编码写出码流 */
+    cabac_write_mode(bs, &amp;mode);
+    cabac_write_residual(bs, &amp;qcoeff);
+
+    /* 6. 内置本地解码器：反量化 + 反变换 + 叠加预测值 */
+    dequantize_block(&amp;qcoeff, qp, &amp;dqcoeff);
+    inverse_integer_dct(&amp;dqcoeff, &amp;rec_res);
+    add_clip_block(&amp;pred, &amp;rec_res, rec_out); /* 像素钳位到 [0, (1&lt;&lt;bit_depth)-1] */
+    /* 7. 整帧编码结束后统一施加环路滤波并写入 DPB */
+}</code></pre></div>
+<p>这套「编码器内嵌解码器」的闭环思想，直接决定了视频编码复杂度为何远远高于解码复杂度（通常编码算力是解码的 10–100 倍）：编码器不仅要做完解码器的全部工作，还要在数十种预测模式、块划分和运动搜索候选中反复试算最优解。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 码流层次全景剖析：从 GOP、图像帧、Slice/Tile 到宏块与 CTU"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 码流层次全景剖析：从 GOP、图像帧、Slice/Tile 到宏块与 CTU</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果把一部电影的压缩视频文件当成一本书，编码器并不会把整部电影揉成一团无法拆分的二进制乱码，而是用一套极为严谨的<strong>分层容器与码流语法树</strong>把视频切割成可独立随机访问、可多核并行解码、可抗丢包隔离的层级结构。</p>
+<h4 class="sub-h4">1. 宏观层级：序列（Sequence）、GOP 与图像帧（I / P / B / IDR）</h4>
+<ul><li><strong>视频序列（Video Sequence）</strong>：由同一个序列参数集（SPS）管辖的连续视频流，定义了分辨率、帧率、位深、色彩空间和最大参考帧数。</li><li><strong>图像组（GOP，Group of Pictures）</strong>：两个随机访问关键帧之间的一组连续图像。GOP 长度（如 2 秒或 250 帧）直接决定<strong>压缩效率</strong>与<strong>起播/Seek 延迟</strong>的权衡：GOP 越长，帧间预测越充分，码率越省，但用户拖动进度条或切入直播间等待关键帧的时间也越长。</li><li><strong>四种核心帧类型</strong>：<ul><li><strong>IDR 帧（Instantaneous Decoder Refresh，即时解码刷新帧）</strong>：特殊的强关键帧。遇到 IDR 时，解码器<strong>强制清空 DPB 参考缓冲</strong>，后续任何帧绝不允许跨过它去参考它之前的帧。它是 Seek、直播起播和自适应码率（ABR）清晰度无缝切换的唯一安全锚点。</li><li><strong>普通 I 帧（Intra Frame）</strong>：自身仅做帧内预测，但在<strong>开放式 GOP（Open GOP）</strong>场景下，紧跟它之后的 B 帧仍可能越过它去参考更早的帧。因此 Open GOP 的普通 I 帧不能作为无依赖的独立切片起点。</li><li><strong>P 帧（Predictive Frame）</strong>：单向预测帧，只允许参考解码顺序在它之前的已重建帧，体积通常是 I 帧的 1/3 到 1/6。</li><li><strong>B 帧（Bi-predictive Frame）</strong>：双向预测帧，可同时参考时间上「过去」和「未来」的参考帧并做加权平均，压缩效率最高（体积常为 I 帧的 1/10 以下），但会引入<strong>解码顺序（DTS）与显示顺序（PTS）不一致</strong>的重排延迟。</li></ul></li></ul>
+<h4 class="sub-h4">2. 帧内并行与容错层级：Slice（条带）与 Tile（瓦片）</h4>
+<p>一帧 4K 画面有 829 万像素，如果整帧从左上角串行编解码到右下角，单核 CPU 根本跑不动 60fps，且一旦网络丢掉一个 UDP 包，整帧像素全毁。因此标准在图像（Picture）之下设计了中观切分层：</p>
+<div class="table-wrap"><table><thead><tr><th>层级单元</th><th>空间形态</th><th>独立性边界</th><th>核心工程价值</th></tr></thead><tbody><tr><td><strong>Slice（条带，H.264/HEVC）</strong></td><td>按光栅扫描顺序串联的一组连续宏块/CTU</td><td>禁止跨 Slice 做帧内预测和熵编码上下文依赖</td><td>1. 适配网络 MTU（如 1400 字节一 Slice）隔离丢包；2. 粗粒度多线程编码</td></tr><tr><td><strong>Tile（瓦片，HEVC/AV1/VVC）</strong></td><td>用垂直和水平网格将画面切成的独立矩形块</td><td>严格禁止跨 Tile 的预测和上下文依赖，可独立解码</td><td>1. 极佳的多核并行效率与更低码率损失；2. VR/全景视频或 8K 局部视口（Viewport）独立解码</td></tr><tr><td><strong>宏块 MB / 编码树单元 CTU</strong></td><td>H.264 固定 16×16 宏块；HEVC 最大 64×64 CTU；AV1/VVC 最大 128×128 Superblock</td><td>预测、变换与量化调度的最小架构容器</td><td>大块高效吞并 4K 平坦背景，递归四叉树/多叉树细化到 4×4 捕捉锐利边缘</td></tr></tbody></table></div>
+<h4 class="sub-h4">3. 封装层（Container）与裸码流（Elementary Stream）的区别</h4>
+<p>很多初学者会把 MP4、MKV、FLV 与 H.264、HEVC 混为一谈。请明确边界：</p>
+<ul><li><strong>裸码流（ES / Annex-B）</strong>：只有视频帧本身（一个个 NALU 单元），没有音轨同步时间戳索引，不能直接拖放进度条。</li><li><strong>封装格式（Container，如 MP4 / fMP4 / TS / FLV / WebM）</strong>：负责把视频裸流、音频裸流、字幕轨交错打包，并写上精确的 <strong>PTS/DTS 时间戳</strong>、<strong>关键帧偏移表（MP4 中的 <code>stss</code> / <code>stco</code> Box）</strong> 和解码器全局配置头（如 <code>avcC</code> / <code>hvcC</code>）。</li></ul>
+<p>记住一个短视频秒开的黄金封装检查项：普通 MP4 默认把元数据索引 Box（<code>moov</code>）写在文件末尾，播放器必须先发 Range 请求跳到文件尾部读 <code>moov</code> 才能起播；生产环境必须执行 <strong>FastStart（<code>moov</code> 前置）</strong> 或采用分片 <strong>fMP4（<code>moof</code> + <code>mdat</code>）</strong>，让播放器从文件第 0 字节开始就能边下边解。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 生产级播放器六大核心模块与端到端数据流架构"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 生产级播放器六大核心模块与端到端数据流架构</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>看懂了编码器如何把海量像素压缩成紧凑码流，现在我们把视角切到整个音视频链路的「临门一脚」——<strong>播放器内核（Player Engine）</strong>。一个能扛住亿级日活、弱网不卡、秒开不黑屏、长时间播放不 OOM 的生产级播放器（如字节跳动自研内核、ijkplayer/FFmpeg 深度魔改版、ExoPlayer/Media3 或 mpv），绝不是简单地循环 <code>read_frame → decode → draw</code>，而是由<strong>六大职责清晰、异步解耦的核心模块</strong>精密协作而成。</p>
+<div class="table-wrap"><table><thead><tr><th>模块层级</th><th>核心职责</th><th>输入 → 输出</th><th>典型生产级痛点</th></tr></thead><tbody><tr><td><strong>1. 数据源与缓冲层（DataSource &amp; Cache）</strong></td><td>承接本地文件、HTTP/HTTPS、QUIC、HLS/DASH，管理本地磁盘缓存、Range 预加载与 ABR 清晰度切换</td><td>网络字节流 → 连续可读字节缓冲</td><td>弱网 TCP 断连重连、首包 DNS/TLS 耗时、边下边播磁盘锁争用</td></tr><tr><td><strong>2. 解封装模块（Demuxer）</strong></td><td>解析 MP4/FLV/TS/MKV 头部与轨道表，将交错流拆分为独立的音频、视频、字幕压缩包（Packet）</td><td>字节流 → <code>AVPacket</code>（含 PTS/DTS/关键帧标记）</td><td>非法时间戳跳变、裸流 Annex-B 与 AVCC 转换、多轨索引定位</td></tr><tr><td><strong>3. 媒体队列与内存池（Packet/Frame Queue）</strong></td><td>隔离 IO 抖动与解码耗时波动，使用有界阻塞队列控制内存水位，借助 <code>serial</code> 隔离 Seek 旧数据</td><td>生产/消费异步解耦与背压控制</td><td>无界队列导致 OOM、频繁 <code>malloc/free</code> 引发 GC 卡顿与内存碎片</td></tr><tr><td><strong>4. 音视频解码器（Decoder）</strong></td><td>音频软解出 PCM，视频优先硬解（MediaCodec/VideoToolbox）并在不支持/报错时无缝降级软解（FFmpeg/dav1d）</td><td>压缩 <code>Packet</code> → 原始 <code>Frame</code>（PCM / YUV / GPU Surface）</td><td>硬解实例数达上限崩溃、B 帧重排导致输出延迟、硬件兼容性黑名单</td></tr><tr><td><strong>5. 时钟与同步控制中心（Clock &amp; AV Sync）</strong></td><td>维护音频/视频/外部三套时钟，实时计算音画偏差，决策视频帧渲染时刻、丢帧、重复帧或音频变速不变调</td><td><code>Frame.pts</code> + 时钟读数 → 精确渲染调度指令</td><td>蓝牙耳机音频路由延迟突变、倍速播放音调变尖、时钟漂移</td></tr><tr><td><strong>6. 端侧输出渲染层（Audio/Video Render）</strong></td><td>音频送入 AudioTrack/Oboe/AudioQueue 扬声器驱动；视频经零拷贝 GPU 管线完成 YUV→RGB、HDR 色调映射与 VSync 上屏</td><td>原始帧/纹理 → 声波与屏幕像素</td><td>画面绿边步长错位、24fps 播在 60Hz 屏抖动、切后台 Surface 失效黑屏</td></tr></tbody></table></div>
+<h4 class="sub-h4">生产级播放器的「状态机与控制面」</h4>
+<p>除了上述六大数据面模块，真正区分玩具 Demo 与工业级播放器的关键在于<strong>严谨的状态机控制面</strong>。用户随时可能发起 <code>prepareAsync</code> → <code>start</code> → <code>pause</code> → <code>seekTo</code> → <code>setSpeed(2.0)</code> → <code>switchResolution</code> → <code>setSurface(null)</code> → <code>release</code> 等并发异步操作。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[IDLE] --setDataSource--&gt; [INITIALIZED] --prepareAsync--&gt; [PREPARING]
+                                                               | (moov/首帧就绪)
+                                                               v
+[RELEASED] &lt;--release-- [STOPPED] &lt;--stop-- [PAUSED] &lt;---&gt; [STARTED / PLAYING]
+                                               ^               |
+                                               |---(seekTo)----+ (不改变播放意图，仅触发 BUFFERING)</code></pre></div>
+<p>设计控制面时必须遵守三条铁律：</p>
+<ol><li><strong>单控制线程串行化所有外部命令</strong>：UI 主线程的点击、滑动 Seek、切后台生命周期全部封装成消息投递到播放器内部的 <code>ControlLooper</code> 串行处理，彻底杜绝多线程并发 <code>seek</code> 与 <code>release</code> 引发的死锁和野指针崩溃（Use-After-Free）。</li><li><strong>绝不阻塞 UI 主线程</strong>：<code>openInput</code>、<code>release</code> 硬解句柄（部分低端机 <code>MediaCodec.release()</code> 可能卡死 500ms 以上）都必须在异步工作线程执行。</li><li><strong>全链路可观测埋点</strong>：每个模块边界必须打通高精度单调时钟（<code>CLOCK_MONOTONIC</code>）耗时埋点，包括 <code>dns_ms</code>、<code>tcp_ms</code>、<code>first_packet_ms</code>、<code>first_decode_ms</code>、<code>first_render_ms</code>、每秒渲染帧率、卡顿次数与卡顿时长比，否则线上任何「用户说卡」都无从查证。</li></ol>
+<p>在接下来的阶段二中，我们将潜入混合编码器最核心的七大算法引擎，亲手拆开预测、变换、量化、环路滤波、CABAC 与 NALU 二进制码流的每一处细节。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——混合编码内核：预测、变换量化、环路滤波与熵编码（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 帧内预测深度剖析：H.264 九模式、HEVC 三十五模式与 AV1 方向/Paeth 预测"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 帧内预测深度剖析：H.264 九模式、HEVC 三十五模式与 AV1 方向/Paeth 预测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在视频编码中，IDR 关键帧、场景切换首帧，以及 P/B 帧中新闯入画面的前景物体，都没有可用的历史参考画面，只能依靠<strong>同一帧内部已重建的邻近像素</strong>来预测当前块——这就是<strong>帧内预测（Intra Prediction）</strong>。因为光栅扫描顺序永远是从左到右、从上到下，所以编码当前块时，只有它<strong>正上方（Top）、正左侧（Left）、左上方（Top-Left）以及部分右上方（Top-Right）</strong>紧贴边界的一圈已重建像素是合法参考源。</p>
+<h4 class="sub-h4">1. 三代标准的帧内预测演进全景</h4>
+<p>随着分辨率从标清迈向 4K/8K，画面中的几何线条越来越细腻，粗粒度的 8 个方向已经不够精准，三代标准在帧内模式上展开了持续精耕：</p>
+<div class="table-wrap"><table><thead><tr><th>编码标准</th><th>亮度预测模式总数</th><th>非方向平滑模式</th><th>角度方向数</th><th>核心创新机制</th></tr></thead><tbody><tr><td><strong>H.264 / AVC</strong></td><td>4×4 与 8×8 为 9 种；16×16 为 4 种</td><td>DC（均值）、Plane（仅 16×16）</td><td>8 个固定角度（水平、垂直及 6 个斜向）</td><td>简洁高效，但面对细腻斜线易出现锯齿残差</td></tr><tr><td><strong>H.265 / HEVC</strong></td><td>统一 <strong>35 种</strong>（适用 4×4 至 32×32）</td><td>Mode 0: Planar（双线性渐变）、Mode 1: DC</td><td><strong>33 个</strong>精细角度（Mode 2–34）</td><td>Planar 彻底解决天空/皮肤渐变块效应；参考像素预平滑滤波</td></tr><tr><td><strong>AV1</strong></td><td><strong>56 种</strong>定向角度 + 多种非定向模式</td><td>DC、Smooth（平/竖/双线性）、<strong>Paeth</strong>、<strong>CFL（色度由亮度预测）</strong></td><td>8 主方向 × 7 精细子偏移（每步约 3°）</td><td><strong>CFL（Chroma from Luma）</strong>用重建亮度线性预测色度，极大节省色度残差</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 深入理解 Planar 与 Paeth 预测的数学直觉</h4>
+<p>很多工程师只知道水平/垂直复制（直接把上边缘往下拉，或左边缘往右拉），却忽略了现代编码器里占比极高的两种非角度神技：</p>
+<ul><li><strong>HEVC Planar（Mode 0）</strong>：当画面是蓝天渐变或柔和光影时，单独按水平或垂直拉线都会在块边缘产生断层。Planar 对块内坐标 <code>(x, y)</code> 同时做<strong>水平线性插值</strong>（从左边界过渡到右上参考点）与<strong>垂直线性插值</strong>（从上边界过渡到左下参考点），再取二者平均：</li></ul>
+<p><code>P_h(x, y) = (N − 1 − x) × L[y] + (x + 1) × T[N]</code> <code>P_v(x, y) = (N − 1 − y) × T[x] + (y + 1) × L[N]</code> <code>Pred(x, y) = (P_h(x, y) + P_v(x, y) + N) &gt;&gt; (log2(N) + 1)</code> 纯整数加减与移位，零浮点运算，完美贴合平滑光照表面。</p>
+<ul><li><strong>AV1 Paeth 预测</strong>：借鉴 PNG 无损压缩的经典滤波器。对位置 <code>(x, y)</code>，取正上方 <code>T = top[x]</code>、正左侧 <code>L = left[y]</code> 与左上角 <code>TL = top_left</code>，计算基值 <code>base = T + L − TL</code>，然后比较 <code>T</code>、<code>L</code>、<code>TL</code> 谁与 <code>base</code> 的绝对距离最小，直接选中该像素作为预测值。它在无须消耗额外角度模式比特的前提下，能自适应拐角与阶跃边缘。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+
+/* AV1 Paeth 帧内预测（纯整数核心实现） */
+void av1_intra_paeth_pred(uint8_t *dst, int dst_stride,
+                          const uint8_t *top, const uint8_t *left,
+                          uint8_t top_left, int bw, int bh) {
+    for (int y = 0; y &lt; bh; ++y) {
+        int l = left[y];
+        for (int x = 0; x &lt; bw; ++x) {
+            int t = top[x];
+            int base = t + l - top_left;
+            int dt = abs(base - t);
+            int dl = abs(base - l);
+            int dtl = abs(base - top_left);
+            if (dl &lt;= dt &amp;&amp; dl &lt;= dtl) {
+                dst[y * dst_stride + x] = (uint8_t)l;
+            } else if (dt &lt;= dtl) {
+                dst[y * dst_stride + x] = (uint8_t)t;
+            } else {
+                dst[y * dst_stride + x] = top_left;
+            }
+        }
+    }
+}</code></pre></div>
+<h4 class="sub-h4">3. 模式编码开销优化：MPM（最可能模式）</h4>
+<p>HEVC 有 35 种模式，如果每个小块都老老实实用 6 bit 存模式号，光存预测模式就会吃掉大片码率。由于相邻图像块的纹理方向高度一致（比如一栋大楼的斜屋顶跨过十几个相邻块），HEVC 引入了 <strong>MPM（Most Probable Modes）</strong>：利用左侧块与上方块的帧内模式推导出 3 个最可能候选模式。如果当前块恰好命中这 3 个模式之一，只需 <code>1 bit</code> 标志位外加 <code>1–2 bit</code> 索引即可编码；未命中时才用 <code>5 bit</code> 编码剩余 32 种模式。编码器侧也会用 <strong>SATD（哈达玛变换绝对差和）</strong> 先快速筛出前 3–8 个候选模式，再把它们送入昂贵的完整 RDO（变换+量化+CABAC 试算），从而把帧内搜索速度提升数倍。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 帧间运动估计与运动补偿（ME/MC）：亚像素插值、搜索算法与 MVD 编码"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 帧间运动估计与运动补偿（ME/MC）：亚像素插值、搜索算法与 MVD 编码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>视频压缩能实现数百倍压缩比，超过 70% 的功劳归功于<strong>帧间预测</strong>。它由两个紧密咬合的阶段组成：编码端独有的<strong>运动估计（Motion Estimation, ME）</strong>——在参考帧搜索窗口里大海捞针找出最像当前块的匹配位置，得到位移偏移量即<strong>运动矢量（MV = (mv_x, mv_y)）</strong>；以及编解码两端共同执行的<strong>运动补偿（Motion Compensation, MC）</strong>——根据 MV 从参考帧把对应像素搬过来生成预测块。</p>
+<h4 class="sub-h4">1. 为什么非要做 1/4 甚至 1/8 亚像素（Sub-Pixel）插值？</h4>
+<p>现实世界中的物体移动速度从来不是「每秒刚好移动整数个像素」。假设一辆汽车在相邻两帧间向右移动了 <code>3.25</code> 个像素，如果运动矢量只允许取整数 <code>3</code>，那么车窗、车牌的锐利边缘依然会错位 <code>0.25</code> 像素，产生巨大的高频边缘残差。</p>
+<p>因此，H.264/HEVC 规定亮度运动矢量精度达到 <strong>1/4 像素</strong>（色度因 4:2:0 抽样达到 <strong>1/8 像素</strong>），AV1 同样支持 1/8 像素高精度插值。为了生成不存在于原始网格上的分数像素，标准定义了严格比特精确的 <strong>FIR 有限冲激响应插值滤波器</strong>：</p>
+<ul><li><strong>H.264</strong>：先用 6 抽头滤波器 <code>[1, −5, 20, 20, −5, 1] ÷ 32</code> 算出 1/2 像素，再对整像素与半像素做线性双均值算出 1/4 像素；</li><li><strong>HEVC</strong>：升级为直接 8 抽头分离滤波器，1/2 像素系数为 <code>[−1, 4, −11, 40, 40, −11, 4, −1] ÷ 64</code>，1/4 像素系数为 <code>[−1, 4, −10, 58, 17, −5, 1, 0] ÷ 64</code>，显著减少两次舍入误差，高频锐度大幅优于 H.264。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdint.h&gt;
+
+static inline uint8_t clip_u8(int v) {
+    return (uint8_t)(v &lt; 0 ? 0 : (v &gt; 255 ? 255 : v));
+}
+
+/* HEVC 8-tap 水平 1/2 像素插值滤波演示（行内需预留左右各 4 像素边界） */
+void hevc_interp_h_half(const uint8_t *src, int src_stride,
+                        uint8_t *dst, int dst_stride, int w, int h) {
+    static const int coef[8] = {-1, 4, -11, 40, 40, -11, 4, -1};
+    for (int y = 0; y &lt; h; ++y) {
+        const uint8_t *s = src + y * src_stride;
+        uint8_t *d = dst + y * dst_stride;
+        for (int x = 0; x &lt; w; ++x) {
+            int sum = 0;
+            for (int k = 0; k &lt; 8; ++k) {
+                sum += s[x + k - 3] * coef[k];
+            }
+            d[x] = clip_u8((sum + 32) &gt;&gt; 6); /* +32 实现四舍五入，&gt;&gt;6 等价 ÷64 */
+        }
+    }
+}</code></pre></div>
+<h4 class="sub-h4">2. 极速运动搜索算法：从全搜索到 DIA / HEX / UMH / TZSearch</h4>
+<p>如果在一个 64 × 64 的搜索范围内逐点做全搜索（Full Search），每个块要检查 <code>(2×64+1)² = 16,641</code> 个位置，算力完全不可接受。工业级编码器（如 x264、x265、SVT-AV1）普遍采用<strong>起始点预测 + 启发式快速搜索</strong>：</p>
+<ol><li><strong>起始点预测（MVP）</strong>：先直接评估左侧块、上方块、右上块以及上一帧同位块（Colocated Block）的 MV，因为刚体运动在空间和时间上高度连续，往往一步就落在了最优解附近。</li><li><strong>粗搜与细搜策略</strong>：</li></ol>
+<ul><li><strong>钻石搜索（DIA，x264 <code>ultrafast</code>/<code>fast</code> 默认）</strong>：每次检查上下左右 4 个点，向误差最小方向滚动，极快但易陷局部最优。</li><li><strong>六边形搜索（HEX，x264 <code>medium</code> 默认）</strong>：先用半径为 2 的六边形大步跨越，收敛后切回 1 像素十字微调，兼顾速度与精度。</li><li><strong>非对称多六边形（UMH，x264 <code>slow</code>）与 TZSearch（HEVC）</strong>：针对高速平移（如足球赛、电竞 FPS 转视角），先做不等步长十字与光栅网格扫描跳出局部陷阱，再细化到 1/4 亚像素（<code>subme</code>）。</li></ul>
+<h4 class="sub-h4">3. 运动矢量编码艺术：MVD、AMVP 与 Merge/Skip 模式</h4>
+<p>直接把每个块的绝对坐标 <code>(mv_x, mv_y)</code> 写进码流太浪费。编码器只传输<strong>运动矢量差（MVD = MV − MVP）</strong>。更极致的是 HEVC 推出的 <strong>Merge / Skip 模式</strong>：如果当前块的运动与周边某个空域或时域邻居完全一致，连 MVD 都不写，只传一个 <code>merge_idx</code> 索引告诉解码器「照抄第 k 个邻居的参考帧和 MV」。如果是 <strong>Skip 模式</strong>，连残差系数也全为 0——一个 64×64 占据 4096 像素的静止背景块，在码流里最终只需要 <strong>1–3 个比特</strong>就能表达！这就是静态 PPT 或监控画面能压出极低码率的终极秘密。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 参考帧管理与 DPB 状态机：List0/List1、B 帧金字塔与 PTS/DTS 重排"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 参考帧管理与 DPB 状态机：List0/List1、B 帧金字塔与 PTS/DTS 重排</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单靠前一帧做参考是不够的：试想一个人挥手遮住背后的书架，下一帧手移开后书架重新露出来——如果只能参考上一帧，被遮挡区域就只能退化为昂贵的帧内编码；如果允许编码器同时保留过去 4 到 8 帧作为<strong>多参考帧（Multiple Reference Frames）</strong>，它就能跨越遮挡瞬间从 3 帧前的背景里精准找回书架。管理这些参考帧生命周期的核心数据结构，就是编解码器内部的<strong>解码图像缓冲区（DPB，Decoded Picture Buffer）</strong>。</p>
+<h4 class="sub-h4">1. 参考帧列表 List0 与 List1</h4>
+<p>在 P 帧和 B 帧的 Slice Header 中，解码器会根据 DPB 里的现有帧构建两张有序索引表：</p>
+<ul><li><strong>RefPicList0（L0，前向列表）</strong>：默认按 POC（Picture Order Count，显示序号）降序排列比当前帧早的短期参考帧，紧接着排比当前帧晚的帧和长期参考帧（Long-Term Reference，常用于直播固定背景或抗丢包回滚）。P 帧只使用 L0。</li><li><strong>RefPicList1（L1，后向列表）</strong>：默认按 POC 升序排列比当前帧晚的短期参考帧。B 帧的每个块可以自由选择单向 L0、单向 L1，或 <strong>Bi-prediction（L0 与 L1 双参考加权平均）</strong>——双参考加权天然具有降噪平滑作用，大幅压低残差能量。</li></ul>
+<h4 class="sub-h4">2. 层级 B 帧金字塔（Hierarchical B-Frames）与 PTS / DTS 错位</h4>
+<p>现代编码器不会让所有 B 帧平起平坐，而是把它们组织成<strong>金字塔层级（Pyramid）</strong>，越底层的帧分配越低的 QP（更高画质）作为「锚点」，供上层 B 帧参考：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">显示顺序 (PTS / POC):   0(I)   1(b)   2(B)   3(b)   4(P)   5(b)   6(B)   7(b)   8(P)
+金字塔层级:             L0     L2     L1     L2     L0     L2     L1     L2     L0
+解码顺序 (DTS):         0(I) -&gt; 4(P) -&gt; 2(B) -&gt; 1(b) -&gt; 3(b) -&gt; 8(P) -&gt; 6(B) -&gt; 5(b) -&gt; 7(b)
+参考关系:
+  - 4(P) 参考 0(I)
+  - 2(B) 双向参考 0(I) 与 4(P)，并存入 DPB 作为参考 B 帧（Reference B-frame）
+  - 1(b) 双向参考 0(I) 与 2(B)（非参考 B 帧，用完即出队，可被播放器在卡顿时安全跳过）</code></pre></div>
+<p>请注意上面这张排布揭示的两个播放器内核铁律：</p>
+<ol><li><strong>DTS（解码时间戳）永远单调递增，而 PTS（显示时间戳）在含 B 帧码流中必然乱序！</strong> 封装容器 MP4 中用 <code>ctts</code>（Composition Time to Sample Box）存储 <code>CTS = PTS − DTS</code> 偏移量。解码器必须严格按 DTS 顺序送入 <code>AVPacket</code>，但把解码出的帧按 POC/PTS 缓存在 DPB 重排池里，等最小 POC 就绪后才按 PTS 单调递增吐给渲染层。</li><li><strong>重排延迟与直播禁忌</strong>：若开启 3 层 B 帧金字塔，解码器至少需要缓存 2–3 帧的未来参考帧才能输出最早的显示帧（<code>num_reorder_frames = 2</code>），直接增加 2–3 帧端到端延迟。因此 <strong>RTC 实时音视频通话和超低延迟直播必须彻底关闭 B 帧（<code>bf=0</code>）</strong>，而点播（VOD）与短视频则应开启 3–8 个连续 B 帧以换取 10%–18% 的码率节省。</li></ol>
+<h4 class="sub-h4">3. 工程隐患：DPB 槽位溢出与内存上限</h4>
+<p>H.264/HEVC 的 Level 级别（如 Level 4.1、Level 5.1）硬性规定了最大 DPB 帧数（<code>MaxDpbFrames</code>，最高可达 16 帧）。若压片人员强行在 4K 10-bit 视频中设置 <code>--ref 12</code>，单路解码器在移动端就需要锁定超过 <code>300 MB</code> 连续物理内存（DMA-BUF / IOSurface），极易引发 Android <code>MediaCodec</code> 报 <code>ERROR_INSUFFICIENT_RESOURCE</code> 或 OOM 强杀。生产转码务必将 1080p 参考帧控制在 <code>3–4</code>，4K 控制在 <code>2–4</code>，既保留 98% 的压缩增益，又保住端侧内存安全底线。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 整数 DCT/DST 变换、量化与 RDO 率失真优化原理"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 整数 DCT/DST 变换、量化与 RDO 率失真优化原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>经过帧内或帧间预测相减后，我们拿到了残差矩阵 <code>Res</code>。但此时残差的像素值在空域上依然彼此相关，直接丢弃某些像素会让画面出现明显的空洞。我们需要把残差搬到<strong>频域</strong>——这就是<strong>二维变换（Transform）</strong>与<strong>量化（Quantization）</strong>的舞台。</p>
+<h4 class="sub-h4">1. 为什么从浮点 DCT 进化到整数 DCT 与 DST？</h4>
+<p>经典 JPEG 使用浮点离散余弦变换（DCT），但不同 CPU/DSP 的浮点舍入精度存在微小差异，一旦编解码两端反变换结果相差 1 个灰度值，经过上百帧帧间预测就会引发严重的<strong>误差漂移</strong>。</p>
+<p>从 H.264 开始，视频标准全面采用<strong>纯整数变换（Integer DCT）</strong>：将余弦基函数放大并取整为小整数矩阵，仅需加法与移位就能执行，确保全球任何芯片的解码输出<strong>比特级 100% 一致</strong>。以 H.264 核心 4×4 整数变换矩阵 <code>C_f</code> 为例：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">      [  1   1   1   1 ]
+C_f = [  2   1  -1  -2 ]
+      [  1  -1  -1   1 ]
+      [  1  -2   2  -1 ]
+正变换核心：Y = C_f × X × C_f^T  （其缩放因子被巧妙吸收到后面的量化乘法表中！）</code></pre></div>
+<p>HEVC 和 AV1 更进一步，对 4×4 帧内亮度残差引入了<strong>整数 DST（离散正弦变换）</strong>。原因极具物理洞察：帧内预测使用的是左、上边界的参考像素，因此残差能量在块内<strong>越靠近左上角越小、越靠近右下角越大</strong>，恰好契合正弦波从 0 开始递增的包络形态，比余弦基（DCT）能更集中地压缩能量。同时，HEVC 支持 4×4、8×8、16×16、32×32 四档变换尺寸，AV1 和 VVC 更扩展至 64×64 与矩形变换（如 4×16、32×8）。</p>
+<h4 class="sub-h4">2. 量化（Quantization）：有损压缩的「阀门」与 QP 对数规律</h4>
+<p>量化本质上是「除以量化步长 <code>Qstep</code> 并取整」：<code>Z = round(Coeff ÷ Qstep)</code>。在 H.264 和 HEVC 中，量化参数 <strong>QP</strong> 的范围是 <code>0–51</code>（10-bit 可下探负偏移），且遵循一条所有视频工程师必须倒背如流的对数黄金定律：</p>
+<blockquote class="callout"><strong>QP 每增加 6，量化步长 <code>Qstep</code> 精确翻倍（× 2），输出视频码率大致减半！</strong><br />近似关系：<code>Qstep(QP) ≈ 0.625 × 2^(QP ÷ 6)</code></blockquote>
+<p>此外，量化器还会使用两项精细化工程武器：</p>
+<ul><li><strong>死区量化（Dead-Zone Quantization）</strong>：刻意扩大 0 附近的舍入阈值（例如把 <code>[-0.65, +0.65]</code> 全部归零，而非传统的 <code>[-0.5, +0.5]</code>），强力清零微弱的高频热噪声，不仅省码率，还能让 CABAC 跑出极长的连续零游程。</li><li><strong>自定义量化矩阵（Scaling List）</strong>：对左上角低频系数施加较小权重（精细保留画面结构），对右下角超高频施加更大权重（大胆丢弃人眼不可察觉的高频毛刺）。</li></ul>
+<h4 class="sub-h4">3. 编码器的终极大脑：率失真优化（RDO）</h4>
+<p>面对同一个 64×64 图像块，编码器手里有上百种选择：分成 4 个 32×32 还是 16 个 16×16？选帧内 Planar 还是帧间双向？用 Merge 还是写精细 MVD？画质最好的模式往往最费码率，最省码率的模式又可能糊成一团，怎么科学拍板？</p>
+<p>1998 年起统治整个视频编码界的核心数学法则就是 <strong>拉格朗日率失真优化（RDO，Rate-Distortion Optimization）</strong>：</p>
+<p><code>J = D + λ × R</code></p>
+<ul><li><strong>D（Distortion，失真）</strong>：原图块与重建块之间的像素误差，最常用 <strong>SSE（平方误差和）</strong> 或结合视觉掩蔽加权的心理失真；</li><li><strong>R（Rate，码率）</strong>：把当前决策（划分标志、模式号、MVD、量化残差）真正送进熵编码器算出的精确比特数；</li><li><strong>λ（拉格朗日乘子，画质与码率的汇率）</strong>：由当前 QP 严格决定，近似满足 <code>λ = c × 2^((QP − 12) ÷ 3)</code>。当 QP 很低（高码率模式）时，λ 很小，编码器「不差钱」，宁愿多花比特也要把失真 D 压到极致；当 QP 很高（低码率严控模式）时，λ 暴涨，编码器变得极度节俭，果断合并大块、切向 Skip 模式。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 率失真优化 (RDO) 决策骨架：用统一的代价函数 J = D + lambda * R 裁决所有编码工具 */
+double compute_rd_cost(const uint8_t *orig, const uint8_t *rec,
+                       int stride, int w, int h,
+                       double bits_cost, double lambda) {
+    uint64_t sse = 0;
+    for (int y = 0; y &lt; h; ++y) {
+        for (int x = 0; x &lt; w; ++x) {
+            int diff = (int)orig[y * stride + x] - (int)rec[y * stride + x];
+            sse += (uint64_t)(diff * diff);
+        }
+    }
+    return (double)sse + lambda * bits_cost;
+}</code></pre></div>
+<p>理解了 <code>J = D + λ × R</code>，你就瞬间明白了为什么 x264/x265 的 <code>ultrafast</code> 与 <code>veryslow</code> 同样码率下画质天差地别——<code>veryslow</code> 不过是把更多候选工具真正丢进完整 RDO 闭环里精打细算，而 <code>ultrafast</code> 用廉价的近似指标（SAD/SATD）提前剪枝了 90% 的搜索空间。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 环路滤波三代演进：去块滤波、HEVC SAO 与 AV1 CDEF/环路恢复"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 环路滤波三代演进：去块滤波、HEVC SAO 与 AV1 CDEF/环路恢复</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>反量化和反变换重建出的图像块直接拼在一起，在低码率下会暴露出两大丑陋的压缩伪影：<strong>块效应（Blocking Artifact）</strong>——相邻两个独立变换块的边缘出现明显网格阶梯；以及<strong>振铃效应（Ringing Artifact）</strong>——文字或锐利物体轮廓周围飘着一圈水波纹般的鬼影（高频系数被粗暴截断引起的吉布斯现象）。</p>
+<p>之所以把清除这些伪影的滤波器叫做<strong>环路滤波（In-Loop Filter）</strong>而非单纯的后处理（Post-Processing），是因为它直接嵌在编码器的重建反馈环内：滤完后的干净像素会被存入 DPB 供下一帧参考，不仅让当前帧更好看，还大幅提升了下一帧帧间预测的匹配度，能实打实省下 5%–10% 的码率！</p>
+<h4 class="sub-h4">1. 第一代基石：自适应去块滤波（DBF, Deblocking Filter）</h4>
+<p>去块滤波的核心难点在于<strong>区分「真物体边缘」与「假块边界」</strong>——如果无脑做高斯模糊，画面里的电线杆和人脸轮廓也会被抹糊。H.264 与 HEVC 的去块滤波通过三步精准外科手术解决该问题：</p>
+<ol><li><strong>计算边界强度（Bs，Boundary Strength ∈ {0, 1, 2}）</strong>：若边界两侧存在帧内预测块，设最高强度 <code>Bs = 2</code>；若两侧均为帧间块，但有非零残差、或参考帧不同、或运动矢量差 ≥ 1 像素，设 <code>Bs = 1</code>；若运动完全一致且无残差，直接 <code>Bs = 0</code>（跳过不滤）。</li><li><strong>门限判定（α/β 或 β/tc）</strong>：检测跨越边界的 4–8 个像素的局部梯度。如果梯度的突变量远超当前 QP 对应的阈值，说明这里大概率是真实的高反差物体边缘，立即停止滤波保护锐度；否则判定为量化块效应。</li><li><strong>强/弱滤波平滑</strong>：仅修改紧贴边界的 1–3 列/行像素，先全帧统一滤完所有垂直边界，再滤所有水平边界（HEVC 改为完全支持并行化的无串行依赖顺序）。</li></ol>
+<h4 class="sub-h4">2. 第二代进化：HEVC 样本自适应偏移（SAO, Sample Adaptive Offset）</h4>
+<p>去块滤波只管块边界，不管块内部的振铃波纹和亮度整体偏移。HEVC 在去块滤波之后串联了 <strong>SAO</strong>，它对每个 CTU 像素做极轻量级的分类并叠加一个微小整数补偿偏移量 <code>offset</code>（由编码端对比原图后算好写入码流）：</p>
+<ul><li><strong>边缘偏移（EO, Edge Offset）</strong>：把当前像素与水平、垂直或两个 45° 对角线上的相邻两像素比较，分成「局部波峰（比两边都高）」「局部波谷（比两边都低）」「拐点」等 4 类。典型做法是给波峰减一点、给波谷加一点，精准熨平振铃波纹！</li><li><strong>条带偏移（BO, Band Offset）</strong>：将 0–255 像素亮度等分成 32 个区间（每 8 级一段），选出最活跃的连续 4 个亮度段各自加上偏移值，专门消除平坦渐变区域的色带断层（Banding）。</li></ul>
+<blockquote class="callout"><strong>工程踩坑提示</strong>：在极高码率（如电影母版压制、CRF ≤ 18）下，x265 默认开启 SAO 有时会把胶片颗粒和皮肤微纹理误当作振铃抹平，造成「油画感/磨皮感」。影视压制组常会显式设置 <code>--no-sao</code> 换取更锐利的纹理细节。</blockquote>
+<h4 class="sub-h4">3. 第三代巅峰：AV1 的 CDEF 与环路恢复（Loop Restoration）</h4>
+<p>AV1 将环路滤波推向了三段式流水线：<code>Deblocking → CDEF → Loop Restoration</code>：</p>
+<ul><li><strong>CDEF（约束方向增强滤波器）</strong>：先在 8×8 块内快速估计主边缘方向（8 个角度之一），然后<strong>沿着边缘方向施加较强滤波，垂直于边缘方向极力避让</strong>，并利用非线性截断函数防止跨边缘串色，是当前消灭振铃而不糊边缘的顶尖工具。</li><li><strong>环路恢复（Loop Restoration）</strong>：在 64×64 到 256×256 的大单元上，支持 <strong>可分离维纳滤波器（Wiener Filter）</strong>（近似最小均方误差最优逆滤波）与 <strong>双自引导滤波器（SGR）</strong>，进一步把重建画质向原始无损图像拉近。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>环路滤波工具</th><th>所属标准</th><th>主攻伪影</th><th>解码算力开销</th><th>典型主观副作用风险</th></tr></thead><tbody><tr><td><strong>DBF 去块滤波</strong></td><td>H.264 / HEVC / AV1 / VVC</td><td>块边界网格阶梯</td><td>中等（占软解 ~15%–20%）</td><td>低码率下略降微纹理，几乎不可关闭</td></tr><tr><td><strong>SAO 偏移补偿</strong></td><td>HEVC / VVC</td><td>振铃鬼影与暗部色带</td><td>极低（查表加减）</td><td>高码率易导致轻微磨皮感</td></tr><tr><td><strong>CDEF + Wiener/SGR</strong></td><td>AV1</td><td>复杂方向振铃与全局模糊恢复</td><td>较高（需强 SIMD AVX2/NEON 优化）</td><td>显著提升低码率清晰度，但增加软解功耗</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 熵编码引擎：指数哥伦布、CAVLC 与 CABAC 算术编码上下文建模"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> 熵编码引擎：指数哥伦布、CAVLC 与 CABAC 算术编码上下文建模</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>量化与环路滤波决定了画质失真的上限，而位于编码器最后一站的<strong>熵编码（Entropy Coding）</strong>则是纯粹的<strong>无损压缩引擎</strong>——它一比特失真都不引入，却能在 CAVLC 与 CABAC 之间拉开高达 <strong>10%–15%</strong> 的实打实码率差距。</p>
+<h4 class="sub-h4">1. 结构语法头的通用钥匙：无符号与有符号指数哥伦布编码（Exp-Golomb）</h4>
+<p>在 SPS、PPS、Slice Header 中，充满了诸如 <code>pic_width_in_mbs_minus1</code>、<code>frame_num</code>、<code>slice_qp_delta</code> 这样的非固定范围整数。如果都用 32-bit 定长存储会极其臃肿。H.264/HEVC 统一使用 <strong>0 阶指数哥伦布编码（<code>ue(v)</code> / <code>se(v)</code>）</strong>，越小的整数占用越短比特，且自带前缀自同步特性（无需分隔符）：</p>
+<ul><li>编码 <code>codeNum</code> 的规则：先算 <code>M = floor(log2(codeNum + 1))</code>，写出 <strong>M 个前导 0</strong>，再写出 <strong>1 个分界符 1</strong>，最后跟上 <code>M</code> 位二进制后缀表示 <code>codeNum + 1 − 2^M</code>。</li><li>例如：<code>0 → 1</code>（1 bit），<code>1 → 010</code>（3 bits），<code>2 → 011</code>（3 bits），<code>3 → 00100</code>（5 bits）。</li><li>有符号整数 <code>se(v)</code> 则按 <code>0, +1, −1, +2, −2, ...</code> 交替映射到 <code>codeNum = 0, 1, 2, 3, 4, ...</code>。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdint.h&gt;
+
+typedef struct {
+    const uint8_t *buf;
+    size_t bit_pos;
+    size_t total_bits;
+} BitReader;
+
+static inline uint32_t read_bit(BitReader *br) {
+    if (br-&gt;bit_pos &gt;= br-&gt;total_bits) return 0;
+    uint32_t bit = (br-&gt;buf[br-&gt;bit_pos &gt;&gt; 3] &gt;&gt; (7 - (br-&gt;bit_pos &amp; 7))) &amp; 1U;
+    br-&gt;bit_pos++;
+    return bit;
+}
+
+/* 解析 H.264/HEVC 码流头中最常见的无符号指数哥伦布码 ue(v) */
+uint32_t read_ue(BitReader *br) {
+    int leading_zeros = 0;
+    while (br-&gt;bit_pos &lt; br-&gt;total_bits &amp;&amp; read_bit(br) == 0) {
+        leading_zeros++;
+        if (leading_zeros &gt; 31) return 0; /* 防畸形码流死循环与移位溢出 */
+    }
+    uint32_t suffix = 0;
+    for (int i = 0; i &lt; leading_zeros; ++i) {
+        suffix = (suffix &lt;&lt; 1) | read_bit(br);
+    }
+    return ((1U &lt;&lt; leading_zeros) - 1U) + suffix;
+}
+
+/* 解析有符号指数哥伦布码 se(v) */
+int32_t read_se(BitReader *br) {
+    uint32_t code = read_ue(br);
+    return (code &amp; 1U) ? (int32_t)((code + 1U) &gt;&gt; 1) : -(int32_t)(code &gt;&gt; 1);
+}</code></pre></div>
+<h4 class="sub-h4">2. CAVLC 与 CABAC 的本质代差</h4>
+<p>对于占比最大的残差系数与预测模式，H.264 Baseline Profile 使用 <strong>CAVLC（基于上下文的自适应变长编码）</strong>，其本质仍是改进版霍夫曼码表。但霍夫曼编码存在无法逾越的理论天花板：<strong>任何符号最少也必须消耗 1 个整数比特</strong>！如果某个二值标志位（如「当前块残差是否全零」）出现 <code>0</code> 的概率高达 98%，香农信息熵其实只有 <code>−log2(0.98) ≈ 0.029 bit</code>，CAVLC 却被迫白白花掉 1 整比特。</p>
+<p><strong>CABAC（基于上下文的自适应二进制算术编码）</strong> 通过三步彻底击碎了 1 比特整数天花板，并成为 H.264 Main/High、HEVC 与 VVC 的唯一核心熵引擎：</p>
+<ol><li><strong>二值化（Binarization）</strong>：把非二进制语法元素（如残差幅值、MVD）先拆成一串 <code>0/1</code> 二进制符号（Bins），如一元码、截断莱斯码、定长码。</li><li><strong>上下文概率建模（Context Modeling）</strong>：不是所有 Bin 都共享同一个概率。CABAC 为不同语法位置维护了上百个独立的<strong>概率状态机（Context Model）</strong>。比如「上方块和左侧块都是 Skip 模式」时，当前块也是 Skip 的上下文概率高达 95%+，每编完一个 Bin，对应的概率状态立刻动态向大概率符号（MPS）微调，实现在线自适应学习。</li><li><strong>二进制算术编码（Arithmetic Coding）</strong>：把整段消息映射为实数区间 <code>[low, low + range)</code> 里的一个高精度小数。每编一个大概率符号（MPS），区间只略微缩小，可能连着吞下 20 个 Bin 才吐出 1 个真实比特！这就是 CABAC 能突破每符号 1 bit 极限的秘密。</li></ol>
+<h4 class="sub-h4">3. 工程代价与并行瓶颈</h4>
+<p>CABAC 的压缩率虽强，但它天生是<strong>高度串行的状态依赖机</strong>——解码第 <code>N+1</code> 个 Bin 必须依赖第 <code>N</code> 个 Bin 更新后的 <code>range</code> 与上下文概率表，导致 CABAC 成为高码率（如 4K 100Mbps）硬解和软解中最棘手的单核串行瓶颈。为此，HEVC 在 CABAC 里大幅增加了<strong>旁路模式（Bypass Bins，等概率 50/50，不查概率表、可直接批量移位吞吐）</strong>用于编码残差正负号与大系数后缀，同时引入 <strong>WPP（波前并行处理）</strong> 与 <strong>Tile</strong>，允许不同行或不同瓦片并行跑多套独立的 CABAC 引擎。而 AV1 则更进一步，采用<strong>多符号算术编码（Multi-Symbol Range Coder，每次直接编 2–16 元符号）</strong>，在保持接近 CABAC 压缩率的同时，极大降低了硬件解码器每像素的时钟周期数。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 码流底层抓包与十六进制解剖：NALU 起始码、防竞争字节 0x03 与 SPS/PPS 字段解析"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 码流底层抓包与十六进制解剖：NALU 起始码、防竞争字节 0x03 与 SPS/PPS 字段解析</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当线上突发「某批次推流视频在部分手机黑屏/花屏，但用 VLC 却能播」的疑难杂症时，资深音视频工程师绝不会盲目猜配置，而是直接把前 1 KB 裸码流导出做十六进制解剖（Hex Dump）。这一课我们将手把手拆解 H.264/HEVC 的底层字节布局。</p>
+<h4 class="sub-h4">1. 两种封包格式：Annex-B 与 AVCC / HVCC</h4>
+<p>同一个 H.264/HEVC 视频裸流，在文件封装与网络传输中存在两种截然不同的切帧形态，混淆它们是硬解初始化失败的第一大元凶：</p>
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>Annex-B 格式</th><th>AVCC（H.264） / HVCC（HEVC）格式</th></tr></thead><tbody><tr><td><strong>典型宿主</strong></td><td><code>.h264/.h265</code> 裸流、MPEG-TS、直播 RTP、Android MediaCodec 常见喂流形式</td><td>MP4、FLV、MKV、iOS <code>VideoToolbox</code>（<code>CMFormatDescription</code>）</td></tr><tr><td><strong>NALU 分隔方式</strong></td><td>起始码（Start Code）：<code>00 00 01</code> 或 <code>00 00 00 01</code>（帧首/SPS/PPS 通常用 4 字节）</td><td>无起始码！每个 NALU 前面加固定 4 字节（大端序）长度前缀 <code>length</code></td></tr><tr><td><strong>SPS/PPS 存放位置</strong></td><td>以独立 NALU 内嵌在码流 IDR 之前（In-band）</td><td>集中存放在 MP4 头部 <code>avcC</code>/<code>hvcC</code>（即 FFmpeg <code>extradata</code>）中（Out-of-band）</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 防竞争字节 <code>0x03</code>（Emulation Prevention Byte）与 RBSP 剥离</h4>
+<p>仔细思考一个巧妙的协议难题：Annex-B 用 <code>00 00 01</code> 和 <code>00 00 00 01</code> 作为全局帧边界标记，那如果压缩后的图像载荷字节里<strong>碰巧</strong>自然出现了 <code>00 00 01</code> 怎么办？解码器岂不是会误判成新 NALU 开始而把一帧腰斩？</p>
+<p>标准的解决方案极其优雅——在打包成最终网络字节（EBSP）时，只要载荷里连续出现两个 <code>0x00</code> 且下一个字节是 <code>0x00</code>、<code>0x01</code>、<code>0x02</code> 或 <code>0x03</code>，编码器就在它们中间强行塞入一个防竞争字节 <code>0x03</code>：</p>
+<ul><li><code>00 00 00</code> → <code>00 00 03 00</code></li><li><code>00 00 01</code> → <code>00 00 03 01</code></li><li><code>00 00 02</code> → <code>00 00 03 02</code></li><li><code>00 00 03</code> → <code>00 00 03 03</code></li></ul>
+<p><strong>极其关键的踩坑警告</strong>：你在自己写 C/C++ 代码手工解析 SPS/PPS 字段之前，<strong>必须先扫描整段 NALU 剥离所有 <code>00 00 03</code> 中的 <code>0x03</code></strong>，把 EBSP 还原成原始字节序列 <strong>RBSP</strong>！如果忘了剥 <code>0x03</code>，指数哥伦布 <code>read_ue()</code> 读到半路就会错位 8 个比特，解出宽 <code>32768</code>、高 <code>16</code> 的荒谬分辨率。</p>
+<h4 class="sub-h4">3. 实战解剖一段真实的 H.264 Hex 码流</h4>
+<p>看下面这串常见的 H.264 码流开头十六进制字节：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">00 00 00 01 67 64 00 28 AC D9 40 78 02 27 E5 C0 44 00 00 03 00 04 00 00 03 00 F0 3C 60 C6 58
+00 00 00 01 68 EB E3 CB 22 C0
+00 00 00 01 65 88 84 00 ...</code></pre></div>
+<p>逐字节破译它的含义：</p>
+<ol><li><code>00 00 00 01</code>：4 字节 Annex-B 起始码。</li><li><code>67</code>（二进制 <code>0 11 00111</code>）：H.264 NALU Header（1 字节）——<code>forbidden_zero_bit=0</code>，<code>nal_ref_idc=3</code>（最高重要性），<code>nal_unit_type = 7</code> → <strong>SPS（序列参数集）</strong>！</li></ol>
+<ul><li>紧随其后的 <code>64</code>（十进制 100）= <code>profile_idc = High Profile</code>；</li><li><code>00</code> = <code>constraint_set_flags</code>；</li><li><code>28</code>（十进制 40）= <code>level_idc = Level 4.0</code>（支持 1080p30）；</li><li>注意后面出现了两次 <code>00 00 03 00</code>——这正是 VUI 帧率字段里的防竞争字节 <code>0x03</code>！剥离后才能正确解析 <code>time_scale</code> 和 <code>num_units_in_tick</code>。</li></ul>
+<ol><li>第二个起始码后的 <code>68</code>：<code>0x68 &amp; 0x1F = 8</code> → <strong>PPS（图像参数集）</strong>，记录是否开启 CABAC（<code>entropy_coding_mode_flag</code>）、初始 QP 等。</li><li>第三个起始码后的 <code>65</code>：<code>0x65 &amp; 0x1F = 5</code> → <strong>IDR 关键帧</strong>！</li></ol>
+<p>如果是 <strong>HEVC/H.265</strong>，其 NALU Header 变为 <strong>2 字节</strong>，类型提取公式变为 <code>nal_unit_type = (byte0 &gt;&gt; 1) &amp; 0x3F</code>：</p>
+<ul><li><code>32</code> = VPS（视频参数集，HEVC 新增，管辖多层/多视角）</li><li><code>33</code> = SPS，<code>34</code> = PPS</li><li><code>19</code>（IDR_W_RADL）与 <code>20</code>（IDR_N_LP）= IDR 关键帧；<code>21</code> = CRA（Clean Random Access，Open GOP 常用随机访问点，切播时需注意丢弃其后的 RASL 帧防止花屏！）。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 将 H.264/HEVC NALU 载荷从 EBSP 剥离 0x03 防竞争字节还原为 RBSP */
+size_t ebsp_to_rbsp(const uint8_t *ebsp, size_t ebsp_len, uint8_t *rbsp) {
+    size_t out = 0;
+    int zero_count = 0;
+    for (size_t i = 0; i &lt; ebsp_len; ++i) {
+        if (zero_count == 2 &amp;&amp; ebsp[i] == 0x03) {
+            zero_count = 0; /* 丢弃防竞争字节 0x03 */
+            continue;
+        }
+        rbsp[out++] = ebsp[i];
+        zero_count = (ebsp[i] == 0x00) ? (zero_count + 1) : 0;
+    }
+    return out;
+}</code></pre></div>
+<p>掌握了 NALU 类型识别、Annex-B/AVCC 转换与 EBSP→RBSP 剥离，你就拥有了直接用十六进制编辑器给任何损坏视频做「外科诊断」的能力。接下来进入阶段三，看现代编码标准、码率控制与 HDR 色彩管线如何把视频质量推向新高度。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——多代编码标准演进、码控、HDR 色调映射与画质工程（第 14–20 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 H.264/AVC 到 H.265/HEVC 架构跃迁：CTU/CU/PU/TU 四叉树、WPP 与 Tile 并行"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> H.264/AVC 到 H.265/HEVC 架构跃迁：CTU/CU/PU/TU 四叉树、WPP 与 Tile 并行</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>H.264/AVC 诞生于标清与 720p 时代，其最顶层块结构是固定死的 <strong>16×16 宏块（Macroblock）</strong>。当视频分辨率跃升至 4K（3840×2160）甚至 8K 时，16×16 的视野变得像透过针孔看画：一片占据半个屏幕的纯蓝天空被迫切碎成数千个独立宏块，重复写入大量冗余的块头、运动矢量和预测标志，而且最大 8×8 变换也无法捕捉大面积平滑渐变。</p>
+<p><strong>H.265/HEVC</strong> 在同等主观画质下比 H.264 节省约 <strong>35%–45% 码率</strong>，其最核心的架构革命便是彻底打破固定宏块束缚，引入高度灵活的<strong>四叉树分层架构（CTU / CU / PU / TU）</strong>与原生多核并行机制。</p>
+<h4 class="sub-h4">1. CTU / CU / PU / TU 四维解耦架构</h4>
+<p>HEVC 把「图像划分」「预测决策」与「残差变换」三件事彻底解耦成三棵相互协同的树：</p>
+<ul><li><strong>CTU（Coding Tree Unit，编码树单元）</strong>：最大支持 <strong>64×64</strong>（面积是 H.264 宏块的 16 倍），作为全帧光栅扫描的根容器。</li><li><strong>CU（Coding Unit，编码单元）</strong>：CTU 沿<strong>四叉树（Quadtree）</strong>递归四等分，从 64×64 → 32×32 → 16×16 → 8×8。它是选择「帧内还是帧间」的决策节点：背景天空直接用一颗 64×64 大 CU 一笔带过，前景发丝和文字则递归细分到 8×8 精细刻画。</li><li><strong>PU（Prediction Unit，预测单元）</strong>：在每个叶节点 CU 内部承载运动矢量或帧内模式。帧间预测支持多达 8 种划分形态，包括对称划分（2N×2N、2N×N、N×2N、N×N）和极具威力的 <strong>AMP（非对称运动划分，如 1:3 切分的 2N×nU、nL×2N）</strong>，精准贴合物体斜边，减少运动边界混叠。</li><li><strong>TU（Transform Unit，变换单元）</strong>：每个 CU 内部还可以独立挂接一棵<strong>残差四叉树（RQT）</strong>，支持 32×32、16×16、8×8、4×4 整数 DCT/DST 变换，让预测划分与残差能量分布各自最优。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">64×64 CTU 递归四叉树划分示意图：
++-------------------------------+-------------------------------+
+|                               |               |               |
+|         32×32 CU (Skip)       |   16×16 CU    |   16×16 CU    |
+|         (平坦天空背景)          +-------+-------+---------------+
+|                               | 8×8   | 8×8   |   16×16 CU    |
++-------------------------------+-------+-------+               |
+|                               | 8×8   | 8×8   |  (AMP 1:3 PU) |
+|         32×32 CU (Inter)      +-------+-------+---------------+
+|         (匀速平移车身)          |         32×32 CU (Intra)      |
++-------------------------------+-------------------------------+</code></pre></div>
+<h4 class="sub-h4">2. 多核并行双引擎：WPP 与 Tile</h4>
+<p>HEVC 编码复杂度比 H.264 暴涨 3–5 倍，解 4K60 更是极度吃多核并行。除前文介绍的矩形 <strong>Tile（瓦片）</strong> 划分外，HEVC 还首创了几乎零压缩率损失的 <strong>WPP（Wavefront Parallel Processing，波前并行处理）</strong>：</p>
+<ul><li>WPP 允许将一帧的每一行 CTU 分配给不同的 CPU 线程同时编解码；</li><li>第 <code>R+1</code> 行线程只需要等第 <code>R</code> 行线程处理完前 <strong>2 个 CTU</strong>（因为左下角 CTU 只需要参考正上方和右上方两个 CTU 的像素及 CABAC 概率状态），就可以立刻启动！</li><li>第 <code>R+1</code> 行行首直接拷贝第 <code>R</code> 行第 2 个 CTU 结束时的 CABAC 概率上下文，既免去了每行重新冷启动 CABAC 导致的 3%–5% 码率膨胀，又能让 4K 画面（共 34 行 64×64 CTU）轻松吃满 8–16 个 CPU 核心。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>架构维度</th><th>H.264 / AVC</th><th>H.265 / HEVC</th><th>工程收益与代价</th></tr></thead><tbody><tr><td>最大基础块与变换</td><td>16×16 宏块；最大 8×8 变换</td><td>64×64 CTU；最大 32×32 变换</td><td>4K/8K 压缩收益远高于 480p/720p</td></tr><tr><td>帧内预测角度</td><td>9 种（4×4/8×8）</td><td>35 种（含 Planar + 33 角度）</td><td>边缘锐度大幅提升，模式搜索量翻倍</td></tr><tr><td>帧间运动表达</td><td>Direct/Skip + 1/4 6-tap 插值</td><td>AMVP + Merge/Skip + 8-tap 插值 + AMP</td><td>运动残差大幅收敛，插值访存带宽略增</td></tr><tr><td>并行友好度</td><td>依赖 Slice 切分（明显损码率）</td><td>原生支持 Tile + WPP（几乎零码率损失）</td><td>极大释放现代多核 CPU/NPU 编解码吞吐</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 AV1 与 H.266/VVC 新一代工具集：128×128 超级块、胶片颗粒合成、QTMT 与专利生态"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> AV1 与 H.266/VVC 新一代工具集：128×128 超级块、胶片颗粒合成、QTMT 与专利生态</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>HEVC 虽在技术上极为成功，却因为 MPEG LA、HEVC Advance、Velos Media 等多头专利池之间复杂高昂且不透明的版税纠纷，在 Web 浏览器和开源生态遭遇了漫长的推广阻滞。正是在这一背景下，互联网巨头联盟（Google、Apple、Meta、Netflix、Amazon、Microsoft、Intel、NVIDIA、字节、腾讯等）组建 <strong>AOMedia</strong> 推出了免专利费的 <strong>AV1</strong>；而传统 ITU-T/MPEG 阵营则在 2020 年发布了新一代极致压缩标准 <strong>H.266/VVC</strong>。</p>
+<h4 class="sub-h4">1. AV1 的四大杀手锏工具</h4>
+<p>在同等 VMAF 主观画质下，成熟编码器（如 SVT-AV1 / libaom）编出的 AV1 比 x265（HEVC）再省 <strong>20%–30% 码率</strong>，比 x264（H.264）省下接近 <strong>50%</strong>，其王牌武器包括：</p>
+<ol><li><strong>128×128 Superblock 与多形态块划分</strong>：突破 HEVC 64×64 极限，且支持 T 型、1:4 / 4:1 等 10 种非对称划分方式，灵活匹配复杂轮廓。</li><li><strong>复合帧间预测与扭曲运动（Warped Motion）</strong>：不仅能对传统平移做双向加权，还能通过估计邻近块运动场建立<strong>仿射/旋转/缩放运动模型</strong>，对镜头拉近拉远（Zoom）与旋转航拍镜头压制奇效。</li><li><strong>CFL（亮度预测色度）与调色板模式（Palette Mode）</strong>：Palette Mode 把块内像素归类为 2–8 种索引色，对<strong>屏幕共享、PPT、代码录屏与动漫线条</strong>实现断层式的清晰度与极低码率压缩。</li><li><strong>胶片颗粒合成（FGS, Film Grain Synthesis）</strong>：电影中天然存在的细密胶片噪点（Film Grain）在传统编码器眼里是「不可预测的高频随机白噪声」，会疯狂吞噬 30%–50% 的宝贵码率。AV1 采用革命性思路：<strong>编码前先用降噪滤波器把颗粒洗干净</strong>，对极其丝滑的画面做高倍率压缩，同时只把颗粒的统计噪声模型参数（几百字节元数据）写进码流头；<strong>解码器渲染上屏前再由 GPU/着色器实时合成一模一样的电影质感颗粒</strong>！这让 Netflix 在 4K HDR 电影流上省下了天文数字的 CDN 带宽。</li></ol>
+<h4 class="sub-h4">2. H.266 / VVC 的终极压缩武器：QTMT 与 MIP</h4>
+<p>H.266/VVC 目标是在 HEVC 基础上再砍掉 <strong>40%–50% 码率</strong>（即超越 AV1 约 15%–20%），核心革新包括：</p>
+<ul><li><strong>QTMT（四叉树嵌套多叉树划分）</strong>：在 128×128 CTU 下，四叉树叶节点可以继续用<strong>二叉树（BT）和三叉树（TT）</strong>进行水平/垂直嵌套切分，彻底淘汰 HEVC 僵硬的 PU 概念，让 CU 自身就能呈现任意长宽比的精细矩形，且允许亮度与色度采用独立划分树（Dual Tree）。</li><li><strong>67 种帧内角度 + MIP（基于矩阵的帧内预测）</strong>：引入轻量级预训练神经网络矩阵乘法从边界像素直接推理块内纹理。</li><li><strong>DMVR（解码端运动矢量细化）与 BDOF（双向光流）</strong>：把一部分精细运动搜索转移到解码端，零比特开销提升预测精度，但显著抬高了终端软解算力要求。</li></ul>
+<h4 class="sub-h4">3. 架构师选型指南：专利合规与硬件渗透率全景</h4>
+<div class="table-wrap"><table><thead><tr><th>标准</th><th>专利授权模式</th><th>端侧硬件解码渗透率（当前生产现状）</th><th>最佳生产落地场景</th></tr></thead><tbody><tr><td><strong>H.264 / AVC</strong></td><td>专利池授权（主力专利已陆续到期，商业分发仍需核查地区政策）</td><td><strong>99.9%</strong> 全平台通吃</td><td>兜底兼容轨、RTC 实时通话、旧款机顶盒与低端安卓机</td></tr><tr><td><strong>H.265 / HEVC</strong></td><td>多专利池收费（商业设备与部分内容分发需合规授权）</td><td><strong>95%+</strong>（iOS/Android/现代浏览器普遍硬解）</td><td>移动端中高端点播/短视频主力、4K HDR 电视与监控</td></tr><tr><td><strong>AV1</strong></td><td><strong>免版税（Royalty-Free，AOMedia 开源许可）</strong></td><td>快速爆发（iPhone 15 Pro+/M3+、骁龙 8 Gen 2+/天玑 9000+、全系现代浏览器 + 高效软解 <code>dav1d</code>）</td><td>Web/移动端高流量热门视频（省 CDN 费奇效）、云游戏/屏幕共享、跨平台免版税发行</td></tr><tr><td><strong>H.266 / VVC</strong></td><td>专利池授权（Access Advance / MPEG LA 仍在演进）</td><td>早期起步（高端芯片与广电 8K 示范线为主）</td><td>8K 超高清广电、极高压缩比归档与前沿实验链路</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 码率控制内核揭秘：Lookahead、自适应量化 AQ、MB-Tree 与 VBV/HRD 缓冲约束"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 码率控制内核揭秘：Lookahead、自适应量化 AQ、MB-Tree 与 VBV/HRD 缓冲约束</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>前 15 课我们都在研究「给定一个 QP，怎么把单个块编得最好」。但真实世界里，CDN 成本、用户带宽和播放器内存都不是无限的：你需要让一段 60 分钟的电影在平缓对话时只用 1.5 Mbps，在爆炸追车戏飙到 10 Mbps，整体平均码率精确卡在 4 Mbps，同时<strong>任何 1 秒钟内都不会把弱网播放器的缓冲区撑爆或抽干</strong>。掌管这份全局预算调度权的指挥官，就是<strong>码率控制（RC, Rate Control）引擎</strong>。</p>
+<h4 class="sub-h4">1. 四种经典码控模式的本质区别</h4>
+<div class="table-wrap"><table><thead><tr><th>码控模式</th><th>代表参数</th><th>调度逻辑</th><th>适用场景</th><th>致命隐患</th></tr></thead><tbody><tr><td><strong>CQP（恒定 QP）</strong></td><td><code>-qp 23</code></td><td>全程硬锁同一个 QP，不看画面复杂度</td><td>算法学术研究、编解码器对比测试</td><td>高运动场景码率爆炸，暗部与静态浪费严重，<strong>严禁用于生产</strong></td></tr><tr><td><strong>CRF（恒定视觉质量）</strong></td><td><code>-crf 23</code></td><td>根据运动速度与心理视觉模型动态浮动 QP（运动快时略升 QP，静止时降 QP）</td><td><strong>点播（VOD）离线压制首选</strong>（配合 VBV 上限）</td><td>单纯 CRF 无峰值限制，复杂镜头可能瞬间飙出 30 Mbps 卡死弱网用户</td></tr><tr><td><strong>ABR / 2-Pass VBR</strong></td><td><code>-b:v 4M</code></td><td>1-Pass 盲猜全局复杂度分配码率；2-Pass 第一遍全片统计复杂度曲线，第二遍全局最优分配</td><td>严格限容文件、高画质点播母版</td><td>1-Pass ABR 前几秒码率波动极大、画质显著弱于 CRF 与 2-Pass</td></tr><tr><td><strong>CBR（恒定码率）</strong></td><td><code>-b:v 4M -maxrate 4M -bufsize 4M</code></td><td>严卡 VBV 缓冲，码率不够甚至塞填充字节（Filler NALU）</td><td>广电固定信道、低延迟直播推流、RTC</td><td>场景突变时画质骤降（呼吸效应）</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 现代心理视觉码控三剑客：Lookahead、AQ 与 MB-Tree</h4>
+<p>为什么 x264 / x265 在同样 4 Mbps 下的主观观感能吊打老旧硬件编码器？秘密全在三个心理视觉模块里：</p>
+<ul><li><strong>Lookahead（前瞻分析窗口，如 <code>--rc-lookahead 40</code>）</strong>：编码器并不来一帧编一帧，而是先在低分辨率下往前偷看未来 30–60 帧，提前预判「再过 18 帧要发生场景切换（Scenecut），需要插入一个大 I 帧」，于是现在就开始悄悄缩紧当前几帧预算，为即将到来的 I 帧腾出 VBV 缓冲余量！代价是引入前瞻帧数对应的编码延迟（直播低延迟需关闭或缩至 0–10 帧）。</li><li><strong>AQ（Adaptive Quantization，自适应量化）</strong>：人眼对复杂树叶里的微小失真毫无察觉，但对<strong>平坦人脸、暗部渐变背景</strong>上的块效应和色带极其敏感！AQ 计算每个块的像素方差（能量），把方差极小的平坦块 QP 主动调低 2–4 档（多给比特消除色带），把高频杂乱纹理块 QP 调高（把省下的比特贴补给平坦区）。</li><li><strong>MB-Tree / CU-Tree（宏块/CTU 时域传播树）</strong>：追踪画面中每个块在未来几十帧里被后续帧参考了多少次。如果某个静止背景块被后续 60 帧持续引用，编码器立刻大幅压低它的 QP（砸钱把它编得极度清晰），因为这一笔投资会被后续 60 帧免费复利享受；如果某个块下一帧就被遮挡消失了，则毫不留情地拉高 QP 省码率。</li></ul>
+<h4 class="sub-h4">3. 生产生死线：VBV / HRD 虚拟参考解码器缓冲模型</h4>
+<p>点播转码黄金法则：<strong>永远采用「CRF + VBV（<code>maxrate</code> + <code>bufsize</code>）」的 Constrained CRF 模式</strong>！</p>
+<p>VBV（Video Buffering Verifier，在 H.264/HEVC 标准中称为 HRD 漏桶模型）在编码器内部模拟了远端播放器接收缓冲区的水位变化：水池容量为 <code>vbv-bufsize</code>（单位 bits），网络以恒定速率 <code>vbv-maxrate</code>（单位 bps）往水池里注水，每到一帧解码时刻，解码器瞬间从水池抽走该帧实际消耗的比特数 <code>frame_bits</code>：</p>
+<p><code>Buffer(n) = min(VBV_Bufsize, Buffer(n−1) + VBV_Maxrate ÷ FPS) − FrameBits(n)</code></p>
+<ul><li><strong>VBV 下溢（Underflow，<code>Buffer(n) &lt; 0</code>）</strong>：说明某几帧编得太大，超出了网络注水速度与缓冲池储备，远端播放器必然发生<strong>转圈卡顿（Rebuffering）</strong>！编码器在发现某一行 CTU 即将撞穿 VBV 底线时，会触发<strong>行级急刹车（Row-level Rate Control）</strong>，在帧内下半部分强行拉高 QP，虽然救了缓冲不卡顿，但若 <code>vbv-bufsize</code> 设得太小（如 &lt; 0.5 秒），就会看到画面下半截骤然变糊。</li><li><strong>VBV 上溢（Overflow）</strong>：常见于严格 CBR 链路，水池满后若不填 Filler 数据就会破坏固定传输速率。</li></ul>
+<p>生产经验推荐参数：</p>
+<ul><li><strong>点播 / 短视频（Constrained CRF）</strong>：<code>vbv-maxrate = 1.5 × 目标均码</code>，<code>vbv-bufsize = 2.0 × vbv-maxrate</code>（约 2 秒缓冲），兼顾场景峰值画质与 CDN 弱网抗抖动。</li><li><strong>低延迟直播（Low-Latency Live）</strong>：<code>vbv-maxrate = 1.1 × 目标均码</code>，<code>vbv-bufsize = 0.8–1.0 × vbv-maxrate</code>（严格控制在 1 秒以内，防止首帧与累积延迟失控）。</li></ul>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 HDR 与广色域工程：BT.2020、10-bit PQ（ST 2084）与 HLG 及动态元数据机制"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> HDR 与广色域工程：BT.2020、10-bit PQ（ST 2084）与 HLG 及动态元数据机制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果说 4K 解决的是「像素数够不够多」，那么 <strong>HDR（High Dynamic Range，高动态范围）+ WCG（Wide Color Gamut，广色域）</strong> 解决的则是「单个像素的亮度层次和色彩真实度有多震撼」。但在实际开发中，HDR 也是全行业最容易把画面做崩、做灰、做偏色的雷区——要避坑，必须先理清描述视频色彩的三把铁锁（CICP 三元组）。</p>
+<h4 class="sub-h4">1. 描述任何视频色彩的 CICP 三元组</h4>
+<p>任何一段现代视频流（无论封装在 MP4 还是写入 SPS VUI 中）都必须由三个正交物理维度完整定义：</p>
+<div class="table-wrap"><table><thead><tr><th>色彩维度（CICP 字段）</th><th>物理意义</th><th>SDR 传统高清标准</th><th>HDR 现代超高清标准</th></tr></thead><tbody><tr><td><strong>1. Color Primaries（色域基色）</strong></td><td>定义 R、G、B 三原色在 CIE 1931 色度图上的三角形顶点坐标</td><td><strong>BT.709</strong>（仅覆盖人眼可见光谱约 35.9%）</td><td><strong>BT.2020</strong>（覆盖 75.8%）或 <strong>Display P3</strong>（iPhone 常用）</td></tr><tr><td><strong>2. Transfer Characteristics（光电传递函数 OETF/EOTF）</strong></td><td>定义电信号码值（0–1023）与物理屏幕绝对亮度（nits）的非线性映射曲线</td><td><strong>BT.709 / Gamma ~2.2</strong>（相对亮度，默认峰值 100 nits）</td><td><strong>PQ（SMPTE ST 2084，绝对亮度 0–10,000 nits）</strong> 或 <strong>HLG（ARIB STD-B67，相对亮度兼容 SDR）</strong></td></tr><tr><td><strong>3. Matrix Coefficients（YUV 转换矩阵）</strong></td><td>定义 R'G'B' 与 Y'CbCr 互相换算的线性系数矩阵</td><td><strong>BT.709</strong></td><td><strong>BT.2020 NCL（非恒定亮度）</strong></td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 为什么 HDR 必须配 10-bit？8-bit 为什么必出断层？</h4>
+<p>传统 SDR 只需要把 <code>0.1–100 nits</code> 压缩进 8-bit（有效码值 16–235 共 219 级），人眼在暗部勉强看不出阶梯。而 HDR 要把跨越 <strong>100 倍动态范围的 <code>0.005–10,000 nits</code></strong> 塞进整数码值里，如果还用 8-bit，相邻两个整数亮度之间就会出现肉眼刺痛的<strong>等高线色带（Banding）</strong>。</p>
+<p>升级到 <strong>10-bit</strong> 后，有效码值跃升至 <code>64–940</code>（877 级，精度提升 4 倍），不仅彻底消除 HDR 暗部与夕阳渐变色带，甚至连 <strong>SDR 视频转 10-bit 编码</strong>（如 H.265 Main 10）都能凭更高的内部算术精度白赚约 5%–10% 的压缩效率！</p>
+<h4 class="sub-h4">3. 两大传递函数路线：PQ（ST 2084）vs HLG</h4>
+<ul><li><strong>PQ（Perceptual Quantizer，SMPTE ST 2084）</strong>：杜比主导设计，严格基于人类视觉对比灵敏度曲线（Barten 模型），采用<strong>绝对亮度编码</strong>——码值 <code>508</code> 在全宇宙任何一台校准好的电视上都<strong>精确代表 100 nits</strong>，码值 <code>769</code> 精确代表 <code>1000 nits</code>。优点是亮度表达极致精准，是电影、流媒体（HDR10 / HDR10+ / Dolby Vision）的绝对主流；缺点是<strong>完全不向后兼容 SDR 屏幕</strong>，未做色调映射直接上普通屏必然发灰惨白！</li><li><strong>HLG（Hybrid Log-Gamma，ARIB STD-B67）</strong>：英国 BBC 与日本 NHK 联合推出。巧妙地把曲线下半段（低亮度）做成近似传统 SDR 的 Gamma 曲线，把上半段（高光）平滑过渡成对数曲线（Log）。最大优势是<strong>单流天生兼顾 SDR 与 HDR 电视</strong>，不需要依赖外挂元数据，因此成为广电体育直播（如 4K 春晚、奥运会）和 iPhone 默认 HDR 拍摄（Dolby Vision Profile 8.4，底流为 HLG）的宠儿。</li></ul>
+<h4 class="sub-h4">4. 静态元数据与动态元数据：HDR10 vs HDR10+ vs Dolby Vision</h4>
+<div class="table-wrap"><table><thead><tr><th>HDR 商业标准</th><th>传递函数</th><th>元数据机制</th><th>工程与播放器适配要点</th></tr></thead><tbody><tr><td><strong>HDR10</strong></td><td>10-bit PQ</td><td><strong>静态元数据</strong>（SEI 中写全片统一的 <code>MaxCLL</code> 最大内容亮度、<code>MaxFALL</code> 最大帧均亮度与母版屏参数 <code>MDCV</code>）</td><td>全行业开源免版税基线；缺点是整部电影只能用同一套色调映射曲线</td></tr><tr><td><strong>HDR10+</strong></td><td>10-bit PQ</td><td>逐场景/逐帧<strong>动态元数据</strong>（SEI 携带动态 Tone Mapping 贝塞尔曲线锚点）</td><td>兼容 HDR10 基流，无动态解析能力的旧设备自动退化播 HDR10</td></tr><tr><td><strong>Dolby Vision（杜比视界）</strong></td><td>10/12-bit PQ 或 HLG（Profile 8.4）</td><td>逐帧动态 RPU 元数据（Profile 5 使用专有 IPTPQc2 色彩空间，不兼容普通 SDR/HDR10；Profile 8.1 兼容 HDR10；Profile 8.4 兼容 HLG）</td><td>Profile 5 若无杜比授权解码器直接强解会呈现出恐怖的<strong>紫绿错色画面</strong>！线上播放前必须检测设备支持列表</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 SDR/HDR 色调映射实战：Reinhard、Hable、BT.2390 与修复发灰洗白画面"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> SDR/HDR 色调映射实战：Reinhard、Hable、BT.2390 与修复发灰洗白画面</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当你把一段 1000 nits 的 HDR10（BT.2020 + PQ）视频直接送进一台峰值亮度只有 250 nits 的普通 SDR 电脑显示器或中端手机屏，如果没有经过<strong>色调映射（Tone Mapping）与色域映射（Gamut Mapping）</strong>，会出现两种灾难：</p>
+<ol><li><strong>未做 PQ EOTF 解码直接当 Gamma 上屏</strong>：因为 PQ 曲线为了精细刻画暗部，把低亮度码值拉得极高（100 nits 在 PQ 归一化坐标里就已经占到 <code>0.508</code>），直接按 SDR Gamma 显示会导致暗部发灰、对比度尽失，呈现标志性的「<strong>蒙上一层白雾洗白感</strong>」。</li><li><strong>粗暴线性缩放或截断（Hard Clipping）</strong>：把 0–1000 nits 除以 10 压缩到 0–100 nits，整部电影会暗得像停电；如果超过 100 nits 全部一刀切截成纯白，窗外白云、霓虹灯牌和夕阳高光就会彻底糊成一片毫无细节的死白块。</li></ol>
+<h4 class="sub-h4">1. 工业级 HDR → SDR 完整色彩转换管线（缺一不可）</h4>
+<p>在 GPU Fragment Shader（OpenGL ES / Metal / Vulkan）或 FFmpeg <code>zscale</code> / <code>libplacebo</code> 滤镜中，正确的 HDR10 转 SDR 必须严格按照以下 <strong>6 步物理线性光链路</strong>执行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[10-bit P010 Y&#x27;CbCr (Limited)]
+   │ (1) YUV→RGB 矩阵（使用 BT.2020 NCL 矩阵，注意 10-bit 范围偏移）
+   v
+[非线性 R&#x27;G&#x27;B&#x27; (BT.2020 PQ)]
+   │ (2) PQ 逆传递函数 EOTF（ST 2084）：还原物理线性光亮度 L ∈ [0, 10000] nits
+   v
+[线性光 RGB (BT.2020, 单位 nits)]
+   │ (3) 色调映射（Tone Mapping）：将 0–MaxCLL（如 1000 nits）非线性滚降压缩至 0–100/203 nits
+   v
+[压缩后线性光 RGB (BT.2020)]
+   │ (4) 色域映射（3×3 矩阵 BT.2020 → BT.709）+ 软去饱和防止超色域颜色裁切偏色
+   v
+[线性光 RGB (BT.709, 归一化 0–1)]
+   │ (5) SDR 光电编码 OETF（BT.709 / sRGB Gamma ~2.2）
+   v
+[8-bit SDR RGB 上屏输出]</code></pre></div>
+<h4 class="sub-h4">2. 三大主流色调映射算子对比与 GLSL 实战</h4>
+<ul><li><strong>Reinhard 算子</strong>：<code>L_out = L ÷ (1 + L)</code>。极简快速，能无限压下极亮高光，但中灰区易显得偏平、饱和度下降，电影质感偏软。</li><li><strong>Hable（Uncharted 2 电影级曲线）</strong>：带有「趾部（Toe，保暗部黑位）+ 线性段（保肤色准确）+ 肩部（Shoulder，平滑滚降高光）」的 S 型曲线，画面反差讨喜、有胶片立体感，是游戏引擎与播放器极常用的经典算子。</li><li><strong>ITU-R BT.2390 EETF（广播级金标准）</strong>：不是在绝对线性光里瞎压，而是先把线性光映射回感知均匀的 PQ 空间，按源内容峰值 <code>MaxCLL</code> 与目标屏幕峰值动态计算「膝点（Knee Point）」，<strong>膝点以下的暗部和中灰 1:1 严格无损保留</strong>，只在膝点以上用三次埃尔米特样条曲线（Hermite Spline）丝滑压向屏幕上限——这是 <code>mpv/libplacebo</code>、iOS CoreImage 与广电级转码的首选算法！</li></ul>
+<p>下面是一段可直接嵌入移动端 OpenGL ES 3.0 / WebGL2 的核心 GLSL 片段着色器，演示了 <strong>PQ EOTF → Hable 色调映射 → BT.2020 转 BT.709 色域矩阵 → sRGB 编码</strong>的完整线性光处理：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">glsl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-glsl">#version 300 es
+precision highp float;
+
+/* Step 2: SMPTE ST 2084 PQ EOTF，输入归一化码值 [0,1]，输出物理亮度（相对 10000 nits 归一化） */
+vec3 pq_eotf(vec3 N) {
+    const float m1 = 0.1593017578125;
+    const float m2 = 78.84375;
+    const float c1 = 0.8359375;
+    const float c2 = 18.8515625;
+    const float c3 = 18.6875;
+    vec3 Np = pow(max(N, vec3(0.0)), vec3(1.0 / m2));
+    vec3 num = max(Np - c1, vec3(0.0));
+    vec3 den = c2 - c3 * Np;
+    return pow(num / max(den, vec3(1e-6)), vec3(1.0 / m1)); /* 乘 10000.0 即得 nits */
+}
+
+/* Step 3: Hable 电影级色调映射曲线（保护暗部与肤色，平滑滚降高光） */
+vec3 hable_curve(vec3 x) {
+    const float A = 0.15, B = 0.50, C = 0.10, D = 0.20, E = 0.02, F = 0.30;
+    return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
+}
+
+vec3 hdr10_to_sdr_rgb(vec3 pq_rgb, float peak_nits) {
+    /* 1. 还原绝对亮度（nits），再以 SDR 参考白 203 nits 归一化 */
+    vec3 linear_nits = pq_eotf(pq_rgb) * 10000.0;
+    vec3 exposure = linear_nits / 203.0;
+
+    /* 2. 在亮度通道计算增益并保持色相比例，避免直接对 R/G/B 单独压弯导致火光变黄 */
+    float lum = dot(exposure, vec3(0.2627, 0.6780, 0.0593)); /* BT.2020 线性亮度权重 */
+    float white_scale = 1.0 / hable_curve(vec3(peak_nits / 203.0)).x;
+    float mapped_lum = hable_curve(vec3(lum)).x * white_scale;
+    vec3 tm_2020 = exposure * (mapped_lum / max(lum, 1e-5));
+
+    /* 3. BT.2020 线性光 -&gt; BT.709 线性光 3x3 色域矩阵（GLSL 列主序转置写法） */
+    const mat3 bt2020_to_709 = mat3(
+         1.6605, -0.1246, -0.0182,
+        -0.5876,  1.1329, -0.1006,
+        -0.0728, -0.0083,  1.1187
+    );
+    vec3 lin_709 = clamp(bt2020_to_709 * tm_2020, 0.0, 1.0);
+
+    /* 4. 近似 sRGB/BT.709 OETF Gamma 编码 */
+    return pow(lin_709, vec3(1.0 / 2.2));
+}</code></pre></div>
+<blockquote class="callout"><strong>特别注意代码第 2 步的「亮度比例映射（Luminance-preserving）」技巧</strong>：如果直接对 R、G、B 三个通道各自套用 Hable 曲线，高饱和度的红色火焰或蓝色霓虹灯会被压成发黄或青白色（Hue Shift）；通过先对 BT.2020 亮度 <code>lum</code> 算缩放比 <code>mapped_lum / lum</code> 再同比缩放 RGB，能极大程度保住原片高级色彩质感！</blockquote>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 主观与客观画质工程：BD-Rate、VMAF、SSIM、PSNR 与码率阶梯自动寻优"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 主观与客观画质工程：BD-Rate、VMAF、SSIM、PSNR 与码率阶梯自动寻优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在视频平台，转码成本和 CDN 带宽动辄以亿元计。老板问你：「把线上 1080p 视频从 H.264 切到 HEVC/AV1，或者把码率下调 15%，用户会不会觉得变糊？」你绝不能靠肉眼瞄两眼拍脑袋说「看着差不多」，而必须建立一套可量化、可回归、与人眼高度一致的<strong>画质评价工程体系</strong>。</p>
+<h4 class="sub-h4">1. 三大客观指标为何走向 VMAF 时代？</h4>
+<ul><li><strong>PSNR（峰值信噪比，单位 dB）</strong>：直接基于像素均方误差（MSE）取对数：<code>PSNR = 10 × log10(MAX² ÷ MSE)</code>。计算极快，但<strong>与人眼感知严重脱节</strong>——把整张画面向右平移 1 个像素，人眼觉得 100% 完美无损，PSNR 却会暴跌 15 dB；反之把人脸磨皮糊成塑料，PSNR 反而很高。</li><li><strong>SSIM / MS-SSIM（结构相似性）</strong>：对比亮度、对比度与局部结构相关性（值域 0–1），比 PSNR 更懂边缘结构，但对时间域卡顿闪烁（Temporal Flickering）与复杂锐化依然盲目。</li><li><strong>VMAF（Video Multimethod Assessment Fusion，Netflix 开源行业金标准）</strong>：融合了 <strong>VIF（多尺度视觉信息保真度）</strong>、<strong>DLM（细节损失度量）</strong> 与 <strong>Motion（帧间运动时域特征）</strong>，经由海量真实人类主观盲测分数（MOS）训练支持向量机（SVM）融合出 <code>0–100</code> 的感知得分。经验标尺：<strong>VMAF ≥ 93</strong> 在手机/电视常规视距下基本与原片无感；<strong>85–92</strong> 为高性价比流媒体甜点区；<strong>&lt; 75</strong> 肉眼明显感到模糊和块效应。</li></ul>
+<h4 class="sub-h4">2. 科学横向对比编码器的唯一尺子：BD-Rate（Bjøntegaard Delta Rate）</h4>
+<p>单看某一个码率点（比如都在 4 Mbps）比 VMAF 很容易被骗，因为不同编码器在高低码率区间的表现曲线曲率不同。国际视频标准组织（JVET / AOM）统一采用 <strong>BD-Rate</strong>：</p>
+<ol><li>对待测编码器（B）与基准编码器（A），分别在 4–5 个不同档位（如 CRF 20、24、28、32）压出码率与 VMAF/PSNR 数据点；</li><li>对两条 <code>log(Bitrate) − Quality</code> 曲线拟合三次多项式并计算重叠画质区间内的积分面积差；</li><li>得出结论：<strong>「在同等客观画质下，编码器 B 相比 A 节省（或增加）了百分之多少的码率」</strong>。例如 <code>BD-Rate(VMAF) = −28.4%</code>，意味着 B 在肉眼同等清晰度下直接砍掉了 28.4% 的 CDN 带宽！</li></ol>
+<h4 class="sub-h4">3. 现代平台核心利润引擎：Per-Title（按内容自适应）码率阶梯</h4>
+<p>传统视频平台用一张死板的「固定码率阶梯」（如全站所有 1080p 一律压成 5 Mbps）。结果惨不忍睹：静态 PPT/动漫只需要 1.2 Mbps 就已经 VMAF 97，白白浪费 3.8 Mbps 带宽；而《权力的游戏》暗夜大战或高帧率吃鸡游戏 5 Mbps 却只有 VMAF 76，满屏糊块！</p>
+<p>Netflix 率先普及的 <strong>Per-Title / Convex Hull（凸包寻优）编码阶梯</strong> 做法是：</p>
+<ol><li>对每条新上传视频做极速低复杂度探测（Shot-based 镜头切分 + 快速探测压制）；</li><li>在多组分辨率（1080p / 720p / 540p）× 多组 CRF 网格上绘制 <code>Bitrate − VMAF</code> 散点，提取<strong>帕累托上凸包（Convex Hull）</strong>——你会惊奇地发现，在低码率 1.2 Mbps 下，压 <strong>720p</strong> 的 VMAF 得分往往比硬塞 <strong>1080p</strong> 高出整整 10 分（因为像素总数少一半，每像素分到的比特翻倍，没有丑陋的块效应）！</li><li>按目标 VMAF 档位（如 93 / 85 / 75）从凸包上挑出最优 <code>(Resolution, Bitrate)</code> 组合构成该视频专属的 ABR 播放阶梯，平均为平台直接省下 <strong>20%–35%</strong> 带宽开支。</li></ol>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 硬件编码器调优避坑：MediaCodec、VideoToolbox 与 NVENC 的 B 帧/色彩/关键帧怪癖"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 硬件编码器调优避坑：MediaCodec、VideoToolbox 与 NVENC 的 B 帧/色彩/关键帧怪癖</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>软件编码器（x264/x265/SVT-AV1）画质虽强，但在端侧录屏、实时直播推流和云端高并发低延迟转码场景下，CPU 算力和电池根本扛不住 4K60 实时编码，必须依赖芯片内置的专用 ASIC 硬件编码器——<strong>Android MediaCodec、iOS/macOS VideoToolbox 与 NVIDIA NVENC</strong>。然而硬件编码器绝不是「调通 API 就万事大吉」，三家平台各自暗藏着无数会让生产环境翻车的「怪癖」。</p>
+<h4 class="sub-h4">1. 三大硬编平台核心怪癖与排雷清单</h4>
+<div class="table-wrap"><table><thead><tr><th>硬编平台</th><th>典型生产级怪癖（踩坑实录）</th><th>精准排雷工程方案</th></tr></thead><tbody><tr><td><strong>Android MediaCodec</strong></td><td>1. 设了 <code>KEY_I_FRAME_INTERVAL = 2</code>（2 秒），但低端联发科/海思芯片遇到静态画面根本不发关键帧，导致直播推流 20 秒无 I 帧；&lt;br&gt;2. 部分高通机型在 <code>BITRATE_MODE_CBR</code> 下实际码率飙超目标 2 倍；&lt;br&gt;3. 开启 B 帧（<code>KEY_MAX_B_FRAMES</code>）后，部分老 ROM 吐出的 <code>bufferInfo.presentationTimeUs</code> 直接乱序甚至倒退</td><td>1. 周期性通过 <code>setParameters(Bundle(PARAMETER_KEY_REQUEST_SYNC_FRAME=0))</code> 主动强插关键帧；&lt;br&gt;2. 动态监控滑动窗口输出码率，超标时通过 <code>PARAMETER_KEY_VIDEO_BITRATE</code> 闭环微调；&lt;br&gt;3. 移动端实时推流一律设 <code>MAX_B_FRAMES=0</code>，点播录制仅对白名单 SoC（Android 10+ 校验）开启 B 帧</td></tr><tr><td><strong>iOS VideoToolbox</strong></td><td>1. 默认开启 <code>kVTCompressionPropertyKey_AllowFrameReordering = true</code>（B 帧），直播不关直接增加延迟且推流 FLV/WebRTC 炸裂；&lt;br&gt;2. 仅设 <code>AverageBitRate</code> 时，静帧后突遇大运动会瞬间爆出 5 倍瞬时码率脉冲撑爆推流队列；&lt;br&gt;3. 切后台后 <code>VTCompressionSession</code> 会直接报 <code>kVTInvalidSessionErr (-12903)</code> 彻底失效</td><td>1. 直播必设 <code>AllowFrameReordering = false</code> + <code>RealTime = true</code>；&lt;br&gt;2. 必须同时设置 <code>DataRateLimits</code>（如 <code>[bytes_per_sec * 1.2, 1.0]</code>）硬锁 1 秒滑动窗口峰值；&lt;br&gt;3. 监听 <code>UIApplicationDidBecomeActive</code> 重建 Session 并强制补发 SPS/PPS + IDR</td></tr><tr><td><strong>NVIDIA NVENC</strong></td><td>1. 旧脚本沿用废弃的 <code>preset hq/llhq</code> 导致架构退化；&lt;br&gt;2. 默认 <code>rc-lookahead=0</code> 且未开 <code>spatial-aq / temporal-aq</code>，导致暗部和静态区画质远输 x264；&lt;br&gt;3. 消费级 GeForce 显卡默认有并发编码会话数上限（近年驱动已从 3 放宽至 8 路），超限直接报错</td><td>1. 统一使用新版 <code>p1–p7</code> 档位（生产推荐 <code>p4–p6</code>）配合 <code>tune hq</code> 或 <code>ll/ull</code>；&lt;br&gt;2. 点播必开 <code>-rc-lookahead 32 -spatial-aq 1 -temporal-aq 1 -multipass fullres</code>（画质直逼 x264 slow）；&lt;br&gt;3. 服务端高并发转码池采用 DataCenter 专业卡（L4/L40S/A10）并按显存与 NVENC 芯片数做调度限流</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 全平台通用必踩之坑：色彩元数据（Color Aspect）透传</h4>
+<p>最让人抓狂的硬编翻车案例莫过于：<strong>手机摄像头采集的是 Full Range BT.709（或 HDR10 HLG）纹理，送进硬编后吐出来的 MP4 在电脑上看整片发灰、偏暗或人脸发黄！</strong></p>
+<p>根因在于绝大多数硬件编码器<strong>默认不会把色彩三元组写入 SPS VUI</strong>（或乱填默认的 <code>Unspecified</code>）。你在配置硬编时，必须显式把输入纹理的真实色彩属性写死到编码器参数里：</p>
+<ul><li><strong>Android MediaCodec</strong>：显式配置 <code>KEY_COLOR_STANDARD</code>（如 <code>COLOR_STANDARD_BT709</code> / <code>BT2020</code>）、<code>KEY_COLOR_TRANSFER</code>（<code>SDR_VIDEO</code> / <code>ST2084</code> / <code>HLG</code>）与 <code>KEY_COLOR_RANGE</code>（<code>LIMITED</code> / <code>FULL</code>）；</li><li><strong>iOS VideoToolbox</strong>：显式绑定 <code>kVTCompressionPropertyKey_ColorPrimaries</code>、<code>TransferFunction</code> 与 <code>YCbCrMatrix</code>；</li><li><strong>NVENC / FFmpeg</strong>：显式声明 <code>-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv</code>，并在编码后用 <code>ffprobe -show_streams</code> 二次校验码流头与封装容器两侧标记完全一致！</li></ul>
+<p>至此，我们已经彻底打通了从视频原理、混合编码算法到多代标准、码控、HDR 与硬编调优的完整上半场。接下来进入阶段四，潜入亿级日活<strong>生产级播放器内核</strong>的并发调度、时钟同步与短视频秒开战场。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——生产级播放器内核：多线程管线、音画同步与短视频秒开（第 21–26 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 播放器多线程架构模型：解封装/音视频解码/渲染线程、有界队列、内存池与 Flush Serial"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 播放器多线程架构模型：解封装/音视频解码/渲染线程、有界队列、内存池与 Flush Serial</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果你把「读网络包 → 解封装 → 音频解码 → 视频解码 → GPU 上屏」全部塞进同一个线程里串行跑，只要网络遇到一次 80ms TCP 重传，音频扬声器立刻出现刺耳破音（Underrun），视频画面瞬间卡死；反之，如果肆无忌惮地开十几个线程且不做队列水位上限与状态版本控制，Seek 一两次后就会爆发死锁、画面回跳甚至 OOM 闪退。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-360）</strong>：<code>assets/illustrations/video-codec-player-arch-course/02-player-multithread-avsync.webp</code>（16:9）—— 播放器解封装、解码、队列缓冲与音频主时钟音画同步架构图。</blockquote>
+<h4 class="sub-h4">1. 经典五线程解耦流水线（以 ffplay / ijkplayer / 自研 C++ 内核为蓝本）</h4>
+<p>工业级播放器内核普遍采用<strong>生产者—消费者有界流水线</strong>将 IO、算力与实时输出彻底隔离：</p>
+<ol><li><strong>Demuxer（Read）线程</strong>：唯一与磁盘/网络 IO 打交道的线程，持续从数据源解封装出压缩包，按流索引分别投递至 <code>AudioPacketQueue</code>、<code>VideoPacketQueue</code> 和 <code>SubtitlePacketQueue</code>。当音视频压缩包总字节数或缓冲时长超过高水位（如点播 15 MB / 10 秒）时自动挂起休眠（背压机制），防止下载过快撑爆内存。</li><li><strong>Audio Decode 线程</strong>：消费 <code>AudioPacketQueue</code>，解码出 PCM 送入极短的 <code>AudioFrameQueue</code>（通常 4–9 帧）。</li><li><strong>Video Decode 线程</strong>：消费 <code>VideoPacketQueue</code>，送入硬解或软解得到像素帧/Surface 索引，推入 <code>VideoFrameQueue</code>（通常严格限制为 <strong>3–4 帧</strong>！因为一帧 4K 10-bit 原始帧高达 24 MB，队列多放 10 帧就白白吃掉 240 MB 内存）。</li><li><strong>Audio Output 回调线程（系统实时优先级）</strong>：由底层音频硬件（Android Oboe/AudioTrack 或 iOS AudioUnit）以固定周期（如每 10–20 ms）主动拉取 PCM 数据，并顺便更新全局<strong>音频主时钟</strong>。</li><li><strong>Video Render 线程（对齐 VSync）</strong>：从 <code>VideoFrameQueue</code> 取出待展示帧，对照主时钟精确计算渲染时机，驱动 GPU 着色器或 <code>MediaCodec.releaseOutputBuffer</code> 上屏。</li></ol>
+<h4 class="sub-h4">2. 防止 Seek 鬼影与多线程竞态的灵魂机制：Flush Serial（序列代际号）</h4>
+<p>试想一个最经典的并发噩梦：视频正在播放第 <code>10:00</code> 秒，用户手指一滑 Seek 到 <code>00:30</code>。解封装线程立刻清空了 <code>VideoPacketQueue</code> 并开始读取 <code>00:30</code> 的数据包；但<strong>此时此刻，视频解码线程手里正攥着刚才取出的第 <code>10:00.120</code> 帧刚解完</strong>！如果没有版本隔离机制，解码线程紧接着就会把 <code>10:00.120</code> 的旧帧塞进 <code>VideoFrameQueue</code>，渲染线程把它画在屏幕上——用户就会看到画面先闪现一下 <code>10:00</code>，再猛地跳回 <code>00:30</code>，甚至直接把音画时钟彻底带偏！</p>
+<p><code>ffplay</code> 与现代播放器内核用一种堪称教科书级的轻量无锁思路根治了该问题——<strong>单调递增的序列号 <code>serial</code></strong>：</p>
+<ul><li><code>PacketQueue</code> 维护一个全局递增整数 <code>q-&gt;serial</code>，每入队一个数据包就把当时的 <code>q-&gt;serial</code> 打在该包上；</li><li>当发生 Seek 或码率切换触发 <code>packet_queue_flush()</code> 时，清空队列并执行 <code>q-&gt;serial++</code>，同时向队列塞入一个特殊的 <strong>Flush Packet（标记包）</strong>；</li><li>解码线程一旦读到 <code>Flush Packet</code>，立刻调用解码器 <code>flush()</code> 清空 DPB 残余参考帧，并把本地记录的 <code>pkt_serial</code> 同步为最新 <code>serial</code>；解码产出每一帧 <code>Frame</code> 时也刻上 <code>frame-&gt;serial = pkt_serial</code>；</li><li>渲染线程准备展示某帧前，只需做一次极快判断：<strong><code>if (frame-&gt;serial != video_pkt_q-&gt;serial) { drop_immediately(); }</code></strong>——所有上一代残留的旧包、旧帧、旧时钟读数在毫秒内全部自动作废，零锁争用、永不串帧！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;pthread.h&gt;
+#include &lt;stdint.h&gt;
+
+typedef struct {
+    void     *pkt;
+    int32_t   serial;
+} PacketNode;
+
+typedef struct {
+    PacketNode      *ring;       /* 预分配环形数组，避免每包 malloc/free 碎片 */
+    int              capacity;
+    int              ridx, widx, count;
+    int64_t          total_bytes;
+    int32_t          serial;     /* 每次 Flush 原子递增，隔离 Seek 前后代际 */
+    int              abort_req;  /* 退出/销毁时置 1 唤醒所有阻塞线程防死锁 */
+    pthread_mutex_t  mtx;
+    pthread_cond_t   cond_not_empty;
+    pthread_cond_t   cond_not_full;
+} BoundedPacketQueue;
+
+void pq_flush_with_serial(BoundedPacketQueue *q) {
+    pthread_mutex_lock(&amp;q-&gt;mtx);
+    /* 释放所有积压旧包并重置读写指针 */
+    while (q-&gt;count &gt; 0) {
+        free_packet_payload(q-&gt;ring[q-&gt;ridx].pkt);
+        q-&gt;ridx = (q-&gt;ridx + 1) % q-&gt;capacity;
+        q-&gt;count--;
+    }
+    q-&gt;total_bytes = 0;
+    q-&gt;serial++; /* 代际号升级：旧线程手里正在解码的帧将被渲染层自动丢弃 */
+    pthread_cond_broadcast(&amp;q-&gt;cond_not_full);
+    pthread_mutex_unlock(&amp;q-&gt;mtx);
+}</code></pre></div>
+<h4 class="sub-h4">3. 内存池与防死锁退出规范</h4>
+<p>高帧率 60fps 播放每秒产生 60 个视频包与 40+ 个音频包，必须为 <code>AVPacket</code> / <code>Frame</code> 节点建立<strong>固定容量环形内存池（Ring Buffer Pool）</strong>，做到稳态播放期间 <strong>Zero Heap Allocation</strong>。此外，在执行 <code>stop/release</code> 销毁播放器前，必须先置位 <code>abort_req = 1</code> 并对所有条件变量执行 <code>pthread_cond_broadcast</code>，确保任何卡在 <code>queue_get</code> 或 <code>queue_put</code> 的工作线程瞬间醒来安全退出，随后再依次 <code>pthread_join</code>，绝不留下僵尸线程。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 时钟系统与音画同步算法：音频主时钟/视频主时钟/外部时钟、丢帧重复与倍速不变调"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 时钟系统与音画同步算法：音频主时钟/视频主时钟/外部时钟、丢帧重复与倍速不变调</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>视频流（如 24fps、30fps、60fps）与音频流（如 48 kHz PCM，每 1024 采样一帧即 21.33 ms）由两条完全独立的解码管线并行处理，且声卡晶振与系统时钟之间存在微小的物理频率漂移（Clock Drift）。如果没有一套精密的<strong>时钟同步引擎（AV Sync）</strong>，播放不到 3 分钟就会出现「演员嘴已经闭上，台词才飘出来」的严重口型错位（Lip-Sync Error）。</p>
+<p>人类听觉与视觉神经科学（ITU-R BT.1359）给出了明确的感知红线：</p>
+<ul><li>人眼对<strong>画面变化</strong>的离散容忍度较高（丢 1 帧 33ms 或重复 1 帧往往不易察觉），同步舒适区大致在 <strong><code>−45 ms</code>（音频超前）到 <code>+15 ms</code>（视频超前）</strong> 之间；</li><li>人耳对<strong>声音中断或抖动</strong>极度敏感——哪怕丢掉 5 毫秒 PCM 样本或突然静音 1 帧，人耳都会听到尖锐刺耳的「咔哒」爆音！</li></ul>
+<h4 class="sub-h4">1. 三种主时钟策略选型</h4>
+<p>基于上述生理特性，生产级播放器定义了三种时钟基准：</p>
+<ol><li><strong>音频主时钟（Audio Master，绝对主流默认）</strong>：把音频硬件实际播放的进度作为全系统的「格林尼治标准时间」，<strong>音频永远顺畅连贯播放不做删减</strong>，由视频渲染线程实时比对 <code>Δ = Video_PTS − Audio_Clock</code>，快了就多等一会儿（重复展示当前帧），慢了就立刻上屏甚至丢弃过期帧去追赶音频。</li><li><strong>视频主时钟（Video Master）</strong>：适用于无音频监控流、或对视频严格逐帧精准步进（如影视剪辑预览）的场景；若此时有伴音，必须通过微调音频重采样率（±1%–2% 拉伸/压缩 PCM 采样数）平滑追赶视频。</li><li><strong>外部单调时钟（External Clock）</strong>：取系统单调时钟 <code>CLOCK_MONOTONIC</code>（绝不可用墙上时钟 <code>gettimeofday</code>，防止 NTP 校时或用户改手机时间导致播放器时钟倒流卡死！）。常用于纯视频播放、音频轨中途断流切换或直播多流合流同步。</li></ol>
+<h4 class="sub-h4">2. 音频主时钟的精准估算（含蓝牙硬件延迟补偿）</h4>
+<p>音频时钟不能粗暴地等于「最后一个送入扬声器的音频帧 PTS」，因为数据写进系统音频缓冲区后，还要排队经过内核缓冲、DAC 转换甚至蓝牙 A2DP 无线编码（<strong>蓝牙耳机延迟动辄高达 150–350 ms</strong>！）才会真正传进人耳。精确的音频主时钟公式为：</p>
+<p><code>Audio_Clock(now) = Last_Audio_PTS − (Audio_HW_Buffered_Bytes ÷ Bytes_Per_Sec) − Output_Latency + (now − Last_Update_Time)</code></p>
+<p>在 Android 上通过 <code>AudioTrack.getTimestamp()</code>，在 iOS 上通过 <code>AVAudioSession.outputLatency</code> 获取真实的硬件输出延迟并实时扣除，才能保证用户戴上 AirPods 或蓝牙音箱时嘴型依然丝毫不差！</p>
+<h4 class="sub-h4">3. 视频同步核心阈值状态机与倍速播放（变速不变调）</h4>
+<p>设当前帧理论展示时长为 <code>frame_duration</code>（如 30fps 为 33.3 ms），同步容忍阈值动态设定为 <code>sync_threshold = clamp(frame_duration, 40 ms, 100 ms)</code>（直播/高刷可进一步压紧至 25–40 ms），计算偏差 <code>diff = video_pts − master_clock</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 音频主时钟模式下的视频下一帧调度延迟计算（参考 ffplay compute_target_delay 核心逻辑） */
+double compute_video_render_delay(double last_duration, double video_pts,
+                                  double master_clock, int *should_drop) {
+    double diff = video_pts - master_clock;
+    double sync_threshold = last_duration;
+    if (sync_threshold &lt; 0.04) sync_threshold = 0.04;
+    if (sync_threshold &gt; 0.10) sync_threshold = 0.10;
+
+    *should_drop = 0;
+    if (diff &lt; -10.0 || diff &gt; 10.0) {
+        /* 超过 10 秒的极端异常时间戳跳变（如拼接流错乱），保护性按标称帧间隔推进 */
+        return last_duration;
+    }
+
+    if (diff &lt;= -sync_threshold) {
+        /* 视频落后于音频：大幅缩短等待，若落后超过 1.5 帧则直接丢弃过期帧 */
+        double delay = last_duration + diff;
+        if (delay &lt; 0.0) {
+            delay = 0.0;
+            if (diff &lt; -1.5 * last_duration) *should_drop = 1;
+        }
+        return delay;
+    } else if (diff &gt;= sync_threshold) {
+        /* 视频超前于音频：延长当前帧展示，防止画面抢跑 */
+        return (last_duration &gt; 0.1) ? (last_duration + diff) : (2.0 * last_duration);
+    }
+    return last_duration; /* 处于舒适阈值内，按原帧率平滑上屏 */
+}</code></pre></div>
+<p><strong>倍速播放（0.5× / 1.5× / 2.0×）工程秘诀</strong>：倍速不是简单把声卡采样率翻倍——直接翻倍采样率会让男低音瞬间变成刺耳的「花栗鼠尖叫声」（频率升高一个八度）。生产播放器在音频解码后、AudioTrack 之前插入 <strong>WSOLA（波形相似叠加）</strong> 算法库（如开源极轻量的 <strong>Sonic</strong> 或 <strong>SoundTouch</strong>），在时域切分重叠语音基音周期实现<strong>变速不变调（Time-Stretching without Pitch Shifting）</strong>，再将音频主时钟推进速度乘以 <code>speed_rate</code>，视频渲染层自动跟随音频时钟无缝倍速，全程丝滑无卡顿！</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 精准 Seek 与拖动预览工程：关键帧索引定位、极速解码丢弃与缩略图雪碧图管线"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 精准 Seek 与拖动预览工程：关键帧索引定位、极速解码丢弃与缩略图雪碧图管线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>拖动进度条（Seek）是最直接暴露播放器内核功力的交互动作。新手写的播放器经常在拖动进度条后出现三种尴尬：松手后画面猛地倒退回 5 秒前、或者转圈卡死 3 秒才出图、或者手指拖拽进度条时预览框卡成幻灯片。要做到像顶级视频 App 那样「指哪打哪、毫秒出图」，必须攻克三道工程关卡。</p>
+<h4 class="sub-h4">1. 为什么解封装只能停在关键帧？如何实现「精准 Seek」？</h4>
+<p>由于 P 帧和 B 帧必须依赖先前的参考帧像素才能还原画面，无论 MP4 的 <code>stss</code>（Sync Sample Box）还是 FLV 的 <code>keyframes</code> 索引表，解封装器调用 <code>av_seek_frame(..., AVSEEK_FLAG_BACKWARD)</code> 后，物理字节流只能落脚在 <code>target_pts</code> <strong>之前的最近一个 IDR 关键帧</strong>（假设用户拖到 <code>01:28.500</code>，最近 IDR 在 <code>01:22.000</code>）。</p>
+<ul><li><strong>非精准 Seek（关键帧吸附模式）</strong>：直接从 <code>01:22.000</code> 开始播。优点是极快（仅解 1 帧即出画面），缺点是遇到 10 秒长 GOP 视频时，用户感觉进度条严重「不听话、乱回弹」。</li><li><strong>精准 Seek（Exact / Frame-Accurate Seek）</strong>：播放器记录用户目标点 <code>target_pts = 01:28.500</code>，先回退到 <code>01:22.000</code> 的 IDR，进入<strong>极速静默解码状态（Fast-Forward Decode）</strong>：</li></ul>
+<ol><li>音视频解码线程全速向前解码（不等待 VSync、不做音画同步睡眠、音频解码出 PCM 若 <code>pts &lt; target_pts</code> 直接丢弃不送声卡、视频硬解出帧若 <code>pts &lt; target_pts</code> 调用 <code>releaseOutputBuffer(idx, false)</code> <strong>只释放缓冲不渲染上屏</strong>，省去 GPU 纹理上传与着色器开销！）；</li><li>一旦解出首帧 <code>frame_pts ≥ target_pts</code>，立即将该帧送上屏幕并解除静默状态，同时用该帧 PTS 对齐音画时钟恢复正常播放。</li></ol>
+<h4 class="sub-h4">2. 长 GOP 场景下的精准 Seek 提速黑科技</h4>
+<p>如果一段 60fps 视频的 GOP 高达 10 秒，最近 IDR 距离目标点有整整 500 帧，哪怕只解码不上屏，低端手机也得算 1.5 秒！资深播放器内核会叠加两项极限加速策略：</p>
+<ol><li><strong>跳非参考帧解码（Skip Non-Reference Frames）</strong>：在快速逼近 <code>target_pts</code> 的中途，解码器检查 NALU 头（H.264 <code>nal_ref_idc == 0</code>，HEVC <code>nal_unit_type</code> 为非参考子层），直接跳过所有<strong>非参考 B 帧</strong>不解——通常能瞬间砍掉 40%–60% 的解码帧数，且完全不影响后续参考帧与目标帧的像素完整性！</li><li><strong>连续快速拖动去抖（Seek Coalescing）</strong>：用户手指在进度条上 1 秒钟内可能触发 30 次 <code>onProgressChanged</code> 事件。播放器控制面绝不能积压 30 个 Seek 任务排队执行，而是只保留<strong>最新一次未消费的 <code>pending_seek_pos</code></strong>，前一次旧目标直接被覆盖作废，且拖动过程中只做快速的关键帧预览，松手（<code>ACTION_UP</code>）那一刻才触发最终精准 Seek！</li></ol>
+<h4 class="sub-h4">3. 拖动进度条缩略图预览：为什么不能复用主播放器去实时解码？</h4>
+<p>你在 B 站、YouTube 或 Netflix 拖动进度条时，手指上方会丝滑浮现实时小图。千万不要试图拿主播放器频繁 Seek 来截屏——那样既会彻底打断当前播放声音，又会让网络 Range 请求暴增。工业界标准方案是<strong>服务端离线雪碧图（WebVTT + Sprite Sheet Grid）</strong>：</p>
+<ul><li>服务端在转码阶段按每 2 秒或每 5 秒抽取一张 <code>160×90</code> 小图，每 100 张拼接成一张 <code>10×10</code> 网格的 WebP/JPEG 大雪碧图（单张仅 150–300 KB），配一份极小的 <code>.vtt</code> 坐标映射表；</li><li>拖动时客户端纯内存按时间戳查出对应网格 <code>(x, y, w, h)</code> 裁剪展示，<strong>0 解码耗时、0 卡顿、极低流量</strong>；仅在本地相册剪辑等无服务端预处理的离线场景，才另起一个独立的低分辨率硬件关键帧抽取器（MediaMetadataRetriever / AVAssetImageGenerator）按 LRU 缓存异步出图。</li></ul>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 短视频秒开架构实战：DNS/TLS 预连、Range 预加载、解码器复用池与 Surface 无缝切换"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 短视频秒开架构实战：DNS/TLS 预连、Range 预加载、解码器复用池与 Surface 无缝切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在抖音、快手、Reels 等全屏上下滑信息流（Feed）场景中，行业有一条冰冷的转化率铁律：<strong>首帧渲染耗时（TTFF, Time To First Frame）每增加 100 ms，用户未看画面直接划走的弃播率就显著攀升</strong>。传统点播播放器动辄 800–1500 ms 的起播耗时在短视频里毫无生存空间；顶级大厂把 P50 首帧耗时压榨到了惊人的 <strong>120–220 ms</strong>——这相当于一次眨眼的功夫。</p>
+<p>要实现「手刚滑到位、画面已动起来」的极速秒开，必须对 TTFF 的全链路毫秒账做<strong>四层手术刀级前置优化</strong>：</p>
+<div class="table-wrap"><table><thead><tr><th>传统冷起播耗时环节</th><th>典型冷耗时</th><th>秒开架构核心优化手段</th><th>优化后耗时</th></tr></thead><tbody><tr><td>1. 域名解析与 TCP/TLS 建连</td><td>120–300 ms</td><td><strong>HTTPDNS 缓存 + 全局连接池预建连 + HTTP/3 QUIC 0-RTT</strong></td><td><strong>0–15 ms</strong></td></tr><tr><td>2. MP4 <code>moov</code> 头与首 IDR 拉取</td><td>150–400 ms</td><td><strong><code>moov</code> 严格前置 + 滑屏预加载引擎（后台静默拉取下 2 条视频前 512 KB–1 MB）</strong></td><td><strong>0–10 ms（命中本地磁盘/内存）</strong></td></tr><tr><td>3. 硬解实例创建与 <code>configure</code></td><td>80–200 ms</td><td><strong>解码器复用池（Decoder Pool）+ 预渲染（Pre-render 提前解出第 1 帧待命）</strong></td><td><strong>15–30 ms</strong></td></tr><tr><td>4. 首帧解码、纹理绑定与 VSync</td><td>40–90 ms</td><td><strong>低延迟短 GOP 首段编码 + Surface 无缝热切换（<code>setOutputSurface</code>）</strong></td><td><strong>25–45 ms</strong></td></tr><tr><td><strong>端到端总计（TTFF）</strong></td><td><strong>390–990+ ms</strong></td><td><strong>全链路并行前置流水线</strong></td><td><strong>40–100 ms（命中预渲染）/ 150–220 ms（常规秒开）</strong></td></tr></tbody></table></div>
+<h4 class="sub-h4">1. 预加载引擎（Preload Engine）的精准字节预算</h4>
+<p>预加载不是把下面 5 条视频整条全部下完（那会让流量费爆炸且抢占当前正在播放视频的带宽！）。工业级预加载器遵循三条铁律：</p>
+<ul><li><strong>严格带宽让路（Priority Scheduling）</strong>：当前正在观看的视频永远拥有最高网络调度优先级；只有当当前视频缓冲水位超过安全线（例如已缓存 ≥ 5 秒）时，预加载线程才允许启动。</li><li><strong>精确 Range 截断（Smart Head Preload）</strong>：服务端在 Feed 接口下发每条视频的 <code>moov_size</code> 与首个 1–2 秒关键帧精确字节偏移 <code>first_gop_bytes</code>（通常 300 KB–800 KB），客户端用 <code>HTTP Range: bytes=0-524287</code> 精准只拉起播必须的数据块写入本地高速缓存，命中率高且零流量浪费。</li><li><strong>滑动方向感知</strong>：实时监听用户手势惯性与快速连滑行为，一旦用户 0.5 秒内连续滑过 3 条视频，立刻取消中间已划过视频的未完成 Range 请求，防止旧连接塞满套接字池。</li></ul>
+<h4 class="sub-h4">2. 终极必杀技：预渲染（Pre-Render）与解码器复用池</h4>
+<p>即便数据已经在本地内存里，冷启动一台 Android <code>MediaCodec</code>（申请 Ion/DMA-BUF 显存、跨进程 Binder 通知 <code>mediaserver</code>、加载厂商 OMX/Codec2 组件）依然需要 80–180 ms。大厂短视频内核通过两大架构彻底抹平这 100 ms：</p>
+<ol><li><strong>解码器复用池（Codec Reuse Pool）</strong>：同一格式（如 HEVC 1080p）的视频滑走时，<strong>不销毁底层 <code>MediaCodec</code></strong>，而是调用极轻量的 <code>flush()</code>（仅耗时 3–5 ms）放回池中；下一条同规格视频直接领走复用，无需重新 <code>createByCodecName</code> 和申请显存！只要检查目标视频宽高不超过硬解 <code>KEY_MAX_WIDTH/HEIGHT</code> 且开启了 <strong>Adaptive Playback（自适应分辨率无缝变更）</strong>，连不同分辨率的短视频都能复用同一个硬解实例！</li><li><strong>Off-screen 预渲染 + Surface 无缝热换</strong>：当用户还在看第 N 条视频时，后台闲置的第二个轻量播放器已经用预加载好的 512 KB 数据把第 N+1 条视频<strong>解封装、送硬解、把第 1 帧解码并静静停在离屏 <code>1×1 Placeholder Surface</code> 上</strong>。当用户手指向上一滑、第 N+1 个卡片滑入视口瞬间，直接调用 <code>mediaCodec.setOutputSurface(realViewSurface)</code> 把画面无缝切到前台屏幕并放开音频——首帧呈现时间直接逼近理论物理极限 <strong>&lt; 50 ms</strong>！</li></ol>
+<blockquote class="callout callout-warning"><strong>内存红线警告</strong>：预渲染实例极其昂贵（每路硬解吃 30–80 MB 显存，且部分低端机全局硬件解码并发数上限仅为 2–3 路）。必须按机型内存分级（Device Tiering）严格管控：旗舰机允许「当前播放 + 预渲染 1 路」，低端 3GB/4GB 内存机型自动降级为「仅数据预加载，关闭多实例预渲染」，防止系统底层硬解资源枯竭黑屏。</blockquote>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 播放器内置缓存与自适应码率引擎：本地 HTTP 代理缓存、Media3 CacheDataSource 与 ABR 算法"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 播放器内置缓存与自适应码率引擎：本地 HTTP 代理缓存、Media3 CacheDataSource 与 ABR 算法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在弱网通勤地铁、商场电梯或长视频点播场景下，决定用户「会不会疯狂转圈卡顿」的不是解码器多快，而是播放器内部最前端的两大网络中枢：<strong>边下边播缓存引擎</strong>与<strong>自适应码率切换引擎（ABR, Adaptive Bitrate）</strong>。</p>
+<h4 class="sub-h4">1. 播放器本地缓存架构演进：本地 HTTP 代理 vs 原生 DataSource 拦截</h4>
+<p>要在播放器里实现「第一次看边下边存磁盘、回拖进度条或重复播放零流量秒出」，业内主要有两条架构路线：</p>
+<div class="table-wrap"><table><thead><tr><th>缓存架构路线</th><th>核心工作原理</th><th>代表实现</th><th>优缺点与工程适用面</th></tr></thead><tbody><tr><td><strong>本地 Loopback HTTP 代理</strong></td><td>在 App 进程内起一个绑定 <code>127.0.0.1:port</code> 的轻量 HTTP 代理服务器，把传给系统播放器（如 iOS <code>AVPlayer</code>）的 URL 改写为 <code>http://127.0.0.1:port/proxy?url=...</code>，代理层统一接管 Range 分片下载与磁盘 LRU 读写</td><td>AndroidVideoCache、KTVHTTPCache（iOS 常用）</td><td><strong>优点</strong>：能无侵入外挂到闭源的 iOS <code>AVPlayer</code> 上；&lt;br&gt;<strong>缺点</strong>：多走一层本地 Socket 拷贝与 HTTP 头解析，易受系统切后台端口断连影响</td></tr><tr><td><strong>内置 DataSource / IO 钩子（推荐）</strong></td><td>直接在播放器自定义 IO 层（如 ExoPlayer/Media3 的 <code>CacheDataSource</code> 或 FFmpeg 自定义 <code>AVIOContext</code>）内部把每个读请求拆成固定分片（如 256 KB–2 MB），命中磁盘直接 <code>pread</code>，未命中发 HTTP Range 并同步落盘</td><td><strong>AndroidX Media3 <code>SimpleCache</code> + <code>CacheDataSource</code></strong>、自研 C++ 跨平台 Cache Core</td><td><strong>优点</strong>：零本地 Socket 开销，精准共享预加载缓存、与 ABR 和 Seek 深度联动；&lt;br&gt;<strong>缺点</strong>：需掌控播放器底层 IO 接口（iOS 若用 AVPlayer 可用 <code>AVAssetResourceLoaderDelegate</code> 拦截替代）</td></tr></tbody></table></div>
+<p>生产缓存设计必须解决两个极易踩坑的细节：<strong>空洞管理（Sparse Fragment Index）</strong>——用户从 0% 直接拖到 60% 再拖到 90%，文件中间留有大片未下载空洞，切忌分配整文件零填充导致磁盘写满，应以独立的分片索引表（Span Map）按块落盘；以及<strong>并发读写锁粒度</strong>——写磁盘分片绝不能锁住全局 LRU 淘汰索引，确保读命中延迟恒定 &lt; 2 ms。</p>
+<h4 class="sub-h4">2. 自适应码率引擎（ABR）：在「清晰度、不卡顿、少抖动」之间走钢丝</h4>
+<p>HLS（<code>.m3u8</code>）与 MPEG-DASH（<code>.mpd</code>）把同一部视频切分成等长分片（如每片 2–4 秒，且每片开头严格对齐 IDR 关键帧），提供多档清晰度阶梯（360p / 540p / 720p / 1080p / 4K）。播放器在下载完每一个分片后，都要决定下一个分片该选哪一档码率：</p>
+<ol><li><strong>基于吞吐量（Throughput-Based，如早期 ExoPlayer 默认）</strong>：用指数加权移动平均（EWMA）或中位数滤波统计最近几个分片的实测下载速率 <code>B_est</code>，乘以安全折扣系数（如 <code>0.75 × B_est</code>）挑最高不超过该值的码率档位。弱点：移动网络带宽剧烈毛刺，容易陷入「刚升 1080p 带宽骤降导致卡顿、刚降 480p 又立刻跳回」的震荡循环。</li><li><strong>基于缓冲区水位（Buffer-Based, BBA / BOLA）</strong>：Netflix 提出的革命性洞察——<strong>不用费劲去猜飘忽不定的网速，直接看播放器当前缓冲池里还剩几秒视频（<code>Buffer_Level</code>）！</strong> 当缓冲低于警戒线（如 4 秒）强制切最低保命档位防卡顿；当缓冲充裕（如 &gt; 20 秒）果断拉满最高清；中间区间按李雅普诺夫优化函数（<strong>BOLA</strong>，已被 DASH.js 和现代播放器广泛采纳）平滑爬坡。</li><li><strong>混合感知模型（Hybrid / MPC）</strong>：结合短期吞吐量预测 + 缓冲区水位 + 切换惩罚项（惩罚频繁升降分辨率带来的观感割裂），做到「<strong>降级要快（保流畅），升级要稳（防震荡）</strong>」。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">典型 Hybrid ABR 切换防抖规则示例：
+- 升档条件（720p -&gt; 1080p）：预估带宽 &gt;= 1080p 码率 × 1.35 且 当前缓冲区 &gt;= 10 秒 且 距上次切换 &gt;= 8 秒
+- 降档条件（1080p -&gt; 720p）：预估带宽 &lt; 1080p 码率 × 0.85 且 当前缓冲区 &lt;= 6 秒（或连续发生下载超时）
+- 紧急逃生：缓冲区 &lt; 2 秒时无视防抖冷却，立即直降最低可播档位并取消当前慢分片下载</code></pre></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 字幕渲染与多轨无缝切换：SRT/ASS/WebVTT/TTML 排版渲染、音轨热切与多视角同步"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 字幕渲染与多轨无缝切换：SRT/ASS/WebVTT/TTML 排版渲染、音轨热切与多视角同步</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一部面向全球发行的电影或大型赛事直播，绝不仅仅是「一条视频 + 一条音频」那么简单：它可能同时内嵌 12 种语言的多语种音轨（含杜比全景声 EAC-3 与立体声 AAC）、多语言外挂/内封特效字幕，甚至多机位主副视角流。如何优雅地把多轨调度融入播放器内核而不破坏音画同步？</p>
+<h4 class="sub-h4">1. 四大主流字幕格式与渲染引擎架构</h4>
+<div class="table-wrap"><table><thead><tr><th>字幕格式</th><th>形态与能力边界</th><th>渲染引擎方案</th><th>核心工程难点</th></tr></thead><tbody><tr><td><strong>SRT / SubRip</strong></td><td>纯文本时间戳 + 简单基础样式（斜体/颜色）</td><td>原生 UI TextView / CoreText 直接叠加渲染</td><td>字符编码混乱（GBK / Shift-JIS / UTF-8 需自动探测 <code>uchardet</code>）</td></tr><tr><td><strong>WebVTT</strong></td><td>Web 与 HLS/DASH 官方标准，支持基础定位、双语行距与 CSS 样式</td><td>浏览器原生 <code>::cue</code> 或跨平台文本排版层</td><td>分片字幕时间戳偏移（HLS <code>X-TIMESTAMP-MAP</code> MPEGTS 对齐极易算错）</td></tr><tr><td><strong>TTML / IMSC1</strong></td><td>XML 结构化工业广电/Netflix/Disney+ 标准，支持精准区域定位、竖排日文注音（Ruby）与安全区</td><td>专用 XML 排版树 + 矢量字形光栅化</td><td>规范极其庞大，东亚竖排与阿拉伯语 RTL 双向文本混排易错乱</td></tr><tr><td><strong>ASS / SSA</strong></td><td>动漫与影视发烧友巅峰格式：矢量图形路径、卡拉 OK 逐字变色、旋转缩放动画、自定义字体</td><td>行业唯一事实标准 C 库 <strong><code>libass</code></strong>（配合 FreeType + HarfBuzz + FriBidi）输出 RGBA 位图交由 GPU 混合</td><td>复杂特效帧（如千行弹幕/粒子字）CPU 光栅化极耗时，必须独立异步渲染线程 + 脏矩形增量上传 GPU 纹理！</td></tr></tbody></table></div>
+<blockquote class="callout"><strong>关键渲染架构建议</strong>：对于 <strong>ASS 特效字幕</strong>和 <strong>PGS/DVB 位图字幕（蓝光原盘）</strong>，切勿在主 UI 线程渲染，而应在视频渲染线程或独立 GPU 合成 Pass 中，把 <code>libass</code> 输出的 RGBA 纹理与视频 YUV 帧在同一个 OpenGL/Metal/Vulkan 管线里混合（Alpha Blending），确保字幕与视频画面帧级 0 延迟严丝合缝，且录屏、投屏与 HDR 亮度压制（避免纯白字幕在 HDR 屏上亮到刺眼，通常需把字幕白点限制在 150–250 nits！）都能统一受控。</blockquote>
+<h4 class="sub-h4">2. 多音轨热切换（Seamless Audio Track Switch）实现细节</h4>
+<p>当用户在观看电影时把「英语原声」切换成「中文配音」，糟糕的播放器会重新打开文件、画面黑屏闪烁并重新缓冲 2 秒；而生产级无缝音轨切换只需做到以下 4 步（耗时 &lt; 80 ms，画面全程不卡顿）：</p>
+<ol><li><strong>视频流与主时钟保持连续</strong>：若原音轨与新音轨在同一容器内（MP4/MKV），通知 Demuxer 切换激活的 <code>audio_stream_index</code>；若为 DASH/HLS 独立音频分片，则根据当前视频播放 PTS 定位新音轨对应分片拉流。</li><li><strong>仅 Flush 音频链路</strong>：只清空 <code>AudioPacketQueue</code> 与 <code>AudioFrameQueue</code>、递增音频独立的 <code>audio_serial</code>，并重置或重建新编码格式的音频解码器（例如从 AAC 切到 AC-3/EAC-3 时采样率、声道数改变，需平滑重配 AudioTrack/AudioUnit）。</li><li><strong>短时外时钟接管防抖</strong>：在音频切换空白的 30–80 ms 窗口期内，若音频队列短暂为空，自动切到单调外部时钟平滑接力，防止视频主同步逻辑误判时钟停滞。</li><li><strong>首帧对齐与淡入淡出（Cross-Fade）</strong>：新音轨解出后快速丢弃 <code>pts &lt; current_video_pts</code> 的早到音频样本，在切换点前后施加 <strong>10–15 ms 线性淡出/淡入包络</strong>，彻底消灭声波相位突变引发的「啪」一声爆音！</li></ol>
+<h4 class="sub-h4">3. 多视角（Multi-Angle / Multi-Cam）同步切换要点</h4>
+<p>大型演唱会或电竞赛事提供主舞台、选手第一视角、全景多机位无缝切换。核心难点在于<strong>各路机位在服务端必须强制对齐相同的 GOP 边界、相同的 UTC/NTP 绝对时间戳（如 HLS <code>EXT-X-PROGRAM-DATE-TIME</code> 或 MPEG-TS 同源 PTS）</strong>。客户端切换机位时，用当前主视角的时间戳直接拉取目标机位的最新对齐分片，在后台静默解出首帧 IDR 后，于单个 VSync 边界原子切换渲染纹理源，做到无缝零黑帧转场。</p>
+<p>到这里，数据已经跨越网络、穿过解封装、历经多线程解码和音画同步，稳稳停在了显存门前。接下来进入最后一阶段——阶段五，我们将攻克端侧渲染最硬核的<strong>零拷贝 GPU 管线、VSync 帧步调同步与线上法医级故障治理</strong>！</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——端侧零拷贝 GPU 渲染、帧步调同步与线上故障治理（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 Android 零拷贝渲染管线：MediaCodec 到 SurfaceTexture OES 纹理、HardwareBuffer 与 Vulkan"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> Android 零拷贝渲染管线：MediaCodec 到 SurfaceTexture OES 纹理、HardwareBuffer 与 Vulkan</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>算一笔令移动开发者触目惊心的内存带宽账：一段 4K 60fps 10-bit 视频，单帧解码后约占 24 MB，每秒高达 <strong>1.44 GB/s</strong>。如果你的播放器走的是「传统拷贝路线」——让解码器把 YUV 拷贝到 CPU 堆内存（<code>ByteBuffer</code>），再经 CPU <code>libyuv</code> 转成 RGBA，最后调用 <code>glTexSubImage2D</code> 重新上传回 GPU 显存——仅仅内存拷贝和色彩转换就会把旗舰手机的 8 核 CPU 吃掉 60% 以上，机身 3 分钟发烫降频掉帧！</p>
+<p>生产级端侧播放器的绝对铁律是：<strong>像素从离开视频硬件解码 ASIC 的那一刻起，直到点亮屏幕 OLED 发光二极管，全程死锁在统一物理显存/DMA-BUF 中，CPU 零字节触碰（Zero-Copy Pipeline）！</strong></p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-361）</strong>：<code>assets/illustrations/video-codec-player-arch-course/03-zero-copy-gpu-hdr-render.webp</code>（16:9）—— 端侧零拷贝 GPU 渲染管线（YUV 纹理到 HDR 色调映射上屏）图。</blockquote>
+<h4 class="sub-h4">1. Android 零拷贝的三条演进路线</h4>
+<p>在 Android 生态中，核心零拷贝共享内存抽象是底层 <code>GraphicBuffer</code>（内核态 <code>DMA-BUF</code> / <code>ION</code> 句柄），经由 <code>BufferQueue</code> 生产者—消费者队列在解码器、GPU 与系统合成器 <code>SurfaceFlinger</code> 间仅传递 <strong>4 字节文件描述符（fd）</strong>：</p>
+<ol><li><strong>极致功耗直通路线（Direct Surface）</strong>：直接把 <code>SurfaceView.getHolder().getSurface()</code> 传给 <code>MediaCodec.configure(..., surface, ...)</code>。解码完成后调用 <code>releaseOutputBuffer(index, renderTimeNs)</code>，<code>GraphicBuffer</code> 甚至不经过 App 自己的 GPU 渲染，直接由显示硬件叠加层（HWC, Hardware Composer）直通上屏！<strong>功耗最低、发热最小，天然支持 HDR10/Dolby Vision 硬件直通与 DRM 安全层（Protected Surface）</strong>。唯一局限是无法直接在 App 层叠加自定义 GLSL 滤镜或复杂旋转动画。</li><li><strong>自定义特效/滤镜/色调映射零拷贝路线（MediaCodec → Surface → SurfaceTexture → OES External Texture）</strong>：</li></ol>
+<ul><li>App 在 OpenGL ES 线程创建一个外部纹理 <code>GL_TEXTURE_EXTERNAL_OES</code>，用它构造 <code>SurfaceTexture</code>，再包装成 <code>Surface</code> 喂给 <code>MediaCodec</code>；</li><li>解码出帧并 <code>releaseOutputBuffer(idx, true)</code> 后，<code>OnFrameAvailableListener</code> 触发；</li><li>GL 线程调用 <code>surfaceTexture.updateTexImage()</code>（<strong>注意：此时无像素拷贝，仅把 BufferQueue 里最新的 GraphicBuffer 绑定到 OES 纹理并同步硬件 Fence</strong>），同时读取 <code>getTransformMatrix(stMatrix)</code>（极为重要！它封装了硬解 Stride 裁剪 Crop Rect 与 Y 轴翻转矩阵！）；</li><li>GPU 片段着色器使用 <code>samplerExternalOES</code> 采样——硬件纹理采样器自动在采样瞬间完成 YUV→RGB 转换，开发者可紧接着叠加美颜滤镜、超分、VR 畸变矫正或 HDR 色调映射。</li></ul>
+<ol><li><strong>现代高性能跨引擎路线（Android 8+ <code>ImageReader</code> → <code>AHardwareBuffer</code> → Vulkan <code>VK_ANDROID_external_memory_android_hardware_buffer</code>）</strong>：当你需要用 <strong>Vulkan</strong> 渲染复杂 3D/VR 场景、同时挂接自定义 <code>VkSamplerYcbcrConversion</code>（显式控制 BT.2020/PQ/P010 采样精度而不受旧版 OES 驱动黑盒色彩转换限制）时，直接从 <code>HardwareBuffer</code> 零拷贝导入 <code>VkImage</code> 是当下最顶尖的现代 Android 渲染架构。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">glsl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-glsl">#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+precision highp float;
+
+in vec2 vTexCoord;
+uniform samplerExternalOES uVideoTex;
+uniform mat4 uStMatrix; /* 必须来自 SurfaceTexture.getTransformMatrix，自动修复 Stride 绿边与翻转 */
+out vec4 fragColor;
+
+void main() {
+    /* 1. 乘以 stMatrix 完成硬件级 Crop 裁剪与坐标对齐 */
+    vec2 mappedUv = (uStMatrix * vec4(vTexCoord, 0.0, 1.0)).xy;
+    /* 2. 零拷贝采样：硬件纹理单元直接读取 DMA-BUF 中的 NV12/P010 并按驱动矩阵采样 */
+    vec4 color = texture(uVideoTex, mappedUv);
+    fragColor = color;
+}</code></pre></div>
+<h4 class="sub-h4">2. SurfaceView vs TextureView 架构选型红线</h4>
+<ul><li><strong>优先 <code>SurfaceView</code></strong>：拥有独立底层 <code>Layer</code>，支持 HWC 硬件 Overlay 直通、低延迟、支持 HDR 与 DRM，在 Android 7.0+ 后已经彻底解决了早期滑动黑边拖影问题，是长视频、4K HDR 和影院模式的首选。</li><li><strong>按需使用 <code>TextureView</code></strong>：本质是把 <code>SurfaceTexture</code> 作为普通 View 树节点参与 App GPU 合成，支持任意半透明、圆角、缩放与复杂列表嵌套动画，但<strong>多消耗 1 帧渲染延迟和额外的 GPU 合成带宽</strong>，且无法承载 DRM 安全视频与原生 HDR Overlay 直通。</li></ul>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 iOS 零拷贝渲染管线：VTDecompressionSession、CVPixelBuffer 与 CVMetalTextureCache Metal 着色器"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> iOS 零拷贝渲染管线：VTDecompressionSession、CVPixelBuffer 与 CVMetalTextureCache Metal 着色器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>苹果生态拥有全球最统一、延迟最低的统一内存架构（UMA）与零拷贝底层原语——<strong><code>IOSurface</code></strong>。在 iOS 与 macOS 上构建自研播放器（如基于 FFmpeg 解封装 + VideoToolbox 硬解，或渲染自定义 HDR/超分滤镜），核心零拷贝链路为：</p>
+<p><code>VTDecompressionSession</code> → <code>CVPixelBuffer (backing: IOSurface)</code> → <code>CVMetalTextureCacheCreateTextureFromImage</code> → <code>MTLTexture (R8/R16 Y平面 + RG8/RG16 UV平面)</code> → <code>Metal Fragment Shader</code> → <code>CAMetalLayer</code>。</p>
+<h4 class="sub-h4">1. 激活 IOSurface 零拷贝的两个必填属性</h4>
+<p>在调用 <code>VTDecompressionSessionCreate</code> 时，必须通过 <code>destinationImageBufferAttributes</code> 字典明确告诉 VideoToolbox 两件事，漏掉任何一项都会触发隐式 CPU/GPU 拷贝甚至创建纹理失败：</p>
+<ol><li><strong><code>kCVPixelBufferMetalCompatibilityKey = kCFBooleanTrue</code></strong>：强制要求解码器把输出的 <code>CVPixelBuffer</code> 分配在 Metal 兼容的 <code>IOSurface</code> 共享物理页上（老项目若用 OpenGL ES 则设 <code>OpenGLESCompatibilityKey</code>）；</li><li><strong><code>kCVPixelBufferPixelFormatTypeKey</code></strong>：8-bit SDR 指定 <code>kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange</code>（NV12 Limited）或 <code>FullRange</code>；10-bit HDR 指定 <code>kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange</code>（P010/x420）。</li></ol>
+<h4 class="sub-h4">2. 零拷贝映射双平面 Metal 纹理与着色器实战</h4>
+<p>当 <code>VTDecompressionOutputCallback</code> 回调吐出一帧 <code>CVPixelBufferRef</code> 后，绝对不要调用 <code>CVPixelBufferLockBaseAddress</code> 去 CPU 读字节！而是直接交给提前初始化好的 <code>CVMetalTextureCacheRef</code>，用不到 <strong>0.05 毫秒</strong>把同一块物理内存直接包装成两张轻量级 <code>MTLTexture</code> 视图：</p>
+<ul><li>Plane 0（亮度 Y）：8-bit 对应 <code>MTLPixelFormatR8Unorm</code>，10-bit P010 对应 <code>MTLPixelFormatR16Unorm</code>；</li><li>Plane 1（交错色度 UV）：8-bit 对应 <code>MTLPixelFormatRG8Unorm</code>，10-bit P010 对应 <code>MTLPixelFormatRG16Unorm</code>。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">metal</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-metal">#include &lt;metal_stdlib&gt;
+using namespace metal;
+
+struct VertexOut {
+    float4 position [[position]];
+    float2 texCoord;
+};
+
+struct ColorUniforms {
+    float3x3 yuvToRgbMatrix; /* 按 CVBufferCopyAttachment 动态下发 BT.601 / BT.709 / BT.2020 矩阵 */
+    float3   ycbcrOffset;    /* Limited Range: (16/255, 0.5, 0.5); Full Range: (0.0, 0.5, 0.5) */
+    int      isPqHdr;        /* 0=SDR, 1=HDR10 PQ */
+};
+
+fragment float4 yuv_nv12_fragment(VertexOut in [[stage_in]],
+                                  texture2d&lt;float, access::sample&gt; texY  [[texture(0)]],
+                                  texture2d&lt;float, access::sample&gt; texUV [[texture(1)]],
+                                  constant ColorUniforms &amp;u              [[buffer(0)]]) {
+    constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+    float  y  = texY.sample(s, in.texCoord).r;
+    float2 uv = texUV.sample(s, in.texCoord).rg;
+
+    float3 ycbcr = float3(y, uv.x, uv.y) - u.ycbcrOffset;
+    float3 rgb = u.yuvToRgbMatrix * ycbcr;
+
+    /* 若目标 CAMetalLayer 为 EDR HDR (rgba16Float + extendedLinearDisplayP3)，此处可做 PQ EOTF 直出真 HDR！ */
+    return float4(saturate(rgb), 1.0);
+}</code></pre></div>
+<h4 class="sub-h4">3. 苹果生态独门绝技：EDR 真 HDR 上屏与 <code>AVSampleBufferDisplayLayer</code></h4>
+<ul><li><strong>真 HDR 零拷贝直出</strong>：若你希望在 iPhone Pro XDR 屏幕（峰值 1600–2000 nits）上用自研 Metal 管线播真 HDR 而非压成 SDR，只需给 <code>CAMetalLayer</code> 配置 <code>pixelFormat = .rgba16Float</code>、<code>wantsExtendedDynamicRangeContent = true</code> 并将色彩空间设为 <code>CGColorSpace.extendedLinearITUR_2020</code>，在 Metal Shader 中把 PQ EOTF 还原后的线性光按 <code>nits ÷ 100.0</code> 输出（允许 RGB &gt; 1.0，例如 <code>10.0</code> 即点亮 1000 nits 高光！）。</li><li><strong>免手写 Metal 的极简零拷贝替代方案</strong>：若你只需要零拷贝渲染而不做自定义特效，甚至可以直接把解封装出来的压缩 <code>CMSampleBuffer</code> 喂给系统自带的 <strong><code>AVSampleBufferDisplayLayer</code></strong>，由苹果底层媒体引擎全权包办硬解、重排、HDR/杜比视界直通与 ProMotion 帧步调调度，功耗和画质达到苹果官方原生水准！</li><li><strong>生命周期防坑铁律</strong>：每帧渲染完毕后要及时释放 <code>CVMetalTextureRef</code> 引用，并在切后台或收到内存警告时调用 <code>CVMetalTextureCacheFlush(cache, 0)</code>，防止纹理缓存池长期锁死 <code>IOSurface</code> 导致系统 Jetsam OOM 杀进程。</li></ul>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 跨平台与 Web 播放器内核对比：ExoPlayer/Media3、mpv/libplacebo、AVPlayer 与 WebCodecs+WebGPU"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> 跨平台与 Web 播放器内核对比：ExoPlayer/Media3、mpv/libplacebo、AVPlayer 与 WebCodecs+WebGPU</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当你作为技术负责人为一家跨端产品（Android + iOS + Windows/macOS 桌面端 + Web 浏览器）设计播放架构时，最忌讳「为了造轮子而造轮子」，也忌讳盲目选型踩进跨平台维护泥潭。本课横向解剖当下工业界四大顶级播放器内核的真实基因与适用疆域。</p>
+<h4 class="sub-h4">1. 四大核心播放器体系深度矩阵</h4>
+<div class="table-wrap"><table><thead><tr><th>架构体系</th><th>底层核心构成</th><th>架构优势</th><th>工程短板与典型边界</th></tr></thead><tbody><tr><td><strong>AndroidX Media3 (ExoPlayer)</strong></td><td>全 Java/Kotlin 调度层 + <code>MediaCodec</code> 硬解 + <code>CacheDataSource</code> + 可插拔 FFmpeg/AV1 扩展</td><td>Google 官方钦定、DASH/HLS/DRM（Widevine）生态最全、高度模块化易定制 ABR 与预加载</td><td>仅限 Android；自带软解能力弱，遇小众封装/复杂 ASS 字幕需外挂 C++ 扩展</td></tr><tr><td><strong>Apple AVFoundation (<code>AVPlayer</code>)</strong></td><td>系统级闭源 C++/ObjC 媒体管线 + VideoToolbox + FairPlay DRM + CoreAudio</td><td>苹果全系功耗最低、天然完美支持杜比视界/空间音频/ProMotion/画中画</td><td>黑盒不可深度干预内部解封装与缓冲策略；仅原生支持 MP4/MOV/HLS，<strong>原生不支持 FLV、MKV、DASH 与自定义私有协议</strong></td></tr><tr><td><strong>mpv + libplacebo（桌面与发烧级王者）</strong></td><td>FFmpeg 解封装/解码 + 极简高可靠多线程核心 + <code>libplacebo</code>（Vulkan/Metal/D3D11/OpenGL）着色器管线</td><td><strong>全球最强画质与色彩管理</strong>：原生支持 BT.2390 动态峰值检测 HDR 色调映射、神经网络超分着色器、精准 <code>libass</code> 字幕与全格式通吃</td><td>包体积偏大、移动端短视频秒开与弱网私有预加载需二次封装改造</td></tr><tr><td><strong>自研 C++ 跨平台内核（FFmpeg/ijkplayer 深度演进）</strong></td><td>统一 C/C++ 状态机、自研缓存/ABR/音画同步核心，端侧仅薄封装 MediaCodec/VideoToolbox 与 GL/Metal 渲染</td><td>Android/iOS/鸿蒙/桌面<strong>一套代码、统一埋点口径、统一秒开与弱网策略</strong>，可控性 100%</td><td>研发与维护门槛最高（至少 5–10 人资深音视频团队持续跟进系统碎片化与硬解适配）</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. Web 端革命：告别 <code>&lt;video&gt;</code> + MSE 黑盒，迈向 WebCodecs + WebGPU</h4>
+<p>过去十年，Web 端做播放器几乎只有一条路：用 JavaScript（如 <code>hls.js</code> / <code>dash.js</code>）拉流并把分片塞进 <strong>MSE（Media Source Extensions）</strong> 喂给浏览器黑盒 <code>&lt;video&gt;</code> 标签，或者硬着头皮把 FFmpeg 编译成 <strong>WebAssembly（WASM）</strong> 软解——前者完全拿不到解码帧与低延迟控制权（遇到 HEVC/AV1/FLV 受限于浏览器封装支持，且难以做逐帧剪辑与自定义 HDR 滤镜），后者用 WASM 软解 1080p60 疯狂吃满 CPU、笔记本风扇狂转。</p>
+<p><strong>WebCodecs API + WebGPU / WebGL2</strong> 彻底重构了 Web 端音视频架构：</p>
+<ul><li><strong>硬件加速直通</strong>：<code>VideoDecoder</code> 直接调用操作系统底层硬解（VideoToolbox / D3D11 / VAAPI / MediaCodec），在 Web Worker 后台线程里异步吞入裸码流 <code>EncodedVideoChunk</code>，吐出零拷贝显存封装对象 <strong><code>VideoFrame</code></strong>；</li><li><strong>零拷贝上屏</strong>：WebGPU 的 <code>device.importExternalTexture({ source: videoFrame })</code> 可以直接把 <code>VideoFrame</code> 零拷贝映射为 GPU 外部纹理（类似 Android OES），在 WGSL 着色器里实现 4K60 实时剪辑特效、AI 绿幕抠像、超低延迟云游戏渲染和精准 HDR 色调映射！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">/* 现代 Web 播放器 Worker 内核：WebCodecs 硬解 + 显存帧生命周期管理骨架 */
+const decoder = new VideoDecoder({
+  output(videoFrame) {
+    /* 将零拷贝 VideoFrame 投递给 OffscreenCanvas / WebGPU 渲染管线 */
+    renderWithWebGPUExternalTexture(videoFrame);
+    /* 铁律：用完必须立即 close()！否则浏览器底层硬解显存池几帧内就会耗尽卡死 */
+    videoFrame.close();
+  },
+  error(err) {
+    console.error(&quot;WebCodecs decode error:&quot;, err);
+  }
+});
+
+decoder.configure({
+  codec: &quot;avc1.640028&quot;,      /* H.264 High Profile Level 4.0 */
+  hardwareAcceleration: &quot;prefer-hardware&quot;,
+  optimizeForLatency: true   /* 直播/云游戏开启低延迟模式，关闭重排缓冲 */
+});</code></pre></div>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 VSync 与帧步调同步（Frame Pacing）：Choreographer、CADisplayLink 与 3:2 Pulldown 抖动消除"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> VSync 与帧步调同步（Frame Pacing）：Choreographer、CADisplayLink 与 3:2 Pulldown 抖动消除</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>即便你的解码器耗时只有 3 ms、音画时钟偏差精确控制在 ±5 ms 以内，把播放器拿到一台 60Hz OLED 手机上播放一段 <strong>24fps 电影横向慢摇镜头</strong>，挑剔的用户依然会皱起眉头说：「画面怎么一顿一顿的，看着眼睛累？」</p>
+<p>这背后的罪魁祸首，就是很多播放器工程师直到资深阶段才真正攻克的隐形杀手——<strong>帧步调失调（Frame Pacing Jitter）与屏幕刷新率失配</strong>。</p>
+<h4 class="sub-h4">1. 为什么 24fps 在 60Hz 屏幕上天生带病？—— 3:2 Pulldown 抖动</h4>
+<p>屏幕并不是「你想什么时候画就什么时候亮」，而是严格按照固定周期发射垂直同步信号（<strong>VSync</strong>）：</p>
+<ul><li>60Hz 屏幕每 <strong>16.67 ms</strong> 刷新一次；</li><li>24fps 电影每 <strong>41.67 ms</strong> 才产生一帧新画面。</li></ul>
+<p>因为 <code>60 ÷ 24 = 2.5</code> 不是整数，每一帧 24fps 画面在 60Hz 屏幕上不可能停留 2.5 次刷新，只能被迫交替停留 <strong>3 次 VSync（50.0 ms）和 2 次 VSync（33.3 ms）</strong>！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">屏幕 VSync (60Hz):  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+显示视频帧 (24fps): | F0| F0| F0| F1| F1| F2| F2| F2| F3| F3|
+实际驻留时长 (ms):  |&lt;--50.0ms--&gt;|&lt;33.3ms&gt;|&lt;--50.0ms--&gt;|&lt;33.3ms&gt;|</code></pre></div>
+<p>相邻两帧在人眼视网膜上的停留时间相差高达 <strong>50%（50ms vs 33.3ms）</strong>，这就是经典的 <strong>3:2 Pulldown Judder（节奏抖动）</strong>。更糟的是，如果你的渲染线程只靠粗粒度的 <code>usleep(delay)</code> 唤醒提交帧，一旦线程被系统调度晚醒了 2 毫秒、刚好错过当前 VSync 截止窗口，那一帧就会被迫多等一整拍（16.67 ms），变成灾难性的 <code>4:1</code> 或 <code>3:1:4</code> 随机微卡顿！</p>
+<h4 class="sub-h4">2. 工业级帧步调治理三板斧</h4>
+<ol><li><strong>VSync 相位采集与时间吸附（Android <code>Choreographer</code> / iOS <code>CADisplayLink</code>）</strong>：</li></ol>
+<p>不要拿 <code>sleep()</code> 盲猜刷新时刻！在 Android 上注册 <code>Choreographer.FrameCallback</code> 持续采集系统真实硬件 VSync 周期 <code>vsyncDurationNs</code>（注意：标称 60Hz 的屏幕真实频率常常是 <code>59.94Hz</code> 或 <code>60.02Hz</code>！）和精确相位锚点 <code>sampledVsyncTimeNs</code>。把每一帧的目标展示时间戳向最近的未来 VSync 边沿做平滑吸附，并提前预留一个固定偏移（如提前 80% 周期送交 <code>SurfaceFlinger</code>）。</p>
+<ol><li><strong>使用纳秒级精确呈现时间戳上屏（Android <code>releaseOutputBuffer(idx, renderTimestampNs)</code>）</strong>：</li></ol>
+<p>Android <code>MediaCodec</code> 专门提供了一个被大量开发者忽略的神器接口：<code>releaseOutputBuffer(int index, long renderTimestampNs)</code>。你不需要在渲染线程里自己死等时间，只需算好对齐 VSync 的纳秒绝对时间（<code>System.nanoTime()</code> 基准，落在当前时间之后 1 秒内），直接交给 <code>SurfaceFlinger</code> 底层合成器精准卡点上屏，彻底豁免应用层线程调度抖动！（<code>ExoPlayer</code> 的 <code>VideoFrameReleaseHelper</code> 正是靠这套核心算法把播放丝滑度做到极致的。）</p>
+<ol><li><strong>动态请求屏幕原生整数倍刷新率（消除 3:2 Pulldown 的终极解药）</strong>：</li></ol>
+<p>现代旗舰手机与电视（120Hz LTPO / ProMotion）的刷新率已经可以按需切换！只要让屏幕刷新率变成视频帧率的整数倍（如 24fps → 48Hz / 120Hz，每个帧精准停留 2 次或 5 次 VSync；25fps → 50Hz / 100Hz），3:2 抖动便瞬间灰飞烟灭：</p>
+<ul><li><strong>Android 11+</strong>：调用 <code>surface.setFrameRate(videoFps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)</code>；</li><li><strong>iOS 15+ (ProMotion)</strong>：给 <code>CADisplayLink</code> 配置 <code>preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 120, preferred: 24)</code>（或 48/120 的整数倍对齐）。</li></ul>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="第 31 课 线上播放故障法医级排查：绿屏步长越界、花屏丢包、黑屏 Surface 分离与解码器泄漏 OOM"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-core">【核心必学】</span> 线上播放故障法医级排查：绿屏步长越界、花屏丢包、黑屏 Surface 分离与解码器泄漏 OOM</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>代码在开发机上跑得再稳，只要推到拥有上千款芯片、魔改 ROM 和复杂弱网的亿级用户大盘里，各种光怪陆离的线上客诉就会如期而至。一名成熟的音视频架构师必须具备<strong>「看图断病、查埋点锁根因、写兜底防复发」</strong>的法医级排查能力。</p>
+<h4 class="sub-h4">1. 线上播放五大高频疑难故障法医对照手册</h4>
+<div class="table-wrap"><table><thead><tr><th>故障表象</th><th>第一怀疑根因（Top 3）</th><th>黄金诊断抓手（证据采集）</th><th>根治与线上兜底方案</th></tr></thead><tbody><tr><td><strong>1. 右侧/底部绿边、全屏绿屏或斜切撕裂</strong></td><td>① 硬解 Buffer 模式的 <code>stride</code> / <code>slice-height</code> 对齐未剔除；&lt;br&gt;② OES 纹理漏乘 <code>SurfaceTexture.getTransformMatrix</code>；&lt;br&gt;③ 色彩格式 NV12/NV21/I420 错配（蓝脸红唇）或硬解未输出有效数据全零渲染</td><td>Dump 1 帧解码前后原始 YUV，核对 <code>MediaFormat</code> 中 <code>stride</code>、<code>slice-height</code> 与 <code>crop-right/bottom</code>；检查 <code>yuv_dump</code> 是否全 <code>0x00</code></td><td>① 统一优先走 Surface / Metal 零拷贝；&lt;br&gt;② Buffer 兜底严格按 <code>stride</code> 逐行拷贝并读取 <code>CropRect</code>；&lt;br&gt;③ 发现首帧全零或异常时自动热切软解兜底</td></tr><tr><td><strong>2. 局部花屏、马赛克扩散、人物拖影</strong></td><td>① 起播/Seek 未从 IDR 开始或漏送 SPS/PPS；&lt;br&gt;② 直播弱网丢包后仍把残缺包塞进解码器污染 DPB；&lt;br&gt;③ HEVC Open GOP 遇到 CRA 帧未丢弃紧随其后的 RASL 帧；&lt;br&gt;④ 多 Slice 帧拆散喂入硬解</td><td>导出前 50 个 <code>AVPacket</code> 检查首个 NALU type、flags 是否含 <code>AV_PKT_FLAG_KEY</code> 与 <code>AV_PKT_FLAG_CORRUPT</code>；用 <code>ffprobe -show_frames</code> 核对帧类型</td><td>① 硬性校验首包必须是 SPS/PPS+IDR；&lt;br&gt;② 丢包检测触发后暂停喂流，静默丢弃直到下一个 IDR（直播侧发 PLI 请求关键帧）；&lt;br&gt;③ 强制按完整 Access Unit 拼帧送解</td></tr><tr><td><strong>3. 有声无画（纯黑屏）</strong></td><td>① 切后台/横竖屏切换导致 <code>Surface</code> 被系统销毁，硬解失去目标输出或报错；&lt;br&gt;② 码流 Profile（10-bit / 4:2:2 / 8K）超出芯片硬解上限被静默拒绝；&lt;br&gt;③ DRM 保护内容误绑到不支持安全层的 <code>TextureView</code></td><td>查看日志中 <code>video_decode_fps</code> vs <code>video_render_fps</code>：若 decode=0 查硬解报错码与 Profile；若 decode&gt;0 但 render=0 查 Surface 绑定与 GL 错误（<code>glGetError</code>）</td><td>① 建立 <code>1×1 Placeholder Surface</code> 机制：前台 Surface 销毁前先 <code>setOutputSurface(dummy)</code> 保活，重建后再切回；&lt;br&gt;② 硬解初始化前查 <code>CodecCapabilities</code> 并在连续 3 次报错时自动无感切 FFmpeg 软解</td></tr><tr><td><strong>4. 播放几条视频后突然闪退 OOM 或全局黑屏</strong></td><td>① 滑动列表离开时漏调 <code>MediaCodec.release()</code> 或 <code>VTDecompressionSessionInvalidate()</code>，耗尽 SoC 全局硬解槽位（通常上限仅 3–8 路）与 DMA-BUF 显存；&lt;br&gt;② <code>PacketQueue</code> / <code>FrameQueue</code> 未做有界水位上限</td><td>抓取 <code>adb shell dumpsys media.codec</code>（看残留活跃硬解实例数）与 <code>dumpsys meminfo</code> / <code>dmabuf_dump</code>（看 Graphic/ION 内存持续爬升）</td><td>① 播放器内核强制引入全局 <code>CodecInstanceRegistry</code> 硬上限计数器与 LRU 自动驱逐；&lt;br&gt;② 所有 Native 队列严格设字节+时长双上限；&lt;br&gt;③ 在独立销毁线程确保 <code>stop → release</code> 超时熔断</td></tr><tr><td><strong>5. 画面定格冻结，但声音还在继续走</strong></td><td>① 视频解码线程死锁（如硬解 <code>dequeueOutputBuffer</code> 永久阻塞或输入端未给 <code>BUFFER_FLAG_END_OF_STREAM</code>）；&lt;br&gt;② 高码率 4K 软解严重落后音频时钟超阈值却未开启跳帧恢复；&lt;br&gt;③ 音视频 PTS 严重断层（如拼接广告片头未重置时间戳基线）</td><td>打印实时心跳日志：<code>audio_clock</code>、<code>video_clock</code>、<code>v_pkt_q_size</code>、<code>v_frame_q_size</code> 与视频线程堆栈（ANR Trace）</td><td>① 严禁无超时阻塞调用（<code>dequeue*Buffer</code> 超时设 10–30 ms）；&lt;br&gt;② 监测到视频渲染连续停滞 &gt; 1.5 秒且音频正常时，触发「硬解 Flush 自愈 → 降级软解 → 重建管线」三级自愈状态机</td></tr></tbody></table></div>
+<h4 class="sub-h4">2. 线上「核武器」：客户端一键黑匣子快照（Flight Recorder）</h4>
+<p>线上故障 80% 无法在测试机复现。高水准播放器都会在内存中常驻一个 <strong>256 KB 环形日志黑匣子（Ring Log Buffer）</strong>：静默记录最近 30 秒的状态机迁移、每 500 ms 的音视频时钟差、队列水位、硬解报错码、Surface 变更事件与网络 RTT。一旦监控线程捕捉到「黑屏超 3 秒」「连续卡顿超 5 秒」「硬解崩溃降级」等异常特征，自动将黑匣子切片连同机型 SoC、OS 版本与当前播放流 Metadata 脱敏压缩上报——让你足不出户 5 分钟直击病灶。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 视频编解码与播放器架构师毕业实战与大厂高频面试 10 题"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 视频编解码与播放器架构师毕业实战与大厂高频面试 10 题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>走到第 32 课，你已经系统跨越了视频压缩理论、多代编码标准、HDR 色彩工程、生产级播放器多线程调度与端侧零拷贝渲染的全栈深水区。在最后一课，我们通过一份<strong>工业级架构师毕业实战蓝图</strong>与<strong>大厂（字节/腾讯/快手/B站/大疆/Apple 等）资深音视频岗位高频硬核面试 10 题</strong>，帮你把零散知识点熔铸成随时能打硬仗的体系化战力。</p>
+<h4 class="sub-h4">一、毕业架构设计综合实战：4K HDR 短视频秒开 + 长视频影院双模播放器</h4>
+<p>假设你受命从零主导一款跨端音视频播放器架构升级，需同时满足「短视频 Feed 流 P50 首帧 ≤ 200 ms、0 黑屏」与「4K 60fps HDR10 电影 0 抖动丝滑播放、老旧 SDR 机不发灰」两大业务目标。你的顶层技术方案应清晰落笔以下六大支柱：</p>
+<ol><li><strong>转码与封装侧契约</strong>：推行 Per-Title 凸包寻优阶梯（HEVC Main 10 / AV1 主流 + H.264 兜底），点播统一 Constrained CRF + <code>vbv-bufsize = 2s</code>，MP4 严格 <code>moov</code> 前置并由接口透传 <code>first_gop_bytes</code> 与完整 CICP 色彩三元组；</li><li><strong>网络与缓存引擎</strong>：HTTPDNS + QUIC 0-RTT 连接池预热，内嵌基于 Span 稀疏索引的 <code>CacheDataSource</code>，实现「播放最高优 + 滑屏 Range 精确预加载 + Hybrid BOLA ABR」；</li><li><strong>跨平台 C++ 调度内核</strong>：5 线程有界环形内存池流水线，<code>Flush Serial</code> 隔离 Seek 与切档竞态，音频主时钟扣除蓝牙输出延迟 + Sonic 变速不变调，Seek 结合跳非参考帧极速解码丢弃；</li><li><strong>秒开与资源池</strong>：按设备内存分级启用「同规格硬解复用池（Adaptive Playback）+ 下条视频离屏预渲染 + <code>setOutputSurface</code> 热切换」，并由全局注册表严防硬解实例泄漏 OOM；</li><li><strong>端侧零拷贝与色彩管线</strong>：Android 走 <code>Surface</code> 直通或 <code>OES/HardwareBuffer → Vulkan</code>、iOS 走 <code>VTDecompressionSession → CVMetalTextureCache → Metal</code>；依据 CICP 动态路由「HDR 屏 EDR/Overlay 真 HDR 直通」或「SDR 屏 PQ/HLG EOTF + BT.2390/Hable 亮度保真色调映射」；</li><li><strong>帧步调与可观测自愈</strong>：接入 <code>Choreographer</code>/<code>CADisplayLink</code> 精确 VSync 吸附与动态刷新率切换，部署 256 KB 环形黑匣子 + 三级异常自愈（Flush → 降软解 → 重建）。</li></ol>
+<h4 class="sub-h4">二、大厂音视频架构师高频面试 10 题（深度参考答案）</h4>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 1：为什么混合视频编码器内部必须内置一台完整的解码器（反量化 + 反变换 + 环路滤波）？如果直接用原始帧做帧间预测会怎样？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>为了彻底消除<strong>误差漂移（Error Drift）</strong>。远端播放器手里没有原始无损画面，只能拿到经过量化失真与环路滤波后的重建帧作为参考。如果编码器用完美的原始帧预测第 2 帧，编码端和解码端所用的参考基准就不一致，第 1 帧的量化误差会叠加进第 2 帧并随着连续 P/B 帧滚雪球式发散，很快导致画面严重变绿、涂抹和崩坏。内嵌比特精确（Bit-Exact）的本地解码闭环后，编码器计算出的每一帧残差都天然补偿了前序参考帧的量化失真，确保编解码双方 DPB 像素分毫不差。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 2：同样是关键帧，IDR 帧和普通 I 帧（如 Open GOP 中的 CRA 帧）有何本质区别？为什么 Seek 和 ABR 切清晰度必须对齐 IDR？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>普通 I 帧虽然自身只使用帧内预测，但允许紧随其后解码的 B 帧（如 HEVC 中的 RASL 帧）<strong>跨越该 I 帧去参考它之前的历史帧</strong>。而 <strong>IDR（即时解码刷新帧）</strong> 强制要求解码器立刻清空整个 DPB 参考缓冲区，其后的任何帧严禁参考 IDR 之前的帧。因此只有 IDR 才是真正无历史依赖的「硬随机访问锚点」；如果 Seek 或 ABR 切换清晰度时跳到一个普通 Open GOP I 帧而不主动丢弃前置依赖帧，解码器因找不到之前的参考帧必然引发剧烈花屏。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 3：谈谈 H.264、HEVC、AV1、VVC 的核心压缩代差来自哪里？实际业务选型怎么权衡？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>代差主要来自五大维度的全面细化：① <strong>块划分更大更灵活</strong>（16×16 宏块 → HEVC 64×64 CTU 四叉树 + AMP → AV1 128×128 Superblock 10 种划分 → VVC 128×128 QTMT 四叉+二叉+三叉树）；② <strong>预测更精细</strong>（帧内 9→35→56→67 角度，AV1 新增 CFL/Paeth/Warped 仿射运动，VVC 新增 MIP/BDOF）；③ <strong>环路滤波增强</strong>（DBF → +SAO → +CDEF/Wiener/SGR + AV1 胶片颗粒合成 FGS）；④ <strong>熵编码并行化</strong>（CABAC + WPP/Tile → AV1 多符号算术编码）。选型上：H.264 永远做兼容兜底与低端 RTC；HEVC 承担移动端 95%+ 主力点播/4K HDR；AV1 凭免版税与比 HEVC 再省 20%–30% 带宽成为 Web 与高流量爆款视频省 CDN 首选；VVC 目前受限于专利与硬解渗透率，以 8K 广电和前沿线为主。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 4：什么是 VBV（HRD）缓冲模型？点播转码为什么推荐 Constrained CRF（CRF + maxrate + bufsize），<code>bufsize</code> 设太大或太小分别会有什么后果？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>VBV 模拟了网络以恒定上限速率 <code>maxrate</code> 向容量为 <code>bufsize</code> 的播放器缓冲区注水、解码器按每帧真实比特抽水的漏桶过程。纯 CRF 遇到爆炸转场可能飙出数倍瞬时码率卡死弱网用户；叠加 VBV 上限后既保留 CRF 恒定心理视觉画质的优势，又锁死了带宽峰值。若 <code>bufsize</code> 过小（如 &lt; 0.5 秒），复杂帧瞬间触发 VBV 下溢（Underflow），编码器被迫行级暴力拉高 QP 导致画面骤糊；若 <code>bufsize</code> 过大（如 &gt; 6 秒），虽画质更平滑，但起播首缓冲耗时和直播端到端延迟会严重恶化。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 5：为什么 iPhone 拍的 HDR 视频在普通电脑或部分自定义播放器里显得发灰发白？完整修复管线怎么写？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>HDR10 采用 BT.2020 广色域与 10-bit PQ（ST 2084）绝对亮度传递函数，为了精细编码暗部，把较低物理亮度映射到很高的归一化码值（如 100 nits 已占满 0.508）。若渲染管线把 PQ 原始码值直接当成 SDR Gamma 2.2（BT.709）送显，暗部被强抬、高光失去反差，视觉上整屏洗白发灰。完整修复管线必须严格在 GPU 线性光空间执行 6 步：① 按 BT.2020 矩阵完成 10-bit YUV→RGB；② 执行 PQ EOTF 逆变换还原物理绝对亮度（nits）；③ 在亮度通道执行 BT.2390 / Hable 亮度保真色调映射压缩高光；④ 3×3 矩阵完成 BT.2020 → BT.709 色域映射与柔化防越界；⑤ 施加 SDR Gamma/sRGB OETF 编码；⑥ 输出 8-bit 屏幕。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 6：为什么生产级播放器默认选择「音频主时钟」而非「视频主时钟」？戴上蓝牙耳机时如何保证音画不漂移？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>依据人耳与人眼生理特征：人耳对音频采样中断或丢帧极度敏感（哪怕丢 5ms PCM 就会产生明显爆音或变调），而人眼对视频单帧重复或偶发丢弃 1 帧（33ms）容忍度高得多。因此以音频硬件消费进度作主时钟、音频永不断流，让视频帧通过微调渲染延时、重复或丢帧去对齐音频体验最佳。戴上蓝牙耳机后，A2DP 编码传输会引入 150–350 ms 额外链路延迟，必须在计算 <code>Audio_Clock</code> 时通过 Android <code>AudioTrack.getTimestamp()</code> 或 iOS <code>AVAudioSession.outputLatency</code> 动态读取并扣除真实硬件输出延迟，否则画面会比耳朵听到的声音明显快半拍。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 7：播放器 Seek 时为什么经常出现「闪回旧画面」？<code>Flush Serial</code> 机制是如何彻底根治它的？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>闪回根源是多线程异步竞态：主线程 Seek 清空了 <code>PacketQueue</code> 并把 Demuxer 定位到新时间点，但此时解码线程手里可能正解码着上一秒取出的旧包，随后把旧帧推送进 <code>FrameQueue</code> 被渲染上屏。根治方法是给队列维护单调递增代际号 <code>serial</code>：每次 Seek Flush 时队列清空并执行 <code>serial++</code>，同时投递 Flush 标记包通知解码器刷新 DPB 并同步新 <code>serial</code>；所有 Packet、Frame 与 Clock 更新都携带来源 <code>serial</code>，渲染线程和时钟同步层一旦发现 <code>frame.serial != queue.serial</code> 立刻丢弃不渲染，零锁竞态、彻底杜绝鬼影闪回。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 8：短视频 Feed 流如何将首帧渲染耗时（TTFF）从 900 ms 压榨到 150 ms 以内？有哪些内存风险需要兜底？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>核心是把串行冷启动拆解为四层并行前置：① <strong>网络层</strong>：HTTPDNS + 全局连接池预建连 / QUIC 0-RTT；② <strong>数据层</strong>：MP4 <code>moov</code> 前置 + 带宽让路型智能 Range 预加载（后台精准拉取下 2 条视频前 512 KB–1 MB 含首个 IDR 写本地缓存）；③ <strong>解码层</strong>：同规格硬解复用池（滑走不销毁只 <code>flush</code>，开启 Adaptive Playback 支持分辨率变更）+ 高端机后台预渲染第 N+1 条首帧到 1×1 Placeholder Surface；④ <strong>渲染层</strong>：划入视口瞬间调用 <code>setOutputSurface</code> 热切前台 Surface 零拷贝出图。风险兜底：硬解实例极其吃 DMA-BUF 显存且受芯片并发数限制（低端机常限 2–3 路），必须实施机型分级（低端机关闭多实例预渲染，仅保留数据预加载）与全局解码器实例上限 LRU 驱逐机制。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 9：请对比 Android 与 iOS 端侧视频零拷贝 GPU 渲染的核心底层机制，为什么漏乘 <code>SurfaceTexture</code> 矩阵或错用 <code>width</code> 拷贝会导致画面绿边？&lt;/strong&gt;</summary><div class='qa-body'>
+<p>Android 零拷贝依托 <code>DMA-BUF / GraphicBuffer</code>，通过 <code>MediaCodec → Surface</code> 直通 HWC Overlay，或经 <code>SurfaceTexture</code> 绑定到 <code>GL_TEXTURE_EXTERNAL_OES</code>（现代高阶可用 <code>AHardwareBuffer → Vulkan VkImage</code>）；iOS 零拷贝依托 <code>IOSurface</code>，通过 <code>VTDecompressionSession</code> 产出 <code>CVPixelBuffer</code>（带 <code>MetalCompatibilityKey</code>），由 <code>CVMetalTextureCacheCreateTextureFromImage</code> 零拷贝映射为 <code>R8/R16</code>（Y）与 <code>RG8/RG16</code>（UV）双平面 Metal 纹理。绿边根因在于硬解缓冲区按 16/32/64 字节对齐了 <code>stride</code> 和 <code>slice-height</code>，有效像素右侧与底部存在未使用的零填充区（Y=0, U=0, V=0 经 YUV→RGB 转换恰为鲜艳绿色）；OES 管线中 <code>SurfaceTexture.getTransformMatrix()</code> 内含硬件 Crop 裁剪与坐标翻转矩阵，漏乘它或 CPU 拷贝未按 <code>stride</code> 剔除 Padding 就会直接把这圈绿色垃圾像素画上屏幕。</p>
+</div></details>
+<details class="qa-box">
+<summary>&lt;strong&gt;面试题 10：线上用户反馈「看 24fps 电影横向摇镜头周期性卡顿」和「切后台回来有声黑屏」，作为负责人你如何定位并根治？&lt;/strong&gt;</summary><div class='qa-body'>
+<p><strong>问题一（24fps 周期微卡）</strong>：根因是 60Hz 屏幕与 24fps 无法整除产生 3:2 Pulldown（帧驻留 50ms/33.3ms 交替跳变）叠加线程唤醒抖动。排查时打印连续 60 帧真实上屏 VSync 间隔即可验证。根治方案：Android 11+ 调用 <code>Surface.setFrameRate(24f, ...)</code>、iOS ProMotion 配置 <code>CAFrameRateRange</code> 请求屏幕切至 48Hz/120Hz 整数倍刷新率；同时接入 <code>Choreographer</code> 采集 VSync 相位，并通过 <code>MediaCodec.releaseOutputBuffer(idx, alignedRenderTimeNs)</code> 交由 <code>SurfaceFlinger</code> 精确卡点呈现。 <strong>问题二（切后台有声黑屏）</strong>：根因是切后台触发 <code>SurfaceView/TextureView</code> 销毁，若未及时解绑导致 <code>MediaCodec</code> 持有的旧 Surface 失效报错或丢帧。排查时核对 <code>video_decode_fps</code>、<code>video_render_fps</code> 与 <code>onSurfaceDestroyed</code> 时序日志即可锁定。根治方案：在 <code>surfaceDestroyed</code> 回调完成前同步调用 <code>mediaCodec.setOutputSurface(placeholder1x1Surface)</code> 保活解码器（老旧不支持动态切换的机型则记录当前 PTS 安全暂停并释放硬解），切回前台新 Surface 就绪后再无缝 <code>setOutputSurface(newSurface)</code> 或从记录点热重建硬解迅速补帧恢复。</p>
+</div></details>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A 主流视频编解码标准与硬件能力速查矩阵"><div class="lesson-head"><h3 class="lesson-title">附录 A 主流视频编解码标准与硬件能力速查矩阵</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>H.264 / AVC</th><th>H.265 / HEVC</th><th>AV1</th><th>H.266 / VVC</th></tr></thead><tbody><tr><td><strong>发布年份与组织</strong></td><td>2003（ITU-T / MPEG）</td><td>2013（ITU-T / MPEG）</td><td>2018（AOMedia 开源联盟）</td><td>2020（ITU-T / MPEG）</td></tr><tr><td><strong>专利授权模式</strong></td><td>专利池收费（多数核心专利已届满）</td><td>多专利池收费（商业需合规）</td><td><strong>完全免版税（Royalty-Free）</strong></td><td>专利池收费（演进中）</td></tr><tr><td><strong>同画质相对码率</strong></td><td>100%（基准线）</td><td>55%–65%（省 ~40%）</td><td>45%–55%（比 HEVC 再省 ~25%）</td><td>35%–45%（比 HEVC 省 ~45%）</td></tr><tr><td><strong>基础块与划分结构</strong></td><td>16×16 宏块（固定树）</td><td>64×64 CTU 四叉树 + AMP</td><td>128×128 Superblock 10 种划分</td><td>128×128 CTU + QTMT 多叉树</td></tr><tr><td><strong>帧内预测模式数</strong></td><td>9 种（4×4/8×8）</td><td>35 种（Planar/DC + 33 角度）</td><td>56 角度 + Smooth/Paeth/CFL</td><td>67 角度 + MIP 矩阵预测</td></tr><tr><td><strong>变换最大尺寸</strong></td><td>8×8 整数 DCT</td><td>32×32 整数 DCT / 4×4 DST</td><td>64×64 多种方形/矩形混合变换</td><td>64×64 + MTS 多核变换</td></tr><tr><td><strong>环路滤波管线</strong></td><td>DBF 去块滤波</td><td>DBF + SAO</td><td>DBF + CDEF + 环路恢复 + FGS</td><td>DBF + SAO + ALF + LMCS</td></tr><tr><td><strong>熵编码引擎</strong></td><td>CAVLC / CABAC</td><td>CABAC（含 WPP / Tile）</td><td>多符号算术编码（Range Coder）</td><td>增强型多上下文 CABAC</td></tr><tr><td><strong>主流开源软件实现</strong></td><td><code>x264</code>（编）、FFmpeg（解）</td><td><code>x265</code>（编）、FFmpeg（解）</td><td><code>SVT-AV1</code>/<code>libaom</code>（编）、<code>dav1d</code>（解）</td><td><code>VVenC</code>（编）、<code>VVdeC</code>（解）</td></tr><tr><td><strong>核心生产定位</strong></td><td>全端兜底兼容、RTC 实时通信</td><td>移动点播主力、4K HDR 主流</td><td>热门流量省 CDN、Web、免税分发</td><td>8K 超高清广电、前沿归档</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B 播放器核心状态机、音画同步与秒开指标 SLO 速查表"><div class="lesson-head"><h3 class="lesson-title">附录 B 播放器核心状态机、音画同步与秒开指标 SLO 速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>监控指标名称</th><th>英文标识 / 定义</th><th>短视频 Feed 卓越 SLO</th><th>长视频点播优良 SLO</th><th>超标时首要排查方向</th></tr></thead><tbody><tr><td><strong>首帧渲染耗时</strong></td><td>TTFF（点击/滑入到首帧上屏）</td><td>P50 ≤ 180 ms；P95 ≤ 450 ms</td><td>P50 ≤ 450 ms；P95 ≤ 1000 ms</td><td>DNS/TLS 预连、MP4 <code>moov</code> 前置、Range 预加载命中率、硬解实例冷启</td></tr><tr><td><strong>百秒卡顿次数</strong></td><td>Rebuffer Count / 100s</td><td>≤ 0.3 次</td><td>≤ 0.5 次</td><td>VBV 码率脉冲、ABR 降级策略过慢、CDN 边缘节点命中率</td></tr><tr><td><strong>卡顿时长占比</strong></td><td>Rebuffer Time Ratio</td><td>≤ 0.3%</td><td>≤ 0.5%</td><td>弱网 TCP 丢包重传、解码线程阻塞或软解 CPU 过载</td></tr><tr><td><strong>播放成功/无黑屏率</strong></td><td>Play Success Rate</td><td>≥ 99.85%</td><td>≥ 99.80%</td><td>硬解 Profile 越界未自动降软解、Surface 分离崩溃、硬解泄漏</td></tr><tr><td><strong>音画同步偏移</strong></td><td>AV Sync Drift（<code>|V − A|</code>）</td><td>99% 帧 ≤ 40 ms</td><td>99% 帧 ≤ 45 ms</td><td>蓝牙输出延迟未扣除、PTS/DTS 错乱、异常时间戳未拦截</td></tr><tr><td><strong>精准 Seek 出图耗时</strong></td><td>Seek-to-Render Latency</td><td>≤ 250 ms</td><td>≤ 400 ms</td><td>GOP 过长（&gt; 4s）、未启用跳非参考帧解码、拖动未做去抖合并</td></tr><tr><td><strong>帧步调抖动率</strong></td><td>Frame Pacing Jitter / Drop Rate</td><td>掉帧率 ≤ 0.5%</td><td>24fps/60fps 0 规律抖动</td><td>漏接 Choreographer/CADisplayLink、未切屏幕整数倍刷新率</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="core" data-title="附录 C 色彩空间、传递函数、YUV 转换矩阵与 HDR 元数据参数对照表"><div class="lesson-head"><h3 class="lesson-title">附录 C 色彩空间、传递函数、YUV 转换矩阵与 HDR 元数据参数对照表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>业务视频规格</th><th>Color Primaries（CICP 编号）</th><th>Transfer Characteristics（编号）</th><th>Matrix Coefficients（编号）</th><th>像素格式与典型峰值亮度</th><th>渲染端处理决策</th></tr></thead><tbody><tr><td><strong>传统标清 SD</strong></td><td>BT.601 NTSC/PAL（5 / 6）</td><td>BT.709 / SMPTE 170M（6）</td><td>BT.601（5 / 6）</td><td>8-bit NV12 / I420（100 nits）</td><td>使用 BT.601 矩阵直接转 RGB 上屏</td></tr><tr><td><strong>标准高清 SDR</strong></td><td><strong>BT.709（1）</strong></td><td><strong>BT.709（1）</strong> / sRGB（13）</td><td><strong>BT.709（1）</strong></td><td>8-bit NV12 / I420（100 nits）</td><td>标准 BT.709 矩阵上屏（核对 Limited vs Full Range）</td></tr><tr><td><strong>苹果广色域 SDR</strong></td><td>Display P3（12）</td><td>BT.709（1） / sRGB（13）</td><td>BT.709（1）</td><td>8-bit NV12（100 nits）</td><td>若屏幕仅 sRGB 需做 P3→BT.709 色域映射防过饱和</td></tr><tr><td><strong>HDR10 / HDR10+</strong></td><td><strong>BT.2020（9）</strong></td><td><strong>PQ / SMPTE ST 2084（16）</strong></td><td><strong>BT.2020 NCL（9）</strong></td><td>10-bit P010（1000–4000 nits）</td><td>HDR 屏直通 EDR/Overlay；SDR 屏必须执行 PQ EOTF + BT.2390/Hable + 2020→709</td></tr><tr><td><strong>HLG 广播 HDR</strong></td><td><strong>BT.2020（9）</strong></td><td><strong>HLG / ARIB STD-B67（18）</strong></td><td><strong>BT.2020 NCL（9）</strong></td><td>10-bit P010（相对亮度 1000 nits 参考）</td><td>HDR 屏直通；SDR 屏执行 HLG 逆 OOTF/EOTF + BT.2020→BT.709 色域映射</td></tr><tr><td><strong>Dolby Vision P5</strong></td><td>专有 IPTPQc2</td><td>专有动态 RPU</td><td>专有非标准矩阵</td><td>10-bit 专有布局</td><td><strong>严禁强行按普通 HEVC 渲染（会紫绿错色）</strong>，仅在授权硬件解码器上直通</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<p>做了十年音视频编解码与播放器内核架构，真正值钱的往往不是课本上工整的公式，而是那些曾经让团队通宵救火、价值数百万营收的血泪踩坑经验。这里把我压箱底的四次真实线上翻车复盘和日常随身工具链全部留给你。</p>
+<h3 id="sec-7-1509" class="sub-h3">翻车复盘</h3>
+<ol><li><strong>复盘一：某次发版后 10% 安卓老机型看 720p 竖屏视频集体出现「右侧 16 像素荧光绿边」</strong></li></ol>
+<ul><li><strong>现象与误判</strong>：起初测试团队只测了标准 <code>1080×1920</code>（恰好是 16 整数倍）和旗舰机，上线后用户反馈一批 <code>540×960</code>（<code>540 ÷ 16 = 33.75</code>，非 16 整数倍！）和 <code>720×1280</code> 在某联发科芯片机型上右侧出现一条刺眼绿线。</li><li><strong>真相</strong>：老机型在硬解 <code>540</code> 宽视频时硬件强行把 <code>stride</code> 向上对齐到 <code>576</code>（64 字节倍数），且某段自定义贴纸特效支路走的是 CPU <code>ByteBuffer</code> 读取模式，研发直接写了 <code>width = 540</code> 拷贝、忘了从 <code>MediaFormat</code> 读取 <code>KEY_STRIDE</code> 与 <code>KEY_CROP_RIGHT</code>，把行尾 <code>36</code> 字节全零 Padding 算成了鲜绿色！</li><li><strong>老师傅铁律</strong>：任何非 16/64 整数倍分辨率（尤其是 <code>540p</code>、<code>854×480</code>、<code>1080</code> 高度对 64 不整除 <code>1080 ÷ 64 = 16.875</code>）都是测试 Stride 对齐 Bug 的<strong>天然试金石</strong>！发布前必须用 <code>540×962</code> 这种刁钻测试片把硬解、软解、截屏和滤镜全链路跑一遍。</li></ul>
+<ol><li><strong>复盘二：短视频上线「下两条预渲染」优化后，首帧降了 90ms，但大盘黑屏率和 OOM 闪退暴涨 4 倍</strong></li></ol>
+<ul><li><strong>现象</strong>：团队雄心勃勃想刷亮眼的 TTFF 指标，不管什么手机都在后台提前开 2 个硬解 <code>MediaCodec</code> 预渲染下面两条 1080p HEVC 视频。</li><li><strong>真相</strong>：中低端安卓手机芯片（如早期骁龙 6 系列/联发科 Helio）的底层硬件解码器全局实例配额只有 <strong>2–3 路</strong>（且系统微信视频通话、系统相册后台可能还占着 1 路！）。后台 2 路预渲染 + 前台 1 路播放瞬间打满硬解硬件配额，用户稍微快滑一下，旧实例释放慢半拍，新实例直接报 <code>ERROR_INSUFFICIENT_RESOURCE</code> 导致彻底黑屏，甚至触发 <code>dmabuf</code> 显存 OOM 强杀。</li><li><strong>老师傅铁律</strong>：<strong>预渲染必须严格按机型分级（高配 1 路、中低配 0 路只预加载字节）+ 维护进程级硬解实例单例注册表 + 硬解失败 100% 无缝降级软解兜底</strong>。</li></ul>
+<ol><li><strong>复盘三：直播间开启「低延迟极限压榨」，把 VBV <code>bufsize</code> 设成 0.25 秒，结果主播一转身画面下半截集体糊成马赛克</strong></li></ol>
+<ul><li><strong>真相</strong>：<code>bufsize</code> 设得比单个 IDR 关键帧体积还小，编码器刚编到屏幕中间就撞穿了 VBV 下溢红线，触发行级码控紧急把下半屏 QP 从 24 猛拽到 48，形成极其怪异的「上半屏超清、下半屏马赛克」撕裂感。</li><li><strong>老师傅铁律</strong>：即使做低延迟直播，<code>vbv-bufsize</code> 也绝不要小于 <strong>0.8 秒（且必须大于最大单帧 IDR 预算的 2.5 倍）</strong>；控延迟应该靠缩短 GOP、关闭 B 帧、压小 Lookahead 和采用动态追帧播放（1.05× 微倍速消抖），而不是拿 VBV 去扼杀编码器画质呼吸空间。</li></ul>
+<ol><li><strong>复盘四：用户上传 iPhone 杜比视界视频，服务端转码脚本漏写色域与色调映射，全站变成「阴间灰白画质」</strong></li></ol>
+<ul><li><strong>真相</strong>：老转码脚本直接 <code>ffmpeg -i iphone_dv.mov -c:v libx264 -pix_fmt yuv420p out.mp4</code>，FFmpeg 默认只做了粗暴的 10-bit 到 8-bit 截断而<strong>没有执行 HLG/PQ 色调映射和 BT.2020→BT.709 转换</strong>，直接把 HDR 非线性码值原封不动塞进了 8-bit SDR 文件里。</li><li><strong>老师傅铁律</strong>：服务端转码流水线入口<strong>第一关必须用 <code>ffprobe</code> 强检 CICP 三元组</strong>；一旦检出 <code>smpte2084</code>（PQ）或 <code>arib-std-b67</code>（HLG），转 SDR 档位必须走 <code>libplacebo</code>（GPU/CPU BT.2390）或 <code>zscale + tonemap</code> 完整线性光管线，严禁裸转 <code>-pix_fmt yuv420p</code>！</li></ul>
+<h3 id="sec-7-1529" class="sub-h3">随身诊断工具箱与排查工作流</h3>
+<p>遇到任何音视频疑难杂症，按「<strong>看容器元数据 → 看码流 NALU 与帧结构 → 看画质指标 → 看端侧运行时状态</strong>」四步法，95% 的问题都能在 15 分钟内水落石出：</p>
+<ol><li><strong>码流与容器 X 光机</strong>：</li></ol>
+<ul><li><code>ffprobe -v error -show_format -show_streams -show_entries stream=codec_name,profile,level,pix_fmt,width,height,color_range,color_space,color_transfer,color_primaries,r_frame_rate input.mp4</code>：3 秒验明编码 Profile、10-bit 与 CICP 色彩三元组；</li><li><code>ffprobe -v error -select_streams v:0 -show_entries frame=pict_type,pts_time,pkt_dts_time,pkt_size,key_frame -of csv=p=0 input.mp4 | head -n 40</code>：肉眼核对 GOP 结构、IDR 间距、B 帧 PTS/DTS 错位与码率峰值脉冲；</li><li><strong>Elecard StreamEye / YUView / CodecVisa / Bento4 (<code>mp4dump</code>)</strong>：可视化逐块查看每个 CTU 的四叉树划分、运动矢量箭头、QP 热力图以及 MP4 <code>moov/stss/ctts</code> 原子偏移。</li></ul>
+<ol><li><strong>画质回归自动化武器</strong>：</li></ol>
+<ul><li><code>ffmpeg -i distorted.mp4 -i reference.mp4 -lavfi &quot;libvmaf=model=version=vmaf_v0.6.1:n_threads=8:log_fmt=json:log_path=vmaf.json&quot; -f null -</code>：编码参数改动上线前必跑 VMAF 与 BD-Rate 回归，用客观数字说服团队与老板。</li></ul>
+<ol><li><strong>端侧真机性能与内存法医</strong>：</li></ol>
+<ul><li><strong>Android</strong>：<code>adb shell dumpsys media.codec</code>（查硬解残留泄漏实例）、<code>adb shell dumpsys SurfaceFlinger --latency</code>（抓取 127 帧真实硬件 VSync 呈现时间分析 3:2 抖动）、Perfetto 系统级 Trace（一眼看穿 Demux/Decode/GPU/VSync 哪一环掉链子）；</li><li><strong>iOS</strong>：Xcode Instruments 搭配 <strong>Core Animation / Metal System Trace / Allocations (VM: IOSurface)</strong>，精准锁定纹理缓存泄漏与掉帧根因。</li></ul>
+<p>愿这 32 课成为你案头常翻常新的工程字典——下次再面对一团花屏、一行绿边、一段发灰的 HDR，或是需要削掉最后 80 毫秒首帧延迟的硬仗时，你已不再面对黑盒，而是成竹在胸地直抵像素与比特的最深处。</p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-359"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-359</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/video-codec-player-arch-course/01-hybrid-video-codec-loop.webp</span></div><figcaption class="ztjh-ph-cap">混合视频编码闭环：帧内/帧间预测、变换量化、环路滤波与熵编码图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-360"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-360</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/video-codec-player-arch-course/02-player-multithread-avsync.webp</span></div><figcaption class="ztjh-ph-cap">播放器解封装、解码、队列缓冲与音频主时钟音画同步架构图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-361"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-361</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/video-codec-player-arch-course/03-zero-copy-gpu-hdr-render.webp</span></div><figcaption class="ztjh-ph-cap">端侧零拷贝 GPU 渲染管线（YUV 纹理到 HDR 色调映射上屏）图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "av_vcp_v1", "total": 35};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

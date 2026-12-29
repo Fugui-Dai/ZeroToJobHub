@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SELinux AVC 解码器与策略生成器实验室</title>
+<style>
+  :root {
+    --slx-bg: #f8fafc;
+    --slx-surface: #ffffff;
+    --slx-surface-alt: #f1f5f9;
+    --slx-border: #cbd5e1;
+    --slx-border-soft: #e2e8f0;
+    --slx-text: #0f172a;
+    --slx-text-muted: #475569;
+    --slx-accent: #0f766e;
+    --slx-accent-hover: #0d625b;
+    --slx-accent-soft: #ccfbf1;
+    --slx-accent-text: #115e59;
+    --slx-danger-bg: #fef2f2;
+    --slx-danger-border: #fecaca;
+    --slx-danger-text: #991b1b;
+    --slx-warn-bg: #fffbeb;
+    --slx-warn-border: #fde68a;
+    --slx-warn-text: #92400e;
+    --slx-ok-bg: #ecfdf5;
+    --slx-ok-border: #a7f3d0;
+    --slx-ok-text: #065f46;
+    --slx-code-bg: #0f172a;
+    --slx-code-text: #e2e8f0;
+    --slx-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --slx-radius: 10px;
+    --slx-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --slx-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --slx-bg: #0b1120;
+      --slx-surface: #111827;
+      --slx-surface-alt: #1e293b;
+      --slx-border: #334155;
+      --slx-border-soft: #1f2937;
+      --slx-text: #f1f5f9;
+      --slx-text-muted: #94a3b8;
+      --slx-accent: #14b8a6;
+      --slx-accent-hover: #2dd4bf;
+      --slx-accent-soft: rgba(20, 184, 166, 0.16);
+      --slx-accent-text: #5eead4;
+      --slx-danger-bg: rgba(127, 29, 29, 0.35);
+      --slx-danger-border: #991b1b;
+      --slx-danger-text: #fca5a5;
+      --slx-warn-bg: rgba(120, 53, 15, 0.35);
+      --slx-warn-border: #b45309;
+      --slx-warn-text: #fcd34d;
+      --slx-ok-bg: rgba(6, 78, 59, 0.35);
+      --slx-ok-border: #047857;
+      --slx-ok-text: #6ee7b7;
+      --slx-code-bg: #020617;
+      --slx-code-text: #e2e8f0;
+      --slx-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"],
+  [data-theme="dark"] {
+    --slx-bg: #0b1120;
+    --slx-surface: #111827;
+    --slx-surface-alt: #1e293b;
+    --slx-border: #334155;
+    --slx-border-soft: #1f2937;
+    --slx-text: #f1f5f9;
+    --slx-text-muted: #94a3b8;
+    --slx-accent: #14b8a6;
+    --slx-accent-hover: #2dd4bf;
+    --slx-accent-soft: rgba(20, 184, 166, 0.16);
+    --slx-accent-text: #5eead4;
+    --slx-danger-bg: rgba(127, 29, 29, 0.35);
+    --slx-danger-border: #991b1b;
+    --slx-danger-text: #fca5a5;
+    --slx-warn-bg: rgba(120, 53, 15, 0.35);
+    --slx-warn-border: #b45309;
+    --slx-warn-text: #fcd34d;
+    --slx-ok-bg: rgba(6, 78, 59, 0.35);
+    --slx-ok-border: #047857;
+    --slx-ok-text: #6ee7b7;
+    --slx-code-bg: #020617;
+    --slx-code-text: #e2e8f0;
+    --slx-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background: var(--slx-bg);
+    color: var(--slx-text);
+    font-family: var(--slx-sans);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .slx-app {
+    max-width: 980px;
+    margin: 0 auto;
+    background: var(--slx-surface);
+    border: 1px solid var(--slx-border);
+    border-radius: 12px;
+    box-shadow: var(--slx-shadow);
+    overflow: hidden;
+  }
+
+  .slx-header {
+    padding: 16px 20px;
+    background: linear-gradient(135deg, var(--slx-accent) 0%, #0e4f4a 100%);
+    color: #ffffff;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slx-header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+
+  .slx-header p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    opacity: 0.9;
+  }
+
+  .slx-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+
+  .slx-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    background: var(--slx-surface-alt);
+    border-bottom: 1px solid var(--slx-border);
+    padding: 0 12px;
+    gap: 4px;
+  }
+
+  .slx-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--slx-text-muted);
+    font-family: var(--slx-sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .slx-tab:hover {
+    color: var(--slx-text);
+  }
+
+  .slx-tab.is-active {
+    color: var(--slx-accent-text);
+    border-bottom-color: var(--slx-accent);
+  }
+
+  .slx-panel {
+    display: none;
+    padding: 18px 20px;
+  }
+
+  .slx-panel.is-active {
+    display: block;
+  }
+
+  .slx-section-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--slx-text);
+  }
+
+  .slx-muted {
+    color: var(--slx-text-muted);
+    font-size: 12.5px;
+    margin: 0 0 10px;
+  }
+
+  .slx-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .slx-btn {
+    appearance: none;
+    border: 1px solid var(--slx-border);
+    background: var(--slx-surface-alt);
+    color: var(--slx-text);
+    font-family: var(--slx-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .slx-btn:hover {
+    border-color: var(--slx-accent);
+    color: var(--slx-accent-text);
+  }
+
+  .slx-btn-primary {
+    background: var(--slx-accent);
+    border-color: var(--slx-accent);
+    color: #ffffff;
+  }
+
+  .slx-btn-primary:hover {
+    background: var(--slx-accent-hover);
+    border-color: var(--slx-accent-hover);
+    color: #ffffff;
+  }
+
+  .slx-btn-danger {
+    background: var(--slx-danger-bg);
+    border-color: var(--slx-danger-border);
+    color: var(--slx-danger-text);
+  }
+
+  .slx-btn.is-active {
+    background: var(--slx-accent-soft);
+    border-color: var(--slx-accent);
+    color: var(--slx-accent-text);
+  }
+
+  .slx-textarea,
+  .slx-input,
+  .slx-select {
+    width: 100%;
+    border: 1px solid var(--slx-border);
+    background: var(--slx-surface);
+    color: var(--slx-text);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    font-family: var(--slx-mono);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .slx-textarea:focus,
+  .slx-input:focus,
+  .slx-select:focus {
+    border-color: var(--slx-accent);
+  }
+
+  .slx-textarea {
+    min-height: 92px;
+    resize: vertical;
+  }
+
+  .slx-input,
+  .slx-select {
+    font-family: var(--slx-sans);
+  }
+
+  .slx-input-mono {
+    font-family: var(--slx-mono);
+  }
+
+  .slx-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 14px;
+    align-items: center;
+  }
+
+  .slx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .slx-card {
+    background: var(--slx-surface-alt);
+    border: 1px solid var(--slx-border-soft);
+    border-radius: var(--slx-radius);
+    padding: 10px 12px;
+  }
+
+  .slx-card-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--slx-text-muted);
+    margin-bottom: 4px;
+  }
+
+  .slx-card-val {
+    font-family: var(--slx-mono);
+    font-size: 12.5px;
+    color: var(--slx-text);
+    word-break: break-all;
+  }
+
+  .slx-pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .slx-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-family: var(--slx-mono);
+    background: var(--slx-accent-soft);
+    color: var(--slx-accent-text);
+    font-weight: 600;
+  }
+
+  .slx-pill-danger {
+    background: var(--slx-danger-bg);
+    color: var(--slx-danger-text);
+    border: 1px solid var(--slx-danger-border);
+  }
+
+  .slx-pill-warn {
+    background: var(--slx-warn-bg);
+    color: var(--slx-warn-text);
+    border: 1px solid var(--slx-warn-border);
+  }
+
+  .slx-callout {
+    border-radius: var(--slx-radius);
+    padding: 11px 14px;
+    margin: 12px 0;
+    border: 1px solid var(--slx-border);
+    font-size: 12.5px;
+  }
+
+  .slx-callout-warn {
+    background: var(--slx-warn-bg);
+    border-color: var(--slx-warn-border);
+    color: var(--slx-warn-text);
+  }
+
+  .slx-callout-danger {
+    background: var(--slx-danger-bg);
+    border-color: var(--slx-danger-border);
+    color: var(--slx-danger-text);
+  }
+
+  .slx-callout-ok {
+    background: var(--slx-ok-bg);
+    border-color: var(--slx-ok-border);
+    color: var(--slx-ok-text);
+  }
+
+  .slx-callout-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .slx-code-wrap {
+    position: relative;
+    margin: 10px 0;
+  }
+
+  .slx-code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    color: #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 8px 8px 0 0;
+    font-size: 11.5px;
+    font-family: var(--slx-mono);
+  }
+
+  .slx-pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--slx-code-bg);
+    color: var(--slx-code-text);
+    border-radius: 0 0 8px 8px;
+    font-family: var(--slx-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .slx-copy-mini {
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .slx-copy-mini:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .slx-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  .slx-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--slx-text);
+  }
+
+  .slx-field .slx-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--slx-text-muted);
+    margin-top: 3px;
+  }
+
+  .slx-tuple-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin: 10px 0;
+  }
+
+  .slx-tuple-table th,
+  .slx-tuple-table td {
+    border: 1px solid var(--slx-border-soft);
+    padding: 7px 9px;
+    text-align: left;
+  }
+
+  .slx-tuple-table th {
+    background: var(--slx-surface-alt);
+    font-weight: 700;
+    color: var(--slx-text-muted);
+  }
+
+  .slx-tuple-table td.slx-mono-cell {
+    font-family: var(--slx-mono);
+    word-break: break-all;
+  }
+
+  .slx-progress-wrap {
+    margin: 10px 0 14px;
+  }
+
+  .slx-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+
+  .slx-progress-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--slx-surface-alt);
+    border: 1px solid var(--slx-border-soft);
+    overflow: hidden;
+  }
+
+  .slx-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--slx-accent);
+    transition: width 0.2s ease;
+  }
+
+  .slx-check-group {
+    margin-bottom: 14px;
+    border: 1px solid var(--slx-border-soft);
+    border-radius: var(--slx-radius);
+    overflow: hidden;
+  }
+
+  .slx-check-group-head {
+    background: var(--slx-surface-alt);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--slx-border-soft);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .slx-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--slx-border-soft);
+    cursor: pointer;
+  }
+
+  .slx-check-item:last-child {
+    border-bottom: none;
+  }
+
+  .slx-check-item input[type="checkbox"] {
+    margin-top: 3px;
+    accent-color: var(--slx-accent);
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .slx-check-item.is-done .slx-check-text {
+    text-decoration: line-through;
+    color: var(--slx-text-muted);
+  }
+
+  .slx-check-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-left: 6px;
+    background: var(--slx-danger-bg);
+    color: var(--slx-danger-text);
+  }
+
+  .slx-check-tag-rec {
+    background: var(--slx-accent-soft);
+    color: var(--slx-accent-text);
+  }
+
+  .slx-status-toast {
+    font-size: 12px;
+    color: var(--slx-accent-text);
+    font-weight: 600;
+  }
+
+  .slx-footer {
+    padding: 10px 20px;
+    border-top: 1px solid var(--slx-border-soft);
+    background: var(--slx-surface-alt);
+    font-size: 11.5px;
+    color: var(--slx-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="slx-app" id="slxApp">
+  <header class="slx-header">
+    <div>
+      <h1>SELinux AVC 实验室 &amp; 策略治理工作台</h1>
+      <p>离线单页安全工具 · 所有状态仅存本地浏览器（slx_*）· 坚持最小权限，拒绝 SELINUX=disabled</p>
+    </div>
+    <span class="slx-badge">Linux LSM/Flask · Android SEPolicy</span>
+  </header>
+
+  <nav class="slx-tabs" role="tablist" aria-label="SELinux 实验标签页">
+    <button type="button" class="slx-tab is-active" data-tab="decoder" role="tab" aria-selected="true">① AVC 日志逐字段解码器</button>
+    <button type="button" class="slx-tab" data-tab="generator" role="tab" aria-selected="false">② 命令与最小权限 .te 生成器</button>
+    <button type="button" class="slx-tab" data-tab="checklist" role="tab" aria-selected="false">③ 生产排障与 neverallow 清单</button>
+  </nav>
+
+  <!-- TAB 1: AVC DECODER -->
+  <section class="slx-panel is-active" id="panel-decoder" role="tabpanel">
+    <h2 class="slx-section-title">一键载入经典排障案例</h2>
+    <p class="slx-muted">点击任意案例直接填充并解析，也可在下方输入框粘贴生产或 Android logcat 中的原始 <code>avc: denied</code> 行。</p>
+    <div class="slx-preset-row" id="avcPresetRow"></div>
+
+    <label for="avcInput" class="slx-section-title" style="display:block;font-size:12.5px;">原始 audit / logcat 日志行</label>
+    <textarea id="avcInput" class="slx-textarea" spellcheck="false" placeholder="粘贴包含 avc: denied { ... } scontext=... tcontext=... tclass=... 的日志行"></textarea>
+
+    <div class="slx-action-bar">
+      <button type="button" class="slx-btn slx-btn-primary" id="btnDecode">解析 AVC 日志</button>
+      <button type="button" class="slx-btn" id="btnClearAvc">清空</button>
+      <span class="slx-status-toast" id="avcStatus"></span>
+    </div>
+
+    <div id="avcOutput"></div>
+  </section>
+
+  <!-- TAB 2: COMMAND & TE GENERATOR -->
+  <section class="slx-panel" id="panel-generator" role="tabpanel">
+    <h2 class="slx-section-title">选择生成模式</h2>
+    <p class="slx-muted">所有输入实时校验风险模式：严禁在生产长期关闭 SELinux 或使用无约束通配符。</p>
+    <div class="slx-preset-row" id="genModeRow"></div>
+
+    <div id="genFormArea"></div>
+    <div id="genWarningArea"></div>
+    <div id="genOutputArea"></div>
+  </section>
+
+  <!-- TAB 3: CHECKLIST -->
+  <section class="slx-panel" id="panel-checklist" role="tabpanel">
+    <h2 class="slx-section-title">生产排障、.te 模块上线与 Android neverallow 审核清单</h2>
+    <p class="slx-muted">变更提审或生产上线前逐项勾选确认；进度自动持久化到本地存储（键名 <code>slx_checklist_v1</code>）。</p>
+
+    <div class="slx-progress-wrap">
+      <div class="slx-progress-meta">
+        <span id="chkProgressLabel">已完成 0 / 0 项</span>
+        <span id="chkProgressPct">0%</span>
+      </div>
+      <div class="slx-progress-track">
+        <div class="slx-progress-bar" id="chkProgressBar"></div>
+      </div>
+    </div>
+
+    <div class="slx-action-bar">
+      <button type="button" class="slx-btn is-active" data-chk-filter="all">全部显示</button>
+      <button type="button" class="slx-btn" data-chk-filter="todo">仅看待确认</button>
+      <button type="button" class="slx-btn" data-chk-filter="done">仅看已通过</button>
+      <button type="button" class="slx-btn slx-btn-primary" id="btnExportChecklist">复制审核报告文本</button>
+      <button type="button" class="slx-btn slx-btn-danger" id="btnResetChecklist">重置全部</button>
+      <span class="slx-status-toast" id="chkStatus"></span>
+    </div>
+
+    <div id="chkGroupsContainer"></div>
+  </section>
+
+  <footer class="slx-footer">
+    <span>核心原则：先定位上下文/布尔值/端口 → 再审视最小权限 .te → 严禁长期 setenforce 0</span>
+    <span>本地离线运行 · ZeroToJobHub SELinux 实战课程配套组件</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_STATE_KEY = "slx_lab_state_v1";
+  var STORAGE_CHK_KEY = "slx_checklist_v1";
+  var STORAGE_TAB_KEY = "slx_active_tab_v1";
+
+  var AVC_PRESETS = [
+    {
+      id: "nginx_403",
+      label: "Nginx 静态目录 403",
+      log: 'type=AVC msg=audit(1735391204.112:842): avc:  denied  { read } for  pid=2140 comm="nginx" name="index.html" dev="nvme0n1p2" ino=1048921 scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:admin_home_t:s0 tclass=file permissive=0'
+    },
+    {
+      id: "ssh_port",
+      label: "SSH 改端口 2222",
+      log: 'type=AVC msg=audit(1735391315.408:901): avc:  denied  { name_bind } for  pid=1482 comm="sshd" src=2222 scontext=system_u:system_r:sshd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0'
+    },
+    {
+      id: "docker_vol",
+      label: "Docker 挂载卷拒绝",
+      log: 'type=AVC msg=audit(1735391422.771:956): avc:  denied  { write } for  pid=3391 comm="postgres" name="PG_VERSION" dev="sda1" ino=655412 scontext=system_u:system_r:container_t:s0:c112,c845 tcontext=unconfined_u:object_r:var_lib_t:s0 tclass=file permissive=0'
+    },
+    {
+      id: "php_upload",
+      label: "PHP/httpd 写上传目录",
+      log: 'type=AVC msg=audit(1735391509.233:1024): avc:  denied  { add_name write } for  pid=2288 comm="php-fpm" name="avatar.png" dev="vda1" ino=393218 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:httpd_sys_content_t:s0 tclass=dir permissive=0'
+    },
+    {
+      id: "android_hal",
+      label: "Android vendor HAL 节点",
+      log: '08-19 14:22:18.305   612   612 W hal_camera_defa: type=1400 audit(0.0:194): avc:  denied  { read write open } for  name="video99" dev="tmpfs" ino=18234 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=0'
+    },
+    {
+      id: "android_binder",
+      label: "Android Binder 服务查找",
+      log: '08-19 14:25:02.881  4120  4120 W com.demo.app: type=1400 audit(0.0:247): avc:  denied  { find } for  pid=4120 uid=10185 name="vendor.acme.diag" scontext=u:r:untrusted_app:s0:c185,c256,c512,c768 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0'
+    }
+  ];
+
+  var GEN_MODES = [
+    { id: "fcontext", label: "fcontext + restorecon" },
+    { id: "port", label: "port 非标端口" },
+    { id: "boolean", label: "boolean 布尔开关" },
+    { id: "linux_te", label: "Linux .te 模块" },
+    { id: "android_te", label: "Android .te + contexts" }
+  ];
+
+  var CHECKLIST_DATA = [
+    {
+      group: "A. 生产环境排障安全铁律",
+      items: [
+        { id: "a1", text: "确认没有为了临时恢复业务执行长期 setenforce 0，更未在 /etc/selinux/config 写入 SELINUX=disabled。", level: "critical" },
+        { id: "a2", text: "如必须采集完整拒绝链路，仅使用局部宽容 semanage permissive -a <domain>，排障结束立刻 semanage permissive -d。", level: "critical" },
+        { id: "a3", text: "先检查文件/目录上下文（ls -Z）、端口映射（semanage port -l）和布尔值（getsebool -a），而非直接手写 allow。", level: "rec" },
+        { id: "a4", text: "移动或部署文件后检查是否误用 mv 保留了源目录错误标签，必要时执行 restorecon -RFv。", level: "rec" },
+        { id: "a5", text: "确认 auditd 正在运行且已通过 ausearch -m avc -ts recent 留存完整的拒绝前后文证据。", level: "rec" },
+        { id: "a6", text: "对于容器挂卷，明确评估共享卷（:z）与独占卷（:Z），禁止对 /etc、/var 等系统根路径误打 :Z。", level: "critical" }
+      ]
+    },
+    {
+      group: "B. Linux .te 策略模块上线审核",
+      items: [
+        { id: "b1", text: "拒绝无脑管道 audit2allow -a -M；每一条 allow 规则均已人工核对源域、目标类型、客体类与权限集。", level: "critical" },
+        { id: "b2", text: "绝不将文件错误标签保留为 default_t、admin_home_t 或 tmp_t 来给服务进程直接开 allow，应先定义专属类型。", level: "critical" },
+        { id: "b3", text: "模块命名与版本号规范（如 my_app_policy 1.0.0），已在测试机用 checkmodule/semodule_package 验证编译无告警。", level: "rec" },
+        { id: "b4", text: "禁止在规则中使用通配符 * 或全权限集合（如 ~{}）以及不必要的 unconfined_t / dac_override。", level: "critical" },
+        { id: "b5", text: "保留可快速执行的回滚方案（semodule -r <module_name> + 原文件上下文备份 semanage export）。", level: "rec" },
+        { id: "b6", text: "灰度验证后已通过 sesearch 与 seinfo 确认未意外引入可越权的 domain transition 或宽泛写权限。", level: "rec" }
+      ]
+    },
+    {
+      group: "C. Android SEPolicy 与 neverallow 合规检查",
+      items: [
+        { id: "c1", text: "确认规则放在正确的 Treble 分区目录（system/private、system_ext、vendor、odm），未越界修改 AOSP core 策略。", level: "critical" },
+        { id: "c2", text: "新增设备节点、属性或 Binder 服务已分别补齐 file_contexts、property_contexts 或 service_contexts 精确映射。", level: "rec" },
+        { id: "c3", text: "已完整运行编译构建（如 m sepolicy / checkpolicy）确认 0 条 neverallow 冲突，未尝试绕过 CTS/VTS。", level: "critical" },
+        { id: "c4", text: "严格禁止向 untrusted_app 暴露 vendor_file、字符设备节点或 default_android_service；必须经受控系统服务/HAL 转发。", level: "critical" },
+        { id: "c5", text: "排查完成后未在任何 .te 中遗留 permissive <domain>; 语句（user 构建会被 neverallow/构建规则拦截）。", level: "critical" },
+        { id: "c6", text: "使用 dontaudit 时仅屏蔽确实无害的探测噪音，确认不会掩盖功能异常或安全入侵告警。", level: "rec" }
+      ]
+    }
+  ];
+
+  var DEFAULT_GEN_STATE = {
+    mode: "fcontext",
+    fcontextPath: "/srv/www/myapp(/.*)?",
+    fcontextType: "httpd_sys_content_t",
+    fcontextApplyDir: "/srv/www/myapp",
+    portProto: "tcp",
+    portNum: "8443",
+    portType: "http_port_t",
+    boolName: "httpd_can_network_connect",
+    boolVal: "on",
+    lteModule: "myapp_custom",
+    lteVersion: "1.0.0",
+    lteSource: "httpd_t",
+    lteTarget: "myapp_data_t",
+    lteClass: "file",
+    ltePerms: "getattr open read",
+    ltePath: "/data/myapp(/.*)?",
+    atePartition: "vendor",
+    ateDomain: "hal_acme_default",
+    ateTarget: "acme_device",
+    ateClass: "chr_file",
+    atePerms: "getattr open read write ioctl",
+    ateCtxKind: "file_contexts",
+    ateCtxPath: "/dev/acme_sensor"
+  };
+
+  function safeReadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : fallback;
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  function safeWriteJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (err) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "className") {
+          node.className = attrs[k];
+        } else if (k === "text") {
+          node.textContent = attrs[k];
+        } else if (k === "value") {
+          node.value = attrs[k];
+        } else if (k === "checked") {
+          node.checked = Boolean(attrs[k]);
+        } else {
+          node.setAttribute(k, attrs[k]);
+        }
+      });
+    }
+    if (Array.isArray(children)) {
+      children.forEach(function (child) {
+        if (child === null || child === undefined) return;
+        if (typeof child === "string") {
+          node.appendChild(document.createTextNode(child));
+        } else {
+          node.appendChild(child);
+        }
+      });
+    }
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function copyText(text, statusEl, msg) {
+    function done() {
+      if (statusEl) {
+        statusEl.textContent = msg || "已复制到剪贴板";
+        setTimeout(function () {
+          if (statusEl.textContent === (msg || "已复制到剪贴板")) {
+            statusEl.textContent = "";
+          }
+        }, 2200);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        done();
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "复制失败，请手动选中文本";
+      }
+    }
+  }
+
+  function buildCodeBlock(title, codeText, statusEl) {
+    var copyBtn = el("button", { type: "button", className: "slx-copy-mini", text: "复制" });
+    copyBtn.addEventListener("click", function () {
+      copyText(codeText, statusEl, "已复制命令/策略片段");
+    });
+    var head = el("div", { className: "slx-code-head" }, [
+      el("span", { text: title }),
+      copyBtn
+    ]);
+    var pre = el("pre", { className: "slx-pre", text: codeText });
+    return el("div", { className: "slx-code-wrap" }, [head, pre]);
+  }
+
+  function splitContext(ctx) {
+    if (!ctx) return null;
+    var parts = ctx.split(":");
+    return {
+      user: parts[0] || "-",
+      role: parts[1] || "-",
+      type: parts[2] || "-",
+      level: parts.slice(3).join(":") || "-"
+    };
+  }
+
+  function parseAvcLine(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    var avcMatch = raw.match(/avc:\s+(denied|granted)\s+\{\s*([^}]+)\s*\}/i);
+    if (!avcMatch) return null;
+
+    var action = avcMatch[1].toLowerCase();
+    var perms = avcMatch[2].trim().split(/\s+/).filter(Boolean);
+
+    function grab(key) {
+      var re = new RegExp("\\b" + key + "=(\"[^\"]*\"|\\S+)");
+      var m = raw.match(re);
+      return m ? m[1].replace(/^"|"$/g, "") : "";
+    }
+
+    var scontext = grab("scontext");
+    var tcontext = grab("tcontext");
+    var tclass = grab("tclass");
+    var pid = grab("pid");
+    var comm = grab("comm");
+    var name = grab("name");
+    var path = grab("path");
+    var dev = grab("dev");
+    var ino = grab("ino");
+    var srcPort = grab("src");
+    var destPort = grab("dest");
+    var uid = grab("uid");
+    var permissive = grab("permissive");
+
+    return {
+      action: action,
+      perms: perms,
+      scontext: scontext,
+      sTuple: splitContext(scontext),
+      tcontext: tcontext,
+      tTuple: splitContext(tcontext),
+      tclass: tclass,
+      pid: pid,
+      comm: comm,
+      name: name,
+      path: path,
+      dev: dev,
+      ino: ino,
+      srcPort: srcPort,
+      destPort: destPort,
+      uid: uid,
+      permissive: permissive
+    };
+  }
+
+  function diagnoseAvc(p) {
+    var st = p.sTuple ? p.sTuple.type : "";
+    var tt = p.tTuple ? p.tTuple.type : "";
+    var isAndroid = p.sTuple && p.sTuple.user === "u";
+    var res = {
+      severity: "ok",
+      title: "最小权限修复思路",
+      cause: "",
+      fixCmd: "",
+      fixLabel: "推荐最小权限修复命令",
+      warning: "",
+      targetGen: null
+    };
+
+    if (p.tclass === "tcp_socket" || p.tclass === "udp_socket") {
+      if (p.perms.indexOf("name_bind") !== -1) {
+        var portNum = p.srcPort || p.destPort || "<PORT>";
+        res.cause = "进程域 " + st + " 试图监听非标端口（当前端口标签为 " + (tt || "未注册端口") + "）。SELinux 默认只允许服务绑定其专属端口类型（如 ssh_port_t、http_port_t）。";
+        var recPortType = st === "sshd_t" ? "ssh_port_t" : (st === "httpd_t" ? "http_port_t" : "<service_port_t>");
+        res.fixCmd = "semanage port -a -t " + recPortType + " -p tcp " + portNum + "\n# 若端口已登记在其他类型下，改用 -m 修改：\n# semanage port -m -t " + recPortType + " -p tcp " + portNum + "\n# 验证端口映射：\nsemanage port -l | grep " + portNum;
+        res.targetGen = { mode: "port", portNum: String(portNum).replace(/[^0-9]/g, "") || "2222", portType: recPortType === "<service_port_t>" ? "http_port_t" : recPortType, portProto: p.tclass === "udp_socket" ? "udp" : "tcp" };
+        return res;
+      }
+      if (p.perms.indexOf("name_connect") !== -1 && st === "httpd_t") {
+        res.cause = "Web 进程域 httpd_t 默认禁止主动发起外连 TCP 连接。通过开启 SELinux 布尔值即可受控放行，无需手写 .te 规则。";
+        res.fixCmd = "setsebool -P httpd_can_network_connect on\n# 验证状态：\ngetsebool httpd_can_network_connect";
+        res.targetGen = { mode: "boolean", boolName: "httpd_can_network_connect", boolVal: "on" };
+        return res;
+      }
+    }
+
+    if (isAndroid && p.tclass === "service_manager" && p.perms.indexOf("find") !== -1) {
+      res.severity = "danger";
+      res.title = "Android Binder 服务查找被拒（警惕 neverallow！）";
+      res.cause = "应用域 " + st + " 尝试查找未在 service_contexts 中精确标记的 Binder 服务 " + (p.name || "<service>") + "（当前回退为 " + tt + "）。Android neverallow 禁止向 untrusted_app 放行 default_android_service。";
+      res.fixCmd = "# 1. 在对应分区的 service_contexts 声明精确服务类型（不要直接允许 default_android_service！）\n" + (p.name || "vendor.acme.diag") + "   u:object_r:acme_diag_service:s0\n\n# 2. 若必须供系统组件访问，仅向受控域授权（避免对 untrusted_app 开 vendor 服务）：\nallow system_app acme_diag_service:service_manager find;\nbinder_call(system_app, acme_diag_daemon)";
+      res.warning = "红线提醒：Android CTS/VTS 与 AOSP neverallow 严禁 untrusted_app 直接访问 default_android_service 或任意 vendor HAL 服务；普通 App 需通过 system_server 中的受控框架 API 转发。";
+      return res;
+    }
+
+    if (isAndroid && (p.tclass === "chr_file" || p.tclass === "blk_file" || tt === "device")) {
+      res.severity = "warn";
+      res.title = "Android 硬件设备节点标签缺失";
+      res.cause = "HAL 域 " + st + " 正在访问通用兜底类型 " + tt + "（节点 " + (p.name || p.path || "<node>") + "）。直接给 " + tt + " 添加 allow 往往会触发 neverallow 或过度授权整个 /dev。";
+      var devType = st.replace(/^hal_/, "").replace(/_default$/, "") + "_device";
+      res.fixCmd = "# vendor/sepolicy/device.te\ntype " + devType + ", dev_type;\n\n# vendor/sepolicy/file_contexts\n/dev/" + (p.name || "your_node") + "   u:object_r:" + devType + ":s0\n\n# vendor/sepolicy/" + st + ".te\nallow " + st + " " + devType + ":" + p.tclass + " { " + p.perms.join(" ") + " };";
+      res.warning = "切记：排查期间不要在 .te 中遗留 permissive " + st + "; 语句；合并前务必执行完整 sepolicy 编译校验 neverallow。";
+      res.targetGen = { mode: "android_te", ateDomain: st, ateTarget: devType, ateClass: p.tclass, atePerms: p.perms.join(" "), ateCtxPath: "/dev/" + (p.name || "your_node") };
+      return res;
+    }
+
+    if (st === "container_t" && (tt === "default_t" || tt === "var_lib_t" || tt === "admin_home_t" || tt === "user_home_t")) {
+      res.cause = "容器进程域 " + st + " 试图读写宿主机绑定挂载卷，但宿主机目录仍保持 " + tt + " 标签，且缺少容器共享/独占标签（container_file_t）与匹配的 MCS 类别（如 " + (p.sTuple ? p.sTuple.level : "s0:cX,cY") + "）。";
+      res.fixCmd = "# 独占卷（仅单个容器读写）：挂载参数末尾加 :Z\npodman run -v /data/pg:/var/lib/postgresql/data:Z ...\n\n# 多容器共享卷：挂载参数末尾加 :z\npodman run -v /data/shared:/shared:z ...\n\n# 警示：切勿对 /、/etc、/var、/home 根目录使用 :Z！";
+      res.warning = "不要因为容器挂载失败就关掉宿主机 SELinux 或盲加 --security-opt label=disable；优先使用精确业务子目录 + :z/:Z。";
+      return res;
+    }
+
+    if (st === "httpd_t" && tt === "httpd_sys_content_t" && (p.perms.indexOf("write") !== -1 || p.perms.indexOf("add_name") !== -1 || p.perms.indexOf("create") !== -1)) {
+      res.cause = "只读与可写目录混淆：" + (p.name || "目标路径") + " 当前为只读类型 httpd_sys_content_t，而 " + (p.comm || "Web 进程") + " 需要写入。正确的最小权限做法是仅将上传/缓存子目录改为 httpd_sys_rw_content_t。";
+      res.fixCmd = "semanage fcontext -a -t httpd_sys_rw_content_t '/srv/www/app/uploads(/.*)?'\nrestorecon -RFv /srv/www/app/uploads\n# 核验标签：\nls -Zd /srv/www/app/uploads";
+      res.targetGen = { mode: "fcontext", fcontextPath: "/srv/www/app/uploads(/.*)?", fcontextType: "httpd_sys_rw_content_t", fcontextApplyDir: "/srv/www/app/uploads" };
+      return res;
+    }
+
+    if (st === "httpd_t" && (tt === "admin_home_t" || tt === "user_home_t" || tt === "default_t" || tt === "var_t")) {
+      res.cause = "常见于把静态文件放在家目录或直接用 mv 移入 Web 目录（mv 会保留源文件的 " + tt + " 标签，而非继承目标目录的 httpd_sys_content_t）。";
+      res.fixCmd = "# 若文件已在 /var/www/html 等标准目录，直接恢复默认上下文：\nrestorecon -RFv /var/www/html\n\n# 若为自定义路径（如 /srv/web），先登记 fcontext 再 restorecon：\nsemanage fcontext -a -t httpd_sys_content_t '/srv/web(/.*)?'\nrestorecon -RFv /srv/web";
+      res.targetGen = { mode: "fcontext", fcontextPath: "/srv/web(/.*)?", fcontextType: "httpd_sys_content_t", fcontextApplyDir: "/srv/web" };
+      return res;
+    }
+
+    res.cause = "主体域 " + (st || "未知") + " 对目标客体（类型 " + (tt || "未知") + "，类别 " + (p.tclass || "未知") + "）请求权限 { " + p.perms.join(" ") + " } 被策略拒绝。建议按顺序排查：① 文件标签是否误打 ② 是否存在现成布尔值 ③ 是否属于非标端口 ④ 最后才编写最小权限 .te。";
+    res.fixCmd = "# 1. 使用 audit2why 查看人类可读的拒绝原因（仅分析，不放行）\nausearch -m avc -ts recent | audit2why\n\n# 2. 确认无现成 fcontext/port/boolean 后，仅局部排查当前域：\n# semanage permissive -a " + (st || "<domain>") + "\n# （复现并收集完日志后立刻恢复！）\n# semanage permissive -d " + (st || "<domain>");
+    res.warning = "警告：严禁直接执行 audit2allow -a -M mypol && semodule -i mypol.pp 盲目放行全部日志。若确认需要自定义策略，请切换到「② 命令与最小权限 .te 生成器」核对每一条权限。";
+    if (!isAndroid && st && tt && p.tclass) {
+      res.targetGen = { mode: "linux_te", lteSource: st, lteTarget: tt, lteClass: p.tclass, ltePerms: p.perms.join(" ") };
+    }
+    return res;
+  }
+
+  // ----- Tab switching -----
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll(".slx-tab"));
+  var panels = {
+    decoder: document.getElementById("panel-decoder"),
+    generator: document.getElementById("panel-generator"),
+    checklist: document.getElementById("panel-checklist")
+  };
+
+  function switchTab(tabId) {
+    if (!panels[tabId]) tabId = "decoder";
+    tabBtns.forEach(function (btn) {
+      var active = btn.getAttribute("data-tab") === tabId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function (k) {
+      panels[k].classList.toggle("is-active", k === tabId);
+    });
+    try {
+      localStorage.setItem(STORAGE_TAB_KEY, tabId);
+    } catch (e) {}
+  }
+
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      switchTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  // ----- TAB 1: AVC Decoder -----
+  var avcPresetRow = document.getElementById("avcPresetRow");
+  var avcInput = document.getElementById("avcInput");
+  var avcOutput = document.getElementById("avcOutput");
+  var avcStatus = document.getElementById("avcStatus");
+
+  var genState = Object.assign({}, DEFAULT_GEN_STATE, safeReadJSON(STORAGE_STATE_KEY, {}));
+
+  function saveGenState() {
+    safeWriteJSON(STORAGE_STATE_KEY, genState);
+  }
+
+  AVC_PRESETS.forEach(function (preset) {
+    var b = el("button", { type: "button", className: "slx-btn", text: preset.label });
+    b.addEventListener("click", function () {
+      avcInput.value = preset.log;
+      Array.prototype.slice.call(avcPresetRow.querySelectorAll(".slx-btn")).forEach(function (x) {
+        x.classList.remove("is-active");
+      });
+      b.classList.add("is-active");
+      renderAvcDecode();
+    });
+    avcPresetRow.appendChild(b);
+  });
+
+  function renderAvcDecode() {
+    clearNode(avcOutput);
+    var raw = avcInput.value.trim();
+    if (!raw) {
+      avcOutput.appendChild(el("div", { className: "slx-callout slx-callout-warn" }, [
+        el("div", { className: "slx-callout-title", text: "等待日志输入" }),
+        el("div", { text: "请点击上方任意经典案例，或粘贴一条包含 avc: denied 的完整 audit/logcat 行。" })
+      ]));
+      return;
+    }
+
+    var parsed = parseAvcLine(raw);
+    if (!parsed) {
+      avcOutput.appendChild(el("div", { className: "slx-callout slx-callout-danger" }, [
+        el("div", { className: "slx-callout-title", text: "未识别到标准 AVC 记录" }),
+        el("div", { text: "请确认文本中包含 avc: denied { ... } 或 avc: granted { ... } 结构，以及 scontext= / tcontext= / tclass= 字段。" })
+      ]));
+      return;
+    }
+
+    var permModeLabel = parsed.permissive === "0"
+      ? "0（Enforcing 实际已拦截）"
+      : (parsed.permissive === "1" ? "1（Permissive 仅告警未拦截）" : "未标注");
+
+    var permPills = parsed.perms.map(function (pm) {
+      return el("span", { className: "slx-pill slx-pill-danger", text: pm });
+    });
+
+    var grid = el("div", { className: "slx-grid" }, [
+      el("div", { className: "slx-card" }, [
+        el("div", { className: "slx-card-label", text: "动作 / 请求权限集合" }),
+        el("div", { className: "slx-card-val", text: parsed.action.toUpperCase() }),
+        el("div", { className: "slx-pill-list" }, permPills)
+      ]),
+      el("div", { className: "slx-card" }, [
+        el("div", { className: "slx-card-label", text: "客体类别 (tclass)" }),
+        el("div", { className: "slx-card-val", text: parsed.tclass || "-" }),
+        el("div", { className: "slx-muted", style: "margin:4px 0 0;font-size:11.5px;", text: "拦截模式：" + permModeLabel })
+      ]),
+      el("div", { className: "slx-card" }, [
+        el("div", { className: "slx-card-label", text: "发起进程 (comm / pid)" }),
+        el("div", { className: "slx-card-val", text: (parsed.comm || "-") + (parsed.pid ? " (pid=" + parsed.pid + ")" : "") }),
+        parsed.uid ? el("div", { className: "slx-muted", style: "margin:4px 0 0;font-size:11.5px;", text: "UID：" + parsed.uid }) : null
+      ]),
+      el("div", { className: "slx-card" }, [
+        el("div", { className: "slx-card-label", text: "目标对象 (name / path / port)" }),
+        el("div", { className: "slx-card-val", text: parsed.path || parsed.name || (parsed.srcPort ? "port " + parsed.srcPort : (parsed.destPort ? "dest " + parsed.destPort : "-")) }),
+        (parsed.dev || parsed.ino) ? el("div", { className: "slx-muted", style: "margin:4px 0 0;font-size:11.5px;", text: "dev=" + (parsed.dev || "-") + " ino=" + (parsed.ino || "-") }) : null
+      ])
+    ]);
+    avcOutput.appendChild(grid);
+
+    // Context 4-tuple table
+    var sT = parsed.sTuple || { user: "-", role: "-", type: "-", level: "-" };
+    var tT = parsed.tTuple || { user: "-", role: "-", type: "-", level: "-" };
+    var tbl = el("table", { className: "slx-tuple-table" }, [
+      el("thead", {}, [
+        el("tr", {}, [
+          el("th", { text: "四元组维度" }),
+          el("th", { text: "主体 scontext（谁发起）" }),
+          el("th", { text: "客体 tcontext（被访问对象）" })
+        ])
+      ]),
+      el("tbody", {}, [
+        el("tr", {}, [el("td", { text: "user（SELinux 用户）" }), el("td", { className: "slx-mono-cell", text: sT.user }), el("td", { className: "slx-mono-cell", text: tT.user })]),
+        el("tr", {}, [el("td", { text: "role（角色）" }), el("td", { className: "slx-mono-cell", text: sT.role }), el("td", { className: "slx-mono-cell", text: tT.role })]),
+        el("tr", {}, [el("td", { text: "type（核心决策域/类型）" }), el("td", { className: "slx-mono-cell" }, [el("span", { className: "slx-pill", text: sT.type })]), el("td", { className: "slx-mono-cell" }, [el("span", { className: "slx-pill slx-pill-warn", text: tT.type })])]),
+        el("tr", {}, [el("td", { text: "level（MLS/MCS 级别与类别）" }), el("td", { className: "slx-mono-cell", text: sT.level }), el("td", { className: "slx-mono-cell", text: tT.level })])
+      ])
+    ]);
+    avcOutput.appendChild(tbl);
+
+    var diag = diagnoseAvc(parsed);
+    var boxClass = diag.severity === "danger" ? "slx-callout slx-callout-danger" : (diag.severity === "warn" ? "slx-callout slx-callout-warn" : "slx-callout slx-callout-ok");
+    avcOutput.appendChild(el("div", { className: boxClass }, [
+      el("div", { className: "slx-callout-title", text: diag.title }),
+      el("div", { text: diag.cause })
+    ]));
+
+    avcOutput.appendChild(buildCodeBlock(diag.fixLabel, diag.fixCmd, avcStatus));
+
+    if (diag.warning) {
+      avcOutput.appendChild(el("div", { className: "slx-callout slx-callout-warn" }, [
+        el("div", { className: "slx-callout-title", text: "安全与合规提示" }),
+        el("div", { text: diag.warning })
+      ]));
+    }
+
+    if (diag.targetGen) {
+      var jumpBtn = el("button", { type: "button", className: "slx-btn slx-btn-primary", text: "带入 ② 命令与 .te 生成器微调 →" });
+      jumpBtn.addEventListener("click", function () {
+        Object.keys(diag.targetGen).forEach(function (k) {
+          genState[k] = diag.targetGen[k];
+        });
+        saveGenState();
+        renderGenerator();
+        switchTab("generator");
+      });
+      avcOutput.appendChild(el("div", { className: "slx-action-bar" }, [jumpBtn]));
+    }
+  }
+
+  document.getElementById("btnDecode").addEventListener("click", renderAvcDecode);
+  document.getElementById("btnClearAvc").addEventListener("click", function () {
+    avcInput.value = "";
+    Array.prototype.slice.call(avcPresetRow.querySelectorAll(".slx-btn")).forEach(function (x) {
+      x.classList.remove("is-active");
+    });
+    renderAvcDecode();
+  });
+
+  // ----- TAB 2: Generator -----
+  var genModeRow = document.getElementById("genModeRow");
+  var genFormArea = document.getElementById("genFormArea");
+  var genWarningArea = document.getElementById("genWarningArea");
+  var genOutputArea = document.getElementById("genOutputArea");
+
+  function renderModeButtons() {
+    clearNode(genModeRow);
+    GEN_MODES.forEach(function (m) {
+      var b = el("button", {
+        type: "button",
+        className: "slx-btn" + (genState.mode === m.id ? " is-active" : ""),
+        text: m.label
+      });
+      b.addEventListener("click", function () {
+        genState.mode = m.id;
+        saveGenState();
+        renderGenerator();
+      });
+      genModeRow.appendChild(b);
+    });
+  }
+
+  function makeField(labelText, key, opts) {
+    opts = opts || {};
+    var id = "slx_f_" + key;
+    var inputEl;
+    if (opts.options) {
+      inputEl = el("select", { id: id, className: "slx-select" });
+      opts.options.forEach(function (opt) {
+        var o = el("option", { value: opt.value, text: opt.label });
+        if (genState[key] === opt.value) o.selected = true;
+        inputEl.appendChild(o);
+      });
+      inputEl.addEventListener("change", function () {
+        genState[key] = inputEl.value;
+        saveGenState();
+        renderGenOutput();
+      });
+    } else {
+      inputEl = el("input", {
+        id: id,
+        type: "text",
+        className: "slx-input" + (opts.mono ? " slx-input-mono" : ""),
+        value: genState[key] || "",
+        placeholder: opts.placeholder || ""
+      });
+      inputEl.addEventListener("input", function () {
+        genState[key] = inputEl.value;
+        saveGenState();
+        renderGenOutput();
+      });
+    }
+    var children = [el("label", { for: id, text: labelText }), inputEl];
+    if (opts.hint) children.push(el("span", { className: "slx-hint", text: opts.hint }));
+    return el("div", { className: "slx-field" }, children);
+  }
+
+  function sanitizeToken(str, fallback) {
+    var s = String(str || "").trim().replace(/[^a-zA-Z0-9_.-]/g, "");
+    return s || fallback;
+  }
+
+  function renderGenOutput() {
+    clearNode(genWarningArea);
+    clearNode(genOutputArea);
+    var statusSpan = el("span", { className: "slx-status-toast" });
+    var warnings = [];
+    var m = genState.mode;
+    var outBlocks = [];
+
+    if (m === "fcontext") {
+      var fp = String(genState.fcontextPath || "").trim() || "/srv/www/myapp(/.*)?";
+      var ft = sanitizeToken(genState.fcontextType, "httpd_sys_content_t");
+      var dir = String(genState.fcontextApplyDir || "").trim() || "/srv/www/myapp";
+      if (/^\/(\(\.\*\)\?)?$/.test(fp) || fp === "/etc(/.*)?" || fp === "/var(/.*)?") {
+        warnings.push("高危路径：切勿对系统根目录 /、/etc 或 /var 全量覆盖 fcontext，这会导致大量系统服务无法启动。");
+      }
+      if (ft === "default_t" || ft === "unlabeled_t") {
+        warnings.push("不推荐将业务文件设为 " + ft + "，请使用服务专属类型（如 httpd_sys_content_t、httpd_sys_rw_content_t、mysqld_db_t）。");
+      }
+      var cmd1 = "# 1. 写入持久化文件上下文规则（替代易丢失的 chcon）\nsemanage fcontext -a -t " + ft + " '" + fp.replace(/'/g, "'\\''") + "'\n\n# 2. 按策略库重新打标并打印详细变更\nrestorecon -RFv '" + dir.replace(/'/g, "'\\''") + "'\n\n# 3. 验证持久化规则与当前文件标签\nsemanage fcontext -l -C\nls -Zd '" + dir.replace(/'/g, "'\\''") + "'";
+      var rb1 = "# 回滚示例（如需删除刚添加的规则）：\nsemanage fcontext -d -t " + ft + " '" + fp.replace(/'/g, "'\\''") + "'\nrestorecon -RFv '" + dir.replace(/'/g, "'\\''") + "'";
+      outBlocks.push({ title: "持久上下文变更命令（fcontext + restorecon）", code: cmd1 });
+      outBlocks.push({ title: "回滚命令", code: rb1 });
+    } else if (m === "port") {
+      var proto = genState.portProto === "udp" ? "udp" : "tcp";
+      var pnum = String(genState.portNum || "8443").replace(/[^0-9-]/g, "") || "8443";
+      var ptype = sanitizeToken(genState.portType, "http_port_t");
+      if (pnum === "22" || pnum === "80" || pnum === "443") {
+        warnings.push("注意：端口 " + pnum + " 已属于系统标准服务类型；如需变更请先核对 semanage port -l，避免影响原有服务。");
+      }
+      var pcmd = "# 1. 将端口登记到目标端口类型\nsemanage port -a -t " + ptype + " -p " + proto + " " + pnum + "\n\n# 若提示 Port already defined，改为 -m 修改：\n# semanage port -m -t " + ptype + " -p " + proto + " " + pnum + "\n\n# 2. 校验结果\nsemanage port -l | grep -E '\\b" + pnum + "\\b'";
+      var prb = "# 回滚示例：\nsemanage port -d -t " + ptype + " -p " + proto + " " + pnum;
+      outBlocks.push({ title: "非标端口放行命令（semanage port）", code: pcmd });
+      outBlocks.push({ title: "回滚命令", code: prb });
+    } else if (m === "boolean") {
+      var bname = sanitizeToken(genState.boolName, "httpd_can_network_connect");
+      var bval = genState.boolVal === "off" ? "off" : "on";
+      if (bname === "domain_can_mmap_files" || bname === "httpd_unified") {
+        warnings.push("宽权限布尔值提醒：" + bname + " 会显著扩大攻击面，请确认是否能通过更细粒度的 fcontext 或专属类型替代。");
+      }
+      var bcmd = "# 1. 查看布尔值含义与当前/默认状态\ngetsebool " + bname + "\nsemanage boolean -l | grep " + bname + "\n\n# 2. 持久化修改（带 -P 重启后仍生效）\nsetsebool -P " + bname + " " + bval + "\n\n# 3. 确认已持久化\nsemanage boolean -l -C";
+      outBlocks.push({ title: "布尔开关持久化命令（setsebool -P）", code: bcmd });
+    } else if (m === "linux_te") {
+      var mod = sanitizeToken(genState.lteModule, "myapp_custom");
+      var ver = sanitizeToken(genState.lteVersion, "1.0.0");
+      var src = sanitizeToken(genState.lteSource, "httpd_t");
+      var tgt = sanitizeToken(genState.lteTarget, "myapp_data_t");
+      var cls = sanitizeToken(genState.lteClass, "file");
+      var permsRaw = String(genState.ltePerms || "read getattr open").trim();
+      var permsList = permsRaw.split(/\s+/).filter(Boolean).map(function (x) { return x.replace(/[^a-zA-Z0-9_~*]/g, ""); }).filter(Boolean);
+      var permsStr = permsList.length ? permsList.join(" ") : "getattr open read";
+      var fcPath = String(genState.ltePath || "/data/myapp(/.*)?").trim();
+
+      if (src === "unconfined_t" || tgt === "default_t" || tgt === "admin_home_t" || permsRaw.indexOf("*") !== -1 || permsRaw.indexOf("~") !== -1) {
+        warnings.push("高危策略拦截提醒：请勿在 .te 中对 " + tgt + " 直接开权限、使用通配符 * 或取反集合 ~{}，这违背最小权限原则。");
+      }
+      if (permsList.indexOf("execute_no_trans") !== -1 || permsList.indexOf("dac_override") !== -1) {
+        warnings.push("敏感权限警告：检测到 execute_no_trans 或 dac_override，请务必经安全负责人双人复核后再上线。");
+      }
+
+      var teFile = "module " + mod + " " + ver + ";\n\nrequire {\n    type " + src + ";\n    type " + tgt + ";\n    class " + cls + " { " + permsStr + " };\n}\n\n# 最小权限放行（已人工核对源域、目标类型与权限集）\nallow " + src + " " + tgt + ":" + cls + " { " + permsStr + " };";
+      var fcFile = fcPath + "    --    gen_context(system_u:object_r:" + tgt + ",s0)";
+      var buildCmd = "# 编译并打包策略模块（不使用 audit2allow 无脑放行）\ncheckmodule -M -m -o " + mod + ".mod " + mod + ".te\nsemodule_package -o " + mod + ".pp -m " + mod + ".mod\n# 安装模块（推荐灰度验证期间配合日志观测）\nsemodule -i " + mod + ".pp\n\n# 查看已安装模块 / 回滚卸载\nsemodule -lfull | grep " + mod + "\n# 回滚命令：semodule -r " + mod;
+      outBlocks.push({ title: mod + ".te（Type Enforcement 源码）", code: teFile });
+      outBlocks.push({ title: mod + ".fc（可选：配套文件上下文声明）", code: fcFile });
+      outBlocks.push({ title: "编译、安装与回滚命令", code: buildCmd });
+    } else if (m === "android_te") {
+      var part = sanitizeToken(genState.atePartition, "vendor");
+      var dom = sanitizeToken(genState.ateDomain, "hal_acme_default");
+      var atgt = sanitizeToken(genState.ateTarget, "acme_device");
+      var acls = sanitizeToken(genState.ateClass, "chr_file");
+      var aperms = String(genState.atePerms || "getattr open read write").trim().split(/\s+/).map(function (x) { return x.replace(/[^a-zA-Z0-9_*~]/g, ""); }).filter(Boolean).join(" ") || "getattr open read";
+      var ctxKind = genState.ateCtxKind || "file_contexts";
+      var ctxPath = String(genState.ateCtxPath || "/dev/acme_sensor").trim();
+
+      if (dom.indexOf("untrusted_app") !== -1 && (atgt.indexOf("vendor") !== -1 || atgt.indexOf("device") !== -1 || atgt === "default_android_service")) {
+        warnings.push("Android neverallow 高危警告：禁止 untrusted_app 直接访问 vendor/device 节点或 default_android_service！该规则会在编译期直接失败，且违反 CTS/VTS 安全基线。");
+      }
+      if (aperms.indexOf("*") !== -1 || aperms.indexOf("~") !== -1) {
+        warnings.push("Android 策略规范警告：禁止使用通配符 * 或宽权限集合；请使用最小权限集合并配合 neverallow 编译校验。");
+      }
+
+      var baseDir = part === "system" ? "system/sepolicy/private" : (part === "system_ext" ? "device/<vendor>/sepolicy/system_ext/private" : "device/<vendor>/sepolicy/" + part);
+      var ctxLine = ctxKind === "property_contexts"
+        ? ctxPath + "    u:object_r:" + atgt + ":s0"
+        : (ctxKind === "service_contexts"
+          ? ctxPath + "    u:object_r:" + atgt + ":s0"
+          : ctxPath + "    u:object_r:" + atgt + ":s0");
+      var ateCode = "# 建议放置路径：" + baseDir + "/" + dom + ".te\nallow " + dom + " " + atgt + ":" + acls + " { " + aperms + " };\n\n# 严禁在 user 构建遗留：permissive " + dom + ";";
+      var actxCode = "# 建议放置路径：" + baseDir + "/" + ctxKind + "\n" + ctxLine + "\n\n# 合并前必须通过完整策略校验（确认 0 neverallow 冲突）：\n# m sepolicy\n# 校验工具：checkpolicy / sepolicy-analyze";
+      outBlocks.push({ title: "Android Treble 分层 .te 规则（" + part + "）", code: ateCode });
+      outBlocks.push({ title: ctxKind + " 映射与 neverallow 校验", code: actxCode });
+    }
+
+    warnings.forEach(function (w) {
+      genWarningArea.appendChild(el("div", { className: "slx-callout slx-callout-danger" }, [
+        el("div", { className: "slx-callout-title", text: "高危风险拦截提醒" }),
+        el("div", { text: w })
+      ]));
+    });
+
+    genOutputArea.appendChild(el("div", { className: "slx-action-bar", style: "margin:4px 0;" }, [statusSpan]));
+    outBlocks.forEach(function (b) {
+      genOutputArea.appendChild(buildCodeBlock(b.title, b.code, statusSpan));
+    });
+  }
+
+  function renderGenerator() {
+    renderModeButtons();
+    clearNode(genFormArea);
+    var grid = el("div", { className: "slx-form-grid" });
+    var m = genState.mode;
+
+    if (m === "fcontext") {
+      grid.appendChild(makeField("路径正则（fcontext pattern）", "fcontextPath", { mono: true, placeholder: "/srv/www/myapp(/.*)?" }));
+      grid.appendChild(makeField("目标 SELinux 类型", "fcontextType", { mono: true, placeholder: "httpd_sys_content_t", hint: "只读用 content_t，可写用 rw_content_t" }));
+      grid.appendChild(makeField("实际执行 restorecon 的目录", "fcontextApplyDir", { mono: true, placeholder: "/srv/www/myapp" }));
+    } else if (m === "port") {
+      grid.appendChild(makeField("协议类型", "portProto", { options: [{ value: "tcp", label: "TCP" }, { value: "udp", label: "UDP" }] }));
+      grid.appendChild(makeField("端口号或范围", "portNum", { mono: true, placeholder: "8443" }));
+      grid.appendChild(makeField("目标端口类型", "portType", { mono: true, placeholder: "http_port_t", hint: "常见：ssh_port_t / http_port_t / mysqld_port_t" }));
+    } else if (m === "boolean") {
+      grid.appendChild(makeField("布尔值名称", "boolName", { mono: true, placeholder: "httpd_can_network_connect", hint: "可通过 getsebool -a 查看完整列表" }));
+      grid.appendChild(makeField("目标状态", "boolVal", { options: [{ value: "on", label: "on（开启）" }, { value: "off", label: "off（关闭）" }] }));
+    } else if (m === "linux_te") {
+      grid.appendChild(makeField("模块名", "lteModule", { mono: true }));
+      grid.appendChild(makeField("版本号", "lteVersion", { mono: true }));
+      grid.appendChild(makeField("源域（scontext type）", "lteSource", { mono: true }));
+      grid.appendChild(makeField("目标类型（tcontext type）", "lteTarget", { mono: true }));
+      grid.appendChild(makeField("客体类（tclass）", "lteClass", { mono: true }));
+      grid.appendChild(makeField("最小权限集合（空格分隔）", "ltePerms", { mono: true }));
+      grid.appendChild(makeField("配套 .fc 路径正则", "ltePath", { mono: true }));
+    } else if (m === "android_te") {
+      grid.appendChild(makeField("Treble 分区", "atePartition", {
+        options: [
+          { value: "vendor", label: "vendor（芯片与厂商 HAL）" },
+          { value: "odm", label: "odm（机型定制）" },
+          { value: "system_ext", label: "system_ext（系统扩展）" },
+          { value: "system", label: "system（核心策略，慎改）" }
+        ]
+      }));
+      grid.appendChild(makeField("源域（domain）", "ateDomain", { mono: true }));
+      grid.appendChild(makeField("目标类型（type）", "ateTarget", { mono: true }));
+      grid.appendChild(makeField("客体类（tclass）", "ateClass", { mono: true }));
+      grid.appendChild(makeField("权限集合", "atePerms", { mono: true }));
+      grid.appendChild(makeField("contexts 文件类型", "ateCtxKind", {
+        options: [
+          { value: "file_contexts", label: "file_contexts" },
+          { value: "property_contexts", label: "property_contexts" },
+          { value: "service_contexts", label: "service_contexts" },
+          { value: "hwservice_contexts", label: "hwservice_contexts" }
+        ]
+      }));
+      grid.appendChild(makeField("节点 / 属性 / 服务名", "ateCtxPath", { mono: true }));
+    }
+
+    genFormArea.appendChild(grid);
+    renderGenOutput();
+  }
+
+  // ----- TAB 3: Checklist -----
+  var chkState = safeReadJSON(STORAGE_CHK_KEY, {});
+  var chkFilter = "all";
+  var chkResetArmed = false;
+  var chkGroupsContainer = document.getElementById("chkGroupsContainer");
+  var chkProgressLabel = document.getElementById("chkProgressLabel");
+  var chkProgressPct = document.getElementById("chkProgressPct");
+  var chkProgressBar = document.getElementById("chkProgressBar");
+  var chkStatus = document.getElementById("chkStatus");
+  var btnResetChecklist = document.getElementById("btnResetChecklist");
+
+  function renderChecklist() {
+    clearNode(chkGroupsContainer);
+    var total = 0;
+    var done = 0;
+
+    CHECKLIST_DATA.forEach(function (grp) {
+      var grpTotal = grp.items.length;
+      var grpDone = 0;
+      grp.items.forEach(function (it) {
+        total += 1;
+        if (chkState[it.id]) {
+          done += 1;
+          grpDone += 1;
+        }
+      });
+
+      var visibleItems = grp.items.filter(function (it) {
+        var checked = Boolean(chkState[it.id]);
+        if (chkFilter === "todo") return !checked;
+        if (chkFilter === "done") return checked;
+        return true;
+      });
+
+      var groupBox = el("div", { className: "slx-check-group" }, [
+        el("div", { className: "slx-check-group-head" }, [
+          el("span", { text: grp.group }),
+          el("span", { style: "color:var(--slx-text-muted);font-weight:600;font-size:12px;", text: grpDone + " / " + grpTotal })
+        ])
+      ]);
+
+      if (!visibleItems.length) {
+        groupBox.appendChild(el("div", { style: "padding:10px 12px;color:var(--slx-text-muted);font-size:12px;", text: "当前筛选条件下暂无条目。" }));
+      } else {
+        visibleItems.forEach(function (it) {
+          var isChecked = Boolean(chkState[it.id]);
+          var cb = el("input", { type: "checkbox", checked: isChecked });
+          var row = el("label", { className: "slx-check-item" + (isChecked ? " is-done" : "") });
+          var textWrap = el("span", { className: "slx-check-text" }, [
+            it.text,
+            el("span", {
+              className: "slx-check-tag" + (it.level === "rec" ? " slx-check-tag-rec" : ""),
+              text: it.level === "critical" ? "红线" : "建议"
+            })
+          ]);
+          cb.addEventListener("change", function () {
+            chkState[it.id] = cb.checked;
+            safeWriteJSON(STORAGE_CHK_KEY, chkState);
+            renderChecklist();
+          });
+          row.appendChild(cb);
+          row.appendChild(textWrap);
+          groupBox.appendChild(row);
+        });
+      }
+
+      chkGroupsContainer.appendChild(groupBox);
+    });
+
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    chkProgressLabel.textContent = "已完成 " + done + " / " + total + " 项";
+    chkProgressPct.textContent = pct + "%";
+    chkProgressBar.style.width = pct + "%";
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll("[data-chk-filter]")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      chkFilter = btn.getAttribute("data-chk-filter");
+      Array.prototype.slice.call(document.querySelectorAll("[data-chk-filter]")).forEach(function (x) {
+        x.classList.toggle("is-active", x === btn);
+      });
+      renderChecklist();
+    });
+  });
+
+  document.getElementById("btnExportChecklist").addEventListener("click", function () {
+    var lines = ["# SELinux 生产排障与 Android neverallow 审核报告"];
+    CHECKLIST_DATA.forEach(function (grp) {
+      lines.push("", "## " + grp.group);
+      grp.items.forEach(function (it) {
+        var mark = chkState[it.id] ? "[x]" : "[ ]";
+        var lv = it.level === "critical" ? "红线" : "建议";
+        lines.push("- " + mark + " (" + lv + ") " + it.text);
+      });
+    });
+    copyText(lines.join("\n"), chkStatus, "已复制 Markdown 审核报告");
+  });
+
+  btnResetChecklist.addEventListener("click", function () {
+    if (!chkResetArmed) {
+      chkResetArmed = true;
+      btnResetChecklist.textContent = "再次点击确认重置";
+      setTimeout(function () {
+        chkResetArmed = false;
+        btnResetChecklist.textContent = "重置全部";
+      }, 3000);
+      return;
+    }
+    chkResetArmed = false;
+    btnResetChecklist.textContent = "重置全部";
+    chkState = {};
+    safeWriteJSON(STORAGE_CHK_KEY, chkState);
+    renderChecklist();
+    chkStatus.textContent = "清单已重置";
+  });
+
+  // ----- Boot -----
+  var savedTab = "decoder";
+  try {
+    savedTab = localStorage.getItem(STORAGE_TAB_KEY) || "decoder";
+  } catch (e) {}
+  switchTab(savedTab);
+
+  // Load first preset for immediate value
+  avcInput.value = AVC_PRESETS[0].log;
+  if (avcPresetRow.firstChild) avcPresetRow.firstChild.classList.add("is-active");
+  renderAvcDecode();
+  renderGenerator();
+  renderChecklist();
+})();
+</script>
+</body>
+</html>

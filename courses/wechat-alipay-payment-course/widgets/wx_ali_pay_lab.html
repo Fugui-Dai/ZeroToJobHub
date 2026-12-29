@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微信支付宝支付实验室</title>
+<style>
+:root { color-scheme:light; --wxp_bg:#f4fbf6; --wxp_card:#fff; --wxp_text:#17301f; --wxp_muted:#4c6655; --wxp_border:#b7d4c1; --wxp_accent:#15803d; --wxp_soft:#e3f7ea; --wxp_good:#0f766e; --wxp_bad:#b42318; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --wxp_bg:#f4fbf6; --wxp_card:#fff; --wxp_text:#17301f; --wxp_muted:#4c6655; --wxp_border:#b7d4c1; --wxp_accent:#166534; --wxp_soft:#e3f7ea; --wxp_good:#0f766e; --wxp_bad:#b42318; }
+html[data-theme="dark"] { color-scheme:dark; --wxp_bg:#0d2316; --wxp_card:#143120; --wxp_text:#f0fff5; --wxp_muted:#c9e5d2; --wxp_border:#50795f; --wxp_accent:#86efac; --wxp_soft:#193f29; --wxp_good:#5eead4; --wxp_bad:#fca5a5; }
+.wxp_shell { box-sizing:border-box; color:var(--wxp_text); background:var(--wxp_bg); border:1px solid var(--wxp_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.wxp_shell * { box-sizing:border-box; }
+.wxp_title { margin:0 0 4px; font-size:1.12rem; }
+.wxp_lead { margin:0 0 12px; color:var(--wxp_muted); font-size:.92rem; }
+.wxp_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.wxp_tab { border:1px solid var(--wxp_border); background:var(--wxp_card); color:var(--wxp_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.wxp_tab[aria-selected="true"] { background:var(--wxp_accent); border-color:var(--wxp_accent); color:#fff; }
+.wxp_panel { background:var(--wxp_card); border:1px solid var(--wxp_border); border-radius:12px; padding:14px; }
+.wxp_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.wxp_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.wxp_field select { width:100%; border:1px solid var(--wxp_border); background:var(--wxp_bg); color:var(--wxp_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.wxp_check { display:flex; align-items:flex-start; gap:8px; margin:7px 0; }
+.wxp_check input { width:18px; height:18px; margin-top:3px; accent-color:var(--wxp_accent); }
+.wxp_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.wxp_button { border:1px solid var(--wxp_accent); background:var(--wxp_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.wxp_result { margin-top:12px; border-left:4px solid var(--wxp_accent); background:var(--wxp_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.wxp_note { color:var(--wxp_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .wxp_shell { padding:12px; } .wxp_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="wxp_shell" id="wxp_app">
+  <h3 class="wxp_title">微信支付 / 支付宝状态机实验室</h3>
+  <p class="wxp_lead">支付状态只能按证据迁移；异步通知先验签和幂等；关单遇支付、掉单与退款超时都必须按渠道查单收敛。</p>
+  <div class="wxp_tabs" role="tablist" aria-label="支付状态机实验">
+    <button class="wxp_tab" id="wxp_tab_state" type="button" role="tab" data-wxp-tab="state" aria-selected="true">状态迁移模拟器</button>
+    <button class="wxp_tab" id="wxp_tab_sign" type="button" role="tab" data-wxp-tab="sign" aria-selected="false">验签与幂等核对</button>
+    <button class="wxp_tab" id="wxp_tab_issue" type="button" role="tab" data-wxp-tab="issue" aria-selected="false">异常处置速查</button>
+  </div>
+
+  <section class="wxp_panel" id="wxp_panel_state" data-wxp-panel="state">
+    <div class="wxp_grid">
+      <label class="wxp_field" for="wxp_current">当前状态
+        <select id="wxp_current">
+          <option value="CREATED">CREATED 待下单</option>
+          <option value="PREPAY">PREPAY 已生成支付参数</option>
+          <option value="PAID">PAID 渠道确认已付</option>
+          <option value="CLOSED">CLOSED 已关单</option>
+          <option value="REFUNDING">REFUNDING 退款处理中</option>
+          <option value="REFUNDED">REFUNDED 已退款</option>
+        </select>
+      </label>
+      <label class="wxp_field" for="wxp_event">到达事件
+        <select id="wxp_event">
+          <option value="prepay">生成支付参数</option>
+          <option value="pay">支付成功通知</option>
+          <option value="close">关单成功</option>
+          <option value="refund">发起退款</option>
+          <option value="refunded">退款成功</option>
+          <option value="duplicate">重复通知</option>
+          <option value="expire">二维码/订单过期</option>
+        </select>
+      </label>
+    </div>
+    <div class="wxp_actions"><button class="wxp_button" id="wxp_state_run" type="button">尝试迁移</button></div>
+    <div class="wxp_result" id="wxp_state_result" role="status">选择状态与事件后模拟。</div>
+    <p class="wxp_note">真实订单还应有 PARTIAL_REFUND、CLOSE_PENDING 与异常挂账；任何未列迁移都必须拒绝或进入人工。</p>
+  </section>
+
+  <section class="wxp_panel" id="wxp_panel_sign" data-wxp-panel="sign" hidden>
+    <div class="wxp_grid">
+      <label class="wxp_field" for="wxp_channel">渠道
+        <select id="wxp_channel">
+          <option value="wechat">微信支付 API v3</option>
+          <option value="alipay">支付宝 RSA2 异步通知</option>
+        </select>
+      </label>
+    </div>
+    <label class="wxp_check"><input id="wxp_check_raw" type="checkbox">保留并校验渠道要求的原始请求体/签名串</label>
+    <label class="wxp_check"><input id="wxp_check_sign" type="checkbox">使用官方库验证签名与时间/证书或公钥</label>
+    <label class="wxp_check"><input id="wxp_check_business" type="checkbox">核对商户号/AppID、订单号、金额、币种与状态</label>
+    <label class="wxp_check"><input id="wxp_check_idem" type="checkbox">通知唯一键和订单状态条件更新</label>
+    <label class="wxp_check"><input id="wxp_check_ack" type="checkbox">按渠道要求返回正确成功应答格式</label>
+    <div class="wxp_actions"><button class="wxp_button" id="wxp_sign_run" type="button">检查回调链路</button></div>
+    <div class="wxp_result" id="wxp_sign_result" role="status">逐项核对后检查。</div>
+    <p class="wxp_note">微信 v3 常见验签依据原始字节与请求头；支付宝常见对规范化参数验签且成功需返回纯文本 success。均以官方当前文档为准。</p>
+  </section>
+
+  <section class="wxp_panel" id="wxp_panel_issue" data-wxp-panel="issue" hidden>
+    <div class="wxp_grid">
+      <label class="wxp_field" for="wxp_issue_type">异常场景
+        <select id="wxp_issue_type">
+          <option value="drop">用户已付但订单未更新</option>
+          <option value="duplicate">同一通知重复到达</option>
+          <option value="close_pay">关单遇支付成功</option>
+          <option value="refund_timeout">退款请求超时</option>
+          <option value="cert">回调验签突然失败</option>
+        </select>
+      </label>
+    </div>
+    <div class="wxp_actions"><button class="wxp_button" id="wxp_issue_run" type="button">查看处置顺序</button></div>
+    <div class="wxp_result" id="wxp_issue_result" role="status">选择异常后查看。</div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var wxpRoot = document.getElementById("wxp_app");
+  var wxpTabs = wxpRoot.querySelectorAll("[data-wxp-tab]");
+  var wxpPanels = wxpRoot.querySelectorAll("[data-wxp-panel]");
+
+  function wxp_activate(name) {
+    wxpTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-wxp-tab") === name ? "true" : "false");
+    });
+    wxpPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-wxp-panel") !== name;
+    });
+  }
+  wxpTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { wxp_activate(tab.getAttribute("data-wxp-tab")); });
+  });
+
+  function wxp_state_run() {
+    var current = document.getElementById("wxp_current").value;
+    var event = document.getElementById("wxp_event").value;
+    var transitions = {
+      "CREATED:prepay": ["PREPAY", "生成一次性支付参数；金额仍由服务端订单决定。"],
+      "PREPAY:pay": ["PAID", "验签、核金额与商户号后，条件更新为已支付并写履约 outbox。"],
+      "PREPAY:close": ["CLOSED", "关单前先查单；关单成功后仍接收并审计迟到通知。"],
+      "PREPAY:expire": ["CLOSED", "过期只是本地状态，必须按渠道查单/关单结果确认。"],
+      "PAID:refund": ["REFUNDING", "先落退款意图并占用可退额度，使用稳定退款单号。"],
+      "REFUNDING:refunded": ["REFUNDED", "以渠道退款成功通知/查询为准，冲正原资金源与权益。"],
+      "CLOSED:pay": ["CLOSE_PAY_EXCEPTION", "关单遇支付的竞态：保全证据，查询最终状态，按业务规则补发或原路退款。"]
+    };
+    var key = current + ":" + event;
+    var output;
+    if (event === "duplicate") {
+      output = "保持 " + current + "：重复通知只补审计，不再次发货、不再次退款。";
+    } else if (transitions[key]) {
+      output = current + " → " + transitions[key][0] + "\n" + transitions[key][1];
+    } else {
+      output = "拒绝非法迁移：" + current + " 收到 " + event + "。保留证据并进入补偿/人工，不直接覆盖终态。";
+    }
+    document.getElementById("wxp_state_result").textContent = output;
+  }
+
+  function wxp_sign_run() {
+    var channel = document.getElementById("wxp_channel").value;
+    var required = [
+      ["wxp_check_raw", channel === "wechat" ? "微信 v3 原始请求字节" : "支付宝签名参数原文/规范化参数"],
+      ["wxp_check_sign", "官方签名与时间/证书或公钥验证"],
+      ["wxp_check_business", "商户/App、订单、金额、币种、状态核对"],
+      ["wxp_check_idem", "通知唯一键与状态幂等"],
+      ["wxp_check_ack", channel === "wechat" ? "微信要求的 2xx 成功应答" : "纯文本 success 成功应答"]
+    ];
+    var missing = [];
+    required.forEach(function (item) {
+      if (!document.getElementById(item[0]).checked) { missing.push(item[1]); }
+    });
+    document.getElementById("wxp_sign_result").textContent = missing.length === 0
+      ? "链路完整。继续验证：篡改金额、伪造签名、重复通知、乱序、数据库暂不可写和错误应答导致的重试。"
+      : "回调不能上线，缺少：\n- " + missing.join("\n- ");
+  }
+
+  function wxp_issue_run() {
+    var type = document.getElementById("wxp_issue_type").value;
+    var messages = {
+      drop: "1. 保留用户订单与渠道请求记录；2. 按商户订单号主动查单；3. 只信渠道已付状态；4. 验签落库后走幂等履约；5. 记录补单审计并核对 T+1。禁止仅凭截图发货。",
+      duplicate: "1. 以渠道通知/事件 ID 建唯一约束；2. 业务状态条件更新或写 outbox；3. 重复请求返回已处理；4. 检查历史是否曾双发并逐笔冲正。禁止用“刚没见过”判断首次。",
+      close_pay: "1. 保存关单结果与支付成功通知；2. 立刻按商户订单号查单；3. 若确认已付，订单按策略补发或全额/部分退款；4. 若渠道处理中则等待并重复查询；5. 对账闭环。禁止关单成功后直接删单或忽略通知。",
+      refund_timeout: "1. 不生成新退款单号；2. 用原退款请求号和幂等键查询；3. 处理中继续等待，明确失败才释放额度；4. 渠道成功但本地失败则补记；5. 与退款账单逐笔核对。禁止盲目换号重退。",
+      cert: "1. 不跳过验签；2. 核对平台证书/公钥标识与轮换状态；3. 检查是否收到非官方 body 或解析后重序列化；4. 在双轨验签环境用官方向量复现；5. 未知标识拒绝并告警。禁止为恢复可用性关闭验签。"
+    };
+    document.getElementById("wxp_issue_result").textContent = messages[type];
+  }
+
+  document.getElementById("wxp_state_run").addEventListener("click", wxp_state_run);
+  document.getElementById("wxp_sign_run").addEventListener("click", wxp_sign_run);
+  document.getElementById("wxp_issue_run").addEventListener("click", wxp_issue_run);
+})();
+</script>
+</body>
+</html>

@@ -325,6 +325,3 @@ dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFil
 - LINQPad / xUnit + Verify（快速验算法与快照测试）
 
 > **组合用法口诀**：开启 `<Nullable>enable</Nullable>` 把空引用问题拦在编译期 → DI 注册严格区分 `Singleton/Scoped/Transient` 生命周期 → `dotnet test` 自动回归。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：写出一段故意把 `Scoped` 服务注入 `Singleton` 的代码，观察 ASP.NET Core 启动时抛出的作用域验证异常，再说明正确解法。

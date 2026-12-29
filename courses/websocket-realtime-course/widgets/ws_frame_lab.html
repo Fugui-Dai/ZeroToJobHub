@@ -1,0 +1,652 @@
+  <style>
+    :root {
+      --wsl-bg: #f8fafc;
+      --wsl-card: #ffffff;
+      --wsl-text: #172033;
+      --wsl-muted: #516070;
+      --wsl-border: #dbe4ee;
+      --wsl-accent: #0284c7;
+      --wsl-soft: #e0f2fe;
+      --wsl-good: #047857;
+      --wsl-warn: #b42318;
+    }
+
+    html[data-theme="light"] {
+      --wsl-bg: var(--bg, #f8fafc);
+      --wsl-card: var(--surface, #ffffff);
+      --wsl-text: var(--text, #172033);
+      --wsl-muted: var(--muted, #516070);
+      --wsl-border: var(--border, #dbe4ee);
+      --wsl-accent: var(--accent, #0284c7);
+      --wsl-soft: var(--accent-soft, #e0f2fe);
+      --wsl-good: #047857;
+      --wsl-warn: #b42318;
+    }
+
+    html[data-theme="dark"] {
+      --wsl-bg: var(--bg, #0b1120);
+      --wsl-card: var(--surface, #131b2e);
+      --wsl-text: var(--text, #e6edf7);
+      --wsl-muted: var(--muted, #b6c3d5);
+      --wsl-border: var(--border, #334155);
+      --wsl-accent: var(--accent, #38bdf8);
+      --wsl-soft: var(--accent-soft, #16324a);
+      --wsl-good: #6ee7b7;
+      --wsl-warn: #fda29b;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        --wsl-bg: #0b1120;
+        --wsl-card: #131b2e;
+        --wsl-text: #e6edf7;
+        --wsl-muted: #b6c3d5;
+        --wsl-border: #334155;
+        --wsl-accent: #38bdf8;
+        --wsl-soft: #16324a;
+        --wsl-good: #6ee7b7;
+        --wsl-warn: #fda29b;
+      }
+    }
+
+    .wsl-shell,
+    .wsl-shell * {
+      box-sizing: border-box;
+    }
+
+    .wsl-shell {
+      color: var(--wsl-text);
+      background: var(--wsl-bg);
+      border: 1px solid var(--wsl-border);
+      border-radius: 16px;
+      padding: 18px;
+      font-family: inherit;
+      line-height: 1.65;
+    }
+
+    .wsl-head h3 {
+      margin: 0 0 4px;
+      color: var(--wsl-text);
+      font-size: 1.22rem;
+    }
+
+    .wsl-head p {
+      margin: 0 0 14px;
+      color: var(--wsl-muted);
+      font-size: 0.92rem;
+    }
+
+    .wsl-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .wsl-tab {
+      min-height: 44px;
+      padding: 9px 14px;
+      color: var(--wsl-text);
+      background: var(--wsl-card);
+      border: 1px solid var(--wsl-border);
+      border-radius: 10px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .wsl-tab[aria-selected="true"] {
+      color: var(--wsl-accent);
+      background: var(--wsl-soft);
+      border-color: var(--wsl-accent);
+      font-weight: 700;
+    }
+
+    .wsl-panel[hidden] {
+      display: none;
+    }
+
+    .wsl-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .wsl-field {
+      display: grid;
+      align-content: start;
+      gap: 5px;
+      padding: 10px;
+      color: var(--wsl-text);
+      background: var(--wsl-card);
+      border: 1px solid var(--wsl-border);
+      border-radius: 11px;
+    }
+
+    .wsl-field label,
+    .wsl-check {
+      color: var(--wsl-muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .wsl-field input,
+    .wsl-field select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 10px;
+      color: var(--wsl-text);
+      background: var(--wsl-bg);
+      border: 1px solid var(--wsl-border);
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    .wsl-check {
+      display: flex;
+      min-height: 42px;
+      align-items: center;
+      gap: 8px;
+      padding-top: 20px;
+    }
+
+    .wsl-check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--wsl-accent);
+    }
+
+    .wsl-focus:focus-visible {
+      outline: 3px solid var(--wsl-accent);
+      outline-offset: 2px;
+    }
+
+    .wsl-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .wsl-result {
+      min-width: 0;
+      padding: 12px;
+      background: var(--wsl-card);
+      border: 1px solid var(--wsl-border);
+      border-radius: 12px;
+    }
+
+    .wsl-result.wsl-wide {
+      grid-column: 1 / -1;
+    }
+
+    .wsl-result h4 {
+      margin: 0 0 7px;
+      color: var(--wsl-text);
+      font-size: 0.96rem;
+    }
+
+    .wsl-value,
+    .wsl-bitview,
+    .wsl-backoff-list {
+      margin: 0;
+      color: var(--wsl-text);
+      background: var(--wsl-bg);
+      border: 1px solid var(--wsl-border);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .wsl-value,
+    .wsl-bitview {
+      padding: 10px;
+    }
+
+    .wsl-hint {
+      margin: 8px 0 0;
+      color: var(--wsl-muted);
+      font-size: 0.88rem;
+    }
+
+    .wsl-hint.wsl-good {
+      color: var(--wsl-good);
+    }
+
+    .wsl-hint.wsl-warn {
+      color: var(--wsl-warn);
+      font-weight: 700;
+    }
+
+    .wsl-backoff-list {
+      padding: 8px;
+    }
+
+    .wsl-row {
+      display: grid;
+      grid-template-columns: 64px 120px 1fr;
+      gap: 8px;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--wsl-border);
+    }
+
+    .wsl-row:last-child {
+      border-bottom: 0;
+    }
+
+    .wsl-row-head {
+      color: var(--wsl-muted);
+      font-weight: 700;
+    }
+
+    .wsl-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      color: var(--wsl-accent);
+      background: var(--wsl-soft);
+      border-radius: 999px;
+    }
+
+    @media (max-width: 680px) {
+      .wsl-shell {
+        padding: 13px;
+      }
+
+      .wsl-results {
+        grid-template-columns: 1fr;
+      }
+
+      .wsl-result.wsl-wide {
+        grid-column: auto;
+      }
+
+      .wsl-row {
+        grid-template-columns: 52px 92px 1fr;
+        gap: 5px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+
+  <section class="wsl-shell" id="wsl_app" aria-labelledby="wsl_title">
+    <div class="wsl-head">
+      <h3 id="wsl_title">RFC 6455 帧头与重连推演实验室</h3>
+      <p>全部计算在本机离线完成，不发送任何网络请求。</p>
+    </div>
+
+    <div class="wsl-tabs" role="tablist" aria-label="实验台功能">
+      <button
+        class="wsl-tab wsl-focus"
+        id="wsl_tab_frame"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="wsl_panel_frame"
+      >帧头编码与位分布</button>
+      <button
+        class="wsl-tab wsl-focus"
+        id="wsl_tab_backoff"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="wsl_panel_backoff"
+      >指数退避重连曲线</button>
+    </div>
+
+    <section
+      class="wsl-panel"
+      id="wsl_panel_frame"
+      role="tabpanel"
+      aria-labelledby="wsl_tab_frame"
+    >
+      <div class="wsl-controls">
+        <div class="wsl-field">
+          <label for="wsl_opcode">Opcode</label>
+          <select id="wsl_opcode" class="wsl-focus">
+            <option value="1">0x1 · 文本（Text）</option>
+            <option value="2">0x2 · 二进制（Binary）</option>
+            <option value="8">0x8 · 关闭（Close）</option>
+            <option value="9">0x9 · Ping</option>
+            <option value="A">0xA · Pong</option>
+          </select>
+        </div>
+
+        <div class="wsl-field">
+          <label for="wsl_length">载荷字节长度</label>
+          <input
+            class="wsl-focus"
+            id="wsl_length"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            value="5"
+            aria-describedby="wsl_length_hint"
+          >
+          <span class="wsl-hint" id="wsl_length_hint">支持 7 / 16 / 64 位长度切换</span>
+        </div>
+
+        <div class="wsl-field">
+          <label class="wsl-check" for="wsl_fin">
+            <input id="wsl_fin" type="checkbox" checked>
+            FIN：消息最后一帧
+          </label>
+        </div>
+
+        <div class="wsl-field">
+          <label class="wsl-check" for="wsl_mask">
+            <input id="wsl_mask" type="checkbox">
+            MASK：客户端发送
+          </label>
+        </div>
+      </div>
+
+      <div class="wsl-results">
+        <section class="wsl-result">
+          <h4>十六进制帧头字节</h4>
+          <pre class="wsl-value" id="wsl_frame_hex"></pre>
+          <p class="wsl-hint" id="wsl_direction"></p>
+        </section>
+
+        <section class="wsl-result">
+          <h4>头部开销</h4>
+          <p class="wsl-value" id="wsl_overhead"></p>
+          <p class="wsl-hint">控制帧必须 FIN=1 且载荷不超过 125 字节；Masking-Key 仅在 MASK=1 时附加。</p>
+        </section>
+
+        <section class="wsl-result wsl-wide">
+          <h4>二进制 bit 分布图</h4>
+          <pre class="wsl-bitview" id="wsl_bitview"></pre>
+          <p class="wsl-hint wsl-warn" id="wsl_frame_error"></p>
+        </section>
+      </div>
+    </section>
+
+    <section
+      class="wsl-panel"
+      id="wsl_panel_backoff"
+      role="tabpanel"
+      aria-labelledby="wsl_tab_backoff"
+      hidden
+    >
+      <div class="wsl-controls">
+        <div class="wsl-field">
+          <label for="wsl_base">基础间隔（秒）</label>
+          <input
+            class="wsl-focus"
+            id="wsl_base"
+            type="number"
+            min="0.01"
+            step="0.1"
+            value="1"
+          >
+        </div>
+
+        <div class="wsl-field">
+          <label for="wsl_multiplier">倍率</label>
+          <input
+            class="wsl-focus"
+            id="wsl_multiplier"
+            type="number"
+            min="1"
+            step="0.1"
+            value="2"
+          >
+        </div>
+
+        <div class="wsl-field">
+          <label for="wsl_cap">最大上限（秒）</label>
+          <input
+            class="wsl-focus"
+            id="wsl_cap"
+            type="number"
+            min="0.01"
+            step="0.1"
+            value="30"
+          >
+        </div>
+
+        <div class="wsl-field">
+          <label class="wsl-check" for="wsl_jitter">
+            <input id="wsl_jitter" type="checkbox" checked>
+            开启 Full Jitter
+          </label>
+        </div>
+      </div>
+
+      <div class="wsl-results">
+        <section class="wsl-result wsl-wide">
+          <h4>前 8 次重连等待区间</h4>
+          <div class="wsl-backoff-list" id="wsl_backoff_rows"></div>
+          <p class="wsl-hint">关闭抖动时显示理论上限；开启 Full Jitter 后每次在 0 到上限之间随机取值。</p>
+          <p class="wsl-hint wsl-good" id="wsl_backoff_summary"></p>
+        </section>
+      </div>
+    </section>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var tabFrame = document.getElementById("wsl_tab_frame");
+      var tabBackoff = document.getElementById("wsl_tab_backoff");
+      var panelFrame = document.getElementById("wsl_panel_frame");
+      var panelBackoff = document.getElementById("wsl_panel_backoff");
+      var opcodeEl = document.getElementById("wsl_opcode");
+      var lengthEl = document.getElementById("wsl_length");
+      var finEl = document.getElementById("wsl_fin");
+      var maskEl = document.getElementById("wsl_mask");
+      var frameHexEl = document.getElementById("wsl_frame_hex");
+      var directionEl = document.getElementById("wsl_direction");
+      var overheadEl = document.getElementById("wsl_overhead");
+      var bitviewEl = document.getElementById("wsl_bitview");
+      var frameErrorEl = document.getElementById("wsl_frame_error");
+      var baseEl = document.getElementById("wsl_base");
+      var multiplierEl = document.getElementById("wsl_multiplier");
+      var capEl = document.getElementById("wsl_cap");
+      var jitterEl = document.getElementById("wsl_jitter");
+      var backoffRowsEl = document.getElementById("wsl_backoff_rows");
+      var backoffSummaryEl = document.getElementById("wsl_backoff_summary");
+
+      if (!tabFrame || !tabBackoff || !panelFrame || !panelBackoff || !opcodeEl) {
+        return;
+      }
+
+      function setTab(name) {
+        var frameActive = name === "frame";
+        tabFrame.setAttribute("aria-selected", frameActive ? "true" : "false");
+        tabBackoff.setAttribute("aria-selected", frameActive ? "false" : "true");
+        panelFrame.hidden = !frameActive;
+        panelBackoff.hidden = frameActive;
+      }
+
+      function bits(byte) {
+        return byte.toString(2).padStart(8, "0");
+      }
+
+      function hex(byte) {
+        return byte.toString(16).toUpperCase().padStart(2, "0");
+      }
+
+      function opcodeName(opcode) {
+        var names = {
+          1: "文本",
+          2: "二进制",
+          8: "关闭",
+          9: "Ping",
+          10: "Pong"
+        };
+        return names[opcode] || "未知";
+      }
+
+      function showFrameError(message) {
+        frameHexEl.textContent = "—";
+        overheadEl.textContent = "—";
+        directionEl.textContent = "";
+        directionEl.className = "wsl-hint";
+        bitviewEl.textContent = "请先修正输入条件。";
+        frameErrorEl.textContent = message;
+      }
+
+      function renderFrame() {
+        var opcode = parseInt(opcodeEl.value, 16);
+        var fin = finEl.checked;
+        var mask = maskEl.checked;
+        var rawLength = lengthEl.value.trim();
+
+        if (!/^\d+$/.test(rawLength)) {
+          showFrameError("载荷长度必须是非负整数。");
+          return;
+        }
+
+        var lengthBig;
+        try {
+          lengthBig = BigInt(rawLength);
+        } catch (error) {
+          showFrameError("载荷长度过大，无法解析。");
+          return;
+        }
+
+        var max64 = (1n << 63n) - 1n;
+        if (lengthBig > max64) {
+          showFrameError("64 位长度字段的最高位必须为 0，请输入不超过 2^63-1 的字节数。");
+          return;
+        }
+
+        var isControl = opcode >= 8;
+        if (isControl && !fin) {
+          showFrameError("控制帧（Close / Ping / Pong）禁止分片，FIN 必须为 1。");
+          return;
+        }
+        if (isControl && lengthBig > 125n) {
+          showFrameError("控制帧载荷不得超过 125 字节。");
+          return;
+        }
+
+        var length = Number(lengthBig);
+        var len7;
+        var extended = [];
+        var extendedBits = "无扩展长度字段";
+
+        if (lengthBig <= 125n) {
+          len7 = length;
+        } else if (lengthBig <= 65535n) {
+          len7 = 126;
+          extended = [(length >> 8) & 255, length & 255];
+          extendedBits = "16bit：" + bits(extended[0]) + " " + bits(extended[1]);
+        } else {
+          len7 = 127;
+          for (var shift = 56n; shift >= 0n; shift -= 8n) {
+            extended.push(Number((lengthBig >> shift) & 255n));
+          }
+          extendedBits = "64bit：" + extended.map(bits).join(" ");
+        }
+
+        var first = (fin ? 128 : 0) | opcode;
+        var second = (mask ? 128 : 0) | len7;
+        var maskKey = [0x37, 0xfa, 0x21, 0x3d];
+        var header = [first, second].concat(extended);
+        if (mask) {
+          header = header.concat(maskKey);
+        }
+
+        var totalHeader = 2 + extended.length + (mask ? 4 : 0);
+        frameHexEl.textContent = header.map(hex).join(" ");
+        overheadEl.textContent =
+          totalHeader + " 字节 = 固定 2 字节 + 扩展 " + extended.length +
+          " 字节 + 掩码键 " + (mask ? "4" : "0") + " 字节";
+        directionEl.textContent = mask
+          ? "方向提示：MASK=1，表示客户端 → 服务端；载荷必须与 37 FA 21 3D 逐字节 XOR。"
+          : "方向提示：MASK=0，表示服务端 → 客户端；RFC 6455 要求服务端帧绝不掩码。";
+        directionEl.className = "wsl-hint " + (mask ? "wsl-good" : "");
+        frameErrorEl.textContent = "";
+        bitviewEl.textContent = [
+          "Byte 0  " + bits(first) + "   FIN=" + (fin ? 1 : 0) +
+            "  RSV1-3=000  Opcode=0x" + opcode.toString(16).toUpperCase() +
+            "(" + opcodeName(opcode) + ")",
+          "Byte 1  " + bits(second) + "   MASK=" + (mask ? 1 : 0) +
+            "  7bit 长度字段=" + len7,
+          "扩展长度  " + extendedBits,
+          mask
+            ? "Masking-Key  " + maskKey.map(hex).join(" ") + "（4 字节，计入帧头开销）"
+            : "Masking-Key  无（服务端发送不得设置 MASK）",
+          "总帧头开销  " + totalHeader + " 字节（不含后续载荷）"
+        ].join("\n");
+      }
+
+      function formatSeconds(value) {
+        return value.toFixed(3) + " 秒";
+      }
+
+      function addBackoffRow(cells, header) {
+        var row = document.createElement("div");
+        row.className = "wsl-row" + (header ? " wsl-row-head" : "");
+        cells.forEach(function (value) {
+          var cell = document.createElement("span");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        backoffRowsEl.appendChild(row);
+      }
+
+      function renderBackoff() {
+        var base = Number(baseEl.value);
+        var multiplier = Number(multiplierEl.value);
+        var cap = Number(capEl.value);
+        var jitter = jitterEl.checked;
+
+        backoffRowsEl.replaceChildren();
+        if (!Number.isFinite(base) || !Number.isFinite(multiplier) || !Number.isFinite(cap) ||
+            base <= 0 || multiplier < 1 || cap <= 0) {
+          addBackoffRow(["次数", "上限", "等待区间"], true);
+          addBackoffRow(["—", "—", "基础间隔和上限需大于 0，倍率不得小于 1"], false);
+          backoffSummaryEl.textContent = "请输入有效参数。";
+          return;
+        }
+
+        cap = Math.max(cap, base);
+        addBackoffRow(["次数", "退避上限", "本次随机等待区间"], true);
+
+        var totalWorst = 0;
+        for (var attempt = 1; attempt <= 8; attempt += 1) {
+          var raw = Math.min(cap, base * Math.pow(multiplier, attempt - 1));
+          totalWorst += raw;
+          var range = jitter
+            ? formatSeconds(0) + " – " + formatSeconds(raw)
+            : formatSeconds(raw);
+          addBackoffRow([
+            String(attempt).padStart(2, "0"),
+            formatSeconds(raw),
+            range
+          ], false);
+        }
+
+        backoffSummaryEl.textContent = jitter
+          ? "8 次上限累计 " + formatSeconds(totalWorst) +
+            "；随机抖动用于把不同客户端的重试峰值打散。"
+          : "未启用抖动时 8 次固定等待累计 " + formatSeconds(totalWorst) +
+            "；大量客户端可能同时重连。";
+      }
+
+      tabFrame.addEventListener("click", function () {
+        setTab("frame");
+      });
+      tabBackoff.addEventListener("click", function () {
+        setTab("backoff");
+      });
+
+      [opcodeEl, lengthEl, finEl, maskEl].forEach(function (element) {
+        element.addEventListener("input", renderFrame);
+        element.addEventListener("change", renderFrame);
+      });
+
+      [baseEl, multiplierEl, capEl, jitterEl].forEach(function (element) {
+        element.addEventListener("input", renderBackoff);
+        element.addEventListener("change", renderBackoff);
+      });
+
+      renderFrame();
+      renderBackoff();
+    }());
+  </script>

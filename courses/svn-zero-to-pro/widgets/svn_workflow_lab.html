@@ -1,0 +1,659 @@
+<style>
+  :root {
+    --svl-bg: #f8fafc;
+    --svl-card: #ffffff;
+    --svl-text: #172033;
+    --svl-muted: #516070;
+    --svl-border: #dbe4ee;
+    --svl-accent: #0369a1;
+    --svl-soft: #e0f2fe;
+    --svl-good: #047857;
+    --svl-warn: #b42318;
+  }
+
+  html[data-theme="light"] {
+    --svl-bg: var(--bg, #f8fafc);
+    --svl-card: var(--surface, #ffffff);
+    --svl-text: var(--text, #172033);
+    --svl-muted: var(--muted, #516070);
+    --svl-border: var(--border, #dbe4ee);
+    --svl-accent: var(--accent, #0369a1);
+    --svl-soft: var(--accent-soft, #e0f2fe);
+    --svl-good: #047857;
+    --svl-warn: #b42318;
+  }
+
+  html[data-theme="dark"] {
+    --svl-bg: var(--bg, #0b1120);
+    --svl-card: var(--surface, #131b2e);
+    --svl-text: var(--text, #e6edf7);
+    --svl-muted: var(--muted, #b6c3d5);
+    --svl-border: var(--border, #334155);
+    --svl-accent: var(--accent, #38bdf8);
+    --svl-soft: var(--accent-soft, #16324a);
+    --svl-good: #6ee7b7;
+    --svl-warn: #fda29b;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+      --svl-bg: #0b1120;
+      --svl-card: #131b2e;
+      --svl-text: #e6edf7;
+      --svl-muted: #b6c3d5;
+      --svl-border: #334155;
+      --svl-accent: #38bdf8;
+      --svl-soft: #16324a;
+      --svl-good: #6ee7b7;
+      --svl-warn: #fda29b;
+    }
+  }
+
+  .svl-shell,
+  .svl-shell * {
+    box-sizing: border-box;
+  }
+
+  .svl-shell {
+    color: var(--svl-text);
+    background: var(--svl-bg);
+    border: 1px solid var(--svl-border);
+    border-radius: 18px;
+    padding: 18px;
+    font-family: inherit;
+    line-height: 1.65;
+  }
+
+  .svl-head h3 {
+    margin: 0 0 4px;
+    color: var(--svl-text);
+    font-size: 1.22rem;
+  }
+
+  .svl-head p,
+  .svl-help,
+  .svl-note {
+    color: var(--svl-muted);
+  }
+
+  .svl-head p {
+    margin: 0 0 14px;
+  }
+
+  .svl-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .svl-tabs button,
+  .svl-actions button,
+  .svl-reset {
+    min-height: 40px;
+    padding: 8px 13px;
+    color: var(--svl-text);
+    background: var(--svl-card);
+    border: 1px solid var(--svl-border);
+    border-radius: 10px;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .svl-tabs button[aria-selected="true"] {
+    color: var(--svl-accent);
+    background: var(--svl-soft);
+    border-color: var(--svl-accent);
+    font-weight: 700;
+  }
+
+  .svl-actions button:disabled,
+  .svl-reset:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  button:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--svl-accent);
+    outline-offset: 2px;
+  }
+
+  .svl-panel[hidden] {
+    display: none;
+  }
+
+  .svl-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .svl-field {
+    display: grid;
+    gap: 5px;
+    color: var(--svl-muted);
+    font-size: 0.9rem;
+  }
+
+  .svl-field select {
+    width: 100%;
+    min-height: 40px;
+    padding: 7px 9px;
+    color: var(--svl-text);
+    background: var(--svl-card);
+    border: 1px solid var(--svl-border);
+    border-radius: 9px;
+    font: inherit;
+  }
+
+  .svl-output {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 14px;
+    color: var(--svl-text);
+    background: var(--svl-card);
+    border: 1px solid var(--svl-border);
+    border-radius: 12px;
+  }
+
+  .svl-status-line,
+  .svl-command,
+  .svl-chip {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+
+  .svl-status-line {
+    overflow-x: auto;
+    padding: 11px 12px;
+    color: var(--svl-accent);
+    background: var(--svl-soft);
+    border-radius: 9px;
+    white-space: pre;
+  }
+
+  .svl-risk-good {
+    color: var(--svl-good);
+    font-weight: 700;
+  }
+
+  .svl-risk-warn {
+    color: var(--svl-warn);
+    font-weight: 700;
+  }
+
+  .svl-command {
+    overflow-x: auto;
+    margin: 0;
+    padding: 11px 12px;
+    color: var(--svl-text);
+    background: var(--svl-bg);
+    border: 1px solid var(--svl-border);
+    border-radius: 9px;
+    white-space: pre-wrap;
+  }
+
+  .svl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .svl-stack {
+    display: grid;
+    gap: 12px;
+  }
+
+  .svl-box {
+    padding: 13px;
+    color: var(--svl-text);
+    background: var(--svl-card);
+    border: 1px solid var(--svl-border);
+    border-radius: 12px;
+  }
+
+  .svl-box h4 {
+    margin: 0 0 8px;
+    color: var(--svl-text);
+  }
+
+  .svl-timeline,
+  .svl-cow {
+    display: grid;
+    gap: 8px;
+  }
+
+  .svl-rev {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 9px 10px;
+    background: var(--svl-bg);
+    border: 1px solid var(--svl-border);
+    border-radius: 9px;
+  }
+
+  .svl-rev strong {
+    color: var(--svl-accent);
+  }
+
+  .svl-cow-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 9px 10px;
+    background: var(--svl-bg);
+    border-radius: 9px;
+  }
+
+  .svl-chip {
+    display: inline-block;
+    margin: 2px 4px 2px 0;
+    padding: 2px 7px;
+    color: var(--svl-accent);
+    background: var(--svl-soft);
+    border-radius: 7px;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 760px) {
+    .svl-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .svl-cow-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .svl-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<section class="svl-shell" aria-labelledby="svl_title">
+  <div class="svl-head">
+    <h3 id="svl_title">SVN 工作副本实验室</h3>
+    <p>先在本地推演状态与修订号，再把推荐命令带回自己的实验仓库；不会连接网络，也不会改动任何文件。</p>
+  </div>
+
+  <div class="svl-tabs" role="tablist" aria-label="SVN 离线实验">
+    <button type="button" id="svl_tabStatus" role="tab" aria-selected="true" aria-controls="svl_panelStatus">状态码解码器</button>
+    <button type="button" id="svl_tabRevision" role="tab" aria-selected="false" aria-controls="svl_panelRevision">Revision 与便宜复制</button>
+  </div>
+
+  <section class="svl-panel" id="svl_panelStatus" role="tabpanel" aria-labelledby="svl_tabStatus">
+    <div class="svl-grid">
+      <label class="svl-field">第 1 列：项目变化
+        <select id="svl_col1">
+          <option value=" ">空（无项目变化）</option>
+          <option value="M">M（内容修改）</option>
+          <option value="A">A（计划新增）</option>
+          <option value="D">D（计划删除）</option>
+          <option value="R">R（替换视图）</option>
+          <option value="?">?（未纳管）</option>
+          <option value="!">!（丢失）</option>
+          <option value="C">C（内容冲突）</option>
+          <option value="~">~（类型阻碍）</option>
+        </select>
+      </label>
+      <label class="svl-field">第 2 列：属性变化
+        <select id="svl_col2">
+          <option value=" ">空（无属性变化）</option>
+          <option value="M">M（属性修改）</option>
+          <option value="C">C（属性冲突）</option>
+        </select>
+      </label>
+      <label class="svl-field">第 6 列：仓库锁
+        <select id="svl_lock">
+          <option value=" ">空（未持有锁）</option>
+          <option value="K">K（本工作副本持锁）</option>
+          <option value="O">O（他人持锁）</option>
+          <option value="T">T（本副本的锁被夺走）</option>
+          <option value="B">B（锁已损坏）</option>
+        </select>
+      </label>
+      <label class="svl-field">第 9 列：是否过期
+        <select id="svl_stale">
+          <option value=" ">空（需结合 -u）</option>
+          <option value="*">*（服务器有更新版本）</option>
+        </select>
+      </label>
+    </div>
+    <p class="svl-help">第 1–7 列为固定字段，第 8 列为空格，第 9 列只有执行 <code>svn status -u</code> 时才会给出过期星号。第六列的 O/T/B 也需要联网查询。</p>
+    <div class="svl-output" aria-live="polite">
+      <div id="svl_statusLine" class="svl-status-line">MM   K   * art/hero.psd</div>
+      <div id="svl_statusMeaning"></div>
+      <div id="svl_statusRisk"></div>
+      <pre id="svl_statusCommands" class="svl-command"></pre>
+    </div>
+  </section>
+
+  <section class="svl-panel" id="svl_panelRevision" role="tabpanel" aria-labelledby="svl_tabRevision" hidden>
+    <p class="svl-help">每完成一次仓库提交（包括创建分支或标签这一个元数据提交），全局修订号都递增；复制得到的节点先指向同一快照，后续只改变化的部分。</p>
+    <div class="svl-actions" aria-label="推演操作">
+      <button type="button" id="svl_commitTrunk">commit trunk</button>
+      <button type="button" id="svl_copyBranch">svn copy 建分支</button>
+      <button type="button" id="svl_copyTag">svn copy 打 tag</button>
+      <button type="button" id="svl_commitBranch">commit 分支</button>
+      <button type="button" id="svl_merge">merge 回 trunk</button>
+      <button type="button" id="svl_reset" class="svl-reset">重置</button>
+    </div>
+    <div class="svl-stack">
+      <div class="svl-box">
+        <h4>Copy-on-Write 指针示意 <span id="svl_revNow" class="svl-chip">r1</span></h4>
+        <div class="svl-cow">
+          <div class="svl-cow-row"><strong>trunk</strong><span>→ <span id="svl_trunkNode" class="svl-chip">T-r1</span></span></div>
+          <div class="svl-cow-row"><strong id="svl_branchLabel">branches/feature</strong><span>→ <span id="svl_branchNode" class="svl-chip">尚未创建</span></span></div>
+          <div class="svl-cow-row"><strong>tags</strong><span id="svl_tagNodes"></span></div>
+        </div>
+        <p id="svl_cowNote" class="svl-note"></p>
+      </div>
+      <div class="svl-box">
+        <h4>全局递增时间线</h4>
+        <div id="svl_timeline" class="svl-timeline" aria-live="polite"></div>
+      </div>
+      <p class="svl-note">对照记忆：SVN 用同一仓库内递增的全局修订号定位一次提交；Git 用内容与元数据计算的对象标识（常见 SHA-1 仓库）定位对象，提交图分散保存在各份克隆里。两者都可共享未变化数据，但标识与协作模型不同。</p>
+    </div>
+  </section>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  function byId(id) {
+    var element = document.getElementById(id);
+    if (!element) {
+      throw new Error("缺少控件：" + id);
+    }
+    return element;
+  }
+
+  var tabStatus = byId("svl_tabStatus");
+  var tabRevision = byId("svl_tabRevision");
+  var panelStatus = byId("svl_panelStatus");
+  var panelRevision = byId("svl_panelRevision");
+
+  function selectTab(statusActive) {
+    tabStatus.setAttribute("aria-selected", statusActive ? "true" : "false");
+    tabRevision.setAttribute("aria-selected", statusActive ? "false" : "true");
+    panelStatus.hidden = !statusActive;
+    panelRevision.hidden = statusActive;
+  }
+
+  tabStatus.addEventListener("click", function () {
+    selectTab(true);
+  });
+  tabRevision.addEventListener("click", function () {
+    selectTab(false);
+  });
+
+  var col1 = byId("svl_col1");
+  var col2 = byId("svl_col2");
+  var lock = byId("svl_lock");
+  var stale = byId("svl_stale");
+  var statusLine = byId("svl_statusLine");
+  var statusMeaning = byId("svl_statusMeaning");
+  var statusRisk = byId("svl_statusRisk");
+  var statusCommands = byId("svl_statusCommands");
+
+  var firstColumnText = {
+    " ": "第 1 列为空：项目内容和节点类型没有待提交变化。",
+    "M": "M：文件内容已修改，或目录中某个被跟踪条目发生了变化。",
+    "A": "A：计划新增，尚未进入仓库。",
+    "D": "D：计划删除，尚未提交。",
+    "R": "R：替换视图常见于工具输出；常规 svn status 对替换通常以 R 或 D 加 A 的过程呈现，应查看具体节点。",
+    "?": "?：未纳入版本控制，不会被下一次普通 commit 自动提交。",
+    "!": "!：受版本控制的条目从磁盘消失或被普通方式改名，SVN 元数据仍记得它。",
+    "C": "C：内容发生冲突，必须先解决并标记 resolved。",
+    "~": "~：同一路径被另一种节点类型占据，例如目录变文件或文件变目录。"
+  };
+
+  var lockText = {
+    " ": "第 6 列为空：未持有仓库排他锁；工作副本的写保护还要看只读属性。",
+    "K": "K：当前工作副本持有仓库锁；离线时可能不知道锁是否已被管理员夺走，联网 status -u 可核对。",
+    "O": "O：仓库锁由另一个工作副本持有；不要绕过锁，先联系持锁人。",
+    "T": "T：本副本曾经持锁，但锁已被夺走；继续编辑前先核对所有者。",
+    "B": "B：本副本记录的锁在仓库中已损坏；核对锁历史并更新状态。"
+  };
+
+  function addCommand(commands, command) {
+    if (commands.indexOf(command) === -1) {
+      commands.push(command);
+    }
+  }
+
+  function renderStatus() {
+    var first = col1.value;
+    var properties = col2.value;
+    var repositoryLock = lock.value;
+    var outdated = stale.value;
+    var path = "art/hero.psd";
+    var line = first + properties + "   " + repositoryLock + "  " + outdated + " " + path;
+    var meanings = [firstColumnText[first]];
+    var commands = ["svn status -u art/hero.psd"];
+    var highRisk = false;
+    var mediumRisk = false;
+
+    if (properties === "M") {
+      meanings.push("第 2 列为 M：属性被修改，例如 svn:eol-style、svn:mime-type 或 svn:externals。");
+      addCommand(commands, "svn diff --properties-only art/hero.psd");
+    } else if (properties === "C") {
+      meanings.push("第 2 列为 C：属性发生冲突，需检查属性及合并结果。");
+      addCommand(commands, "svn proplist -v art/hero.psd");
+      addCommand(commands, "svn resolve --accept working art/hero.psd");
+      highRisk = true;
+    }
+
+    meanings.push(lockText[repositoryLock]);
+    if (repositoryLock === "K") {
+      addCommand(commands, "svn info art/hero.psd");
+      mediumRisk = true;
+    } else if (repositoryLock === "O") {
+      meanings.push("这不是冲突标记；应先核对锁持有人与计划解锁时间。");
+      addCommand(commands, "svn info art/hero.psd");
+      mediumRisk = true;
+    } else if (repositoryLock === "T" || repositoryLock === "B") {
+      addCommand(commands, "svn update art/hero.psd");
+      highRisk = true;
+    }
+
+    if (outdated === "*") {
+      meanings.push("第 9 列为 *：服务器已有更新版本；请先 update，再重新检查差异。");
+      addCommand(commands, "svn update art/hero.psd");
+      mediumRisk = true;
+    } else {
+      meanings.push("第 9 列为空：若刚执行过 status -u，表示服务器没有更新；若未加 -u，则不能据此判断是否过期。");
+    }
+
+    if (first === "M" || first === "D") {
+      addCommand(commands, "svn diff art/hero.psd");
+      mediumRisk = true;
+    } else if (first === "A") {
+      meanings.push("提交前检查 svn status 与 svn diff，确认没有把临时文件或密钥加入。");
+      mediumRisk = true;
+    } else if (first === "?") {
+      addCommand(commands, "svn add art/hero.psd");
+      meanings.push("若它是生成物或临时文件，应改配置 svn:ignore，而不是提交。");
+    } else if (first === "!") {
+      addCommand(commands, "svn revert art/hero.psd");
+      meanings.push("若删除正是本意，可在确认后用 svn rm 把它登记为计划删除；不要直接提交含 ! 的工作副本。");
+      highRisk = true;
+    } else if (first === "C" || first === "~") {
+      addCommand(commands, "svn resolve --accept working art/hero.psd");
+      highRisk = true;
+    } else if (first === "R") {
+      addCommand(commands, "svn info art/hero.psd");
+      mediumRisk = true;
+    }
+
+    if (first === "D") {
+      meanings.push("提交删除前核对路径与引用，避免误删共享资源。");
+    }
+
+    statusLine.textContent = line;
+    statusMeaning.textContent = meanings.join(" ");
+    statusRisk.className = highRisk ? "svl-risk-warn" : "svl-risk-good";
+    statusRisk.textContent = highRisk
+      ? "风险级别：高。先停止提交，核对冲突、节点缺失或锁状态。"
+      : mediumRisk
+        ? "风险级别：中。允许本地处置，但提交前必须更新并复核差异。"
+        : "风险级别：低。仍应确认目标路径与分支，再做任何写操作。";
+    statusCommands.textContent = commands.join("\n");
+  }
+
+  [col1, col2, lock, stale].forEach(function (control) {
+    control.addEventListener("change", renderStatus);
+  });
+  renderStatus();
+
+  var state = {};
+  var commitTrunk = byId("svl_commitTrunk");
+  var copyBranch = byId("svl_copyBranch");
+  var copyTag = byId("svl_copyTag");
+  var commitBranch = byId("svl_commitBranch");
+  var mergeBranch = byId("svl_merge");
+  var reset = byId("svl_reset");
+  var revNow = byId("svl_revNow");
+  var trunkNode = byId("svl_trunkNode");
+  var branchLabel = byId("svl_branchLabel");
+  var branchNode = byId("svl_branchNode");
+  var tagNodes = byId("svl_tagNodes");
+  var cowNote = byId("svl_cowNote");
+  var timeline = byId("svl_timeline");
+
+  function resetState() {
+    state = {
+      revision: 1,
+      trunkNode: "T-r1",
+      trunkVersion: 1,
+      branchName: "",
+      branchNode: "",
+      branchVersion: 0,
+      branchCount: 0,
+      tagCount: 0,
+      tags: [],
+      events: [
+        { revision: 1, action: "初始化 trunk", node: "T-r1" }
+      ]
+    };
+    renderRevision();
+  }
+
+  function record(action, node) {
+    state.revision += 1;
+    state.events.push({
+      revision: state.revision,
+      action: action,
+      node: node
+    });
+  }
+
+  function createRevisionRow(event) {
+    var row = document.createElement("div");
+    row.className = "svl-rev";
+    var badge = document.createElement("strong");
+    badge.textContent = "r" + event.revision;
+    var content = document.createElement("span");
+    content.textContent = event.action + " → " + event.node;
+    row.appendChild(badge);
+    row.appendChild(content);
+    return row;
+  }
+
+  function renderRevision() {
+    revNow.textContent = "r" + state.revision;
+    trunkNode.textContent = state.trunkNode;
+    branchLabel.textContent = state.branchName || "branches/feature";
+    branchNode.textContent = state.branchNode || "尚未创建";
+    commitBranch.disabled = !state.branchName;
+    mergeBranch.disabled = !state.branchName;
+
+    tagNodes.replaceChildren();
+    if (state.tags.length === 0) {
+      var emptyTag = document.createElement("span");
+      emptyTag.textContent = "尚未打 tag";
+      tagNodes.appendChild(emptyTag);
+    } else {
+      state.tags.forEach(function (tag) {
+        var chip = document.createElement("span");
+        chip.className = "svl-chip";
+        chip.textContent = tag.name + " → " + tag.node;
+        tagNodes.appendChild(chip);
+      });
+    }
+
+    timeline.replaceChildren();
+    state.events.forEach(function (event) {
+      timeline.appendChild(createRevisionRow(event));
+    });
+
+    if (!state.branchName) {
+      cowNote.textContent = "创建分支时只增加一个指向当前快照的轻量指针；这里还没有分支提交。";
+    } else if (state.branchNode === state.trunkNode) {
+      cowNote.textContent = "trunk 与分支指向完全相同的快照节点，所以初始复制几乎不增加文件存储。";
+    } else {
+      cowNote.textContent = "分支提交后只产生分叉快照；未改动的子树仍可与旧快照共享底层表示。";
+    }
+  }
+
+  commitTrunk.addEventListener("click", function () {
+    state.trunkVersion += 1;
+    state.trunkNode = "T-r" + (state.revision + 1);
+    record("trunk 新提交（只重写发生变化的部分）", state.trunkNode);
+    renderRevision();
+  });
+
+  copyBranch.addEventListener("click", function () {
+    state.branchCount += 1;
+    state.branchName = state.branchCount === 1
+      ? "branches/feature"
+      : "branches/feature-" + state.branchCount;
+    state.branchNode = state.trunkNode;
+    state.branchVersion = 1;
+    record("svn copy 建 " + state.branchName + "（共享快照）", state.branchNode);
+    renderRevision();
+  });
+
+  copyTag.addEventListener("click", function () {
+    var tagName = "tags/v1.0." + state.tagCount;
+    state.tagCount += 1;
+    state.tags.push({ name: tagName, node: state.trunkNode });
+    record("svn copy 打不可变标签 " + tagName, state.trunkNode);
+    renderRevision();
+  });
+
+  commitBranch.addEventListener("click", function () {
+    if (!state.branchName) {
+      return;
+    }
+    state.branchVersion += 1;
+    var nextNode = "B-r" + (state.revision + 1);
+    record(state.branchName + " 新提交（分支开始分叉）", nextNode);
+    state.branchNode = nextNode;
+    renderRevision();
+  });
+
+  mergeBranch.addEventListener("click", function () {
+    if (!state.branchName) {
+      return;
+    }
+    var nextNode = "T-r" + (state.revision + 1);
+    record("merge " + state.branchName + " 回 trunk 后提交", nextNode);
+    state.trunkNode = nextNode;
+    state.trunkVersion += 1;
+    renderRevision();
+  });
+
+  reset.addEventListener("click", resetState);
+  resetState();
+})();
+</script>

@@ -244,6 +244,3 @@ python -m vllm.entrypoints.openai.api_server \
 - Prometheus + Grafana（盯死 `gpu_cache_usage_perc` 与排队数！）
 
 > **组合用法口诀**：选量化模型先核验官方来源与显存预算 → 单机体验用 Ollama，高并发服务用 vLLM/SGLang → 必测并发下的 TTFT/吞吐/显存峰值三指标。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用 `nvidia-smi` 记录模型空闲与 4 并发压测时的真实显存占用、首字延迟（TTFT）和总吞吐（tok/s），并验证监听地址没裸露公网。

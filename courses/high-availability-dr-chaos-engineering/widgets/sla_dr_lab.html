@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLA 容灾与混沌护栏实验室</title>
+<style>
+:root { color-scheme:light; --had_bg:#fff7f7; --had_card:#fff; --had_text:#35191b; --had_muted:#6b4c50; --had_border:#e0bcc0; --had_accent:#dc2626; --had_soft:#feecec; --had_good:#0f766e; --had_bad:#991b1b; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --had_bg:#fff7f7; --had_card:#fff; --had_text:#35191b; --had_muted:#6b4c50; --had_border:#e0bcc0; --had_accent:#b91c1c; --had_soft:#feecec; --had_good:#0f766e; --had_bad:#991b1b; }
+html[data-theme="dark"] { color-scheme:dark; --had_bg:#2a1114; --had_card:#38181c; --had_text:#fff1f2; --had_muted:#f0cfd3; --had_border:#8c5158; --had_accent:#fca5a5; --had_soft:#4b1d22; --had_good:#5eead4; --had_bad:#fecaca; }
+.had_shell { box-sizing:border-box; color:var(--had_text); background:var(--had_bg); border:1px solid var(--had_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.had_shell * { box-sizing:border-box; }
+.had_title { margin:0 0 4px; font-size:1.12rem; }
+.had_lead { margin:0 0 12px; color:var(--had_muted); font-size:.92rem; }
+.had_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.had_tab { border:1px solid var(--had_border); background:var(--had_card); color:var(--had_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.had_tab[aria-selected="true"] { background:var(--had_accent); border-color:var(--had_accent); color:#fff; }
+.had_panel { background:var(--had_card); border:1px solid var(--had_border); border-radius:12px; padding:14px; }
+.had_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.had_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.had_field input, .had_field select { width:100%; border:1px solid var(--had_border); background:var(--had_bg); color:var(--had_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.had_check { display:flex; align-items:flex-start; gap:8px; margin:7px 0; }
+.had_check input { width:18px; height:18px; margin-top:3px; accent-color:var(--had_accent); }
+.had_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.had_button { border:1px solid var(--had_accent); background:var(--had_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.had_result { margin-top:12px; border-left:4px solid var(--had_accent); background:var(--had_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.had_note { color:var(--had_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .had_shell { padding:12px; } .had_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="had_shell" id="had_app">
+  <h3 class="had_title">SLA、容灾与混沌护栏实验室</h3>
+  <p class="had_lead">先把停机预算和 RPO/RTO 算清，再决定容灾等级；混沌实验必须带稳态、爆炸半径与独立急停。</p>
+  <div class="had_tabs" role="tablist" aria-label="容灾实验">
+    <button class="had_tab" id="had_tab_sla" type="button" role="tab" data-had-tab="sla" aria-selected="true">可用性与停机预算</button>
+    <button class="had_tab" id="had_tab_dr" type="button" role="tab" data-had-tab="dr" aria-selected="false">容灾等级选型</button>
+    <button class="had_tab" id="had_tab_chaos" type="button" role="tab" data-had-tab="chaos" aria-selected="false">混沌实验护栏</button>
+  </div>
+
+  <section class="had_panel" id="had_panel_sla" data-had-panel="sla">
+    <div class="had_grid">
+      <label class="had_field" for="had_topology">依赖拓扑
+        <select id="had_topology">
+          <option value="series">串联：每个都必须成功</option>
+          <option value="parallel">并联：任一独立副本成功</option>
+        </select>
+      </label>
+      <label class="had_field" for="had_component_sla">单组件可用性（%）
+        <input id="had_component_sla" type="number" min="90" max="99.9999" step="0.001" value="99.9">
+      </label>
+      <label class="had_field" for="had_component_count">组件/副本数量
+        <input id="had_component_count" type="number" min="1" max="50" value="5">
+      </label>
+    </div>
+    <div class="had_actions"><button class="had_button" id="had_sla_run" type="button">计算整体可用性</button></div>
+    <div class="had_result" id="had_sla_result" role="status">输入拓扑后计算。</div>
+    <p class="had_note">并联公式假设故障独立；共享 AZ、数据库主、证书或云账号时独立性不成立。</p>
+  </section>
+
+  <section class="had_panel" id="had_panel_dr" data-had-panel="dr" hidden>
+    <div class="had_grid">
+      <label class="had_field" for="had_rpo">目标 RPO（分钟）
+        <input id="had_rpo" type="number" min="0" max="10080" value="5">
+      </label>
+      <label class="had_field" for="had_rto">目标 RTO（分钟）
+        <input id="had_rto" type="number" min="0" max="10080" value="30">
+      </label>
+      <label class="had_field" for="had_scope">故障范围
+        <select id="had_scope">
+          <option value="az">单 AZ / 实例故障</option>
+          <option value="city">同城中心故障</option>
+          <option value="region">区域级灾难</option>
+        </select>
+      </label>
+      <label class="had_field" for="had_budget">建设预算
+        <select id="had_budget"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select>
+      </label>
+    </div>
+    <div class="had_actions"><button class="had_button" id="had_dr_run" type="button">生成容灾建议</button></div>
+    <div class="had_result" id="had_dr_result" role="status">填写 RPO/RTO 与故障范围。</div>
+    <p class="had_note">建议只用于架构讨论；最终等级还要验证数据复制、仲裁、容量、切流和真实恢复耗时。</p>
+  </section>
+
+  <section class="had_panel" id="had_panel_chaos" data-had-panel="chaos" hidden>
+    <div class="had_grid">
+      <label class="had_field" for="had_blast">最大影响请求/租户比例（%）
+        <input id="had_blast" type="number" min="0" max="100" value="5">
+      </label>
+      <label class="had_field" for="had_duration">单次实验时长（分钟）
+        <input id="had_duration" type="number" min="1" max="240" value="5">
+      </label>
+    </div>
+    <label class="had_check"><input id="had_guard_steady" type="checkbox">已写可证伪稳态假设与业务 SLI</label>
+    <label class="had_check"><input id="had_guard_target" type="checkbox">目标选择器已 dry-run 且数量有上限</label>
+    <label class="had_check"><input id="had_guard_stop" type="checkbox">急停独立于故障面并已实测</label>
+    <label class="had_check"><input id="had_guard_approval" type="checkbox">审批、值守、变更冻结与客户影响范围明确</label>
+    <label class="had_check"><input id="had_guard_rollback" type="checkbox">恢复动作、积压追赶与二次伤害控制已验证</label>
+    <label class="had_check"><input id="had_guard_observe" type="checkbox">观测栈独立且缺失数据会触发停止</label>
+    <label class="had_check"><input id="had_guard_backup" type="checkbox">涉及有状态数据时已有可恢复克隆/备份与 fencing</label>
+    <div class="had_actions"><button class="had_button" id="had_chaos_run" type="button">检查是否允许实验</button></div>
+    <div class="had_result" id="had_chaos_result" role="status">逐项核对后检查。</div>
+    <p class="had_note">这是静态护栏检查器，不会执行任何故障注入；生产实验仍需组织审批与实时值守。</p>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var hadRoot = document.getElementById("had_app");
+  var hadTabs = hadRoot.querySelectorAll("[data-had-tab]");
+  var hadPanels = hadRoot.querySelectorAll("[data-had-panel]");
+
+  function had_activate(name) {
+    hadTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-had-tab") === name ? "true" : "false");
+    });
+    hadPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-had-panel") !== name;
+    });
+  }
+  hadTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { had_activate(tab.getAttribute("data-had-tab")); });
+  });
+
+  function had_read_number(id, minimum, maximum) {
+    var value = Number(document.getElementById(id).value);
+    if (!Number.isFinite(value) || value < minimum || value > maximum) {
+      throw new Error("参数超出允许范围。");
+    }
+    return value;
+  }
+
+  function had_sla_run() {
+    try {
+      var topology = document.getElementById("had_topology").value;
+      var componentPercent = had_read_number("had_component_sla", 90, 99.9999);
+      var count = had_read_number("had_component_count", 1, 50);
+      if (!Number.isInteger(count)) { throw new Error("组件数量必须是整数。"); }
+      var base = componentPercent / 100;
+      var overall = topology === "series" ? Math.pow(base, count) : 1 - Math.pow(1 - base, count);
+      var overallPercent = overall * 100;
+      var annualMinutes = (1 - overall) * 365.25 * 24 * 60;
+      var monthlyMinutes = (1 - overall) * 30.4375 * 24 * 60;
+      document.getElementById("had_sla_result").textContent =
+        "整体可用性 ≈ " + overallPercent.toFixed(6) + "%" +
+        "\n年度不可用预算 ≈ " + annualMinutes.toFixed(2) + " 分钟" +
+        "\n月均不可用预算 ≈ " + monthlyMinutes.toFixed(2) + " 分钟" +
+        "\n拓扑=" + topology + "，单组件=" + componentPercent + "%，数量=" + count +
+        "。并联结果只在这些副本故障独立时成立。";
+    } catch (error) {
+      document.getElementById("had_sla_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  function had_dr_run() {
+    try {
+      var rpo = had_read_number("had_rpo", 0, 10080);
+      var rto = had_read_number("had_rto", 0, 10080);
+      var scope = document.getElementById("had_scope").value;
+      var budget = document.getElementById("had_budget").value;
+      var level;
+      var detail;
+      if (rpo <= 1 && rto <= 15 && budget === "high" && scope !== "az") {
+        level = "热备 / 单元化多活候选";
+        detail = "需要持续复制、预置容量、自动/受控流量切换、仲裁与 fencing，并实测回切与冲突。";
+      } else if (rpo <= 5 && rto <= 60 && budget !== "low") {
+        level = "热备或温备（按站点数据状态）";
+        detail = "持续复制并预置核心服务，切换前核对复制位点、旧主隔离和目标容量。";
+      } else if (rto <= 240 && rpo <= 60) {
+        level = "温备";
+        detail = "保留可快速恢复的数据与基础设施，接受分钟到小时级启动与人工验证。";
+      } else {
+        level = "冷备 / 备份恢复";
+        detail = "成本最低但 RTO 较长，必须有可用备份、重建脚本和定期真实恢复演练。";
+      }
+      document.getElementById("had_dr_result").textContent =
+        "候选等级：" + level + "\nRPO=" + rpo + " 分钟，RTO=" + rto + " 分钟，故障范围=" + scope +
+        "，预算=" + budget + "。\n" + detail +
+        "\n注意：只有演练测得的端到端恢复时间与数据差异才能证明达标。";
+    } catch (error) {
+      document.getElementById("had_dr_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  function had_chaos_run() {
+    try {
+      var blast = had_read_number("had_blast", 0, 100);
+      var duration = had_read_number("had_duration", 1, 240);
+      var items = [
+        ["had_guard_steady", "稳态假设与业务 SLI"],
+        ["had_guard_target", "目标 dry-run 与上限"],
+        ["had_guard_stop", "独立急停"],
+        ["had_guard_approval", "审批与值守"],
+        ["had_guard_rollback", "恢复与积压控制"],
+        ["had_guard_observe", "独立观测"],
+        ["had_guard_backup", "有状态备份/fencing"]
+      ];
+      var missing = [];
+      items.forEach(function (item) {
+        if (!document.getElementById(item[0]).checked) { missing.push(item[1]); }
+      });
+      var sizeBlocked = blast > 20 || duration > 30;
+      var text = "影响上限=" + blast + "%，时长=" + duration + " 分钟。\n";
+      if (sizeBlocked) {
+        text += "静态门禁阻止：先缩小爆炸半径或时长，再从低风险环境逐级扩大。\n";
+      }
+      if (missing.length > 0) {
+        text += "还缺少 " + missing.length + " 项护栏，禁止执行：\n- " + missing.join("\n- ");
+      } else if (sizeBlocked) {
+        text += "护栏齐全，但影响规模仍超过本工具的教育阈值。";
+      } else {
+        text += "静态检查通过，可提交正式实验评审；执行前仍需确认当前无活跃事故、容量健康与变更冻结状态。";
+      }
+      document.getElementById("had_chaos_result").textContent = text;
+    } catch (error) {
+      document.getElementById("had_chaos_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  document.getElementById("had_sla_run").addEventListener("click", had_sla_run);
+  document.getElementById("had_dr_run").addEventListener("click", had_dr_run);
+  document.getElementById("had_chaos_run").addEventListener("click", had_chaos_run);
+})();
+</script>
+</body>
+</html>

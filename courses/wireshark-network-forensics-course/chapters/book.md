@@ -244,6 +244,3 @@ tshark -r sample.pcap -Y "http.request" -T fields -e ip.src -e http.request.meth
 - 企业级大规模流量监控与取证：Zeek（结构化日志）+ Suricata（规则检测）
 
 > **组合用法口诀**：`tcpdump` 限额精准抓 → 统计会话先定靶 → DNS/SNI 扫外连 → `Follow Stream` 验真相 → 留证封禁加规则。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：在自己电脑上抓一段 30 秒本地正常浏览流量，不用百度直接手写 3 条过滤语并成功跑出结果：① 排除某指定 IP 的流量；② 只看全部 DNS 查询和 TLS SNI 域名；③ 定位是否存在任何 TCP 重传或异常包（`tcp.analysis.flags`）。

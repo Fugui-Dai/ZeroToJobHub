@@ -1,0 +1,204 @@
+<style>
+.php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#1f1630;--php_muted:#5f5173;--php_line:#d2c4e6;--php_acc:#7c3aed;--php_acc2:#ede9fe;--php_bad:#b91c1c;--php_code:#21163a;--php_code_text:#f3e8ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--php_text);background:var(--php_bg);border:1px solid var(--php_line);border-radius:14px;padding:16px;line-height:1.6}
+html[data-theme="light"] .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#1f1630;--php_muted:#5f5173;--php_line:#d2c4e6;--php_acc:#7c3aed;--php_acc2:#ede9fe;--php_bad:#b91c1c;--php_code:#21163a;--php_code_text:#f3e8ff}
+html[data-theme="dark"] .php_lab{--php_bg:#160f24;--php_card:#241936;--php_text:#f5f3ff;--php_muted:#d8cbed;--php_line:#614480;--php_acc:#a78bfa;--php_acc2:#4c1d95;--php_bad:#fca5a5;--php_code:#0d0817;--php_code_text:#ede9fe}
+html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#1f1630;--php_muted:#5f5173;--php_line:#d2c4e6;--php_acc:#7c3aed;--php_acc2:#ede9fe;--php_bad:#b91c1c;--php_code:#21163a;--php_code_text:#f3e8ff}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .php_lab{--php_bg:#160f24;--php_card:#241936;--php_text:#f5f3ff;--php_muted:#d8cbed;--php_line:#614480;--php_acc:#a78bfa;--php_acc2:#4c1d95;--php_bad:#fca5a5;--php_code:#0d0817;--php_code_text:#ede9fe}}
+.php_lab *{box-sizing:border-box}
+.php_head h3{margin:0;font-size:18px;color:var(--php_text)}
+.php_head p{margin:4px 0 0;color:var(--php_muted);font-size:13px}
+.php_tabs,.php_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.php_tab,.php_btn{font:inherit;border:1px solid var(--php_line);border-radius:9px;padding:7px 12px;background:var(--php_card);color:var(--php_text);cursor:pointer}
+.php_tab.active,.php_btn.primary{background:var(--php_acc);border-color:var(--php_acc);color:#ffffff}
+.php_panel[hidden]{display:none}
+.php_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+.php_field{display:flex;flex-direction:column;gap:5px;color:var(--php_muted);font-size:13px}
+.php_field input,.php_field select{font:inherit;padding:8px 10px;border:1px solid var(--php_line);border-radius:8px;background:var(--php_card);color:var(--php_text)}
+.php_result,.php_code{margin-top:12px;padding:12px;border:1px solid var(--php_line);border-left:4px solid var(--php_acc);border-radius:9px;background:var(--php_card);white-space:pre-wrap;overflow-wrap:anywhere}
+.php_code{background:var(--php_code);color:var(--php_code_text);font:13px/1.6 ui-monospace,Consolas,monospace}
+.php_result.bad{border-left-color:var(--php_bad);color:var(--php_bad)}
+.php_checks{display:grid;gap:8px;margin:12px 0}
+.php_check{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid var(--php_line);border-radius:8px;background:var(--php_card)}
+.php_check input{margin-top:4px;accent-color:var(--php_acc)}
+.php_note{margin:9px 0 0;color:var(--php_muted);font-size:13px}
+</style>
+<section class="php_lab" aria-label="PHP-FPM 与 Octane、Artisan 与安全自查实验室">
+  <div class="php_head">
+    <h3>Laravel 生命周期与安全实验室</h3>
+    <p>三个离线训练台：FPM/Octane 取舍、Artisan 命令速查、安全红线自查。</p>
+  </div>
+  <div class="php_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="php_tab active" id="php_tab_runtime" data-php-tab="runtime" role="tab" aria-selected="true">① PHP-FPM / Octane</button>
+    <button type="button" class="php_tab" id="php_tab_artisan" data-php-tab="artisan" role="tab" aria-selected="false">② Artisan 命令生成器</button>
+    <button type="button" class="php_tab" id="php_tab_sec" data-php-tab="sec" role="tab" aria-selected="false">③ 安全漏洞自查</button>
+  </div>
+
+  <div class="php_panel" id="php_panel_runtime" role="tabpanel" aria-labelledby="php_tab_runtime">
+    <div class="php_grid">
+      <label class="php_field">并发流量
+        <select id="php_run_traffic">
+          <option value="normal">普通企业站</option>
+          <option value="high">高并发 API / 实时接口</option>
+        </select>
+      </label>
+      <label class="php_field">请求里主要耗时
+        <select id="php_run_io">
+          <option value="mixed">数据库与外部 HTTP 等待</option>
+          <option value="cpu">本地 CPU / 图片处理</option>
+        </select>
+      </label>
+      <label class="php_field">代码是否有共享单例
+        <select id="php_run_state">
+          <option value="clean">已审计，请求上下文会重置</option>
+          <option value="unsure">不确定，第三方包较多</option>
+        </select>
+      </label>
+    </div>
+    <div class="php_actions">
+      <button type="button" class="php_btn primary" id="php_run_check">比较架构与风险</button>
+    </div>
+    <div class="php_result" id="php_run_result"></div>
+    <p class="php_note">架构选择不是“越新越快”：常驻进程会放大跨请求状态、连接与内存风险，必须验证。</p>
+  </div>
+
+  <div class="php_panel" id="php_panel_artisan" role="tabpanel" aria-labelledby="php_tab_artisan" hidden>
+    <div class="php_grid">
+      <label class="php_field">要做什么
+        <select id="php_art_task">
+          <option value="routes">查看路由与中间件</option>
+          <option value="migrate">执行数据库迁移</option>
+          <option value="worker">启动队列 Worker</option>
+          <option value="config">生成配置缓存</option>
+          <option value="test">运行测试</option>
+          <option value="failed">查看失败队列</option>
+        </select>
+      </label>
+    </div>
+    <div class="php_actions">
+      <button type="button" class="php_btn primary" id="php_art_run">生成命令</button>
+    </div>
+    <div class="php_code" id="php_art_code"></div>
+    <div class="php_result" id="php_art_result"></div>
+    <p class="php_note">生产命令带 `--force` 等选项时风险更高，先读当前版本官方文档并确认环境。</p>
+  </div>
+
+  <div class="php_panel" id="php_panel_sec" role="tabpanel" aria-labelledby="php_tab_sec" hidden>
+    <div class="php_checks" id="php_sec_checks"></div>
+    <div class="php_actions">
+      <button type="button" class="php_btn primary" id="php_sec_run">生成自查报告</button>
+    </div>
+    <div class="php_result" id="php_sec_result"></div>
+    <p class="php_note">这项自查不是渗透测试；上线前还要按项目实际路由、文件入口和依赖逐项复核。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  var phpChecks = [
+    ["csrf", "Web 路由的写操作保留 CSRF / SameSite 与跨域边界"],
+    ["sql", "SQL 使用参数绑定，动态排序/列名走白名单"],
+    ["xss", "Blade 默认转义，富文本有可信净化器"],
+    ["upload", "上传检查大小/魔数，随机文件名，存储目录不可执行"],
+    ["deserialize", "用户输入不进入 PHP unserialize 或 eval"],
+    ["debug", "生产关闭 debug，错误日志与密钥脱敏"],
+    ["session", "Session/Token 有过期、撤销与安全 Cookie 属性"],
+    ["queue", "队列任务有幂等键、失败可见和有限重试"]
+  ];
+  function php_el(name) { return document.getElementById("php_" + name); }
+  function php_text(node, value) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    node.appendChild(document.createTextNode(value));
+  }
+  function php_switch(name) {
+    var tabs = document.querySelectorAll("[data-php-tab]");
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      var active = tabs[i].getAttribute("data-php-tab") === name;
+      tabs[i].classList.toggle("active", active);
+      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+      var panel = php_el("panel_" + tabs[i].getAttribute("data-php-tab"));
+      if (panel) { panel.hidden = !active; }
+    }
+  }
+  function php_compare_runtime() {
+    var traffic = php_el("run_traffic").value;
+    var io = php_el("run_io").value;
+    var state = php_el("run_state").value;
+    var choice = "PHP-FPM";
+    var why = "每个请求生命周期隔离清楚，进程池可预测；先把 Nginx/FPM、OpCache、索引和慢查询调稳。";
+    if (traffic === "high" && io === "mixed") {
+      choice = "Octane（先做状态审计与压测）";
+      why = "大量等待 I/O 且高并发时可减少框架启动开销，但必须确认第三方包和业务没有跨请求单例/连接污染。";
+    }
+    if (io === "cpu") {
+      choice = "队列 Worker / 独立计算服务";
+      why = "CPU 密集任务放进 Web 请求无论 FPM 还是 Octane 都会占满进程；先拆出任务并用并发上限保护。";
+    }
+    if (state === "unsure") {
+      why += " 当前状态审计未完成，暂不应直接切 Octane；先查静态变量、容器单例、监听器、数据库连接与事务。";
+    }
+    var node = php_el("run_result");
+    node.classList.toggle("bad", state === "unsure");
+    php_text(node, "建议：" + choice + "\n理由：" + why + "\n上线验证：对比吞吐、P99、内存增长、慢查询与并发请求是否串用户。");
+  }
+  function php_artisan() {
+    var task = php_el("art_task").value;
+    var map = {
+      routes: ["php artisan route:list", "确认方法、前缀与中间件；生产路由缓存前先检查闭包路由。"],
+      migrate: ["php artisan migrate --force", "高风险：先备份并评估锁表、回滚与旧代码兼容，生产不要使用 migrate:fresh。"],
+      worker: ["php artisan queue:work --tries=3 --timeout=60", "独立进程运行并设优雅退出；任务必须幂等，查看失败队列与最老任务。"],
+      config: ["php artisan config:cache", "改 .env 后要重新生成；配置缓存时业务代码不要依赖 env() 动态读取。"],
+      test: ["php artisan test", "使用独立测试数据库，不连接生产；并行测试也要隔离租户与事务。"],
+      failed: ["php artisan queue:failed", "查看失败原因后修复参数/代码再重放；不要清空失败记录掩盖问题。"]
+    };
+    var picked = map[task];
+    php_text(php_el("art_code"), picked[0]);
+    var result = php_el("art_result");
+    result.classList.toggle("bad", task === "migrate");
+    php_text(result, "注意：" + picked[1]);
+  }
+  function php_render_checks() {
+    var box = php_el("sec_checks");
+    while (box.firstChild) { box.removeChild(box.firstChild); }
+    phpChecks.forEach(function (item) {
+      var label = document.createElement("label");
+      label.className = "php_check";
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = "php_check_" + item[0];
+      var span = document.createElement("span");
+      span.textContent = item[1];
+      label.appendChild(input);
+      label.appendChild(span);
+      box.appendChild(label);
+    });
+  }
+  function php_audit() {
+    var missing = [];
+    phpChecks.forEach(function (item) {
+      var box = php_el("check_" + item[0]);
+      if (!box.checked) { missing.push(item[1]); }
+    });
+    var score = phpChecks.length - missing.length;
+    var node = php_el("sec_result");
+    node.classList.toggle("bad", missing.length > 0);
+    if (!missing.length) {
+      php_text(node, "自查通过（" + score + " / " + phpChecks.length + "）。\n继续用负面测试与实际路由复核：CSRF 419、越权 403、伪造上传、XSS 样本、重复任务与 debug 页面。 ");
+    } else {
+      php_text(node, "得分：" + score + " / " + phpChecks.length + "\n未通过项：\n- " + missing.join("\n- ") + "\n先修高风险入口与数据一致性问题，再继续功能开发。");
+    }
+  }
+  var phpTabs = document.querySelectorAll("[data-php-tab]");
+  var phpIdx;
+  for (phpIdx = 0; phpIdx < phpTabs.length; phpIdx += 1) {
+    phpTabs[phpIdx].addEventListener("click", function () { php_switch(this.getAttribute("data-php-tab")); });
+  }
+  php_el("run_check").addEventListener("click", php_compare_runtime);
+  php_el("art_run").addEventListener("click", php_artisan);
+  php_el("sec_run").addEventListener("click", php_audit);
+  php_render_checks();
+  php_compare_runtime();
+  php_artisan();
+  php_audit();
+})();
+</script>

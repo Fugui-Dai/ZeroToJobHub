@@ -309,6 +309,3 @@ Core Web Vitals：LCP≤2.5s、CLS≤0.1、INP≤200ms；首屏 JS≤170KB、图
 - Lighthouse Mobile（量化 LCP/CLS/INP 性能瓶颈）
 
 > **组合用法口诀**：Viewport 开 `viewport-fit=cover` → 真机连线远程调试（iOS Safari / Android Chrome DevTools）→ 一律真机验证软键盘弹起与刘海区遮挡。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用手机真机或模拟器打开你做的 H5 表单页，检查底部悬浮按钮是否避开 Home 指示条、点输入框页面是否不放大、弹软键盘后提交键是否仍可点到。

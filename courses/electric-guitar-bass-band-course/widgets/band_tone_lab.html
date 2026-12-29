@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电吉他/贝斯音色链与乐队排练实验台</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --card-alt: #f1f5f9;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #dbeafe;
+    --accent-text: #1e3a8a;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --bad: #b91c1c;
+    --bad-soft: #fee2e2;
+    --fret-wood: #f5ebe0;
+    --fret-wire: #94a3b8;
+    --fret-nut: #334155;
+    --string-color: #64748b;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --radius: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1120;
+      --card: #131c2e;
+      --card-alt: #1b273e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+      --border-soft: #243248;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: #1e3a8a;
+      --accent-text: #dbeafe;
+      --ok: #4ade80;
+      --ok-soft: #143524;
+      --warn: #fbbf24;
+      --warn-soft: #3b2809;
+      --bad: #f87171;
+      --bad-soft: #3e171a;
+      --fret-wood: #1f2430;
+      --fret-wire: #475569;
+      --fret-nut: #cbd5e1;
+      --string-color: #94a3b8;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --card: #131c2e;
+    --card-alt: #1b273e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #243248;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-soft: #1e3a8a;
+    --accent-text: #dbeafe;
+    --ok: #4ade80;
+    --ok-soft: #143524;
+    --warn: #fbbf24;
+    --warn-soft: #3b2809;
+    --bad: #f87171;
+    --bad-soft: #3e171a;
+    --fret-wood: #1f2430;
+    --fret-wire: #475569;
+    --fret-nut: #cbd5e1;
+    --string-color: #94a3b8;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+  }
+
+  .app {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .header {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .header p {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .badge-save {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+  }
+
+  .panel {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel.active {
+    display: block;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .toolbar label {
+    font-size: 0.84rem;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  select, input[type="number"], input[type="text"], textarea {
+    background: var(--card-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.86rem;
+    font-family: inherit;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #ffffff;
+  }
+
+  .btn-chip {
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+
+  .btn-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  /* Tab 1: Signal Chain */
+  .flow-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--card-alt);
+    border: 1px solid var(--border-soft);
+    margin-bottom: 14px;
+    min-height: 54px;
+  }
+
+  .flow-node {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .flow-node.endpoint {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .flow-node.bypassed {
+    opacity: 0.42;
+    text-decoration: line-through;
+  }
+
+  .flow-arrow {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.86rem;
+  }
+
+  .chain-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 14px;
+  }
+
+  .chain-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pedal-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  .pedal-row.bypassed {
+    opacity: 0.58;
+    background: var(--card-alt);
+  }
+
+  .pedal-index {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .pedal-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pedal-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pedal-tag {
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--card-alt);
+    color: var(--muted);
+    border: 1px solid var(--border-soft);
+    font-weight: 600;
+  }
+
+  .pedal-desc {
+    font-size: 0.77rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pedal-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .metrics-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .metric-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .metric-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--border-soft);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .diag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .diag-item {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    border-left: 4px solid var(--accent);
+    background: var(--card-alt);
+  }
+
+  .diag-item.ok {
+    border-left-color: var(--ok);
+    background: var(--ok-soft);
+  }
+
+  .diag-item.warn {
+    border-left-color: var(--warn);
+    background: var(--warn-soft);
+  }
+
+  .diag-item.bad {
+    border-left-color: var(--bad);
+    background: var(--bad-soft);
+  }
+
+  /* Tab 2: Fretboard */
+  .fret-wrap {
+    overflow-x: auto;
+    padding-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--fret-wood);
+  }
+
+  .fret-board {
+    display: grid;
+    min-width: 780px;
+    position: relative;
+  }
+
+  .fret-num-row {
+    display: contents;
+  }
+
+  .fret-num {
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 6px 0 4px;
+    background: var(--card-alt);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fret-cell {
+    height: 40px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 2px solid var(--fret-wire);
+  }
+
+  .fret-cell.nut {
+    border-right: 5px solid var(--fret-nut);
+    background: rgba(148, 163, 184, 0.14);
+  }
+
+  .fret-cell::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: var(--str-h, 2px);
+    background: var(--string-color);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .fret-dot-bg {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--muted);
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  .note-btn {
+    position: relative;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease;
+  }
+
+  .note-btn:hover {
+    transform: scale(1.12);
+  }
+
+  .note-btn.root {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.4);
+  }
+
+  .note-btn.chord-tone {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-color: var(--warn);
+  }
+
+  .note-btn.scale-tone {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .note-btn.selected {
+    outline: 3px solid var(--ok);
+    outline-offset: 1px;
+  }
+
+  .fret-summary {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .info-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+  }
+
+  .info-card strong {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    align-items: center;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: -2px;
+  }
+
+  /* Tab 3: Safety & Rehearsal Checklist */
+  .progress-wrap {
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--card-alt);
+    border: 1px solid var(--border-soft);
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .power-calc {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--card-alt);
+    border: 1px solid var(--border-soft);
+  }
+
+  .power-calc .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .check-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .check-group {
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--card-alt);
+  }
+
+  .check-group h3 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 4px;
+    border-radius: 6px;
+    font-size: 0.83rem;
+    cursor: pointer;
+  }
+
+  .check-row:hover {
+    background: var(--card);
+  }
+
+  .check-row input[type="checkbox"] {
+    margin-top: 3px;
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .check-row.done span {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .memo-area {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    margin-top: 6px;
+  }
+
+  .status-toast {
+    font-size: 0.8rem;
+    color: var(--ok);
+    font-weight: 600;
+    margin-left: 8px;
+  }
+
+  @media (max-width: 820px) {
+    .tabs {
+      grid-template-columns: 1fr;
+    }
+    .chain-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div>
+      <h1>电吉他 / 贝斯音色链与乐队排练实验台</h1>
+      <p>实时模拟效果器先后顺序 · 可视化 6 弦吉他 / 4 弦贝斯指板音阶 · 持久化排练与用电安全自查</p>
+    </div>
+    <span class="badge-save" id="saveBadge">已启用本地自动保存 (egb_*)</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="功能标签">
+    <button class="tab-btn active" type="button" data-tab="chain" role="tab" aria-selected="true">1. 效果器信号链顺序模拟器</button>
+    <button class="tab-btn" type="button" data-tab="fret" role="tab" aria-selected="false">2. 吉他 / 贝斯指板音阶可视化</button>
+    <button class="tab-btn" type="button" data-tab="safety" role="tab" aria-selected="false">3. 排练与舞台用电安全自查</button>
+  </nav>
+
+  <!-- TAB 1 -->
+  <section class="panel active" id="panel-chain" role="tabpanel">
+    <div class="toolbar">
+      <label>乐器模式：
+        <select id="chainInstrument">
+          <option value="guitar">电吉他</option>
+          <option value="bass">电贝斯</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" id="fxLoopToggle">
+        启用音箱 FX Loop（后级环路）
+      </label>
+      <span style="font-size:0.82rem;color:var(--muted);">预设：</span>
+      <button class="btn btn-chip" type="button" data-preset="rock">标准摇滚</button>
+      <button class="btn btn-chip" type="button" data-preset="funk">放克清音</button>
+      <button class="btn btn-chip" type="button" data-preset="postrock">后摇氛围</button>
+      <button class="btn btn-chip" type="button" data-preset="metal">金属高增益</button>
+      <button class="btn btn-chip" type="button" data-preset="mud">反面案例：混响在失真前</button>
+    </div>
+
+    <div class="flow-strip" id="flowStrip" aria-label="信号流拓扑图"></div>
+
+    <div class="chain-grid">
+      <div>
+        <div style="font-size:0.84rem;font-weight:700;margin-bottom:8px;color:var(--muted);">
+          点击 ↑ / ↓ 调整单块先后顺序，或切换「启用/旁通」实时观察指标变化：
+        </div>
+        <div class="chain-list" id="chainList"></div>
+      </div>
+
+      <div class="metrics-box">
+        <div class="metric-card">
+          <div class="metric-head"><span>信噪比 / 控噪评分</span><span id="snrVal">--</span></div>
+          <div class="bar-track"><div class="bar-fill" id="snrBar" style="width:0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-head"><span>颗粒清晰度与分离度</span><span id="clarityVal">--</span></div>
+          <div class="bar-track"><div class="bar-fill" id="clarityBar" style="width:0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-head"><span>混响泥泞风险（越低越干净）</span><span id="mudVal">--</span></div>
+          <div class="bar-track"><div class="bar-fill" id="mudBar" style="width:0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-head"><span>动态自然度与触弦响应</span><span id="dynVal">--</span></div>
+          <div class="bar-track"><div class="bar-fill" id="dynBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="metric-card">
+          <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">诊断建议（信号链体检）</div>
+          <div class="diag-list" id="diagList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section class="panel" id="panel-fret" role="tabpanel">
+    <div class="toolbar">
+      <label>乐器：
+        <select id="fretInst">
+          <option value="guitar6">6 弦电吉他 (E A D G B E)</option>
+          <option value="bass4">4 弦贝斯 (E A D G)</option>
+        </select>
+      </label>
+      <label>主音/调号：
+        <select id="fretKey"></select>
+      </label>
+      <label>音阶/和弦：
+        <select id="fretScale">
+          <option value="minor_pent">小调五声音阶 (R b3 4 5 b7)</option>
+          <option value="major_pent">大调五声音阶 (R 2 3 5 6)</option>
+          <option value="major">自然大调 (R 2 3 4 5 6 7)</option>
+          <option value="minor">自然小调 (R 2 b3 4 5 b6 b7)</option>
+          <option value="blues">小调蓝调音阶 (R b3 4 b5 5 b7)</option>
+          <option value="maj_triad">大三和弦 (R 3 5)</option>
+          <option value="min_triad">小三和弦 (R b3 5)</option>
+        </select>
+      </label>
+      <label>标注：
+        <select id="fretDisplay">
+          <option value="note">音名 (C D E)</option>
+          <option value="interval">音程 (R b3 5)</option>
+        </select>
+      </label>
+      <label>品数：
+        <select id="fretMax">
+          <option value="12">0–12 品</option>
+          <option value="15">0–15 品</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="fret-wrap">
+      <div class="fret-board" id="fretBoard" aria-label="交互式指板"></div>
+    </div>
+
+    <div class="legend-row">
+      <span><i class="legend-dot" style="background:var(--accent)"></i>根音 (Root)</span>
+      <span><i class="legend-dot" style="background:var(--warn-soft);border:1.5px solid var(--warn)"></i>三音 / 五音（和弦骨架）</span>
+      <span><i class="legend-dot" style="background:var(--accent-soft);border:1.5px solid var(--accent)"></i>音阶其余组成音</span>
+      <span style="margin-left:auto;">提示：点击任意亮起的品格圆点查看音高频率（Hz）与乐队声部作用。</span>
+    </div>
+
+    <div class="fret-summary">
+      <div class="info-card">
+        <strong>当前音阶 / 和弦组成音</strong>
+        <div id="scaleNotesInfo">--</div>
+      </div>
+      <div class="info-card">
+        <strong>选中音符详情</strong>
+        <div id="selectedNoteInfo">点击指板上的任意高亮音符查看弦品、音名、音程与基频。</div>
+      </div>
+      <div class="info-card">
+        <strong>低频避让与编配提示</strong>
+        <div id="bandRoleInfo">--</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section class="panel" id="panel-safety" role="tabpanel">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>排练与舞台安全自查完成度</span>
+        <span id="checkProgressText">0 / 0 (0%)</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="checkProgressBar" style="width:0%;background:var(--accent)"></div>
+      </div>
+    </div>
+
+    <div class="power-calc">
+      <div class="field">
+        <label for="pwrTotal">本排插接入设备总功率 (W)</label>
+        <input type="number" id="pwrTotal" min="0" max="10000" step="10" value="650">
+      </div>
+      <div class="field">
+        <label for="pwrLimit">排插额定最大功率 (W)</label>
+        <input type="number" id="pwrLimit" min="500" max="6000" step="100" value="2500">
+      </div>
+      <div class="field">
+        <label>建议安全负载（≤ 80%）</label>
+        <div id="pwrResult" style="font-size:0.86rem;font-weight:700;padding:7px 10px;border-radius:8px;background:var(--ok-soft);color:var(--ok);">--</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" type="button" id="btnCheckAll">全部勾选</button>
+      <button class="btn" type="button" id="btnResetChecks">重置清单</button>
+      <button class="btn" type="button" id="btnCopyReport">复制排练检查摘要</button>
+      <span class="status-toast" id="copyStatus"></span>
+    </div>
+
+    <div class="check-groups" id="checkGroups"></div>
+
+    <div class="info-card">
+      <strong>排练备注（曲目 / 调号 / BPM / 场地电压与返听问题记录）</strong>
+      <textarea class="memo-area" id="rehearsalMemo" placeholder="例如：今日曲目《XX》 E 小调 124 BPM；右后方墙壁排插测得接地正常；副歌主唱返听 2kHz 略易啸叫……"></textarea>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "egb_lab_state_v1";
+
+  var PEDAL_CATALOG = {
+    tuner:  { id: "tuner",  name: "调音表 (Tuner)",          cat: "工具", desc: "识别干琴纯净基频，静音调音" },
+    comp:   { id: "comp",   name: "压缩 (Compressor)",       cat: "动态", desc: "收紧过强拨弦峰值，拉升延音" },
+    wah:    { id: "wah",    name: "哇音 / 包络滤波 (Wah)",   cat: "滤波", desc: "动态扫频中频共振峰，突出律动" },
+    od:     { id: "od",     name: "过载 (Overdrive)",        cat: "增益", desc: "模拟前级轻度饱和与推力" },
+    dist:   { id: "dist",   name: "失真 (Distortion)",       cat: "增益", desc: "高增益削波，增加大量谐波" },
+    gate:   { id: "gate",   name: "降噪门 (Noise Gate)",     cat: "控噪", desc: "静音间隙切断底噪与哼声" },
+    mod:    { id: "mod",    name: "调制 (Chorus/Phaser)",    cat: "调制", desc: "制造宽度与周期性音色起伏" },
+    delay:  { id: "delay",  name: "延迟 (Delay)",            cat: "时间", desc: "生成清晰回声与空间节拍" },
+    reverb: { id: "reverb", name: "混响 (Reverb)",           cat: "空间", desc: "模拟房间/大厅自然残响" }
+  };
+
+  var CHAIN_PRESETS = {
+    rock: {
+      label: "标准摇滚",
+      fxLoop: false,
+      order: [
+        { id: "tuner", enabled: true },
+        { id: "comp", enabled: false },
+        { id: "wah", enabled: true },
+        { id: "od", enabled: true },
+        { id: "dist", enabled: true },
+        { id: "gate", enabled: true },
+        { id: "mod", enabled: true },
+        { id: "delay", enabled: true },
+        { id: "reverb", enabled: true }
+      ]
+    },
+    funk: {
+      label: "放克清音",
+      fxLoop: false,
+      order: [
+        { id: "tuner", enabled: true },
+        { id: "comp", enabled: true },
+        { id: "wah", enabled: true },
+        { id: "od", enabled: false },
+        { id: "dist", enabled: false },
+        { id: "gate", enabled: false },
+        { id: "mod", enabled: true },
+        { id: "delay", enabled: false },
+        { id: "reverb", enabled: true }
+      ]
+    },
+    postrock: {
+      label: "后摇氛围",
+      fxLoop: true,
+      order: [
+        { id: "tuner", enabled: true },
+        { id: "comp", enabled: true },
+        { id: "wah", enabled: false },
+        { id: "od", enabled: true },
+        { id: "dist", enabled: false },
+        { id: "gate", enabled: false },
+        { id: "mod", enabled: true },
+        { id: "delay", enabled: true },
+        { id: "reverb", enabled: true }
+      ]
+    },
+    metal: {
+      label: "金属高增益",
+      fxLoop: true,
+      order: [
+        { id: "tuner", enabled: true },
+        { id: "od", enabled: true },
+        { id: "dist", enabled: true },
+        { id: "gate", enabled: true },
+        { id: "comp", enabled: false },
+        { id: "wah", enabled: false },
+        { id: "mod", enabled: false },
+        { id: "delay", enabled: true },
+        { id: "reverb", enabled: false }
+      ]
+    },
+    mud: {
+      label: "反面案例：混响在失真前",
+      fxLoop: false,
+      order: [
+        { id: "reverb", enabled: true },
+        { id: "delay", enabled: true },
+        { id: "mod", enabled: true },
+        { id: "dist", enabled: true },
+        { id: "od", enabled: true },
+        { id: "comp", enabled: true },
+        { id: "tuner", enabled: true },
+        { id: "wah", enabled: true },
+        { id: "gate", enabled: false }
+      ]
+    }
+  };
+
+  var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var INTERVAL_LABELS = ["R", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7"];
+  var INTERVAL_CN = ["根音 (R)", "小二度 (b2)", "大二度 (2)", "小三度 (b3)", "大三度 (3)", "纯四度 (4)", "减五度 (b5)", "纯五度 (5)", "小六度 (b6)", "大六度 (6)", "小七度 (b7)", "大七度 (7)"];
+
+  var SCALES = {
+    minor_pent: { name: "小调五声音阶", intervals: [0, 3, 5, 7, 10], chord: [0, 3, 7] },
+    major_pent: { name: "大调五声音阶", intervals: [0, 2, 4, 7, 9],  chord: [0, 4, 7] },
+    major:      { name: "自然大调",     intervals: [0, 2, 4, 5, 7, 9, 11], chord: [0, 4, 7] },
+    minor:      { name: "自然小调",     intervals: [0, 2, 3, 5, 7, 8, 10], chord: [0, 3, 7] },
+    blues:      { name: "小调蓝调音阶", intervals: [0, 3, 5, 6, 7, 10], chord: [0, 3, 7] },
+    maj_triad:  { name: "大三和弦",     intervals: [0, 4, 7], chord: [0, 4, 7] },
+    min_triad:  { name: "小三和弦",     intervals: [0, 3, 7], chord: [0, 3, 7] }
+  };
+
+  // Standard tuning strings displayed from top (highest pitch) to bottom (lowest pitch)
+  var INSTRUMENTS = {
+    guitar6: {
+      label: "6 弦电吉他",
+      strings: [
+        { name: "1弦 e", midi: 64, width: 1.3 },
+        { name: "2弦 B", midi: 59, width: 1.6 },
+        { name: "3弦 G", midi: 55, width: 2.0 },
+        { name: "4弦 D", midi: 50, width: 2.5 },
+        { name: "5弦 A", midi: 45, width: 3.1 },
+        { name: "6弦 E", midi: 40, width: 3.7 }
+      ]
+    },
+    bass4: {
+      label: "4 弦贝斯",
+      strings: [
+        { name: "1弦 G", midi: 43, width: 2.2 },
+        { name: "2弦 D", midi: 38, width: 2.9 },
+        { name: "3弦 A", midi: 33, width: 3.6 },
+        { name: "4弦 E", midi: 28, width: 4.5 }
+      ]
+    }
+  };
+
+  var CHECKLIST_DATA = [
+    {
+      group: "用电安全与防触电（一票否决）",
+      items: [
+        { id: "elec_ground", text: "确认墙插/排插为真三孔可靠接地（无悬空假地线，无“嘴碰麦麻”风险）" },
+        { id: "elec_rcd", text: "确认排练室/演出配电箱具备漏电保护（RCD）并测试状态正常" },
+        { id: "elec_dry", text: "双手保持干燥，严禁湿手插拔高压电源；水杯饮料远离音箱顶部与排插" },
+        { id: "elec_power_cap", text: "核算总功率不超过排插额定值 80%，避免多个大功率排插串联拖线" },
+        { id: "elec_cable_sep", text: "音频线与 220V 电源线分开走线；必须交叉时采用 90° 十字交叉防电磁哼声" }
+      ]
+    },
+    {
+      group: "护耳与排练室声压管理",
+      items: [
+        { id: "ear_plug", text: "全员佩戴平直衰减音乐人耳塞（建议 -15 dB 至 -20 dB）保护听力" },
+        { id: "ear_angle", text: "吉他/贝斯箱体朝向演奏者双耳或架高倾斜，避免直吹队友面部" },
+        { id: "ear_vol", text: "以原声架子鼓为基准建立排练音量天花板，不陷入“全员轮流拧大”的音量战" },
+        { id: "ear_rest", text: "连续排练每 45 分钟静音休息 10 分钟；若出现耳鸣立即降压并停止" }
+      ]
+    },
+    {
+      group: "人体工学与乐器状态",
+      items: [
+        { id: "ergo_strap", text: "使用加宽减压防滑背带（7–9 cm），调整站姿琴体高度与坐姿接近" },
+        { id: "ergo_wrist", text: "热身 5 分钟（甩手/前臂伸展），检查左手拇指未过度钳夹琴颈防腱鞘炎" },
+        { id: "gear_tune", text: "开排前全员用电子调音表静音校准（含空弦与 12 品八度音准抽查）" },
+        { id: "gear_spare", text: "随身备齐备用琴弦、拨片、9V 电池、备用 TS 连接线与防脱落背带扣" }
+      ]
+    },
+    {
+      group: "乐队合奏与现场试音流程",
+      items: [
+        { id: "band_bpm", text: "锁定本日排练 2–3 首曲目与目标 BPM，主歌/副歌切点统一标记" },
+        { id: "band_low", text: "确认贝斯与底鼓低频分工（如高通切掉吉他 80–100 Hz 无效超低频）" },
+        { id: "band_plot", text: "演出前已提交清晰 Stage Plot 舞台站位图与 Input List 通道表" },
+        { id: "band_record", text: "架设手机/录音笔记录合奏段落，排练结束留 10 分钟客观听录音复盘" }
+      ]
+    }
+  ];
+
+  function cloneOrder(arr) {
+    return arr.map(function (it) { return { id: it.id, enabled: !!it.enabled }; });
+  }
+
+  function defaultState() {
+    return {
+      activeTab: "chain",
+      chainInstrument: "guitar",
+      fxLoop: false,
+      chainOrder: cloneOrder(CHAIN_PRESETS.rock.order),
+      fretInst: "guitar6",
+      fretKey: 4, // E
+      fretScale: "minor_pent",
+      fretDisplay: "note",
+      fretMax: 12,
+      checks: {},
+      pwrTotal: 650,
+      pwrLimit: 2500,
+      memo: ""
+    };
+  }
+
+  function loadState() {
+    var base = defaultState();
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return base;
+      if (parsed.activeTab === "chain" || parsed.activeTab === "fret" || parsed.activeTab === "safety") {
+        base.activeTab = parsed.activeTab;
+      }
+      if (parsed.chainInstrument === "guitar" || parsed.chainInstrument === "bass") {
+        base.chainInstrument = parsed.chainInstrument;
+      }
+      base.fxLoop = !!parsed.fxLoop;
+      if (Array.isArray(parsed.chainOrder) && parsed.chainOrder.length === Object.keys(PEDAL_CATALOG).length) {
+        var valid = parsed.chainOrder.every(function (x) { return x && PEDAL_CATALOG[x.id]; });
+        if (valid) base.chainOrder = cloneOrder(parsed.chainOrder);
+      }
+      if (parsed.fretInst === "guitar6" || parsed.fretInst === "bass4") {
+        base.fretInst = parsed.fretInst;
+      }
+      if (typeof parsed.fretKey === "number" && parsed.fretKey >= 0 && parsed.fretKey <= 11) {
+        base.fretKey = parsed.fretKey;
+      }
+      if (SCALES[parsed.fretScale]) base.fretScale = parsed.fretScale;
+      if (parsed.fretDisplay === "note" || parsed.fretDisplay === "interval") {
+        base.fretDisplay = parsed.fretDisplay;
+      }
+      if (parsed.fretMax === 12 || parsed.fretMax === 15) base.fretMax = parsed.fretMax;
+      if (parsed.checks && typeof parsed.checks === "object") base.checks = parsed.checks;
+      if (typeof parsed.pwrTotal === "number" && !isNaN(parsed.pwrTotal)) base.pwrTotal = parsed.pwrTotal;
+      if (typeof parsed.pwrLimit === "number" && !isNaN(parsed.pwrLimit)) base.pwrLimit = parsed.pwrLimit;
+      if (typeof parsed.memo === "string") base.memo = parsed.memo;
+      return base;
+    } catch (e) {
+      return base;
+    }
+  }
+
+  var state = loadState();
+  var selectedFretKey = null;
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      var badge = document.getElementById("saveBadge");
+      badge.textContent = "已自动保存 (" + STORAGE_KEY + ")";
+    } catch (e) {
+      var badgeErr = document.getElementById("saveBadge");
+      badgeErr.textContent = "本地存储不可用";
+    }
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeEl(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function clamp(num, min, max) {
+    return Math.max(min, Math.min(max, Math.round(num)));
+  }
+
+  /* ================= TAB SWITCHING ================= */
+  function setActiveTab(tab) {
+    state.activeTab = tab;
+    var btns = document.querySelectorAll(".tab-btn");
+    btns.forEach(function (btn) {
+      var isAct = btn.getAttribute("data-tab") === tab;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    });
+    document.getElementById("panel-chain").classList.toggle("active", tab === "chain");
+    document.getElementById("panel-fret").classList.toggle("active", tab === "fret");
+    document.getElementById("panel-safety").classList.toggle("active", tab === "safety");
+    saveState();
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setActiveTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  /* ================= TAB 1: SIGNAL CHAIN ================= */
+  function evaluateChain() {
+    var pos = {};
+    var on = {};
+    state.chainOrder.forEach(function (item, idx) {
+      pos[item.id] = idx;
+      on[item.id] = item.enabled;
+    });
+
+    var snr = 88;
+    var clarity = 88;
+    var mud = 14;
+    var dyn = 86;
+    var diags = [];
+
+    var gainIndices = [];
+    if (on.od) gainIndices.push(pos.od);
+    if (on.dist) gainIndices.push(pos.dist);
+    var firstGain = gainIndices.length ? Math.min.apply(null, gainIndices) : -1;
+    var lastGain = gainIndices.length ? Math.max.apply(null, gainIndices) : -1;
+    var hasGain = firstGain >= 0;
+
+    // 1. Tuner placement
+    if (on.tuner) {
+      var blockersBeforeTuner = ["comp", "wah", "od", "dist", "mod", "delay", "reverb"].filter(function (id) {
+        return on[id] && pos[id] < pos.tuner;
+      });
+      if (blockersBeforeTuner.length > 0) {
+        clarity -= 8;
+        snr -= 5;
+        diags.push({ level: "warn", text: "调音表前方有已启用效果器：谐波与残响会干扰基频追踪，建议将调音表放在最前端。" });
+      } else {
+        diags.push({ level: "ok", text: "调音表位于信号链最前：可获得最纯净干琴基频，换曲静音校准准确。" });
+      }
+    }
+
+    // 2. Reverb / Delay before Gain
+    if (on.reverb && hasGain && pos.reverb < lastGain) {
+      mud += 52;
+      clarity -= 38;
+      snr -= 22;
+      diags.push({ level: "bad", text: "混响位于过载/失真之前：残响尾音会被再次剧烈削波放大，瞬间产生轰头泥泞与底噪爆炸（除刻意追求鞋钉 Shoegaze 外避免）。" });
+    }
+    if (on.delay && hasGain && pos.delay < lastGain) {
+      mud += 34;
+      clarity -= 24;
+      snr -= 10;
+      diags.push({ level: "bad", text: "延迟位于过载/失真之前：每次回声都会撞入失真一起削波，节拍颗粒糊成一团。" });
+    }
+    if (on.delay && on.reverb && pos.reverb < pos.delay) {
+      mud += 18;
+      clarity -= 12;
+      diags.push({ level: "warn", text: "混响排在延迟之前：湿润的残响会被反复复制回声，空间层次变浑；常规建议延迟在混响前。" });
+    }
+
+    // 3. Modulation before Gain
+    if (on.mod && hasGain && pos.mod < lastGain) {
+      mud += 14;
+      clarity -= 10;
+      diags.push({ level: "warn", text: "合唱/相位位于失真前：声音更具复古迷幻感但颗粒分离度下降，若需现代清脆宽度请移至失真后。" });
+    }
+
+    // 4. Comp vs Gain
+    if (on.comp && hasGain) {
+      if (pos.comp > firstGain) {
+        snr -= 18;
+        dyn -= 14;
+        diags.push({ level: "warn", text: "压缩位于失真之后：失真本身已压缩动态，后置压缩会明显拉升空白间隙的嘶嘶底噪。" });
+      } else {
+        dyn -= 6;
+        diags.push({ level: "ok", text: "压缩位于增益前：可让触弦颗粒与延音更均衡；放克清音与贝斯根音尤为适用。" });
+      }
+    }
+
+    // 5. Wah vs Gain
+    if (on.wah && hasGain) {
+      if (pos.wah < firstGain) {
+        diags.push({ level: "ok", text: "哇音位于失真前：扫频更自然复古，容易控制尖刺感。" });
+      } else {
+        clarity -= 4;
+        snr -= 4;
+        diags.push({ level: "warn", text: "哇音位于失真后：共振峰扫频极度夸张锐利，易刺耳或引发高频啸叫，请控制踏板幅度。" });
+      }
+    }
+
+    // 6. Noise Gate placement
+    if (on.gate) {
+      if (hasGain && pos.gate < lastGain) {
+        snr -= 16;
+        diags.push({ level: "warn", text: "降噪门位于失真前：无法切断失真单块本身产生的嘶声底噪，建议移至最后一个高增益块之后。" });
+      } else if (on.delay && pos.gate > pos.delay) {
+        clarity -= 8;
+        diags.push({ level: "warn", text: "降噪门在延迟之后：尾音减弱到阈值时会被突然“砍断”，延迟应置于降噪门之后。" });
+      } else if (on.reverb && pos.gate > pos.reverb) {
+        clarity -= 8;
+        diags.push({ level: "warn", text: "降噪门在混响之后：混响自然衰减会被生硬截断，请放在空间类效果之前。" });
+      } else if (hasGain) {
+        snr += 10;
+        diags.push({ level: "ok", text: "降噪门紧跟增益区块之后、空间效果之前：既压制失真嘶声又完整保留延迟/混响尾音。" });
+      }
+    } else if (on.dist) {
+      snr -= 14;
+      diags.push({ level: "warn", text: "已开启高增益失真但未启用降噪门：休止符间隙易出现明显电流嘶声，乐队排练建议配合降噪门。" });
+    }
+
+    // 7. FX Loop bonus
+    if ((on.delay || on.reverb || on.mod) && hasGain) {
+      if (state.fxLoop) {
+        clarity += 8;
+        mud -= 10;
+        snr += 4;
+        diags.push({ level: "ok", text: "已启用音箱 FX Loop：调制/延迟/混响绕开前级失真，现场大音量下空间感最清澈。" });
+      } else {
+        mud += 8;
+        diags.push({ level: "warn", text: "当前全部串联进音箱前端（Input）：若音箱本身开了过载/失真通道，延迟与混响仍会被音箱再次染色发浑，可勾选 FX Loop 对比。" });
+      }
+    }
+
+    // 8. Bass specific note
+    if (state.chainInstrument === "bass") {
+      if (on.dist) {
+        clarity -= 8;
+        mud += 12;
+        diags.push({ level: "warn", text: "贝斯模式提醒：高增益失真会削弱 60–120 Hz 低频扎实度，实操中建议混合干信号（Blend/Dry-Wet）以保住与底鼓锁定的根音。" });
+      }
+      if (on.reverb) {
+        mud += 14;
+        diags.push({ level: "warn", text: "贝斯模式提醒：混响在低频极易糊掉底鼓节奏点，排练合奏建议慎用或切掉 180 Hz 以下混响低频。" });
+      }
+      if (on.comp && (!hasGain || pos.comp < firstGain)) {
+        dyn += 4;
+        clarity += 5;
+      }
+    }
+
+    if (diags.length === 0) {
+      diags.push({ level: "ok", text: "当前信号链简洁均衡，无明显顺序冲突。" });
+    }
+
+    return {
+      snr: clamp(snr, 5, 100),
+      clarity: clamp(clarity, 5, 100),
+      mud: clamp(mud, 0, 100),
+      dyn: clamp(dyn, 10, 100),
+      diags: diags
+    };
+  }
+
+  function colorForScore(val, invert) {
+    var goodVal = invert ? 100 - val : val;
+    if (goodVal >= 72) return "var(--ok)";
+    if (goodVal >= 45) return "var(--warn)";
+    return "var(--bad)";
+  }
+
+  function renderChain() {
+    var instSel = document.getElementById("chainInstrument");
+    instSel.value = state.chainInstrument;
+    document.getElementById("fxLoopToggle").checked = state.fxLoop;
+
+    // Flow strip
+    var flow = document.getElementById("flowStrip");
+    clearEl(flow);
+    flow.appendChild(makeEl("span", "flow-node endpoint", state.chainInstrument === "bass" ? "电贝斯" : "电吉他"));
+    var loopInserted = false;
+    state.chainOrder.forEach(function (item) {
+      var info = PEDAL_CATALOG[item.id];
+      var isSpace = item.id === "mod" || item.id === "delay" || item.id === "reverb";
+      if (state.fxLoop && isSpace && !loopInserted) {
+        loopInserted = true;
+        flow.appendChild(makeEl("span", "flow-arrow", "→"));
+        flow.appendChild(makeEl("span", "flow-node endpoint", "音箱前级 / FX Send"));
+      }
+      flow.appendChild(makeEl("span", "flow-arrow", "→"));
+      var node = makeEl("span", "flow-node" + (item.enabled ? "" : " bypassed"), info.name.split(" ")[0]);
+      flow.appendChild(node);
+    });
+    flow.appendChild(makeEl("span", "flow-arrow", "→"));
+    flow.appendChild(makeEl("span", "flow-node endpoint", state.fxLoop ? "FX Return → 后级/箱体" : "音箱 Input / 箱体"));
+
+    // Editable list
+    var list = document.getElementById("chainList");
+    clearEl(list);
+    state.chainOrder.forEach(function (item, idx) {
+      var info = PEDAL_CATALOG[item.id];
+      var row = makeEl("div", "pedal-row" + (item.enabled ? "" : " bypassed"));
+      row.appendChild(makeEl("div", "pedal-index", String(idx + 1)));
+
+      var mid = makeEl("div", "pedal-info");
+      var nm = makeEl("div", "pedal-name");
+      nm.appendChild(document.createTextNode(info.name));
+      nm.appendChild(makeEl("span", "pedal-tag", info.cat));
+      mid.appendChild(nm);
+      mid.appendChild(makeEl("div", "pedal-desc", info.desc));
+      row.appendChild(mid);
+
+      var actions = makeEl("div", "pedal-actions");
+      var toggleBtn = makeEl("button", "btn" + (item.enabled ? " btn-primary" : ""), item.enabled ? "已启用" : "旁通");
+      toggleBtn.type = "button";
+      toggleBtn.addEventListener("click", function () {
+        state.chainOrder[idx].enabled = !state.chainOrder[idx].enabled;
+        saveState();
+        renderChain();
+      });
+
+      var upBtn = makeEl("button", "btn", "↑");
+      upBtn.type = "button";
+      upBtn.disabled = idx === 0;
+      upBtn.title = "向前移动";
+      upBtn.addEventListener("click", function () {
+        if (idx === 0) return;
+        var tmp = state.chainOrder[idx - 1];
+        state.chainOrder[idx - 1] = state.chainOrder[idx];
+        state.chainOrder[idx] = tmp;
+        saveState();
+        renderChain();
+      });
+
+      var downBtn = makeEl("button", "btn", "↓");
+      downBtn.type = "button";
+      downBtn.disabled = idx === state.chainOrder.length - 1;
+      downBtn.title = "向后移动";
+      downBtn.addEventListener("click", function () {
+        if (idx >= state.chainOrder.length - 1) return;
+        var tmp = state.chainOrder[idx + 1];
+        state.chainOrder[idx + 1] = state.chainOrder[idx];
+        state.chainOrder[idx] = tmp;
+        saveState();
+        renderChain();
+      });
+
+      actions.appendChild(toggleBtn);
+      actions.appendChild(upBtn);
+      actions.appendChild(downBtn);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+
+    // Metrics
+    var ev = evaluateChain();
+    document.getElementById("snrVal").textContent = ev.snr + " / 100";
+    var snrBar = document.getElementById("snrBar");
+    snrBar.style.width = ev.snr + "%";
+    snrBar.style.background = colorForScore(ev.snr, false);
+
+    document.getElementById("clarityVal").textContent = ev.clarity + " / 100";
+    var clarityBar = document.getElementById("clarityBar");
+    clarityBar.style.width = ev.clarity + "%";
+    clarityBar.style.background = colorForScore(ev.clarity, false);
+
+    var mudLevel = ev.mud >= 55 ? "高" : (ev.mud >= 28 ? "中" : "低");
+    document.getElementById("mudVal").textContent = ev.mud + "% (" + mudLevel + ")";
+    var mudBar = document.getElementById("mudBar");
+    mudBar.style.width = ev.mud + "%";
+    mudBar.style.background = colorForScore(ev.mud, true);
+
+    document.getElementById("dynVal").textContent = ev.dyn + " / 100";
+    var dynBar = document.getElementById("dynBar");
+    dynBar.style.width = ev.dyn + "%";
+    dynBar.style.background = colorForScore(ev.dyn, false);
+
+    var diagList = document.getElementById("diagList");
+    clearEl(diagList);
+    ev.diags.forEach(function (d) {
+      diagList.appendChild(makeEl("div", "diag-item " + d.level, d.text));
+    });
+  }
+
+  document.getElementById("chainInstrument").addEventListener("change", function (e) {
+    state.chainInstrument = e.target.value;
+    saveState();
+    renderChain();
+  });
+
+  document.getElementById("fxLoopToggle").addEventListener("change", function (e) {
+    state.fxLoop = e.target.checked;
+    saveState();
+    renderChain();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var p = CHAIN_PRESETS[btn.getAttribute("data-preset")];
+      if (!p) return;
+      state.fxLoop = p.fxLoop;
+      state.chainOrder = cloneOrder(p.order);
+      saveState();
+      renderChain();
+    });
+  });
+
+  /* ================= TAB 2: FRETBOARD ================= */
+  var keySel = document.getElementById("fretKey");
+  NOTE_NAMES.forEach(function (n, i) {
+    var opt = makeEl("option", "", n + " 调");
+    opt.value = String(i);
+    keySel.appendChild(opt);
+  });
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function renderFretboard() {
+    document.getElementById("fretInst").value = state.fretInst;
+    document.getElementById("fretKey").value = String(state.fretKey);
+    document.getElementById("fretScale").value = state.fretScale;
+    document.getElementById("fretDisplay").value = state.fretDisplay;
+    document.getElementById("fretMax").value = String(state.fretMax);
+
+    var inst = INSTRUMENTS[state.fretInst];
+    var scale = SCALES[state.fretScale];
+    var maxFret = state.fretMax;
+    var board = document.getElementById("fretBoard");
+    clearEl(board);
+
+    board.style.gridTemplateColumns = "74px repeat(" + (maxFret + 1) + ", minmax(40px, 1fr))";
+
+    // Header row
+    board.appendChild(makeEl("div", "fret-num", "弦 \\ 品"));
+    for (var f = 0; f <= maxFret; f++) {
+      board.appendChild(makeEl("div", "fret-num", f === 0 ? "空弦" : String(f)));
+    }
+
+    var markerFrets = [3, 5, 7, 9, 12, 15];
+    var midRowIdx = Math.floor(inst.strings.length / 2);
+
+    inst.strings.forEach(function (str, sIdx) {
+      var labelCell = makeEl("div", "fret-num", str.name);
+      labelCell.style.display = "flex";
+      labelCell.style.alignItems = "center";
+      labelCell.style.justifyContent = "center";
+      board.appendChild(labelCell);
+
+      for (var fret = 0; fret <= maxFret; fret++) {
+        var cell = makeEl("div", "fret-cell" + (fret === 0 ? " nut" : ""));
+        cell.style.setProperty("--str-h", str.width + "px");
+
+        if (sIdx === midRowIdx && markerFrets.indexOf(fret) >= 0) {
+          cell.appendChild(makeEl("div", "fret-dot-bg"));
+        }
+
+        var midi = str.midi + fret;
+        var pc = midi % 12;
+        var interval = (pc - state.fretKey + 12) % 12;
+
+        if (scale.intervals.indexOf(interval) >= 0) {
+          var cls = "note-btn ";
+          if (interval === 0) cls += "root";
+          else if (scale.chord.indexOf(interval) >= 0) cls += "chord-tone";
+          else cls += "scale-tone";
+
+          var noteKey = state.fretInst + "_" + sIdx + "_" + fret;
+          if (selectedFretKey === noteKey) cls += " selected";
+
+          var btnLabel = state.fretDisplay === "note" ? NOTE_NAMES[pc] : INTERVAL_LABELS[interval];
+          var nb = makeEl("button", cls, btnLabel);
+          nb.type = "button";
+          nb.title = str.name + " " + fret + " 品：" + NOTE_NAMES[pc] + " (" + INTERVAL_LABELS[interval] + ")";
+
+          (function (capStr, capFret, capMidi, capPc, capInt, capKey) {
+            nb.addEventListener("click", function () {
+              selectedFretKey = capKey;
+              var freq = midiToFreq(capMidi);
+              var role = capInt === 0
+                ? "根音：贝斯应优先锁定底鼓踩锤点；吉他可用来定调与强力五和弦起音。"
+                : (scale.chord.indexOf(capInt) >= 0
+                  ? "和弦骨架音（3音/5音）：双吉他错位分解或贝斯经过音最稳固的落点。"
+                  : "色彩与连接音：适合乐句过渡、推弦或制造旋律张力，重拍长音留意与主唱避让。");
+              document.getElementById("selectedNoteInfo").textContent =
+                capStr.name + " · 第 " + capFret + " 品 → " + NOTE_NAMES[capPc] +
+                " | " + INTERVAL_CN[capInt] + " | 基频 ≈ " + freq.toFixed(1) + " Hz。";
+              document.getElementById("bandRoleInfo").textContent = role;
+              renderFretboard();
+            });
+          })(str, fret, midi, pc, interval, noteKey);
+
+          cell.appendChild(nb);
+        }
+
+        board.appendChild(cell);
+      }
+    });
+
+    var noteList = scale.intervals.map(function (iv) {
+      return NOTE_NAMES[(state.fretKey + iv) % 12] + "(" + INTERVAL_LABELS[iv] + ")";
+    }).join(" - ");
+    document.getElementById("scaleNotesInfo").textContent =
+      NOTE_NAMES[state.fretKey] + " " + scale.name + "：" + noteList;
+
+    if (!selectedFretKey) {
+      var lowMidi = inst.strings[inst.strings.length - 1].midi;
+      var lowRootOffset = (state.fretKey - (lowMidi % 12) + 12) % 12;
+      var lowFreq = midiToFreq(lowMidi + lowRootOffset);
+      document.getElementById("bandRoleInfo").textContent =
+        inst.label + "最低根音位于最粗弦第 " + lowRootOffset + " 品（≈ " + lowFreq.toFixed(1) + " Hz）。" +
+        (state.fretInst === "bass4"
+          ? "建议贝斯低频与底鼓在 60–100 Hz 错开主峰，保持颗颗清晰。"
+          : "电吉他建议高通切掉 80–100 Hz 以下超低频，把底座空间让给底鼓与贝斯。");
+    }
+  }
+
+  ["fretInst", "fretKey", "fretScale", "fretDisplay", "fretMax"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function (e) {
+      selectedFretKey = null;
+      if (id === "fretKey" || id === "fretMax") {
+        state[id] = Number(e.target.value);
+      } else {
+        state[id] = e.target.value;
+      }
+      saveState();
+      renderFretboard();
+    });
+  });
+
+  /* ================= TAB 3: SAFETY & CHECKLIST ================= */
+  function allCheckItems() {
+    var list = [];
+    CHECKLIST_DATA.forEach(function (g) {
+      g.items.forEach(function (it) { list.push(it); });
+    });
+    return list;
+  }
+
+  function renderPowerCalc() {
+    var total = Math.max(0, Number(document.getElementById("pwrTotal").value) || 0);
+    var limit = Math.max(100, Number(document.getElementById("pwrLimit").value) || 2500);
+    state.pwrTotal = total;
+    state.pwrLimit = limit;
+    var pct = (total / limit) * 100;
+    var res = document.getElementById("pwrResult");
+    if (pct <= 80) {
+      res.style.background = "var(--ok-soft)";
+      res.style.color = "var(--ok)";
+      res.textContent = "负载 " + pct.toFixed(0) + "% · 安全（余量充足）";
+    } else if (pct <= 100) {
+      res.style.background = "var(--warn-soft)";
+      res.style.color = "var(--warn)";
+      res.textContent = "负载 " + pct.toFixed(0) + "% · 偏高（建议分路接电）";
+    } else {
+      res.style.background = "var(--bad-soft)";
+      res.style.color = "var(--bad)";
+      res.textContent = "负载 " + pct.toFixed(0) + "% · 过载危险！严禁使用";
+    }
+  }
+
+  function renderChecklist() {
+    var container = document.getElementById("checkGroups");
+    clearEl(container);
+
+    var total = 0;
+    var done = 0;
+
+    CHECKLIST_DATA.forEach(function (grp) {
+      var box = makeEl("div", "check-group");
+      box.appendChild(makeEl("h3", "", grp.group));
+      grp.items.forEach(function (it) {
+        total++;
+        var checked = !!state.checks[it.id];
+        if (checked) done++;
+
+        var lbl = makeEl("label", "check-row" + (checked ? " done" : ""));
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checked;
+        cb.addEventListener("change", function () {
+          state.checks[it.id] = cb.checked;
+          saveState();
+          renderChecklist();
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(makeEl("span", "", it.text));
+        box.appendChild(lbl);
+      });
+      container.appendChild(box);
+    });
+
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById("checkProgressText").textContent = done + " / " + total + " (" + pct + "%)";
+    var bar = document.getElementById("checkProgressBar");
+    bar.style.width = pct + "%";
+    bar.style.background = pct === 100 ? "var(--ok)" : "var(--accent)";
+
+    document.getElementById("pwrTotal").value = String(state.pwrTotal);
+    document.getElementById("pwrLimit").value = String(state.pwrLimit);
+    document.getElementById("rehearsalMemo").value = state.memo;
+    renderPowerCalc();
+  }
+
+  document.getElementById("pwrTotal").addEventListener("input", function () {
+    renderPowerCalc();
+    saveState();
+  });
+  document.getElementById("pwrLimit").addEventListener("input", function () {
+    renderPowerCalc();
+    saveState();
+  });
+  document.getElementById("rehearsalMemo").addEventListener("input", function (e) {
+    state.memo = e.target.value;
+    saveState();
+  });
+
+  document.getElementById("btnCheckAll").addEventListener("click", function () {
+    allCheckItems().forEach(function (it) { state.checks[it.id] = true; });
+    saveState();
+    renderChecklist();
+  });
+
+  document.getElementById("btnResetChecks").addEventListener("click", function () {
+    state.checks = {};
+    saveState();
+    renderChecklist();
+  });
+
+  document.getElementById("btnCopyReport").addEventListener("click", function () {
+    var items = allCheckItems();
+    var doneList = items.filter(function (it) { return !!state.checks[it.id]; });
+    var todoList = items.filter(function (it) { return !state.checks[it.id]; });
+    var lines = [
+      "【乐队排练与用电安全自查报告】",
+      "完成度：" + doneList.length + " / " + items.length,
+      "排插负载：" + state.pwrTotal + "W / " + state.pwrLimit + "W (" + Math.round((state.pwrTotal / Math.max(1, state.pwrLimit)) * 100) + "%)",
+      "待完成项：" + (todoList.length ? todoList.map(function (x) { return "- " + x.text; }).join("\n") : "全部已通过！")
+    ];
+    if (state.memo.trim()) {
+      lines.push("备注：" + state.memo.trim());
+    }
+    var txt = lines.join("\n");
+    var toast = document.getElementById("copyStatus");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        toast.textContent = "已复制报告！";
+        setTimeout(function () { toast.textContent = ""; }, 2200);
+      }).catch(function () {
+        toast.textContent = "请手动选择复制（浏览器限制）";
+      });
+    } else {
+      toast.textContent = "当前环境不支持一键复制";
+    }
+  });
+
+  /* ================= INIT ================= */
+  setActiveTab(state.activeTab);
+  renderChain();
+  renderFretboard();
+  renderChecklist();
+})();
+</script>
+</body>
+</html>

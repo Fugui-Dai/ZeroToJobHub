@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Python 生产级后端：FastAPI + Django + 异步队列（32 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">FastAPI + Django 生产后端（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">32 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——先看懂 Python Web 的运行底座（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 WSGI 与 ASGI：一个请求在 Python 里怎样被接住</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 虚拟环境、uv 与依赖锁：先让项目可复现</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 FastAPI、Django、Flask 怎么选：框架不是信仰</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 第一个 FastAPI 路由：路径、方法、状态码与响应模型</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 路径、查询、Header 与 Cookie：先校验再进业务</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 OpenAPI 自动文档：契约是团队接口，不是演示玩具</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——类型、依赖注入与数据库工程（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 Pydantic v2：把脏 JSON 挡在业务门口</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Depends 依赖注入：复用连接、身份与可测试边界</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 统一异常与结构化日志：让故障可追踪、不可泄漏</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 SQLAlchemy 2.0 异步会话：连接池、事务与回滚</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Alembic 迁移：先扩容、再迁移、最后收缩</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 避开 N+1：预加载、批量查询与结果分页</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——Django 业务闭环与安全边界（第 13–19 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Django MTV：请求从 URL 到视图再到模板</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Django ORM、模型关系与事务：让数据库约束兜底</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Django Admin 与生产配置：后台是能力，也是攻击面</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Django 迁移与数据变更：可回滚不等于可随意回滚</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 中间件与 Signals：横切逻辑别变成隐式魔法</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 DRF 与 FastAPI 的边界：序列化、分页、版本和错误</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 认证、授权、密码哈希与上传安全：四条红线</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——异步边界、后台任务与高并发韧性（第 20–26 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 事件循环踩坑：绝不在 async def 里调用阻塞代码</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 Celery/ARQ：任务队列不是把慢代码换个地方</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 定时任务：Beat/Cron 的重复执行、时区与分布式锁</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 Redis 缓存：先定义一致性，再谈命中率</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 限流与配额：保护自己，也保护上游</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 LLM 流式 SSE：断线、背压、取消与安全</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 可靠调用第三方：超时、重试、熔断与 outbox</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——部署、观测与可交付上线（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 Gunicorn + Uvicorn：进程模型、Worker 数与优雅停机</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 Docker：多阶段镜像、非 root 与依赖可复现</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 /healthz、就绪探针与发布门禁</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 Sentry、指标与 OpenTelemetry：把故障变成证据</span></a></li><li data-toc-id="lesson-31" data-tag="career"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 生产安全清单：密钥、CORS、CSRF、依赖与数据</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 毕业项目：上线一个 AI 工程化后端闭环</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：ASGI/WSGI 与 FastAPI/Django 选型速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：15 道 &lt;details&gt; 自测</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">从 WSGI/ASGI、类型化 API 与 Django ORM，到异步会话、Celery/ARQ、SSE、缓存限流、优雅停机与可观测性</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握 Python 基础、HTTP 与一条 SQL 查询链路；异步与部署章节需要命令行基础 · Python 3.12+ · FastAPI · Django · SQLAlchemy 2.0</span></div><div class="pr-links"><a class="pr-link" href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">先学：命令行与环境 →</a><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 零基础到求职 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2003–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">Django 从报社内容网站的快速开发需求中起步，以完整 ORM、后台与安全默认值建立全栈框架路线；FastAPI 则在类型提示和异步生态成熟后出现，把请求校验、OpenAPI 与 ASGI 组合成轻量的现代 API 工具。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2003</span><span class="ztjh-origin-ev">Django 在报社内容网站的开发实践中起步</span></li><li><span class="ztjh-origin-yr">2005</span><span class="ztjh-origin-ev">Django 首次公开发布，逐步形成电池齐全的全栈框架生态</span></li><li><span class="ztjh-origin-yr">2018</span><span class="ztjh-origin-ev">FastAPI 首次发布，把类型提示、Starlette 与 Pydantic 组合到 API 开发流程</span></li><li><span class="ztjh-origin-yr">2023</span><span class="ztjh-origin-ev">Pydantic v2 发布并重写核心校验引擎，类型化接口继续向生产工具链深化</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>Django 代表完整、稳妥的 Web 与后台体系，FastAPI 代表异步、类型化 API；理解两者边界以及任务队列和部署，才能按业务选对生产后端。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-fastapi_schema_lab">🛠 FastAPI Schema、框架选型与 Worker 估算实验室</a></div>
+    <h1 id="top" class="book-title">Python 生产级后端：FastAPI + Django + 异步队列（32 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方资料基线</strong>（核验 <code>2026-12</code>）：<a href="https://fastapi.tiangolo.com/" target="_blank" rel="noopener noreferrer">FastAPI 官方文档</a> · <a href="https://docs.djangoproject.com/" target="_blank" rel="noopener noreferrer">Django 官方文档</a> · <a href="https://docs.pydantic.dev/" target="_blank" rel="noopener noreferrer">Pydantic 官方文档</a> · <a href="https://docs.sqlalchemy.org/" target="_blank" rel="noopener noreferrer">SQLAlchemy 官方文档</a> · <a href="https://docs.celeryq.dev/" target="_blank" rel="noopener noreferrer">Celery 官方文档</a><br /><strong>学习边界</strong>：本课聚焦 Python Web 框架生态与生产落地；API 架构风格、分布式共识、支付账务与安全体系分别见对应专项课，不把“会写路由”冒充“能上线”。</blockquote>
+<p>这门课从“请求怎样进入 Python 进程”讲起，先理解 WSGI 与 ASGI 的运行模型，再分别建立 FastAPI 的类型化接口能力和 Django 的完整业务闭环。后半程不堆框架名词，而是围绕真实故障：事件循环被阻塞、数据库连接耗尽、任务重复扣款、缓存同时失效、LLM 流断开、进程收到退出信号，以及日志里找不到请求。</p>
+<div class="widget-embed" id="widget-fastapi_schema_lab"><style>
+.pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#0f172a;--pyf_muted:#475569;--pyf_line:#cbd5e1;--pyf_acc:#059669;--pyf_acc2:#d1fae5;--pyf_bad:#b91c1c;--pyf_code:#0f172a;--pyf_code_text:#e2e8f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--pyf_text);background:var(--pyf_bg);border:1px solid var(--pyf_line);border-radius:14px;padding:16px;line-height:1.6}
+html[data-theme="light"] .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#0f172a;--pyf_muted:#475569;--pyf_line:#cbd5e1;--pyf_acc:#059669;--pyf_acc2:#d1fae5;--pyf_bad:#b91c1c;--pyf_code:#0f172a;--pyf_code_text:#e2e8f0}
+html[data-theme="dark"] .pyf_lab{--pyf_bg:#0b1220;--pyf_card:#172033;--pyf_text:#f1f5f9;--pyf_muted:#cbd5e1;--pyf_line:#475569;--pyf_acc:#34d399;--pyf_acc2:#064e3b;--pyf_bad:#fca5a5;--pyf_code:#020617;--pyf_code_text:#dbeafe}
+html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#0f172a;--pyf_muted:#475569;--pyf_line:#cbd5e1;--pyf_acc:#059669;--pyf_acc2:#d1fae5;--pyf_bad:#b91c1c;--pyf_code:#0f172a;--pyf_code_text:#e2e8f0}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .pyf_lab{--pyf_bg:#0b1220;--pyf_card:#172033;--pyf_text:#f1f5f9;--pyf_muted:#cbd5e1;--pyf_line:#475569;--pyf_acc:#34d399;--pyf_acc2:#064e3b;--pyf_bad:#fca5a5;--pyf_code:#020617;--pyf_code_text:#dbeafe}}
+.pyf_lab *{box-sizing:border-box}
+.pyf_head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.pyf_head h3{margin:0;font-size:18px;color:var(--pyf_text)}
+.pyf_head p{margin:4px 0 0;color:var(--pyf_muted);font-size:13px}
+.pyf_tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pyf_tab,.pyf_btn{font:inherit;border:1px solid var(--pyf_line);border-radius:9px;padding:7px 12px;background:var(--pyf_card);color:var(--pyf_text);cursor:pointer}
+.pyf_tab.active,.pyf_btn.primary{background:var(--pyf_acc);border-color:var(--pyf_acc);color:#ffffff}
+.pyf_panel[hidden]{display:none}
+.pyf_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.pyf_field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--pyf_muted)}
+.pyf_field input,.pyf_field select{font:inherit;padding:8px 10px;border:1px solid var(--pyf_line);border-radius:8px;background:var(--pyf_card);color:var(--pyf_text)}
+.pyf_out{margin-top:12px;padding:12px;border-radius:10px;background:var(--pyf_code);color:var(--pyf_code_text);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,Consolas,monospace}
+.pyf_note{margin:10px 0 0;color:var(--pyf_muted);font-size:13px}
+.pyf_result{margin-top:12px;padding:12px;border:1px solid var(--pyf_line);border-left:4px solid var(--pyf_acc);border-radius:9px;background:var(--pyf_card);white-space:pre-wrap}
+.pyf_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pyf_bad{color:var(--pyf_bad)!important;border-left-color:var(--pyf_bad)!important}
+</style>
+<section class="pyf_lab" aria-label="FastAPI Schema、选型与 Worker 估算实验室">
+  <div class="pyf_head">
+    <div>
+      <h3>FastAPI 生产实验室</h3>
+      <p>三个可离线操作的训练台：Schema 校验、框架选型、Worker 容量估算。</p>
+    </div>
+  </div>
+  <div class="pyf_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="pyf_tab active" id="pyf_tab_schema" data-pyf-tab="schema" role="tab" aria-selected="true">① Pydantic Schema</button>
+    <button type="button" class="pyf_tab" id="pyf_tab_pick" data-pyf-tab="pick" role="tab" aria-selected="false">② 框架选型</button>
+    <button type="button" class="pyf_tab" id="pyf_tab_worker" data-pyf-tab="worker" role="tab" aria-selected="false">③ Worker 估算</button>
+  </div>
+
+  <div class="pyf_panel" id="pyf_panel_schema" role="tabpanel" aria-labelledby="pyf_tab_schema">
+    <div class="pyf_grid">
+      <label class="pyf_field">用户名
+        <input id="pyf_name" value="Ada" maxlength="32" autocomplete="off">
+      </label>
+      <label class="pyf_field">邮箱
+        <input id="pyf_email" value="ada@example.com" autocomplete="off">
+      </label>
+      <label class="pyf_field">年龄
+        <input id="pyf_age" type="number" value="28" min="0" max="150">
+      </label>
+    </div>
+    <div class="pyf_actions">
+      <button type="button" class="pyf_btn primary" id="pyf_schema_run">校验并生成 Schema</button>
+    </div>
+    <div class="pyf_out" id="pyf_schema_out"></div>
+    <div class="pyf_result" id="pyf_schema_result"></div>
+    <p class="pyf_note">提示：把邮箱改成非法值或年龄清空，可观察入口校验如何在进入业务层前拒绝脏数据。</p>
+  </div>
+
+  <div class="pyf_panel" id="pyf_panel_pick" role="tabpanel" aria-labelledby="pyf_tab_pick" hidden>
+    <div class="pyf_grid">
+      <label class="pyf_field">主要交付
+        <select id="pyf_pick_delivery">
+          <option value="api">纯 JSON / AI 流式 API</option>
+          <option value="admin">内容后台 + 运营 Admin</option>
+          <option value="mixed">后台 Admin + 少量 API</option>
+        </select>
+      </label>
+      <label class="pyf_field">I/O 形态
+        <select id="pyf_pick_io">
+          <option value="wait">大量等待数据库/第三方</option>
+          <option value="mixed">同步与异步混合</option>
+          <option value="cpu">大量本地 CPU 计算</option>
+        </select>
+      </label>
+      <label class="pyf_field">团队约束
+        <select id="pyf_pick_team">
+          <option value="type">熟悉类型与 OpenAPI</option>
+          <option value="battery">熟悉 Django 全家桶</option>
+          <option value="small">小团队快速交付</option>
+        </select>
+      </label>
+    </div>
+    <div class="pyf_actions">
+      <button type="button" class="pyf_btn primary" id="pyf_pick_run">生成选型建议</button>
+    </div>
+    <div class="pyf_result" id="pyf_pick_result"></div>
+    <p class="pyf_note">这是决策辅助，不是替代容量测试；CPU 密集任务无论选什么框架都应移出请求线程。</p>
+  </div>
+
+  <div class="pyf_panel" id="pyf_panel_worker" role="tabpanel" aria-labelledby="pyf_tab_worker" hidden>
+    <div class="pyf_grid">
+      <label class="pyf_field">CPU 核数
+        <input id="pyf_worker_cpu" type="number" min="1" max="256" value="4">
+      </label>
+      <label class="pyf_field">每实例内存 MB
+        <input id="pyf_worker_mem" type="number" min="128" max="65536" value="2048">
+      </label>
+      <label class="pyf_field">预计每 worker MB
+        <input id="pyf_worker_each" type="number" min="64" max="32768" value="350">
+      </label>
+      <label class="pyf_field">数据库最大连接
+        <input id="pyf_worker_db" type="number" min="1" max="10000" value="100">
+      </label>
+      <label class="pyf_field">已占连接（任务/迁移）
+        <input id="pyf_worker_used" type="number" min="0" max="9999" value="10">
+      </label>
+      <label class="pyf_field">每 worker 池大小
+        <input id="pyf_worker_pool" type="number" min="1" max="500" value="10">
+      </label>
+    </div>
+    <div class="pyf_actions">
+      <button type="button" class="pyf_btn primary" id="pyf_worker_run">估算并检查连接预算</button>
+    </div>
+    <div class="pyf_result" id="pyf_worker_result"></div>
+    <p class="pyf_note">经验起点可把 worker 数从 CPU 核数附近试起，再按事件循环延迟、内存与压测结果调整；不是固定公式。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  function pyf_el(name) { return document.getElementById("pyf_" + name); }
+  function pyf_text(node, value) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    node.appendChild(document.createTextNode(value));
+  }
+  function pyf_switch(name) {
+    var tabs = document.querySelectorAll("[data-pyf-tab]");
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      var active = tabs[i].getAttribute("data-pyf-tab") === name;
+      tabs[i].classList.toggle("active", active);
+      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+      var panel = pyf_el("panel_" + tabs[i].getAttribute("data-pyf-tab"));
+      if (panel) { panel.hidden = !active; }
+    }
+  }
+  function pyf_schema() {
+    var name = pyf_el("name").value.trim();
+    var email = pyf_el("email").value.trim();
+    var ageRaw = pyf_el("age").value.trim();
+    var errors = [];
+    if (name.length < 1 || name.length > 32) { errors.push("用户名必须为 1–32 个字符"); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errors.push("邮箱格式不合法"); }
+    if (ageRaw === "" || !/^\d+$/.test(ageRaw) || Number(ageRaw) < 0 || Number(ageRaw) > 150) {
+      errors.push("年龄必须是 0–150 的整数");
+    }
+    var schema = {
+      title: "CreateUser",
+      type: "object",
+      additionalProperties: false,
+      required: ["name", "email", "age"],
+      properties: {
+        name: { type: "string", minLength: 1, maxLength: 32 },
+        email: { type: "string", format: "email" },
+        age: { type: "integer", minimum: 0, maximum: 150 }
+      }
+    };
+    pyf_text(pyf_el("schema_out"), JSON.stringify(schema, null, 2));
+    var result = pyf_el("schema_result");
+    result.classList.toggle("pyf_bad", errors.length > 0);
+    pyf_text(result, errors.length ? "422 入口拒绝：\n- " + errors.join("\n- ") : "校验通过：将只把 name / email / age 三个字段交给业务层。");
+  }
+  function pyf_pick() {
+    var delivery = pyf_el("pick_delivery").value;
+    var io = pyf_el("pick_io").value;
+    var team = pyf_el("pick_team").value;
+    var scoreFast = 0;
+    var scoreDjango = 0;
+    scoreFast += delivery === "api" ? 3 : (delivery === "mixed" ? 1 : 0);
+    scoreDjango += delivery === "admin" ? 3 : (delivery === "mixed" ? 2 : 0);
+    scoreFast += io === "wait" ? 3 : 1;
+    scoreFast += team === "type" ? 2 : 0;
+    scoreDjango += team === "battery" ? 2 : 1;
+    scoreDjango += team === "small" ? 0 : 1;
+    var winner = scoreFast > scoreDjango ? "FastAPI" : "Django + DRF";
+    var why = winner === "FastAPI"
+      ? "类型化 API、OpenAPI 与异步 I/O 更贴合当前主路径；如果后续需要运营后台，可单独补 Admin 服务或管理端。"
+      : "内置 ORM、Admin、认证与迁移能减少集成成本；对外 API 用 DRF 统一分页、权限与序列化。";
+    var risk = io === "cpu"
+      ? "CPU 密集计算不能靠换框架解决，应交给进程池、任务队列或专用计算服务。"
+      : "即使选了异步框架，也要审计同步 HTTP、同步数据库和文件读取，避免阻塞事件循环。";
+    pyf_text(pyf_el("pick_result"), "建议：" + winner + "\n理由：" + why + "\n主要风险：" + risk + "\n下一步：列出接口契约、数据库事务边界和回退方案。");
+  }
+  function pyf_worker() {
+    var cpu = Math.max(1, Number(pyf_el("worker_cpu").value) || 1);
+    var mem = Math.max(128, Number(pyf_el("worker_mem").value) || 128);
+    var each = Math.max(64, Number(pyf_el("worker_each").value) || 64);
+    var db = Math.max(1, Number(pyf_el("worker_db").value) || 1);
+    var used = Math.max(0, Number(pyf_el("worker_used").value) || 0);
+    var pool = Math.max(1, Number(pyf_el("worker_pool").value) || 1);
+    var byCpu = Math.max(1, cpu);
+    var byMem = Math.max(1, Math.floor(mem / each));
+    var byDb = Math.max(1, Math.floor(Math.max(0, db - used) / pool));
+    var workers = Math.max(1, Math.min(byCpu, byMem, byDb, 64));
+    var totalDb = workers * pool;
+    var limit = workers === byDb ? "数据库连接预算" : (workers === byMem ? "内存预算" : "CPU 起点");
+    var text = "建议 worker 起点：" + workers + "\n约束来源：" + limit +
+      "\nCPU 参考上限：" + byCpu + "；内存参考上限：" + byMem + "；连接参考上限：" + byDb +
+      "\n本实例数据库连接约：" + totalDb + " / 可用 " + Math.max(0, db - used) +
+      "\n检查：还要把任务 worker、迁移与其它服务连接一起计入总预算；上线后用事件循环延迟、内存与 5xx 压测校准。";
+    var node = pyf_el("worker_result");
+    node.classList.toggle("pyf_bad", totalDb > Math.max(0, db - used));
+    pyf_text(node, text);
+  }
+  var pyfTabs = document.querySelectorAll("[data-pyf-tab]");
+  var pyfIdx;
+  for (pyfIdx = 0; pyfIdx < pyfTabs.length; pyfIdx += 1) {
+    pyfTabs[pyfIdx].addEventListener("click", function () { pyf_switch(this.getAttribute("data-pyf-tab")); });
+  }
+  pyf_el("schema_run").addEventListener("click", pyf_schema);
+  pyf_el("pick_run").addEventListener("click", pyf_pick);
+  pyf_el("worker_run").addEventListener("click", pyf_worker);
+  pyf_schema();
+  pyf_pick();
+  pyf_worker();
+})();
+</script>
+</div>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——先看懂 Python Web 的运行底座（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 WSGI 与 ASGI：一个请求在 Python 里怎样被接住"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> WSGI 与 ASGI：一个请求在 Python 里怎样被接住</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 Web 服务器想成餐厅门厅，把 Python 应用想成后厨。浏览器发来 HTTP 请求后，服务器不能直接执行任意 Python 函数，它需要一套共同遵守的接口约定。WSGI 是早期同步约定：服务器把请求交给应用，应用处理完返回响应；在等待数据库查询时，这个工作线程通常只能占着位置。异步 ASGI 则允许应用在等待网络 I/O 时主动让出执行权，让事件循环继续处理其他连接，因此更适合 WebSocket、SSE、长连接与高并发等待型接口。</p>
+<p>关键要区分“并发能力”和“CPU 算力”。一个 OCR 压缩任务持续占用 CPU，换成 ASGI 不会让单核变快；应当交给独立进程、任务队列或专用计算服务。反之，接口主要时间花在等数据库、缓存和第三方 HTTP，异步模型才能显著减少空等。同步代码并非落后：Django 的成熟生态适合内容后台与企业业务，部署时通过线程或进程提供并发；只要知道阻塞点在哪里，就能选合适工具。</p>
+<p>生产链路通常是 Nginx/Caddy 接收 TLS，再转发给 ASGI 服务器，如 Uvicorn 进程；应用中间件完成请求 ID、鉴权、限流和异常处理，路由调用服务层，服务层访问数据库、Redis 与队列。不要把业务 SQL、密码校验、第三方调用全塞在路由函数里，否则同步与异步版本难以切换，测试也会变得困难。</p>
+<p><strong>本课验收</strong>：能画出“客户端→反向代理→ASGI/WSGI 服务器→应用→数据库/队列→响应”的路径，并能指出哪一段在等 I/O、哪一段在消耗 CPU。若答不出，不要急着背 <code>async def</code> 语法，先记住一句口诀：<strong>等网络用异步，算大数用进程，慢任务进队列。</strong></p>
+<p><em>(配图占位 P-207：同步阻塞 WSGI 与异步事件驱动 ASGI 请求流对比，见页面底部占位卡。)</em></p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 虚拟环境、uv 与依赖锁：先让项目可复现"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 虚拟环境、<code>uv</code> 与依赖锁：先让项目可复现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Python 项目最常见的“我电脑能跑”来自环境漂移：全局装了不同版本的包，终端又用了另一个解释器。每个项目必须有独立虚拟环境，把解释器与依赖装在项目范围内；系统 Python 只负责创建环境，不往全局乱装业务包。开始前先确认 <code>python --version</code> 与编辑器解释器路径一致，否则你在终端验证的和平编辑器实际运行的不是同一套环境。</p>
+<p>现代项目推荐用 <code>uv</code> 管理虚拟环境、依赖和锁文件。<code>pyproject.toml</code> 记录项目元数据与直接依赖，锁文件记录解析后的精确版本和来源；部署机根据锁文件还原，避免“昨天还是 Pydantic 2.x，今天解析到不兼容版本”。如果团队仍用 <code>pip</code>，至少保留 <code>requirements.txt</code> 的精确版本并通过哈希校验；无论哪个工具，都不能把虚拟环境目录、<code>.env</code> 和本地数据库文件提交进仓库。</p>
+<p>依赖要分运行与开发：<code>uvicorn</code>、ORM、数据库驱动、序列化库属于运行依赖，测试框架、格式化器和类型检查器属于开发依赖。不要直接把整个开发机的 <code>pip freeze</code> 原样复制到生产，它会把无关工具和潜在平台包全部带进去。升级依赖先在分支中更新锁文件，跑迁移与测试，再看变更说明；安全补丁要能追踪到版本和公告。</p>
+<p><strong>本课验收</strong>：新目录中创建虚拟环境，锁定依赖后在另一台机器或干净目录按锁文件恢复；能解释“直接依赖、传递依赖、锁文件”三者区别。记住排查第一步不是重装所有包，而是打印 <code>sys.executable</code> 与版本信息。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 FastAPI、Django、Flask 怎么选：框架不是信仰"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> FastAPI、Django、Flask 怎么选：框架不是信仰</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>FastAPI 的核心优势是类型驱动：函数签名、Pydantic 模型与自动生成的 OpenAPI 文档相互关联，适合以 JSON API、异步 I/O 和 AI 流式接口为主的新项目。Django 提供从 ORM、迁移、后台、认证到模板与表单的完整“电池”，适合内容管理、企业内部系统、传统业务后台和需要快速交付管理界面的项目。Flask 轻量灵活，生态插件多，但当项目变大时，数据库会话、配置、认证与目录规范都需要团队自己约定。</p>
+<p>选择时先列约束，而不是看流行度。第一问：主要接口是 JSON 还是页面加后台？第二问：团队是否熟悉异步与类型约束？第三问：数据库和后台管理能否直接复用 Django 生态？第四问：部署环境是否允许长驻进程、周期任务与消息队列？如果项目需要复杂 Admin 与成熟权限，先上 Django 可能比在轻量框架里重造轮子成本低；如果核心是高频异步 API 和公开 Schema，FastAPI 更顺手。</p>
+<p>两者也能在同一组织中并存：FastAPI 承接高并发 API 或模型网关，Django 管理运营后台、审核和内容配置，共享数据库时必须有清晰的服务边界，不能让两个框架随意写同一业务表导致状态机冲突。面试中不要只说“FastAPI 快、Django 重”，要说出同步/异步模型、内置能力、团队维护成本与业务形态，这才是工程判断。</p>
+<p><strong>本课验收</strong>：用一个真实需求填写选型表，写出首选框架、备选方案、风险与回退办法。遇到“都能做”的情况时选择团队更容易长期维护的那个，而不是追新。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 第一个 FastAPI 路由：路径、方法、状态码与响应模型"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 第一个 FastAPI 路由：路径、方法、状态码与响应模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先建立最小闭环：安装 <code>fastapi</code> 与 <code>uvicorn</code>，创建应用实例，用装饰器声明 <code>GET /hello/{name}</code>。路径参数进入函数，查询参数用于筛选和分页，请求体用于创建或更新资源。每个接口都要明确输入、输出与失败语义：成功返回 200 或 201，输入不合法返回 422 或自定义 400，资源不存在返回 404，冲突返回 409。不能所有错误都返回 200 再包一个 <code>success: false</code>，否则监控、重试和代理层无法判断结果。</p>
+<p>用 Pydantic 模型约束响应，而不是把 ORM 对象直接返回。响应模型会把数据库字段转换成稳定契约，防止内部字段、密码哈希或懒加载关系意外泄漏。路由函数只做协议适配：读取已验证参数，调用服务层，把结果映射成响应对象。若路由里出现复杂事务、循环调用第三方和拼装大量业务分支，说明边界已经混乱。</p>
+<p>启动开发服务器只用于本地验证；生产要由 ASGI 服务器管理进程。调试时观察 <code>/docs</code> 与 <code>/openapi.json</code> 是否随模型变化，确保接口文档不是手写的过期摆设。把示例请求、正常响应和错误响应放进自动化测试或可重复的 curl 脚本，后续改代码才能快速发现契约漂移。</p>
+<p><strong>本课验收</strong>：实现“创建一条记录、读取一条记录、输入非法时返回明确错误”三个接口；所有返回字段都由响应模型限定。记住：<strong>先定义契约，再写实现。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 路径、查询、Header 与 Cookie：先校验再进业务"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 路径、查询、Header 与 Cookie：先校验再进业务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>FastAPI 会从函数签名推断参数来源：路径占位符对应路径参数，普通标量默认是查询参数，Pydantic 模型通常是 JSON 体，<code>Header</code>、<code>Cookie</code> 与 <code>Form</code> 明确声明其他来源。参数越多越要分组：列表接口用分页、排序、筛选模型；更新接口用单独的请求体；不要在一个函数里混合十几个来源不明的参数，否则调用方无法理解接口边界。</p>
+<p>校验不只是“类型对不对”。分页大小要有上限，字符串要去除危险控制字符，枚举值只能取白名单，金额统一用最小货币单位整数，时区统一存 UTC，客户端上传的时间不能直接信任。路径参数若参与数据库查询，必须走 ORM 表达式或参数化查询；动态排序字段要从白名单映射，不能把用户字符串拼进 <code>ORDER BY</code>。这些规则应当在入口层拦截，而不是等业务层报错后再猜。</p>
+<p>错误响应要统一机器可读字段：稳定错误码、面向用户的简洁消息、可追踪的请求 ID，以及必要时的字段级错误列表。不要回传完整 SQL、堆栈、文件绝对路径或第三方密钥。开发环境的详细错误只能留在日志中，生产响应保持克制；同时确保日志已记录完整上下文，否则排障时会变成“提示太短、日志又没留”。</p>
+<p><strong>本课验收</strong>：给列表接口加 <code>page_size &lt;= 100</code>、排序白名单和统一错误体；分别发送空值、超长值、非法枚举和未登录请求，确认入口层能稳定拒绝且不消耗数据库连接。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 OpenAPI 自动文档：契约是团队接口，不是演示玩具"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> OpenAPI 自动文档：契约是团队接口，不是演示玩具</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>OpenAPI 文档描述路径、方法、参数、请求体、响应状态码和安全方案。FastAPI 根据函数和 Pydantic 模型生成文档，但“自动生成”不等于“天然清晰”：如果模型字段没有说明、示例不真实、错误响应没有声明，前端仍然要靠口头询问。给关键字段加标题、描述、约束和示例值；把认证方式配置成安全方案；把 400/401/403/404/409/422 的通用错误模型放进文档。</p>
+<p>版本化接口要保留兼容策略。新增可选字段通常较安全，删除字段、改变类型、把可空改成必填或改变枚举含义都是破坏性变更。对外 API 应有 <code>/api/v1</code> 之类的明确前缀，但版本号不能代替兼容设计：服务端应先并行支持旧字段，发布迁移说明，观察调用量后再下线。内部接口也要有契约测试，避免“只在自己分支能跑”。</p>
+<p>文档生成后要做两件事：用真实示例验证文档可调用，以及检查敏感字段是否被 Schema 暴露。自动文档可能泄露内部错误模型、管理端口或调试路径，生产环境应按组织策略限制访问。把契约文件纳入评审，让前端、测试和后端使用同一份字段描述，比在群聊里发截图可靠。</p>
+<p><strong>本课验收</strong>：为三个接口补全字段说明、错误响应与鉴权方案；写出一次“兼容新增字段”的发布步骤。口诀：<strong>Schema 先对齐，代码后开工；旧字段先共存，监控后再删。</strong></p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——类型、依赖注入与数据库工程（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Pydantic v2：把脏 JSON 挡在业务门口"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Pydantic v2：把脏 JSON 挡在业务门口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Pydantic 模型定义外部数据进入程序后的形状。字段类型只解决第一层问题，还要处理长度、范围、正则、枚举、嵌套对象和日期格式。比如创建订单时，客户端只能提交商品列表和收货信息，不能提交 <code>status</code>、<code>paid_amount</code> 或 <code>user_id</code>；这些值必须由服务端从认证身份与数据库中计算。输入模型和输出模型要分开，否则“创建模型”很容易带进内部字段。</p>
+<p>Pydantic v2 的 <code>Field</code>、<code>Annotated</code>、字段校验器和模型校验器要让错误尽量具体，但不要把复杂业务规则藏成难懂的自定义异常。能用单个字段约束表达的，就写出来；跨字段规则如“结束时间必须晚于开始时间”可放模型校验器；需要查数据库才能判断唯一性的规则属于服务层，不要在校验阶段偷偷发起远程调用。错误信息面向调用方时去掉内部字段名与实现细节。</p>
+<p>模型配置还要考虑默认值、未知字段和序列化。更新接口区分“未提供”与“明确传空”：<code>None</code> 代表清空或缺失要由业务明确，不能靠猜测。对外时间统一 ISO 8601 且带时区，金额用整数或 <code>Decimal</code> 字符串，不用二进制浮点。嵌套对象建立独立模型并限制最大深度和数组长度，防止攻击者用超大 JSON 拖垮解析与验证。</p>
+<p><strong>本课验收</strong>：把“用户注册、订单创建、订单响应”拆成三个模型；验证别名、范围、跨字段规则与未知字段策略。口诀：<strong>输入最小化，输出白名单，服务端字段绝不接受客户端回填。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Depends 依赖注入：复用连接、身份与可测试边界"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> <code>Depends</code> 依赖注入：复用连接、身份与可测试边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>依赖注入不是装饰语法，它把“这个接口需要什么资源”写成显式依赖。数据库会话、当前用户、权限策略、分页参数、请求 ID 都适合做成依赖。路由声明依赖后，框架按依赖图解析并把结果传入；测试时可以替换数据库或身份提供者，不必复制整套路由逻辑。依赖要有清晰生命周期：请求开始时创建会话，请求结束或异常时回滚并关闭，不能把长连接挂在全局变量上。</p>
+<p><code>yield</code> 依赖适合需要清理的资源，但要记住异常路径也会发生，清理代码放 <code>finally</code>，不要假设业务一定成功。异步接口里使用异步会话和异步驱动，同步依赖不要悄悄调用阻塞 HTTP；如果第三方 SDK 只有同步接口，用线程池包装并设置超时，而不是在事件循环里长时间等待。依赖本身也要避免无限嵌套，超过三层的解析链会让排查生命周期变困难。</p>
+<p>身份依赖要把“认证”和“授权”拆开：认证回答你是谁，授权回答你能不能执行此动作。一个用户已登录不代表能读取任意订单；服务层必须把资源所有者、租户和角色纳入查询条件。不要只在路由前检查一次，然后后续接口复用全局缓存身份却不校验租户，容易形成越权读取。</p>
+<p><strong>本课验收</strong>：写一个请求级数据库会话依赖、一个当前用户依赖和一个订单所有权检查依赖；分别验证成功、未登录、无权限与清理回收。记住：<strong>依赖让资源边界显式，不是把全局变量换个名字。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 统一异常与结构化日志：让故障可追踪、不可泄漏"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 统一异常与结构化日志：让故障可追踪、不可泄漏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>生产中每个错误都要回答三个问题：谁发起、发生了什么、现在如何处理。自定义业务异常包含稳定错误码、HTTP 状态码、可安全展示的消息与必要的字段信息；异常处理器把它转换成统一响应。未知异常交给兜底处理器，记录请求 ID、路由、耗时与堆栈，但响应只返回通用消息。不要把数据库异常原文直接返回，否则可能暴露表名、SQL 和连接信息。</p>
+<p>日志使用结构化 JSON 或稳定键值格式，包含 <code>request_id</code>、<code>trace_id</code>、方法、路径、状态码、耗时、用户或租户的脱敏标识。不要在日志中写密码、令牌、完整 Cookie、身份证号或支付信息。请求 ID 要能从入口传入并贯穿数据库失败、队列任务与第三方调用；跨进程任务继续传递同一个或派生的追踪 ID，排障时才能把一条业务链路串起来。</p>
+<p>要区分日志、指标和错误报告：日志记录离散事件，指标统计请求量/延迟/错误率，Sentry 类系统聚合异常堆栈。三者不能互相替代。采样也要有策略：正常请求可只记录慢请求，安全攻击与 5xx 不能随意丢弃；对外返回给客户端的请求 ID 必须与日志一致，而不是只在内部随机生成。</p>
+<p><strong>本课验收</strong>：给接口注入请求 ID，制造参数错误、权限错误和未捕获异常，确认响应不泄漏堆栈，日志却能按 ID 找到完整链路。口诀：<strong>给用户的少而稳，给日志的全而脱敏。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 SQLAlchemy 2.0 异步会话：连接池、事务与回滚"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> SQLAlchemy 2.0 异步会话：连接池、事务与回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>数据库会话不是“数据库连接本身”，而是工作单元：它跟踪对象、持有事务并决定何时刷新。同步 FastAPI 路由可以使用同步 SQLAlchemy 会话，但异步路由应使用异步引擎、异步驱动和 <code>AsyncSession</code>，否则一个线程池调用会悄悄占满资源。引擎通常在应用生命周期内创建一次，按请求创建会话；请求结束关闭会话，失败时回滚，不要把会话作为模块级单例跨请求复用。</p>
+<p>事务边界要围绕业务不变量，而不是围绕每个 Repository 方法。创建订单、扣减库存、写订单明细必须在同一个数据库事务里提交，并在失败时整体回滚；但不要把远程 HTTP 请求、发邮件或调用支付网关放在持有事务的空档，因为事务时间长会让锁与连接池迅速耗尽。下单接口采用“本地先写入待处理记录，异步任务调用外部服务并幂等更新”的 saga 或 outbox 思路，比分布式长事务可控。</p>
+<p>连接池大小不是越大越好。每个应用进程乘以池大小，再叠加任务 worker，可能超过数据库连接上限。需要根据并发、请求等待时间和数据库 max_connections 计算，并设置获取连接超时、连接回收与池预检查。慢查询会占用连接，查看数据库侧执行计划和锁等待，比盲目加池更有效。</p>
+<p><strong>本课验收</strong>：画出一次请求的会话生命周期，列出提交、回滚、关闭和异常路径；写一个包含两次写入的事务并模拟第二次失败。口诀：<strong>短事务、早释放、远程调用放事务外。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Alembic 迁移：先扩容、再迁移、最后收缩"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Alembic 迁移：先扩容、再迁移、最后收缩</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>应用代码与数据库结构不能靠手工改生产库保持一致。Alembic 把结构变更写成版本化脚本，升级和降级都应可审阅；每个迁移包含明确的前置依赖、数据修复和风险说明。修改模型后生成迁移不是终点，要检查自动生成是否漏了约束、索引、枚举和默认值，生产表大时还要考虑锁表时间与回滚成本。</p>
+<p>线上采用扩展—迁移—收缩思路：先新增可空列或新表，让旧代码忽略它；部署兼容新旧结构的代码，再分批回填数据；确认所有读写路径后切换读取，最后收紧非空约束、删除旧列。不要把“加一列、立刻非空、立刻改所有代码”塞进同一次发布。回填大表要按主键分批提交并限速，避免长事务、复制延迟和锁等待。</p>
+<p>删除字段前先检查外部调用、报表、备份恢复与代码搜索；迁移脚本必须能在预生产用近似数据量演练。降级脚本要么可靠，要么明确指出不可逆，不能给一个假装能恢复却会丢数据的方法。数据库变更需要与应用发布顺序配合，不能只依赖开发者本地跑过一次。</p>
+<p><strong>本课验收</strong>：为一个“用户表增加显示名”的变更拆出扩容、回填、切换、收缩四步，并说明每步兼容哪版代码。口诀：<strong>先让新旧共存，再让旧版退出。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 避开 N+1：预加载、批量查询与结果分页"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 避开 N+1：预加载、批量查询与结果分页</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ORM 最隐蔽的性能问题，是列表显示十个作者时先查十次详情。表面上接口只有一个函数，数据库却收到十一条 SQL；数据量一上来，网络往返与连接占用就爆炸。SQLAlchemy 2 可用 <code>selectinload</code>、<code>joinedload</code> 等策略提前加载关联，但要根据关系类型选择：集合关系通常 <code>selectinload</code> 避免行膨胀，少而确定的标量关系可考虑 join 加载。预加载不是越多越好，把整个对象图一次性拉出会制造大包和重复行。</p>
+<p>列表接口先明确投影：页面到底需要哪些字段？只选必要列、限制返回数量，避免 <code>SELECT *</code> 和无限深度的序列化。分页用稳定排序，通常以创建时间加主键作为游标；只按创建时间排序会在同一时间出现重复或漏项。计数查询与数据查询分开，深页 offset 成本高时改游标。不要在分页之后才在应用层过滤，那会得到错误总数。</p>
+<p>发现 N+1 不能只凭肉眼看代码，要记录 SQL 数量或用测试断言一次列表请求不会随行数线性增加。对高频组合关系先做基准测试，再决定是否加索引、缓存或读模型；数据库索引要匹配查询条件和排序，否则优化器仍会全表扫描。对关键接口保留慢查询样本，版本变化时能发现退化。</p>
+<p><strong>本课验收</strong>：构造一个有作者与标签的文章列表，统计修改前后 SQL 数量；实现游标分页并验证重复运行不会漏行。口诀：<strong>看 SQL 数量，不猜 ORM；先投影，再加载，最后分页。</strong></p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——Django 业务闭环与安全边界（第 13–19 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Django MTV：请求从 URL 到视图再到模板"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Django MTV：请求从 URL 到视图再到模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Django 的 MTV 可以理解为：Model 负责数据形状与规则，Template 负责展示，View 负责把请求和业务结果连接起来。请求进入后先经过 Web 服务器与中间件，再由 URL 配置匹配到视图；视图读取 ORM 或调用服务层，渲染模板或返回 DRF 响应。理解这条主链，比记住目录结构更重要，因为性能、权限和异常处理都挂在不同环节。</p>
+<p>项目应按业务域拆分应用，每个应用提供模型、视图、序列化器、服务、模板与测试，不要把所有代码放进一个巨大的 <code>views.py</code>。URL 命名要与资源语义一致，路由层保持薄：解析参数、调用服务、返回响应。模板上下文只传页面真正需要的字段，不要把 QuerySet 整体塞进模板让模板层触发额外查询。</p>
+<p>中间件负责横切关注点：安全头、会话、请求 ID、语言或时区。视图负责协议层，业务规则放服务或领域模块。模板继承要控制层级，静态文件使用 <code>collectstatic</code> 与缓存版本，开发服务器的自动重载不适用于生产。先建立清晰调用边界，后面接入 DRF、后台和任务时才能复用。</p>
+<p><strong>本课验收</strong>：完成一个“文章列表 + 详情 + 新建”最小闭环，画出 URL、视图、模型、模板之间的调用；确认模板不直接拼 SQL，不在模板里写复杂权限判断。</p>
+<p><em>(配图占位 P-208：Django 请求经 URL、视图、ORM/模板与 Admin 后台的架构链路，见页面底部占位卡。)</em></p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Django ORM、模型关系与事务：让数据库约束兜底"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Django ORM、模型关系与事务：让数据库约束兜底</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Django ORM 提供模型、查询集与关系字段，但数据正确性不能只靠 Python 校验。唯一邮箱、订单号、外键和金额范围都应在数据库层有约束；应用层检查存在竞态，两个并发请求可能同时通过“查重”后写入。需要唯一性时使用唯一约束并捕获冲突，需要余额或库存变更时在事务内使用条件更新与行锁，不能先读再写后假设没有其他请求。</p>
+<p>关系设计要明确删除语义：级联删除适合明确拥有的子对象，重要审计记录改用软删除或禁止物理删除；多对多关系需要时显式建中间模型，把角色、时间与状态放进去。<code>select_related</code> 适合外键和一对一，<code>prefetch_related</code> 适合多对多和反向集合，查询数量要实测。不要为了避免 N+1 把关联全部预取，导致接口内存上升。</p>
+<p>事务用 <code>transaction.atomic</code> 包住一致性边界，异常必须能触发回滚；不要在事务内发邮件或调用远程支付。迁移生成的索引命名与字段要审阅，数据库约束失败时把异常映射成业务错误，而不是返回 500。写查询时优先使用 ORM 参数化表达式，只有复杂报表或批量操作才考虑原生 SQL，并仍使用参数绑定。</p>
+<p><strong>本课验收</strong>：用唯一约束处理并发重复注册，用事务处理一次两表写入；构造失败场景确认回滚。口诀：<strong>应用校验体验，数据库约束兜底，事务只包本地一致性。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Django Admin 与生产配置：后台是能力，也是攻击面"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Django Admin 与生产配置：后台是能力，也是攻击面</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Admin 的价值在于快速提供运营录入、审核与查询能力，不是把管理员密码交给所有人。生产必须关闭调试模式，合理配置 <code>ALLOWED_HOSTS</code>、可信来源、Cookie 安全属性与 HTTPS；静态文件交给 Nginx 或对象存储，媒体文件与代码目录分离，禁止把用户上传目录当静态脚本目录。密钥、数据库密码与第三方令牌从环境或密钥服务读取，绝不写进仓库。</p>
+<p>后台权限遵循最小授权：能查看不等于能修改，能修改不等于能导出。列表页限制每页条数与筛选字段，避免一次把百万行加载到内存；为运营人员提供只读或受限模型，敏感操作记录审计日志。批量删除、导出与修改状态要加二次确认或异步任务，不能一个按钮直接阻塞请求几分钟。管理员账号启用强密码与二次认证，离开组织立即禁用。</p>
+<p>配置要按环境区分，但不要复制三套完全不同逻辑。用环境变量覆盖差异，用启动检查发现缺失项：没有设置密钥、数据库 URL、代理可信头或 CORS 白名单就拒绝启动。Debug 页面可能泄漏环境与代码细节，不能在公网露出；错误页也要有统一风格且不暴露内部路径。日志写 stdout 交给平台收集，别把日志文件留在容器内部。</p>
+<p><strong>本课验收</strong>：列出 Admin 的角色、操作与审计要求；检查生产设置中的 Debug、Host、Cookie、静态/媒体目录和密钥来源。口诀：<strong>后台只给该给的人，上传目录永远不当代码目录。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 Django 迁移与数据变更：可回滚不等于可随意回滚"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> Django 迁移与数据变更：可回滚不等于可随意回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Django Migration 描述模型结构变化，但索引创建、大表回填、约束收紧和字段重命名需要单独评估。生产迁移前先在接近真实数据量的副本演练，观察锁表、复制延迟和执行时间；大表添加索引可用数据库支持的并发策略或外部分步操作，并把不可逆步骤写清楚。不要在一个迁移里既改结构又运行几百万行 Python 循环，这会长时间持有事务。</p>
+<p>字段重命名要先确认是否兼容旧代码和外部报表。安全顺序通常是增加新字段、双写、回填、切换读、观察、再删旧字段；迁移文件与代码发布按版本组合执行。迁移失败时先停止后续写入，检查数据库状态，不要反复执行可能重复插入数据的脚本。备份是底线，但恢复演练比“有备份文件”更重要。</p>
+<p>模型默认值与数据库默认值要分清：应用层默认值只覆盖通过 ORM 创建的对象，数据库默认值能覆盖批量 SQL 或其他服务。时间戳字段用 UTC，不在多个环境中依赖本地时区。把迁移纳入 CI 或发布流水线，检查是否有人修改了已发布迁移导致环境不一致。</p>
+<p><strong>本课验收</strong>：写出一份大表增加索引的操作计划，包括预检、备份、限速、监控、回滚与验证查询；解释为什么 <code>migrate</code> 成功不代表线上无锁表风险。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 中间件与 Signals：横切逻辑别变成隐式魔法"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 中间件与 Signals：横切逻辑别变成隐式魔法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>中间件适合处理每个请求都要经过的通用逻辑，例如请求 ID、访问日志、认证会话、响应安全头与简单的全局限流。中间件顺序会影响结果：身份解析必须在权限检查前，响应压缩通常在最后；异常处理中间件要避免吞掉错误，异步与同步中间件不能随手混用。中间件里不要执行慢查询或远程调用，否则所有接口都被拖慢。</p>
+<p>Signals 适合“领域事件已经发生，顺便通知其他模块”的弱耦合场景，例如保存用户后创建默认设置；但信号调用是隐式的，调试时很难看出谁触发了谁。核心业务不能只靠信号保证一致性，因为信号发生时事务状态、失败重试与队列投递都不透明。需要可靠副作用时用明确的 outbox 或任务记录，再由任务消费者执行。</p>
+<p>横切逻辑要有测试和可观测性。请求 ID 中间件生成后写入日志上下文并返回响应头；安全头测试断言缺失时失败；限流返回 429 并带合理的重试提示。不要把业务规则写成“某个全局中间件对所有路径生效”，否则一个管理接口也会被前台规则误伤。规则要能配置和版本化。</p>
+<p><strong>本课验收</strong>：画出一个请求的中间件顺序，并写测试证明 401 不会进入业务层；把一个隐式信号改为显式服务调用，比较可追踪性。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 DRF 与 FastAPI 的边界：序列化、分页、版本和错误"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> DRF 与 FastAPI 的边界：序列化、分页、版本和错误</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DRF 为 Django 带来序列化器、视图集、认证、权限、分页与可浏览 API，适合在成熟 Django 项目中快速提供 REST 接口。序列化器要区分读取与写入字段，嵌套写入必须明确创建或更新语义；分页要限制页大小，过滤排序使用受控后端，不能让客户端任意传入模型字段。对外错误体要统一，DRF 默认字段错误要与业务错误码映射。</p>
+<p>同一项目里可以同时存在 Django 页面、Admin 与 DRF API，但 API 的数据契约要独立设计，不要把模板上下文或模型对象直接当响应。接口变更采用版本与兼容策略，文档从序列化器生成后仍要做示例测试。认证方式根据客户端选择：浏览器会话要防 CSRF，移动端 Bearer Token 要注意存储与撤销；不要把长期 Token 放进日志和 URL。</p>
+<p>性能上，DRF 的序列化器循环可能触发 N+1，要在查询集上做预加载并控制字段；大列表优先返回分页结果，批量写入使用事务与幂等键。API 层不要承担复杂业务事务，服务层应为 Django 页面、DRF 和后台任务复用同一规则。测试至少覆盖空列表、权限不足、非法筛选、重复提交和分页边界。</p>
+<p><strong>本课验收</strong>：把同一篇文章的详情页与 API 响应分别设计；证明 API 不会因模板字段变化而改变契约，并测试分页上限与排序白名单。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 认证、授权、密码哈希与上传安全：四条红线"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 认证、授权、密码哈希与上传安全：四条红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>第一，密码永远不存明文，也不要用普通 SHA-256 直接散列。使用 Argon2id 或 bcrypt 等慢哈希，按官方库的参数执行，并为每个密码生成随机盐；登录失败信息不要区分“用户不存在”和“密码错误”。第二，认证和授权分开：登录只证明身份，资源权限还必须检查租户、所有者、角色与状态。第三，所有查询都参数化，动态排序和字段名要映射白名单，不能拼接用户输入。第四，上传文件不能只看扩展名。</p>
+<p>上传接口要限制总大小和单文件大小，流式读取避免把整个大文件放进内存，检查 MIME 类型与魔数，随机化文件名，存储到对象存储或隔离目录，禁止上传目录执行脚本。下载要经过权限与内容类型检查，避免路径穿越和任意文件读取。用户头像等公开资源应去掉元数据并转码，不让原始 HTML 或 SVG 直接进入公开页面。</p>
+<p>会话与令牌要有过期、撤销和轮换策略，Cookie 设置 <code>HttpOnly</code>、<code>Secure</code>、合适的 <code>SameSite</code>；跨站请求要启用 CSRF 或使用明确的 Bearer 方案。密钥从环境或密钥管理服务读取，日志脱敏。安全不是最后一个中间件，而是每个输入、查询和文件路径的默认约束。</p>
+<p><strong>本课验收</strong>：给出密码哈希、权限检查、参数化查询和上传校验的最小实现；准备一个伪造扩展名的文件测试能否被拒绝。口诀：<strong>不信任扩展名，不信任角色参数，不把密钥写进代码。</strong></p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——异步边界、后台任务与高并发韧性（第 20–26 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 事件循环踩坑：绝不在 async def 里调用阻塞代码"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 事件循环踩坑：绝不在 <code>async def</code> 里调用阻塞代码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>async def</code> 只说明函数可以在事件循环里等待，不说明函数里的每条语句都异步。如果代码调用 <code>requests.get()</code>、<code>time.sleep()</code>、同步数据库驱动或超大文件读取，事件循环会被卡住；此时其他请求的连接虽然已经进来，却没有机会运行。结果不是“这个接口慢一点”，而是整个进程的健康检查、SSE 流和所有并发请求一起超时。排查时看事件循环延迟和线程阻塞，不要只看平均请求耗时。</p>
+<p>可用的处理方式有三类：优先换异步客户端或异步驱动；无法替换时把阻塞调用放进 <code>asyncio.to_thread</code> 或受控线程池，并设置超时和并发上限；CPU 密集任务移出 Web 进程交给任务队列或专用服务。不要把线程池当无限开关，线程会消耗栈与上下文切换；大量并发线程仍可能压垮数据库或第三方。同步 FastAPI 路由虽然由框架安排线程，但不等于可以随意做无界计算。</p>
+<p>开发时要写“慢依赖测试”：模拟第三方响应 5 秒，确认一个请求不会拖住 <code>/healthz</code> 和另一条快速请求。日志记录事件循环延迟、请求等待时间和线程池队列长度；出现突发 5xx 时先查是不是某个同步调用把 loop 堵住。代码评审中搜索 <code>time.sleep</code>、同步 HTTP、同步文件访问和同步数据库调用，把它们当作显式风险标记。</p>
+<p><strong>本课验收</strong>：构造一个阻塞调用，用异步并发请求证明它会拖慢其他请求；再用异步客户端或线程池修复，并记录延迟变化。口诀：<strong>在 loop 里不许睡，等 I/O 用 async，重计算搬出去。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 Celery/ARQ：任务队列不是把慢代码换个地方"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> Celery/ARQ：任务队列不是把慢代码换个地方</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>后台任务解决“请求里不等待”，但不能自动解决重复、顺序、失败和可见性。常见架构是 API 写业务记录和待处理任务，再把任务 ID 投递给 Redis 等 broker，Celery worker 或 ARQ worker 消费并更新状态。API 应当快速返回 202 和任务 ID；客户端通过轮询或 WebSocket/SSE 查看进度。任务内容传稳定 ID 与小参数，不把整个 ORM 对象、密码或大文件塞进消息体。</p>
+<p>任务要有幂等键：同一订单回调重试、同一邮件任务重复投递、消费者在“执行成功但确认前崩溃”时都可能再次运行。把幂等记录与业务更新放进同一事务，或用唯一约束阻止第二次生效；外部调用使用幂等键或去重表。重试只针对暂时性错误，采用指数退避和随机抖动，不要对参数错误或无权限无限重试。设置最大重试次数、超时和死信队列或失败记录，失败任务要能在后台查看原因并安全重放。</p>
+<p>可观测性要贯穿队列：任务 ID、业务 ID、重试次数、排队时间、执行时间和结果状态都要记录；监控队列长度、最老任务年龄和失败率。broker 与结果存储不是永久数据库，结果要按保留策略清理。worker 部署要与 Web 应用一起升级消息格式，生产者先发送旧消费者能读的兼容版本，再滚动升级消费者。</p>
+<p><strong>本课验收</strong>：实现“创建订单→写待处理任务→worker 消费→任务状态可查询”的最小闭环，并模拟重复投递证明只生效一次。口诀：<strong>消息小、任务幂等、失败可见、重放可控。</strong></p>
+<p><em>(配图占位 P-209：API 快速响应、Redis 任务队列与 Celery Worker 异步消费架构，见页面底部占位卡。)</em></p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 定时任务：Beat/Cron 的重复执行、时区与分布式锁"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 定时任务：Beat/Cron 的重复执行、时区与分布式锁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>定时任务看起来比 HTTP 简单，实际上会在多副本部署时被每个实例各跑一次。Celery Beat 通常是单实例调度器，worker 可以多副本消费；若自己写 cron 或平台定时任务，必须明确只有一份调度者。调度器崩溃会漏任务，重启会补跑或重复，任务本身仍要幂等。不要把分布式锁当作唯一正确性保障，锁服务的超时和网络分区也会造成重复边界。</p>
+<p>周期表达式要按业务时区解释：每日零点报表、每月账单日与夏令时切换不能只写机器本地时间。统一保存 UTC，业务时区在调度层显式转换；记录每次运行的业务日期、计划时间和实际开始时间。迟到任务是否补跑要有策略，比如最多补一天或按批次回填，不能无限追赶导致雪崩。</p>
+<p>定时任务还应按时间分片和速率限制：一次查一百万用户发邮件会阻塞，按主键游标分成小批；对第三方调用加令牌桶。失败任务进入重试队列而不是整批重跑，重试带上原始业务日期，避免“昨天的报表被今天的数据覆盖”。为每个任务建立运行记录、耗时、成功/失败数与最近一次成功时间，监控“该跑却没跑”比看报错更关键。</p>
+<p><strong>本课验收</strong>：为一份日报写调度与补跑规则，模拟两副本同时触发并证明只产生一份结果；说明时区、幂等、分片和告警如何配合。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 Redis 缓存：先定义一致性，再谈命中率"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> Redis 缓存：先定义一致性，再谈命中率</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>缓存不是“把查询结果往 Redis 一放”。先问数据能否短暂过期、允许的最长旧值时间、谁来失效、缓存不可用时接口是否还能工作。读多写少且容忍少量延迟的详情页适合缓存；余额、库存、权限和一次性验证码不能仅靠缓存，要有数据库或原子计数兜底。缓存键包含业务命名空间、资源 ID、版本与必要租户，不能把用户私有数据放在共享公开键里。</p>
+<p>常见策略有 Cache Aside、写穿与写回。Cache Aside 先查缓存，未命中查数据库并回填，更新时先改数据库再删除缓存；删除失败会留下旧值，所以要有 TTL 和可靠失效事件。缓存击穿是热点键过期瞬间大量请求打数据库，可用互斥重建、随机 TTL 或逻辑过期；缓存穿透是查不存在的数据，用空值短缓存和输入校验；雪崩是大量键同时过期，加入抖动并限流。</p>
+<p>缓存一致性要可观测：记录命中率、回源率、失效失败和旧值检测。不要把缓存中的 JSON 当作永久 Schema，键里带版本号，应用升级时能平滑切换。缓存服务故障应降级到数据库并保护并发，不能让无限重试把数据库打倒。所有缓存值要有合理序列化、大小上限和过期时间。</p>
+<p><strong>本课验收</strong>：为一个商品详情写缓存键、TTL、更新失效和降级方案；压测热点过期时数据库请求是否被限流。口诀：<strong>键带版本，值有 TTL，写库删缓存，故障能降级。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 限流与配额：保护自己，也保护上游"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 限流与配额：保护自己，也保护上游</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>限流不是简单在每个进程内存里计数，因为多副本之间的总量会翻倍。按目标选择算法：固定窗口实现简单但边界会突刺；滑动窗口更平滑但存储成本高；令牌桶允许短时突发，适合 API 配额；漏桶用于平滑输出。键通常由用户、租户、IP、接口或 API Key 组成，登录接口要同时按账号与 IP 保护，防止撞库和分布式尝试。</p>
+<p>Redis 原子操作或 Lua 脚本可以完成“计数并设置过期”的原子化，但要注意时钟和过期策略。限流响应返回 429、Retry-After 与剩余额度，客户端才可退避；正常配额不足要与系统故障区分。避免在限流键中写完整邮箱或令牌，使用脱敏或哈希；键过多要有过期，防止内存泄漏。对写接口分两层：入口层按身份限速，服务层按资源做额度检查，防止绕过路由。</p>
+<p>限流阈值来自容量测试与业务协议，不是拍脑袋。监控被拒绝量、热点键、Redis 延迟和误伤率；发布活动时先评估峰值并给后台任务预留资源。对第三方调用同样限流与超时，否则自己的用户请求会被上游 429 连带拖垮。记住限流是服务的保护带，不是用户体验的装饰。</p>
+<p><strong>本课验收</strong>：实现令牌桶限流并验证 429、Retry-After 和过期清理；让两个副本共享计数，确认总限额不翻倍。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 LLM 流式 SSE：断线、背压、取消与安全"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> LLM 流式 SSE：断线、背压、取消与安全</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SSE 通过长连接把服务器生成的文本事件推给浏览器，适合模型逐 token 输出。但 <code>StreamingResponse</code> 只是开始：客户端断开后要取消上游请求，生成器要捕获取消并关闭资源；上游模型或第三方超时要有上限；发送队列要有界，浏览器读得慢时不能无限缓存 token。应用应把事件格式版本化，常见有 <code>event</code>、<code>data</code>、<code>id</code>，并在结束或错误时发送明确事件。</p>
+<p>流式接口的鉴权和配额要在开始输出前完成，不能先吐一半再检查；输出内容要做安全过滤和敏感信息脱敏，日志不要记录完整用户提示或密钥。下载与代理层要关闭缓冲，反向代理、压缩与超时配置都可能让流卡住；心跳注释行可维持连接，但频率要合理。客户端断线是常态，取消信号要传到上游 SDK、数据库查询与任务，否则会留下“没有读者的生成任务”。</p>
+<p>流式错误无法再改 HTTP 状态码时，发送结构化错误事件并主动结束，同时记录请求 ID。重试边界由协议规定：生成到一半通常不能盲目重试，否则重复计费；可以用请求幂等键和上游支持的重放能力。为流建立指标：首字节时间、输出速率、取消率、上游错误和每请求成本。</p>
+<p><strong>本课验收</strong>：实现可取消的 SSE 生成器，模拟浏览器断开并确认上游调用被中止；检查代理缓冲、心跳与错误事件。口诀：<strong>先鉴权、再开流；有界队列，断线就取消。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 可靠调用第三方：超时、重试、熔断与 outbox"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 可靠调用第三方：超时、重试、熔断与 outbox</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>调用支付、邮件、LLM 或对象存储时，必须给每个外部请求设置明确的连接超时与读取超时。只设总超时可能被慢连接拖住，无限重试会把一次上游故障放大成雪崩。重试只用于幂等操作或带幂等键的操作，次数有限，采用指数退避加随机抖动；4xx 参数错误不应重试，429 要尊重 <code>Retry-After</code>。记录每次尝试的耗时与结果，避免日志重复写敏感数据。</p>
+<p>熔断器用于快速失败，防止持续打已经不可用的依赖；半开状态允许少量探测，恢复后再逐步放量。但熔断只是保护，不是修复：需要有降级路径，例如使用缓存、进入人工处理或返回“稍后重试”。队列任务的外部调用可先写 outbox，再由独立 worker 发送，这样业务事务与网络调用解耦；outbox 记录状态、尝试次数、下次重试时间和幂等键，重放可审计。</p>
+<p>跨服务一致性不能靠“先提交再发消息”的裸调用，因为进程可能在两者之间崩溃。outbox 或本地消息表把业务写入与待发送事件放在同一事务，消费者按 idempotency key 去重。监控积压、重试量和最老未完成记录，比单看错误日志更早发现故障。对关键回调另行验签、防重放并保留原始请求哈希。</p>
+<p><strong>本课验收</strong>：为外部邮件 API 设计超时、重试、降级与幂等键；模拟连接超时与 429，确认不会无界重试或重复发送。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——部署、观测与可交付上线（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 Gunicorn + Uvicorn：进程模型、Worker 数与优雅停机"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> Gunicorn + Uvicorn：进程模型、Worker 数与优雅停机</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>FastAPI 本质上是 ASGI 应用，开发时的 <code>uvicorn --reload</code> 不代表生产方案。常见生产组合是 Gunicorn 管理多个 Uvicorn worker，或直接由 Uvicorn 多 worker 进程运行；具体参数以所用版本官方文档为准。每个 worker 有独立事件循环和内存，连接池与内存缓存也会乘以 worker 数。Worker 不是越多越好，应该根据 CPU、阻塞点、数据库连接上限和容器内存计算，而不是背一个固定公式。</p>
+<p>优雅停机要在收到 <code>SIGTERM</code> 后停止接收新请求，让正在处理的请求在宽限期内完成，再关闭连接和后台资源。反向代理先摘除实例或停止路由，应用再退出；健康检查应立即变为不就绪。长连接 SSE、流式下载与长事务需要单独的上限和取消策略，否则宽限期一直被占满。配置 <code>timeout_graceful_shutdown</code> 类似参数时，要确认进程管理器与框架都支持，并实测退出时间。</p>
+<p>启动与 liveness 不要混淆：进程活着不代表依赖可用，依赖暂时故障也不应把进程反复杀掉。记录 worker PID、启动时间、退出码与重启原因；如果容器 OOM 或 worker 崩了，先用日志和内存指标定位，而不是把重启次数调大掩盖问题。生产发布要预留连接回收与滚动升级窗口。</p>
+<p><strong>本课验收</strong>：写出多副本部署的 worker、连接池和内存预算；发送终止信号验证新请求被拒、老请求完成、进程在限期内退出。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="第 28 课 Docker：多阶段镜像、非 root 与依赖可复现"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-core">【核心必学】</span> Docker：多阶段镜像、非 root 与依赖可复现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Python 镜像应使用明确版本的基础镜像，先复制锁文件与 <code>pyproject.toml</code> 安装依赖，再复制应用代码，这样代码改动不会让依赖层反复失效。构建阶段可以安装编译工具，运行阶段只保留虚拟环境或运行库，减少镜像体积与攻击面。不要把 <code>.env</code>、Git 历史、测试缓存和本地虚拟环境拷进镜像；用 <code>.dockerignore</code> 明示边界。</p>
+<p>容器默认用户应使用非 root，按 UID/GID 明确权限，只读挂载不需要写的目录；需要临时文件时放到专用可写目录并设置清理。端口只暴露应用实际监听端口，健康检查调用轻量端点。基础镜像更新与依赖升级都要经过构建和漏洞扫描，不能因为镜像能启动就长期不更新。多架构构建如果用于 ARM 服务器，要确认原生依赖与数据库驱动有对应 wheel 或构建链。</p>
+<p>容器内日志写 stdout/stderr，不写本地日志轮转文件；配置通过环境变量或挂载密钥注入。镜像标签使用不可变版本或 digest，部署记录 Git 版本、锁文件和迁移版本。停止时遵守信号处理，不要在入口脚本里吞掉 <code>SIGTERM</code>。镜像安全还包括最小基础包、固定来源、校验拉取与运行时只读文件系统。</p>
+<p><strong>本课验收</strong>：写出一份多阶段 Dockerfile，包含非 root、依赖缓存、<code>.dockerignore</code> 和健康检查；检查镜像中没有密钥和应用无关文件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 /healthz、就绪探针与发布门禁"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> <code>/healthz</code>、就绪探针与发布门禁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>健康检查至少分清 liveness 与 readiness。Liveness 回答进程是否还能响应，不应因为数据库短暂抖动而让编排系统杀掉所有实例；readiness 回答实例是否可接收流量，应在启动、迁移、依赖配置缺失或优雅下线时为 false。<code>/healthz</code> 可做极轻量的进程检查，readiness 可检查关键配置与必要依赖，但不要每次探测都跑复杂查询或暴露敏感版本信息。</p>
+<p>部署顺序要明确：迁移向前兼容的数据库结构、启动新实例、检查 readiness、切换流量、观察错误率与延迟、再逐步关闭旧实例。旧实例下线前停止接新请求并等待在途请求完成。若数据库迁移不可回滚，发布流程必须有备份、容量评估和明确的人工门禁；健康检查不能替代数据校验。</p>
+<p>健康检查指标要避免“总是 200”。返回结构化状态，但生产只公开必要信息，详细诊断走内网或管理端口。对依赖故障设置短超时与缓存，防止健康探测本身形成风暴。把探针结果与发布记录关联，出现 503 时知道是应用没起来、依赖不可用还是流量未切换。</p>
+<p><strong>本课验收</strong>：区分你的应用 liveness 与 readiness 检查；模拟数据库不可用时确认进程不被误杀、流量被摘除。口诀：<strong>活着不等于能接客，能接客才进流量。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 Sentry、指标与 OpenTelemetry：把故障变成证据"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> Sentry、指标与 OpenTelemetry：把故障变成证据</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>可观测性不是装一个错误上报 SDK 就结束。日志记录具体事件，指标观察趋势和告警，链路追踪展示跨服务耗时，Sentry 类工具聚合异常与标签。请求 ID 或 trace ID 要在 Web、任务队列、数据库调用和外部 HTTP 之间传播；任务重试使用同一业务链路 ID 加尝试次数，能区分“一次业务”与“多次执行”。在采样、存储和访问控制上遵循隐私要求，敏感字段要在进入 SDK 前清洗。</p>
+<p>关键指标包括请求量、P50/P95/P99 延迟、错误率、事件循环延迟、数据库连接池等待、队列积压、任务失败率和上游超时率。告警使用症状而不是每个内部异常：例如“5 分钟 5xx 超过阈值”“队列最老任务持续增长”“健康实例数下降”。每一条高优先级告警都应绑定运行手册：先看什么面板、怎样降级、何时回滚、找谁处理。</p>
+<p>追踪要控制基数，避免把用户邮箱、随机订单 ID 全部做成高基数标签；可查的日志字段与指标标签分开设计。生产排障时先按时间线找首个异常，再看依赖调用和资源饱和，不要同时改动多个变量。配置管理要版本化，SDK 采样和日志级别能按环境调整，不能为了排障永久开启最详细日志。</p>
+<p><strong>本课验收</strong>：给一个请求列出日志字段、指标名、追踪 span 与告警阈值；写下从 5xx 告警到定位数据库池等待的步骤。</p>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="career" data-title="第 31 课 生产安全清单：密钥、CORS、CSRF、依赖与数据"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-career">【求职考证】</span> 生产安全清单：密钥、CORS、CSRF、依赖与数据</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>应用启动时先验证必需配置，缺失就失败而不是使用危险默认值。密钥从密钥管理服务、平台秘密变量或受控文件注入，禁止在代码、镜像、日志和错误报告里出现；密钥泄露后的补救是轮换与审计，不是删除一行日志。CORS 只允许明确的前端源、方法和请求头，不接受带凭证的通配符；跨站 Cookie 场景要评估 SameSite 与 CSRF 防护，Bearer 方案也要防 XSS 和日志泄漏。</p>
+<p>安全边界包括输入校验、输出编码、参数化查询、上传隔离、最小权限数据库账号和依赖供应链。锁文件锁定版本，定期扫描漏洞，但升级前要看兼容性与回归测试；不要自动把未知版本的包推到生产。数据库账号按服务拆分读写权限，迁移账号与运行账号分离，备份加密并做恢复演练。敏感操作记录审计日志，保留期限与删除流程要符合组织制度。</p>
+<p>上线前跑一次“攻击者视角”清单：默认调试关闭、错误不泄密、管理端点不裸露、限流可用、文件不能执行脚本、令牌可撤销、备份可恢复、依赖漏洞有工单。安全不是新增一层拦截器就结束，而是每个组件的最小权限与可验证假设。</p>
+<p><strong>本课验收</strong>：完成本课安全清单并标出负责人和验证证据；用一个伪造上传文件和一个非法 CORS 请求验证拒绝路径。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 毕业项目：上线一个 AI 工程化后端闭环"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 毕业项目：上线一个 AI 工程化后端闭环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>毕业项目可以选择“文档问答或任务型助手”后端：客户端提交任务，FastAPI 做鉴权限流和参数校验，服务层把任务写入 PostgreSQL，通过 outbox 投递 Celery/ARQ，worker 调用模型并保存结果，Redis 缓存短期状态，SSE 向浏览器推送进度。Django 可以承担后台审核与配额配置，但共享数据模型必须有清晰边界。先把正常路径跑通，再补失败与安全。</p>
+<p>项目必须留下可验收的证据：OpenAPI、数据库迁移、幂等键、超时与重试、任务状态查询、日志与指标截图（或本地可复现输出）、健康检查、Docker 非 root 构建、测试命令和部署说明。用 curl 或脚本演示重复提交、断线重连、上游 429、worker 重启和优雅停机，证明不是只有一台机器上的 happy path。对外链接只使用官方 https 文档作为学习来源，不在代码中硬编码第三方密钥。</p>
+<p>面试讲述采用“问题—约束—方案—取舍—证据—未解决风险”六段式：为什么选 FastAPI 或 Django、为什么异步队列、如何保证幂等、如何防账单和事件循环阻塞、哪些还没有真实压测。诚实展示边界比夸大功能更有说服力。把已知限制写进项目 README 的下一步，而不是隐藏。</p>
+<p><strong>本课验收</strong>：提交一个可启动、可迁移、可观测、可回滚的最小项目，并完成至少三类故障演练。毕业不是背完命令，而是能解释每个设计为何存在、怎样证明它有效。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：ASGI/WSGI 与 FastAPI/Django 选型速查</h2></section>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>WSGI + 同步框架</th><th>ASGI + FastAPI</th><th>Django + DRF</th><th>生产建议</th></tr></thead><tbody><tr><td>运行模型</td><td>线程/进程等待 I/O</td><td>事件循环，等待时可切换</td><td>同步为主，可接 ASGI 适配</td><td>按 I/O 与团队能力选择，不迷信单一框架</td></tr><tr><td>内置能力</td><td>需自行拼装</td><td>API/类型/文档强</td><td>ORM/Admin/Auth/迁移完整</td><td>业务后台优先评估 Django</td></tr><tr><td>流式/长连接</td><td>需要额外方案</td><td>SSE/WS 适配自然</td><td>Channels 等独立组件</td><td>断线取消、有界队列必须实现</td></tr><tr><td>后台任务</td><td>Celery/ARQ 等</td><td>同样需要队列</td><td>同样需要队列</td><td>队列不是异步语法的替代品</td></tr><tr><td>数据库</td><td>SQLAlchemy/原生</td><td>SQLAlchemy 2 异步</td><td>Django ORM</td><td>事务短、连接池有预算</td></tr><tr><td>最适合</td><td>传统页面、稳定业务</td><td>JSON API、AI 流式接口</td><td>内容/运营/企业业务</td><td>先列约束，再看生态与维护成本</td></tr></tbody></table></div>
+<p>选择结论应写成一句话：<strong>我们用 ______，因为 ______；代价是 ______；回退方案是 ______。</strong> 这样才能在评审中经得起追问。</p>
+<section class="stage-banner" id="stage-7"><h2>附录 B：15 道 <code>&lt;details&gt;</code> 自测</h2></section>
+<p>自测不要只追求“看过答案觉得懂了”。先盖住答案，用一句话写出自己的判断，再补一个反例、一条可执行命令或一段最小代码。凡是只能说出“因为快”“因为异步”而不解释阻塞点、事务边界和失败路径的答案，都按未掌握处理。每个问题都对应一次可复现验证：N+1 看 SQL 数量，事件循环看延迟，任务幂等看重复投递，健康检查看实例是否被错误摘流。</p>
+<details class="qa-box">
+<summary>1. 为什么异步框架不能自动加速 CPU 密集任务？</summary><div class='qa-body'>
+<p>&lt;p&gt;因为事件循环只负责在等待 I/O 时切换，CPU 计算仍占用执行线程；重计算应移出 Web 进程，交给进程池、任务队列或专用服务。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>2. <code>async def</code> 里调用 <code>requests.get</code> 会怎样？</summary><div class='qa-body'>
+<p>&lt;p&gt;同步网络调用会阻塞事件循环，同一 worker 的其他请求、健康检查和流式响应都可能被拖住；改用异步客户端或用有界线程池包装。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>3. 为什么输入模型和输出模型要分开？</summary><div class='qa-body'>
+<p>&lt;p&gt;输入只接受客户端可控制的字段，输出要白名单化内部字段；分开可以阻止用户回填状态、金额、密码哈希和关联对象。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>4. 依赖注入中的 <code>yield</code> 依赖为什么要写清理？</summary><div class='qa-body'>
+<p>&lt;p&gt;请求异常也必须回滚事务并关闭会话，清理写在 <code>finally</code> 或框架支持的退出逻辑中，不能假设业务总会成功。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>5. 为什么健康检查不应每次执行重查询？</summary><div class='qa-body'>
+<p>&lt;p&gt;探针频率高，重查询会自己制造负载；轻量检查进程与必要配置，复杂依赖诊断放在受控内网或独立监控中。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>6. SQLAlchemy 异步会话为什么不能做全局单例？</summary><div class='qa-body'>
+<p>&lt;p&gt;会话跟踪工作单元和事务状态，跨请求共享会串数据、泄漏事务与连接；应按请求创建并在结束时关闭。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>7. 迁移为什么推荐扩展—迁移—收缩？</summary><div class='qa-body'>
+<p>&lt;p&gt;让新旧代码与新旧结构在一段时间内共存，避免部署瞬间代码与数据库互不兼容；回填与收紧要分批执行。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>8. 怎样确认出现了 N+1？</summary><div class='qa-body'>
+<p>&lt;p&gt;记录一次列表请求实际执行的 SQL 数量，随行数线性增长或远超预期就是信号；使用预加载、投影和查询断言验证。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>9. Django ORM 为什么仍需数据库唯一约束？</summary><div class='qa-body'>
+<p>&lt;p&gt;应用层查重存在并发竞态，唯一约束由数据库原子兜底；捕获冲突后再映射成统一业务错误。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>10. 上传文件怎样防止“改扩展名”攻击？</summary><div class='qa-body'>
+<p>&lt;p&gt;限制大小、检查真实魔数与解析结果、随机文件名、存储到不可执行目录，下载前再校验权限和内容类型。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>11. 为什么队列任务必须幂等？</summary><div class='qa-body'>
+<p>&lt;p&gt;投递可能重复、消费者可能崩溃重试、超时也可能已执行成功；唯一约束或幂等记录让重复执行不重复产生业务效果。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>12. 缓存击穿和缓存穿透有什么区别？</summary><div class='qa-body'>
+<p>&lt;p&gt;击穿是热点键失效后大量请求回源，穿透是请求不存在的数据持续绕过缓存；前者做互斥重建和 TTL 抖动，后者做空值与入口校验。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>13. SSE 客户端断开后后端应该做什么？</summary><div class='qa-body'>
+<p>&lt;p&gt;取消上游任务、关闭数据库/网络资源、停止继续生成与计费；有界发送队列防止慢客户端拖垮内存。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>14. liveness 与 readiness 为什么要分开？</summary><div class='qa-body'>
+<p>&lt;p&gt;进程活着不代表能接收流量；依赖短暂不可用时摘流量而不是频繁误杀，优雅下线时要立即不就绪。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>15. 多 worker 后数据库连接为什么突然耗尽？</summary><div class='qa-body'>
+<p>&lt;p&gt;每个 worker 有独立连接池，worker 数乘以池大小可能超过数据库上限；要同时计算 Web、任务 worker 与迁移连接并设等待超时。&lt;/p&gt;</p>
+</div></details>
+<p>把 15 题分成三组复习：第 1–5 题检查运行模型、契约与请求入口；第 6–10 题检查数据库、迁移、ORM 与文件安全；第 11–15 题检查队列、缓存、流式接口和部署韧性。任何一题答错，都不要只背标准答案，而是在本地构造一个最小反例：例如把同步调用放进路由观察并发请求变慢，或对同一任务执行两次确认唯一约束生效。</p>
+<p><strong>配套演练 A：15 分钟架构口述。</strong> 选一个你准备提交的项目，限定 15 分钟讲清四件事：请求链路、数据库事务、后台任务和故障降级。听众随机追问三个“为什么”，你必须用代码位置、日志字段或可复现测试回答，不能用“通常都这样做”代替证据。最后补上一句当前未验证风险，例如“尚未在真实高延迟网络下压测 SSE 取消”。</p>
+<p><strong>配套演练 B：发布前反事实检查。</strong> 假设数据库连接池已满、Redis 不可用、第三方返回 429、worker 在成功后重启、客户端在模型输出一半时断开，逐项写出服务是否还能降级、用户看到什么错误、如何恢复、如何避免重复副作用。若某个答案只有“重试”两个字，说明还没有区分可重试错误、幂等边界和上游压力。</p>
+<p><strong>配套演练 C：证据清单。</strong> 上线说明至少附：OpenAPI 或契约、迁移版本、健康检查定义、连接池预算、任务幂等键、慢查询样本、日志脱敏规则、备份恢复步骤、回滚触发条件与责任人。证据不是截图越多越好，而是每个高风险决定都有可复查的输入、操作和输出。</p>
+<div class="table-wrap"><table><thead><tr><th>复盘层级</th><th>要回答的问题</th><th>反例信号</th></tr></thead><tbody><tr><td>现象</td><td>哪个时间点、哪个接口或任务恶化？</td><td>只有“用户说慢”，没有请求 ID 与时间线</td></tr><tr><td>机制</td><td>是等待、计算、锁、连接还是依赖限流？</td><td>只会说“加机器”但不知道瓶颈</td></tr><tr><td>边界</td><td>失败会不会重复扣费、丢消息或泄漏数据？</td><td>重试没有幂等键，日志含令牌</td></tr><tr><td>证明</td><td>修复前后用什么指标或测试对照？</td><td>没有基线，只凭主观感觉恢复</td></tr><tr><td>防复发</td><td>哪个监控、告警或门禁能提前发现？</td><td>只修当前实例，下一次照样踩</td></tr></tbody></table></div>
+<p><strong>事故演练 1：一个慢接口拖垮全部接口。</strong> 假设日志显示 <code>/chat/stream</code> 发出的同一时刻，<code>/healthz</code> 从 5 毫秒涨到 8 秒，CPU 不高但所有 worker 的请求都在排队。正确判断优先怀疑事件循环被同步调用阻塞，而不是先升级数据库。检查生成器里是否调用同步模型 SDK、同步日志上报或阻塞文件读取，把调用改成异步客户端或有界线程池，并记录事件循环延迟；如果确实是 CPU 计算，移到独立任务或进程。修复验证不能只看 <code>/chat/stream</code>，还要同时压测健康检查和普通 API，确认一条流不会挡住其他请求。</p>
+<p><strong>事故演练 2：同一封邮件发了三次。</strong> 用户收到三封订单确认，日志显示 broker 重连、worker 超时和人工重放各发生一次。止血先查邮件服务是否支持幂等键，业务侧建立任务执行唯一记录，把“检查已发送”和“写入已发送”放进受约束事务或原子状态转换；状态从 <code>pending</code> 到 <code>sending</code> 要带租约，防止两个 worker 同时处理。不要简单删除重启次数或关闭重试，那只会把失败变成丢任务。恢复后补一条重复投递测试，并监控同一业务键的成功执行次数。</p>
+<p><strong>事故演练 3：热点缓存过期，数据库连接池瞬间排队。</strong> 商品页缓存键同一秒全失效，数据库连接等待达到 30 秒。先确认是击穿而非慢 SQL，临时给热点键加随机 TTL 或开启受控重建，同时限制回源并发，避免所有 worker 同时打库。长期方案是缓存版本与失效通知、互斥重建、查询索引和连接池上限；对缓存不可用做降级，但不允许无界重试。演练时用 100 个并发请求观察数据库 QPS 是否被压住，并确认最终值没有长期旧数据。</p>
+<p><strong>事故演练 4：数据库升级后旧实例返回 500。</strong> 发布只跑了新迁移，旧代码仍在读取已删除字段。立即停止后续发布并恢复兼容结构或回退应用，保留事件数据与迁移版本记录；事前应把迁移拆成扩容、双写、回填、切换和收缩五步，并在预生产用旧新代码交替运行。健康检查能摘流量，但不能替代兼容性验证。复盘要记录是谁把不可逆迁移和新代码绑在同一次发布里，并把迁移检查变成发布门禁。</p>
+<p>把这些演练写成可复现步骤，而不是“以后注意”：准备最小服务、故障注入脚本、观察指标、预期降级行为和恢复判据。每次改动只验证一个假设，保留前后日志与测试输出。只有能重新制造故障并证明系统从故障中恢复，才算真正掌握生产后端。</p>
+<div class="table-wrap"><table><thead><tr><th>演练检查项</th><th>通过标准</th><th>常见假通过</th></tr></thead><tbody><tr><td>故障可注入</td><td>能稳定让阻塞/重复/超时发生</td><td>只在口头上描述</td></tr><tr><td>影响面清楚</td><td>知道哪些接口/租户受影响</td><td>看到平均延迟没涨就以为没问题</td></tr><tr><td>止血可执行</td><td>摘流、限流、回滚步骤可操作</td><td>只写“重启一下”</td></tr><tr><td>数据可恢复</td><td>幂等键、备份或补偿能验证</td><td>恢复后产生重复记录</td></tr><tr><td>证据可复查</td><td>日志、指标、请求 ID 能互相对应</td><td>只保存一张无上下文的截图</td></tr><tr><td>防复发</td><td>有测试、告警或发布门禁</td><td>修改完成后无人负责观察</td></tr></tbody></table></div>
+<p>最后把“能回答”升级为“能交付”：留下一个别人可以按步骤运行的故障演练记录，写清前置环境、注入方式、观察点、恢复动作、数据核对与遗留风险。不要只贴成功结果；把失败尝试、为什么失败、如何调整假设也写进去，这能证明你真的在思考而不是背答案。</p>
+<p>复习时还要主动寻找相反证据：接口平均延迟正常，并不代表 P99 没有拖尾；缓存命中率高，并不代表热点键失效时数据库能扛住；队列没有失败，并不代表任务没有被重复消费后覆盖。把这些反例加入你的监控与测试，才能从“知道框架用法”走向“能对生产结果负责”。</p>
+<p>完成自测后，请把每个问题对应的修复写成一条可执行检查：日志搜索、单元测试、压测命令或告警条件。只有当下一位维护者不用问你本人也能复核结论时，这份答案才算真正完成。</p>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-492" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<p>把“慢请求”分成等待型、计算型、外部依赖型三类再动手：等待型优化异步客户端与索引，计算型移出 loop，外部依赖型加超时、重试和降级。不要看到接口慢就无脑换框架，先看日志里的耗时分解和最慢 SQL。</p>
+<p>上线前永远检查四个开关：<code>DEBUG</code> 关闭、密钥来自环境、worker 与连接池预算匹配、健康检查区分 liveness/readiness。迁移脚本先在副本上按真实数据量演练，备份没有恢复演练就等于没有备份。</p>
+<p>对后台任务坚持“任务 ID + 幂等键 + 失败可见 + 可重放”，对 SSE 坚持“先鉴权再开流 + 断线取消 + 有界队列”。这两个习惯能避免最贵的线上事故：重复扣费和无人接收的生成任务。</p>
+<h3 id="sec-8-500" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<p>翻车一：在异步路由里调用同步数据库或 <code>requests</code>，平时测试很快，压测一来整站超时。先确认事件循环延迟，再把阻塞调用移出或换异步驱动。翻车二：队列重复消费导致重复发邮件或扣款，先用幂等键与唯一约束止血，再补失败重放。翻车三：Nginx 缓冲 SSE，前端只看到一次性输出，检查响应头、代理缓冲和生成器取消。翻车四：把 SQLite 或内存缓存当生产数据库/队列，扩容后状态分裂；改用共享数据库和队列。</p>
+<p>标准救火顺序：① 保留请求 ID、错误时间线和最近一次变更；② 判断是单实例、单依赖还是全站问题；③ 先摘除故障实例或关闭危险写入，防止二次伤害；④ 用最小回滚或降级恢复服务；⑤ 事后补测试与监控，而不是只改一行代码。</p>
+<h3 id="sec-8-506" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<p>工具箱：<code>uv</code>/锁文件 + <code>python -m venv</code> 隔离环境；FastAPI <code>/openapi.json</code> 与 Pydantic；SQLAlchemy 2 异步引擎、Alembic、数据库 <code>EXPLAIN</code>；Celery/ARQ + Redis；Sentry/OpenTelemetry + 请求 ID；Docker 多阶段构建与非 root；Nginx/Caddy 代理与 SSE 缓冲检查。</p>
+<p>组合口诀：<strong>先边界，后框架；先契约，后实现；短事务，小消息；有超时，有幂等；能观测，能回滚；先演练，再上线。</strong></p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-207"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-207</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-fastapi-django-prod/01-wsgi-vs-asgi-fastapi-flow.webp</span></div><figcaption class="ztjh-ph-cap">同步阻塞 WSGI 与异步事件驱动 ASGI 请求流对比图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-208"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-208</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-fastapi-django-prod/02-django-mtv-admin-orm.webp</span></div><figcaption class="ztjh-ph-cap">Django 请求→路由→视图→ORM/模板与 Admin 后台架构图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-209"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-209</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-fastapi-django-prod/03-celery-redis-async-worker.webp</span></div><figcaption class="ztjh-ph-cap">API 快速响应→Redis 任务队列→Celery Worker 异步消费架构图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "pyf_djg_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

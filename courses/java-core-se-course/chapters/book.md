@@ -535,7 +535,7 @@ jstat -gcutil <PID> 1000 5   # 每秒看一次老年代占用率与 Full GC 次�
 
 **新手最容易踩的坑**：线上服务报了 OOM，第一反应直接重启完事，既没开 `-XX:+HeapDumpOnOutOfMemoryError` 留现场，也没保留 GC 日志，结果三天后半夜准时再崩一次。真正排查要把 `.hprof` 拖进 Eclipse MAT / VisualVM，一眼揪出霸占 80% 堆内存的“罪魁集合”。
 
-### 第 24 课 `【通关实战】` CLI 记账工具（`record` + `BigDecimal` + `Files` + `JUnit 5`）
+### 第 24 课 `【进阶精通】` CLI 记账工具（`record` + `BigDecimal` + `Files` + `JUnit 5`）
 
 纸上谈兵千遍，不如亲手把前 23 课的精华拧成一根绳！这个通关项目不依赖任何花哨框架，只用纯正 JDK 21 核心库打造一个**命令行记账本**：用 **`record`** 建不可变账目模型，用 **`BigDecimal`**（字符串构造）杜绝差 1 分钱，用 **`java.time.LocalDate`** 记日期，用 **`Files` + UTF-8 CSV** 持久化到磁盘，支持 `add` 记一笔、`list` 查明细、`sum` 算总支出。下面给你可直接编译运行的完整骨架，练完再给它补上 5 条 JUnit 5 单测（覆盖负数拦截、小数精度、空文件汇总）！
 
@@ -660,6 +660,3 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 - JMH（Java 官方微基准压测神器，别用 `currentTimeMillis` 瞎测性能）
 
 > **组合用法口诀**：JDK 21 LTS 编写 → 优先 `record` / `List.of` 减少可变状态 → `IDE 警告清零 + JUnit 5` 覆盖空值、负数、并发边界。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：写一段 10 行 Java 代码证明 `new BigDecimal(0.1)` 与 `new BigDecimal("0.1")` 的区别，并用 `try-with-resources` 安全读取文件防句柄泄漏。

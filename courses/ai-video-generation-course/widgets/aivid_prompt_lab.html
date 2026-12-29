@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 视频分镜提示词组装、抽卡预算与排障合规台</title>
+<style>
+:root {
+  color-scheme: light;
+  --avp_bg: #f8f4ff;
+  --avp_card: #ffffff;
+  --avp_text: #241638;
+  --avp_muted: #5d4c7a;
+  --avp_border: #dccaf5;
+  --avp_accent: #7c3aed;
+  --avp_soft: #efe4ff;
+  --avp_good: #0b7a54;
+  --avp_good_bg: #e3f7ee;
+  --avp_warn: #9a5b00;
+  --avp_warn_bg: #fff3d6;
+  --avp_bad: #b42318;
+  --avp_bad_bg: #fdebe9;
+  --avp_code: #180f2b;
+  --avp_code_text: #f5ebff;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --avp_bg: #f8f4ff;
+  --avp_card: #ffffff;
+  --avp_text: #241638;
+  --avp_muted: #5d4c7a;
+  --avp_border: #dccaf5;
+  --avp_accent: #7c3aed;
+  --avp_soft: #efe4ff;
+  --avp_good: #0b7a54;
+  --avp_good_bg: #e3f7ee;
+  --avp_warn: #9a5b00;
+  --avp_warn_bg: #fff3d6;
+  --avp_bad: #b42318;
+  --avp_bad_bg: #fdebe9;
+  --avp_code: #180f2b;
+  --avp_code_text: #f5ebff;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --avp_bg: #0e0919;
+  --avp_card: #1e1433;
+  --avp_text: #f7f0ff;
+  --avp_muted: #cbbbe8;
+  --avp_border: #4e3b75;
+  --avp_accent: #c9a6ff;
+  --avp_soft: #2e1f4d;
+  --avp_good: #7ce0b9;
+  --avp_good_bg: #10372e;
+  --avp_warn: #ffd17a;
+  --avp_warn_bg: #3b2d13;
+  --avp_bad: #ffaaa0;
+  --avp_bad_bg: #432023;
+  --avp_code: #080512;
+  --avp_code_text: #f5ebff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --avp_bg: #0e0919;
+    --avp_card: #1e1433;
+    --avp_text: #f7f0ff;
+    --avp_muted: #cbbbe8;
+    --avp_border: #4e3b75;
+    --avp_accent: #c9a6ff;
+    --avp_soft: #2e1f4d;
+    --avp_good: #7ce0b9;
+    --avp_good_bg: #10372e;
+    --avp_warn: #ffd17a;
+    --avp_warn_bg: #3b2d13;
+    --avp_bad: #ffaaa0;
+    --avp_bad_bg: #432023;
+    --avp_code: #080512;
+    --avp_code_text: #f5ebff;
+  }
+}
+.avp_lab { box-sizing: border-box; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--avp_border); border-radius: 16px; background: var(--avp_bg); color: var(--avp_text); line-height: 1.58; }
+.avp_lab * { box-sizing: border-box; }
+.avp_lab h3, .avp_lab h4, .avp_lab p { margin-top: 0; }
+.avp_lab h3 { margin-bottom: .35rem; font-size: 1.22rem; }
+.avp_lab h4 { margin-bottom: .45rem; }
+.avp_lab p { color: var(--avp_muted); }
+.avp_head { display: flex; gap: .8rem; align-items: flex-start; justify-content: space-between; margin-bottom: .8rem; }
+.avp_tag { display: inline-block; margin-bottom: .25rem; padding: .1rem .5rem; border-radius: 999px; background: var(--avp_soft); color: var(--avp_accent); font-size: .74rem; font-weight: 700; }
+.avp_stamp { padding: .22rem .5rem; border: 1px solid var(--avp_border); border-radius: 8px; color: var(--avp_muted); font-size: .76rem; }
+.avp_tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .9rem; padding: .35rem; border-radius: 12px; background: var(--avp_soft); }
+.avp_tab { flex: 1 1 200px; padding: .62rem .7rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--avp_muted); cursor: pointer; font: inherit; font-weight: 700; }
+.avp_tab[aria-selected="true"] { border-color: var(--avp_border); background: var(--avp_card); color: var(--avp_accent); }
+.avp_tab:focus-visible, .avp_input:focus-visible, .avp_select:focus-visible, .avp_btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--avp_accent) 45%, transparent); outline-offset: 2px; }
+.avp_hidden[hidden] { display: none !important; }
+.avp_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.avp_card, .avp_out { min-width: 0; padding: .82rem; border: 1px solid var(--avp_border); border-radius: 12px; background: var(--avp_card); }
+.avp_field { display: grid; gap: .28rem; color: var(--avp_muted); font-size: .84rem; }
+.avp_input, .avp_select { width: 100%; padding: .58rem .62rem; border: 1px solid var(--avp_border); border-radius: 9px; background: var(--avp_card); color: var(--avp_text); font: inherit; }
+.avp_btn { margin-top: .7rem; padding: .58rem .82rem; border: 1px solid var(--avp_accent); border-radius: 9px; background: var(--avp_accent); color: #ffffff; cursor: pointer; font: inherit; font-weight: 700; }
+html[data-theme="dark"] .avp_btn { color: #140826; }
+.avp_code { margin: .55rem 0 0; padding: .72rem; overflow-x: auto; border-radius: 9px; background: var(--avp_code); color: var(--avp_code_text); white-space: pre-wrap; word-break: break-word; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.avp_list { margin: .45rem 0 0; padding-left: 1.15rem; color: var(--avp_muted); }
+.avp_list li { margin: .25rem 0; }
+.avp_note { margin-top: .72rem; padding: .68rem .75rem; border-left: 3px solid var(--avp_accent); border-radius: 8px; background: var(--avp_soft); color: var(--avp_text); font-size: .88rem; }
+.avp_warn { border-left-color: var(--avp_warn); background: var(--avp_warn_bg); }
+.avp_bad { border-left-color: var(--avp_bad); background: var(--avp_bad_bg); }
+.avp_footer { margin-top: .8rem; padding-top: .62rem; border-top: 1px solid var(--avp_border); color: var(--avp_muted); font-size: .79rem; }
+@media (max-width: 780px) { .avp_grid { grid-template-columns: 1fr; } .avp_head { display: block; } .avp_stamp { display: inline-block; margin-top: .35rem; } }
+</style></head><body>
+<div class="avp_lab" id="avp_lab">
+  <header class="avp_head">
+    <div>
+      <span class="avp_tag">OFFLINE AI VIDEO PROMPT LAB</span>
+      <h3>AI 视频分镜提示词组装、抽卡预算与排障合规台</h3>
+      <p>按“主体 + 动作 + 场景 + 运镜 + 光影 + 材质 + 风格 + 负向约束”组装提示词，并核算抽卡成本与合规风险。</p>
+    </div>
+    <span class="avp_stamp">零外链 · 本地推演</span>
+  </header>
+  <div class="avp_tabs" role="tablist" aria-label="AI 视频提示词实验">
+    <button class="avp_tab" type="button" role="tab" aria-selected="true" aria-controls="avp_panel_prompt" id="avp_tab_prompt" data-avp-tab="prompt">① 分镜提示词组装</button>
+    <button class="avp_tab" type="button" role="tab" aria-selected="false" aria-controls="avp_panel_cost" id="avp_tab_cost" data-avp-tab="cost" tabindex="-1">② 时长与抽卡预算</button>
+    <button class="avp_tab" type="button" role="tab" aria-selected="false" aria-controls="avp_panel_risk" id="avp_tab_risk" data-avp-tab="risk" tabindex="-1">③ 翻车排障与合规</button>
+  </div>
+  <section class="avp_panel" id="avp_panel_prompt" role="tabpanel" aria-labelledby="avp_tab_prompt" data-avp-panel="prompt">
+    <div class="avp_grid">
+      <div class="avp_card">
+        <h4>逐字段填写镜头</h4>
+        <label class="avp_field" for="avp_p_subject">主体与特征
+          <input class="avp_input" id="avp_p_subject" type="text" value="穿米色亚麻衬衫的年轻女性，中长发">
+        </label>
+        <label class="avp_field" for="avp_p_action">单一主动作
+          <input class="avp_input" id="avp_p_action" type="text" value="缓慢抬手推开木门并望向门外阳光">
+        </label>
+        <label class="avp_field" for="avp_p_scene">场景
+          <input class="avp_input" id="avp_p_scene" type="text" value="清晨安静的老木屋室内">
+        </label>
+        <label class="avp_field" for="avp_p_camera">景别与运镜
+          <select class="avp_select" id="avp_p_camera">
+            <option value="中景缓慢推镜" selected>中景缓慢推镜</option>
+            <option value="近景固定机位">近景固定机位</option>
+            <option value="全景横移跟拍">全景横移跟拍</option>
+            <option value="低角度仰拍环绕">低角度仰拍环绕</option>
+          </select>
+        </label>
+        <label class="avp_field" for="avp_p_light">光影与材质
+          <input class="avp_input" id="avp_p_light" type="text" value="侧逆晨光、柔和尘埃、真实木纹与布料质感">
+        </label>
+        <label class="avp_field" for="avp_p_style">风格与画幅
+          <select class="avp_select" id="avp_p_style">
+            <option value="写实商业短片，16:9，24fps" selected>写实商业短片，16:9，24fps</option>
+            <option value="电影质感，2.39:1，24fps">电影质感，2.39:1，24fps</option>
+            <option value="清新电商广告，9:16，30fps">清新电商广告，9:16，30fps</option>
+          </select>
+        </label>
+        <button class="avp_btn" id="avp_p_run" type="button">组装结构化提示词</button>
+      </div>
+      <div class="avp_card">
+        <h4>正向提示词与负向约束</h4>
+        <pre class="avp_code" id="avp_p_out">等待组装。</pre>
+        <ul class="avp_list" id="avp_p_list"></ul>
+      </div>
+    </div>
+    <div class="avp_note"><strong>一次一变量：</strong>每次仅修改动作、运镜或光影中的一项，记录模型、版本、种子与参数；首尾帧和角色一致性先锁三视图与服装色卡。</div>
+  </section>
+  <section class="avp_panel avp_hidden" id="avp_panel_cost" role="tabpanel" aria-labelledby="avp_tab_cost" data-avp-panel="cost" hidden>
+    <div class="avp_grid">
+      <div class="avp_card">
+        <h4>成片与抽卡参数</h4>
+        <label class="avp_field" for="avp_cost_shots">镜头数量
+          <input class="avp_input" id="avp_cost_shots" type="number" min="1" max="300" step="1" value="12">
+        </label>
+        <label class="avp_field" for="avp_cost_clip">单镜头成片时长（秒）
+          <input class="avp_input" id="avp_cost_clip" type="number" min="2" max="30" step="1" value="5">
+        </label>
+        <label class="avp_field" for="avp_cost_tries">每镜头平均抽卡次数
+          <input class="avp_input" id="avp_cost_tries" type="number" min="1" max="50" step="1" value="4">
+        </label>
+        <label class="avp_field" for="avp_cost_credit">单次生成折算积分
+          <input class="avp_input" id="avp_cost_credit" type="number" min="1" max="200" step="1" value="10">
+        </label>
+        <label class="avp_field" for="avp_cost_hour">人工剪辑配音校时（小时/镜头）
+          <input class="avp_input" id="avp_cost_hour" type="number" min="0" max="10" step="0.1" value="0.3">
+        </label>
+        <button class="avp_btn" id="avp_cost_run" type="button">估算总时长与积分</button>
+      </div>
+      <div class="avp_card">
+        <h4>预算与工期基线</h4>
+        <pre class="avp_code" id="avp_cost_out">等待计算。</pre>
+        <ul class="avp_list" id="avp_cost_list"></ul>
+      </div>
+    </div>
+    <div class="avp_note avp_warn"><strong>报价提醒：</strong>积分单价随平台与分辨率变化，本表仅按输入单价折算；商业项目另计脚本、分镜、授权音乐、配音、人工精修与返工缓冲。</div>
+  </section>
+  <section class="avp_panel avp_hidden" id="avp_panel_risk" role="tabpanel" aria-labelledby="avp_tab_risk" data-avp-panel="risk" hidden>
+    <div class="avp_grid">
+      <div class="avp_card">
+        <h4>选择翻车症状与用途</h4>
+        <label class="avp_field" for="avp_risk_issue">画面问题
+          <select class="avp_select" id="avp_risk_issue">
+            <option value="hand" selected>手部畸变 / 手指数量错乱</option>
+            <option value="flicker">画面闪烁 / 背景漂移</option>
+            <option value="identity">角色身份漂移</option>
+            <option value="lip">口型错位 / 配音不匹配</option>
+          </select>
+        </label>
+        <label class="avp_field" for="avp_risk_use">发布用途
+          <select class="avp_select" id="avp_risk_use">
+            <option value="personal" selected>个人学习样片</option>
+            <option value="brand">企业商业广告 / 带货</option>
+            <option value="news">新闻纪实 / 公共信息</option>
+          </select>
+        </label>
+        <button class="avp_btn" id="avp_risk_run" type="button">生成排障与合规结论</button>
+      </div>
+      <div class="avp_card">
+        <h4>排障顺序与合规红线</h4>
+        <pre class="avp_code" id="avp_risk_out">等待检查。</pre>
+        <ul class="avp_list" id="avp_risk_list"></ul>
+      </div>
+    </div>
+    <div class="avp_note avp_bad"><strong>合规红线：</strong>严禁未经授权克隆他人肖像或声音、换脸伪造新闻或商业代言；AI 生成视频须遵守《生成式人工智能服务管理暂行办法》、广告法与平台显著标识规则，商用音乐与图库另核授权。</div>
+  </section>
+  <footer class="avp_footer">离线教学工具：提示词与预算仅用于教学排练，实际生成质量、积分单价与平台规则以服务商最新页面为准。</footer>
+</div>
+<script>
+(function () {
+  var avp_root = document.getElementById("avp_lab");
+  if (!avp_root) return;
+  function avp_fillList(node, lines) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    for (var idx = 0; idx < lines.length; idx += 1) {
+      var item = document.createElement("li");
+      item.textContent = lines[idx];
+      node.appendChild(item);
+    }
+  }
+  var tabs = avp_root.querySelectorAll("[data-avp-tab]");
+  var panels = avp_root.querySelectorAll("[data-avp-panel]");
+  for (var tabIdx = 0; tabIdx < tabs.length; tabIdx += 1) {
+    tabs[tabIdx].addEventListener("click", function () {
+      var key = this.getAttribute("data-avp-tab");
+      for (var t = 0; t < tabs.length; t += 1) {
+        var active = tabs[t] === this;
+        tabs[t].setAttribute("aria-selected", active ? "true" : "false");
+        tabs[t].tabIndex = active ? 0 : -1;
+      }
+      for (var p = 0; p < panels.length; p += 1) {
+        var show = panels[p].getAttribute("data-avp-panel") === key;
+        panels[p].hidden = !show;
+        if (show) panels[p].classList.remove("avp_hidden");
+        else panels[p].classList.add("avp_hidden");
+      }
+    });
+  }
+  function avp_renderPrompt() {
+    var subject = document.getElementById("avp_p_subject").value.trim();
+    var action = document.getElementById("avp_p_action").value.trim();
+    var scene = document.getElementById("avp_p_scene").value.trim();
+    var camera = document.getElementById("avp_p_camera").value;
+    var light = document.getElementById("avp_p_light").value.trim();
+    var style = document.getElementById("avp_p_style").value;
+    var prompt = "主体：" + (subject || "未填写") + "；动作：" + (action || "未填写") + "；场景：" + (scene || "未填写") + "；景别与运镜：" + camera + "；光影与材质：" + (light || "未填写") + "；风格：" + style + "。";
+    var negative = "负向约束：手指畸变、额外肢体、面部崩坏、身份漂移、画面闪烁、文字水印、低清模糊、违背物理的光影。";
+    document.getElementById("avp_p_out").textContent = "正向提示词：\n" + prompt + "\n\n" + negative;
+    avp_fillList(document.getElementById("avp_p_list"), [
+      "主体与动作用具体可见特征替代“高级、电影感、震撼”等空泛词。",
+      "一个镜头只写一条主动作，复杂动作拆成两个连续镜头更稳。",
+      "首尾帧锁定需同步记录参考图、种子、模型版本与参数以便复现。"
+    ]);
+  }
+  document.getElementById("avp_p_run").addEventListener("click", avp_renderPrompt);
+  avp_renderPrompt();
+  function avp_renderCost() {
+    var shots = Number(document.getElementById("avp_cost_shots").value);
+    var clip = Number(document.getElementById("avp_cost_clip").value);
+    var tries = Number(document.getElementById("avp_cost_tries").value);
+    var credit = Number(document.getElementById("avp_cost_credit").value);
+    var hours = Number(document.getElementById("avp_cost_hour").value);
+    var generations = shots * tries;
+    var totalCredit = generations * credit;
+    var rawSeconds = shots * clip;
+    var workHours = shots * hours;
+    document.getElementById("avp_cost_out").textContent = [
+      "镜头 " + shots + " 个 × 成片 " + clip + " 秒 = 原始素材 " + rawSeconds + " 秒（约 " + (rawSeconds / 60).toFixed(1) + " 分钟）",
+      "抽卡总次数：" + generations + " 次；折算积分：" + totalCredit + " 分（单次 " + credit + " 分）",
+      "人工校时/剪辑/配音估算：" + workHours.toFixed(1) + " 小时",
+      "预算建议：预留 20%–30% 积分与返工缓冲，避免关键镜头抽卡耗尽。"
+    ].join("\n");
+    avp_fillList(document.getElementById("avp_cost_list"), [
+      "先做 1 个镜头的低分辨率测试，确认风格后再批量生成。",
+      "角色与场景参考图复用可减少抽卡次数并降低身份漂移。",
+      "商用报价把配音、音效、配乐授权与 AI 标识合规核对单列。"
+    ]);
+  }
+  document.getElementById("avp_cost_run").addEventListener("click", avp_renderCost);
+  avp_renderCost();
+  function avp_renderRisk() {
+    var issue = document.getElementById("avp_risk_issue").value;
+    var use = document.getElementById("avp_risk_use").value;
+    var steps = {
+      hand: ["① 缩短手部在画面中的停留时长，改为口袋、遮挡或道具握持", "② 在提示词中明确手部姿态与手指数量，加入负向约束", "③ 仍失败则用局部重绘或真实手部实拍素材替换"],
+      flicker: ["① 固定随机种子、统一首尾帧与风格描述", "② 减少单镜头动作幅度，拆成长度更短的镜头", "③ 后期逐帧检查并用稳定化/调色统一色调"],
+      identity: ["① 锁定角色三视图、服装色卡与发型描述", "② 使用统一的身份参考与相同光线方向", "③ 跨镜头仍漂移时统一重生成或改为背影/侧影过渡"],
+      lip: ["① 先定对白文本、语速与音节重音，再按时间轴切镜头", "② 使用口型驱动工具并逐句校验帧对齐", "③ 保持 1–2 帧误差内，保留原始人声授权证据"]
+    };
+    var compliance = use === "news" ? "BLOCK：严禁制作或传播伪造新闻纪实内容，不得冒充真实人物与事件。" : use === "brand" ? "商业发布必须显著标注 AI 生成、核查肖像/声音/音乐/图库授权，并符合广告法与平台规则。" : "个人学习也须尊重他人肖像与声音权利，不制作误导性内容，转发时按平台要求标识。";
+    document.getElementById("avp_risk_out").textContent = "排障顺序：\n" + steps[issue].join("\n") + "\n\n合规结论：" + compliance;
+    avp_fillList(document.getElementById("avp_risk_list"), [
+      "交付包保存提示词、种子、模型版本、参考图来源与人工修改记录。",
+      "AI 生成标识、肖像授权书与商用音乐授权凭证同合同归档。",
+      "不得将 AI 输出声称为真实拍摄证据或伪造商业代言。"
+    ]);
+  }
+  document.getElementById("avp_risk_run").addEventListener("click", avp_renderRisk);
+  avp_renderRisk();
+})();
+</script></body></html>

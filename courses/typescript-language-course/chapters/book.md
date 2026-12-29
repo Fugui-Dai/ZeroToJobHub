@@ -377,7 +377,7 @@ export function add(a, b) { return a + b; }
 - **Vue 3**：核心是 `defineProps<{ title: string }>()`、`ref<User | null>(null)`，模板里自动解包，衔接 [《Vue 3 实战》](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html)；
 - **React 19 + Next.js**：核心是组件 `Props` 接口、`useState<User | null>(null)` 与事件类型 `React.ChangeEvent<HTMLInputElement>`，衔接 [《React 19 + Next.js》](../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html)；
 - **Node.js**：安装 `@types/node`，给 Express/Fastify 路由请求体配 Zod；
-- **HarmonyOS ArkTS / Cocos**：ArkTS 是 TS 的超集/严格子集（**彻底禁止 `any` 和运行时动态改对象结构**），打好本课的强类型基础，切 [《HarmonyOS ArkTS》](../harmonyos-flutter-course/跨平台移动开发_HarmonyOS_ArkTS与Flutter教程.html) 几乎零门槛！
+- **HarmonyOS ArkTS / Cocos**：ArkTS 是 TS 的超集/严格子集（**彻底禁止 `any` 和运行时动态改对象结构**），打好本课的强类型基础，切 [《HarmonyOS ArkTS》](../harmonyos-arkts-course/HarmonyOS鸿蒙ArkTS零基础到原生应用实战教程.html) 几乎零门槛！
 
 ```ts
 // 框架通用的纯 TS 状态建模思想：不依赖任何框架也能先跑通类型设计
@@ -431,7 +431,7 @@ console.log(preview); // 预期：{ id: 1, title: '准备面试' }
 
 **新手最容易踩的坑**：面试时被问“你在项目里用 TS 解决了什么实际痛点”，只干巴巴回答“给变量加了类型”；高分答法是讲具体案例——例如用**可辨识联合 + `never` 穷尽检查 + Zod 边界校验**，把线上 `undefined` 崩溃率和接口字段改名漏改率降为零。
 
-### 第 22 课 `【通关实战】` 用 TS 写一个零 `any` 类型安全 API 客户端封装
+### 第 22 课 `【进阶精通】` 用 TS 写一个零 `any` 类型安全 API 客户端封装
 
 作为本课毕业大作，我们把前 21 课的看家本领组装成一个真正能在生产复用的**零 `any` 类型安全请求客户端**：用 **`ApiRes<T>` 可辨识联合**彻底告别散落的 `try/catch`，用 **`unknown` + 运行时守卫函数 `validate`** 挡住后端脏 JSON，用 **`AbortSignal.timeout`** 防止请求挂死，并在写完后跑通 `npx tsc --noEmit` 零报错验收！
 
@@ -550,6 +550,3 @@ function isUser(v: unknown): v is User {
 - tsc --noEmit（CI 类型门禁，比 IDE 波浪线靠谱）
 
 > **组合用法口诀**：先定义清晰的数据联合类型（判别联合）→ 绝不用 `!` 非空断言掩盖风险 → CI 里跑 `tsc --noEmit` 做零类型错误门禁。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：把一段接收外部 `JSON.parse()` 的 `any` 函数改成 `unknown` + 手写类型守卫（或 Zod Schema），验证传入缺失字段时会被安全拦截。

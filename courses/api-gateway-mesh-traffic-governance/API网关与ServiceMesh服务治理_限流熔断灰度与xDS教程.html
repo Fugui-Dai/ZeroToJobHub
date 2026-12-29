@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任（28 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">API 网关与 Service Mesh（28 课）</div>
+  <span class="progress-pill" id="progPill">0 / 28</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">28 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础看懂入口网关与流量路径（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 API 网关到底放在哪：南北向入口、BFF 与东西向服务调用</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 L4 与 L7 负载均衡：TCP 连接复用、HTTP 路由与代理协议</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Nginx、Kong、APISIX 与 Envoy 的真实边界与选型</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 统一认证、JWT 下沉与 mTLS：网关能验什么，不能替代什么</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 API 契约、版本与兼容：网关路由背后的长期承诺</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门建立限流、重试与熔断（第 6–10 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 固定窗口与滑动窗口限流：边界双倍流量怎么发生</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 漏桶与令牌桶：平滑出站和允许突发不是一回事</span></a></li><li data-toc-id="lesson-8" data-tag="plus"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Redis Lua 分布式限流：原子性、时钟、键分片与热点</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 超时预算、指数退避与 Jitter：重试风暴怎样被自己制造</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 熔断器三态、隔离舱与优雅降级：让故障停在小范围</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶做 BFF、灰度染色、流量镜像与可观测（第 11–17 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 BFF 聚合与裁剪：多端体验和领域服务之间不要互相污染</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 金丝雀发布：按什么分流、看什么指标、何时自动回滚</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 蓝绿与滚动发布：切换干净不等于回滚天然安全</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 影子流量与 Mirror：复制真实请求前先隔离副作用</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 全链路灰度染色：把版本、用户与上下文安全传到每个热点</span></a></li><li data-toc-id="lesson-16" data-tag="plus"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 xDS 与控制面/数据面：动态配置如何到达 Envoy</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 网关可观测性：Trace、指标、访问日志与配置版本必须能对齐</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入 Service Mesh、身份与何时不要上 Mesh（第 18–23 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 Service Mesh 的数据面与控制面：Sidecar 到底替你做了什么</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 Sidecar、Ambient Mesh 与传统 SDK：三种落地形态的取舍</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 mTLS 与工作负载身份：证书轮换、信任域与最小授权</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 东西向流量治理：超时、重试与熔断在 Mesh 里怎样避免双份</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 Mesh 策略与零信任：不是“内网默认可信”</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 何时不要上 Service Mesh：复杂度、团队与收益的冷静评估</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通多域入口、安全、成本与架构收官（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 多集群与全球入口：DNS、Anycast、GSLB 与本地故障切换</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 API 安全治理：OAuth scope、API Key、WAF 与配额分层</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 配置发布与变更治理：一条路由怎样安全地从 Git 到数据面</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 网关成本与容量：连接、TLS、日志和代理资源怎样估算</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 架构实战：从单体入口迁到网关与 Mesh 的渐进路线</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：Nginx / Kong / APISIX / Envoy / Istio 选型表</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：14 道自测</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">L4/L7 与网关选型 → 限流/重试/熔断/隔离 → BFF 与全链路灰度 → xDS、Sidecar/Ambient → 安全、成本和迁移</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握 HTTP/TCP、容器与微服务基础，并至少做过一次接口鉴权或代理配置。 · Envoy xDS · Istio · Apache APISIX · OpenTelemetry</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 / OS / 系统设计 →</a><a class="pr-link" href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">先学：API 架构与跨语言通信 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–云原生时代</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">互联网入口先由反向代理统一 TLS、路由和缓存，SOA 与微服务又把认证、配额和灰度下沉到 API 网关；当服务间调用数量爆炸，服务网格进一步把流量治理从业务代码中拆到数据面与控制面。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">反向代理与负载均衡成为网站入口的统一流量层</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">SOA 与开放 API 推动认证、配额、版本和生命周期管理进入 API 网关</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">微服务与容器普及，Sidecar、服务发现、熔断和 xDS 控制面形成</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Ambient Mesh、eBPF 与零信任继续把治理边界推向工作负载身份和更细粒度策略</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>入口治理必须让每一次重试、限流、熔断、灰度与身份校验都有统一策略，同时避免为了“Mesh”而制造额外复杂度和故障面。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-traffic_limit_lab">🛠 限流算法、熔断器状态机与灰度流量切分实验室</a></div>
+    <h1 id="top" class="book-title">API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任</h1>
+<p>本课从南北向与东西向流量、L4/L7 代理和网关选型起步，逐步实现动态路由、四类限流、分布式 Redis Lua、重试预算、熔断隔离、BFF、金丝雀、蓝绿、影子流量、全链路染色、Envoy xDS 与 Service Mesh。最后回到成本、安全、变更治理和“何时不要上 Mesh”的冷静选型。</p>
+<blockquote class="callout">图解占位标记：P-226 <code>01-api-gateway-edge-pipeline.webp</code>：外部请求经 TLS/WAF、API 网关到下游服务的入口管线</blockquote>
+<blockquote class="callout">图解占位标记：P-227 <code>02-circuit-breaker-rate-limit.webp</code>：令牌桶平滑放行与熔断器三态转换</blockquote>
+<div class="widget-embed" id="widget-traffic_limit_lab"><style>#widget-traffic_limit_lab{ color-scheme:light; --agw_bg:#f3fbff; --agw_card:#fff; --agw_text:#102a3a; --agw_muted:#496476; --agw_border:#b7d2df; --agw_accent:#0284c7; --agw_soft:#e0f2fe; --agw_good:#0f766e; --agw_bad:#b42318; }
+#widget-traffic_limit_lab html[data-theme="light"], #widget-traffic_limit_lab html:not([data-theme]){ color-scheme:light; --agw_bg:#f3fbff; --agw_card:#fff; --agw_text:#102a3a; --agw_muted:#496476; --agw_border:#b7d2df; --agw_accent:#0369a1; --agw_soft:#e0f2fe; --agw_good:#0f766e; --agw_bad:#b42318; }
+#widget-traffic_limit_lab html[data-theme="dark"]{ color-scheme:dark; --agw_bg:#08202d; --agw_card:#0d2c3b; --agw_text:#eefbff; --agw_muted:#c6e1ec; --agw_border:#477083; --agw_accent:#7dd3fc; --agw_soft:#123b4d; --agw_good:#5eead4; --agw_bad:#fca5a5; }
+#widget-traffic_limit_lab .agw_shell{ box-sizing:border-box; color:var(--agw_text); background:var(--agw_bg); border:1px solid var(--agw_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+#widget-traffic_limit_lab .agw_shell *{ box-sizing:border-box; }
+#widget-traffic_limit_lab .agw_title{ margin:0 0 4px; font-size:1.12rem; }
+#widget-traffic_limit_lab .agw_lead{ margin:0 0 12px; color:var(--agw_muted); font-size:.92rem; }
+#widget-traffic_limit_lab .agw_tabs{ display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+#widget-traffic_limit_lab .agw_tab{ border:1px solid var(--agw_border); background:var(--agw_card); color:var(--agw_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+#widget-traffic_limit_lab .agw_tab[aria-selected="true"]{ background:var(--agw_accent); border-color:var(--agw_accent); color:#fff; }
+#widget-traffic_limit_lab .agw_panel{ background:var(--agw_card); border:1px solid var(--agw_border); border-radius:12px; padding:14px; }
+#widget-traffic_limit_lab .agw_grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+#widget-traffic_limit_lab .agw_field{ display:flex; flex-direction:column; gap:5px; font-weight:650; }
+#widget-traffic_limit_lab .agw_field input, #widget-traffic_limit_lab .agw_field select{ width:100%; border:1px solid var(--agw_border); background:var(--agw_bg); color:var(--agw_text); border-radius:8px; padding:8px 10px; font:inherit; }
+#widget-traffic_limit_lab .agw_actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#widget-traffic_limit_lab .agw_button{ border:1px solid var(--agw_accent); background:var(--agw_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+#widget-traffic_limit_lab .agw_result{ margin-top:12px; border-left:4px solid var(--agw_accent); background:var(--agw_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+#widget-traffic_limit_lab .agw_note{ color:var(--agw_muted); font-size:.88rem; margin-top:8px; }
+#widget-traffic_limit_lab [hidden]{ display:none !important; }
+@media (max-width:560px){#widget-traffic_limit_lab .agw_shell{ padding:12px; }
+#widget-traffic_limit_lab .agw_panel{ padding:11px; }
+ }
+
+
+#widget-traffic_limit_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-traffic_limit_lab .wrap,html[data-theme='dark'] #widget-traffic_limit_lab .card,html[data-theme='dark'] #widget-traffic_limit_lab .panel,html[data-theme='dark'] #widget-traffic_limit_lab .box,html[data-theme='dark'] #widget-traffic_limit_lab .step,html[data-theme='dark'] #widget-traffic_limit_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-traffic_limit_lab .res,html[data-theme='dark'] #widget-traffic_limit_lab .detail,html[data-theme='dark'] #widget-traffic_limit_lab .out,html[data-theme='dark'] #widget-traffic_limit_lab .note,html[data-theme='dark'] #widget-traffic_limit_lab .result,html[data-theme='dark'] #widget-traffic_limit_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-traffic_limit_lab .sub,html[data-theme='dark'] #widget-traffic_limit_lab label,html[data-theme='dark'] #widget-traffic_limit_lab small,html[data-theme='dark'] #widget-traffic_limit_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-traffic_limit_lab h3,html[data-theme='dark'] #widget-traffic_limit_lab h4,html[data-theme='dark'] #widget-traffic_limit_lab b,html[data-theme='dark'] #widget-traffic_limit_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-traffic_limit_lab input,html[data-theme='dark'] #widget-traffic_limit_lab select,html[data-theme='dark'] #widget-traffic_limit_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-traffic_limit_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-traffic_limit_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-traffic_limit_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-traffic_limit_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-traffic_limit_lab table,html[data-theme='dark'] #widget-traffic_limit_lab th,html[data-theme='dark'] #widget-traffic_limit_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-traffic_limit_lab th{background:#0f172a!important}</style>
+<div class="agw_shell" id="agw_app">
+  <h3 class="agw_title">流量治理实验室</h3>
+  <p class="agw_lead">观察限流突刺、熔断状态机和发布流量切分；所有结果都是教学模型，真实阈值必须以压测与业务 SLO 为准。</p>
+  <div class="agw_tabs" role="tablist" aria-label="流量治理实验">
+    <button class="agw_tab" id="agw_tab_limit" type="button" role="tab" data-agw-tab="limit" aria-selected="true">限流算法对比</button>
+    <button class="agw_tab" id="agw_tab_circuit" type="button" role="tab" data-agw-tab="circuit" aria-selected="false">熔断器状态机</button>
+    <button class="agw_tab" id="agw_tab_rollout" type="button" role="tab" data-agw-tab="rollout" aria-selected="false">灰度流量切分</button>
+  </div>
+
+  <section class="agw_panel" id="agw_panel_limit" data-agw-panel="limit">
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_algorithm">算法
+        <select id="agw_algorithm">
+          <option value="fixed">固定窗口</option>
+          <option value="sliding">滑动窗口近似</option>
+          <option value="leaky">漏桶（含队列）</option>
+          <option value="token">令牌桶（含突发）</option>
+        </select>
+      </label>
+      <label class="agw_field" for="agw_rate">每窗口/每秒容量
+        <input id="agw_rate" type="number" min="1" max="10000" value="100">
+      </label>
+      <label class="agw_field" for="agw_burst">突发容量或队列
+        <input id="agw_burst" type="number" min="0" max="10000" value="30">
+      </label>
+      <label class="agw_field" for="agw_requests">5 秒请求总数
+        <input id="agw_requests" type="number" min="0" max="100000" value="650">
+      </label>
+    </div>
+    <div class="agw_actions"><button class="agw_button" id="agw_limit_run" type="button">计算放行结果</button></div>
+    <div class="agw_result" id="agw_limit_result" role="status">输入参数后计算。</div>
+    <p class="agw_note">固定窗口最坏边界可形成两倍突刺；漏桶允许排队但队列有等待；令牌桶容量决定瞬时突发，不等于无限 QPS。</p>
+  </section>
+
+  <section class="agw_panel" id="agw_panel_circuit" data-agw-panel="circuit" hidden>
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_fail_threshold">失败率阈值（%）
+        <input id="agw_fail_threshold" type="number" min="1" max="100" value="50">
+      </label>
+      <label class="agw_field" for="agw_fail_ratio">本次探测失败率（%）
+        <input id="agw_fail_ratio" type="number" min="0" max="100" value="70">
+      </label>
+    </div>
+    <div class="agw_actions">
+      <button class="agw_button" id="agw_circuit_probe" type="button">注入一次探测结果</button>
+      <button class="agw_button" id="agw_circuit_cooldown" type="button">冷却结束 / Half-Open</button>
+      <button class="agw_button" id="agw_circuit_reset" type="button">重置 Closed</button>
+    </div>
+    <div class="agw_result" id="agw_circuit_result" role="status">当前状态：Closed（普通放行并统计）。</div>
+    <p class="agw_note">Open 只快速失败；Half-Open 仅放少量探针，成功才逐步恢复，失败立即重新 Open。</p>
+  </section>
+
+  <section class="agw_panel" id="agw_panel_rollout" data-agw-panel="rollout" hidden>
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_mode">发布方式
+        <select id="agw_mode">
+          <option value="canary">金丝雀 / 灰度</option>
+          <option value="bluegreen">蓝绿一次性切换</option>
+          <option value="shadow">影子流量镜像</option>
+        </select>
+      </label>
+      <label class="agw_field" for="agw_percent">新版本/镜像比例（%）
+        <input id="agw_percent" type="number" min="0" max="100" value="5">
+      </label>
+      <label class="agw_field" for="agw_total_rps">总请求（次/秒）
+        <input id="agw_total_rps" type="number" min="1" max="1000000" value="10000">
+      </label>
+      <label class="agw_field" for="agw_base_error">基线路错误率（%）
+        <input id="agw_base_error" type="number" min="0" max="100" step="0.01" value="0.5">
+      </label>
+      <label class="agw_field" for="agw_new_error">新版本错误率（%）
+        <input id="agw_new_error" type="number" min="0" max="100" step="0.01" value="2.5">
+      </label>
+    </div>
+    <div class="agw_actions"><button class="agw_button" id="agw_rollout_run" type="button">判断是否继续</button></div>
+    <div class="agw_result" id="agw_rollout_result" role="status">填写指标后判断。</div>
+    <p class="agw_note">灰度也要看绝对样本量与业务指标；影子流量必须先隔离数据库写入和外部副作用。</p>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var agwRoot = document.getElementById("agw_app");
+  var agwTabs = agwRoot.querySelectorAll("[data-agw-tab]");
+  var agwPanels = agwRoot.querySelectorAll("[data-agw-panel]");
+
+  function agw_activate(name) {
+    agwTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-agw-tab") === name ? "true" : "false");
+    });
+    agwPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-agw-panel") !== name;
+    });
+  }
+  agwTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { agw_activate(tab.getAttribute("data-agw-tab")); });
+  });
+
+  function agw_number(id, minimum, maximum) {
+    var value = Number(document.getElementById(id).value);
+    if (!Number.isFinite(value) || value < minimum || value > maximum) {
+      throw new Error("参数超出允许范围。");
+    }
+    return value;
+  }
+
+  function agw_limit_run() {
+    try {
+      var algorithm = document.getElementById("agw_algorithm").value;
+      var rate = agw_number("agw_rate", 1, 10000);
+      var burst = agw_number("agw_burst", 0, 10000);
+      var requests = agw_number("agw_requests", 0, 100000);
+      var accepted;
+      var detail;
+      if (algorithm === "fixed") {
+        accepted = Math.min(requests, rate * 5);
+        detail = "固定窗口允许每个秒桶最多 " + rate + "；边界两桶相邻时可能短时放出约 " + (rate * 2) + "。";
+      } else if (algorithm === "sliding") {
+        accepted = Math.min(requests, rate * 5);
+        detail = "滑动近似按上一窗口重叠比例计入，减少边界双倍，但仍需原子分布式计数。";
+      } else if (algorithm === "leaky") {
+        accepted = Math.min(requests, rate * 5 + burst);
+        detail = "固定速率约 " + rate + "/秒，额外最多排队 " + burst + "；等待超时必须拒绝。";
+      } else {
+        accepted = Math.min(requests, rate * 5 + burst);
+        detail = "桶容量允许一次性突发 " + burst + "，长期平均仍约 " + rate + "/秒。";
+      }
+      document.getElementById("agw_limit_result").textContent =
+        "5 秒估算：到达=" + requests + "，放行=" + accepted + "，拒绝/排队外=" + Math.max(0, requests - accepted) +
+        "\n" + detail + "\n保护上游还必须同时限制并发连接与队列。";
+    } catch (error) {
+      document.getElementById("agw_limit_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  var agwCircuitState = "Closed";
+  var agwHalfOpenProbeSucceeded = false;
+
+  function agw_show_circuit(message) {
+    document.getElementById("agw_circuit_result").textContent = "当前状态：" + agwCircuitState + "\n" + message;
+  }
+  function agw_circuit_probe() {
+    try {
+      var threshold = agw_number("agw_fail_threshold", 1, 100);
+      var ratio = agw_number("agw_fail_ratio", 0, 100);
+      if (agwCircuitState === "Open") {
+        agw_show_circuit("Open 期间请求快速失败，不继续打下游；先冷却再进入 Half-Open。");
+      } else if (agwCircuitState === "Half-Open") {
+        if (ratio < threshold) {
+          agwCircuitState = "Closed";
+          agw_show_circuit("探针成功率达标，恢复 Closed；后续仍按滑动窗口统计，失败会再次打开。");
+        } else {
+          agwCircuitState = "Open";
+          agw_show_circuit("探针失败率 " + ratio + "% ≥ 阈值，立即重新 Open。");
+        }
+      } else if (ratio >= threshold) {
+        agwCircuitState = "Open";
+        agw_show_circuit("失败率 " + ratio + "% ≥ 阈值，停止调用并等待冷却。");
+      } else {
+        agw_show_circuit("失败率 " + ratio + "% 低于阈值，保持 Closed；低流量时还需最小样本数防误判。");
+      }
+    } catch (error) {
+      agw_show_circuit("错误：" + error.message);
+    }
+  }
+  function agw_circuit_cooldown() {
+    if (agwCircuitState !== "Open") {
+      agw_show_circuit("只有 Open 冷却结束后才进入 Half-Open。");
+      return;
+    }
+    agwCircuitState = "Half-Open";
+    agwHalfOpenProbeSucceeded = false;
+    agw_show_circuit("只放少量探针；成功到阈值才恢复，失败立即回 Open。");
+  }
+  function agw_circuit_reset() {
+    agwCircuitState = "Closed";
+    agwHalfOpenProbeSucceeded = false;
+    agw_show_circuit("手动重置仅用于实验；生产中要审计操作并明确真实健康。");
+  }
+
+  function agw_rollout_run() {
+    try {
+      var mode = document.getElementById("agw_mode").value;
+      var percent = agw_number("agw_percent", 0, 100);
+      var total = agw_number("agw_total_rps", 1, 1000000);
+      var baseline = agw_number("agw_base_error", 0, 100);
+      var candidate = agw_number("agw_new_error", 0, 100);
+      var exposed = mode === "bluegreen" ? total * (percent / 100) : total * (percent / 100);
+      var newRate = total * (percent / 100);
+      var baselineRate = total - newRate;
+      var extraErrors = newRate * ((candidate - baseline) / 100);
+      var rollback = candidate > baseline * 1.5 + 0.5;
+      var verdict = rollback ? "触发回滚/停止扩大" : "可继续观察，但需看最小样本量与业务指标";
+      var modeText = mode === "shadow" ? "影子流量只观察不返回用户，必须禁用真实写入与外部副作用。" :
+        (mode === "bluegreen" ? "蓝绿由入口一次性切换，回滚只切新流量，旧版本继续处理在途。" :
+          "金丝雀保持分流键稳定，并观察错误、P95、重试、饱和与业务成功率。");
+      document.getElementById("agw_rollout_result").textContent =
+        "新模式比例=" + percent + "%，受影响请求约 " + exposed.toFixed(0) + "/秒；基线 " + baselineRate.toFixed(0) +
+        "/秒，新版本 " + newRate.toFixed(0) + "/秒。\n新版本相对基线新增错误请求估算=" + extraErrors.toFixed(2) + "/秒。\n判断：" +
+        verdict + "。\n" + modeText;
+    } catch (error) {
+      document.getElementById("agw_rollout_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  document.getElementById("agw_limit_run").addEventListener("click", agw_limit_run);
+  document.getElementById("agw_circuit_probe").addEventListener("click", agw_circuit_probe);
+  document.getElementById("agw_circuit_cooldown").addEventListener("click", agw_circuit_cooldown);
+  document.getElementById("agw_circuit_reset").addEventListener("click", agw_circuit_reset);
+  document.getElementById("agw_rollout_run").addEventListener("click", agw_rollout_run);
+})();
+</script></div>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础看懂入口网关与流量路径（第 1–5 课）</h2></section>
+<p>先分清 L4/L7、南北向与东西向流量，以及网关、BFF、负载均衡和 Service Mesh 各自解决什么问题。</p>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 API 网关到底放在哪：南北向入口、BFF 与东西向服务调用"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> API 网关到底放在哪：南北向入口、BFF 与东西向服务调用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>外部用户进入微服务前通常先经过 DNS、负载均衡、TLS、WAF 和 API 网关；内部服务互调又可能经过 Sidecar 或 Mesh。南北向网关负责边界治理，东西向治理负责服务之间，不要用一层组件承担全部职责。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>南北向流量从公网到内网，关注域名、证书、WAF、认证、限流、API 版本和外部契约。</li></ol>
+<ol><li>BFF 为 Web、移动和小程序聚合领域接口，可做裁剪但不能成为唯一安全边界，也不能无限制堆业务逻辑。</li></ol>
+<ol><li>东西向流量关注服务身份、mTLS、重试超时、熔断、灰度与拓扑，不一定需要上公网入口功能。</li></ol>
+<ol><li>网关是控制点不是业务数据库；交易状态、权限对象和幂等仍由所属领域服务最终负责。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>浏览器经 HTTPS 到边缘负载均衡，再进 API 网关完成 JWT 初验、限流与路由，订单服务通过 gRPC 调库存服务。支付回调走单独入口并限制请求体大小，再验签后进入内网。把支付验签完全交给通用网关会增加职责与审计风险，协议细节应留在拥有该能力的服务或专用适配层。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>把 WAF、鉴权、限流、灰度、业务编排和所有数据库查询都塞进网关，结果任何变更全站发布；或网关验了 JWT 就默认可访问所有对象，忽略租户与资源级权限。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>画出浏览器、边缘 LB、网关、BFF、领域服务与内部调用链，标注信任边界。</li></ol>
+<ol><li>列出每层负责和不负责的事，安全默认拒绝并明确最终授权点。</li></ol>
+<ol><li>验证外部请求不能绕过入口，内部服务也不因来自内网就无条件信任。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Docs</a>；<a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">OWASP</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 L4 与 L7 负载均衡：TCP 连接复用、HTTP 路由与代理协议"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> L4 与 L7 负载均衡：TCP 连接复用、HTTP 路由与代理协议</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>L4 只看连接和地址端口，适合四层转发与高性能入口；L7 能解析 HTTP/gRPC 主机、路径、方法、头和消息，才能做鉴权、限流与灰度。理解二者边界，才能正确放置健康检查、TLS 终止和会话保持。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>L4 负载均衡依据 IP、端口与连接建立转发，不解析 HTTP；TCP 长连接可能固定到同一后端，扩缩容收尾更难。</li></ol>
+<ol><li>L7 代理可读取 SNI、Host、路径、Header、gRPC 方法，支持动态路由、重试和流量镜像，但必须限制头体积与解析成本。</li></ol>
+<ol><li>TLS 终止会在不同层泄露客户端信息，证书卸载后可用 mTLS 重新建立内部身份；PROXY protocol 可传递真实源地址但只信可信代理。</li></ol>
+<ol><li>健康检查要验证可服务性而不只是端口存活，避免把过载实例继续接流；就绪与存活是不同信号。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>高并发长连接服务前面用 L4 分流到 Envoy 网关，Envoy 再看 Host/Path 路由到具体服务。扩容时新实例就绪后接流，旧实例先停止新连接并等待连接排空。只做 TCP 连接存活检查会在事件循环卡死但端口仍监听时继续分发坏实例。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>在 L4 上按 Cookie 做会话粘滞、或把 CDN 后面的真实 IP 无条件信任，都会破坏安全与均衡；健康检查过频还会让故障实例被压垮。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>给入口画清 L4 与 L7 各自看到哪些字段、能做什么策略。</li></ol>
+<ol><li>区分 readiness 与 liveness，并验证故障实例不再接新流量。</li></ol>
+<ol><li>确认真实 IP、TLS 和代理链只接受受信来源，禁止任意外部伪造头。</li></ol>
+<p>官方资料：<a href="https://nginx.org/en/docs/" target="_blank" rel="noopener noreferrer">NGINX Docs</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Docs</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Nginx、Kong、APISIX 与 Envoy 的真实边界与选型"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Nginx、Kong、APISIX 与 Envoy 的真实边界与选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>四者都能转发流量，却不是同一层次的替代品。Nginx 偏通用反向代理与静态入口，Kong/APISIX 在 Nginx/自有数据面上提供 API 管理插件生态，Envoy 是高性能可编程数据面，Istio 则在其上提供 Mesh 控制能力。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>先列需求：是否需要 API 门户与插件、动态路由、强扩展、gRPC/HTTP3、Mesh、团队语言与运维经验。</li></ol>
+<ol><li>Kong 与 APISIX 的插件和管理 API 能缩短网关落地，但要评估插件质量、升级路径、自研 Lua/Go 与配置规模。</li></ol>
+<ol><li>Envoy 的过滤器、xDS 和指标适合高动态服务治理，代价是配置概念多、调试要求高；Istio 不是单独的数据面。</li></ol>
+<ol><li>同层不要无意义叠两个网关；若已有云负载、网关和 Mesh，要明确边界、配置源与故障归属。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>团队只有十个 REST 服务和标准 JWT 限流，已有成熟 Nginx 与运维，选择轻量网关或成熟 APISIX 插件比立刻引入完整 Service Mesh 更划算。若组织已统一 Envoy/Istio，则可复用 xDS、mTLS 和可观测体系，但必须给 API 管理与业务开发者清晰抽象，避免手写数千行 YAML。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>为了“先进”叠加 CDN、云 WAF、Kong、Istio 和自研网关，超时与错误码层层改写，故障时没人知道请求在哪死掉；只看基准 QPS 不看团队排障能力也会失败。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>用需求矩阵对比功能、动态配置、扩展语言、观测、社区、升级与运维成本。</li></ol>
+<ol><li>列出每条请求会经过的控制层，合并重复职责并指定配置单一来源。</li></ol>
+<ol><li>做一次配置发布、回滚、证书轮换和依赖故障演练后再定选型。</li></ol>
+<p>官方资料：<a href="https://developer.konghq.com/" target="_blank" rel="noopener noreferrer">Kong</a>；<a href="https://apisix.apache.org/docs/" target="_blank" rel="noopener noreferrer">Apache APISIX</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 统一认证、JWT 下沉与 mTLS：网关能验什么，不能替代什么"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 统一认证、JWT 下沉与 mTLS：网关能验什么，不能替代什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>网关可统一检查令牌签名、过期、受众、限流和基础角色，从而让服务少做重复校验；但对象级授权、租户归属和业务状态仍在领域服务。服务间 mTLS 证明工作负载身份，不等于用户已获授权。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>JWT 校验必须锁算法、签发者、受众、密钥与时钟；只解 payload 不看签名等于接受任意伪造身份。</li></ol>
+<ol><li>网关清理外部传入的内部身份头，再把已验证主体与追踪信息写进受信头或签名上下文，防止客户端伪造。</li></ol>
+<ol><li>mTLS 证书标识服务身份，配合授权策略决定哪些服务能调哪些 API；证书有效期短、可轮换，信任根严格管理。</li></ol>
+<ol><li>对象级权限如订单属于当前用户、租户隔离与资源状态转换，必须由拥有数据的服务检查。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>网关验证 JWT 后把 user_id、tenant_id 和 request_id 放进内部上下文，但订单服务仍对每条查询带 tenant_id 与 owner_id 条件。库存服务只接受订单服务客户端证书并再请求授权。若外部请求带了一个 X-User-Id，网关入口必须先删除同名头，不能原样转发。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>认为内网流量天然可信、把用户 JWT 原样传给所有内部服务、或网关只检查“已登录”而漏掉对象 ID 越权，都是常见漏洞。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>用错误算法、过期、错误 audience、篡改 payload 的令牌验证网关拒绝。</li></ol>
+<ol><li>验证外部无法注入内部身份头，服务端仍做对象级授权。</li></ol>
+<ol><li>检查 mTLS 证书轮换、过期告警和最小调用方授权策略。</li></ol>
+<p>官方资料：<a href="https://developer.konghq.com/" target="_blank" rel="noopener noreferrer">Kong Auth</a>；<a href="https://istio.io/latest/docs/concepts/security/" target="_blank" rel="noopener noreferrer">Istio Security</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 API 契约、版本与兼容：网关路由背后的长期承诺"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> API 契约、版本与兼容：网关路由背后的长期承诺</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>客户端一旦依赖 URL、字段和状态码，就形成契约。网关可以按路径或 Header 路由版本，但兼容性必须靠 Schema、发布纪律和消费者测试保证；版本不是复制一整套后永久并存。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>公开契约登记方法、路径、鉴权、请求响应 Schema、错误码、分页、幂等与废弃策略，并由代码与文档共同验证。</li></ol>
+<ol><li>优先做向后兼容扩展，例如新增可选字段和枚举值；删除字段、收紧校验、改变默认值或语义属于破坏性变更。</li></ol>
+<ol><li>版本路由要有明确生命周期：弃用时间、迁移指南、消费者清单、观测和最终下线证据。</li></ol>
+<ol><li>网关只做契约无关的通用策略；核心 Schema 与业务错误由服务拥有，避免同一规则复制多处漂移。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>移动 App 旧版本仍在请求 v1，团队新增订单状态时保留旧字段语义并增加可选字段，网关按路径路由到同一服务兼容层。真正要改变分页语义时发布 v2，观测 v1 调用方，逐个迁移后才删除代码；不是让网关把旧响应硬改成新格式。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>把版本放在 Header 却没有文档、测试和监控；或者网关里写大量响应字段改名映射，最终没人能说清真实接口契约。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>为每个公开 API 保存机器可校验契约与兼容性测试。</li></ol>
+<ol><li>列出破坏性变更规则、版本生命周期与消费者负责人。</li></ol>
+<ol><li>网关版本路由能观测各版本流量，并在废弃前证明消费者已迁移。</li></ol>
+<p>官方资料：<a href="https://www.openapis.org/" target="_blank" rel="noopener noreferrer">OpenAPI</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy 路由</a>。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门建立限流、重试与熔断（第 6–10 课）</h2></section>
+<p>这一阶段把入口治理变成可计算策略：算法选择、分布式计数、退避抖动、超时预算、熔断状态机和隔离舱。</p>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 固定窗口与滑动窗口限流：边界双倍流量怎么发生"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 固定窗口与滑动窗口限流：边界双倍流量怎么发生</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>固定窗口实现简单，但在 00:59 和 01:00 两个相邻窗口边界，客户端可在几毫秒内发出两倍配额。滑动日志精确但占内存，滑动计数用加权估算平衡精度与成本，选择取决于业务对突刺的容忍度。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>固定窗口按分钟计数，边界可能允许 2N；适合粗粒度防滥用，不适合严格平滑。</li></ol>
+<ol><li>滑动窗口近似把上一窗口计数按重叠比例计入，能降低突刺且只需少量状态。</li></ol>
+<ol><li>滑动日志保存每个请求时间戳，精度高但内存随限额增长；按 key 分桶要有过期清理。</li></ol>
+<ol><li>限流 key 要区分用户、租户、IP、API 与全局，返回明确 429、重试提示和可观测命中的策略，避免共享 IP 误伤。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>API 限额每分钟 100 次，攻击者在 12:00:59 发 100 次、12:01:00 又发 100 次，固定窗口放行 200。改用 60 秒滑动近似后，边界只放行约容量允许量；健康轮询与批量导出使用独立 key 与更高限额，429 响应不泄露内部节点和用户信息。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>只按单机内存计数，网关扩容后总限额翻倍；把 Redis 故障当放行导致失守，或当拒绝导致全站不可用，必须按风险预设策略。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>模拟窗口边界、持续流量、突发流量和不同 key 维度比较误差。</li></ol>
+<ol><li>确认分布式计数原子、过期与时钟策略不会超发或永久锁死。</li></ol>
+<ol><li>429 有稳定错误码和 Retry-After，监控被限流用户与策略命中率。</li></ol>
+<p>官方资料：<a href="https://developer.konghq.com/" target="_blank" rel="noopener noreferrer">Kong Rate Limiting</a>；<a href="https://apisix.apache.org/docs/" target="_blank" rel="noopener noreferrer">APISIX Limit</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 漏桶与令牌桶：平滑出站和允许突发不是一回事"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 漏桶与令牌桶：平滑出站和允许突发不是一回事</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>漏桶让请求以固定速率流出，强调平滑，突发只能排队；令牌桶按速率补充令牌，桶容量允许短时突发。网关要区分入口保护、租户配额和上游保护，算法不能一个模板套全部。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>漏桶通常设置速率和队列，输入过快先排队或拒绝；队列长度决定等待和超时，不能让请求无限堆积。</li></ol>
+<ol><li>令牌桶容量是瞬时突发上限，补充速率是长期平均；需按接口成本加权，不把一次批量查询和一个健康探针算相同令牌。</li></ol>
+<ol><li>分布式实现用 Redis Lua/脚本或一致性分区保证检查与扣减原子，合理设置键过期和本地批处理，避免 Redis 成单点。</li></ol>
+<ol><li>上游保护常同时需要并发限制与速率限制；只限 QPS 无法阻止长请求占满连接池。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>导出接口每个任务成本高，网关给令牌桶容量 5、补充 2/秒，并另设最大并发 8；请求先排队短时间，超时前未获令牌返回 429/503。普通查询使用更大桶。这样既允许小突发，又不会让几十个长导出同时压垮数据库。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>漏桶队列无限增长导致网关内存耗尽；令牌桶每秒补 100 却桶容量 10000，短时仍能放出 10000 个请求，保护效果消失。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>按接口成本配置速率、桶容量、队列与并发上限，并计算最坏突发。</li></ol>
+<ol><li>验证分布式扣减原子、节点故障和 Redis 延迟下的降级策略。</li></ol>
+<ol><li>观察排队时间、429/503、上游 P99 与重试率，而非只看入口 QPS。</li></ol>
+<p>官方资料：<a href="https://developer.konghq.com/" target="_blank" rel="noopener noreferrer">Kong Rate Limiting</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Local Rate Limit</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="plus" data-title="第 8 课 Redis Lua 分布式限流：原子性、时钟、键分片与热点"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-plus">【进阶精通】</span> Redis Lua 分布式限流：原子性、时钟、键分片与热点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>分布式限流把多个网关节点的配额集中，但每次请求写同一个 Redis 键会成为热点。Lua 能让读取、判断和扣减在一个脚本原子执行，却不会自动解决时间、时钟偏差、单键吞吐或 Redis 故障。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>脚本接收 key、限额、窗口与当前时间，使用服务器时间或可接受的单调策略，避免各节点本地时钟相差导致超额。</li></ol>
+<ol><li>用 ZSET 滑动日志有大量成员成本，近似计数只需整数；键包含租户和窗口，设置 TTL 防泄漏。</li></ol>
+<ol><li>超高限额的全局键可拆成时间桶或哈希分片后聚合，必要时结合本地令牌桶减少 Redis 调用。</li></ol>
+<ol><li>Redis 主从异步复制在故障切换时可能丢少量计数；安全关键配额需保守、多副本或由业务数据库最终约束。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>十万用户共享 Redis 集群，按 tenant_id 哈希分片；每个键在 Lua 中用上一窗口计数、当前计数和当前时间计算近似值，成功后更新 TTL。一次批量请求把用户级和租户级规则合并检查，脚本返回命中的最严格剩余值，网关据此生成 Retry-After。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>用 GET 后再 INCR 两个命令，在并发下读旧值导致超发；把全局计数器放到单个 Redis 节点，扩容无助于热点；脚本里循环百万成员会阻塞整个实例。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>验证并发脚本原子、窗口边界、键过期与不同节点时间偏差。</li></ol>
+<ol><li>做 Redis 主从切换和超时演练，明确失败开放还是关闭的安全取舍。</li></ol>
+<ol><li>压测最热租户键，确认分桶或本地令牌能限制集中开销。</li></ol>
+<p>官方资料：<a href="https://redis.io/docs/latest/develop/programmability/eval-intro/" target="_blank" rel="noopener noreferrer">Redis Lua</a>；<a href="https://apisix.apache.org/docs/" target="_blank" rel="noopener noreferrer">APISIX Lua</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 超时预算、指数退避与 Jitter：重试风暴怎样被自己制造"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 超时预算、指数退避与 Jitter：重试风暴怎样被自己制造</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一个请求经过多个服务，如果每层都各自超时并重试，总最坏耗时成倍增长、下游请求量指数放大。正确做法是先设端到端预算，再分配每跳超时，只在合适层重试，并加指数退避和随机抖动。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>客户端给每个请求设 deadline，网关与下游只使用剩余预算；超过预算立即停止，不把超时变成无限新尝试。</li></ol>
+<ol><li>只对幂等、瞬态和明确可重试错误重试；连接失败可重试，写操作必须先有幂等键，参数错误重试无意义。</li></ol>
+<ol><li>退避按指数增长并加 full/equal jitter，限制最大次数与总时长；大量同步客户端同时重试时必须错峰。</li></ol>
+<ol><li>熔断和并发舱壁要覆盖重试流量；网关重试要尊重上游 Retry-After 和隔离规则，不让一个坏实例被放大攻击。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>订单调用库存超时 300ms。订单层已用幂等键，预算 2 秒，最多重试 2 次，分别等待约 100ms、300ms 并加 100ms 抖动；库存服务自身不再重试同一数据库调用。若剩余预算不足，网关直接返回 504/503，调用方收到可追踪 request_id。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>网关、服务调用 SDK、数据库驱动各重试 3 次，等于 27 倍请求；固定 1 秒重试让所有实例每秒同时冲击刚恢复的下游。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>计算最坏调用链耗时与重试放大，把预算、次数和抖动写进超时配置。</li></ol>
+<ol><li>验证非幂等写不会被自动重试，带幂等键的写只产生一次结果。</li></ol>
+<ol><li>在下游高延迟时观察总请求量、重试量、电路状态和 P99，确保不会雪崩。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Retry</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry Docs</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 熔断器三态、隔离舱与优雅降级：让故障停在小范围"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 熔断器三态、隔离舱与优雅降级：让故障停在小范围</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>熔断器根据失败率在 Closed、Open、Half-Open 间切换，避免持续调用坏依赖；隔离舱限制某类依赖的并发和连接池；降级在能力受限时返回明确、安全、可恢复的替代结果。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Closed 正常统计；达到失败率与最小请求阈值后进入 Open，在冷却期快速失败；少量探针成功后半开恢复，失败立即再开。</li></ol>
+<ol><li>隔离舱按依赖、租户或接口分池，限制并发、队列与连接数，防止一个慢下游占满所有线程。</li></ol>
+<ol><li>降级不是伪造成功：读接口可返回缓存并标记陈旧，写接口可保存稍后重试意图或明确失败，支付与库存不能假装提交。</li></ol>
+<ol><li>熔断阈值要有统计窗口与抖动，避免低流量单次失败误开；状态变化和降级比率必须可观测。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>推荐服务不可用时，商品详情读取最近缓存并标注 freshness，价格排序可以暂停；下单写路径明确提示稍后再试并保留购物车，不返回“下单成功”。营销图片依赖故障时隔离舱拒绝新调用，主交易链路不受拖累；冷却后小流量探针决定恢复。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>所有远程依赖共用一个线程池，一个报表查询拖垮登录；熔断后返回空列表被前端当“无数据”并自动删除用户内容，降级语义错误。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>画出 Closed/Open/Half-Open 转换阈值、探测与冷却策略。</li></ol>
+<ol><li>按依赖设置独立并发与队列，验证慢依赖不会占满主线程。</li></ol>
+<ol><li>每个降级响应明确数据新鲜度、可否重试与业务安全边界。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Circuit Breaking</a>；<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Traffic</a>。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶做 BFF、灰度染色、流量镜像与可观测（第 11–17 课）</h2></section>
+<p>网关不只是挡流量，还要安全地发布新版本、隔离实验流量，并让每个决策能通过指标、日志与 Trace 复盘。</p>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 BFF 聚合与裁剪：多端体验和领域服务之间不要互相污染"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> BFF 聚合与裁剪：多端体验和领域服务之间不要互相污染</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Web、移动和小程序对字段、延迟与调用次数需求不同。BFF 可以把多个领域服务组合成面向端的响应，减少客户端瀑布请求；但 BFF 不能复制领域规则或成为跨团队大泥球。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>BFF 只做端特定的聚合、裁剪、并行调用和容错，业务不变量、权限与事务仍在领域服务。</li></ol>
+<ol><li>并行调用要有预算与部分失败策略，关键字段失败不能静默省略；响应标注降级状态。</li></ol>
+<ol><li>缓存按用户与租户隔离，避免把个性化数据放入全局缓存；GraphQL/REST 无论形式都要防 N+1 与查询深度。</li></ol>
+<ol><li>每个端独立 BFF 可以减少耦合，但共享代码应为协议适配库而非万能业务层。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>移动首页需要用户、订单摘要、消息数和推荐。移动 BFF 并行调用四个服务，关键订单摘要失败时返回明确的 degraded 标记并跳重试，非关键推荐超时则省略；后端仍用当前用户身份查权限。客户端只收到必要字段，避免下载整份用户对象。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>BFF 直接拼 SQL 访问多个领域库，绕过服务权限和缓存；为了移动端少请求把支付确认塞进 BFF，导致幂等与审计分散。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>列出每个 BFF 聚合字段、来源服务、超时、缓存与部分失败语义。</li></ol>
+<ol><li>确认所有 Authorization 与业务不变量仍由领域服务执行。</li></ol>
+<ol><li>验证慢依赖、空响应、租户隔离与客户端版本升级不会互相破坏。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Routing</a>；<a href="https://owasp.org/API-Security/" target="_blank" rel="noopener noreferrer">OWASP API Security</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 金丝雀发布：按什么分流、看什么指标、何时自动回滚"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 金丝雀发布：按什么分流、看什么指标、何时自动回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>金丝雀把少量真实流量送给新版本，在扩大前比较错误、延迟、饱和与业务指标。分流可按 Header、用户、租户、区域或随机比例，但必须让同一会话/租户稳定，避免请求一半新一半旧造成行为漂移。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>先确定兼容：新旧实例同时服务时必须兼容 Schema、缓存、消息与数据库迁移，不能要求一次性全量发版。</li></ol>
+<ol><li>选择可解释的分流键并保持粘性；内部员工与真实小客群各有风险，生产样本要看各版本绝对量与置信。</li></ol>
+<ol><li>指标同时包含技术 SLO 与业务结果，例如支付成功率、重复提交、消息积压和租户投诉，不只看 5xx。</li></ol>
+<ol><li>设置自动分析与回滚阈值，回滚只切新流量，旧版本继续处理已接收请求和 in-flight 工作。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>新订单服务先接内部 1%，再按 tenant_id 哈希接 5%。每个请求带 version 路由头，但同一用户订单在粘性窗口内稳定到同一版本。平台比较两版本的 P95、错误码、下单成功和库存锁定失败；新版本错误率超出基线即把权重归零，旧实例保持足够容量。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>随机按单个请求切 50% 又共享非兼容缓存，用户反复见到两种响应；只看平均延迟而新版本只占 1% 被旧版本稀释，故障完全看不出。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>给出稳定分流键、样本量、观察窗口、指标基线和自动回滚条件。</li></ol>
+<ol><li>验证新旧版本对数据库、缓存、队列与 API 契约的双向兼容。</li></ol>
+<ol><li>回滚时停止新流量但让旧版本处理在途与重试，不让任务永久悬挂。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Traffic Management</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 蓝绿与滚动发布：切换干净不等于回滚天然安全"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 蓝绿与滚动发布：切换干净不等于回滚天然安全</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>蓝绿保留两套完整环境并一次性切入口，滚动发布逐步替换实例。蓝绿切换快、回滚快，但数据与后台任务必须兼容；滚动占用低、无大切换，但新旧并存时间长，需要细致就绪、排空和批次控制。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>蓝绿在切换前对新环境做完整烟雾与契约验证，入口权重从蓝到绿要可瞬间逆转；外部回调必须两套都能安全接收。</li></ol>
+<ol><li>滚动发布按批次等待就绪、健康、指标与在途排空，再继续下一批；最大不可用与最大 surge 要按容量算。</li></ol>
+<ol><li>数据库迁移遵循 expand-migrate-contract，先加兼容字段、双写/回填、切读、最后删旧，不把破坏迁移和代码同一秒发布。</li></ol>
+<ol><li>定时任务与队列消费者要做 leader/version 与幂等控制，避免蓝绿两套同时消费导致重复。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>订单服务从 v1 滚到 v2，先把新列加为可空并兼容读写；v2 灰度写新列、回填后按 feature flag 切读，确认无回滚需求才删除旧列。蓝绿切换时只让绿色接收 HTTP，但回调入口两色都可验签落库；消费者按分区和版本迁移，不出现双消费。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>数据库已删旧列才滚动到仍用旧列的一半实例；蓝绿两套都在跑同一批定时扣款，入口切换不涉及后台任务，结果重复执行。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>写出代码、Schema、缓存、消息与定时任务的兼容迁移顺序。</li></ol>
+<ol><li>验证蓝绿回滚后新环境产生的数据仍可被旧版本读取。</li></ol>
+<ol><li>滚动批次受容量与 SLO 约束，实例终止前有排空且后台任务不双跑。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Deployment</a>；<a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" target="_blank" rel="noopener noreferrer">Kubernetes RollingUpdate</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 影子流量与 Mirror：复制真实请求前先隔离副作用"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 影子流量与 Mirror：复制真实请求前先隔离副作用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>影子流量把生产请求副本送给新版本观察行为，而不影响用户响应。它适合兼容性、性能和迁移验证，但“复制请求”也会复制数据库写入、消息、外部调用和费用；必须先建立严格的只读或隔离边界。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>镜像入口只复制方法和必要头，剥离真实身份凭证或映射影子身份；敏感请求体按数据分类决定是否允许复制。</li></ol>
+<ol><li>影子服务必须连接隔离库、模拟下游或 dry-run 端点，禁止真实扣款、发短信、下单和写共享消息。</li></ol>
+<ol><li>给影子请求带唯一 shadow header，日志和指标分标签；不要让其污染主业务指标，也要限速与设硬超时。</li></ol>
+<ol><li>比较响应的状态、结构、耗时和数据库访问模式，差异输出到可复现报告；镜像不是 100% 功能验收。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>准备把旧计价服务迁移到新实现，先镜像 1% 查询到新服务。镜像器去掉 Cookie 与 Authorization，换成只读测试主体；新服务连接只读快照库并禁用支付客户端。比较响应报价与旧服务是否一致，所有差异带 request_id；真实用户仍只收到旧服务结果。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>直接镜像 POST 下单到新服务并共享数据库，影子单进入仓库与库存；把带个人信息的请求长期存入比较日志也会造成隐私风险。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>列出镜像流量可能触发的每个写副作用，并证明被禁用或隔离。</li></ol>
+<ol><li>影子身份权限最小、请求限速、超时短、日志脱敏且指标可分离。</li></ol>
+<ol><li>比较响应与路径证据，明确哪些差异是环境差异，不能据此直接宣称可上线。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Traffic Shadowing</a>；<a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">OWASP</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 全链路灰度染色：把版本、用户与上下文安全传到每个热点"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 全链路灰度染色：把版本、用户与上下文安全传到每个热点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单层金丝雀只能切入口，流量进入服务 A 后还要调用 B 和 C。全链路灰度通过受控 Header/Baggage 染色、路由规则和兼容上下文，让同一请求在各跳选择相同实验版本，同时限制用户伪造。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>染色在边缘由受信身份、租户或发布平台生成，外部同名 header 必须删除，不能由客户端决定进入测试环境。</li></ol>
+<ol><li>约定兼容简化且大小受限的上下文，经过网关、消息和异步任务都要传播；日志与 Trace 带版本便于比较。</li></ol>
+<ol><li>服务路由按染色优先、基线兜底，灰度池容量与依赖版本要提前存在；缺失染色不能误入高风险实验。</li></ol>
+<ol><li>消息重投、回调与定时任务也要保存原始染色或决定重新路由，不能让异步链路回到旧版本造成状态不一致。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>发布新库存算法时，网关给命中租户生成 x-release: inv-v2 并签发上下文，订单服务和库存服务都按该值路由，Trace 标版本。异步补货消息保存 release tag，消费者按兼容规则读取。外部请求伪造同名头会被入口删除；取消染色后新请求回基线，在途仍按原标识处理。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>只给 HTTP 加 Header，MQ 消费者仍是旧版；客户端自定义 Header 就进入未测试版本；灰度上下文无限透传用户数据导致泄露。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>画出同步与异步链路的染色传播、删除、兜底和过期规则。</li></ol>
+<ol><li>验证伪造 Header 无效，灰度池不可用时安全回基线而不是放大故障。</li></ol>
+<ol><li>按 release 维度比较指标，确保回滚后新请求、在途任务与回调都可收敛。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Traffic Management</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry Context</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 xDS 与控制面/数据面：动态配置如何到达 Envoy"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> xDS 与控制面/数据面：动态配置如何到达 Envoy</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Envoy 数据面通过 xDS API 从控制面接收 Listener、Route、Cluster、Endpoint 等配置。控制面把期望状态变成版本化资源并流式推送；数据面回报 ACK/NACK，避免错误配置直接被采用。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>资源有名称、版本和一致性快照，控制面通过 ADS 保证一组相关配置协同更新，不只逐条乱推。</li></ol>
+<ol><li>Envoy 校验配置并返回 ACK 或 NACK；控制面要记录节点订阅、版本与拒绝原因，错误不能不断广播。</li></ol>
+<ol><li>节点身份通过 mTLS/证书绑定，控制面按标签只下发该代理可见的集群与 Secret，最小化横向扩散。</li></ol>
+<ol><li>数据面保留最后一次有效配置；控制面故障不应停服，但长期陈旧、资源容量与证书过期必须告警。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>发布新路由时，控制面生成新 snapshot，先对测试代理推送并检查 ACK，再分批到生产；若某个 Envoy NACK，保持旧路由并标记节点。集群端点变化用 EDS 高优先级推送，路由和证书更新受审计。控制面全挂时新 Pod 无法获得配置，已有 Pod 继续用旧 snapshot。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>直接改静态文件再逐 Pod reload，版本漂移不可知；控制面把 Secret 发给所有节点，或忽略 NACK 后误以为全量生效。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>验证 snapshot 版本、ADS 一致更新、ACK/NACK 可观测和控制面回滚。</li></ol>
+<ol><li>节点证书与 RBAC 只允许订阅所需资源，Secret 不解码到日志。</li></ol>
+<ol><li>演练控制面不可用、部分节点拒绝和证书到期，已有流量仍稳定。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol" target="_blank" rel="noopener noreferrer">Envoy xDS Protocol</a>；<a href="https://istio.io/latest/docs/ops/deployment/architecture/" target="_blank" rel="noopener noreferrer">Istio Architecture</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 网关可观测性：Trace、指标、访问日志与配置版本必须能对齐"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 网关可观测性：Trace、指标、访问日志与配置版本必须能对齐</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>网关是故障定位第一现场，但只有通用 access log 不够。要统一请求 ID、Trace 采样、上游耗时、重试次数、限流策略、版本与配置快照，才能区分客户端慢、网关排队、上游慢还是重试放大。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>指标用低基数标签：路由模板、状态码类别、区域、版本与策略 ID；禁止把 user_id、订单号或原始路径高基数值放 Label。</li></ol>
+<ol><li>访问日志包含必要关联 ID、耗时分段、重试、上游、字节数与错误原因，敏感头、Token 和请求体不记录。</li></ol>
+<ol><li>Trace 在网关开始并传播到服务，采样结合错误、慢请求和比例；重试作为 span/event 明确记录。</li></ol>
+<ol><li>仪表盘把配置版本与发布时间叠加，便于看到变更后 5xx、429、P99 和重试的变化并自动关联回滚。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>用户投诉偶发 504。网关日志显示上游响应慢且只尝试一次，Trace 显示库存服务等待数据库，数据库指标发现连接池饱和。查询配置版本发现前一小时把导出接口与其他请求共用连接池。团队按依赖分池并回滚超时，不把问题误归因于入口容量。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>记录完整 Authorization 和请求体导致泄密；用原始 URL 当指标标签造成基数爆炸；日志不同节点时间未同步，无法排出先后。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>定义结构化日志字段、脱敏、时钟同步与保留策略。</li></ol>
+<ol><li>仪表盘覆盖 RED、USE、限流/熔断、重试、配置发布与上下游耗时。</li></ol>
+<ol><li>用一次慢请求和一次 429 从用户投诉追踪到具体策略与配置版本。</li></ol>
+<p>官方资料：<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Observability</a>。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入 Service Mesh、身份与何时不要上 Mesh（第 18–23 课）</h2></section>
+<p>把服务治理从应用 SDK 下沉到数据面，同时理解 Sidecar、Ambient、mTLS、策略与资源成本，避免为了架构标签引入更大复杂度。</p>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Service Mesh 的数据面与控制面：Sidecar 到底替你做了什么"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Service Mesh 的数据面与控制面：Sidecar 到底替你做了什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Service Mesh 把服务发现、负载均衡、mTLS、重试超时、遥测等通用网络能力从业务进程下沉到代理。控制面下发配置，数据面处理每个请求；它不替你解决领域幂等、数据库事务和错误业务语义。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Sidecar 与应用 Pod 同生命周期，拦截出入站流量，将身份、策略和指标统一实现。</li></ol>
+<ol><li>控制面拥有服务注册、证书、路由与策略的期望状态，通过 xDS 下发；控制面故障时数据面继续用最后配置。</li></ol>
+<ol><li>Mesh 提供网络级重试、熔断和流量转移，应用仍要设置 deadline、幂等与合理状态码，否则代理无法知道业务可重试性。</li></ol>
+<ol><li>Sidecar 有 CPU、内存、连接和延迟成本，大规模启停与证书轮换也需要容量评估。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>订单 Pod 启用 Envoy Sidecar 后，对库存服务的调用自动获得 mTLS、身份授权、重试预算和指标；订单应用只需发普通 HTTP/gRPC，并在写请求携带幂等键。Mesh 指标显示库存 P99 高时，控制器可调整权重或熔断，但订单状态的“已确认/待补偿”仍由应用状态机维护。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>以为接入 Mesh 就自动一致或自动幂等；应用把每个慢调用无限重试，代理又重试一次；Sidecar 内存和 CPU 没计入容量，滚动发布把节点压满。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>列出下沉到 Mesh 的通用能力与仍留在应用的业务责任。</li></ol>
+<ol><li>验证 Sidecar 注入、证书、流量拦截和遥测覆盖所有 TCP/gRPC 调用。</li></ol>
+<ol><li>把代理资源、启动顺序与排空时间计入容量和发布预算。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/ops/deployment/architecture/" target="_blank" rel="noopener noreferrer">Istio Architecture</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Docs</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Sidecar、Ambient Mesh 与传统 SDK：三种落地形态的取舍"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Sidecar、Ambient Mesh 与传统 SDK：三种落地形态的取舍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Sidecar 成熟通用但每 Pod 一个代理；Ambient 把 L4 能力放到节点共享层、按需启用 L7 代理，降低基础开销；传统 SDK 更轻但语言多、升级与治理一致性差。选择应基于规模、平台成熟度和团队能力。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Sidecar 适合需要完整 L7 治理、团队有云原生经验、语言栈复杂且愿意承担代理成本的场景。</li></ol>
+<ol><li>Ambient 类模式减少每个 Pod 的基础代理，但功能成熟度、调试路径与数据面边界需要按所用版本验证。</li></ol>
+<ol><li>SDK/客户端治理与 Mesh 可以混合，但要避免双重重试、重复指标和不同配置源冲突。</li></ol>
+<ol><li>先量化 Pod 数、资源开销、发布频率、支持语言和平台故障成本，再做 PoC，不以营销性能数字直接决策。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>一千个短生命周期 Job 如果每 Pod 注入 Sidecar，代理内存和启动时间可能比业务本身更大；评估后对批处理 Job 使用共享入口或专项治理，对长驻核心服务保留 Sidecar。若平台已支持稳定 Ambient，可在基础 mTLS/流量转移使用共享 L4，再给确需 L7 策略的命名空间启用代理。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>为了省资源关闭观测与身份，Mesh 只剩“有名无实”；同时 Mesh 和 SDK 都重试 3 次，形成 9 倍放大且指标算不清。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>为长驻服务、批处理、边缘与特权系统分别选择治理形态并说明理由。</li></ol>
+<ol><li>明确 Mesh 与 SDK 谁负责超时、重试、mTLS 和指标，避免重叠。</li></ol>
+<ol><li>PoC 量化资源、延迟、升级、排障和故障域，再决定范围。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/ambient/" target="_blank" rel="noopener noreferrer">Istio Ambient</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 mTLS 与工作负载身份：证书轮换、信任域与最小授权"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> mTLS 与工作负载身份：证书轮换、信任域与最小授权</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Mesh mTLS 用短期证书证明服务工作负载身份，并提供加密与调用方认证。它解决“谁在调用”，策略系统再决定“能调用什么方法/路径”；两者不能混成一张全允许清单。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>控制面为工作负载签发短期证书并自动轮换，私钥不落共享 Secret 明文；信任根和轮换窗口要可观测。</li></ol>
+<ol><li>授权策略按服务账号、namespace、方法/路径和条件最小化，默认拒绝或从观察模式逐步收紧。</li></ol>
+<ol><li>跨集群/信任域要明确根证书、身份命名与联邦，测试过期、时钟漂移和控制面不可用时的轮换。</li></ol>
+<ol><li>mTLS 保护传输与身份，但不自动保护静态数据、日志权限和业务对象级授权。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>库存服务只允许订单服务的服务账号调用扣减库存方法，其他服务即使有证书也不能调用。证书 24 小时有效并提前轮换，控制面故障时 Envoy 使用缓存证书直到安全边界结束。授权策略先在 dry-run 记录被拒绝的调用，确认无误杀后拒绝。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>所有服务共享一个客户端证书，无法区分身份；策略一次性全拒绝导致业务全断；证书有效期很长且私钥放 ConfigMap。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>从拓扑生成调用矩阵，先观察再拒绝并处理非法调用。</li></ol>
+<ol><li>验证证书签发、轮换、过期告警、控制面故障与跨集群身份。</li></ol>
+<ol><li>确认传输认证之外仍有数据库和对象级业务授权。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/security/" target="_blank" rel="noopener noreferrer">Istio Security</a>；<a href="https://spiffe.io/docs/latest/" target="_blank" rel="noopener noreferrer">SPIFFE</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 东西向流量治理：超时、重试与熔断在 Mesh 里怎样避免双份"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 东西向流量治理：超时、重试与熔断在 Mesh 里怎样避免双份</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Mesh 能对服务调用设置统一超时、重试、异常点驱逐和熔断，但应用和数据库驱动也有客户端策略。若多个层各自配置，最终行为由最严格或叠加结果决定，容易出现双重超时和重试风暴。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>先定义服务调用链的责任矩阵：入口负责用户预算，应用负责业务 deadline 与幂等，Mesh 只执行明确下发的网络策略。</li></ol>
+<ol><li>默认关闭自动重试或只对安全方法开启；写调用必须由应用声明幂等，代理不能猜测 HTTP 方法之外的重试。</li></ol>
+<ol><li>熔断与异常点驱逐面向同集群实例，连接池和并发上限要按服务容量；控制面变更也要灰度。</li></ol>
+<ol><li>日志与指标包含实际重试次数、上游尝试和剩余 deadline，才能证明没有放大。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>支付服务调用银行的特殊 HTTP 客户端不能由 Mesh 自动重试，因为银行调用依赖应用生成的签名和幂等键；Mesh 关闭对此 egress 的自动重试，仅做 mTLS/出口策略。内部查询库存 GET 允许 Mesh 在剩余预算内一次重试，应用不再重试。指标显示每请求尝试数保持受控。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>把应用已有 2 次重试再加 Mesh 3 次，实际 8 次；重试截止时间忽略上游剩余预算，用户早已超时仍在下游占资源。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>形成每类调用的超时、重试、幂等和指标单一责任表。</li></ol>
+<ol><li>配置剩余 deadline 传播，代理重试不超过请求预算和次数。</li></ol>
+<ol><li>故障注入验证总尝试次数、熔断恢复和业务最终状态符合预期。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Traffic</a>；<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Circuit Breaking</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 Mesh 策略与零信任：不是“内网默认可信”"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> Mesh 策略与零信任：不是“内网默认可信”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>零信任要求每次访问基于身份、上下文和策略验证。Mesh 提供工作负载身份与策略执行点，但要与用户身份、租户、最小权限、Secret 管理、审计和出口控制结合，不能只开启 mTLS 就宣布完成。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>区分用户、服务和运维身份，分别认证；服务身份看短期证书，用户身份看 OIDC/Token，运维走受控身份与审批。</li></ol>
+<ol><li>入站默认最小权限，出站限制可访问外部域名与端口，防止被入侵的工作负载随意外联。</li></ol>
+<ol><li>策略变更审计、dry-run 与回滚，防止一次错误 AuthorizationPolicy 导致全站拒绝。</li></ol>
+<ol><li>密钥、证书、日志和配置服务账号与应用工作负载权限分离，禁止业务 Pod 读取控制面全局 Secret。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>一个工作负载被利用后，攻击者尝试连接账单数据库与任意外部域名。Mesh 出站策略只允许它访问明确服务；数据库还要求独立凭据和网络策略；控制面 Secret 不可读。即使攻击者有 Pod 内 shell，也无法调用未授权服务或横移。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>对所有 namespace 一把全允许策略，mTLS 只保证加密，不限制攻击面；把控制面管理员令牌挂进业务 Pod，影响不可挽回。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>建立用户、工作负载、运维三类身份与授权链。</li></ol>
+<ol><li>验证默认拒绝、最小允许、出站限制、审计与 dry-run 回滚。</li></ol>
+<ol><li>做一次受控横向移动演练，证明策略实际阻断而非只存在 YAML。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/concepts/security/" target="_blank" rel="noopener noreferrer">Istio Security</a>；<a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">OWASP</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 何时不要上 Service Mesh：复杂度、团队与收益的冷静评估"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 何时不要上 Service Mesh：复杂度、团队与收益的冷静评估</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Mesh 解决的是多语言服务治理、统一身份和动态流量能力的大规模一致性问题。如果只有少量服务、语言统一、已有成熟 SDK/云网关和清晰监控，Mesh 可能增加资源开销、升级风险与排障难度而没有等价收益。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>先证明问题是跨服务的统一治理，而不是单体代码、数据库慢查询或单点配置；后三者 Mesh 解决不了。</li></ol>
+<ol><li>评估团队是否能维护控制面升级、证书、CRD、网络策略、Sidecar 故障和容量；运维负担是架构的一部分。</li></ol>
+<ol><li>可以从有限范围、明确收益开始：先统一入口/身份或一个动态流量场景，再根据证据扩大。</li></ol>
+<ol><li>保留退出路径与抽象边界，不让业务配置深度绑定某一 Mesh 私有 CRD。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>一个五人团队运营六个服务，已有成熟 API 网关、OpenTelemetry 和服务端口 mTLS。它们的痛点是数据库连接池，不是调用治理；Mesh PoC 没有降低故障却增加代理资源与升级负担。团队先修复连接池和发布脚本，保留未来多语言与规模增长后再评估。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>为了简历或“云原生成熟度”上线全套 Mesh，控制面无人升级、证书过期全网中断；或 PoC 只测压测 QPS，不测故障与升级。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>写清目标问题、量化收益、总成本和团队负责人，若无法回答则不引入。</li></ol>
+<ol><li>PoC 覆盖发布、回滚、证书轮换、控制面故障、资源与排障。</li></ol>
+<ol><li>先限定范围并设置继续/退出标准，保持业务不依赖私有 CRD。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/" target="_blank" rel="noopener noreferrer">Istio Docs</a>；<a href="https://nginx.org/en/docs/" target="_blank" rel="noopener noreferrer">NGINX</a>。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通多域入口、安全、成本与架构收官（第 24–28 课）</h2></section>
+<p>从单集群走向多区域入口与统一安全运营，最后用可复盘的选型和迁移方案完成体系化收官。</p>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 多集群与全球入口：DNS、Anycast、GSLB 与本地故障切换"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 多集群与全球入口：DNS、Anycast、GSLB 与本地故障切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>全球入口不是简单在 DNS 配两个 IP。健康探测、TTL、任何播路由、区域网关、会话与数据主从决定故障能否切换，以及用户是否会遭遇半连接、跨区写入或数据落后。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>DNS/GSLB 按延迟、地域、权重与健康切流，但客户端缓存和解析器行为让切换非瞬时，TTL 要结合总故障时间。</li></ol>
+<ol><li>Anycast/全球 L7 入口可吸收 DDoS 并把 TLS 终止在近端，回源和区域故障策略必须在控制面明确。</li></ol>
+<ol><li>切换只在区域数据能满足业务一致性和合规时启用；读本地、写主管家或单元化路由要与流量调度一致。</li></ol>
+<ol><li>回切同样渐进，避免主区域恢复后瞬间承受积压、复制追赶和重试流量。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>欧洲区故障时，全球入口把新流量逐步切到美国区，但写订单仍路由到数据管家并明确延迟；本地只读缓存保持短 TTL。TTL 从 60 秒开始，客户端重试有抖动，切流前检查美国区容量与数据库复制。恢复后先同步差异，再按 1%、10%、100% 回切。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>DNS 一改就认为流量全切走，旧连接和缓存仍打到故障区；区域无数据却强行接管写，造成双主冲突或合规违规。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>画出全球入口、客户端缓存、区域网关、数据路由与故障切换时序。</li></ol>
+<ol><li>按 TTL 与连接寿命计算真实切流时间，并为旧连接提供快速失败。</li></ol>
+<ol><li>回切有复制追赶、容量与业务校验，切流过程可暂停和回滚。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/" target="_blank" rel="noopener noreferrer">Envoy Docs</a>；<a href="https://istio.io/latest/docs/" target="_blank" rel="noopener noreferrer">Istio Deployment</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 API 安全治理：OAuth scope、API Key、WAF 与配额分层"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> API 安全治理：OAuth scope、API Key、WAF 与配额分层</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>API 网关常用 API Key 识别客户端、OAuth scope 授权能力、用户 Token 标识个人、WAF 拦截已知攻击。它们解决不同问题，不能互相替代；密钥泄漏、越权与业务滥用仍要靠轮换、对象授权和配额。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>API Key 适合识别应用和计量，不是用户认证；应可轮换、按环境隔离、限制 scope/IP/配额并支持撤销。</li></ol>
+<ol><li>OAuth/OIDC 验证 issuer、audience、算法、scope 与用户上下文，细粒度资源授权仍由服务完成。</li></ol>
+<ol><li>WAF 和 API Schema 校验限制明显的注入、异常大小与畸形请求，不替代参数化 SQL、输出编码和业务风控。</li></ol>
+<ol><li>敏感接口设置独立配额、审计与高风险二次验证；错误响应不泄露内部拓扑、令牌或堆栈。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>开放平台给第三方 App 发 API Key 和 OAuth client。Key 用于配额与应用识别，用户登录后的 token 才代表其数据权限。导出接口要求额外 scope、并发舱壁和审计；密钥可建两个版本平滑轮换，泄露后立即撤销并定位使用日志。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>把 API Key 放前端代码并当用户登录凭证；OAuth token 有 scope 就允许访问所有租户；WAF 开启后不再做输入与权限校验。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>为每类凭证列责任、生命周期、轮换、作用域和撤销路径。</li></ol>
+<ol><li>验证跨租户、缺 scope、过期 token、泄露 Key 和异常大请求均被正确拒绝。</li></ol>
+<ol><li>高价值 API 有独立配额、审计、告警与应急封禁，不依赖单一 WAF。</li></ol>
+<p>官方资料：<a href="https://owasp.org/API-Security/" target="_blank" rel="noopener noreferrer">OWASP API Security</a>；<a href="https://developer.konghq.com/" target="_blank" rel="noopener noreferrer">Kong Security</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 配置发布与变更治理：一条路由怎样安全地从 Git 到数据面"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 配置发布与变更治理：一条路由怎样安全地从 Git 到数据面</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>动态网关最危险的故障常来自配置而非代码。安全发布要把声明式配置放版本库，经 Schema、策略和差异检查，在控制面生成不可变快照，再分批下发给数据面并验证实际生效。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>Git 是期望状态单一来源，评审关注路由影响、认证、重试、超时和资源配额，不允许控制台漂移或手改无处追踪。</li></ol>
+<ol><li>CI 做语法/Schema、引用完整性、密钥脱敏、危险模式与差异影响分析，测试环境先跑契约和故障用例。</li></ol>
+<ol><li>控制面按快照版本发布，先 canary 代理/网关组，观测 ACK、错误与流量后再扩大，保留一键回滚。</li></ol>
+<ol><li>配置与代码发布可能互相依赖，使用兼容窗口和 feature flag，禁止同时删除旧路由和旧服务。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>支付回调路由迁移时，PR 必须声明新旧上游、超时预算、签名策略和回滚版本。CI 发现新路由把 5MB 请求体上限放大立即阻断；灰度网关先接收 1% 流量，核对 200/4xx 与验签日志，再全量。发布失败自动回滚到上一 snapshot，旧服务尚未删除。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>直接在生产控制台改规则解决急事，第二天 Git apply 又把它覆盖；CI 只做 YAML 语法，不验证引用和不安全策略。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>建立 Git 到控制面再到数据面的版本链、审批、差异与快照回滚。</li></ol>
+<ol><li>CI 覆盖 Schema、引用、危险配置、消费者契约与关键故障用例。</li></ol>
+<ol><li>灰度发布验证数据面 ACK 和业务指标，旧配置与旧服务保留到安全窗口结束。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol" target="_blank" rel="noopener noreferrer">Envoy xDS</a>；<a href="https://apisix.apache.org/docs/" target="_blank" rel="noopener noreferrer">APISIX Admin API</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 网关成本与容量：连接、TLS、日志和代理资源怎样估算"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 网关成本与容量：连接、TLS、日志和代理资源怎样估算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>网关的单位成本不只是 QPS。TLS 握手、长连接、WebSocket、响应体缓冲、WAF 规则、访问日志、Trace 与 Sidecar 都消耗 CPU、内存和网络。容量模型要按连接数与字节吞吐，而不只看请求数。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>分别估算新建连接率、活跃连接、TLS 握手、请求体/响应体大小、压缩与日志采样成本。</li></ol>
+<ol><li>CPU 常受加密、正则 WAF、JSON 解析和大 Header 影响；内存受连接缓冲、限流本地状态与队列影响。</li></ol>
+<ol><li>日志全量采样高流量会先压垮日志系统或磁盘，应按错误/慢请求/比例采样，同时保留审计必需事件。</li></ol>
+<ol><li>容量预留考虑 N+1 节点失败与发布 surge，压测包含慢客户端、断连、大包和恶意请求。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>入口预计 10 万长连接、每秒 1 万请求和 5% TLS 新建率。压测不仅测 QPS，还模拟慢读响应、WebSocket 保活和异常大 Header；根据 CPU 与内存曲线给每节点留 40% 余量。正常请求日志 1% 采样，错误与审计 100%，避免日志比业务流量还贵。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>只看合成短连接 keep-alive QPS 选机器，上线遇到慢客户端和 TLS 握手 CPU 爆；全量请求体日志把个人信息和存储成本同时放大。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>建立连接、握手、吞吐、缓冲、日志和 Sidecar 的成本模型。</li></ol>
+<ol><li>压测含慢客户端、长连接、大包、恶意 Header 和节点故障。</li></ol>
+<ol><li>日志分级采样、留存和脱敏，容量预留按 N+1 与发布 surge。</li></ol>
+<p>官方资料：<a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/performance" target="_blank" rel="noopener noreferrer">Envoy Performance</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry Sampling</a>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 架构实战：从单体入口迁到网关与 Mesh 的渐进路线"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 架构实战：从单体入口迁到网关与 Mesh 的渐进路线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>收官不是把架构图堆满组件，而是给出可拆分的迁移路线：先稳定外部契约和可观测，再逐步把通用治理从应用移到网关/Mesh，每一步都有回滚、容量和收益证据。</p>
+<h4 class="sub-h4">把机制讲透</h4>
+<ol><li>盘点所有入口、认证、路由、重试和日志重复逻辑，先统一外部域名/证书与 request_id，不改变业务行为。</li></ol>
+<ol><li>把安全边界与低风险路由迁到网关，应用保留对象授权；通过比对响应与指标证明无回归。</li></ol>
+<ol><li>只为真实痛点引入 Mesh 能力，先 mTLS/遥测或特定灰度，建立双份策略防止重试叠加。</li></ol>
+<ol><li>最终形成责任人矩阵、变更流程、SLO、容量与演练报告，并说明哪些组件故意不引入。</li></ol>
+<h4 class="sub-h4">工程推演：把它放进真实系统</h4>
+<p>一个单体应用有 Web、App、回调和内部管理五个入口。团队先建立统一边缘网关与追踪，按路径逐组迁移并保留旧入口回滚；随后把订单、库存拆服务，只对核心服务启用 mTLS 和定向灰度。评审材料展示每次迁移的成功率、P99、资源与故障演练，而不是只展示目标架构。</p>
+<h4 class="sub-h4">红线与反例</h4>
+<p>一次性重写所有网关路由和 Mesh，没有基线与回滚；迁移后只验证“页面能打开”，没验证支付回调、超时、重试、审计和容量。</p>
+<h4 class="sub-h4">可验证交付</h4>
+<ol><li>按阶段列出目标、范围、前置条件、指标、回滚与退出标准。</li></ol>
+<ol><li>每阶段保持外部契约兼容，用影子/灰度/契约测试证明行为一致。</li></ol>
+<ol><li>最终提交责任矩阵、SLO、容量、安全、变更和演练证据，说明不做的取舍。</li></ol>
+<p>官方资料：<a href="https://istio.io/latest/docs/" target="_blank" rel="noopener noreferrer">Istio Docs</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry</a>。</p>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：Nginx / Kong / APISIX / Envoy / Istio 选型表</h2></section>
+<div class="table-wrap"><table><thead><tr><th>组件</th><th>主要定位</th><th>适合场景</th><th>主要代价</th><th>不应混淆的边界</th></tr></thead><tbody><tr><td>Nginx</td><td>通用反向代理、静态入口与模块化扩展</td><td>稳定 Web 入口、缓存、简单 L7 路由</td><td>大规模动态配置需配套控制面</td><td>本身不是完整 Service Mesh 控制面</td></tr><tr><td>Kong</td><td>API 网关与插件生态</td><td>API 认证、配额、门户与插件化治理</td><td>插件质量与升级需治理</td><td>不替代领域授权与服务间身份体系</td></tr><tr><td>Apache APISIX</td><td>动态 API 网关与插件/控制面</td><td>高动态路由、多协议与可扩展插件</td><td>控制面、存储与插件运维成本</td><td>网关能力不等于完整东西向 Mesh</td></tr><tr><td>Envoy</td><td>高性能可编程 L7 数据面</td><td>xDS 动态治理、mTLS、灰度、可观测</td><td>配置概念多、排障门槛高</td><td>数据面本身不提供业务状态</td></tr><tr><td>Istio</td><td>基于代理的 Mesh 控制与管理</td><td>多语言服务 mTLS、流量与策略统一</td><td>平台复杂度、资源与升级成本</td><td>不修复慢 SQL、领域幂等与数据一致性</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：14 道自测</h2></section>
+<details class="qa-box">
+<summary>1. API 网关完成 JWT 验签后，订单服务还需要对象级授权吗？</summary><div class='qa-body'>
+<p>需要。网关只证明调用者身份和基础 scope，订单属于谁、租户归属和当前状态必须由数据拥有者检查。</p>
+</div></details>
+<details class="qa-box">
+<summary>2. 为什么固定窗口限流会在边界放出两倍流量？</summary><div class='qa-body'>
+<p>相邻窗口各自允许满额，客户端在前一窗口末尾和后一窗口开头连续请求，可形成 2N 突刺。</p>
+</div></details>
+<details class="qa-box">
+<summary>3. 漏桶和令牌桶核心差异是什么？</summary><div class='qa-body'>
+<p>漏桶强调固定速率平滑，排队过多需拒绝；令牌桶允许容量范围内的突发，长期平均由补充速率决定。</p>
+</div></details>
+<details class="qa-box">
+<summary>4. 重试为什么必须有全局预算和抖动？</summary><div class='qa-body'>
+<p>多层重试会指数放大请求，固定间隔会让服务同时重试；剩余 deadline、次数限制和随机抖动避免雪崩。</p>
+</div></details>
+<details class="qa-box">
+<summary>5. 熔断器 Half-Open 应该允许全量流量吗？</summary><div class='qa-body'>
+<p>不应。只放少量探针，成功到阈值才 Closed，失败立即回 Open，避免恢复瞬间再次压垮。</p>
+</div></details>
+<details class="qa-box">
+<summary>6. 蓝绿发布后回滚为什么可能读不了新数据？</summary><div class='qa-body'>
+<p>新版本可能写入旧版本不认识的结构或状态；需要 expand-contract 与双向兼容，不能只看入口权重。</p>
+</div></details>
+<details class="qa-box">
+<summary>7. 影子流量为什么不能直接共享生产写库？</summary><div class='qa-body'>
+<p>副本请求可能重复下单、扣款、发消息或污染库存；应使用隔离只读环境或禁用副作用。</p>
+</div></details>
+<details class="qa-box">
+<summary>8. 全链路灰度染色为什么必须由入口生成？</summary><div class='qa-body'>
+<p>外部 Header 可被伪造，攻击者可能进入未受保护的实验版本或内部环境；入口应删除同名头并按可信身份生成。</p>
+</div></details>
+<details class="qa-box">
+<summary>9. 控制面挂了，Envoy 数据面会立即停流吗？</summary><div class='qa-body'>
+<p>不会。数据面通常继续使用最后一次有效配置，但新实例、证书与配置能力会受限，需告警和容量准备。</p>
+</div></details>
+<details class="qa-box">
+<summary>10. Mesh mTLS 能代替用户登录授权吗？</summary><div class='qa-body'>
+<p>不能。mTLS 证明工作负载身份；用户身份、租户和对象级授权仍需 OAuth/OIDC 与领域服务检查。</p>
+</div></details>
+<details class="qa-box">
+<summary>11. 为什么应用和 Mesh 不能各配置三次重试？</summary><div class='qa-body'>
+<p>两层叠加会把单次调用放大为多次，且总耗时突破预算；重试责任必须唯一并带幂等和剩余 deadline。</p>
+</div></details>
+<details class="qa-box">
+<summary>12. 什么情况下不应该引入 Service Mesh？</summary><div class='qa-body'>
+<p>痛点不在跨服务治理、服务少且语言统一、团队无维护控制面能力或已有轻量方案足够时，Mesh 成本可能高于收益。</p>
+</div></details>
+<details class="qa-box">
+<summary>13. 配置灰度为什么要看 ACK/NACK 而非只看控制台成功？</summary><div class='qa-body'>
+<p>控制面接受配置不代表每个数据面校验并应用成功；NACK 节点仍运行旧版，需要按代理观测和回滚。</p>
+</div></details>
+<details class="qa-box">
+<summary>14. 网关容量为什么不能只按 QPS 估计？</summary><div class='qa-body'>
+<p>TLS 新建、长连接、慢客户端、响应缓冲、WAF、日志与请求包大小都影响 CPU 和内存。</p>
+</div></details>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-1038" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li>先确定唯一责任层：超时、重试、鉴权、限流和指标由网关、应用或 Mesh 谁拥有必须写清，绝不默认每层都重试三次。</li></ol>
+<ol><li>任何限流都要同时限制请求速率与并发/队列，写清 Redis 或控制面故障时开放还是关闭；429/503 必须可观测并带稳定错误码。</li></ol>
+<ol><li>灰度与配置治理从 Git 到不可变 snapshot 再到数据面 ACK；回滚只切新流量，旧版本必须继续安全处理在途请求、回调和异步任务。</li></ol>
+<h3 id="sec-8-1046" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<p>翻车现场：网关验签即认为全接口安全、固定窗口边界超发、应用与 Mesh 双重重试、熔断降级伪造成功、蓝绿两套定时任务双跑、影子 POST 写入生产、全链路只给 HTTP 染色却漏 MQ、控制面错误配置全网清空、忽略 NACK。救火顺序：先冻结危险配置并回到最后有效 snapshot；停止新流量的错误版本而保留旧版本在途；按请求 ID 查限流/重试/熔断/上游；确认证书与配置版本；修正责任矩阵并以故障注入复验。</p>
+<h3 id="sec-8-1050" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Envoy/Istio 与 xDS 配置快照：验证 ACK/NACK、mTLS、路由、熔断与 Golden Signals。</li></ul>
+<ul><li>Apache APISIX/Kong 插件或 Nginx：按团队能力落地 API 认证、限流和管理面。</li></ul>
+<ul><li>OpenTelemetry、压测与故障注入：按路由模板维度观察重试、429、P99 与配置版本。</li></ul>
+<blockquote class="callout">组合用法口诀：画信任与流量边界 → 单一配置源和快照 → 认证与对象授权分层 → 限流/并发/预算 → 灰度及异步染色 → 指标复盘与最小化 Mesh。</blockquote>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-226"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-226</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/api-gateway-mesh-traffic-governance/01-api-gateway-edge-pipeline.webp</span></div><figcaption class="ztjh-ph-cap">外部请求经 TLS/WAF、网关治理到下游集群</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-227"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-227</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/api-gateway-mesh-traffic-governance/02-circuit-breaker-rate-limit.webp</span></div><figcaption class="ztjh-ph-cap">令牌桶平滑放行与熔断器三态转换</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "agw_msh_v1", "total": 28};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

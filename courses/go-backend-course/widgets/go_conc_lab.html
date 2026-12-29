@@ -1,0 +1,193 @@
+<style>
+.gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#0d1b26;--gob_muted:#4b6475;--gob_line:#bfd6e4;--gob_acc:#0891b2;--gob_acc2:#cffafe;--gob_bad:#b91c1c;--gob_code:#08202b;--gob_code_text:#cffafe;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--gob_text);background:var(--gob_bg);border:1px solid var(--gob_line);border-radius:14px;padding:16px;line-height:1.6}
+html[data-theme="light"] .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#0d1b26;--gob_muted:#4b6475;--gob_line:#bfd6e4;--gob_acc:#0891b2;--gob_acc2:#cffafe;--gob_bad:#b91c1c;--gob_code:#08202b;--gob_code_text:#cffafe}
+html[data-theme="dark"] .gob_lab{--gob_bg:#071823;--gob_card:#0e2a3a;--gob_text:#ecfeff;--gob_muted:#bae6fd;--gob_line:#256b86;--gob_acc:#22d3ee;--gob_acc2:#155e75;--gob_bad:#fecaca;--gob_code:#03121a;--gob_code_text:#cffafe}
+html:not([data-theme]) .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#0d1b26;--gob_muted:#4b6475;--gob_line:#bfd6e4;--gob_acc:#0891b2;--gob_acc2:#cffafe;--gob_bad:#b91c1c;--gob_code:#08202b;--gob_code_text:#cffafe}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .gob_lab{--gob_bg:#071823;--gob_card:#0e2a3a;--gob_text:#ecfeff;--gob_muted:#bae6fd;--gob_line:#256b86;--gob_acc:#22d3ee;--gob_acc2:#155e75;--gob_bad:#fecaca;--gob_code:#03121a;--gob_code_text:#cffafe}}
+.gob_lab *{box-sizing:border-box}
+.gob_head h3{margin:0;font-size:18px;color:var(--gob_text)}
+.gob_head p{margin:4px 0 0;color:var(--gob_muted);font-size:13px}
+.gob_tabs,.gob_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.gob_tab,.gob_btn{font:inherit;border:1px solid var(--gob_line);border-radius:9px;padding:7px 12px;background:var(--gob_card);color:var(--gob_text);cursor:pointer}
+.gob_tab.active,.gob_btn.primary{background:var(--gob_acc);border-color:var(--gob_acc);color:#042a35}
+.gob_panel[hidden]{display:none}
+.gob_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.gob_field{display:flex;flex-direction:column;gap:5px;color:var(--gob_muted);font-size:13px}
+.gob_field input,.gob_field select{font:inherit;padding:8px 10px;border:1px solid var(--gob_line);border-radius:8px;background:var(--gob_card);color:var(--gob_text)}
+.gob_result,.gob_code{margin-top:12px;padding:12px;border:1px solid var(--gob_line);border-left:4px solid var(--gob_acc);border-radius:9px;background:var(--gob_card);white-space:pre-wrap;overflow-wrap:anywhere}
+.gob_code{background:var(--gob_code);color:var(--gob_code_text);font:13px/1.6 ui-monospace,Consolas,monospace}
+.gob_result.bad{border-left-color:var(--gob_bad);color:var(--gob_bad)}
+.gob_note{margin:9px 0 0;color:var(--gob_muted);font-size:13px}
+</style>
+<section class="gob_lab" aria-label="Go 切片、Context 取消树与并发诊断实验室">
+  <div class="gob_head">
+    <h3>Go 并发与底层实验室</h3>
+    <p>离线可视化三个高频问题：底层数组、取消传播、竞态/泄漏工具选择。</p>
+  </div>
+  <div class="gob_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="gob_tab active" id="gob_tab_slice" data-gob-tab="slice" role="tab" aria-selected="true">① Slice 扩容</button>
+    <button type="button" class="gob_tab" id="gob_tab_ctx" data-gob-tab="ctx" role="tab" aria-selected="false">② Context 取消树</button>
+    <button type="button" class="gob_tab" id="gob_tab_diag" data-gob-tab="diag" role="tab" aria-selected="false">③ 并发诊断</button>
+  </div>
+
+  <div class="gob_panel" id="gob_panel_slice" role="tabpanel" aria-labelledby="gob_tab_slice">
+    <div class="gob_grid">
+      <label class="gob_field">当前 len
+        <input id="gob_slice_len" type="number" min="0" max="1000" value="3">
+      </label>
+      <label class="gob_field">当前 cap
+        <input id="gob_slice_cap" type="number" min="0" max="2000" value="4">
+      </label>
+      <label class="gob_field">连续 append 次数
+        <input id="gob_slice_add" type="number" min="0" max="200" value="6">
+      </label>
+    </div>
+    <div class="gob_actions">
+      <button type="button" class="gob_btn primary" id="gob_slice_run">模拟扩容</button>
+    </div>
+    <div class="gob_code" id="gob_slice_code"></div>
+    <div class="gob_result" id="gob_slice_result"></div>
+    <p class="gob_note">运行时扩容策略随 Go 版本与元素大小变化；这里抓住核心：容量足够复用底层数组，不足时重新分配。</p>
+  </div>
+
+  <div class="gob_panel" id="gob_panel_ctx" role="tabpanel" aria-labelledby="gob_tab_ctx" hidden>
+    <div class="gob_grid">
+      <label class="gob_field">请求总预算 ms
+        <input id="gob_ctx_parent" type="number" min="1" max="60000" value="500">
+      </label>
+      <label class="gob_field">数据库子预算 ms
+        <input id="gob_ctx_db" type="number" min="1" max="60000" value="120">
+      </label>
+      <label class="gob_field">第三方 HTTP 子预算 ms
+        <input id="gob_ctx_http" type="number" min="1" max="60000" value="300">
+      </label>
+      <label class="gob_field">数据库预计耗时 ms
+        <input id="gob_ctx_dbwork" type="number" min="1" max="60000" value="90">
+      </label>
+      <label class="gob_field">HTTP 预计耗时 ms
+        <input id="gob_ctx_httpwork" type="number" min="1" max="60000" value="260">
+      </label>
+    </div>
+    <div class="gob_actions">
+      <button type="button" class="gob_btn primary" id="gob_ctx_run">模拟取消传播</button>
+    </div>
+    <div class="gob_code" id="gob_ctx_code"></div>
+    <div class="gob_result" id="gob_ctx_result"></div>
+    <p class="gob_note">子 Context 同时受父 deadline 与自身 deadline 约束，实际截止时间取更早者；内部任务必须检查 Done 才会停止。</p>
+  </div>
+
+  <div class="gob_panel" id="gob_panel_diag" role="tabpanel" aria-labelledby="gob_tab_diag" hidden>
+    <div class="gob_grid">
+      <label class="gob_field">症状
+        <select id="gob_diag_problem">
+          <option value="map">并发读写 map 偶发 fatal error</option>
+          <option value="race">普通变量被多 Goroutine 写乱</option>
+          <option value="leak">goroutine 数量持续上涨</option>
+          <option value="slow">接口 P95 变慢、CPU 不高</option>
+          <option value="close">向 channel 发送时 panic</option>
+        </select>
+      </label>
+    </div>
+    <div class="gob_actions">
+      <button type="button" class="gob_btn primary" id="gob_diag_run">给出排查路线</button>
+    </div>
+    <div class="gob_result" id="gob_diag_result"></div>
+    <p class="gob_note">工具给出线索，真正的修复必须回到所有权、取消、连接预算与不变量；修完要重跑 race/压力测试。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  function gob_el(name) { return document.getElementById("gob_" + name); }
+  function gob_text(node, value) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    node.appendChild(document.createTextNode(value));
+  }
+  function gob_switch(name) {
+    var tabs = document.querySelectorAll("[data-gob-tab]");
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      var active = tabs[i].getAttribute("data-gob-tab") === name;
+      tabs[i].classList.toggle("active", active);
+      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+      var panel = gob_el("panel_" + tabs[i].getAttribute("data-gob-tab"));
+      if (panel) { panel.hidden = !active; }
+    }
+  }
+  function gob_num(name, fallback) {
+    var value = Number(gob_el(name).value);
+    return Number.isFinite(value) ? value : fallback;
+  }
+  function gob_slice() {
+    var length = Math.max(0, Math.floor(gob_num("slice_len", 0)));
+    var capacity = Math.max(length, Math.floor(gob_num("slice_cap", length)));
+    var appends = Math.max(0, Math.floor(gob_num("slice_add", 0)));
+    var current = length;
+    var capNow = capacity;
+    var reallocations = 0;
+    var trace = [];
+    var i;
+    for (i = 0; i < appends; i += 1) {
+      if (current === capNow) {
+        capNow = capNow === 0 ? 1 : Math.max(capNow + 1, Math.ceil(capNow * 1.25));
+        reallocations += 1;
+        trace.push("第 " + (i + 1) + " 次：扩容到 cap=" + capNow + "，底层数组已更换");
+      }
+      current += 1;
+    }
+    gob_text(gob_el("slice_code"), "初始：len=" + length + ", cap=" + capacity + "\n连续 append " + appends + " 次\n最终：len=" + current + ", cap=" + capNow);
+    var result = "底层数组重新分配次数（模拟）：" + reallocations + "\n";
+    result += reallocations ? trace.join("\n") : "容量足够，未触发重分配。";
+    result += "\n\n共享提醒：扩容前写入可能改到旧 slice 背后的同一数组；对外返回前若需隔离，复制到新 slice 或用三索引切片限制 cap。";
+    var node = gob_el("slice_result");
+    node.classList.toggle("bad", reallocations > 0);
+    gob_text(node, result);
+  }
+  function gob_ctx() {
+    var parent = Math.max(1, gob_num("ctx_parent", 500));
+    var db = Math.max(1, gob_num("ctx_db", 120));
+    var http = Math.max(1, gob_num("ctx_http", 300));
+    var dbWork = Math.max(1, gob_num("ctx_dbwork", 90));
+    var httpWork = Math.max(1, gob_num("ctx_httpwork", 260));
+    var dbDeadline = Math.min(parent, db);
+    var httpDeadline = Math.min(parent, http);
+    var dbResult = dbWork <= dbDeadline ? "成功（" + dbWork + "ms）" : "在 " + dbDeadline + "ms 被取消";
+    var httpResult = httpWork <= httpDeadline ? "成功（" + httpWork + "ms）" : "在 " + httpDeadline + "ms 被取消";
+    var parentHit = dbWork > parent || httpWork > parent;
+    gob_text(gob_el("ctx_code"),
+      "parent(deadline=" + parent + "ms)\n" +
+      "├─ dbCtx(min(" + parent + "," + db + ")=" + dbDeadline + "ms)\n" +
+      "└─ httpCtx(min(" + parent + "," + http + ")=" + httpDeadline + "ms)");
+    var node = gob_ctxNode();
+    function gob_ctxNode() { return gob_el("ctx_result"); }
+    node.classList.toggle("bad", dbResult !== "成功（" + dbWork + "ms）" || httpResult !== "成功（" + httpWork + "ms）" || parentHit);
+    gob_text(node,
+      "数据库：" + dbResult + "\nHTTP：" + httpResult +
+      "\n提醒：这是预算检查，不会自动终止未检查 ctx.Done() 的第三方调用；父子取消必须真正传进每个 I/O。");
+  }
+  function gob_diag() {
+    var problem = gob_el("diag_problem").value;
+    var map = {
+      map: "先用 go test -race 定位读写栈；普通 map 并发写会 fatal。用 Mutex 保护完整不变量，或让单一 Goroutine 拥有 map；sync.Map 只适合特定读多写少模式。不要靠 recover 吞 fatal。",
+      race: "用 -race 取调用栈，列出共享变量与同步点；加锁/原子操作/复制传值/单一拥有者。不要加 time.Sleep。修完在普通与 race 模式重跑并发测试。",
+      leak: "抓 /debug/pprof/goroutine?debug=2 看栈，查无人接收的 channel 发送、没有 ctx.Done 的 select、Ticker/Timer、循环启动和 Wait 缺失。让每个启动点有取消源，压测后看数量回落。",
+      slow: "看 pprof CPU/heap/goroutine、DBStats、SQL 执行计划和上游耗时；可能是同步阻塞、连接池等待、锁竞争、N+1 或 GC。先证据后调 worker/锁。",
+      close: "查向已关闭 channel 发送或重复 close；明确唯一发送方负责关闭，接收方用 range/ok；取消用 Context，不靠关闭通道广播。向已关闭通道发送会 panic。"
+    };
+    var node = gob_el("diag_result");
+    node.classList.remove("bad");
+    gob_text(node, "排查路线：\n" + map[problem] + "\n\n最后动作：用 go test -race ./...、go vet ./... 与同一压力场景复验。");
+  }
+  var gobTabs = document.querySelectorAll("[data-gob-tab]");
+  var gobIdx;
+  for (gobIdx = 0; gobIdx < gobTabs.length; gobIdx += 1) {
+    gobTabs[gobIdx].addEventListener("click", function () { gob_switch(this.getAttribute("data-gob-tab")); });
+  }
+  gob_el("slice_run").addEventListener("click", gob_slice);
+  gob_el("ctx_run").addEventListener("click", gob_ctx);
+  gob_el("diag_run").addEventListener("click", gob_diag);
+  gob_slice();
+  gob_ctx();
+  gob_diag();
+})();
+</script>

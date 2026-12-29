@@ -1,0 +1,211 @@
+<style>
+
+    :root {
+      color-scheme: light;
+      --ghm__bg: #f8fafc;
+      --ghm__surface: #ffffff;
+      --ghm__soft: #eef2f7;
+      --ghm__text: #111827;
+      --ghm__muted: #374151;
+      --ghm__border: #64748b;
+      --ghm__accent: #1d4ed8;
+      --ghm__accent_text: #ffffff;
+      --ghm__ok: #166534;
+      --ghm__warn: #9f1239;
+    }
+    html[data-theme="light"] { --ghm__bg: #f8fafc; --ghm__surface: #ffffff; --ghm__soft: #eef2f7; --ghm__text: #111827; --ghm__muted: #374151; --ghm__border: #64748b; --ghm__accent: #1d4ed8; --ghm__accent_text: #ffffff; --ghm__ok: #166534; --ghm__warn: #9f1239; color-scheme: light; }
+    html[data-theme="dark"] { --ghm__bg: #0b1220; --ghm__surface: #121c2e; --ghm__soft: #1e2c43; --ghm__text: #f8fafc; --ghm__muted: #cbd5e1; --ghm__border: #94a3b8; --ghm__accent: #93c5fd; --ghm__accent_text: #09111f; --ghm__ok: #86efac; --ghm__warn: #fda4af; color-scheme: dark; }
+    html:not([data-theme]) { --ghm__bg: #f8fafc; --ghm__surface: #ffffff; --ghm__soft: #eef2f7; --ghm__text: #111827; --ghm__muted: #374151; --ghm__border: #64748b; --ghm__accent: #1d4ed8; --ghm__accent_text: #ffffff; --ghm__ok: #166534; --ghm__warn: #9f1239; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) { --ghm__bg: #0b1220; --ghm__surface: #121c2e; --ghm__soft: #1e2c43; --ghm__text: #f8fafc; --ghm__muted: #cbd5e1; --ghm__border: #94a3b8; --ghm__accent: #93c5fd; --ghm__accent_text: #09111f; --ghm__ok: #86efac; --ghm__warn: #fda4af; color-scheme: dark; }
+    }
+    .ghm-shell, .ghm-shell * { box-sizing: border-box; }
+    .ghm-shell { display: grid; gap: 14px; padding: 18px; color: var(--ghm__text); background: var(--ghm__bg); border: 1px solid var(--ghm__border); border-radius: 16px; line-height: 1.65; }
+    .ghm-head h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .ghm-head p, .ghm-note { margin: 0; color: var(--ghm__muted); }
+    .ghm-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ghm-tab, .ghm-btn { min-height: 44px; padding: 9px 13px; border: 1px solid var(--P-border); border-radius: 10px; font: inherit; cursor: pointer; }
+    .ghm-tab { color: var(--ghm__text); background: var(--P-surface); }
+    .ghm-tab[aria-selected="true"] { color: var(--ghm__text); background: var(--P-soft); border-color: var(--P-accent); font-weight: 700; }
+    .ghm-btn { color: var(--P-accent_text); background: var(--P-accent); font-weight: 700; }
+    .ghm-panel[hidden] { display: none; }
+    .ghm-panel { display: grid; gap: 12px; }
+    .ghm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .ghm-card, .ghm-field { min-width: 0; padding: 12px; color: var(--ghm__text); background: var(--P-surface); border: 1px solid var(--P-border); border-radius: 12px; }
+    .ghm-field { display: grid; gap: 6px; }
+    .ghm-field label, .ghm-legend { color: var(--P-muted); font-size: .9rem; font-weight: 700; }
+    .ghm-field input, .ghm-field select { width: 100%; min-height: 42px; padding: 8px 10px; color: var(--ghm__text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; font: inherit; }
+    .ghm-check { display: flex; gap: 8px; align-items: flex-start; min-height: 34px; padding: 4px 0; }
+    .ghm-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--P-accent); }
+    .ghm-out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ghm-pre { margin: 0; padding: 10px; color: var(--P-text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ghm-ok { color: var(--P-ok); font-weight: 700; }
+    .ghm-warn { color: var(--P-warn); font-weight: 700; }
+    .ghm-shell :focus-visible { outline: 3px solid var(--P-accent); outline-offset: 2px; }
+    @media (max-width: 540px) { .ghm-shell { padding: 13px; } .ghm-tab { flex: 1 1 140px; } }
+
+    </style>
+    <section class="ghm-shell" id="ghm__lab" aria-label="GitHub 搜索、来源安全与协作路由实验台">
+      <header class="ghm-head"><h3>GitHub 搜索、来源安全与协作路由实验台</h3><p>离线构造高级搜索、核验开源项目来源并选择 Issue、Discussion、Wiki 或安全报告入口；不会访问 GitHub。</p></header>
+      <div class="ghm-tabs" role="tablist" aria-label="实验切换"><button type="button" class="ghm-tab" id="ghm__tab_search" role="tab" aria-controls="ghm__panel_search" aria-selected="true" tabindex="0">GitHub 高级搜索构造器</button><button type="button" class="ghm-tab" id="ghm__tab_trust" role="tab" aria-controls="ghm__panel_trust" aria-selected="false" tabindex="-1">开源项目来源核验</button><button type="button" class="ghm-tab" id="ghm__tab_route" role="tab" aria-controls="ghm__panel_route" aria-selected="false" tabindex="-1">协作入口路由</button></div>
+      <section class="ghm-panel" id="ghm__panel_search" role="tabpanel" aria-labelledby="ghm__tab_search" tabindex="0">
+<div class="ghm-grid">
+  <div class="ghm-field"><label for="ghm_kw">关键词</label><input id="ghm_kw" type="text" value="json parser"></div>
+  <div class="ghm-field"><label for="ghm_lang">语言限定</label><input id="ghm_lang" type="text" value="python"></div>
+  <div class="ghm-field"><label for="ghm_owner">组织 / 用户（可选）</label><input id="ghm_owner" type="text" value=""></div>
+  <div class="ghm-field"><label for="ghm_stars">最少 Star（可填 0）</label><input id="ghm_stars" type="number" min="0" value="100"></div>
+  <div class="ghm-field"><label for="ghm_pushed">最近推送（如 2025-01-01，可留空）</label><input id="ghm_pushed" type="text" value="2025-01-01"></div>
+  <div class="ghm-field"><label for="ghm_license">许可证</label><select id="ghm_license"><option value="">不限</option><option value="mit">MIT</option><option value="apache-2.0">Apache 2.0</option><option value="gpl-3.0">GPL 3.0</option></select></div>
+</div>
+<label class="ghm-check"><input id="ghm_archived" type="checkbox"> 只找已归档仓库</label>
+<button type="button" class="ghm-btn" id="ghm_btn_search">生成查询</button>
+<div class="ghm-card"><pre class="ghm-pre" id="ghm_search_out" aria-live="polite">等待生成。</pre></div>
+</section><section class="ghm-panel" id="ghm__panel_trust" role="tabpanel" aria-labelledby="ghm__tab_trust" tabindex="0" hidden>
+<label class="ghm-check"><input id="ghm_official" type="checkbox" checked> 仓库指向官方组织且身份链可追溯</label>
+<label class="ghm-check"><input id="ghm_release" type="checkbox" checked> 从官方 Releases 获取固定版本与说明</label>
+<label class="ghm-check"><input id="ghm_hash" type="checkbox"> 核对签名或 SHA-256 校验值</label>
+<label class="ghm-check"><input id="ghm_license_ok" type="checkbox" checked> 许可证与使用 / 再分发范围已确认</label>
+<label class="ghm-check"><input id="ghm_permission" type="checkbox"> 已审查管理员权限、驱动、代理与网络访问</label>
+<label class="ghm-check"><input id="ghm_active" type="checkbox" checked> 最近提交、Issue 与安全响应仍活跃</label>
+<button type="button" class="ghm-btn" id="ghm_btn_trust">计算核验结论</button>
+<div class="ghm-card"><output class="ghm-out" id="ghm_trust_out" aria-live="polite">等待核验。</output></div>
+</section><section class="ghm-panel" id="ghm__panel_route" role="tabpanel" aria-labelledby="ghm__tab_route" tabindex="0" hidden>
+<div class="ghm-field"><label for="ghm_intent">你要处理什么</label><select id="ghm_intent">
+  <option value="question">开放经验或用法问答</option>
+  <option value="defect">可复现的明确缺陷</option>
+  <option value="task">有负责人和验收的待办</option>
+  <option value="change">代码或文档变更</option>
+  <option value="decision">长期架构决定与背景</option>
+  <option value="vuln">未公开安全漏洞</option>
+</select></div>
+<button type="button" class="ghm-btn" id="ghm_btn_route">推荐入口</button>
+<div class="ghm-card"><output class="ghm-out" id="ghm_route_out" aria-live="polite">等待推荐。</output></div>
+</section>
+    </section>
+    <script>
+
+    (function () {
+      "use strict";
+      var root = document.getElementById("ghm_lab");
+      if (!root) return;
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      function activate(tab) {
+        tabs.forEach(function (item) {
+          var selected = item === tab;
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+          item.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activate(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabs.length - 1;
+          activate(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+      function number(id, fallback) {
+        var node = root.querySelector("#" + id);
+        var value = node ? Number(node.value) : fallback;
+        return Number.isFinite(value) ? value : fallback;
+      }
+      function value(id, fallback) {
+        var node = root.querySelector("#" + id);
+        return node ? node.value : fallback;
+      }
+      function checked(id) {
+        var node = root.querySelector("#" + id);
+        return Boolean(node && node.checked);
+      }
+      function text(id, output) {
+        var node = root.querySelector("#" + id);
+        if (node) node.textContent = output;
+      }
+
+function buildQuery() {
+        var parts = [value("ghm_kw", "").trim()];
+        var lang = value("ghm_lang", "").trim();
+        var owner = value("ghm_owner", "").trim();
+        var stars = Math.max(0, Math.floor(number("ghm_stars", 0)));
+        var pushed = value("ghm_pushed", "").trim();
+        var license = value("ghm_license", "");
+        if (lang) parts.push("language:" + lang);
+        if (owner) parts.push("user:" + owner);
+        if (stars > 0) parts.push("stars:>=" + stars);
+        if (pushed) parts.push("pushed:>=" + pushed);
+        if (license) parts.push("license:" + license);
+        if (checked("ghm_archived")) parts.push("archived:true");
+        var query = parts.filter(Boolean).join(" ") || "至少填写一个关键词";
+        text("ghm_search_out", query + "\n\n核验：Star 与时间筛选只缩小候选；仍要打开源码、许可证、发布校验和维护活跃度。");
+      }
+      function trustScore() {
+        var ids = ["ghm_official", "ghm_release", "ghm_hash", "ghm_license_ok", "ghm_permission", "ghm_active"];
+        var names = ["官方身份", "官方发布", "哈希 / 签名", "许可证", "权限审查", "维护活跃度"];
+        var missing = [];
+        var done = 0;
+        ids.forEach(function (id, index) { if (checked(id)) done += 1; else missing.push(names[index]); });
+        var level = done >= 5 ? "可进入隔离试用" : (done >= 3 ? "暂缓，仅可查看源码" : "高风险，不下载安装");
+        var out = "完成 " + done + "/6 项，结论：" + level;
+        if (missing.length) out += "\n缺口：\n- " + missing.join("\n- ");
+        out += "\n即使六项齐全，涉及驱动、管理员权限或 API Key 的工具仍应在独立环境备份后试用。";
+        text("ghm_trust_out", out);
+      }
+      function routeIntent() {
+        var intent = value("ghm_intent", "question");
+        var map = {
+          question: ["Discussions 或项目指定问答入口", "先搜索历史，结论再沉淀到 docs/Wiki；不要长期留在聊天里。"],
+          defect: ["Issue（Bug 模板）", "给环境、最小复现、期望、实际和脱敏证据；先查重复与已关闭问题。"],
+          task: ["Issue + Projects 字段", "写负责人、验收、依赖和关闭条件；看板状态不能代替交付证据。"],
+          change: ["Pull Request", "保持小粒度，链接 Issue，说明风险、测试和回滚；让自动检查与人工评审各做擅长的事。"],
+          decision: ["RFC / ADR 与稳定文档", "RFC 收意见，ADR 记录最终取舍、备选和后果；不要让决定只存在讨论串。"],
+          vuln: ["私密安全漏洞报告", "不要公开贴利用细节或凭据；按 SECURITY 政策联系维护者并保全证据。"]
+        };
+        text("ghm_route_out", map[intent][0] + "\n" + map[intent][1]);
+      }
+      root.querySelector("#ghm_btn_search").addEventListener("click", buildQuery);
+      root.querySelector("#ghm_btn_trust").addEventListener("click", trustScore);
+      root.querySelector("#ghm_btn_route").addEventListener("click", routeIntent);
+      buildQuery(); trustScore(); routeIntent();
+    
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_gh_search_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>

@@ -1,0 +1,175 @@
+<div class="lso_lab" id="lso_lab">
+  <style>
+    .lso_lab{--lso_bg:#ffffff;--lso_panel:#f1f5f9;--lso_text:#111827;--lso_muted:#475569;--lso_line:#7c8797;--lso_accent:#334155;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--lso_text);background:var(--lso_bg);border:1px solid var(--lso_line);border-radius:16px;padding:16px;line-height:1.65}
+    html[data-theme="light"] .lso_lab{--lso_bg:#ffffff;--lso_panel:#f1f5f9;--lso_text:#111827;--lso_muted:#475569;--lso_line:#7c8797;--lso_accent:#334155}
+    html[data-theme="dark"] .lso_lab,html.dark .lso_lab{--lso_bg:#0b1220;--lso_panel:#1e293b;--lso_text:#f8fafc;--lso_muted:#cbd5e1;--lso_line:#8796aa;--lso_accent:#e2e8f0}
+    html:not([data-theme]) .lso_lab{--lso_bg:#ffffff;--lso_panel:#f1f5f9;--lso_text:#111827;--lso_muted:#475569;--lso_line:#7c8797;--lso_accent:#334155}
+    @media (prefers-color-scheme:dark){html:not([data-theme]) .lso_lab{--lso_bg:#0b1220;--lso_panel:#1e293b;--lso_text:#f8fafc;--lso_muted:#cbd5e1;--lso_line:#8796aa;--lso_accent:#e2e8f0}}
+    .lso_lab *{box-sizing:border-box}.lso_lab h3{margin:0 0 6px;font-size:17px}.lso_lab p{margin:6px 0 12px;color:var(--lso_muted);font-size:13px}
+    .lso_lab_tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.lso_lab button,.lso_lab select,.lso_lab input{font:inherit}
+    .lso_lab button{padding:8px 12px;border:1px solid var(--lso_line);border-radius:9px;background:var(--lso_panel);color:var(--lso_text);cursor:pointer;font-weight:650}
+    .lso_lab button[aria-selected="true"],.lso_lab .lso_lab_action{background:var(--lso_accent);border-color:var(--lso_accent);color:#ffffff}
+    html[data-theme="dark"] .lso_lab button[aria-selected="true"],html[data-theme="dark"] .lso_lab .lso_lab_action,html.dark .lso_lab button[aria-selected="true"],html.dark .lso_lab .lso_lab_action{color:#0b1220}
+    .lso_lab_panel{display:none;background:var(--lso_panel);border:1px solid var(--lso_line);border-radius:12px;padding:14px}.lso_lab_panel.lso_lab_on{display:block}
+    .lso_lab_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.lso_lab label{display:grid;gap:5px;font-size:13px}
+    .lso_lab select,.lso_lab input{padding:8px 9px;border:1px solid var(--lso_line);border-radius:8px;background:var(--lso_bg);color:var(--lso_text)}
+    .lso_lab_result{margin-top:12px;padding:11px 12px;border-left:4px solid var(--lso_accent);border-radius:8px;background:var(--lso_bg);white-space:pre-line;font-size:13px}
+  </style>
+  <h3>生产 Linux 三合一实验室</h3>
+  <p>工具只给出离线学习路线与命令草案，不读取本机状态，也不会执行命令。参数没有适用于所有业务的“万能最优值”；修改前先测基线、看内核/发行版文档并确保有带外回退。</p>
+  <div class="lso_lab_tabs" role="tablist" aria-label="选择实验">
+    <button type="button" id="lso_tab_triage" data-lso-tab="triage" role="tab" aria-selected="true" aria-controls="lso_panel_triage">① 症状排查路线</button>
+    <button type="button" id="lso_tab_sysctl" data-lso-tab="sysctl" role="tab" aria-selected="false" aria-controls="lso_panel_sysctl">② 参数解释检查</button>
+    <button type="button" id="lso_tab_cron" data-lso-tab="cron" role="tab" aria-selected="false" aria-controls="lso_panel_cron">③ Cron 与 flock</button>
+  </div>
+  <section class="lso_lab_panel lso_lab_on" id="lso_panel_triage" role="tabpanel" aria-labelledby="lso_tab_triage">
+    <div class="lso_lab_grid">
+      <label>主要症状
+        <select id="lso_triage_symptom"><option value="cpu">CPU 高/负载高</option><option value="mem">内存不足/OOM</option><option value="disk">磁盘满但 du 对不上</option><option value="inode">inode 满/无法创建文件</option><option value="io">IO 等待高</option><option value="net">网络连接异常</option></select>
+      </label>
+    </div>
+    <button type="button" class="lso_lab_action" id="lso_triage_run">生成路线</button>
+    <div class="lso_lab_result" id="lso_triage_out" aria-live="polite"></div>
+  </section>
+  <section class="lso_lab_panel" id="lso_panel_sysctl" role="tabpanel" aria-labelledby="lso_tab_sysctl">
+    <div class="lso_lab_grid">
+      <label>参数
+        <select id="lso_sysctl_name"><option value="fs.file-max">fs.file-max</option><option value="fs.nr_open">fs.nr_open</option><option value="net.core.somaxconn">net.core.somaxconn</option><option value="net.ipv4.ip_local_port_range">net.ipv4.ip_local_port_range</option><option value="net.ipv4.tcp_tw_reuse">net.ipv4.tcp_tw_reuse</option><option value="vm.swappiness">vm.swappiness</option></select>
+      </label>
+      <label>当前值
+        <input id="lso_sysctl_value" value="65535">
+      </label>
+      <label>场景
+        <select id="lso_sysctl_case"><option value="web">高并发 Web/代理</option><option value="db">数据库服务器</option><option value="general">通用服务器</option></select>
+      </label>
+    </div>
+    <button type="button" class="lso_lab_action" id="lso_sysctl_run">检查建议</button>
+    <div class="lso_lab_result" id="lso_sysctl_out" aria-live="polite"></div>
+  </section>
+  <section class="lso_lab_panel" id="lso_panel_cron" role="tabpanel" aria-labelledby="lso_tab_cron">
+    <div class="lso_lab_grid">
+      <label>五段 Cron 表达式
+        <input id="lso_cron_expr" value="*/15 * * * *" aria-label="Cron 表达式">
+      </label>
+      <label>锁文件路径
+        <input id="lso_cron_lock" value="/run/myjob.lock">
+      </label>
+      <label>命令
+        <input id="lso_cron_cmd" value="/usr/local/bin/myjob">
+      </label>
+    </div>
+    <button type="button" class="lso_lab_action" id="lso_cron_run">生成预览</button>
+    <div class="lso_lab_result" id="lso_cron_out" aria-live="polite"></div>
+  </section>
+</div>
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById("lso_lab");
+  if(!root){return;}
+  var tabs=[].slice.call(root.querySelectorAll("[data-lso-tab]"));
+  tabs.forEach(function(tab){
+    tab.addEventListener("click",function(){
+      var name=tab.getAttribute("data-lso-tab");
+      tabs.forEach(function(item){
+        var on=item===tab;
+        item.setAttribute("aria-selected",on?"true":"false");
+        document.getElementById("lso_panel_"+item.getAttribute("data-lso-tab")).classList.toggle("lso_lab_on",on);
+      });
+    });
+  });
+  var routes={
+    cpu:{title:"CPU 高 / 负载高路线",steps:["确认时间段、是否单核飙高、load 与 CPU 核数/steal 关系","uptime；vmstat 1 5；mpstat -P ALL 1 5；pidstat -u -w -t 1 5","ps -eo pid,ppid,user,stat,%cpu,%mem,etime,comm --sort=-%cpu | head -20","怀疑进程时只读查看 /proc/PID/status、stack、日志和近期变更；需要剖析先留证","处理：回滚/降级/限流/水平摘流；在验证前不要 kill -9 或随意改 nice"]},
+    mem:{title:"内存不足 / OOM 路线",steps:["free -h；vmstat 1 5；cat /proc/pressure/memory（若内核支持）","dmesg -T | grep -iE 'oom|killed process' 查看被杀进程与 cgroup","ps -eo pid,ppid,user,rss,vsz,%mem,comm --sort=-rss | head -20","检查 systemd/cgroup MemoryCurrent/MemoryMax 与容器限额，区分宿主与容器视角","先降流/回滚内存增长版本并留日志；不要长期关闭 OOM killer 掩盖泄漏"]},
+    disk:{title:"磁盘满且 du 对不上路线",steps:["df -hT；df -i 先区分空间与 inode","du -xhd1 / 2>/dev/null | sort -h 作为粗定位，注意权限与挂载边界","sudo lsof +L1 查已删除但仍被进程持有的文件；/proc/*/fd 可只读核验","journalctl --disk-usage；docker system df（若使用容器）逐项核对","优先轮转/清可重建日志与安全释放句柄；生产文件不要直接 rm 后不通知属主"]},
+    inode:{title:"inode 满 / 无法创建文件路线",steps:["df -i；findmnt -T 目标目录确认同一文件系统","du 不能直接数 inode，用 find 目标文件系统统计目录或检查海量小文件来源","常见来源：会话、缓存碎片、邮件队列、容器镜像层、日志切分错误、临时文件泄漏","用业务代码/任务限速清理并修复创建逻辑，避免无界删除拖慢 IO","在安全窗口释放 inode 后复测 df -i、创建小文件和应用恢复"]},
+    io:{title:"IO 等待高路线",steps:["iostat -xz 1 5 看 await、队列、利用率与设备延迟；vmstat 看 b/w/si/so","pidstat -d 1 5；iotop -o（若可用）定位读写进程","dmesg 与 smartctl 只读健康信息，虚拟盘/云盘同时看限速与配额","区分随机小 IO、日志同步、备份与数据库 checkpoint；只把证据充分的参数列为候选","先限流/停批任务或扩容，再做文件系统/内核调优与压测"]},
+    net:{title:"网络连接异常路线",steps:["ss -s；ss -lntup；ss -tan state time-wait/syn-recv/established 看状态分布","ip -s link；ip route；resolvectl/query DNS；检查 MTU 与丢包","对自有目标用 curl -v、openssl s_client、mtr/tcpdump 定点取证，限制抓包时长与过滤范围","区分监听、防火墙、端口耗尽、后端慢、NAT/连接跟踪与应用错误","先限流/摘流/回滚，再调整 somaxconn、端口范围或 TCP 参数并复测"]}
+  };
+  function triage(){
+    var d=routes[document.getElementById("lso_triage_symptom").value];
+    document.getElementById("lso_triage_out").textContent=d.title+"\n"+d.steps.map(function(x,i){return (i+1)+". "+x;}).join("\n");
+  }
+  root.querySelector("#lso_triage_run").addEventListener("click",triage);
+  function sysctl(){
+    var name=document.getElementById("lso_sysctl_name").value;
+    var raw=document.getElementById("lso_sysctl_value").value.trim();
+    var use=document.getElementById("lso_sysctl_case").value;
+    var notes={
+      "fs.file-max":"系统级文件句柄上限；还要同时检查 systemd LimitNOFILE、ulimit 与进程实际需求，不能只改系统值。",
+      "fs.nr_open":"单进程可分配文件描述符的理论上限，通常应高于服务的 soft/hard limit；不要设置超过内核与内存可承受范围。",
+      "net.core.somaxconn":"监听 backlog 上限之一，应用 listen() 与容器/发行版也要匹配；过小会丢新连接，过大不会增加处理能力。",
+      "net.ipv4.ip_local_port_range":"临时端口范围，扩大可缓解 NAT/代理短连接端口耗尽；需避开防火墙、监听端口与区间冲突。",
+      "net.ipv4.tcp_tw_reuse":"允许特定条件下复用 TIME_WAIT 连接，现代内核仍需结合时间戳与协议负载评估；不要盲目追求 TIME_WAIT 为 0。",
+      "vm.swappiness":"影响回收匿名页/文件页倾向；数据库、容器与桌面需不同策略，0 不等于禁用 swap，应结合压力与延迟测试。"
+    };
+    var lines=[name+" = "+raw,notes[name]];
+    if(!raw){lines.push("输入为空：修改前先读取 /proc/sys 或 sysctl -a 的真实当前值。");}
+    if(name==="net.ipv4.tcp_tw_reuse"&&!/^[01]$/.test(raw)){lines.push("提醒：该参数通常是 0/1（部分内核支持 2），请核对当前内核文档。");}
+    if(name==="vm.swappiness"&&(Number(raw)<0||Number(raw)>200||!Number.isFinite(Number(raw)))){lines.push("提醒：常见范围是 0–100，较新内核可能接受 200；以当前内核文档为准。");}
+    lines.push("场景提示（"+use+"）：先记录基线、明确目标与失败表现；在隔离环境或维护窗口用 sysctl -w 临时测试，再写 /etc/sysctl.d/ 并核对持久化与重启行为。");
+    lines.push("回退：保存旧值、变更时间、命令、监控窗口和回退命令；禁止在唯一远程入口上测试失联风险参数。");
+    document.getElementById("lso_sysctl_out").textContent=lines.join("\n");
+  }
+  root.querySelector("#lso_sysctl_run").addEventListener("click",sysctl);
+  function validAtom(v,min,max){
+    if(v==="*"){return null;}
+    var step=v.match(/^\*\/(\d+)$/); if(step){return Number(step[1])>0?null:"步长必须大于 0";}
+    var parts=v.split(","); for(var i=0;i<parts.length;i++){if(!/^\d+(?:-\d+)?$/.test(parts[i])){return "包含不支持的片段";}
+      var p=parts[i].split("-").map(Number); if(p.some(function(n){return n<min||n>max;})|| (p.length===2&&p[0]>p[1])){return "超出范围或区间反向";}}
+    return null;
+  }
+  function cron(){
+    var expr=document.getElementById("lso_cron_expr").value.trim().replace(/\s+/g," ");
+    var parts=expr.split(" ");
+    var lock=document.getElementById("lso_cron_lock").value.trim()||"/run/myjob.lock";
+    var cmd=document.getElementById("lso_cron_cmd").value.trim();
+    if(parts.length!==5){document.getElementById("lso_cron_out").textContent="请输入标准五段 Cron：分 时 日 月 周（本项目不与秒级 quartz 混淆）。"; return;}
+    var ranges=[[0,59],[0,23],[1,31],[1,12],[0,7]];
+    var names=["分钟","小时","日","月","星期"];
+    for(var i=0;i<5;i++){var e=validAtom(parts[i],ranges[i][0],ranges[i][1]); if(e){document.getElementById("lso_cron_out").textContent=names[i]+"字段校验失败："+e+"。本工具仅支持基础数字、范围、逗号、* 与 */步长，复杂表达式请用系统 crontab 校验。"; return;}}
+    var desc="分钟="+parts[0]+"，小时="+parts[1]+"，日="+parts[2]+"，月="+parts[3]+"，星期="+parts[4]+"（0/7 常表示周日）";
+    var flock="/usr/bin/flock -n "+lock+" "+cmd;
+    document.getElementById("lso_cron_out").textContent=
+      "规范化表达式："+parts.join(" ")+"\n中文预览："+desc+"\n注意：Cron 按服务器时区运行；跨夏令时、失败重试、日志和多实例共享任务需另行设计。\n"+
+      "防重入命令（不会执行）：\n"+flock+"\n"+
+      "建议放到独立可执行脚本，Cron 只调用脚本；脚本里设置 PATH、绝对路径、超时、退出码与日志轮转。/run 可能重启后消失，需验证 flock 文件目录权限与失效行为。";
+  }
+  root.querySelector("#lso_cron_run").addEventListener("click",cron);
+  triage(); sysctl(); cron();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_linux_triage_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>

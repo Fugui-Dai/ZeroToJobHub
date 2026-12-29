@@ -38,6 +38,8 @@ def extract_headings(course_html_path: Path, slug: str) -> list[str]:
             return
         if clean.lower() in {"目录", "搜索", "附录", "本课目标", "核心原理"}:
             return
+        if re.search(r"待补图解占位|可交由豆包生成|豆包配图|占位图解|^\s*P-\d{3,4}\b", clean):
+            return
         if clean not in seen:
             seen.add(clean)
             found.append(clean)
@@ -73,9 +75,18 @@ def extract_terms(course_html_path: Path, slug: str) -> str:
     """Extract compact high-signal body terms (inline code, protocols, error codes, steel grades) for deep search."""
     text = course_html_path.read_text(encoding="utf-8", errors="ignore")
     body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
+    # Strip image placeholder / illustration card markup so search index stays clean
+    body = re.sub(r"(?is)<figure\b[^>]*class=[\"'][^\"']*ztjh-(?:illus|ph)[^\"']*[\"'][^>]*>.*?</figure>", " ", body)
+    body = re.sub(r"(?is)<div\b[^>]*class=[\"'][^\"']*ztjh-ph[^\"']*[\"'][^>]*>.*?</div>", " ", body)
+    body = re.sub(r"assets/illustrations/[^\s\"'<>]+", " ", body)
+    body = re.sub(r"\bP-\d{3,4}\b", " ", body)
     tokens: list[str] = []
     seen: set[str] = set()
-    skip = {"true", "false", "null", "none", "http", "https", "html", "css", "div", "span", "class", "code", "utf-8", "px", "rem", "em", "br", "hr"}
+    skip = {
+        "true", "false", "null", "none", "http", "https", "html", "css", "div", "span",
+        "class", "code", "utf-8", "px", "rem", "em", "br", "hr",
+        "assets", "illustrations", "doubao", "webp", "placeholder", "ztjh",
+    }
 
     def add(tok: str) -> None:
         t = tok.strip(".,;:()[]{}\"'`/\\")
@@ -83,6 +94,8 @@ def extract_terms(course_html_path: Path, slug: str) -> str:
             return
         low = t.lower()
         if low in skip or low in seen or low.isdigit():
+            return
+        if "assets/illustrations" in low or low.endswith(".webp") or re.fullmatch(r"p-\d{3,4}", low):
             return
         seen.add(low)
         tokens.append(t)
@@ -96,6 +109,7 @@ def extract_terms(course_html_path: Path, slug: str) -> str:
     # Also grab prominent technical tokens (ALL_CAPS, mixed case like Argon2id/FluxGuidance, H7/g6, S136)
     if len(tokens) < 120:
         plain = strip_tags(body)
+        plain = re.sub(r"assets/illustrations/[^\s\"'<>]+|\bP-\d{3,4}\b|豆包[^\s，。、）)]*", " ", plain)
         for part in re.findall(r"\b(?:[A-Z]{2,}[0-9A-Z_/-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|[A-Z]\d+[A-Za-z0-9/]*)\b", plain):
             add(part)
             if len(tokens) >= 120:
@@ -116,6 +130,7 @@ def main() -> None:
     courses_root = Path(manifest["courses_root"]).resolve()
 
     catalog_courses = []
+    course_details = {}
     search_index = []
     total_lessons = 0
     it_count = 0
@@ -170,6 +185,10 @@ def main() -> None:
             else f"assets/covers/{cover_by_group.get(g, 'cover-dev')}.jpg"
         )
 
+        # Count offline WebP illustrations available for this course
+        ill_dir = HUB_ROOT / "assets" / "illustrations" / c["slug"]
+        ill_count = len(list(ill_dir.glob("*.webp"))) if ill_dir.is_dir() else 0
+
         entry = {
             "slug": c["slug"],
             "group": c["group"],
@@ -179,25 +198,21 @@ def main() -> None:
             "summary": c["summary"],
             "lessons": int(c["lessons"]),
             "metaTag": c["meta_tag"],
+            "tags": c.get("tags", []),
+            "isBundle": bool(c.get("is_bundle", False)),
+            "illustrationCount": ill_count,
             "href": f"courses/{c['slug']}/{c['main_html']}",
             "cover": resolved_cover,
             "mainFile": c["main_html"],
             "mainKB": main_kb,
             "dirMB": round(c_bytes / (1024 * 1024), 2),
             "extras": valid_extras,
-            "officialLinks": c.get("official_links", []),
+            "officialLinksCount": len(c.get("official_links", [])),
             "versionBaseline": c.get("version_baseline", ""),
             "verifiedDate": c.get("verified_date", ""),
             "prereqLevel": c.get("prereq_level", "零基础"),
             "prereqNote": c.get("prereq_note", "无需先修基础"),
             "prerequisites": c.get("prerequisites", []),
-            "masterTips": c.get("master_tips", []),
-            "masterTools": c.get("master_tools", []),
-            "masterPitfall": c.get("master_pitfall", ""),
-            "masterWorkflow": c.get("master_workflow", ""),
-            "masterCheck": c.get("master_check", ""),
-            "companions": c.get("companions", []),
-            "localFolder": str(cdir),
             "widgets": widgets_meta,
             "accent": c.get("accent", "#0f766e"),
             "doneKey": c.get("done_key"),
@@ -207,6 +222,13 @@ def main() -> None:
             "isStateObj": c["slug"] == "apple-dev-course",
         }
         catalog_courses.append(entry)
+        course_details[c["slug"]] = {
+            "officialLinks": c.get("official_links", []),
+            "masterTips": c.get("master_tips", []),
+            "masterTools": c.get("master_tools", []),
+            "masterPitfall": c.get("master_pitfall", ""),
+            "masterWorkflow": c.get("master_workflow", ""),
+        }
 
         headings = extract_headings(main_path, c["slug"])
         search_index.append({
@@ -231,12 +253,22 @@ def main() -> None:
         "courses": catalog_courses,
     }
 
+    catalog_json_courses = []
+    for entry in catalog_courses:
+        det = course_details.get(entry["slug"], {})
+        catalog_json_courses.append({**entry, **det})
+
+    catalog_json_obj = {**catalog_obj, "courses": catalog_json_courses}
     (DATA_DIR / "catalog.json").write_text(
-        json.dumps(catalog_obj, ensure_ascii=False, indent=2),
+        json.dumps(catalog_json_obj, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     (DATA_DIR / "catalog.js").write_text(
         "window.HUB_CATALOG = " + json.dumps(catalog_obj, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+    (DATA_DIR / "course-details.js").write_text(
+        "window.HUB_COURSE_DETAILS = " + json.dumps(course_details, ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
     (DATA_DIR / "search-index.js").write_text(
@@ -247,10 +279,12 @@ def main() -> None:
     total_headings = sum(len(x["titles"]) for x in search_index)
     idx_kb = (DATA_DIR / "search-index.js").stat().st_size / 1024
     cat_kb = (DATA_DIR / "catalog.js").stat().st_size / 1024
+    det_kb = (DATA_DIR / "course-details.js").stat().st_size / 1024
     print(
         f"[OK] courses={len(catalog_courses)} (IT={it_count}, hobby={hobby_count}), "
         f"lessons={total_lessons}, total_size={catalog_obj['stats']['totalMB']}MB, "
-        f"catalog.js={cat_kb:.1f}KB, search-index.js={idx_kb:.1f}KB ({total_headings} headings)"
+        f"catalog.js={cat_kb:.1f}KB, course-details.js={det_kb:.1f}KB, "
+        f"search-index.js={idx_kb:.1f}KB ({total_headings} headings)"
     )
 
 

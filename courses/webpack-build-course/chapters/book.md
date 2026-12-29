@@ -6,112 +6,164 @@
 ## 阶段一：零基础破冰——构建工具到底在解决什么？（第 1–5 课）
 
 ### 第 1 课 为什么现代前端离不开打包构建工具？ `【零基础必修】`
-- **大白话**：浏览器看不懂 TypeScript、JSX、SCSS，直接发 300 个零碎 `.js` 请求又慢又乱；Webpack 就像**工厂打包流水线**——把原材料（源码/图片/样式）加工、翻译、压缩、拼装成浏览器秒开且带指纹缓存的成品（`dist/`）。
-- **什么时候学 Webpack vs Vite？** 新开小型现代 SPA 优先 Vite；但**企业存量中大型项目、微前端 Module Federation、精细自定义构建管线与前端求职面试**依然绕不开 Webpack 5。
+- **大白话**：浏览器本身看不懂 TypeScript、JSX、SCSS，直接让页面发起 300 个零碎 `.js` 请求又慢又容易撞名；Webpack 就像**全自动工厂打包流水线**——把原材料（源码 / CSS / 图片 / 字体）翻译、按需剔除死代码、压缩并拼装成浏览器秒开且带指纹缓存的成品（`dist/`）。
+- **什么时候学 Webpack vs Vite？** 新开小型现代 SPA 优先用 **Vite**（开发启动毫秒级）；但**企业存量中大型项目、微前端 `Module Federation`、高度定制化构建管线与前端求职面试**依然绕不开 Webpack 5！
 
 ### 第 2 课 环境安装与第一个最小打包（10 分钟跑通） `【零基础必修】`
+只要装好 Node.js LTS，不需要任何配置文件就能跑通第一次打包：
 ```bash
 mkdir wp-demo && cd wp-demo
 npm init -y
 npm install -D webpack webpack-cli
-# 创建 src/index.js 后直接零配置执行（默认入口 src/index.js → 输出 dist/main.js）
+# 创建 src/index.js（例如 console.log("hi webpack")）后执行：
+# 默认入口 src/index.js → 输出 dist/main.js（production 模式自动启用压缩与 Tree Shaking！）
 npx webpack --mode production
 ```
+- **验收要点**：打开生成的 `dist/main.js`，你会看到代码已经被极度精简成 1 行；把 `--mode production` 改成 `--mode development`，就能看到带模块注释、易读的未压缩开发包！
 
 ### 第 3 课 核心五大概念一次记牢 `【零基础必修】`
 | 概念 | 一句话人话 | 常见配置项 |
 | :--- | :--- | :--- |
-| **Entry（入口）** | 从哪个文件开始顺藤摸瓜找依赖 | `entry: './src/main.js'` |
-| **Output（输出）** | 打包完放到哪个文件夹、叫啥名 | `path`, `filename`, `clean: true` |
-| **Loader（翻译官）** | 把非 JS 文件（CSS/SCSS/TS/JSX）转成模块 | `module.rules` |
-| **Plugin（扩展插件）** | 在构建生命周期干活（生成 HTML、抽 CSS、分析体积） | `plugins: [...]` |
-| **Mode（模式）** | 一键切换开发/生产默认优化策略 | `'development' \| 'production'` |
+| **Entry（入口）** | 从哪个文件开始顺藤摸瓜找全部依赖 | `entry: './src/main.js'`（支持多入口对象写法） |
+| **Output（输出）** | 打包完放到哪个文件夹、文件叫啥名 | `path`, `filename`, `clean: true` |
+| **Loader（翻译官）** | 把非 JS 文件（CSS/SCSS/TS/JSX）转成模块 | `module.rules`（从右到左执行！） |
+| **Plugin（扩展插件）** | 挂在构建生命周期干全局活（生 HTML/抽 CSS/体检） | `plugins: [new ...()]` |
+| **Mode（模式）** | 一键切换开发调试或生产压缩默认策略 | `'development' \| 'production'` |
 
 ### 第 4 课 互动实验：构建流水线与 Loader 倒序执行 `【零基础必修】`
+点下面模拟器切一遍 `Loader / Plugin` 与执行顺序，把构建心智模型彻底刻进脑海：
+
 <!-- WIDGET:webpack_pipeline_lab -->
 
 ### 第 5 课 依赖图（Dependency Graph）、Module、Chunk、Bundle 三兄弟 `【核心必学】`
-- **Module**：源码里每一个被 `import/require` 的文件；
-- **Chunk**：打包过程中按入口/动态导入合并出来的**逻辑代码块**；
-- **Bundle**：最终落盘写入 `dist/` 的**真实物理文件**（通常 1 个 Chunk 产 1 个 JS，抽离 CSS 后产 JS+CSS 多个 Bundle）。
+面试最常问这三个词到底差在哪，用做饭做个秒懂比喻：
+- **Module（原材料）**：源码里每一个被 `import / require` 的独立文件（1 个 `.ts`、1 个 `.css`、1 张 `.png` 都算一个模块）；
+- **Chunk（逻辑菜盘）**：打包过程中按 **入口（Entry）**、**动态导入 `import()`** 或 **`splitChunks`** 规则合并出来的逻辑代码块；
+- **Bundle（打包成品盒）**：最终落盘写进 `dist/` 的**真实物理文件**。通常 1 个 Chunk 输出 1 个 `.js` Bundle，如果配了 `MiniCssExtractPlugin` 抽离样式，就会额外多出 1 个 `.css` Bundle！
 
 ## 阶段二：日常开发必配全套能力（第 6–12 课）
 
 ### 第 6 课 自动生成 HTML 与清理旧产物：`HtmlWebpackPlugin` & `clean: true` `【核心必学】`
-- Webpack 5 内置 `output.clean: true`，不再需要老旧的 `clean-webpack-plugin`；配 `HtmlWebpackPlugin` 自动把带哈希的 `<script>` 和 `<link>` 注入模板 HTML。
+因为生产打包文件名带有动态哈希（如 `main.a1b2c3d4.js`），你不可能每次构建完手动改 `index.html` 里的 `<script>`！
+- Webpack 5 已内置 **`output: { clean: true }`**，每次构建前自动清空旧 `dist/`，不再需要老旧的 `clean-webpack-plugin`；
+- 配合 **`HtmlWebpackPlugin({ template: './public/index.html', title: 'My App' })`**，自动把最新带哈希的 `<script>` 和 `<link>` 精准注入 HTML 模板！
 
 ### 第 7 课 处理 CSS / SCSS / PostCSS 与自动浏览器前缀 `【核心必学】`
-- **铁律**：`use` 数组**从右到左 / 从下到上执行**——`['style-loader', 'css-loader', 'postcss-loader', 'sass-loader']`。
-- 生产环境把 `style-loader` 换成 `MiniCssExtractPlugin.loader`，把 CSS 抽离成独立可缓存文件，避免白屏闪无样式（FOUC）。
+- **绝对铁律**：`use` 数组**严格从右到左（从下到上）执行**——`['style-loader', 'css-loader', 'postcss-loader', 'sass-loader']`！先把 SCSS 编成 CSS → `postcss-loader` 配 `autoprefixer` 补 `-webkit-` 兼容前缀 → `css-loader` 解析 `@import / url()` → `style-loader` 挂进页面 `<style>`。
+- **生产必改**：生产环境把 `style-loader` 换成 **`MiniCssExtractPlugin.loader`**，把 CSS 抽离成独立文件并享受并行下载与独立浏览器强缓存，彻底告别首屏无样式闪烁（FOUC）！
 
 ### 第 8 课 图片与字体资源：Webpack 5 内置 Asset Modules `【核心必学】`
-- 直接用 `type: 'asset'` 配 `parser.dataUrlCondition.maxSize: 8 * 1024`，小于 8KB 内联 Base64，大于则输出独立文件；**告别过时的 `file-loader` / `url-loader`**。
+Webpack 5 直接内置 4 种资源模块类型，彻底淘汰过时的 `file-loader` / `url-loader` / `raw-loader`：
+- **`type: 'asset/resource'`**：输出独立文件并返 URL（适合大图、字体 `.woff2`）；
+- **`type: 'asset/inline'`**：转成 Base64 内联进 JS；
+- **`type: 'asset'`（最推荐！）**：配 `parser: { dataUrlCondition: { maxSize: 8 * 1024 } }`，**< 8 KB 小图标自动内联省请求，≥ 8 KB 大图自动输出独立文件防 JS 膨胀！**
 
 ### 第 9 课 Babel / SWC 转译现代 JS、JSX 与 TypeScript `【核心必学】`
-- 必写 `exclude: /node_modules/` 防止把已编译依赖再扫一遍拖慢 10 倍；配合 `@babel/preset-env` + `browserslist` 精准兼容目标浏览器。
-- **关键坑**：`ts-loader` 默认做类型检查较慢；常用 `babel-loader`（或 `swc-loader`）负责极速转译 + `tsc --noEmit`（或 `fork-ts-checker-webpack-plugin`）异步查类型。
+- **第一性能铁律**：给 JS/TS rule 必加 **`exclude: /node_modules/`**（否则把成千上万个已编译第三方包重新 AST 扫描一遍，构建慢 10 倍！）。
+- **`ts-loader` 慢怎么办？** `ts-loader` 默认同步做完整类型检查拖垮打包；工业推荐方案是 **`babel-loader`（或极速 Rust 版 `swc-loader`）只管快速剥离类型转译代码**，另外开 `tsc --noEmit`（或 `fork-ts-checker-webpack-plugin`）在 CI / 独立进程并发查类型！
 
 ### 第 10 课 本地开发服务器：`webpack-dev-server`、HMR 与代理解决跨域 `【核心必学】`
-- 用 `devServer.proxy` 把 `/api` 转发到后端服务（仅本地开发生效！上线靠 Nginx 同源或正确 CORS）；启用 `hot: true`（HMR 模块热替换）改一行样式不丢页面状态。
-- 单页路由（History 模式）必配 `historyApiFallback: true`，防刷新 404。
+- **HMR（热模块替换 `hot: true`）**：改一行样式或按钮文案，不整页刷新、不丢失当前弹窗状态与表单输入！
+- **`devServer.proxy` 解决本地跨域**：把 `/api` 转发到 `http://localhost:8080`——**切记：proxy 只在本地开发服务器生效！上线打包成纯静态文件后失效，生产必须靠 Nginx 同源反代或后端正确配置 CORS 白名单！**
+- **History 路由防 404**：React/Vue Router 开启 History 模式后，开发配 `historyApiFallback: true`，上线 Nginx 配 `try_files $uri /index.html;`！
 
 ### 第 11 课 SourceMap 怎么选？既要调试准，又别泄源码！ `【核心必学】`
-- 开发：`eval-cheap-module-source-map`（快且行号准）；
-- 生产：**严禁直接把 `.map` 暴露到公网**！常用 `hidden-source-map` 上传至 Sentry 等监控平台离线还原报错行号，或直接 `false`。
+线上报错信息压缩成 `TypeError: Cannot read properties of undefined at a.js:1:92841` 完全没法修——SourceMap 负责把压缩坐标映射回源码行号，但选错会泄密：
+- **开发环境**：推荐 **`eval-cheap-module-source-map`**（重建快、定位准确到源码行！）；
+- **生产环境**：**严禁把普通 `.map` 直接公网部署！** 工业正道是用 **`hidden-source-map`** 生成映射表后**在 CI 里上传至 Sentry / 私有监控平台并从公网 `dist/` 删除**，既秒级还原报错又零泄源码！
 
 ### 第 12 课 环境变量区分与工程配置拆分（`webpack-merge`） `【核心必学】`
-- 拆成 `webpack.common.js` + `webpack.dev.js` + `webpack.prod.js` 三份，用 `webpack-merge` 合并。
-- `DefinePlugin` 注入的环境变量是**直接文本替换**（字符串值必须用 `JSON.stringify()` 包裹！），**严禁把后端私钥通过 DefinePlugin 打进前端包**！
+把巨型单文件 `webpack.config.js` 拆成 `webpack.common.js` + `webpack.dev.js` + `webpack.prod.js` 三份，用 **`webpack-merge`** 组合复用，告别复制粘贴飘移。
+- **`DefinePlugin` 巨坑**：它做的是**纯文本字面量替换**！想注入字符串变量必须写 `JSON.stringify("https://api.example.com")`（漏写会变成语法错误 `const url = https://...`！）。**绝对安全红线：严禁把任何后端私钥 / Secret Key 通过 DefinePlugin 注入前端产物！**
 
 ## 阶段三：生产级优化——让首屏快、缓存久、包体小（第 13–18 课）
 
 ### 第 13 课 哈希缓存三兄弟：`hash` / `chunkhash` / `contenthash` `【核心必学】`
-- **`[hash]`**：全局一次构建全变（改一行 CSS 连 JS 缓存也全废——别用！）；
-- **`[chunkhash]`**：同 Chunk 共变；
-- **`[contenthash]`**：**按单个文件内容算哈希**——JS 与 CSS 互不牵连，线上长期强缓存（`Cache-Control: immutable`）首选！
+想要让老用户第二次打开你的网站实现毫秒级强缓存命中（`Cache-Control: public, max-age=31536000, immutable`），必须选对哈希粒度：
+- **`[hash]`（千万别用！）**：全局任意 1 个文件改了，全站所有 JS/CSS 文件名一起变，缓存 100% 团灭；
+- **`[chunkhash]`**：按逻辑 Chunk 算哈希——同入口里的 JS 和抽离出来的 CSS 仍会互相牵连同时失效；
+- **`[contenthash]`（生产唯一首选！）**：**只按当前单个输出文件自身内容算哈希**！改了一行 CSS，JS 文件名纹丝不动稳稳命中强缓存！
 
 ### 第 14 课 代码分割（Code Splitting）与 `splitChunks` 实战 `【核心必学】`
-- 三大方式：多入口、动态懒加载 `import('./HeavyModal')`、以及 `optimization.splitChunks` 抽离 `node_modules`（`vendors`）与多处复用模块；再配 `runtimeChunk: 'single'` 稳住主包哈希。
+别把整套后台管理（含 ECharts、富文本编辑器、Excel 导出库）全部塞进一个 `3 MB` 的 `main.js` 逼用户首页干等 10 秒！
+1. **动态懒加载 `import('./HeavyChart')`**：路由页面与重弹窗按需切出异步 Chunk，首屏用到才下载；
+2. **`optimization.splitChunks`**：把稳定的 `node_modules`（如 React/Vue）抽成 **`vendors`** 独立长期缓存，把被 2 处以上复用的业务模块抽成 **`common`**；
+3. **`runtimeChunk: 'single'`**：把模块加载清单单独抽成一个小 runtime 文件，防止改子异步包哈希牵连主包哈希失效！
 
 ### 第 15 课 Tree Shaking（摇树除死代码）生效的 4 个条件 `【进阶精通】`
-1. 必须使用 **ES Modules（`import / export`）**，CommonJS `require` 摇不动！
-2. `mode: 'production'`（启用 `usedExports` 与 Terser）；
-3. `package.json` 正确标注 `"sideEffects": false`（**小心把 `*.css` 误摇掉！应写 `"sideEffects": ["*.css", "*.scss"]`**）；
-4. 别用 Babel 把 ESM 提前转回 CommonJS（设 `modules: false`）。
+像摇树一样抖掉 `import { add } from './math'` 里压根没用到的 `subtract` 函数，必须 **同时满足 4 个条件**：
+1. 必须使用静态 **ES Modules（`import / export`）**——CommonJS `require()` 是动态的，摇不动！
+2. 处于 **`mode: 'production'`**（自动开启 `usedExports` 与 Terser 死代码剔除）；
+3. `package.json` 标注 **`"sideEffects"`**：**头号惨案！直接写 `"sideEffects": false` 会把你 `import './global.css'` 这种无导出但有副作用的样式文件直接摇蒸发！正确写法是 `"sideEffects": ["*.css", "*.scss", "*.less"]`！**
+4. 别让 Babel 提前把 ESM 编译回 CommonJS（务必设 `@babel/preset-env` 的 `modules: false`）。
 
 ### 第 16 课 压缩 JS / CSS 与 `webpack-bundle-analyzer` 体积体检 `【核心必学】`
-- 每次优化前**先开 Bundle Analyzer 看真实占比大图**，抓出 `moment.js`（换 `dayjs`）、全量引入 `lodash`（改 `lodash-es` 按需）或重复打包的双版本依赖！
+性能调优铁律：**先测量，再动手！** 装上 `webpack-bundle-analyzer` 跑一遍生产构建，弹出交互式彩色矩形树图后，80% 项目一眼就能抓出这 4 大“体积炸弹”：
+1. **`moment.js`（带全语种包 300+ KB）** → 换成 `dayjs`（仅 `2 KB`！）；
+2. **全量引入 `lodash` / 图标库** → 改为 `lodash-es` 按需导入；
+3. **双版本重复依赖**（如依赖里同时打进了两份 `axios` 或 `core-js`）→ 用 `npm ls` / `resolve.alias` 收敛统一；
+4. 顺带开启 `CssMinimizerPlugin` 压缩 CSS（注意配置 `minimizer: ['...', new CssMinimizerPlugin()]` 中的 `'...'` **保留默认 JS Terser 压缩器，漏写会导致 JS 突然不压缩！**）。
 
 ### 第 17 课 构建提速 5 板斧：持久化缓存、缩小范围、多线程与替代编译器 `【进阶精通】`
-- **Webpack 5 王牌**：开启 `cache: { type: 'filesystem' }`（二次冷构建常从 30s 骤降至 2–4s！）；
-- 精确配 `include / exclude`、`resolve.extensions` 精简列表、必要时替换 `babel-loader` 为 `swc-loader` / `esbuild-loader`。
+大型项目每次 `build` 等 2 分钟怎么救？按投入产出比从高到低执行：
+1. **开启 Webpack 5 王牌 `cache: { type: 'filesystem' }`**（二次冷构建常从 `30s` 断崖降到 `2–4s`！）；
+2. **精准缩窄范围**：loader 配 `include: path.resolve(__dirname, 'src')` + `exclude: /node_modules/`；
+3. **精简 `resolve.extensions`**：只放高频后缀（如 `['.tsx', '.ts', '.js']`），引用图片/样式始终带完整后缀减少文件系统探测；
+4. **替换重编译器**：将慢吞吞的 `babel-loader` 评估替换为 Rust 写的 **`swc-loader`** 或 Go 写的 **`esbuild-loader`**；
+5. **平滑迁移 `Rspack`**：存量 Webpack 大工程几乎零改造就能获得 5–10 倍构建速度提升！
 
 ### 第 18 课 路径解析（`resolve.alias`）、`externals` CDN 与 polyfill 按需注入 `【核心必学】`
-- `alias` 把 `../../../../utils` 变成 `@/utils`（同时同步给 `tsconfig.json` / `jsconfig.json` 让编辑器能跳转！）。
+- `resolve.alias: { '@': path.resolve(__dirname, 'src') }` 彻底告别 `../../../../utils/date` 地狱——**记得同步在 `tsconfig.json` / `jsconfig.json` 配 `paths`，否则 VS Code 跳转与类型提示会报红！**
+- 若部分超大稳定三方库走自家可靠 CDN，可配 `externals` 不打进 bundle；**离线内网/合规场景切勿依赖不可控公网外链！**
+- Polyfill 按需注入：`@babel/preset-env` 设 `useBuiltIns: 'usage'` + `corejs: 3`，只给你代码里**真的用到了且目标浏览器不支持**的 API 打补丁！
 
 ## 阶段四：进阶架构、原理与手写扩展（第 19–24 课）
 
 ### 第 19 课 一张图读懂 Webpack 完整打包生命周期 `【进阶精通】`
-- 初始化配置 → 创建 `Compiler` → 挂载 Plugins 注册 Hooks → `make` 阶段从入口递归读文件调 Loaders 转成 AST 解析依赖 → `seal` 阶段分 Chunk、优化哈希 → `emit` 输出到 `dist/`。
+不用死背上百个内部类名，记住 **6 步主干流水线** 就能应对 90% 原理面试：
+```text
+① 初始化：合并 CLI 参数与 webpack.config.js → 创建唯一 Compiler 对象
+② 挂载：逐个调用 plugin.apply(compiler) 向 Tapable 钩子注册监听器
+③ 编译 make：从 entry 入口递归调用对应 Loader 转为合法 JS → 解析 AST 提取依赖建依赖图
+④ 封装 seal：按入口/动态导入/splitChunks 规则切分 Chunk → 优化排序 → 计算 contenthash
+⑤ 输出 emit：调用模板生成最终 Bundle 字符串 → 按 output.filename 写入 dist/ 磁盘
+⑥ 完成 done：统计耗时、体积与警告信息并触发完成回调
+```
 
 ### 第 20 课 手写一个最小自定义 Loader（纯函数管道） `【进阶精通】`
-- Loader 本质是一个接收源码字符串（或 Buffer）、返回新源码的函数；同步用 `return`，异步用 `this.async()`，记得禁止用箭头函数（会丢 `this` 上下文）。
+Loader 本质极其单纯——**就是一个接收源码字符串（或 Buffer）、返回处理后新源码的函数！**
+- **两条必记铁律**：① **禁止写成箭头函数**（否则丢掉 `this` 上下文，拿不到 `this.getOptions()` 和 `this.async()`！）；② 如果内部有异步操作（读文件/调接口），必须先调用 `const callback = this.async();`，完成后执行 `callback(null, newSource)`！
+- Loader 应遵循 **单一职责**：只做一件事（如去调试 `console.log`、加版权注释头），多步转换靠数组串联。
 
 ### 第 21 课 手写一个最小自定义 Plugin（Tapable 钩子机制） `【进阶精通】`
-- Plugin 是带 `apply(compiler)` 方法的类，通过 `compiler.hooks.emit.tapAsync(...)` 等 Tapable 钩子干预任意构建阶段（例如自动生成构建信息 `build-info.json`）。
+相比只盯单个文件的 Loader，**Plugin 掌握全局构建命运**！编写三要素：
+1. 它是一个带有 **`apply(compiler)`** 方法的 JS 类；
+2. 在 `apply` 内通过 **`compiler.hooks.<阶段>.tap / tapAsync / tapPromise`** 挂载回调（Webpack 底层事件流引擎叫 **`Tapable`**！）；
+3. 操作 `compilation.assets` 可以新增、修改或校验最终输出产物（如自动生成带时间戳与资源清单的 `build-info.json`、构建完自动检查单文件是否超体积红线！）。
 
 ### 第 22 课 跨应用微前端：Module Federation（模块联邦）入门 `【进阶精通】`
-- 理解 `Host`（宿主）与 `Remote`（远程子应用）如何动态共享 React/组件且避免双份打包（版本冲突靠 `singleton: true`）。
+大公司几十个团队同时开发一个巨型后台，不想全放一个仓库慢吞吞发版？Webpack 5 **`ModuleFederationPlugin`** 允许 **两个独立部署的应用在浏览器运行时直接动态共享组件与依赖！**
+- **`Host`（宿主应用）**：动态 `import('orders/OrderCard')` 按需加载远程子应用；
+- **`Remote`（远程子应用）**：通过 `exposes` 对外暴露组件并产出入口 `remoteEntry.js`；
+- **`shared` 防双份 React 崩溃**：将 `react`、`react-dom` 配上 **`singleton: true`**，确保整个页面运行期只存在唯一一份 React 实例！
 
 ### 第 23 课 Webpack 5 vs Vite vs Rspack：2026 企业真实选型 `【核心必学】`
-| 工具 | 开发冷启动 | 生态兼容性 | 典型场景 |
+| 工具 | 开发冷启动 | 生态兼容性 | 典型适用场景 |
 | :--- | :--- | :--- | :--- |
-| **Vite** | 极快（ESM 按需） | 现代新项目生态极好 | 新建 React/Vue SPA、组件库 |
-| **Webpack 5** | 中等（开 filesystem cache 可大幅改善） | 最强、插件最全 | 存量中大型项目、复杂微前端 |
-| **Rspack** | 极快（Rust 编写） | 高度兼容 Webpack 配置 | 老 Webpack 项目低成本平滑提速迁移 |
+| **Vite** | 极快（原生 ESM 按需） | 现代新项目生态极佳 | 新建 React / Vue SPA、文档站、组件库 |
+| **Webpack 5** | 中等（开 filesystem cache 大幅提速） | 最强、历史插件最全 | 存量中大型业务系统、复杂微前端自定义管线 |
+| **Rspack** | 极快（Rust 编写并行构建） | 高度兼容 Webpack 配置 | 老 Webpack 巨无霸项目低成本平滑提速迁移 |
 
 ### 第 24 课 毕业实战：从零搭一套生产级 React + TS + Webpack 5 脚手架 `【求职考证】`
-- 完整集成：开发/生产双配置、HMR、Proxy、CSS 抽离与压缩、`contenthash`、`splitChunks`、`filesystem` 缓存、`sideEffects` 保护与 `bundle-analyzer` 报告。
+脱离 `create-react-app` 黑盒，亲手验收这 **8 项生产级标配**：
+1. 拆分 `common / dev / prod` 三份配置（`webpack-merge`）；
+2. `swc-loader` / `babel-loader`（`exclude: /node_modules/`）+ 独立 `tsc --noEmit`；
+3. `devServer` 开启 `hot: true`、`historyApiFallback: true`、`proxy`；
+4. CSS 生产用 `MiniCssExtractPlugin` 抽离 + `CssMinimizerPlugin` 压缩（保留 `'...'`！）；
+5. 静态资源全走 `contenthash:8` + `output.clean: true` + `runtimeChunk: 'single'` + `splitChunks`；
+6. 开启 `cache: { type: 'filesystem' }` 对比二次构建耗时；
+7. `package.json` 正确保护 `"sideEffects": ["*.css", "*.scss"]`；
+8. 配齐 `hidden-source-map` 并用 `webpack-bundle-analyzer` 出体检报告——**改一行 CSS 重跑生产构建，亲眼验证 JS 文件名哈希纹丝不动！**
 
 ## 附录与自测
 
@@ -315,6 +367,3 @@ Loader 处理**单个文件内容**转换（babel-loader、css-loader，从右�
 - `cache: { type: 'filesystem' }` + `Rspack` 评估（冷启慢时的两级提速利器）
 
 > **组合用法口诀**：先零配置跑通 `entry → output` → 补 Loader/Plugin 并盯紧倒序与 `exclude` → 生产必开 `contenthash + splitChunks + analyzer` 体检 → 严守 `.map`/密钥不外泄。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：在本地最小工程里配好 `contenthash` + `splitChunks` + CSS 抽离，打包后**只改一行 CSS 重跑生产构建**，亲眼核对生成的 JS 文件名哈希**完全没变**而只有 CSS 文件名哈希变了。

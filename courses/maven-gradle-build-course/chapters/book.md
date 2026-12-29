@@ -3,7 +3,7 @@
 > **官方下载与权威文档直链**（适配基线：`Maven 3.9 · Gradle 8.x Kotlin DSL` · 核验 `2026-12`）：[Apache Maven 官网](https://maven.apache.org/) · [Gradle 官方文档](https://docs.gradle.org/) · [Maven Central 搜索](https://central.sonatype.com/)
 > *安全提示：所有依赖坐标与仓库镜像仅认准官方 `https://` Maven Central 或可信高校/云厂商 HTTPS 镜像，切勿使用不明来历私服！*
 
-> **课程拆分说明**：因为 **Git 是全语言通用技能**，而 Maven / Gradle 主要服务 **Java / Kotlin / Android** 生态，现已拆分为独立课程！通用 Git 请看 [《Git 版本控制实战》](../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html)。
+> **课程拆分说明**：因为 **Git 是全语言通用技能**，而 Maven / Gradle 主要服务 **Java / Kotlin / Android** 生态，现已拆分为独立课程！通用 Git 请看 [《Git 版本控制实战》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html)。
 
 ## 阶段一：构建工具与 Maven 核心（第 1–10 课）
 
@@ -389,7 +389,7 @@ jobs:
 
 **新手最容易踩的坑**：在依赖版本里图省事写动态通配符（例如 `"com.squareup.okhttp3:okhttp:4.+"`），结果某天半夜上游发了个带 Bug 的新版，你一行代码没改，CI 突然全红！记住：**依赖版本号永远写死精确版本，升级交给 Renovate / Dependabot 提 PR 走测试**。
 
-### 第 20 课 `【通关实战】` 亲手排查 1 次依赖版本冲突并跑通 `./gradlew check`
+### 第 20 课 `【进阶精通】` 亲手排查 1 次依赖版本冲突并跑通 `./gradlew check`
 
 学构建工具最怕“看懂了命令，真出报错就抓瞎”。这个通关实验让你亲手演练一次真实一线救火现场：**故意制造冲突 → 精准侦察 → 优雅排雷 → 全量门禁通关**！
 1. 用 `gradle init`（或直接用下方附录 C 模板）建一个 Java 21 Kotlin DSL 工程；
@@ -703,6 +703,3 @@ Wrapper 会把项目精确锁定的构建工具版本记录在配置文件中并
 - Renovate / Dependabot（自动安全提 PR 升级依赖与 CVE 补丁）
 
 > **组合用法口诀**：多模块项目用 `<dependencyManagement>` / Version Catalog 集中锁版本 → 提交前跑 `./gradlew build` 或 `mvn verify` → CI 开启依赖缓存。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用一条命令查出当前项目某个传递依赖（如 `jackson-databind` 或 `slf4j-api`）到底是谁引进来的、实际生效的是哪一个版本。

@@ -1,0 +1,188 @@
+<div class="cca_lab" id="cca_lab">
+  <style>
+    .cca_lab{--cca_bg:#ffffff;--cca_panel:#effcf9;--cca_text:#102a2a;--cca_muted:#475b5b;--cca_line:#6f9993;--cca_accent:#0f766e;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cca_text);background:var(--cca_bg);border:1px solid var(--cca_line);border-radius:16px;padding:16px;line-height:1.65}
+    html[data-theme="light"] .cca_lab{--cca_bg:#ffffff;--cca_panel:#effcf9;--cca_text:#102a2a;--cca_muted:#475b5b;--cca_line:#6f9993;--cca_accent:#0f766e}
+    html[data-theme="dark"] .cca_lab,html.dark .cca_lab{--cca_bg:#071b1b;--cca_panel:#123030;--cca_text:#f0fdfa;--cca_muted:#c5e4df;--cca_line:#7aa9a2;--cca_accent:#5eead4}
+    html:not([data-theme]) .cca_lab{--cca_bg:#ffffff;--cca_panel:#effcf9;--cca_text:#102a2a;--cca_muted:#475b5b;--cca_line:#6f9993;--cca_accent:#0f766e}
+    @media (prefers-color-scheme:dark){html:not([data-theme]) .cca_lab{--cca_bg:#071b1b;--cca_panel:#123030;--cca_text:#f0fdfa;--cca_muted:#c5e4df;--cca_line:#7aa9a2;--cca_accent:#5eead4}}
+    .cca_lab *{box-sizing:border-box}.cca_lab h3{margin:0 0 6px;font-size:17px}.cca_lab p{margin:6px 0 12px;color:var(--cca_muted);font-size:13px}
+    .cca_lab_tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.cca_lab button,.cca_lab select,.cca_lab input{font:inherit}
+    .cca_lab button{padding:8px 12px;border:1px solid var(--cca_line);border-radius:9px;background:var(--cca_panel);color:var(--cca_text);cursor:pointer;font-weight:650}
+    .cca_lab button[aria-selected="true"],.cca_lab .cca_lab_action{background:var(--cca_accent);border-color:var(--cca_accent);color:#ffffff}
+    html[data-theme="dark"] .cca_lab button[aria-selected="true"],html[data-theme="dark"] .cca_lab .cca_lab_action,html.dark .cca_lab button[aria-selected="true"],html.dark .cca_lab .cca_lab_action{color:#05201d}
+    .cca_lab_panel{display:none;background:var(--cca_panel);border:1px solid var(--cca_line);border-radius:12px;padding:14px}.cca_lab_panel.cca_lab_on{display:block}
+    .cca_lab_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.cca_lab label{display:grid;gap:5px;font-size:13px}
+    .cca_lab select,.cca_lab input{padding:8px 9px;border:1px solid var(--cca_line);border-radius:8px;background:var(--cca_bg);color:var(--cca_text)}
+    .cca_lab_result{margin-top:12px;padding:11px 12px;border-left:4px solid var(--cca_accent);border-radius:8px;background:var(--cca_bg);white-space:pre-line;font-size:13px}
+  </style>
+  <h3>三云运维三合一实验室</h3>
+  <p>全部逻辑离线运行，不调用任何云 API，也不存储输入。服务映射随厂商产品演进可能变化，生产选型请核对官方最新文档与所在区域可用性。</p>
+  <div class="cca_lab_tabs" role="tablist" aria-label="选择实验">
+    <button type="button" id="cca_tab_map" data-cca-tab="map" role="tab" aria-selected="true" aria-controls="cca_panel_map">① 服务对照检索</button>
+    <button type="button" id="cca_tab_cidr" data-cca-tab="cidr" role="tab" aria-selected="false" aria-controls="cca_panel_cidr">② VPC CIDR 计算</button>
+    <button type="button" id="cca_tab_key" data-cca-tab="key" role="tab" aria-selected="false" aria-controls="cca_panel_key">③ AK/SK 泄露应急</button>
+  </div>
+  <section class="cca_lab_panel cca_lab_on" id="cca_panel_map" role="tabpanel" aria-labelledby="cca_tab_map">
+    <div class="cca_lab_grid">
+      <label>能力域
+        <select id="cca_map_domain">
+          <option value="compute">计算/容器</option><option value="storage">对象存储</option><option value="network">VPC 网络</option>
+          <option value="identity">身份与临时凭证</option><option value="database">托管数据库</option><option value="audit">审计与标签</option>
+        </select>
+      </label>
+    </div>
+    <button type="button" class="cca_lab_action" id="cca_map_run">生成对照</button>
+    <div class="cca_lab_result" id="cca_map_out" aria-live="polite"></div>
+  </section>
+  <section class="cca_lab_panel" id="cca_panel_cidr" role="tabpanel" aria-labelledby="cca_tab_cidr">
+    <div class="cca_lab_grid">
+      <label>VPC IPv4 CIDR
+        <input id="cca_cidr_input" value="10.20.0.0/16">
+      </label>
+      <label>子网新前缀
+        <input id="cca_cidr_prefix" type="number" value="24" min="8" max="30">
+      </label>
+      <label>保留前几个子网做规划
+        <input id="cca_cidr_skip" type="number" value="0" min="0" max="1024">
+      </label>
+    </div>
+    <button type="button" class="cca_lab_action" id="cca_cidr_run">计算子网</button>
+    <div class="cca_lab_result" id="cca_cidr_out" aria-live="polite"></div>
+  </section>
+  <section class="cca_lab_panel" id="cca_panel_key" role="tabpanel" aria-labelledby="cca_tab_key">
+    <div class="cca_lab_grid">
+      <label>泄露凭据类型
+        <select id="cca_key_type"><option value="normal">普通 RAM/CAM/IAM Access Key</option><option value="root">云账号/根账号主密钥</option><option value="sts">短期 STS 凭据</option></select>
+      </label>
+      <label>暴露范围
+        <select id="cca_key_scope"><option value="git">公开 Git/镜像</option><option value="chat">聊天/工单/截图</option><option value="log">日志/制品缓存</option></select>
+      </label>
+      <label>是否已看到异常资源
+        <select id="cca_key_abuse"><option value="unknown">未知</option><option value="yes">有异常实例/账单</option><option value="no">暂未发现</option></select>
+      </label>
+    </div>
+    <button type="button" class="cca_lab_action" id="cca_key_run">生成止血顺序</button>
+    <div class="cca_lab_result" id="cca_key_out" aria-live="polite"></div>
+  </section>
+</div>
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById("cca_lab");
+  if(!root){return;}
+  var tabs=[].slice.call(root.querySelectorAll("[data-cca-tab]"));
+  tabs.forEach(function(tab){
+    tab.addEventListener("click",function(){
+      var name=tab.getAttribute("data-cca-tab");
+      tabs.forEach(function(item){
+        var on=item===tab;
+        item.setAttribute("aria-selected",on?"true":"false");
+        document.getElementById("cca_panel_"+item.getAttribute("data-cca-tab")).classList.toggle("cca_lab_on",on);
+      });
+    });
+  });
+  var maps={
+    compute:{
+      title:"计算与容器",
+      rows:[
+        ["虚拟机","Amazon EC2","ECS（云服务器）","CVM（云服务器）"],
+        ["托管容器","Amazon ECS / EKS","容器服务 ACK / ECI","TKE / TKE Serverless"],
+        ["Serverless","AWS Lambda","函数计算 FC","云函数 SCF"]
+      ]
+    },
+    storage:{title:"对象存储",rows:[["对象存储","Amazon S3","对象存储 OSS","对象存储 COS"],["归档","S3 Glacier 系列","OSS 归档/冷归档","COS 归档/深度归档"]]},
+    network:{title:"VPC 网络",rows:[["虚拟私有网络","Amazon VPC","专有网络 VPC","私有网络 VPC"],["出网网关","NAT Gateway","NAT 网关","NAT 网关"],["负载均衡","ELB/ALB/NLB","ALB/CLB/NLB","CLB/ALB 等"]]},
+    identity:{title:"身份与临时凭证",rows:[["身份系统","AWS IAM","RAM","CAM"],["临时凭证","STS","STS","STS"],["工作负载角色","IAM Role / IRSA / ECS Task Role","ECS RAM Role / RRSA","CAM Role / TKE 服务角色"]]},
+    database:{title:"托管数据库",rows:[["关系型","Amazon RDS/Aurora","RDS","TencentDB for MySQL/PostgreSQL"],["缓存","ElastiCache","Tair/云数据库 Redis","云数据库 Redis"]]},
+    audit:{title:"审计与标签",rows:[["操作审计","CloudTrail","ActionTrail","CloudAudit"],["资源标签","AWS Resource Tags","阿里云标签","腾讯云标签"],["账单","AWS Billing/Cost Explorer","费用中心","费用中心"]]}
+  };
+  function showMap(){
+    var key=document.getElementById("cca_map_domain").value;
+    var data=maps[key];
+    var lines=[data.title,"能力 | AWS | 阿里云 | 腾讯云"];
+    data.rows.forEach(function(row){lines.push(row.join(" | "));});
+    lines.push("核对项：所在 Region 是否提供、托管层级/配额/价格、日志导出、角色信任与数据驻留是否一致。");
+    document.getElementById("cca_map_out").textContent=lines.join("\n");
+  }
+  root.querySelector("#cca_map_run").addEventListener("click",showMap);
+  function ipToInt(ip){
+    var p=ip.split("."); if(p.length!==4){return null;}
+    var n=0;
+    for(var i=0;i<4;i++){var v=Number(p[i]); if(!Number.isInteger(v)||v<0||v>255){return null;} n=n*256+v;}
+    return n>>>0;
+  }
+  function intToIp(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join(".");}
+  function cidr(){
+    var raw=document.getElementById("cca_cidr_input").value.trim();
+    var parts=raw.split("/"); var base=ipToInt(parts[0]); var prefix=Number(parts[1]);
+    var newPrefix=Number(document.getElementById("cca_cidr_prefix").value);
+    var skip=Number(document.getElementById("cca_cidr_skip").value);
+    if(base===null||!Number.isInteger(prefix)||prefix<0||prefix>32||newPrefix<prefix||newPrefix>30||!Number.isInteger(skip)||skip<0){
+      document.getElementById("cca_cidr_out").textContent="请输入合法 IPv4 CIDR（如 10.20.0.0/16），新前缀应在原前缀到 /30 之间，skip 为非负整数。";
+      return;
+    }
+    var size=Math.pow(2,32-prefix); var mask=prefix===0?0:(0xffffffff<<(32-prefix))>>>0; var network=(base&mask)>>>0;
+    var count=Math.pow(2,newPrefix-prefix);
+    if(skip>=count){document.getElementById("cca_cidr_out").textContent="保留数量不能超过可切分子网总数 "+count+"。"; return;}
+    var blockSize=Math.pow(2,32-newPrefix);
+    var lines=["规范化 VPC："+intToIp(network)+"/"+prefix+"（主机范围 "+intToIp(network+1)+" – "+intToIp(network+size-2)+"，广播 "+intToIp(network+size-1)+"）","可切出 /"+newPrefix+" 子网："+count+" 个；跳过前 "+skip+" 个后显示规划。","子网总地址："+blockSize+"；每个合法子网可用主机（IPv4 网络/广播各留 1）："+(blockSize-2)+(blockSize===4?"（云平台可能仍要求特定预留，请核对文档）":""),"注意：实际云 VPC 可能保留网关/负载均衡等地址，不同产品可用 IP 规则以官方文档为准。"];
+    var shown=Math.min(count,skip+8);
+    for(var i=skip;i<shown;i++){
+      var start=network+i*blockSize; lines.push("子网 "+(i+1)+"："+intToIp(start)+"/"+newPrefix+"，主机 "+intToIp(start+1)+" – "+intToIp(start+blockSize-2));
+    }
+    if(skip+8<count){lines.push("其余 "+(count-skip-8)+" 个子网未显示，避免产生过长结果。");}
+    document.getElementById("cca_cidr_out").textContent=lines.join("\n");
+  }
+  root.querySelector("#cca_cidr_run").addEventListener("click",cidr);
+  function keyPlan(){
+    var type=document.getElementById("cca_key_type").value;
+    var scope=document.getElementById("cca_key_scope").value;
+    var abuse=document.getElementById("cca_key_abuse").value;
+    var lines=["止损原则：先冻结高权限凭据与异常资源，再取证、轮换和恢复；不要删除唯一审计记录。","0–5 分钟：确认泄露是主账号还是子账号/角色；若是主账号，立即启用账号级紧急冻结/禁用密钥、撤销会话并核对 MFA 与联系人。","5–15 分钟：禁用或轮换对应 Access Key、撤销活跃 STS 会话；检查关联策略是否允许提权/创建账号/删除审计；不要只删泄漏文件。","15–30 分钟：按云审计检索该身份近期 API 调用，优先查计算、账单、IAM、对象存储、密钥、网络与日志删除，保留快照证据。","30–60 分钟：隔离异常实例、删除未知访问路径、解除异常策略、检查后门密钥/角色信任与告警静默；必要时联系云厂商安全支持。"];
+    if(type==="root"){lines.push("高风险：根账号/主账号密钥泄露应视为最高优先级，立即冻结账号级风险并轮换全部管理凭据；之后只用受 MFA 保护的根账号做极少数管理。");}
+    if(type==="sts"){lines.push("STS 凭据会过期，但不能等过期：撤销会话/修改角色信任或权限，查明它由谁签发以及是否可继续换取新凭证。");}
+    if(abuse==="yes"){lines.push("发现异常资源：保全资源 ID、创建时间、调用者和账单证据，按事件响应隔离；不要直接释放所有资源导致证据消失，先快照必要数据。");}
+    else if(abuse==="unknown"){lines.push("尚不知是否被滥用：必须查审计与账单，不以“还没看到”作为安全结论。");}
+    if(scope==="chat"||scope==="git"){lines.push("扩散控制：清理公开仓库/截图/工单中的秘密会重写记录，须保留授权与审计；通知可能克隆或复制过的人，并假定凭据已泄露。");}
+    else{lines.push("扩散控制：检查 CI/制品缓存与日志保留副本；仅改应用配置不足以消除历史泄露。");}
+    lines.push("恢复后：改用角色+STS/工作负载身份，开启 MFA、最小权限、预算/资源告警、密钥轮换和定期泄露扫描；复盘为何未在提交前阻止。");
+    document.getElementById("cca_key_out").textContent=lines.join("\n");
+  }
+  root.querySelector("#cca_key_run").addEventListener("click",keyPlan);
+  showMap(); cidr(); keyPlan();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_cloud_map_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>

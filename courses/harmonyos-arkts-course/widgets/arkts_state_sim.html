@@ -1,44 +1,580 @@
 <style>
-.hm-box{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);margin:10px 0}
-.hm-box h4{margin:0 0 6px;font-size:15px}
-.hm-sub{margin:0 0 10px;font-size:12.5px;color:var(--muted,#64748b)}
-.hm-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.hm-btn{padding:6px 11px;border-radius:999px;border:1px solid var(--border,#94a3b8);background:var(--bg,#f8fafc);color:var(--text,#0f172a);cursor:pointer;font-size:12px;font-weight:600}
-.hm-btn.active{background:#0f766e;border-color:#0f766e;color:#fff}
-.hm-out{background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.68}
-.hm-code{margin:8px 0;padding:10px 12px;border-radius:8px;background:#0f172a;color:#99f6e4;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
-</style>
-<div class="hm-box">
-  <h4>ArkUI 状态装饰器选型模拟器（告别乱用不刷新！）</h4>
-  <p class="hm-sub">选择你在 HarmonyOS 页面中遇到的组件数据共享场景，立刻获得推荐装饰器与避坑写法。</p>
-  <div class="hm-tabs" id="hmTabs">
-    <button type="button" class="hm-btn active" data-k="local">组件内部私有状态</button>
-    <button type="button" class="hm-btn" data-k="oneway">父传子（子只读/单向）</button>
-    <button type="button" class="hm-btn" data-k="twoway">父子双向同步（子改父也变）</button>
-    <button type="button" class="hm-btn" data-k="cross">跨多层祖先→后代共享</button>
-    <button type="button" class="hm-btn" data-k="nested">嵌套对象/数组内部属性变化</button>
-    <button type="button" class="hm-btn" data-k="app">全 App 跨页面全局状态</button>
-  </div>
-  <div class="hm-out" id="hmOut"></div>
-</div>
-<script>
-(function(){
-  const DATA={
-    local:{pick:"@State（V2 推荐 @Local）",code:"@State count: number = 0\nButton('+1').onClick(() => { this.count++ })",note:"最基础的组件私有响应式状态；必须本地初始化，改变后自动触发当前组件 build() 精准局部刷新。"},
-    oneway:{pick:"@Prop（V2 推荐 @Param）",code:"// 子组件\n@Prop title: string = ''\n// 父组件传值\nChildCard({ title: this.parentTitle })",note:"父变子自动同步；子组件即使修改 @Prop 也只改自己的本地拷贝，绝不会污染父组件！"},
-    twoway:{pick:"@Link（V2 推荐 @Param + @Event 或 !! 双向绑定）",code:"// 子组件\n@Link selected: boolean\n// 父组件传引用（V1）\nToggleItem({ selected: this.isOn })",note:"父子共享同一份数据引用，注意 V1 中 @Link 不能在子组件写默认初始值。"},
-    cross:{pick:"@Provide / @Consume（V2 推荐 @Provider / @Consumer）",code:"// 祖先组件\n@Provide('themeMode') mode: string = 'dark'\n// 任意深层子孙组件\n@Consume('themeMode') mode: string",note:"避免层层透传参数（Prop Drilling），特别适合主题、字号、当前选中 Tab 等跨层级共享状态。"},
-    nested:{pick:"@ObservedV2 + @Trace（强烈推荐替代 V1 繁琐的 @Observed/@ObjectLink）",code:"@ObservedV2 class User {\n  @Trace name: string = '小林'\n  @Trace score: number = 90\n}",note:"新手第一大坑：@State 只监听对象第一层属性赋值！改嵌套属性 user.profile.age 界面不刷新，用 V2 的 @ObservedV2 + @Trace 一行彻底根治！"},
-    app:{pick:"AppStorage / PersistentStorage（V2 推荐 AppStorageV2 / PersistenceV2）",code:"AppStorage.setOrCreate('token', '')\n// 任意页面绑定\n@StorageLink('token') token: string = ''",note:"AppStorage 是内存级全局状态，杀进程会清空；需持久化存盘的数据（如登录态、用户偏好）用 PersistentStorage / PersistenceV2 或 Preferences。"}
-  };
-  const tabs=document.getElementById("hmTabs"),out=document.getElementById("hmOut");
-  function esc(v){return String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-  function show(k){
-    tabs.querySelectorAll(".hm-btn").forEach(b=>b.classList.toggle("active",b.dataset.k===k));
-    const d=DATA[k];
-    out.innerHTML="<strong>推荐方案：</strong>"+esc(d.pick)+"<div class='hm-code'>"+esc(d.code)+"</div><div><strong>老师傅点拨：</strong>"+esc(d.note)+"</div>";
+:root {
+  --hms-bg: #edf7f5;
+  --hms-surface: #ffffff;
+  --hms-surface-2: #f4fbf9;
+  --hms-text: #12251f;
+  --hms-muted: #50665e;
+  --hms-border: #bdd5cd;
+  --hms-primary: #0f766e;
+  --hms-primary-soft: #d8f3ed;
+  --hms-good: #145c37;
+  --hms-good-soft: #e5f7ec;
+  --hms-warn: #7a4b00;
+  --hms-warn-soft: #fff1d6;
+  --hms-bad: #9f1d2d;
+  --hms-bad-soft: #ffe7eb;
+  --hms-code: #10201c;
+  --hms-code-text: #e6f7f1;
+}
+
+html[data-theme="light"] {
+  --hms-bg: #edf7f5;
+  --hms-surface: #ffffff;
+  --hms-surface-2: #f4fbf9;
+  --hms-text: #12251f;
+  --hms-muted: #50665e;
+  --hms-border: #bdd5cd;
+  --hms-primary: #0f766e;
+  --hms-primary-soft: #d8f3ed;
+  --hms-good: #145c37;
+  --hms-good-soft: #e5f7ec;
+  --hms-warn: #7a4b00;
+  --hms-warn-soft: #fff1d6;
+  --hms-bad: #9f1d2d;
+  --hms-bad-soft: #ffe7eb;
+  --hms-code: #10201c;
+  --hms-code-text: #e6f7f1;
+}
+
+html[data-theme="dark"] {
+  --hms-bg: #0d1715;
+  --hms-surface: #15231f;
+  --hms-surface-2: #1c302a;
+  --hms-text: #e8f4ef;
+  --hms-muted: #acc1b9;
+  --hms-border: #36544b;
+  --hms-primary: #72d6c7;
+  --hms-primary-soft: #143f39;
+  --hms-good: #88deb0;
+  --hms-good-soft: #163c29;
+  --hms-warn: #ffd48a;
+  --hms-warn-soft: #423017;
+  --hms-bad: #ffa3b0;
+  --hms-bad-soft: #471d26;
+  --hms-code: #07110f;
+  --hms-code-text: #e6f7f1;
+}
+
+html[data-theme="sepia"] {
+  --hms-bg: #f3ecdd;
+  --hms-surface: #fffaf0;
+  --hms-surface-2: #f2e8d4;
+  --hms-text: #2b241a;
+  --hms-muted: #665747;
+  --hms-border: #cbb895;
+  --hms-primary: #805018;
+  --hms-primary-soft: #f3dfbd;
+  --hms-good: #285b35;
+  --hms-good-soft: #e8efd8;
+  --hms-warn: #704000;
+  --hms-warn-soft: #f9e0af;
+  --hms-bad: #872532;
+  --hms-bad-soft: #f6d8d7;
+  --hms-code: #28211a;
+  --hms-code-text: #f7ecdb;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --hms-bg: #0d1715;
+    --hms-surface: #15231f;
+    --hms-surface-2: #1c302a;
+    --hms-text: #e8f4ef;
+    --hms-muted: #acc1b9;
+    --hms-border: #36544b;
+    --hms-primary: #72d6c7;
+    --hms-primary-soft: #143f39;
+    --hms-good: #88deb0;
+    --hms-good-soft: #163c29;
+    --hms-warn: #ffd48a;
+    --hms-warn-soft: #423017;
+    --hms-bad: #ffa3b0;
+    --hms-bad-soft: #471d26;
+    --hms-code: #07110f;
+    --hms-code-text: #e6f7f1;
   }
-  tabs.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)show(b.dataset.k);});
-  show("local");
+}
+
+#hms_lab {
+  box-sizing: border-box;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--hms-border);
+  border-radius: 14px;
+  background: var(--hms-bg);
+  color: var(--hms-text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+  text-align: left;
+}
+
+#hms_lab *,
+#hms_lab *::before,
+#hms_lab *::after {
+  box-sizing: border-box;
+}
+
+#hms_lab .hms-head {
+  margin-bottom: 14px;
+  padding: 15px 17px;
+  border: 1px solid var(--hms-border);
+  border-left: 5px solid var(--hms-primary);
+  border-radius: 11px;
+  background: var(--hms-primary-soft);
+}
+
+#hms_lab .hms-kicker {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hms-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+#hms_lab h4 {
+  margin: 0 0 5px;
+  color: var(--hms-text);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+#hms_lab p {
+  margin: 0;
+  color: var(--hms-muted);
+  font-size: 13px;
+}
+
+#hms_lab .hms-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+#hms_lab .hms-tab {
+  border: 1px solid var(--hms-border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: var(--hms-surface);
+  color: var(--hms-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+#hms_lab .hms-tab:hover,
+#hms_lab .hms-tab:focus-visible {
+  border-color: var(--hms-primary);
+  background: var(--hms-primary-soft);
+  outline: none;
+}
+
+#hms_lab .hms-tab[aria-selected="true"] {
+  border-color: var(--hms-primary);
+  background: var(--hms-primary);
+  color: #ffffff;
+}
+
+#hms_lab .hms-panel[hidden] {
+  display: none;
+}
+
+#hms_lab .hms-layout {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.8fr) minmax(320px, 1.35fr);
+  gap: 12px;
+  align-items: start;
+}
+
+#hms_lab .hms-card {
+  border: 1px solid var(--hms-border);
+  border-radius: 11px;
+  padding: 14px;
+  background: var(--hms-surface);
+  color: var(--hms-text);
+}
+
+#hms_lab .hms-card h5 {
+  margin: 0 0 8px;
+  color: var(--hms-text);
+  font-size: 14px;
+}
+
+#hms_lab .hms-choice-grid {
+  display: grid;
+  gap: 6px;
+}
+
+#hms_lab .hms-choice {
+  width: 100%;
+  border: 1px solid var(--hms-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--hms-surface-2);
+  color: var(--hms-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+}
+
+#hms_lab .hms-choice:hover,
+#hms_lab .hms-choice:focus-visible {
+  border-color: var(--hms-primary);
+  background: var(--hms-primary-soft);
+  outline: none;
+}
+
+#hms_lab .hms-choice.is-active {
+  border-color: var(--hms-primary);
+  background: var(--hms-primary-soft);
+  box-shadow: inset 3px 0 0 var(--hms-primary);
+}
+
+#hms_lab .hms-result {
+  display: grid;
+  gap: 8px;
+}
+
+#hms_lab .hms-result-row {
+  padding: 10px 11px;
+  border: 1px solid var(--hms-border);
+  border-radius: 8px;
+  background: var(--hms-surface-2);
+}
+
+#hms_lab .hms-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--hms-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+#hms_lab .hms-value {
+  color: var(--hms-text);
+  font-size: 13px;
+}
+
+#hms_lab pre.hms-code {
+  margin: 0;
+  padding: 11px 12px;
+  overflow-x: auto;
+  border: 1px solid #2f4a42;
+  border-radius: 8px;
+  background: var(--hms-code);
+  color: var(--hms-code-text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+#hms_lab .hms-good {
+  border-left: 4px solid var(--hms-good);
+  background: var(--hms-good-soft);
+}
+
+#hms_lab .hms-bad {
+  border-left: 4px solid var(--hms-bad);
+  background: var(--hms-bad-soft);
+}
+
+#hms_lab .hms-warn {
+  border-left: 4px solid #b36a00;
+  background: var(--hms-warn-soft);
+}
+
+#hms_lab .hms-note {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--hms-border);
+  border-radius: 8px;
+  background: var(--hms-surface-2);
+  color: var(--hms-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  #hms_lab .hms-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #hms_lab .hms-choice-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hms_lab * {
+    scroll-behavior: auto;
+  }
+}
+</style>
+
+<section id="hms_lab" aria-label="ArkUI 状态选型与 ArkTS 严格语法实验室">
+  <div class="hms-head">
+    <span class="hms-kicker">离线互动实验室</span>
+    <h4>ArkUI 状态选型、V1→V2 迁移与 ArkTS 严格语法纠错台</h4>
+    <p>左边选择场景或错误类型，右边即时显示推荐写法、规则名与风险边界。所有结果由本地脚本安全更新，不加载网络资源。</p>
+  </div>
+
+  <div class="hms-tabs" role="tablist" aria-label="实验室模式">
+    <button type="button" class="hms-tab" id="hms_tab_state" role="tab" aria-selected="true" aria-controls="hms_panel_state">① 状态选型与 V1→V2</button>
+    <button type="button" class="hms-tab" id="hms_tab_syntax" role="tab" aria-selected="false" aria-controls="hms_panel_syntax" tabindex="-1">② ArkTS 严格语法纠错</button>
+  </div>
+
+  <section class="hms-panel" id="hms_panel_state" role="tabpanel" aria-labelledby="hms_tab_state">
+    <div class="hms-layout">
+      <div class="hms-card">
+        <h5>选择状态场景</h5>
+        <div class="hms-choice-grid" id="hms_state_choices">
+          <button type="button" class="hms-choice is-active" id="hms_state_0" data-hms-state="0">局部状态</button>
+          <button type="button" class="hms-choice" id="hms_state_1" data-hms-state="1">单向参数</button>
+          <button type="button" class="hms-choice" id="hms_state_2" data-hms-state="2">双向同步</button>
+          <button type="button" class="hms-choice" id="hms_state_3" data-hms-state="3">跨多层共享</button>
+          <button type="button" class="hms-choice" id="hms_state_4" data-hms-state="4">嵌套深层对象</button>
+          <button type="button" class="hms-choice" id="hms_state_5" data-hms-state="5">全局内存</button>
+          <button type="button" class="hms-choice" id="hms_state_6" data-hms-state="6">全局持久化</button>
+          <button type="button" class="hms-choice" id="hms_state_7" data-hms-state="7">计算衍生</button>
+        </div>
+        <div class="hms-note">先判断数据属于组件、父子、祖先还是应用，再决定生命周期与同步范围。</div>
+      </div>
+
+      <div class="hms-card">
+        <h5 id="hms_state_title">局部状态</h5>
+        <div class="hms-result">
+          <div class="hms-result-row">
+            <span class="hms-label">V1 写法</span>
+            <span class="hms-value" id="hms_state_v1"></span>
+          </div>
+          <div class="hms-result-row hms-good">
+            <span class="hms-label">V2 推荐写法</span>
+            <span class="hms-value" id="hms_state_v2"></span>
+          </div>
+          <div class="hms-result-row hms-warn">
+            <span class="hms-label">避坑说明</span>
+            <span class="hms-value" id="hms_state_note"></span>
+          </div>
+          <pre class="hms-code" id="hms_state_code"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hms-panel" id="hms_panel_syntax" role="tabpanel" aria-labelledby="hms_tab_syntax" hidden>
+    <div class="hms-layout">
+      <div class="hms-card">
+        <h5>选择 TypeScript → ArkTS 错误类型</h5>
+        <div class="hms-choice-grid" id="hms_syntax_choices">
+          <button type="button" class="hms-choice is-active" id="hms_syntax_0" data-hms-syntax="0">any / unknown</button>
+          <button type="button" class="hms-choice" id="hms_syntax_1" data-hms-syntax="1">对象字面量做类型</button>
+          <button type="button" class="hms-choice" id="hms_syntax_2" data-hms-syntax="2">解构赋值</button>
+          <button type="button" class="hms-choice" id="hms_syntax_3" data-hms-syntax="3">for..in 遍历对象</button>
+          <button type="button" class="hms-choice" id="hms_syntax_4" data-hms-syntax="4">动态增加属性</button>
+          <button type="button" class="hms-choice" id="hms_syntax_5" data-hms-syntax="5">未初始化成员</button>
+        </div>
+        <div class="hms-note">报错不是“编译器找茬”，而是要求数据结构在编译期可证明。</div>
+      </div>
+
+      <div class="hms-card">
+        <h5 id="hms_syntax_title">any / unknown</h5>
+        <div class="hms-result">
+          <div class="hms-result-row hms-bad">
+            <span class="hms-label">错误写法</span>
+            <pre class="hms-code" id="hms_syntax_bad"></pre>
+          </div>
+          <div class="hms-result-row hms-good">
+            <span class="hms-label">正确 ArkTS 写法</span>
+            <pre class="hms-code" id="hms_syntax_good"></pre>
+          </div>
+          <div class="hms-result-row">
+            <span class="hms-label">规则名</span>
+            <span class="hms-value" id="hms_syntax_rule"></span>
+          </div>
+          <div class="hms-result-row hms-warn">
+            <span class="hms-label">原因</span>
+            <span class="hms-value" id="hms_syntax_reason"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  var stateData = [
+    {
+      name: '局部状态',
+      v1: '@State',
+      v2: '@Local',
+      note: '只属于当前组件，退出页面就销毁；用于输入、展开和加载状态。',
+      code: '@ComponentV2\nstruct CounterCard {\n  @Local count: number = 0;\n}'
+    },
+    {
+      name: '单向参数',
+      v1: '@Prop',
+      v2: '@Param（首帧只读可加 @Once）',
+      note: '子组件不应直接篡改父状态；需要回传时配合 @Event。',
+      code: '@ComponentV2\nstruct TitleView {\n  @Param @Once title: string = \'\';\n}'
+    },
+    {
+      name: '双向同步',
+      v1: '@Link',
+      v2: '@Param + @Event（显式回写）',
+      note: 'V2 优先把“读取”和“请求修改”分开，避免子组件拥有父状态写权限。',
+      code: '@Event onChange: (value: string) => void = () => {};\n// 父组件收到事件后再更新自己的 @Local。'
+    },
+    {
+      name: '跨多层共享',
+      v1: '@Provide / @Consume',
+      v2: '@Provider / @Consumer',
+      note: '用于主题、当前用户等长期上下文；不要把临时表单塞进深层全局状态。',
+      code: '@Provider(\'theme\') theme: string = \'light\';\n@Consumer(\'theme\') theme: string = \'light\';'
+    },
+    {
+      name: '嵌套深层对象',
+      v1: '@Observed + @ObjectLink',
+      v2: '@ObservedV2 + @Trace',
+      note: '只改深层字段时，V1 容易漏观察；V2 提供属性级追踪。',
+      code: '@ObservedV2\nclass Profile {\n  @Trace settingsDark: boolean = false;\n}'
+    },
+    {
+      name: '全局内存',
+      v1: 'AppStorage',
+      v2: 'AppStorageV2',
+      note: '进程重启会丢失；只放跨页面共享且可重建的小状态。',
+      code: 'AppStorage.setOrCreate(\'selectedTab\', 0);\n// V2 项目按当前 SDK 使用 AppStorageV2.connect。'
+    },
+    {
+      name: '全局持久化',
+      v1: 'PersistentStorage',
+      v2: 'PersistenceV2（少量偏好）',
+      note: '大列表、敏感凭据和数据库游标不要塞进全局持久化。',
+      code: 'PersistenceV2.connect(SessionState, () => new SessionState());\n// 具体签名以当前 SDK 官方文档为准。'
+    },
+    {
+      name: '计算衍生',
+      v1: '方法 / 手动缓存',
+      v2: '@Computed',
+      note: '派生值只读、无副作用，父状态变化后自动重算并按需缓存。',
+      code: '@ComponentV2\nstruct Summary {\n  @Param total: number = 0;\n  @Computed get doubled(): number { return this.total * 2; }\n}'
+    }
+  ];
+
+  var syntaxData = [
+    {
+      name: 'any / unknown',
+      bad: 'let value: any = response.data;\nvalue.name = 123;',
+      good: 'interface User { name: string; }\nlet value: User = parseUser(response.data);',
+      rule: 'arkts-no-any-unknown',
+      reason: 'any/unknown 丢掉字段与调用约束，编译期无法证明属性存在和类型安全。'
+    },
+    {
+      name: '对象字面量做类型',
+      bad: 'function show(data: { title: string }) {}',
+      good: 'interface CardData { title: string; }\nfunction show(data: CardData) {}',
+      rule: 'arkts-no-obj-literals',
+      reason: '临时对象类型难复用、难追踪；显式 interface/class 更利于静态分析。'
+    },
+    {
+      name: '解构赋值',
+      bad: 'const { id, title } = note;',
+      good: 'const id = note.id;\nconst title = note.title;',
+      rule: 'arkts-no-destruct',
+      reason: 'ArkTS 对解构有限制，显式逐字段读取让字段来源与空值更清楚。'
+    },
+    {
+      name: 'for..in 遍历对象',
+      bad: 'for (const key in map) { console.log(key); }',
+      good: 'for (const entry of map.entries()) {\n  console.log(entry[0], entry[1]);\n}',
+      rule: 'arkts-no-for-in',
+      reason: 'for..in 会枚举继承链并产生字符串键，顺序和类型都不稳定。'
+    },
+    {
+      name: '动态增加属性',
+      bad: 'const user = new User();\nuser[dynamicKey] = value;',
+      good: 'const values = new Map<string, string>();\nvalues.set(dynamicKey, value);',
+      rule: 'arkts-no-dynamic-property',
+      reason: '动态属性破坏对象布局与静态检查；键值集合使用 Map。'
+    },
+    {
+      name: '未初始化成员',
+      bad: 'class User {\n  name: string;\n}',
+      good: 'class User {\n  name: string;\n  constructor(name: string) { this.name = name; }\n}',
+      rule: 'arkts-strict-property-initialization',
+      reason: '成员必须有确定初值或由构造函数保证赋值，避免运行时读取 undefined。'
+    }
+  ];
+
+  function hmsNode(id) {
+    return document.getElementById(id);
+  }
+
+  function renderState(index) {
+    var item = stateData[index] || stateData[0];
+    hmsNode('hms_state_title').textContent = item.name;
+    hmsNode('hms_state_v1').textContent = item.v1;
+    hmsNode('hms_state_v2').textContent = item.v2;
+    hmsNode('hms_state_note').textContent = item.note;
+    hmsNode('hms_state_code').textContent = item.code;
+    for (var i = 0; i < stateData.length; i += 1) {
+      hmsNode('hms_state_' + i).classList.toggle('is-active', i === index);
+    }
+  }
+
+  function renderSyntax(index) {
+    var item = syntaxData[index] || syntaxData[0];
+    hmsNode('hms_syntax_title').textContent = item.name;
+    hmsNode('hms_syntax_bad').textContent = item.bad;
+    hmsNode('hms_syntax_good').textContent = item.good;
+    hmsNode('hms_syntax_rule').textContent = item.rule;
+    hmsNode('hms_syntax_reason').textContent = item.reason;
+    for (var i = 0; i < syntaxData.length; i += 1) {
+      hmsNode('hms_syntax_' + i).classList.toggle('is-active', i === index);
+    }
+  }
+
+  var stateChoices = hmsNode('hms_state_choices');
+  stateChoices.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-hms-state]');
+    if (button) renderState(Number(button.getAttribute('data-hms-state')));
+  });
+
+  var syntaxChoices = hmsNode('hms_syntax_choices');
+  syntaxChoices.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-hms-syntax]');
+    if (button) renderSyntax(Number(button.getAttribute('data-hms-syntax')));
+  });
+
+  var tabState = hmsNode('hms_tab_state');
+  var tabSyntax = hmsNode('hms_tab_syntax');
+  var panelState = hmsNode('hms_panel_state');
+  var panelSyntax = hmsNode('hms_panel_syntax');
+
+  function showTab(stateMode) {
+    tabState.setAttribute('aria-selected', stateMode ? 'true' : 'false');
+    tabSyntax.setAttribute('aria-selected', stateMode ? 'false' : 'true');
+    tabState.setAttribute('tabindex', stateMode ? '0' : '-1');
+    tabSyntax.setAttribute('tabindex', stateMode ? '-1' : '0');
+    panelState.hidden = !stateMode;
+    panelSyntax.hidden = stateMode;
+  }
+
+  tabState.addEventListener('click', function () { showTab(true); });
+  tabSyntax.addEventListener('click', function () { showTab(false); });
+
+  renderState(0);
+  renderSyntax(0);
 })();
 </script>

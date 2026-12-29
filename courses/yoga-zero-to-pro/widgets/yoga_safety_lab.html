@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>瑜伽安全与课表实验室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --yog_bg: #f7f4ff;
+      --yog_card: #ffffff;
+      --yog_soft: #ede9fe;
+      --yog_text: #2f2350;
+      --yog_muted: #655a7e;
+      --yog_line: #d7cdf3;
+      --yog_accent: #6d28d9;
+      --yog_warn: #fff4d8;
+      --yog_warn_text: #703b00;
+      --yog_shadow: 0 12px 30px rgba(64, 38, 120, 0.11);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --yog_bg: #f7f4ff;
+      --yog_card: #ffffff;
+      --yog_soft: #ede9fe;
+      --yog_text: #2f2350;
+      --yog_muted: #655a7e;
+      --yog_line: #d7cdf3;
+      --yog_accent: #6d28d9;
+      --yog_warn: #fff4d8;
+      --yog_warn_text: #703b00;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --yog_bg: #120d20;
+      --yog_card: #201737;
+      --yog_soft: #2c2050;
+      --yog_text: #f4f0ff;
+      --yog_muted: #c8bde3;
+      --yog_line: #4b3a75;
+      --yog_accent: #c4b5fd;
+      --yog_warn: #3a2b16;
+      --yog_warn_text: #fde68a;
+      --yog_shadow: 0 12px 34px rgba(0, 0, 0, 0.38);
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --yog_bg: #120d20;
+        --yog_card: #201737;
+        --yog_soft: #2c2050;
+        --yog_text: #f4f0ff;
+        --yog_muted: #c8bde3;
+        --yog_line: #4b3a75;
+        --yog_accent: #c4b5fd;
+        --yog_warn: #3a2b16;
+        --yog_warn_text: #fde68a;
+        --yog_shadow: 0 12px 34px rgba(0, 0, 0, 0.38);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--yog_bg); color: var(--yog_text); font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; line-height: 1.65; }
+    .yog-wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+    .yog-card { overflow: hidden; background: var(--yog_card); border: 1px solid var(--yog_line); border-radius: 18px; box-shadow: var(--yog_shadow); }
+    .yog-head { padding: 22px 24px 14px; background: linear-gradient(135deg, var(--yog_soft), transparent); }
+    .yog-head h1 { margin: 0 0 5px; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+    .yog-head p { margin: 0; color: var(--yog-muted); }
+    .yog-tabs { display: flex; gap: 8px; padding: 0 18px; border-bottom: 1px solid var(--yog-line); }
+    .yog-tab { padding: 12px 15px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--yog-muted); font: inherit; cursor: pointer; }
+    .yog-tab[aria-selected="true"] { color: var(--yog-accent); border-bottom-color: var(--yog-accent); font-weight: 700; }
+    .yog-panel { padding: 22px 24px 26px; }
+    .yog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .yog-field { display: grid; gap: 6px; }
+    .yog-field label { color: var(--yog-muted); font-size: 0.92rem; }
+    select, button { min-height: 42px; border-radius: 10px; font: inherit; }
+    select { width: 100%; padding: 8px 10px; color: var(--yog-text); background: var(--yog-card); border: 1px solid var(--yog-line); }
+    .yog-actions { margin-top: 14px; }
+    .yog-button { padding: 9px 18px; border: 1px solid var(--yog-accent); background: var(--yog-accent); color: #fff; font-weight: 700; cursor: pointer; }
+    html[data-theme="dark"] .yog-button { color: #160f27; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme]) .yog-button { color: #160f27; } }
+    .yog-result { margin-top: 18px; padding: 16px; background: var(--yog-soft); border: 1px solid var(--yog-line); border-radius: 14px; }
+    .yog-result h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--yog-accent); }
+    .yog-result p { margin: 6px 0; }
+    .yog-list { margin: 8px 0 0; padding-left: 22px; }
+    .yog-list li { margin: 6px 0; }
+    .yog-note { margin-top: 16px; padding: 12px 14px; color: var(--yog-warn-text); background: var(--yog-warn); border-left: 4px solid #b45309; border-radius: 8px; }
+    @media (max-width: 720px) { .yog-wrap { padding: 10px; } .yog-grid { grid-template-columns: 1fr; } .yog-tabs { overflow-x: auto; } .yog-tab { white-space: nowrap; } }
+  </style>
+</head>
+<body>
+  <div class="yog-wrap">
+    <main class="yog-card" id="yog_app">
+      <header class="yog-head">
+        <h1>瑜伽安全与课表实验室</h1>
+        <p>先看风险与辅具替代，再生成可退出的 15 / 30 / 45 分钟练习。</p>
+      </header>
+      <div class="yog-tabs" role="tablist" aria-label="瑜伽实验室标签">
+        <button class="yog-tab" id="yog_tab_query" type="button" role="tab" aria-selected="true" aria-controls="yog_panel_query">体式风险与辅具</button>
+        <button class="yog-tab" id="yog_tab_plan" type="button" role="tab" aria-selected="false" aria-controls="yog_panel_plan" tabindex="-1">居家课表生成</button>
+      </div>
+      <section class="yog-panel" id="yog_panel_query" role="tabpanel" aria-labelledby="yog_tab_query">
+        <div class="yog-grid">
+          <div class="yog-field"><label for="yog_pose">选择体式族</label><select id="yog_pose"><option value="forward">站立前屈</option><option value="backbend">眼镜蛇/桥式后弯</option><option value="inversion">肩倒立/头倒立</option><option value="twist">坐姿扭转</option><option value="yin">鸽子/蝴蝶长保持</option></select></div>
+          <div class="yog-field"><label for="yog_condition">当前边界</label><select id="yog_condition"><option value="general">一般初学</option><option value="pressure">高血压/眼压问题</option><option value="pregnancy">孕期或产后未许可</option><option value="wrist">手腕疼痛</option><option value="knee">膝踝疼痛</option><option value="bone">骨质疏松/关节过度活动</option></select></div>
+        </div>
+        <div class="yog-actions"><button class="yog-button" id="yog_query_go" type="button">生成风险与替代</button></div>
+        <div class="yog-result" id="yog_query_result" aria-live="polite"><h2>等待生成</h2><p>选择体式族与当前边界后查看建议。</p></div>
+      </section>
+      <section class="yog-panel" id="yog_panel_plan" role="tabpanel" aria-labelledby="yog_tab_plan" hidden>
+        <div class="yog-grid">
+          <div class="yog-field"><label for="yog_duration">练习时长</label><select id="yog_duration"><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="45">45 分钟</option></select></div>
+          <div class="yog-field"><label for="yog_goal">今天的目标</label><select id="yog_goal"><option value="calm">安稳放松</option><option value="energy">温和唤醒</option><option value="mobility">肩髋活动</option></select></div>
+        </div>
+        <div class="yog-actions"><button class="yog-button" id="yog_plan_go" type="button">生成课表</button></div>
+        <div class="yog-result" id="yog_plan_result" aria-live="polite"><h2>等待生成</h2><p>选择时长与目标后生成可退出流程。</p></div>
+      </section>
+      <p class="yog-note" id="yog_note">提示：胸痛、晕厥、视物异常、急性锐痛、肢体麻木或孕期出血腹痛时停止练习并联系医生。工具只作安全教育，不替代诊断。</p>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var poseData = {
+        forward: { title: "站立前屈/半前屈", focus: "先屈膝、髋向后移，可用高砖或椅子。", red: "腰后锐痛、腿麻、起身眩晕时退出。" },
+        backbend: { title: "眼镜蛇/桥式", focus: "降低高度，砖垫手、抱枕垫胸，不挤腰。", red: "腰后挤压、腿麻或肩前夹痛时停止。" },
+        inversion: { title: "倒置体式", focus: "先选仰卧抱膝或屈膝腿靠墙替代。", red: "高血压未许可、青光眼、颈椎不稳、孕期不做。" },
+        twist: { title: "坐姿扭转", focus: "先垫高坐骨，小幅转动，手只轻扶。", red: "骨质疏松未许可、孕期、腰尖锐痛时不做。" },
+        yin: { title: "长时阴体式", focus: "先 1–2 分钟，用抱枕和砖完全支撑。", red: "关节锐痛、麻木、卡锁或持续痛时退出。" }
+      };
+      var conditionData = {
+        general: "以自然呼吸和无锐痛为准，每侧停留从短时开始。",
+        pressure: "避免倒置、长时间低头和屏气，优先坐姿或中立头位。",
+        pregnancy: "先有产科许可，避免封闭深扭、倒置、俯卧压腹和跌倒风险。",
+        wrist: "手掌承重改为墙面、握拳或前臂支撑；刺痛不缓解就停止。",
+        knee: "不跪硬地、不压膝，缩短步幅并增加垫毯；肿胀或卡锁就医。",
+        bone: "不做强扭、深前屈、倒置和长时关节末端拉伸，先问医生。"
+      };
+      var planData = {
+        calm: ["3 分钟坐姿自然呼吸", "手腕脚踝温和活动", "猫牛小幅分节", "支撑婴儿式", "仰卧扭转或侧卧", "摊尸式休息"],
+        energy: ["2 分钟山式呼吸", "肩胛与髋部动态活动", "拜日 A 分段", "战士二扶椅", "椅上髋铰链", "侧卧过渡与复盘"],
+        mobility: ["3 分钟呼吸", "胸椎小幅旋转", "四字式髋活动", "扶椅战士二", "肩胛滑动", "支撑扭转与休息"]
+      };
+      var ids = ["yog_tab_query", "yog_tab_plan", "yog_panel_query", "yog_panel_plan", "yog_pose", "yog_condition", "yog_query_go", "yog_query_result", "yog_duration", "yog_goal", "yog_plan_go", "yog_plan_result"];
+      function el(id) { return document.getElementById(id); }
+      function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+      function heading(node, text) { var h = document.createElement("h2"); h.textContent = text; node.appendChild(h); }
+      function para(node, text) { var p = document.createElement("p"); p.textContent = text; node.appendChild(p); }
+      function list(node, items) { var ol = document.createElement("ol"); ol.className = "yog-list"; items.forEach(function (item) { var li = document.createElement("li"); li.textContent = item; ol.appendChild(li); }); node.appendChild(ol); }
+      function selectTab(which) {
+        var query = which === "query";
+        el("yog_tab_query").setAttribute("aria-selected", query ? "true" : "false");
+        el("yog_tab_plan").setAttribute("aria-selected", query ? "false" : "true");
+        el("yog_tab_query").tabIndex = query ? 0 : -1;
+        el("yog_tab_plan").tabIndex = query ? -1 : 0;
+        el("yog_panel_query").hidden = !query;
+        el("yog_panel_plan").hidden = query;
+      }
+      function query() {
+        var pose = poseData[el("yog_pose").value];
+        var condition = el("yog_condition").value;
+        var out = el("yog_query_result"); clear(out); heading(out, pose.title);
+        para(out, "练习重点：" + pose.focus);
+        para(out, "边界调整：" + conditionData[condition]);
+        para(out, "停止信号：" + pose.red);
+      }
+      function plan() {
+        var duration = Number(el("yog_duration").value);
+        var goal = el("yog_goal").value;
+        var all = planData[goal].slice();
+        var count = duration === 15 ? 4 : (duration === 30 ? 5 : 6);
+        var chosen = all.slice(0, count);
+        chosen.push("每段按呼吸与身体反馈，可提前休息");
+        var out = el("yog_plan_result"); clear(out);
+        heading(out, duration + " 分钟 · " + (goal === "calm" ? "安稳" : (goal === "energy" ? "唤醒" : "活动")));
+        list(out, chosen);
+        para(out, "开场说明胸痛、眩晕、麻木等停止信号；出现异常立即退出并寻求医疗帮助。");
+      }
+      el("yog_tab_query").addEventListener("click", function () { selectTab("query"); });
+      el("yog_tab_plan").addEventListener("click", function () { selectTab("plan"); });
+      el("yog_tab_query").addEventListener("keydown", function (event) { if (event.key === "ArrowRight") { selectTab("plan"); el("yog_tab_plan").focus(); } });
+      el("yog_tab_plan").addEventListener("keydown", function (event) { if (event.key === "ArrowLeft") { selectTab("query"); el("yog_tab_query").focus(); } });
+      el("yog_query_go").addEventListener("click", query);
+      el("yog_plan_go").addEventListener("click", plan);
+      el("yog_pose").addEventListener("change", query);
+      el("yog_condition").addEventListener("change", query);
+      el("yog_duration").addEventListener("change", plan);
+      el("yog_goal").addEventListener("change", plan);
+      query();
+      plan();
+    }());
+  </script>
+</body>
+</html>

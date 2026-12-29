@@ -1,48 +1,83 @@
 <style>
-.rice-wrap{color:var(--text);font-size:.9rem}.rice-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}.rice-title{margin:0;font-size:1.02rem;font-weight:800;color:var(--accent)}.rice-form{display:grid;grid-template-columns:1.6fr repeat(4,1fr) auto;gap:6px;margin-bottom:10px;align-items:end}@media(max-width:740px){.rice-form{grid-template-columns:repeat(2,1fr)}}.rice-form label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-weight:700}.rice-form input,.rice-form select{padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.84rem;width:100%;box-sizing:border-box}.rice-btn{padding:7px 12px;border-radius:7px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font-size:.82rem}.rice-tbl{width:100%;border-collapse:collapse;font-size:.84rem}.rice-tbl th,.rice-tbl td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}.rice-del{background:transparent;border:0;color:#dc2626;cursor:pointer;font-weight:700}
+.rice_app { --rice_bg:#f0fdfa; --rice_card:#ffffff; --rice_accent:#14532d; --rice_ink:#12221a; --rice_muted:#42574b; --rice_line:#a7bdaf; --rice_soft:#e3f4e8; --rice_warn:#8a3d00; --rice_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--rice_line); border-radius:16px; background:var(--rice_bg); color:var(--rice_ink); line-height:1.65; }
+html[data-theme="light"] .rice_app, html:not([data-theme]) .rice_app { --rice_bg:#f0fdfa; --rice_card:#ffffff; --rice_accent:#14532d; --rice_ink:#12221a; --rice_muted:#42574b; --rice_line:#a7bdaf; --rice_soft:#e3f4e8; --rice_warn:#8a3d00; --rice_code:#07130d; }
+html[data-theme="dark"] .rice_app { --rice_bg:#082f2b; --rice_card:#0f3d38; --rice_accent:#86efac; --rice_ink:#f0fff5; --rice_muted:#b8d2c2; --rice_line:#3e6751; --rice_soft:#163726; --rice_warn:#f6c177; --rice_code:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .rice_app { --rice_bg:#082f2b; --rice_card:#0f3d38; --rice_accent:#86efac; --rice_ink:#f0fff5; --rice_muted:#b8d2c2; --rice_line:#3e6751; --rice_soft:#163726; --rice_warn:#f6c177; --rice_code:#020805; } }
+.rice_app *, .rice_app *::before, .rice_app *::after { box-sizing:border-box; }
+.rice_app [hidden] { display:none !important; }
+.rice_app h3, .rice_app h4, .rice_app p { margin-top:0; }
+.rice_app p { color:var(--rice_muted); }
+.rice_tabs, .rice_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.rice_tab, .rice_btn { min-height:2.45rem; padding:.5rem .75rem; border:1px solid var(--rice_line); border-radius:9px; background:var(--rice_card); color:var(--rice_ink); font:inherit; font-weight:700; cursor:pointer; }
+.rice_tab[aria-selected="true"] { border-color:var(--rice_accent); background:var(--rice_soft); color:var(--rice_accent); }
+.rice_btn { background:var(--rice_accent); border-color:var(--rice_accent); color:#fff; }
+html[data-theme="dark"] .rice_btn { color:#06130c; }
+.rice_app button:focus-visible, .rice_app input:focus-visible, .rice_app select:focus-visible { outline:3px solid var(--rice_accent); outline-offset:2px; }
+.rice_panel { padding:.9rem; border:1px solid var(--rice_line); border-radius:12px; background:var(--rice_card); }
+.rice_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.rice_field { display:grid; gap:.3rem; font-weight:700; }
+.rice_field select, .rice_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--rice_line); border-radius:8px; background:var(--rice_bg); color:var(--rice_ink); font:inherit; }
+.rice_result { margin-top:.75rem; padding:.75rem; border-left:4px solid var(--rice_accent); border-radius:9px; background:var(--rice_soft); }
+.rice_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.7rem 0 0; padding:.75rem; border-radius:10px; background:var(--rice_code); color:#eafff0; font:.85rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.rice_check { display:inline-flex; gap:.4rem; align-items:center; padding:.4rem .55rem; border:1px solid var(--rice_line); border-radius:8px; background:var(--rice_bg); color:var(--rice_ink); }
+.rice_warn { color:var(--rice_warn); }
+@media (max-width:680px) { .rice_grid { grid-template-columns:1fr; } .rice_app { padding:.75rem; } }
 </style>
-<div class="rice-wrap" id="rice-root">
-  <div class="rice-head"><h3 class="rice-title">RICE 需求优先级打分与自动排序器</h3><span style="font-size:.78rem;color:var(--muted)">公式：(Reach × Impact × Confidence%) ÷ Effort</span></div>
-  <div class="rice-form">
-    <label>需求名称<input type="text" id="rice-name" placeholder="例：一键导出进度 JSON"></label>
-    <label>触达人数(R)<input type="number" id="rice-r" min="1" value="500"></label>
-    <label>影响(I)<select id="rice-i"><option value="3">3 极大</option><option value="2" selected>2 高</option><option value="1">1 中</option><option value="0.5">0.5 低</option><option value="0.25">0.25 微</option></select></label>
-    <label>信心(C%)<select id="rice-c"><option value="100">100%</option><option value="80" selected>80%</option><option value="50">50%</option></select></label>
-    <label>人月(E)<input type="number" id="rice-e" min="0.1" step="0.1" value="1"></label>
-    <button type="button" class="rice-btn" id="rice-add">添加</button>
-  </div>
-  <table class="rice-tbl"><thead><tr><th>优先级</th><th>需求</th><th>R / I / C / E</th><th>RICE 分</th><th>操作</th></tr></thead><tbody id="rice-body"></tbody></table>
+<div class="rice_app" id="rice_app">
+  <h3>RICE 需求优先级打分与自动排序器</h3>
+  <p>离线计算，仅用于需求排序演练。</p>
+  <div class="rice_tabs" role="tablist" aria-label="RICE 需求优先级打分与自动排序器"><button class="rice_tab" id="rice_tab_score" type="button" role="tab" aria-selected="true" aria-controls="rice_panel_score">RICE 打分</button><button class="rice_tab" id="rice_tab_guide" type="button" role="tab" aria-selected="false" aria-controls="rice_panel_guide">口径检查</button><button class="rice_tab" id="rice_tab_compare" type="button" role="tab" aria-selected="false" aria-controls="rice_panel_compare">排序对照</button></div>
+  <section class="rice_panel" id="rice_panel_score" role="tabpanel" aria-labelledby="rice_tab_score"><h4>RICE 优先级打分</h4><p>输入同一周期口径，计算 RICE 并给出排序解释；结果用于辅助排期，不替代业务判断。</p><div class="rice_grid"><label class="rice_field"><span>触达人数 Reach</span><input id="rice_reach" type="number" value="1200" /></label><label class="rice_field"><span>影响程度 Impact 0-3</span><input id="rice_impact" type="number" step="0.1" value="2" /></label><label class="rice_field"><span>信心 Confidence 0-100%</span><input id="rice_confidence" type="number" step="1" value="80" /></label><label class="rice_field"><span>投入人月 Effort</span><input id="rice_effort" type="number" step="0.1" value="3" /></label></div><div class="rice_row"><button class="rice_btn" id="rice_run" type="button">计算 RICE</button></div><pre class="rice_out" id="rice_out" aria-live="polite"></pre></section><section class="rice_panel" id="rice_panel_guide" role="tabpanel" aria-labelledby="rice_tab_guide" hidden><h4>口径与反例检查</h4><p>先确认 Reach 的时间窗口，再确认 Impact 的刻度定义。</p><div class="rice_result"><ul><li>Reach：周期内真实受影响用户数，不是总注册人数。</li><li>Impact：0.25/0.5/1/2/3 的团队统一刻度，不得同一版本混用两套定义。</li><li>Confidence：证据充分度，访谈与数据并存才提高，不是乐观度。</li><li>Effort：含研发、测试、设计与上线成本，单位保持一致。</li></ul></div><pre class="rice_out" id="rice_guide_out">先算，再对照口径检查是否存在分母混用。</pre></section><section class="rice_panel" id="rice_panel_compare" role="tabpanel" aria-labelledby="rice_tab_compare" hidden><h4>多需求排序对照</h4><p>用三行示例演练排序稳定性：当信心或投入变化时，优先级会如何反转。</p><pre class="rice_out" id="rice_compare_out"></pre></section>
 </div>
 <script>
-(function(){
-  var r=document.getElementById("rice-root");if(!r)return;
-  var items=[
-    {name:"修复支付失败提示",reach:800,impact:3,conf:100,effort:0.5},
-    {name:"首页暗黑模式切换",reach:1000,impact:1,conf:80,effort:1},
-    {name:"后台定制炫酷 3D 动效",reach:100,impact:0.25,conf:50,effort:3}
-  ];
-  var body=r.querySelector("#rice-body");
-  function score(x){return (x.reach*x.impact*(x.conf/100))/Math.max(0.1,x.effort);}
-  function draw(){
-    items.sort(function(a,b){return score(b)-score(a);});
-    body.innerHTML="";
-    items.forEach(function(x,i){
-      var tr=document.createElement("tr");
-      var td0=document.createElement("td");td0.innerHTML="<strong>P"+Math.min(i,3)+"</strong>";
-      var td1=document.createElement("td");td1.textContent=x.name;
-      var td2=document.createElement("td");td2.textContent=x.reach+" / "+x.impact+" / "+x.conf+"% / "+x.effort;
-      var td3=document.createElement("td");td3.innerHTML="<strong>"+score(x).toFixed(0)+"</strong>";
-      var td4=document.createElement("td");var del=document.createElement("button");del.type="button";del.className="rice-del";del.textContent="删";
-      del.addEventListener("click",function(){items.splice(i,1);draw();});
-      td4.appendChild(del);tr.appendChild(td0);tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);
-      body.appendChild(tr);
+(function () {
+  "use strict";
+  const rice_byId = (id) => document.getElementById("rice_" + id);
+  const rice_tabs = [["score","rice_tab_score","rice_panel_score"],["guide","rice_tab_guide","rice_panel_guide"],["compare","rice_tab_compare","rice_panel_compare"]];
+  function rice_show(which) {
+    rice_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
     });
   }
-  r.querySelector("#rice-add").addEventListener("click",function(){
-    var n=r.querySelector("#rice-name").value.trim();if(!n)return;
-    items.push({name:n,reach:+r.querySelector("#rice-r").value||100,impact:+r.querySelector("#rice-i").value||1,conf:+r.querySelector("#rice-c").value||80,effort:Math.max(0.1,+r.querySelector("#rice-e").value||1)});
-    r.querySelector("#rice-name").value="";draw();
+  rice_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () { rice_show(row[0]); });
   });
-  draw();
+
+function rice_score(reach, impact, confidence, effort) {
+  return reach * impact * (confidence / 100) / effort;
+}
+function rice_run() {
+  const reach = Number(rice_byId("reach").value);
+  const impact = Number(rice_byId("impact").value);
+  const confidence = Number(rice_byId("confidence").value);
+  const effort = Number(rice_byId("effort").value);
+  if (![reach, impact, confidence, effort].every(Number.isFinite) || effort <= 0 || confidence < 0 || confidence > 100) {
+    rice_byId("out").textContent = "请检查输入：Effort 必须大于 0，Confidence 应在 0 到 100 之间。";
+    return;
+  }
+  const score = rice_score(reach, impact, confidence, effort);
+  const lines = [
+    "RICE 得分：" + score.toFixed(1),
+    "判定：" + (score >= 1000 ? "高优先级候选" : score >= 300 ? "进入排期讨论" : "暂缓或拆分"),
+    "敏感性：投入每增加 1 人月，得分约变化 " + (reach * impact * confidence / 100 / (effort * effort)).toFixed(1),
+    "必须补充：证据来源、异常边界、护栏指标和不做该项的后果。"
+  ];
+  rice_byId("out").textContent = lines.join("\n");
+}
+function rice_compare() {
+  const rows = [
+    ["登录改版", rice_score(1200, 2, 80, 3)],
+    ["导出优化", rice_score(400, 3, 90, 2)],
+    ["定制报表", rice_score(80, 3, 40, 8)]
+  ];
+  rows.sort((left, right) => right[1] - left[1]);
+  rice_byId("compare_out").textContent = rows.map((row, idx) => (idx + 1) + ". " + row[0] + "：" + row[1].toFixed(1)).join("\n");
+}
+rice_byId("run").addEventListener("click", rice_run);
+rice_run();
+rice_compare();
+
 })();
 </script>

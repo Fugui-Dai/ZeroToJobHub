@@ -464,6 +464,3 @@ Kafka 规定同一消费者组内，每个分区同一时刻只能分配给 1 �
 - AKHQ / Kafka UI + Burrow（Lag 告警与集群可视化）
 
 > **组合用法口诀**：KRaft 模式免维护 ZK → 生产者 `acks=all` + 幂等防丢重 → 消费端手动提交 offset 且盯死 Lag 曲线与 Rebalance 频率。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：模拟把一条消费耗时拉长超过 poll 间隔，亲眼看到 Consumer 被踢出引发 Rebalance 日志，然后通过调整 `max.poll.records` 恢复平稳。

@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>设计模式、代码重构与领域驱动设计 DDD 实战（22 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #be123c;
-  --accent-soft: #ffe4e6;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>设计模式、安全重构与领域驱动设计 DDD 实战（32 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">设计模式、重构与 DDD（22 课）</div>
-  <span class="progress-pill" id="progPill">0 / 24</span>
+  <div class="brand">设计模式、重构与 DDD（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 34</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="search-status" id="searchStatus">34 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,899 +38,718 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：SOLID 与反过度设计心法（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 为什么“能跑的代码”半年后没人敢改？</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 SOLID 五原则大白话翻译</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 组合优于继承（Composition over Inheritance）</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 KISS / YAGNI：防过度设计护身符</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 识别 5 大典型代码坏味道（Code Smells）</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：真实工作高频 8 大设计模式（只学真有用的！）（第 6–13 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 策略模式（Strategy）：优雅干掉膨大 if/else</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 工厂模式（Factory）：集中收口复杂对象创建</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 适配器模式（Adapter）：包裹烂接口保自己干净</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 装饰器 / 中间件模式（Decorator）</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 观察者 / 发布订阅（Observer）</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 模板方法（Template Method）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 外观模式（Facade）</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 单例（Singleton）的陷阱与依赖注入替代</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：安全小步重构与领域驱动设计 DDD（第 14–22 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 重构铁律：没有测试保护网，别大改祖传代码！</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 卫语句（Guard Clause）抹平 5 层 if 嵌套</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 DDD 核心第一课：战略设计（限界上下文 Bounded Context）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 统一语言（Ubiquitous Language）</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 实体（Entity）、值对象（Value Object）与聚合根</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 防腐层（ACL）：保护核心域不被老系统污染</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 模块化单体 vs 过早拆微服务</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 面试高频 5 问</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 【通关实战】 重构一段 80 行嵌套 if/else 计费函数</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A 8 大实用模式一句话速记</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B 5 大常见架构反模式</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 C：精炼重构实战（消除巨型 if-else + DDD 值对象）</a></div>
-<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础 · 坏味道、设计原则与安全重构（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：能跑的代码为什么半年后没人敢改</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：SOLID 五原则的大白话与边界</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：组合优于继承</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：KISS、YAGNI 与 Rule of Three</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：代码坏味道：长函数、霰弹式修改与依恋情结</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：安全小步重构：测试、卫语句与可逆动作</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门 · GoF 23 模式去八股精讲（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：策略与模板方法：替换算法与固定流程骨架</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：创建型五式：工厂方法、抽象工厂、建造者、原型、单例</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：结构型前半：适配器、外观、桥接与代理</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：结构型后半：装饰器、组合、享元与代理协作</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：行为型第一组：责任链、命令、观察者、状态、中介者</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：行为型第二组：解释器、迭代器、备忘录、访问者与其余选择</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶 · 高阶重构、DDD 战略边界与防腐层（第 13–19 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：拆长函数：提取意图而不是拆碎步骤</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：霰弹式修改与依恋情结的搬移规则</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：领域、子域与核心域识别</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：限界上下文与同名不同义</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：上下文映射：合作、客户供应、共享内核与开放主机</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：防腐层 ACL 与开放主机发布语言</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：统一语言与事件风暴工作坊</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入 · DDD 战术模型、不变量与事务边界（第 20–26 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：实体与值对象：身份还是值</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：不可变值对象与类型约束</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：聚合根与一次性不变量</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：领域事件：记录事实、发布时机与幂等</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：仓储边界与持久化映射</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课：领域服务、应用服务与用例编排</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课：模块化单体、贫血模型与拆分时机</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通 · 六边形、洋葱、遗留演进与生产治理（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课：六边形架构：端口与适配器</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课：洋葱架构与依赖规则</span></a></li><li data-toc-id="lesson-29" data-tag="career"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课：绞杀者模式：遗留系统渐进替换</span></a></li><li data-toc-id="lesson-30" data-tag="career"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课：数据迁移、事件一致性与去重</span></a></li><li data-toc-id="lesson-31" data-tag="career"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课：领域测试、契约测试与架构守卫</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课：面试与架构评审：何时用模式、何时守住简单</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A：GoF 23 模式与适用变化点速查</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B：15 道重构、模式与 DDD 闭卷自测</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">拒绝过度设计！→ SOLID 与代码坏味道 → 8 个最常用设计模式 → 安全小步重构 → DDD 限界上下文与聚合根</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握至少一门 OOP/接口语言与 Git 基础 · SOLID · 8 大模式 · DDD</span></div><div class="pr-links"><a class="pr-link" href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">先学：Git 与构建工具 →</a><a class="pr-link" href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">先学：Java 与 MyBatis →</a></div></div>
-    
-    <h1 id="top" class="book-title">设计模式、代码重构与领域驱动设计 DDD 实战（22 课 + 2 附录）</h1>
-<blockquote class="callout"><strong>权威参考资源</strong>：<a href="https://refactoring.guru/design-patterns" target="_blank" rel="noopener noreferrer">Refactoring Guru 设计模式图解</a> · <a href="https://martinfowler.com/" target="_blank" rel="noopener noreferrer">Martin Fowler 重构与架构文章</a><br /><em>导师当头棒喝：<strong>别为了“显得高级”把 20 行简单 <code>if/else</code> 硬套进 5 个抽象工厂 + 策略 + 装饰器文件！</strong> 好的设计是“改需求时只改 1 个地方”，而不是“背了多少个模式名词”。</em></blockquote>
-<blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握至少一门支持面向对象/接口的语言（Java / Kotlin / C# / C++ / TypeScript / Python / Go）与 <a href="../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html">《Git》</a>。</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：SOLID 与反过度设计心法（第 1–5 课）</h2></section>
-<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么“能跑的代码”半年后没人敢改？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 为什么“能跑的代码”半年后没人敢改？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：盖一间临时板房，把水管、电线、燃气全死焊在同一根承重柱里，第一天确实能住；但半年后你想换个水龙头，动一下扳手整栋楼停电漏气——这就是<strong>高耦合</strong>。</blockquote>
-<ul><li><strong>典型失控轨迹</strong>：一个函数长到 1000 行 → 改 A 功能时偷偷破坏了 B 功能的共享全局变量 → 没人敢删旧代码，只能在外面再包一层 <code>if (isNewUser2026)</code> → 改一行需求从 10 分钟变 3 天。</li><li><strong>架构设计的唯一衡量标准</strong>：<strong>不是背了多少术语，而是“未来改一个常见需求时，只需动 1–2 个文件、改动范围可控且有测试兜底”</strong>。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 SOLID 五原则大白话翻译"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <code>SOLID</code> 五原则大白话翻译</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把 5 个听起来吓人的英文缩写翻译成人话与真实正反例：</p>
-<div class="table-wrap"><table><thead><tr><th>原则</th><th>大白话含义</th><th>反例（踩坑）</th><th>正例（清爽）</th></tr></thead><tbody><tr><td><strong>S 单一职责</strong></td><td>一个类/模块只因<strong>一种业务角色的变化</strong>而修改</td><td><code>UserService</code> 里同时写算税、发短信、导 Excel、连数据库</td><td>拆成认证、计费、通知、导出各司其职</td></tr><tr><td><strong>O 开闭原则</strong></td><td>扩展新功能尽量<strong>加新文件</strong>，少改核心老代码</td><td>每加一种支付方式就去改 500 行 <code>pay()</code> 大函数</td><td>新增 <code>ApplePayHandler</code> 注册进支付映射表</td></tr><tr><td><strong>L 里氏替换</strong></td><td>子类不能破坏父类的行为承诺</td><td>“正方形继承长方形”，改宽时偷偷把高也改了</td><td>各自实现 <code>Shape.area()</code> 接口，不强行继承</td></tr><tr><td><strong>I 接口隔离</strong></td><td>别强迫小模块实现 20 个它根本不用的方法</td><td>万能 <code>Worker</code> 接口塞满编码+做饭+开车</td><td>拆成 <code>Coder</code>、<code>Driver</code> 等小颗粒接口</td></tr><tr><td><strong>D 依赖倒置</strong></td><td>核心业务依赖抽象接口，不写死具体 MySQL/短信厂 SDK</td><td>业务代码直接 <code>new AliyunSmsClient()</code></td><td>依赖 <code>SmsSender</code> 接口，测试时轻松换假实现</td></tr></tbody></table></div>
-</div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 组合优于继承（Composition over Inheritance）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 组合优于继承（Composition over Inheritance）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：继承像“血缘基因”，一旦超过 2 层（<code>Animal → Bird → FlyingBird → Penguin</code>），企鹅不会飞就会把整棵继承树撑裂；<strong>组合像“乐高积木”</strong>，给对象装配 <code>CanSwim</code>、<code>CanFly</code> 等小能力零件，想怎么拼就怎么拼！</blockquote>
-<ul><li><strong>实操原则</strong>：只有在严格的“永远是一种（is-a）”且层次 ≤ 2 层时才用继承；90% 场景通过<strong>把协作对象作为字段注入进来（has-a）</strong>更灵活、也更好写单元测试。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 KISS / YAGNI：防过度设计护身符"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>KISS / YAGNI</code>：防过度设计护身符</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>KISS（Keep It Simple, Stupid）</strong>：能用 20 行直白函数讲清的逻辑，绝不炫技写成 5 层泛型抽象 + 反射黑魔法。</li><li><strong>YAGNI（You Aren't Gonna Need It — 你现在根本不需要）</strong>：在第二个真实需求方出现之前，绝不要提前搭“支持未来 50 种插件的宇宙通用引擎”！</li><li><strong>老师傅“三次法则”（Rule of Three）</strong>：第一次直接写直白代码；第二次出现相似逻辑先忍住复制观察；<strong>第三次</strong>确实沿同一方向变化时，再精准抽离抽象层！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 识别 5 大典型代码坏味道（Code Smells）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 识别 5 大典型代码坏味道（Code Smells）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Code Review 时看到以下 5 个信号就该警惕重构：</p>
-<ol><li><strong>超长函数（Long Method）</strong>：一屏装不下、靠大片空行和注释分段的 200 行函数，立刻按步骤提炼子函数。</li><li><strong>神秘魔法数字（Magic Number）</strong>：代码里直接写 <code>if (status == 4 &amp;&amp; days &gt; 7)</code>，三个月后没人知道 <code>4</code> 是什么，必须换成具名常量或枚举 <code>OrderStatus.REFUNDING</code>。</li><li><strong>过长参数列表</strong>：<code>createOrder(a, b, c, d, e, f, g)</code> 极易传错顺序，应打包成 <code>CreateOrderCmd</code> 参数对象。</li><li><strong>重复逻辑散落</strong>：同一段折扣/权限判断复制粘贴在 6 个 Controller 里，改一次漏 2 处。</li><li><strong>散弹式修改（Shotgun Surgery）</strong>：只是给商品加个“税率”字段，却要同步改 12 个毫不相干的文件，说明边界切错了。</li></ol>
-</div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：真实工作高频 8 大设计模式（只学真有用的！）（第 6–13 课）</h2></section>
-<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 策略模式（Strategy）：优雅干掉膨大 if/else"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 策略模式（Strategy）：优雅干掉膨大 <code>if/else</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：去机场有“打车、地铁、大巴”三种出行策略，核心目标都是 <code>goToAirport()</code>，不用把所有路线塞进一个超级判断块里。</blockquote>
-<ul><li><strong>适用场景</strong>：多支付渠道（微信/支付宝/Stripe）、多运费/折扣规则、多文件导出格式（CSV/Excel/PDF）。</li><li><strong>落地套路</strong>：定义统一接口（如 <code>DiscountStrategy.apply(cents)</code>）+ 字典/Map 注册表分发；以后每加一种新规则，只需<strong>新增 1 个小类 + 1 行注册</strong>，核心结算主流程一字不动！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 工厂模式（Factory）：集中收口复杂对象创建"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 工厂模式（Factory）：集中收口复杂对象创建</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：你去奶茶店点“少冰三分糖椰果波霸”，不用自己进后厨分别拿奶精、茶叶、冰块和封口机——把“选原料 + 校验配置 + 组装成品”的脏活全部收口在点单台（工厂）里。</blockquote>
-<ul><li><strong>工程痛点</strong>：如果创建 <code>StorageClient</code> 需要读环境变量、选本地磁盘还是 S3/OSS、配超时和重试，且 10 个业务模块都要用，绝不能在 10 处重复写 <code>if (env == &quot;prod&quot;) new S3Client(...)</code>。</li><li><strong>正确写法</strong>：提供 <code>create_storage_client(cfg)</code> 工厂函数/类，把创建细节锁死在一个文件里，业务方只管拿接口干活！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 适配器模式（Adapter）：包裹烂接口保自己干净"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 适配器模式（Adapter）：包裹烂接口保自己干净</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：出国旅游带个<strong>电源转换插头</strong>——外面酒店插座长得再奇葩（两孔/三孔/英标），插上适配器后，你的笔记本电源线（核心业务代码）完全不用剪线重接！</blockquote>
-<ul><li><strong>真实场景</strong>：对接银行老 XML 接口、字段名全是 <code>strFld01</code> 的第三方 ERP 时，在边界写一层薄适配器，立刻把奇葩字段翻译成自己系统干净的类型对象——<strong>绝不让脏字段蔓延进核心业务层</strong>。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 装饰器 / 中间件模式（Decorator）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 装饰器 / 中间件模式（Decorator）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：给咖啡加糖、加奶、加冰块，不用提前造出“加糖加奶去冰拿铁”等 32 个子类，而是像<strong>洋葱皮</strong>一样一层层往核心函数外面套功能！</blockquote>
-<ul><li><strong>高频应用</strong>：Web 框架中间件（鉴权 → 限流 → 请求日志 → 耗时统计 → 核心 Handler）、Python <code>@retry</code> / <code>@cache</code> 装饰器、Java/Go 拦截器——核心业务逻辑干干净净，横切关注点自由插拔。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 观察者 / 发布订阅（Observer）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 观察者 / 发布订阅（Observer）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：你订阅了喜欢的 UP 主，他发新视频时平台自动推送给所有粉丝，UP 主根本不需要手写一张表记住每个粉丝的手机号挨个打电话。</blockquote>
-<ul><li><strong>解耦价值</strong>：订单支付成功后，要扣库存、发积分、推短信、记财务流水。如果全硬写在 <code>pay()</code> 里，短信网关抖动会把下单拖死！改成发布 <code>OrderPaidEvent</code> 事件（进程内事件总线或 Kafka/RabbitMQ），下游各自独立订阅消费与重试。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 模板方法（Template Method）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 模板方法（Template Method）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：各家快递公司寄件的主骨架完全一致（<strong>1. 校验违禁品 → 2. 称重算价 → 3. 打印面单 → 4. 写审计日志</strong>），只有第 2 步计价规则因顺丰/中通而异。</blockquote>
-<ul><li><strong>工程写法</strong>：在基类/通用骨架函数里把固定流程写死（防止新人漏掉鉴权或审计日志！），只把“差异化的一小步”通过抽象方法或回调函数（Hook）留给具体业务填充。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 外观模式（Facade）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 外观模式（Facade）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：看电影时按下客厅面板上的一个<strong>“影院模式”按钮</strong>（外观），它背地里帮你关灯、拉窗帘、开投影、切功放音频源——你不需要自己操作 4 个遥控器。</blockquote>
-<ul><li><strong>适用场景</strong>：新入职同事调一次“下单结算”要先调风控、再调优惠券、再调库存、再调计费 4 个底层子模块且顺序不能错？立刻封装一个简洁的 <code>CheckoutFacade.placeOrder(cmd)</code> 对外暴露，把复杂编排藏在门面后！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 单例（Singleton）的陷阱与依赖注入替代"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 单例（Singleton）的陷阱与依赖注入替代</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>为什么老式全局单例是测试噩梦</strong>：全局静态 <code>DbPool.getInstance()</code> 隐藏了真实依赖关系，跑单元测试时很难替换成内存假库，还会造成测试用例之间状态污染、并发互相踩脚。</li><li><strong>现代正确做法</strong>：把连接池、配置、HTTP 客户端在程序启动入口（Composition Root）只初始化 1 份，再通过<strong>构造函数注入（Dependency Injection）</strong>传给需要的 Service——既保证全局仅 1 个实例，又让单元测试随时可传 Mock 对象！</li></ul>
+    <p class="hero-sub">坏味道与安全小步重构 → GoF 23 模式去八股精讲 → DDD 子域/限界上下文/ACL → 聚合不变量/领域事件 → 六边形架构与遗留演进</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握至少一门 OOP/接口语言与 Git 基础 · GoF 23 模式 · 安全重构 · DDD</span></div><div class="pr-links"><a class="pr-link" href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">先学：Git 版本控制 →</a><a class="pr-link" href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">先学：Java 与 MyBatis →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1994–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">代码越写越像“屎山”是软件行业的共同痛点；四人帮（GoF）总结了 23 种设计模式，Eric Evans 提出领域驱动设计（DDD）对齐业务语言。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1994</span><span class="ztjh-origin-ev">《设计模式》（GoF）出版，统一工程协作词汇</span></li><li><span class="ztjh-origin-yr">1999</span><span class="ztjh-origin-ev">Martin Fowler 出版《重构》推崇小步演进</span></li><li><span class="ztjh-origin-yr">2003</span><span class="ztjh-origin-ev">《领域驱动设计》提出限界上下文与聚合根</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">适度抽象、避免过度设计成为成熟工程共识</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>把代码组织得让人看得懂、改得动，才是真正有价值的工程手艺。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-dpd_pattern_lab">🛠 模式选型、重构路径与 DDD 边界实验室</a></div>
+    <h1 id="top" class="book-title">设计模式、安全重构与领域驱动设计 DDD 实战</h1>
+<blockquote class="callout">官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：<a href="https://refactoring.guru/design-patterns" target="_blank" rel="noopener noreferrer">Refactoring Guru 设计模式</a> · <a href="https://martinfowler.com/books/refactoring.html" target="_blank" rel="noopener noreferrer">Martin Fowler 重构目录</a> · <a href="https://martinfowler.com/" target="_blank" rel="noopener noreferrer">Martin Fowler 文章库</a> · <a href="https://learn.microsoft.com/azure/architecture/patterns/" target="_blank" rel="noopener noreferrer">Microsoft 架构模式</a><br />版本基线：GoF 23 模式务实精讲 · 安全小步重构 · DDD 战略与战术设计；前置建议：掌握至少一门面向对象语言的类、接口、组合与基础测试；理解 Git 和简单数据库事务</blockquote>
+<p>模式的价值是命名反复出现的变化点，DDD 的价值是把业务语言、边界和规则放进可维护模型。本课先拆代码坏味道与安全重构，再精讲 GoF 二十三式里真正高频的组合，最后用子域、限界上下文、聚合不变量、领域事件、六边形架构和遗留系统渐进展开放大。</p>
+<p>离线学习约定：每课先建立最小可验证闭环，再检查边界、失败分支与生产代价；所有脚本、表格和交互工具都在本地运行，不依赖 CDN、在线字体或远程服务。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础 · 坏味道、设计原则与安全重构（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：能跑的代码为什么半年后没人敢改"><div class="lesson-head"><h3 class="lesson-title">第 1 课：能跑的代码为什么半年后没人敢改<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>软件腐化通常不是一次大错，而是规则散落、命名失真、隐式依赖和缺少验证不断叠加。修改成本取决于必须同时理解多少处知识；设计的目标是让业务规则有清楚归属、变化能局部发生、证据能快速返回。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：选择一个常改文件，标出业务规则、数据库细节、输入输出和日志各自散落在哪些位置。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>软件腐化通常不是一次大错，而是规则散落、命名失真、隐式依赖和缺少验证不断叠加。修改成本取决于必须同时理解多少处知识；设计的目标是让业务规则有清楚归属、变化能局部发生、证据能快速返回。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>选择一个常改文件，标出业务规则、数据库细节、输入输出和日志各自散落在哪些位置</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
 <details class="qa-box">
-<summary>自测：项目目前只有 1 种固定的导出格式（CSV），以后“也许可能”要加 PDF，现在该提前设计复杂工厂+策略+插件架构吗？</summary><div class='qa-body'>
-<p>不该（YAGNI）！先写干净的函数并把接口边界留整齐即可；真出现第 2–3 种格式时再小步重构为策略模式，避免无意义的复杂度税。</p>
+<summary>本课自测：不要用代码行数判断设计好坏；先看同一变化是否迫使修改多个无关模块，且修改后难以验证。</summary><div class='qa-body'>
+<p>不要用代码行数判断设计好坏；先看同一变化是否迫使修改多个无关模块，且修改后难以验证。</p>
+</div></details>
+<div class="widget-embed" id="widget-dpd_pattern_lab"><style>#widget-dpd_pattern_lab html[data-theme="light"] .dpd-lab, #widget-dpd_pattern_lab html:not([data-theme]) .dpd-lab{--dpd-bg:#fff8fa;--dpd-card:#ffffff;--dpd-text:#2b151d;--dpd-muted:#6e4b57;--dpd-line:#e8c0cb;--dpd-accent:#be123c;--dpd-soft:#ffe4e6;--dpd-ok:#047857;--dpd-warn:#b91c1c}
+#widget-dpd_pattern_lab html[data-theme="dark"] .dpd-lab{--dpd-bg:#190a10;--dpd-card:#271119;--dpd-text:#ffe8ef;--dpd-muted:#d3aab6;--dpd-line:#6c3042;--dpd-accent:#fda4af;--dpd-soft:#4b1828;--dpd-ok:#6ee7b7;--dpd-warn:#fca5a5}
+#widget-dpd_pattern_lab .dpd-lab{--dpd-bg:#fff8fa;--dpd-card:#ffffff;--dpd-text:#2b151d;--dpd-muted:#6e4b57;--dpd-line:#e8c0cb;--dpd-accent:#be123c;--dpd-soft:#ffe4e6;--dpd-ok:#047857;--dpd-warn:#b91c1c;box-sizing:border-box;background:var(--dpd-bg);color:var(--dpd-text);border:1px solid var(--dpd-line);border-radius:16px;padding:18px;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+#widget-dpd_pattern_lab .dpd-lab *{box-sizing:border-box}
+#widget-dpd_pattern_lab .dpd-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#widget-dpd_pattern_lab .dpd-head h3{margin:0;font-size:18px;color:inherit}
+#widget-dpd_pattern_lab .dpd-tabs, #widget-dpd_pattern_lab .dpd-row{display:flex;flex-wrap:wrap;gap:8px}
+#widget-dpd_pattern_lab .dpd-tab, #widget-dpd_pattern_lab .dpd-btn{border:1px solid var(--dpd-line);background:var(--dpd-card);color:var(--dpd-text);border-radius:10px;padding:8px 12px;cursor:pointer}
+#widget-dpd_pattern_lab .dpd-tab.dpd-active, #widget-dpd_pattern_lab .dpd-btn.dpd-primary{background:var(--dpd-accent);color:#fff;border-color:var(--dpd-accent)}
+#widget-dpd_pattern_lab .dpd-panel{display:none;background:var(--dpd-card);border:1px solid var(--dpd-line);border-radius:12px;padding:14px}
+#widget-dpd_pattern_lab .dpd-panel.dpd-active{display:block}
+#widget-dpd_pattern_lab .dpd-field{display:flex;flex-direction:column;gap:6px;color:var(--dpd-muted);margin:10px 0}
+#widget-dpd_pattern_lab .dpd-field select, #widget-dpd_pattern_lab .dpd-field input{border:1px solid var(--dpd-line);border-radius:9px;padding:9px;background:var(--dpd-bg);color:var(--dpd-text)}
+#widget-dpd_pattern_lab .dpd-result{margin-top:12px;padding:12px;border-left:4px solid var(--dpd-accent);background:var(--dpd-soft);border-radius:9px;white-space:pre-wrap;line-height:1.65}
+#widget-dpd_pattern_lab .dpd-note{color:var(--dpd-muted);line-height:1.65;font-size:13px}
+#widget-dpd_pattern_lab .dpd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+#widget-dpd_pattern_lab .dpd-check{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--dpd-line);border-radius:9px;padding:9px;background:var(--dpd-bg)}
+#widget-dpd_pattern_lab .dpd-steps{margin:10px 0;padding-left:20px;line-height:1.75}
+#widget-dpd_pattern_lab .dpd-ok{color:var(--dpd-ok);font-weight:700}
+#widget-dpd_pattern_lab .dpd-warn{color:var(--dpd-warn);font-weight:700}
+@media(max-width:640px){#widget-dpd_pattern_lab .dpd-lab{padding:12px}
+#widget-dpd_pattern_lab .dpd-tab, #widget-dpd_pattern_lab .dpd-btn{width:100%}
+#widget-dpd_pattern_lab .dpd-head{align-items:stretch}}
+
+
+#widget-dpd_pattern_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
+html[data-theme='dark'] #widget-dpd_pattern_lab .wrap,html[data-theme='dark'] #widget-dpd_pattern_lab .card,html[data-theme='dark'] #widget-dpd_pattern_lab .panel,html[data-theme='dark'] #widget-dpd_pattern_lab .box,html[data-theme='dark'] #widget-dpd_pattern_lab .step,html[data-theme='dark'] #widget-dpd_pattern_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab .res,html[data-theme='dark'] #widget-dpd_pattern_lab .detail,html[data-theme='dark'] #widget-dpd_pattern_lab .out,html[data-theme='dark'] #widget-dpd_pattern_lab .note,html[data-theme='dark'] #widget-dpd_pattern_lab .result,html[data-theme='dark'] #widget-dpd_pattern_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab .sub,html[data-theme='dark'] #widget-dpd_pattern_lab label,html[data-theme='dark'] #widget-dpd_pattern_lab small,html[data-theme='dark'] #widget-dpd_pattern_lab p{color:#cbd5e1!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab h3,html[data-theme='dark'] #widget-dpd_pattern_lab h4,html[data-theme='dark'] #widget-dpd_pattern_lab b,html[data-theme='dark'] #widget-dpd_pattern_lab strong{color:#f1f5f9!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab input,html[data-theme='dark'] #widget-dpd_pattern_lab select,html[data-theme='dark'] #widget-dpd_pattern_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab table,html[data-theme='dark'] #widget-dpd_pattern_lab th,html[data-theme='dark'] #widget-dpd_pattern_lab td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme='dark'] #widget-dpd_pattern_lab th{background:#0f172a!important}</style>
+<section class="dpd-lab" id="dpd_lab" aria-label="模式选型、重构路径与 DDD 边界实验室">
+  <div class="dpd-head">
+    <h3>模式与 DDD 边界实验室</h3>
+    <div class="dpd-tabs" role="tablist">
+      <button type="button" class="dpd-tab dpd-active" data-dpd-tab="pattern">坏味道到模式候选</button>
+      <button type="button" class="dpd-tab" data-dpd-tab="refactor">安全重构路径</button>
+      <button type="button" class="dpd-tab" data-dpd-tab="ddd">DDD 边界选择</button>
+    </div>
+  </div>
+  <div class="dpd-panel dpd-active" id="dpd_panel_pattern">
+    <label class="dpd-field">观察到的真实变化点
+      <select id="dpd_smell">
+        <option value="branch">不断膨胀的 if / switch 算法分支</option>
+        <option value="create">创建对象步骤复杂且随平台变化</option>
+        <option value="interface">外部旧接口与内部接口不兼容</option>
+        <option value="cross">日志、缓存、权限等横切职责叠加</option>
+        <option value="notify">状态变化要通知多个互不相关模块</option>
+        <option value="state">多个布尔值组合出非法生命周期状态</option>
+        <option value="pipeline">请求要经过可增删的审批或校验步骤</option>
+        <option value="subsystem">复杂子系统被业务调用方直接依赖</option>
+      </select>
+    </label>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_pick_pattern">给候选与反方证据</button></div>
+    <div class="dpd-result" id="dpd_pattern_out" aria-live="polite">选择真实变化点，系统只给第一候选，不自动鼓励套模式。</div>
+  </div>
+  <div class="dpd-panel" id="dpd_panel_refactor">
+    <p class="dpd-note">勾选当前保护网与风险，再生成最小安全步骤。没有行为测试时，第一步不是大改结构，而是确认外部契约。</p>
+    <div class="dpd-grid" id="dpd_refactor_checks">
+      <label class="dpd-check"><input type="checkbox" data-dpd-clear="1"><span>已有覆盖正常路径与边界的测试或差分快照</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-clear="1"><span>能单独发布并可快速回滚</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>同一规则散落在三个以上文件</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>函数同时做校验、计算、数据库和通知</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>方法主要访问另一个对象的内部数据</span></label>
+      <label class="dpd-check"><input type="checkbox" data-dpd-risk="1"><span>修改基于可变的多个布尔状态组合</span></label>
+    </div>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_plan_refactor">生成小步计划</button></div>
+    <div class="dpd-result" id="dpd_refactor_out" aria-live="polite">勾选后生成按风险排序的重构步骤。</div>
+    <ol class="dpd-steps" id="dpd_refactor_steps"></ol>
+  </div>
+  <div class="dpd-panel" id="dpd_panel_ddd">
+    <label class="dpd-field">场景
+      <select id="dpd_scene">
+        <option value="external">旧会员系统状态码污染订单核心</option>
+        <option value="sameword">目录、库存和营销都叫“商品”</option>
+        <option value="aggregate">订单与库存必须同时“绝对一致”</option>
+        <option value="event">付款成功后要通知积分、物流和消息</option>
+        <option value="legacy">旧系统模块准备逐步替换</option>
+        <option value="micro">业务规则复杂，团队想马上拆微服务</option>
+      </select>
+    </label>
+    <div class="dpd-row"><button type="button" class="dpd-btn dpd-primary" id="dpd_resolve_boundary">定位边界与依赖</button></div>
+    <div class="dpd-result" id="dpd_boundary_out" aria-live="polite">选择场景查看限界上下文、端口、聚合或迁移策略。</div>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("dpd_lab");
+  const tabs = root.querySelectorAll("[data-dpd-tab]");
+  const panels = root.querySelectorAll(".dpd-panel");
+  root.classList.add("wrap", "card", "panel");
+  panels.forEach(function (panel) { panel.classList.add("panel"); });
+  root.querySelectorAll(".dpd-result").forEach(function (node) { node.classList.add("result", "out"); });
+  root.querySelectorAll(".dpd-note").forEach(function (node) { node.classList.add("note"); });
+  root.querySelectorAll(".dpd-check").forEach(function (node) { node.classList.add("box"); });
+  root.querySelectorAll(".dpd-primary").forEach(function (node) { node.classList.add("primary"); });
+  tabs.forEach(function (tab) { if (tab.classList.contains("dpd-active")) { tab.classList.add("primary"); } });
+  function dpdActivate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.dpdTab === name;
+      tab.classList.toggle("dpd-active", active);
+      tab.classList.toggle("primary", active);
+    });
+    panels.forEach(function (panel) { panel.classList.toggle("dpd-active", panel.id === "dpd_panel_" + name); });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { dpdActivate(tab.dataset.dpdTab); });
+  });
+  const patternMap = {
+    branch: ["策略模式或带名字的函数表", "先确认变化维度是算法整体替换，不是固定流程中的一个钩子；只有一个实现且稳定时保留直接分支。", "警惕上下文与接口空壳，策略选择器也可能继续膨胀，需要按变化来源集中注册。"],
+    create: ["工厂方法、抽象工厂或建造者", "若产品族需成组匹配用抽象工厂，若构造步骤复杂用建造者；依赖注入可替代部分工厂。", "不要隐藏所有 new，构造丢失类型提示和装配透明度会让调试更难。"],
+    interface: ["适配器或防腐层", "外部模型转换要处理错误、枚举和未知值，最好由领域端口定义内部契约。", "只改字段名不等于隔离，外部类型若透传进核心仍会形成依赖。"],
+    cross: ["装饰器、代理或责任链", "按顺序叠加缓存、日志、权限时可用装饰器或管线，但语义顺序和短路规则必须明确。", "中间件链过深会隐藏调用位置、异常和延迟；代理连接要设置超时与幂等。"],
+    notify: ["观察者或领域事件", "同步观察者适合进程内低耦合通知，跨边界用可靠事件与消费者幂等。", "事件不是命令；退订、异常隔离、重复投递和事务发布时机都要设计。"],
+    state: ["状态模式或密封联合类型", "互斥状态和合法迁移比多个布尔值更安全；简单状态表可由函数表实现，不必为每个状态建类。", "必须显式拒绝非法迁移，并考虑并发更新与持久化版本。"],
+    pipeline: ["责任链或可组合中间件", "每个处理器明确消费、传递或拒绝，顺序可配置且有最大长度。", "责任链不能悄然漏处理或重复处理，错误要能指出具体步骤。"],
+    subsystem: ["外观或端口适配器", "为高频业务提供窄而稳定的入口，内部复杂细节留在适配器。", "外观若承载业务规则就会变成上帝类；端口应按领域需求而非库 API 设计。"]
+  };
+  document.getElementById("dpd_pick_pattern").addEventListener("click", function () {
+    const item = patternMap[document.getElementById("dpd_smell").value];
+    document.getElementById("dpd_pattern_out").textContent = "第一候选：" + item[0] + "\n适用前提：" + item[1] + "\n不要忘记：" + item[2];
+  });
+  document.getElementById("dpd_plan_refactor").addEventListener("click", function () {
+    const clear = root.querySelectorAll("[data-dpd-clear]:checked").length;
+    const riskNodes = root.querySelectorAll("[data-dpd-risk]:checked");
+    const list = document.getElementById("dpd_refactor_steps");
+    while (list.firstChild) {
+      list.removeChild(list.firstChild);
+    }
+    const steps = [];
+    if (clear === 0) {
+      steps.push("先记录当前外部契约、输入输出和错误扩散，为正常与边界建立测试或差分快照。");
+    } else if (clear === 1) {
+      steps.push("补齐缺失的发布回滚或保护网，确认重构前后可用同一组证据比较。");
+    } else {
+      steps.push("保护网已具备：先运行基线并保存测试、构建和性能结果。");
+    }
+    if (!riskNodes.length) {
+      steps.push("当前没有勾选高风险坏味道；不要为展示模式而抽象，优先验证真实变更痛点。");
+    } else {
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("散落"); })) {
+        steps.push("按业务规则建立归属对象或策略，每次只搬移一条规则，并运行差分与编译检查。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("函数同时"); })) {
+        steps.push("把长函数按“为什么做”提成命名步骤，先分离纯决策与数据库通知边界，不顺手改业务规则。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("内部数据"); })) {
+        steps.push("把依恋情结涉及的数据与规则搬进真正拥有它的对象，或定义窄输入契约，检查循环依赖。");
+      }
+      if (Array.from(riskNodes).some(function (node) { return node.parentElement.textContent.includes("布尔状态"); })) {
+        steps.push("先列出现有状态组合和合法动作，再迁移为互斥联合或状态表，旧字段只做过渡映射。");
+      }
+      steps.push("每完成一小步即提交可回滚差异，最后删除旧路径前确认没有调用者和兼容映射仍依赖。");
+    }
+    steps.forEach(function (step) {
+      const row = document.createElement("li");
+      row.textContent = step;
+      list.appendChild(row);
+    });
+    document.getElementById("dpd_refactor_out").textContent = "保护网信号 " + clear + "/2，风险线索 " + riskNodes.length + " 项。上方步骤按“先保护、再结构、后删除”排序。";
+  });
+  const dddMap = {
+    external: ["订单上下文 + 支付/会员防腐层", "内部定义端口与稳定领域状态；适配器翻译旧状态码，未知值显式失败或隔离，不把旧字段带入聚合。", "不要让外部 SDK 类型成为领域实体字段。"],
+    sameword: ["至少三个限界上下文", "目录商品关注展示，库存商品关注数量与位置，营销商品关注活动资格；同名各自建模。", "共享数据库表不能自动充当共享内核；跨上下文用明确契约。"],
+    aggregate: ["拆分订单与库存聚合", "订单聚合守订单总额与行项目不变量；库存聚守可售数量，跨聚合通过预留命令、幂等事件和补偿协调。", "吞并成大聚合会把锁和加载成本扩大到全系统，强一致也不是免费。"],
+    event: ["订单聚合发布领域事件", "事务内记录“订单已支付”，可靠中继后由积分、物流、消息消费者幂等处理；事件描述事实。", "提交前外发会造成幽灵事件，提交后丢失需要本地事件表或外箱。"],
+    legacy: ["绞杀者模式 + ACL + 双读校验", "路由逐步切流，新模型承载规则，旧系统经适配器短期协作；回填、影子比对和回滚先行。", "不要先推倒重写；双写要明确一致性边界和外部副作用。"],
+    micro: ["先做模块化单体", "识别子域、限界上下文、聚合和依赖规则，在单体内验证边界；只有独立扩缩、团队和数据冲突出现后再拆。", "微服务会把原有耦合网络化，不会自动建立领域模型。"]
+  };
+  document.getElementById("dpd_resolve_boundary").addEventListener("click", function () {
+    const item = dddMap[document.getElementById("dpd_scene").value];
+    document.getElementById("dpd_boundary_out").textContent = "设计边界：" + item[0] + "\n关键动作：" + item[1] + "\n红线：" + item[2];
+  });
+
+  // LocalStorage persistence (controls only, zero innerHTML)
+  var _lsKey = "it_ddd_pattern_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script></div>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：SOLID 五原则的大白话与边界"><div class="lesson-head"><h3 class="lesson-title">第 2 课：SOLID 五原则的大白话与边界<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单一职责关注变化原因而非类大小，开闭原则要求对稳定扩展点开放，里氏替换保证子类不破坏父类契约，接口隔离避免依赖未用能力，依赖倒置让核心策略依赖抽象而非外部工具。原则之间会冲突，需按变化频率与风险取舍。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为一组会随地区、税率和渠道变化的计费需求标出职责与稳定接口，再指出哪条原则被过度套用。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>单一职责关注变化原因而非类大小，开闭原则要求对稳定扩展点开放，里氏替换保证子类不破坏父类契约，接口隔离避免依赖未用能力，依赖倒置让核心策略依赖抽象而非外部工具。原则之间会冲突，需按变化频率与风险取舍。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为一组会随地区、税率和渠道变化的计费需求标出职责与稳定接口，再指出哪条原则被过度套用</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：SOLID 不是必须为每个类建接口；稳定业务核心才需要隔离，一次性脚本和低变化层不值得加壳。</summary><div class='qa-body'>
+<p>SOLID 不是必须为每个类建接口；稳定业务核心才需要隔离，一次性脚本和低变化层不值得加壳。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：安全小步重构与领域驱动设计 DDD（第 14–22 课）</h2></section>
-<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 重构铁律：没有测试保护网，别大改祖传代码！"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 重构铁律：<strong>没有测试保护网，别大改祖传代码！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout"><strong>血泪现场</strong>：新人看不惯老代码，没写测试直接一口气重构 2000 行，上线后发现一个没人记得的隐蔽边界条件（比如老 VIP 用户的免邮规则）被删掉了，引发 P1 事故！</blockquote>
-<ul><li><strong>安全重构 4 步闭环</strong>：</li></ul>
-<ol><li>先写<strong>特征测试（Characterization Test）</strong>把现有黑盒输入输出锁死（哪怕老代码看着怪，也先锁定现有行为）；</li><li>每次只做<strong>一个极小动作</strong>（改一个变量名、提炼一个纯函数、拉平一层 <code>if</code>）；</li><li>每改一小步立刻跑测试全绿 → 提交一次小 Git Commit（随时可回滚）；</li><li><strong>严禁把“重构代码”和“加新需求”混在同一个 Commit 里！</strong></li></ol>
-</div></article>
-<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 卫语句（Guard Clause）抹平 5 层 if 嵌套"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 卫语句（Guard Clause）抹平 5 层 <code>if</code> 嵌套</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>箭头型代码（<code>if (a) { if (b) { if (c) { ... } } }</code>）读起来极其费脑，把异常/提前结束条件翻到最前面直接 <code>return</code> 或抛错，主成功路径清爽贴左：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def apply_refund(order):
-    if order is None:
-        return &quot;订单不存在&quot;
-    if order.status != &quot;PAID&quot;:
-        return &quot;仅已支付订单可退款&quot;
-    if order.amount_cents &lt;= 0:
-        return &quot;金额异常&quot;
-    # 主流程清爽贴左，一眼看清！
-    return execute_refund(order)</code></pre></div>
-</div></article>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 DDD 核心第一课：战略设计（限界上下文 Bounded Context）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> DDD 核心第一课：<strong>战略设计（限界上下文 Bounded Context）</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：同样是“一个人”，在医院挂号系统里关心血型与过敏史，在公司 HR 系统里关心职级与银行卡，在快递系统里只关心收货地址和手机号——如果强行塞进同一张 200 字段的超级大表，任何部门改字段都会牵连全公司！</blockquote>
-<ul><li><strong>落地心法</strong>：按真实业务边界划分清晰的<strong>限界上下文</strong>（如订单域、商品域、履约物流域、售后域），每个上下文只维护自己关心的模型字段，跨上下文通过明确 ID、API 或事件通信，彻底告别“大泥球”。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 统一语言（Ubiquitous Language）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 统一语言（Ubiquitous Language）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>常见内耗灾难</strong>：业务嘴里说“核销券”，产品 PRD 写“优惠券使用”，数据库叫 <code>t_coupon.flag = 2</code>，代码里变量叫 <code>consumeTicket()</code>——开一次会翻译半小时，写代码全靠猜！</li><li><strong>落地动作</strong>：把核心业务名词表放进仓库 <code>docs/glossary.md</code>，<strong>产品文档、接口字段、代码类名、数据库枚举使用同一套精确命名</strong>，代码读起来就像在读业务规则本身。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 实体（Entity）、值对象（Value Object）与聚合根"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 实体（Entity）、值对象（Value Object）与聚合根</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>实体（Entity）</strong>：靠<strong>唯一 ID</strong> 区分身份，属性可变（如订单 <code>Order#10086</code>、用户 <code>User#42</code>，改了收货地址它依然是同一笔订单）。</li><li><strong>值对象（Value Object）</strong>：<strong>不可变、无 ID、靠内容判断相等</strong>（如 <code>Money(1990, &quot;CNY&quot;)</code>、<code>Email</code>、<code>DateRange</code>）——把格式/非负校验锁死在构造函数里，让非法数据根本造不出来！</li><li><strong>聚合根（Aggregate Root）</strong>：一组强关联对象的唯一“大管家”（如 <code>Order</code> 管理所有 <code>OrderItem</code>）。外部只能调用 <code>order.cancel(reason)</code> 来同步修改订单和明细状态并校验不变量，<strong>严禁绕过聚合根直接乱改子项字段！</strong></li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 防腐层（ACL）：保护核心域不被老系统污染"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 防腐层（ACL）：保护核心域不被老系统污染</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout callout-tip"><strong>大白话类比</strong>：把适配器模式放大到系统架构边界，就是 DDD 的<strong>防腐层（Anti-Corruption Layer）</strong>——像医院隔离缓冲区，把外部第三方/老系统的混乱数据模型和奇葩错误码全部挡在门外。</blockquote>
-<ul><li><strong>典型落法</strong>：对接老 ERP、医保接口、渠道支付网关时，单建一个 <code>infra/acl/</code> 目录专门做协议转换、字段清洗、重试和兜底，确保核心领域模型保持纯净稳定；哪怕将来换掉外部供应商，也只改防腐层，核心业务一行不动！</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 模块化单体 vs 过早拆微服务"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 模块化单体 vs 过早拆微服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<blockquote class="callout"><strong>血泪教训</strong>：团队只有 5 个人、业务边界还没摸清，硬拆 15 个微服务，结果得到的是：改一个字段要发 4 个服务、本地根本跑不起来、线上查一个报错要翻 6 套日志、还要硬扛分布式事务！</blockquote>
-<ul><li><strong>演进正路</strong>：</li></ul>
-<ol><li><strong>先建边界清晰的模块化单体（Modular Monolith）</strong>：按限界上下文分模块目录，禁止跨模块直接 <code>JOIN</code> 别人私有的数据库表（用 <code>ArchUnit</code> / <code>import-linter</code> 锁死依赖方向）；</li><li>当某个模块真的出现<strong>独立弹性扩缩容压力、技术栈隔离需求、或团队扩张到 30+ 人互相卡发布</strong>时，再顺着已经画好的模块边界丝滑拆出微服务！</li></ol>
-</div></article>
-<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>准备面试时，每个问题务必配一个<strong>自己真实写过或重构过的具体案例</strong>（忌空背概念）：</p>
-<ol><li><strong>常用设计模式</strong>：重点讲清楚“不用模式前的痛点 → 用了策略/适配器/装饰器后的具体收益”，千万别背 23 种全背一遍。</li><li><strong>组合 vs 继承</strong>：举出多层继承僵化的反例，说明如何改用接口 + 组合装配。</li><li><strong>无测试老代码怎么安全重构</strong>：特征测试锁行为 → 小步提炼/卫语句 → 灰度/双跑对比（Shadow Traffic）。</li><li><strong>DDD 限界上下文与聚合根</strong>：用“商品在交易/库存/物流中含义不同”说明边界，用 <code>Order</code> 保护订单总价与明细一致性说明聚合根。</li><li><strong>什么时候拆微服务</strong>：强调先模块化单体，按组织边界、独立扩缩容和故障隔离三大真实动因决策。</li></ol>
-</div></article>
-<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 【通关实战】 重构一段 80 行嵌套 if/else 计费函数"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <code>【通关实战】</code> 重构一段 80 行嵌套 <code>if/else</code> 计费函数</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>按标准工程节奏完成一次端到端安全重构：</p>
-<ol><li><strong>建保护网</strong>：为原 80 行计费函数补全至少 <strong>5 条单元测试</strong>（普通用户、VIP 折扣、满减券、金额为 0、非法负数/币种不匹配）。</li><li><strong>抹平嵌套</strong>：用卫语句提前拦截非法参数与边界情况。</li><li><strong>抽值对象与策略</strong>：引入不可变 <code>Money</code> 值对象（杜绝 <code>float</code> 算钱！）+ <code>DiscountStrategy</code> 映射表替代巨型 <code>if/elif</code>。</li><li><strong>验证验收</strong>：重跑全部测试全绿，然后试着新增一种“学生 9 折”规则——确认<strong>无需改动原计费主函数</strong>，即为通关！</li></ol>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：组合优于继承"><div class="lesson-head"><h3 class="lesson-title">第 3 课：组合优于继承<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>继承把父类实现永久绑定到子类，变化时容易形成脆弱基类和深层覆写；组合把行为拆成可替换对象，在运行时装配。继承仍适合真正稳定的同族关系和模板骨架，但应先问是否只是复用几行代码。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：把“会员折扣加优惠券加运费规则”的继承树改为可组合策略，并验证规则叠加顺序。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>继承把父类实现永久绑定到子类，变化时容易形成脆弱基类和深层覆写；组合把行为拆成可替换对象，在运行时装配。继承仍适合真正稳定的同族关系和模板骨架，但应先问是否只是复用几行代码。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>把“会员折扣加优惠券加运费规则”的继承树改为可组合策略，并验证规则叠加顺序</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
 <details class="qa-box">
-<summary>自测：为什么 DDD 里强烈推荐把“金额”建模成不可变的 Money 值对象而不是裸 float/double？</summary><div class='qa-body'>
-<ol><li>避免二进制浮点误差与货币单位（元/分、人民币/美元）混用；2) 把非负校验和四则运算收口在一个地方，消除全仓库散落的防御代码。</li></ol>
+<summary>本课自测：组合提高灵活性也会增加对象数量和装配复杂度；不要为了摆脱继承把简单层级改成十层装饰。</summary><div class='qa-body'>
+<p>组合提高灵活性也会增加对象数量和装配复杂度；不要为了摆脱继承把简单层级改成十层装饰。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
-<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A 8 大实用模式一句话速记"><div class="lesson-head"><h3 class="lesson-title">附录 A 8 大实用模式一句话速记</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>策略</strong>（换算法）、<strong>工厂</strong>（收创建）、<strong>适配器</strong>（转接口）、<strong>装饰器</strong>（套中间件）、<strong>观察者</strong>（发事件）、<strong>模板</strong>（定骨架）、<strong>外观</strong>（简入口）、<strong>DI 注入</strong>（替全局单例）。</li></ul>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：KISS、YAGNI 与 Rule of Three"><div class="lesson-head"><h3 class="lesson-title">第 4 课：KISS、YAGNI 与 Rule of Three<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>最简单的当前实现通常最便宜；只有当需求已出现、变化方向明确且重复造成真实成本时才抽抽象。Rule of Three 用三个实例约束过早抽象，但仍要结合变化预计与测试成本，不是机械数到三。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：检查一个只有一个实现的工厂和策略接口，写出删除它后代码复杂度、扩展成本与风险的变化。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>最简单的当前实现通常最便宜；只有当需求已出现、变化方向明确且重复造成真实成本时才抽抽象。Rule of Three 用三个实例约束过早抽象，但仍要结合变化预计与测试成本，不是机械数到三。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>检查一个只有一个实现的工厂和策略接口，写出删除它后代码复杂度、扩展成本与风险的变化</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：抽象不是越晚越好；安全、合规或高价值核心边界即使只有一个实现，也可能需要显式隔离。</summary><div class='qa-body'>
+<p>抽象不是越晚越好；安全、合规或高价值核心边界即使只有一个实现，也可能需要显式隔离。</p>
+</div></details>
 </div></article>
-<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="附录 B 5 大常见架构反模式"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大常见架构反模式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li>还没第 2 个需求就疯狂抽象 10 层接口（过度设计）。</li><li>无测试保护直接大重写线上老系统（翻车率极高！）。</li><li>5 人小团队硬拆 20 个微服务。</li><li>全部代码塞进贫血 Service + 1 张 120 字段超级大表。</li><li>把数据库表结构直接暴露成对外 API JSON。</li></ol>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：代码坏味道：长函数、霰弹式修改与依恋情结"><div class="lesson-head"><h3 class="lesson-title">第 5 课：代码坏味道：长函数、霰弹式修改与依恋情结<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>坏味道是修改风险的线索：长函数承载多个抽象层，霰弹式修改让一个规则散落多处，依恋情结让方法过度访问另一对象内部，还有重复条件、数据泥团、原始类型偏执、消息链和发散式变化。先定位热点，再选一种小重构。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：对一个五十行计费函数标出参数泥团、深层嵌套、外部查询和重复判断，选择最小第一步。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>坏味道是修改风险的线索：长函数承载多个抽象层，霰弹式修改让一个规则散落多处，依恋情结让方法过度访问另一对象内部，还有重复条件、数据泥团、原始类型偏执、消息链和发散式变化。先定位热点，再选一种小重构。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>对一个五十行计费函数标出参数泥团、深层嵌套、外部查询和重复判断，选择最小第一步</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：坏味道不是自动重构令；稳定、可读且少数修改的代码可能无需动，优先处理高频改动和缺陷热点。</summary><div class='qa-body'>
+<p>坏味道不是自动重构令；稳定、可读且少数修改的代码可能无需动，优先处理高频改动和缺陷热点。</p>
+</div></details>
 </div></article>
-<section class="stage-banner" id="stage-5"><h2>附录 C：精炼重构实战（消除巨型 <code>if-else</code> + DDD 值对象）</h2></section>
-<h3 id="sec-5-159" class="sub-h3">1. 策略模式替代膨胀的 <code>if / elif</code> 折扣逻辑（Python）</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from typing import Protocol
-
-class DiscountStrategy(Protocol):
-    def apply(self, cents: int) -&gt; int: ...
-
-class VipDiscount:
-    def apply(self, cents: int) -&gt; int: return round(cents * 0.85)
-
-class CouponDiscount:
-    def __init__(self, off_cents: int): self.off_cents = off_cents
-    def apply(self, cents: int) -&gt; int: return max(0, cents - self.off_cents)
-
-STRATEGIES: dict[str, DiscountStrategy] = {
-    &quot;vip&quot;: VipDiscount(),
-    &quot;minus20&quot;: CouponDiscount(2000),
-}
-final_price = STRATEGIES.get(&quot;vip&quot;).apply(10000) # 8500 分</code></pre></div>
-<h3 id="sec-5-180" class="sub-h3">2. DDD 值对象（Value Object）：让非法状态在类型层无法被构造！</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
-
-@dataclass(frozen=True)
-class Money:
-    cents: int
-    currency: str = &quot;CNY&quot;
-    def __post_init__(self):
-        if self.cents &lt; 0: raise ValueError(&quot;金额不能为负&quot;)
-    def add(self, other: &quot;Money&quot;) -&gt; &quot;Money&quot;:
-        if self.currency != other.currency: raise ValueError(&quot;币种不一致不可直接相加！&quot;)
-        return Money(self.cents + other.cents, self.currency)</code></pre></div>
-<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-197" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
-<ol><li>最大的架构灾难不是“没用设计模式”，而是<strong>为了炫技把 50 行直白代码套成 8 层工厂/策略/适配器</strong>！遵循 <strong>“两次写重复先忍住，第三次再抽象（Rule of Three）”</strong>。</li><li>DDD 最值钱的不是写一堆 Entity/VO/Repository 空壳文件夹，而是花时间跟业务方把 <strong>“统一语言（Ubiquitous Language）”</strong> 和 <strong>限界上下文边界</strong> 吵清楚！</li><li>让“<strong>非法状态无法在类型/构造函数里存在</strong>”（如用 <code>Money(cents, currency)</code> 替代裸 <code>double</code>，用状态枚举替代 5 个相互冲突的布尔值！）。</li></ol>
-<h3 id="sec-6-202" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：只有 1 个实现类却硬套抽象工厂/策略/代理五层空壳导致看代码像走迷宫，或者把订单/支付/库存塞成一个 3000 行大上帝类。救火顺序：① 停建无用的“未来可能扩展”接口；② 画出核心聚合边界，把业务规则收进领域对象保护不变量；③ 重构前先补黑盒特性测试保底。</blockquote>
-<h3 id="sec-6-205" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
-<ul><li>Excalidraw / Miro（开展轻量事件风暴 Event Storming 理清领域边界）</li><li>ArchUnit / import-linter（用自动化测试锁死模块分层，防代码腐化）</li><li>Git log hotspots（优先重构既常改又臃肿的热点文件，别碰稳定老代码）</li></ul>
-<blockquote class="callout"><strong>组合用法口诀</strong>：先画业务语言事件风暴定边界 → 重复超过 3 次且变化方向相同才抽模式 → 用小步重构 + 单测护航替代推倒重写。</blockquote>
-<h3 id="sec-6-212" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：拿一段充满 6 层 <code>if-else</code> 的状态流转代码，先写 3 个测试锁住现有行为，再重构为清晰的状态机或策略映射并证明更易新增状态。</li></ul>
-  </main>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：安全小步重构：测试、卫语句与可逆动作"><div class="lesson-head"><h3 class="lesson-title">第 6 课：安全小步重构：测试、卫语句与可逆动作<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>重构是在不改变外部行为的前提下调整内部结构。先建立能锁住核心输出和边界的测试或记录快照，再用提取函数、改名、卫语句、搬移字段等小步执行，每一步保持可运行并可回退；不要顺手改业务规则。</p>
+<p>零基础阶段先不急着套模式。先能识别代码为什么难改，再用测试、小步和可回滚动作拆解坏味道；SOLID、组合优先与 YAGNI 都服务降低变化成本，而不是制造更多类。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：把五层嵌套的折扣判断先用卫语句和命名条件拆平，逐步运行同一组输入输出验证行为不变。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>重构是在不改变外部行为的前提下调整内部结构。先建立能锁住核心输出和边界的测试或记录快照，再用提取函数、改名、卫语句、搬移字段等小步执行，每一步保持可运行并可回退；不要顺手改业务规则。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>把五层嵌套的折扣判断先用卫语句和命名条件拆平，逐步运行同一组输入输出验证行为不变</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：没有行为保护网的大改不是重构而是重写；若发现隐含 Bug，先记录并单独处理，不能混进重构差异。</summary><div class='qa-body'>
+<p>没有行为保护网的大改不是重构而是重写；若发现隐含 Bug，先记录并单独处理，不能混进重构差异。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门 · GoF 23 模式去八股精讲（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：策略与模板方法：替换算法与固定流程骨架"><div class="lesson-head"><h3 class="lesson-title">第 7 课：策略与模板方法：替换算法与固定流程骨架<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>策略把可互换算法封装成接口，由上下文委托执行；模板方法在基类固定步骤顺序，把差异步骤留给子类或钩子。前者适合多算法或多规则，后者适合步骤稳定而局部可变的流程；若流程本身也在变，应优先策略或函数组合。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：分别用策略重构税率分支、用模板方法整理导入流程，比较新增规则或调整顺序时各需要改哪里。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>策略把可互换算法封装成接口，由上下文委托执行；模板方法在基类固定步骤顺序，把差异步骤留给子类或钩子。前者适合多算法或多规则，后者适合步骤稳定而局部可变的流程；若流程本身也在变，应优先策略或函数组合。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>分别用策略重构税率分支、用模板方法整理导入流程，比较新增规则或调整顺序时各需要改哪里</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：策略不要在只有一个实现且无变化证据时滥用；模板方法要警惕基类控制过强和子类爆炸。</summary><div class='qa-body'>
+<p>策略不要在只有一个实现且无变化证据时滥用；模板方法要警惕基类控制过强和子类爆炸。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：创建型五式：工厂方法、抽象工厂、建造者、原型、单例"><div class="lesson-head"><h3 class="lesson-title">第 8 课：创建型五式：工厂方法、抽象工厂、建造者、原型、单例<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>工厂方法让子类决定产品，抽象工厂创建相互匹配的产品族，建造者分步构造复杂不可变对象，原型通过复制已有实例并处理深浅复制，单例保证进程内一个实例但会引入全局状态。五种模式都围绕创建复杂性，不应把所有 new 都藏起来。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为多平台导出器选择工厂或抽象工厂，为含二十字段的查询对象使用建造者，并解释为何优先依赖注入而非单例。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>工厂方法让子类决定产品，抽象工厂创建相互匹配的产品族，建造者分步构造复杂不可变对象，原型通过复制已有实例并处理深浅复制，单例保证进程内一个实例但会引入全局状态。五种模式都围绕创建复杂性，不应把所有 new 都藏起来。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为多平台导出器选择工厂或抽象工厂，为含二十字段的查询对象使用建造者，并解释为何优先依赖注入而非单例</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：创建模式会遮蔽类型和装配关系；如果只是三行构造，直接 new 更清楚，单例也不是共享状态的默认答案。</summary><div class='qa-body'>
+<p>创建模式会遮蔽类型和装配关系；如果只是三行构造，直接 new 更清楚，单例也不是共享状态的默认答案。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：结构型前半：适配器、外观、桥接与代理"><div class="lesson-head"><h3 class="lesson-title">第 9 课：结构型前半：适配器、外观、桥接与代理<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>适配器转换不兼容接口，外观为复杂子系统提供窄入口，桥接把抽象与实现两个变化维度拆开，代理控制访问并加入缓存、权限或懒加载。代理与适配器外形相似，但前者保持目标接口并控制访问，后者改变接口以协作。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为旧支付接口写适配器，为报表子系统写外观，为远程客户端写缓存代理，比较三者接口变化。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>适配器转换不兼容接口，外观为复杂子系统提供窄入口，桥接把抽象与实现两个变化维度拆开，代理控制访问并加入缓存、权限或懒加载。代理与适配器外形相似，但前者保持目标接口并控制访问，后者改变接口以协作。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为旧支付接口写适配器，为报表子系统写外观，为远程客户端写缓存代理，比较三者接口变化</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：代理隐藏了网络、延迟和失败就必须显式定义超时与幂等；外观若聚合所有业务逻辑会变成上帝类。</summary><div class='qa-body'>
+<p>代理隐藏了网络、延迟和失败就必须显式定义超时与幂等；外观若聚合所有业务逻辑会变成上帝类。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：结构型后半：装饰器、组合、享元与代理协作"><div class="lesson-head"><h3 class="lesson-title">第 10 课：结构型后半：装饰器、组合、享元与代理协作<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>装饰器在不改原对象下叠加职责，组合让叶子和容器实现同一接口形成树，享元共享大量对象的不可变内在状态并外置上下文，代理控制访问。结构模式常见于流处理、界面组件树、文本编辑和大规模重复图标。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为日志流叠加压缩与加密装饰器，为菜单树实现组合节点，并指出享元共享键必须包含哪些不可变字段。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>装饰器在不改原对象下叠加职责，组合让叶子和容器实现同一接口形成树，享元共享大量对象的不可变内在状态并外置上下文，代理控制访问。结构模式常见于流处理、界面组件树、文本编辑和大规模重复图标。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为日志流叠加压缩与加密装饰器，为菜单树实现组合节点，并指出享元共享键必须包含哪些不可变字段</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：装饰器顺序会改变语义与成本，组合容器要限制递归深度，享元外置状态若放错位置仍会产生海量对象。</summary><div class='qa-body'>
+<p>装饰器顺序会改变语义与成本，组合容器要限制递归深度，享元外置状态若放错位置仍会产生海量对象。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：行为型第一组：责任链、命令、观察者、状态、中介者"><div class="lesson-head"><h3 class="lesson-title">第 11 课：行为型第一组：责任链、命令、观察者、状态、中介者<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>责任链让处理器依次决定处理或传递，命令把请求封装成可排队撤销对象，观察者实现一对多通知，状态让对象在生命周期内切换行为，中介者集中对象间交互。它们分别应对处理管线、延迟执行、事件传播和复杂协作。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为审批链配置顺序与终止条件，为订单事件建立观察者，为广告投放状态机替换布尔开关。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>责任链让处理器依次决定处理或传递，命令把请求封装成可排队撤销对象，观察者实现一对多通知，状态让对象在生命周期内切换行为，中介者集中对象间交互。它们分别应对处理管线、延迟执行、事件传播和复杂协作。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为审批链配置顺序与终止条件，为订单事件建立观察者，为广告投放状态机替换布尔开关</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：责任链要防无处理器或重复处理，观察者要处理取消订阅与异常隔离，状态机要显式非法迁移。</summary><div class='qa-body'>
+<p>责任链要防无处理器或重复处理，观察者要处理取消订阅与异常隔离，状态机要显式非法迁移。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：行为型第二组：解释器、迭代器、备忘录、访问者与其余选择"><div class="lesson-head"><h3 class="lesson-title">第 12 课：行为型第二组：解释器、迭代器、备忘录、访问者与其余选择<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>解释器把语言规则映射为表达式树，迭代器统一遍历而不暴露内部结构，备忘录保存并在受控范围恢复状态，访问者在不改元素类时增加操作但会随新类型扩散；策略、模板方法和命令在前组已建立共同分派直觉。二十三式应按变化维度选用而不是逐条套用。</p>
+<p>入门阶段把二十三种模式放进创建、结构、行为三组。目标不是背 UML，而是识别它封装的变化：对象怎样创建、接口怎样适配组合、行为怎样分派与通知，以及何时不用它。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为规则表达式选择解释器或函数表，为集合隐藏内部遍历写迭代器，再说明访问者何时比多态方法更合适。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>解释器把语言规则映射为表达式树，迭代器统一遍历而不暴露内部结构，备忘录保存并在受控范围恢复状态，访问者在不改元素类时增加操作但会随新类型扩散；策略、模板方法和命令在前组已建立共同分派直觉。二十三式应按变化维度选用而不是逐条套用。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为规则表达式选择解释器或函数表，为集合隐藏内部遍历写迭代器，再说明访问者何时比多态方法更合适</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：解释器不要把简单条件写成大语言，备忘录不能泄露敏感状态或无界堆积，访问者新增元素类型会改动多个 Visitor。</summary><div class='qa-body'>
+<p>解释器不要把简单条件写成大语言，备忘录不能泄露敏感状态或无界堆积，访问者新增元素类型会改动多个 Visitor。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶 · 高阶重构、DDD 战略边界与防腐层（第 13–19 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：拆长函数：提取意图而不是拆碎步骤"><div class="lesson-head"><h3 class="lesson-title">第 13 课：拆长函数：提取意图而不是拆碎步骤<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>长函数的根因常是多个抽象层混在一起。按“为什么做”提取命名函数或策略，把输入输出和失败明确收敛；不要只按行数切成十几个无意义小函数。提取后应能一眼看出主流程，细节抽屉再按需打开。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：把一个含校验、计价、持久化和通知的函数按业务意图分层，保持主流程五步以内。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>长函数的根因常是多个抽象层混在一起。按“为什么做”提取命名函数或策略，把输入输出和失败明确收敛；不要只按行数切成十几个无意义小函数。提取后应能一眼看出主流程，细节抽屉再按需打开。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>把一个含校验、计价、持久化和通知的函数按业务意图分层，保持主流程五步以内</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：函数名若只能描述代码片段而不能描述业务意图，说明只是机械切块；抽象层混用仍会让读者跳来跳去。</summary><div class='qa-body'>
+<p>函数名若只能描述代码片段而不能描述业务意图，说明只是机械切块；抽象层混用仍会让读者跳来跳去。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：霰弹式修改与依恋情结的搬移规则"><div class="lesson-head"><h3 class="lesson-title">第 14 课：霰弹式修改与依恋情结的搬移规则<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>同一规则一改就动六个文件，常用搬移函数、提炼类或引入领域对象，让规则跟随数据；依恋情结表示方法更关心另一个对象的数据，可把行为搬过去或显式定义窄契约。搬移后要检查循环依赖和事务边界。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：把散落的退款资格判断集中到退款政策对象，并把跨模块的税率访问改成明确输入。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>同一规则一改就动六个文件，常用搬移函数、提炼类或引入领域对象，让规则跟随数据；依恋情结表示方法更关心另一个对象的数据，可把行为搬过去或显式定义窄契约。搬移后要检查循环依赖和事务边界。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>把散落的退款资格判断集中到退款政策对象，并把跨模块的税率访问改成明确输入</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：搬移不是把逻辑塞进新类；如果新对象依赖整张数据库表和全部服务，它只是换了名字的上帝类。</summary><div class='qa-body'>
+<p>搬移不是把逻辑塞进新类；如果新对象依赖整张数据库表和全部服务，它只是换了名字的上帝类。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：领域、子域与核心域识别"><div class="lesson-head"><h3 class="lesson-title">第 15 课：领域、子域与核心域识别<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>领域是业务范围，子域是实现领域的不同问题块，可分核心域、支撑域与通用域。核心域承载差异化规则与竞争优势，应投入最强模型和可读代码；通用域可采购或采用成熟组件，支撑域只为核心服务。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为一个内容平台划分推荐、计费、身份、通知和财务子域，标出核心域与可外购部分。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>领域是业务范围，子域是实现领域的不同问题块，可分核心域、支撑域与通用域。核心域承载差异化规则与竞争优势，应投入最强模型和可读代码；通用域可采购或采用成熟组件，支撑域只为核心服务。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为一个内容平台划分推荐、计费、身份、通知和财务子域，标出核心域与可外购部分</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：子域不是组织架构图或微服务清单；核心域判断要看业务差异与变化价值，不能按部门谁声大决定。</summary><div class='qa-body'>
+<p>子域不是组织架构图或微服务清单；核心域判断要看业务差异与变化价值，不能按部门谁声大决定。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：限界上下文与同名不同义"><div class="lesson-head"><h3 class="lesson-title">第 16 课：限界上下文与同名不同义<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>限界上下文是模型和语言保持一致的边界，同一个词在不同上下文可有不同含义，例如商品在目录、库存和营销中关注字段不同。边界来自模型一致性需求与团队协作，不用来机械拆服务；边界内术语、规则和生命周期必须一致。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单、库存和物流三个上下文分别定义商品字段与合法动作，找出同名词义冲突。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>限界上下文是模型和语言保持一致的边界，同一个词在不同上下文可有不同含义，例如商品在目录、库存和营销中关注字段不同。边界来自模型一致性需求与团队协作，不用来机械拆服务；边界内术语、规则和生命周期必须一致。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单、库存和物流三个上下文分别定义商品字段与合法动作，找出同名词义冲突</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：限界上下文不是“一个微服务”；一个服务可含多个边界，一个边界也可能由多团队共同实现。</summary><div class='qa-body'>
+<p>限界上下文不是“一个微服务”；一个服务可含多个边界，一个边界也可能由多团队共同实现。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：上下文映射：合作、客户供应、共享内核与开放主机"><div class="lesson-head"><h3 class="lesson-title">第 17 课：上下文映射：合作、客户供应、共享内核与开放主机<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>团队之间可建立合作关系、共享内核、客户供应关系、顺从者关系、防腐层、开放主机服务和发布语言。每种关系都伴随权力与变更成本；共享内核需要共同测试和版本纪律，客户供应要求上游响应下游需求，开放主机用稳定协议服务多方。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为六个团队画一张上下文关系图，标出上游下游、共享内容和变更协调方式。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>团队之间可建立合作关系、共享内核、客户供应关系、顺从者关系、防腐层、开放主机服务和发布语言。每种关系都伴随权力与变更成本；共享内核需要共同测试和版本纪律，客户供应要求上游响应下游需求，开放主机用稳定协议服务多方。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为六个团队画一张上下文关系图，标出上游下游、共享内容和变更协调方式</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：关系图不是装饰；若无版本、契约和协调责任人，共享内核和上游供应很快变成隐式耦合。</summary><div class='qa-body'>
+<p>关系图不是装饰；若无版本、契约和协调责任人，共享内核和上游供应很快变成隐式耦合。</p>
+</div></details>
+<blockquote class="callout">图解占位 <code>P-276</code>：核心域、支撑域、通用域限界上下文与防腐层隔离图。目标文件 <code>assets/illustrations/design-patterns-ddd-course/04-ddd-bounded-context-acl.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：防腐层 ACL 与开放主机发布语言"><div class="lesson-head"><h3 class="lesson-title">第 18 课：防腐层 ACL 与开放主机发布语言<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>防腐层在外部模型与内部领域之间做双向翻译，隔离旧系统、第三方接口和不同上下文的数据结构；开放主机服务则用稳定公开语言供多方集成。ACL 要处理缺失、枚举变化、错误语义和版本，不可只做字段改名。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为旧会员系统的奇怪状态码设计内部枚举映射、未知值告警和失败回退，不把旧字段带入核心域。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>防腐层在外部模型与内部领域之间做双向翻译，隔离旧系统、第三方接口和不同上下文的数据结构；开放主机服务则用稳定公开语言供多方集成。ACL 要处理缺失、枚举变化、错误语义和版本，不可只做字段改名。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为旧会员系统的奇怪状态码设计内部枚举映射、未知值告警和失败回退，不把旧字段带入核心域</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：ACL 若原样透传外部字段就失去防腐意义；未知值也不能静默映射为合法默认状态。</summary><div class='qa-body'>
+<p>ACL 若原样透传外部字段就失去防腐意义；未知值也不能静默映射为合法默认状态。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：统一语言与事件风暴工作坊"><div class="lesson-head"><h3 class="lesson-title">第 19 课：统一语言与事件风暴工作坊<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>统一语言要求业务方、开发与测试在同一限界上下文使用同一词表达同一事实，并写进代码、测试和文档。事件风暴用领域事件、命令、策略、读模型和热点串起流程，重点暴露歧义、重复规则和边界，不是贴满便签就结束。</p>
+<p>进阶阶段把局部好代码提升到领域边界：先处理长函数、霰弹式修改和依恋情结，再用子域、限界上下文、上下文映射与统一语言组织模型。模式只服务边界内清晰。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：围绕“订单退款”收集事件、命令、角色和规则，记录三个歧义词并确定所属上下文。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>统一语言要求业务方、开发与测试在同一限界上下文使用同一词表达同一事实，并写进代码、测试和文档。事件风暴用领域事件、命令、策略、读模型和热点串起流程，重点暴露歧义、重复规则和边界，不是贴满便签就结束。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>围绕“订单退款”收集事件、命令、角色和规则，记录三个歧义词并确定所属上下文</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：统一语言不是强制全民说技术术语；当业务词频繁改名时说明模型没识别清楚，应修正边界与概念。</summary><div class='qa-body'>
+<p>统一语言不是强制全民说技术术语；当业务词频繁改名时说明模型没识别清楚，应修正边界与概念。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入 · DDD 战术模型、不变量与事务边界（第 20–26 课）</h2></section>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课：实体与值对象：身份还是值"><div class="lesson-head"><h3 class="lesson-title">第 20 课：实体与值对象：身份还是值<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>实体由稳定身份和生命周期区分，即使属性相同也是不同对象；值对象由属性整体描述且不可变，例如金额、地址片段、期限和坐标。选择错误会导致无意义 ID、比较漏洞或共享可变值被串改。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单、行项目、金额、币种和地址建模，判断哪些有身份、哪些用值对象及相等规则。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>实体由稳定身份和生命周期区分，即使属性相同也是不同对象；值对象由属性整体描述且不可变，例如金额、地址片段、期限和坐标。选择错误会导致无意义 ID、比较漏洞或共享可变值被串改。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单、行项目、金额、币种和地址建模，判断哪些有身份、哪些用值对象及相等规则</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：不要因为数据库有主键就把所有东西都当实体；持久化键可以是技术细节，模型相等语义要服从业务。</summary><div class='qa-body'>
+<p>不要因为数据库有主键就把所有东西都当实体；持久化键可以是技术细节，模型相等语义要服从业务。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：不可变值对象与类型约束"><div class="lesson-head"><h3 class="lesson-title">第 21 课：不可变值对象与类型约束<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>值对象在构造时校验单位、范围和组合，创建后不改变；更新返回新值。金额用整数最小单位加币种，期限用起止时间并校验顺序，坐标限制合法范围。让非法状态无法构造，比在每个调用点重复 if 更可靠。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：实现金额和邮箱值对象，禁止负金额、空币种、无符号邮箱，并验证运算保持币种一致。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>值对象在构造时校验单位、范围和组合，创建后不改变；更新返回新值。金额用整数最小单位加币种，期限用起止时间并校验顺序，坐标限制合法范围。让非法状态无法构造，比在每个调用点重复 if 更可靠。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>实现金额和邮箱值对象，禁止负金额、空币种、无符号邮箱，并验证运算保持币种一致</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：构造函数校验与持久化读取都必须遵守规则；绕过构造器直接 hydrate 旧数据时要显式迁移与报警。</summary><div class='qa-body'>
+<p>构造函数校验与持久化读取都必须遵守规则；绕过构造器直接 hydrate 旧数据时要显式迁移与报警。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：聚合根与一次性不变量"><div class="lesson-head"><h3 class="lesson-title">第 22 课：聚合根与一次性不变量<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>聚合是一组必须共同保持一致的对象，聚合根是外部唯一入口。一次事务只尽量修改一个聚合，根负责检查跨越内部对象的不变量；跨聚合规则用最终一致、领域事件或显式流程协调，而不是让一个大聚合吞掉全系统。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单和库存划聚合边界，明确订单总额、行项目上限与跨聚合库存预留如何协调。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>聚合是一组必须共同保持一致的对象，聚合根是外部唯一入口。一次事务只尽量修改一个聚合，根负责检查跨越内部对象的不变量；跨聚合规则用最终一致、领域事件或显式流程协调，而不是让一个大聚合吞掉全系统。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单和库存划聚合边界，明确订单总额、行项目上限与跨聚合库存预留如何协调</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：聚合边界过大造成锁竞争和加载昂贵，过小则无法守住局部不变量；应按事务原子性而非对象图数量划分。</summary><div class='qa-body'>
+<p>聚合边界过大造成锁竞争和加载昂贵，过小则无法守住局部不变量；应按事务原子性而非对象图数量划分。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课：领域事件：记录事实、发布时机与幂等"><div class="lesson-head"><h3 class="lesson-title">第 23 课：领域事件：记录事实、发布时机与幂等<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>领域事件是边界内已经发生的重要事实，例如订单已提交，命名用过去时并携带稳定标识和版本。事件用于解耦后续反应，但发布必须与状态持久化可通过本地事件表、事务消息或可靠中继形成契约；消费者按幂等处理。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单支付成功设计事件字段、事务内记录与事务后发布流程，说明重复投递如何被吸收。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>领域事件是边界内已经发生的重要事实，例如订单已提交，命名用过去时并携带稳定标识和版本。事件用于解耦后续反应，但发布必须与状态持久化可通过本地事件表、事务消息或可靠中继形成契约；消费者按幂等处理。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单支付成功设计事件字段、事务内记录与事务后发布流程，说明重复投递如何被吸收</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：事件不是命令，名称和语义不能要求接收者必须做什么；事务提交前直接向外部队列发送会产生幽灵事件或丢失。</summary><div class='qa-body'>
+<p>事件不是命令，名称和语义不能要求接收者必须做什么；事务提交前直接向外部队列发送会产生幽灵事件或丢失。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课：仓储边界与持久化映射"><div class="lesson-head"><h3 class="lesson-title">第 24 课：仓储边界与持久化映射<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>仓储像聚合集合：按标识获取、保存和删除聚合，返回领域对象而非查询页面。它属于领域抽象，但实现位于基础设施；复杂报表可走单独查询服务，不应把任意 SQL 形状塞进仓储接口。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单聚合设计仓储接口，区分按身份恢复聚合与列表查询，并写清乐观锁版本检查。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>仓储像聚合集合：按标识获取、保存和删除聚合，返回领域对象而非查询页面。它属于领域抽象，但实现位于基础设施；复杂报表可走单独查询服务，不应把任意 SQL 形状塞进仓储接口。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单聚合设计仓储接口，区分按身份恢复聚合与列表查询，并写清乐观锁版本检查</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：仓储返回数据库实体或延迟代理会泄露基础设施；把任意查询方法不断加入仓储会退化成数据访问上帝接口。</summary><div class='qa-body'>
+<p>仓储返回数据库实体或延迟代理会泄露基础设施；把任意查询方法不断加入仓储会退化成数据访问上帝接口。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课：领域服务、应用服务与用例编排"><div class="lesson-head"><h3 class="lesson-title">第 25 课：领域服务、应用服务与用例编排<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>应用服务处理请求认证、事务、加载聚合、调用领域行为和发布结果，不承载核心业务规则；领域服务承载无法自然归入单个实体或值对象、又属于领域概念的操作，如跨多个领域对象的价格计算。两者命名和依赖方向不同。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：把“支付订单”用例拆成应用服务编排、聚合行为、库存领域服务和事件发布，标出事务边界。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>应用服务处理请求认证、事务、加载聚合、调用领域行为和发布结果，不承载核心业务规则；领域服务承载无法自然归入单个实体或值对象、又属于领域概念的操作，如跨多个领域对象的价格计算。两者命名和依赖方向不同。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>把“支付订单”用例拆成应用服务编排、聚合行为、库存领域服务和事件发布，标出事务边界</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：应用服务里堆满 if 会把领域变成贫血数据袋；领域服务也不应直接读写数据库和外部接口。</summary><div class='qa-body'>
+<p>应用服务里堆满 if 会把领域变成贫血数据袋；领域服务也不应直接读写数据库和外部接口。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课：模块化单体、贫血模型与拆分时机"><div class="lesson-head"><h3 class="lesson-title">第 26 课：模块化单体、贫血模型与拆分时机<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>模块化单体用清晰上下文和依赖规则组织代码，通常比过早微服务更容易验证和演进；贫血模型把行为散在服务里，适合简单增删改查但承载不了复杂不变量。只有独立扩缩、团队所有权、数据边界和部署节奏出现真实冲突时才拆服务。</p>
+<p>深入阶段把战略边界落到代码：实体有身份，值对象按值相等，聚合保护一次性不变量并由仓储管理，领域事件记录已发生事实，领域服务处理跨实体规则，应用服务只编排用例。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为一个业务规则复杂的退款模块设计模块边界，并写出暂不拆微服务的证据与未来拆分触发条件。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>模块化单体用清晰上下文和依赖规则组织代码，通常比过早微服务更容易验证和演进；贫血模型把行为散在服务里，适合简单增删改查但承载不了复杂不变量。只有独立扩缩、团队所有权、数据边界和部署节奏出现真实冲突时才拆服务。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为一个业务规则复杂的退款模块设计模块边界，并写出暂不拆微服务的证据与未来拆分触发条件</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：微服务不会自动带来模块化；边界混乱被网络化后只会增加延迟、事务和运维成本。</summary><div class='qa-body'>
+<p>微服务不会自动带来模块化；边界混乱被网络化后只会增加延迟、事务和运维成本。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通 · 六边形、洋葱、遗留演进与生产治理（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="career" data-title="第 27 课：六边形架构：端口与适配器"><div class="lesson-head"><h3 class="lesson-title">第 27 课：六边形架构：端口与适配器<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>六边形把领域核心放在中央，驱动端口接受用例，被驱动端口表达领域需要的持久化、消息和外部能力，HTTP、数据库、队列和界面都是适配器。技术选择变化只替换适配器，核心规则不依赖框架。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单核心画命令入口、查询出口、支付端口、库存端口和事件出口，映射各适配器。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>六边形把领域核心放在中央，驱动端口接受用例，被驱动端口表达领域需要的持久化、消息和外部能力，HTTP、数据库、队列和界面都是适配器。技术选择变化只替换适配器，核心规则不依赖框架。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单核心画命令入口、查询出口、支付端口、库存端口和事件出口，映射各适配器</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：六边形不是必须画六个边或建六个项目；创建过多端口会稀释价值，端口应按领域需求而非每个库函数设计。</summary><div class='qa-body'>
+<p>六边形不是必须画六个边或建六个项目；创建过多端口会稀释价值，端口应按领域需求而非每个库函数设计。</p>
+</div></details>
+<blockquote class="callout">图解占位 <code>P-277</code>：领域核心居中、驱动与被驱动端口及适配器解耦六边形架构图。目标文件 <code>assets/illustrations/design-patterns-ddd-course/05-hexagonal-ports-adapters.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课：洋葱架构与依赖规则"><div class="lesson-head"><h3 class="lesson-title">第 28 课：洋葱架构与依赖规则<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>洋葱和整洁架构强调源码依赖只向内：领域对象不依赖框架，应用用例依赖领域，接口适配与基础设施依赖内层。领域事件、仓储接口、事务抽象放入合适层；编译期依赖方向比文件夹名称更能证明边界。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：用编译依赖或导入检查验证领域包没有引入 Web、数据库和消息框架，并修复一条反向依赖。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>洋葱和整洁架构强调源码依赖只向内：领域对象不依赖框架，应用用例依赖领域，接口适配与基础设施依赖内层。领域事件、仓储接口、事务抽象放入合适层；编译期依赖方向比文件夹名称更能证明边界。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用编译依赖或导入检查验证领域包没有引入 Web、数据库和消息框架，并修复一条反向依赖</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：只分层不检查依赖会让领域逐渐引用框架；横切日志和校验要以端口、装饰器或边界处理保持方向。</summary><div class='qa-body'>
+<p>只分层不检查依赖会让领域逐渐引用框架；横切日志和校验要以端口、装饰器或边界处理保持方向。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="career" data-title="第 29 课：绞杀者模式：遗留系统渐进替换"><div class="lesson-head"><h3 class="lesson-title">第 29 课：绞杀者模式：遗留系统渐进替换<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>绞杀者不是一次推倒重写，而是在旧系统外逐步建立新上下文，通过路由、外观、事件同步和双读校验把功能一块块迁移，达到证据后切流。每一步都要有回滚、数据对账和旧模块退役标准。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为旧会员积分迁移设计入口路由、新核心、旧适配、双写或事件同步、影子读比对与下线步骤。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>绞杀者不是一次推倒重写，而是在旧系统外逐步建立新上下文，通过路由、外观、事件同步和双读校验把功能一块块迁移，达到证据后切流。每一步都要有回滚、数据对账和旧模块退役标准。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为旧会员积分迁移设计入口路由、新核心、旧适配、双写或事件同步、影子读比对与下线步骤</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：双写若不在同一业务边界内可能产生不一致事件；影子模式也要避免外部副作用，并明确谁是真值。</summary><div class='qa-body'>
+<p>双写若不在同一业务边界内可能产生不一致事件；影子模式也要避免外部副作用，并明确谁是真值。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="career" data-title="第 30 课：数据迁移、事件一致性与去重"><div class="lesson-head"><h3 class="lesson-title">第 30 课：数据迁移、事件一致性与去重<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>渐进迁移常同时需要批量回填和历史事件消费。回填要可重入、可暂停、可校验；新旧模型映射记录版本；事件消费者用稳定业务键幂等，处理乱序、重复和删除。最终切换前通过抽样与全量指标证明差异。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为订单状态旧值映射到新聚合写迁移策略，包含版本、回填、双读比对、修补和停止条件。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>渐进迁移常同时需要批量回填和历史事件消费。回填要可重入、可暂停、可校验；新旧模型映射记录版本；事件消费者用稳定业务键幂等，处理乱序、重复和删除。最终切换前通过抽样与全量指标证明差异。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为订单状态旧值映射到新聚合写迁移策略，包含版本、回填、双读比对、修补和停止条件</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：迁移脚本不能直接改生产唯一数据源而不演练；只比行数无法证明字段语义、金额和时间关系一致。</summary><div class='qa-body'>
+<p>迁移脚本不能直接改生产唯一数据源而不演练；只比行数无法证明字段语义、金额和时间关系一致。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="career" data-title="第 31 课：领域测试、契约测试与架构守卫"><div class="lesson-head"><h3 class="lesson-title">第 31 课：领域测试、契约测试与架构守卫<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>领域核心用不变量、状态迁移和性质测试验证，不依赖数据库；端口适配器做集成测试；上下文之间做契约测试；导入规则或架构测试防止核心反向依赖。测试层次由风险决定，不追求全覆盖比例却说不出保护了什么。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：为聚合不变量写非法状态测试，为防腐层写未知字段映射测试，为依赖规则写自动检查。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>领域核心用不变量、状态迁移和性质测试验证，不依赖数据库；端口适配器做集成测试；上下文之间做契约测试；导入规则或架构测试防止核心反向依赖。测试层次由风险决定，不追求全覆盖比例却说不出保护了什么。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为聚合不变量写非法状态测试，为防腐层写未知字段映射测试，为依赖规则写自动检查</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：只测正常路径和实现细节会在重构时制造阻力；测试应验证业务事实和边界，不复制内部每一步代码。</summary><div class='qa-body'>
+<p>只测正常路径和实现细节会在重构时制造阻力；测试应验证业务事实和边界，不复制内部每一步代码。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课：面试与架构评审：何时用模式、何时守住简单"><div class="lesson-head"><h3 class="lesson-title">第 32 课：面试与架构评审：何时用模式、何时守住简单<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>成熟回答先说明业务变化与不变量，再给最小方案、替代方案和不使用模式的条件；能指出模式增加的对象、测试和调试成本。架构评审要检查边界所有权、依赖方向、数据一致性、迁移和回滚，而不是收集模式名称。</p>
+<p>精通阶段把领域模型放进可演进架构：依赖指向核心，端口表达需求，适配器连接外部技术，遗留系统按绞杀者路线渐进替换，并用测试、观测与一致性证据保护迁移。</p>
+<p>落地闭环：</p>
+<ol><li>执行本课演练：用五分钟回答“订单系统是否该上微服务和 DDD”，给出规模假设、当前痛点、分阶段方案与暂不做项。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>成熟回答先说明业务变化与不变量，再给最小方案、替代方案和不使用模式的条件；能指出模式增加的对象、测试和调试成本。架构评审要检查边界所有权、依赖方向、数据一致性、迁移和回滚，而不是收集模式名称。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用五分钟回答“订单系统是否该上微服务和 DDD”，给出规模假设、当前痛点、分阶段方案与暂不做项</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>本课自测：承认当前不需要复杂抽象是能力而不是保守；没有量化和演进触发条件的模式堆叠，通常只是技术债。</summary><div class='qa-body'>
+<p>承认当前不需要复杂抽象是能力而不是保守；没有量化和演进触发条件的模式堆叠，通常只是技术债。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A：GoF 23 模式与适用变化点速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：GoF 23 模式与适用变化点速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
+<p>下表用于唤醒候选，不是自动套用清单。若模式没有隔离真实变化、没有降低测试或修改成本，就保留简单实现；优先采用语言原生函数、不可变值和组合。</p>
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>首选动作</th><th>红线</th></tr></thead><tbody><tr><td>工厂方法 / 抽象工厂</td><td>创建者与具体产品族解耦</td><td>简单 new 足够时不要增设工厂层</td></tr><tr><td>建造者 / 原型</td><td>复杂分步构造或复制已有实例</td><td>必须定义深浅复制、不可变与校验</td></tr><tr><td>单例</td><td>确实需要受控唯一实例</td><td>优先依赖注入，警惕全局状态与测试污染</td></tr><tr><td>适配器 / 外观 / 代理</td><td>接口转换、子系统收口或访问控制</td><td>代理的超时、幂等和失败必须显式</td></tr><tr><td>桥接 / 组合 / 装饰器 / 享元</td><td>拆分两个变化维度、统一树、叠加职责或共享内在状态</td><td>注意装配顺序、递归、共享键和对象膨胀</td></tr><tr><td>责任链 / 命令 / 中介者</td><td>管线处理、请求封装与集中协作</td><td>明确终止、撤销、异常隔离和中心复杂度</td></tr><tr><td>观察者 / 状态</td><td>事件通知与生命周期行为迁移</td><td>处理退订、非法迁移、重复通知与顺序</td></tr><tr><td>迭代器 / 备忘录</td><td>隐藏遍历与受控恢复状态</td><td>避免泄露内部结构、敏感数据和无界快照</td></tr><tr><td>解释器 / 访问者 / 策略 / 模板方法</td><td>封闭规则语言、稳定元素上的新操作、可换算法或固定流程</td><td>规则和元素增长会放大维护成本，需有测试与边界</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B：15 道重构、模式与 DDD 闭卷自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：15 道重构、模式与 DDD 闭卷自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：怎样判断一个抽象是否过度设计？</summary><div class='qa-body'>
+<p>若它没有隔离真实变化、没有独立测试或复用价值，反而增加跳转和理解成本，就应删除或延后。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：策略模式和模板方法的核心差别是什么？</summary><div class='qa-body'>
+<p>策略替换整段算法，模板方法固定步骤顺序而把部分步骤留给子类或钩子。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：适配器和代理有什么区别？</summary><div class='qa-body'>
+<p>适配器改变接口让两方协作，代理保持目标接口并控制访问或增加非功能性行为。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 4：责任链最重要的边界是什么？</summary><div class='qa-body'>
+<p>处理器顺序、是否终止、无处理器时结果以及异常隔离，必须避免重复处理。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 5：观察者模式常见生产风险有哪些？</summary><div class='qa-body'>
+<p>退订遗漏、同步回调拖慢发布者、异常影响其他订阅者以及事件顺序不稳定。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 6：状态模式为什么优于多个布尔值？</summary><div class='qa-body'>
+<p>互斥状态与合法迁移集中定义，能阻止支付前发货等非法组合。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 7：什么是霰弹式修改？</summary><div class='qa-body'>
+<p>一个业务规则变化迫使许多分散文件同时修改，说明核心知识缺少归属。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 8：重构前为什么必须先保护行为？</summary><div class='qa-body'>
+<p>重构要求外部行为不变，没有测试、快照或差分证据就无法区分结构调整和意外改规则。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 9：限界上下文与子域有什么区别？</summary><div class='qa-body'>
+<p>子域是业务问题划分，上下文是模型和语言保持一致的设计边界；两者不必一一对应。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 10：防腐层是否只需改字段名？</summary><div class='qa-body'>
+<p>不够，还要转换状态和错误语义、处理未知值、版本与失败，避免外部模型污染核心。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 11：聚合为什么应尽量在一次事务内只修改一个？</summary><div class='qa-body'>
+<p>缩小原子不变量和锁边界，跨聚合协调通过事件或显式流程，避免巨型事务和竞争。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 12：值对象为什么必须不可变？</summary><div class='qa-body'>
+<p>它按值相等且常被共享，改变内部字段会让其他引用同时变化，破坏值语义。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 13：领域事件与命令的区别是什么？</summary><div class='qa-body'>
+<p>事件描述已经发生的事实，命令要求执行某动作；事件的消费者不应决定事实是否成立。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 14：六边形架构最重要的依赖规则是什么？</summary><div class='qa-body'>
+<p>领域核心不依赖框架、数据库和界面，外部技术通过端口适配器接入。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 15：绞杀者迁移何时允许下线旧模块？</summary><div class='qa-body'>
+<p>新路径正确性、数据对账、回滚、监控和业务确认均达标，且没有绕过的新调用后。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-793" class="sub-h3">一、一线老师傅 3 条保命与提效绝招</h3>
+<ul><li>先找高频变更和缺陷热点，再谈重构；稳定十年没人改的丑代码可能比新抽象更便宜。</li><li>模式代码评审问三个问题：它隔离了什么变化、新增了什么失败模式、删掉后哪项测试或扩展会真实变难。</li><li>DDD 模型围绕不变量和语言，不围绕表结构；若业务规则仍在应用服务里堆 if，换再多分层文件夹也没有领域模型。</li></ul>
+<h3 id="sec-7-799" class="sub-h3">二、新人最常交学费的翻车复盘与标准救火顺序</h3>
+<p>翻车现场：一个实现也硬套五层工厂策略、共享可变值对象被多聚合串改、订单聚合吞掉库存和积分形成巨锁、遗留迁移双写无序导致对账永远不平。</p>
+<p>标准救火顺序：识别变化与坏味道 → 建行为保护网 → 小步搬移规则 → 明确上下文和聚合不变量 → 端口适配器隔离技术 → 事件与迁移可幂等 → 双读校验 → 达标记切流下线。</p>
+<h3 id="sec-7-805" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>Git 热点与复杂度扫描：找出变更频率高且多规则聚集的文件，优先处理真实维护成本。</li><li>架构测试与导入检查：自动阻止领域层依赖 Web、数据库和消息框架。</li><li>事件风暴白板与上下文映射：把命令、事件、歧义词、边界和团队关系一次画清。</li></ul>
+<p>老手口诀：先稳行为再动结构，模式服务变化点，上下文划清语义，聚合守住不变量，依赖只向核心。</p>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/design-patterns-ddd-course/01-overview-concept.webp" data-ztjh-cap="杂乱缠绕电线重构为清晰模块化积木"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/design-patterns-ddd-course/01-overview-concept.webp" alt="杂乱缠绕电线重构为清晰模块化积木" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>杂乱缠绕电线重构为清晰模块化积木</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+<!-- ZTJH_PLACEHOLDER_START -->
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-276"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-276</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/design-patterns-ddd-course/04-ddd-bounded-context-acl.webp</span></div><figcaption class="ztjh-ph-cap">核心域、支撑域、通用域限界上下文与防腐层隔离图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-277"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-277</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/design-patterns-ddd-course/05-hexagonal-ports-adapters.webp</span></div><figcaption class="ztjh-ph-cap">领域核心居中、驱动与被驱动端口及适配器解耦六边形架构图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END --></main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "eng_ddd_v1_done";
-  const LS_THEME = "eng_ddd_v1_theme";
-  const LS_FONT = "eng_ddd_v1_font";
-  const LS_LAST = "eng_ddd_v1_last";
-  const TOTAL = 24;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "eng_ddd_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "eng_ddd_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "eng_ddd_v1", "total": 34};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
-
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

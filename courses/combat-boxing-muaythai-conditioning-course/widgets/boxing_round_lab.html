@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>格斗体能实验室：回合计时 · 影子拳连击 · 护具与脑震荡自查</title>
+<style>
+  .box_lab {
+    --b-bg: #faf7ff;
+    --b-card: #ffffff;
+    --b-card-alt: #f3e8ff;
+    --b-text: #1f142e;
+    --b-muted: #5d4a75;
+    --b-line: #dfd0f2;
+    --b-accent: #7e22ce;
+    --b-accent-hover: #6b21a8;
+    --b-soft: #f3e8ff;
+    --b-ok: #15803d;
+    --b-ok-bg: #dcfce7;
+    --b-warn: #b45309;
+    --b-warn-bg: #fef3c7;
+    --b-danger: #b91c1c;
+    --b-danger-bg: #fee2e2;
+    --b-danger-line: #ef4444;
+    --b-shadow: 0 8px 24px rgba(126, 34, 206, 0.08);
+    display: block;
+    color: var(--b-text);
+    font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  html[data-theme="dark"] .box_lab,
+  [data-theme="dark"] .box_lab {
+    --b-bg: #150f1f;
+    --b-card: #1f162e;
+    --b-card-alt: #2e1f45;
+    --b-text: #f3ecff;
+    --b-muted: #c2b0db;
+    --b-line: #432f61;
+    --b-accent: #c084fc;
+    --b-accent-hover: #d8b4fe;
+    --b-soft: #2e1a4a;
+    --b-ok: #4ade80;
+    --b-ok-bg: #143622;
+    --b-warn: #fbbf24;
+    --b-warn-bg: #3b2a10;
+    --b-danger: #fca5a5;
+    --b-danger-bg: #45151a;
+    --b-danger-line: #f87171;
+    --b-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .box_lab {
+      --b-bg: #150f1f;
+      --b-card: #1f162e;
+      --b-card-alt: #2e1f45;
+      --b-text: #f3ecff;
+      --b-muted: #c2b0db;
+      --b-line: #432f61;
+      --b-accent: #c084fc;
+      --b-accent-hover: #d8b4fe;
+      --b-soft: #2e1a4a;
+      --b-ok: #4ade80;
+      --b-ok-bg: #143622;
+      --b-warn: #fbbf24;
+      --b-warn-bg: #3b2a10;
+      --b-danger: #fca5a5;
+      --b-danger-bg: #45151a;
+      --b-danger-line: #f87171;
+      --b-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  body {
+    margin: 0;
+    padding: 12px;
+    background: transparent;
+  }
+  .box_lab * {
+    box-sizing: border-box;
+  }
+  .b-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px;
+    border: 1px solid var(--b-line);
+    border-radius: 18px;
+    background: var(--b-bg);
+    box-shadow: var(--b-shadow);
+  }
+  .b-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .b-head h2 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    color: var(--b-accent);
+    letter-spacing: 0.01em;
+  }
+  .b-head p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--b-muted);
+  }
+  .b-stat-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--b-soft);
+    border: 1px solid var(--b-line);
+    font-size: 0.78rem;
+    color: var(--b-text);
+    font-weight: 600;
+  }
+  .b-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .b-tab {
+    cursor: pointer;
+    border: 1px solid var(--b-line);
+    background: var(--b-card);
+    color: var(--b-text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .b-tab:hover {
+    border-color: var(--b-accent);
+  }
+  .b-tab[aria-selected="true"] {
+    background: var(--b-accent);
+    border-color: var(--b-accent);
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .b-tab[aria-selected="true"],
+  [data-theme="dark"] .b-tab[aria-selected="true"] {
+    color: #150f1f;
+  }
+  .b-panel[hidden] {
+    display: none;
+  }
+  .b-card {
+    background: var(--b-card);
+    border: 1px solid var(--b-line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .b-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .b-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--b-muted);
+  }
+  .b-field input,
+  .b-field select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--b-line);
+    background: var(--b-bg);
+    color: var(--b-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .b-timer-stage {
+    text-align: center;
+    padding: 18px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--b-line);
+    background: var(--b-card);
+    margin: 12px 0;
+  }
+  .b-timer-stage.is-work {
+    border-color: var(--b-accent);
+    box-shadow: inset 0 0 0 2px var(--b-soft);
+  }
+  .b-timer-stage.is-rest {
+    border-color: var(--b-ok);
+    background: var(--b-ok-bg);
+  }
+  .b-timer-stage.is-prep {
+    border-color: var(--b-warn);
+    background: var(--b-warn-bg);
+  }
+  .b-phase {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    background: var(--b-soft);
+    color: var(--b-accent);
+    margin-bottom: 8px;
+  }
+  .b-timer-stage.is-rest .b-phase {
+    background: var(--b-card);
+    color: var(--b-ok);
+  }
+  .b-timer-stage.is-prep .b-phase {
+    background: var(--b-card);
+    color: var(--b-warn);
+  }
+  .b-clock {
+    font-size: clamp(2.8rem, 8vw, 4.4rem);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    margin: 6px 0;
+  }
+  .b-round-meta {
+    font-size: 0.9rem;
+    color: var(--b-muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .b-bar-wrap {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--b-soft);
+    overflow: hidden;
+    max-width: 560px;
+    margin: 0 auto 12px;
+  }
+  .b-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--b-accent);
+    transition: width 0.2s linear;
+  }
+  .b-timer-stage.is-rest .b-bar {
+    background: var(--b-ok);
+  }
+  .b-timer-stage.is-prep .b-bar {
+    background: var(--b-warn);
+  }
+  .b-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .b-btn-row.left {
+    justify-content: flex-start;
+  }
+  .b-btn {
+    cursor: pointer;
+    border: 1px solid var(--b-line);
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    background: var(--b-card);
+    color: var(--b-text);
+    transition: transform 0.08s, background-color 0.15s, border-color 0.15s;
+  }
+  .b-btn:active {
+    transform: translateY(1px);
+  }
+  .b-btn.primary {
+    background: var(--b-accent);
+    border-color: var(--b-accent);
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .b-btn.primary,
+  [data-theme="dark"] .b-btn.primary {
+    color: #150f1f;
+  }
+  .b-btn.danger {
+    border-color: var(--b-danger-line);
+    color: var(--b-danger);
+    background: var(--b-danger-bg);
+  }
+  .b-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--b-muted);
+    cursor: pointer;
+  }
+  .b-toggle input {
+    accent-color: var(--b-accent);
+    width: 16px;
+    height: 16px;
+  }
+  .b-combo-display {
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px dashed var(--b-accent);
+    background: var(--b-soft);
+    margin: 12px 0;
+  }
+  .b-combo-code {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--b-accent);
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .b-step-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+  }
+  .b-step-card {
+    background: var(--b-card);
+    border: 1px solid var(--b-line);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .b-step-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--b-accent);
+    margin-bottom: 2px;
+  }
+  .b-step-name {
+    font-size: 0.96rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .b-step-cue {
+    font-size: 0.78rem;
+    color: var(--b-muted);
+  }
+  .b-rhythm-box {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--b-card);
+    border-left: 4px solid var(--b-accent);
+    font-size: 0.83rem;
+  }
+  .b-history {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 0.82rem;
+    color: var(--b-muted);
+  }
+  .b-history li {
+    margin-bottom: 4px;
+  }
+  .b-result-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--b-line);
+    border-left: 4px solid var(--b-accent);
+    background: var(--b-bg);
+    font-size: 0.88rem;
+    white-space: pre-line;
+  }
+  .b-check-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .b-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--b-line);
+    background: var(--b-bg);
+    cursor: pointer;
+    font-size: 0.84rem;
+  }
+  .b-check-item input {
+    margin-top: 3px;
+    accent-color: var(--b-accent);
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .b-check-item.is-red input {
+    accent-color: var(--b-danger-line);
+  }
+  .b-alert {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border: 1px solid var(--b-line);
+  }
+  .b-alert.ok {
+    background: var(--b-ok-bg);
+    color: var(--b-ok);
+    border-color: var(--b-ok);
+  }
+  .b-alert.warn {
+    background: var(--b-warn-bg);
+    color: var(--b-warn);
+    border-color: var(--b-warn);
+  }
+  .b-alert.danger {
+    background: var(--b-danger-bg);
+    color: var(--b-danger);
+    border: 2px solid var(--b-danger-line);
+  }
+  .b-note {
+    margin: 10px 0 0;
+    font-size: 0.78rem;
+    color: var(--b-muted);
+  }
+  .b-sec-title {
+    margin: 0 0 6px;
+    font-size: 0.96rem;
+    color: var(--b-text);
+  }
+  @media (max-width: 560px) {
+    .b-shell {
+      padding: 12px;
+    }
+    .b-tab {
+      font-size: 0.8rem;
+      padding: 7px 11px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="box_lab" id="box_root">
+  <div class="b-shell">
+    <div class="b-head">
+      <div>
+        <h2>格斗体能实验室 · 回合计时 / 影子拳连击 / 护具红灯自查</h2>
+        <p>纯健身运动体能与运动防伤工具：仅限空击影子拳与有护具规范训练，严禁无护具重击头部对练与私斗。</p>
+      </div>
+      <div class="b-stat-pill" id="box_total_stat">累计完成：0 回合 · 0 分钟</div>
+    </div>
+
+    <div class="b-tabs" role="tablist" aria-label="格斗体能实验室功能标签">
+      <button class="b-tab" id="box_tab_timer" role="tab" aria-selected="true" aria-controls="box_panel_timer" data-box-tab="timer" type="button">① 回合制计时与间歇节奏器</button>
+      <button class="b-tab" id="box_tab_combo" role="tab" aria-selected="false" aria-controls="box_panel_combo" data-box-tab="combo" type="button">② 随机影子拳连击生成器</button>
+      <button class="b-tab" id="box_tab_safety" role="tab" aria-selected="false" aria-controls="box_panel_safety" data-box-tab="safety" type="button">③ 拳套 oz 与安全红灯自查</button>
+    </div>
+
+    <!-- 标签 1：回合制计时与间歇节奏器 -->
+    <section class="b-panel" id="box_panel_timer" role="tabpanel" aria-labelledby="box_tab_timer">
+      <div class="b-card">
+        <div class="b-grid">
+          <label class="b-field">回合时长
+            <select id="box_round_preset">
+              <option value="120">2 分钟（入门/体能）</option>
+              <option value="180" selected>3 分钟（标准回合）</option>
+              <option value="60">1 分钟（热身/技术）</option>
+              <option value="custom">自定义秒数</option>
+            </select>
+          </label>
+          <label class="b-field">回合自定义（秒）
+            <input id="box_round_sec" type="number" min="15" max="600" step="5" value="180">
+          </label>
+          <label class="b-field">休息时长
+            <select id="box_rest_preset">
+              <option value="30">30 秒（高密度 HIIT）</option>
+              <option value="60" selected>60 秒（标准恢复）</option>
+              <option value="custom">自定义秒数</option>
+            </select>
+          </label>
+          <label class="b-field">休息自定义（秒）
+            <input id="box_rest_sec" type="number" min="10" max="300" step="5" value="60">
+          </label>
+          <label class="b-field">准备倒计时（秒）
+            <select id="box_prep_sec">
+              <option value="10" selected>10 秒（推荐摆架）</option>
+              <option value="5">5 秒</option>
+              <option value="0">立即开始（0 秒）</option>
+            </select>
+          </label>
+          <label class="b-field">总回合数
+            <input id="box_rounds_total" type="number" min="1" max="15" step="1" value="5">
+          </label>
+        </div>
+
+        <div class="b-btn-row left" style="margin-top: 10px; gap: 16px;">
+          <label class="b-toggle"><input id="box_sound_on" type="checkbox" checked> 启用 WebAudio 铃声提示</label>
+          <label class="b-toggle"><input id="box_warn10_on" type="checkbox" checked> 回合结束前 10 秒木棒敲击提示</label>
+          <button class="b-btn" id="box_test_bell" type="button">试听铃声</button>
+        </div>
+      </div>
+
+      <div class="b-timer-stage" id="box_timer_stage">
+        <div class="b-phase" id="box_phase_label">待机准备</div>
+        <div class="b-clock" id="box_clock_text">03:00</div>
+        <div class="b-round-meta" id="box_round_meta">第 1 / 5 回合 · 预计总训练 19 分 10 秒</div>
+        <div class="b-bar-wrap"><div class="b-bar" id="box_progress_bar"></div></div>
+        <div class="b-btn-row">
+          <button class="b-btn primary" id="box_start_pause" type="button">开始</button>
+          <button class="b-btn" id="box_skip_phase" type="button">跳过本段</button>
+          <button class="b-btn" id="box_reset_timer" type="button">重置</button>
+          <button class="b-btn" id="box_clear_stats" type="button">清零累计</button>
+        </div>
+        <p class="b-note" id="box_timer_tip">快捷键：焦点不在输入框时按空格键可开始/暂停。若浏览器静音策略限制音频，请先点击“开始”或“试听铃声”激活音轨。</p>
+      </div>
+    </section>
+
+    <!-- 标签 2：随机影子拳连击生成器 -->
+    <section class="b-panel" id="box_panel_combo" role="tabpanel" aria-labelledby="box_tab_combo" hidden>
+      <div class="b-card">
+        <div class="b-grid">
+          <label class="b-field">训练模式
+            <select id="box_combo_mode">
+              <option value="defense">入门防守（护架+滑闪+直拳）</option>
+              <option value="boxing" selected>拳击基础（1-6 拳法组合）</option>
+              <option value="muaythai">泰拳基础（拳+正蹬+扫腿）</option>
+            </select>
+          </label>
+          <label class="b-field">动作数量
+            <select id="box_combo_len">
+              <option value="rand" selected>随机 2–4 动作</option>
+              <option value="2">固定 2 动作</option>
+              <option value="3">固定 3 动作</option>
+              <option value="4">固定 4 动作</option>
+            </select>
+          </label>
+          <label class="b-field">节奏提示
+            <select id="box_combo_pace">
+              <option value="slow">慢速定型（重动作质量）</option>
+              <option value="mid" selected>中速呼吸（标准节拍）</option>
+              <option value="var">间歇变速（假动作+提速）</option>
+            </select>
+          </label>
+          <label class="b-field">站架设定
+            <select id="box_stance">
+              <option value="orthodox" selected>正架 Orthodox（左前右后）</option>
+              <option value="southpaw">反架 Southpaw（右前左后）</option>
+            </select>
+          </label>
+          <label class="b-field">自动换组间隔（秒）
+            <select id="box_auto_sec">
+              <option value="4">每 4 秒（高频率）</option>
+              <option value="6" selected>每 6 秒（常规）</option>
+              <option value="8">每 8 秒（慢练纠错）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="b-btn-row left" style="margin-top: 12px;">
+          <button class="b-btn primary" id="box_gen_combo" type="button">生成一组连击</button>
+          <button class="b-btn" id="box_auto_combo" type="button">开启自动换组</button>
+          <button class="b-btn" id="box_copy_combo" type="button">复制当前口令</button>
+        </div>
+
+        <div class="b-combo-display" id="box_combo_display" aria-live="polite">
+          <div class="b-combo-code" id="box_combo_code">点击“生成一组连击”开始影子拳练习</div>
+          <div class="b-step-list" id="box_step_list"></div>
+          <div class="b-rhythm-box" id="box_rhythm_box">提示：所有动作空击均须控制伸展终点，禁止猛甩肘关节锁死或无意识挺腰。每次打完立即回架护下巴。</div>
+        </div>
+      </div>
+
+      <div class="b-card">
+        <h3 class="b-sec-title">最近 5 组记录（本机保存）</h3>
+        <ul class="b-history" id="box_combo_history">
+          <li>暂无记录</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 标签 3：拳套 oz 与护具安全红灯自查 -->
+    <section class="b-panel" id="box_panel_safety" role="tabpanel" aria-labelledby="box_tab_safety" hidden>
+      <div class="b-card">
+        <h3 class="b-sec-title">1. 拳套 oz 选型速查</h3>
+        <div class="b-grid">
+          <label class="b-field">训练者体重（kg）
+            <input id="box_weight_kg" type="number" min="35" max="150" step="1" value="68">
+          </label>
+          <label class="b-field">主要训练场景
+            <select id="box_gear_scene">
+              <option value="bag_entry" selected>入门沙袋 / 手靶体能</option>
+              <option value="bag_heavy">大力量重沙袋 / 泰靶</option>
+              <option value="sparring_light">轻触条件对练（必须护齿+教练看护）</option>
+              <option value="speed_tech">轻量速度技术（仅限空击/轻靶）</option>
+            </select>
+          </label>
+        </div>
+        <div class="b-result-box" id="box_oz_result" aria-live="polite"></div>
+      </div>
+
+      <div class="b-card">
+        <h3 class="b-sec-title">2. 训前护具与场地自查（勾选完成项）</h3>
+        <div class="b-check-group" id="box_gear_checks"></div>
+        <div class="b-alert warn" id="box_gear_status">请逐项核对护具与场地条件。</div>
+      </div>
+
+      <div class="b-card">
+        <h3 class="b-sec-title">3. 脑震荡与急性损伤红灯症状自查（任意 1 项命中即停训就医！）</h3>
+        <p class="b-note" style="margin-top: 0;">以下症状在训练中、对练后或跌倒撞击后出现（哪怕只是一瞬或“感觉缓过来了”），都属于红色警戒信号。</p>
+        <div class="b-check-group" id="box_red_checks"></div>
+        <div class="b-alert ok" id="box_red_status">当前未勾选脑震荡或急性红灯症状；如感到任何不适，请立即终止训练。</div>
+        <div class="b-btn-row left" style="margin-top: 12px;">
+          <button class="b-btn" id="box_reset_safety" type="button">重置所有自查勾选</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "box_lab_state_v1";
+
+  var GEAR_ITEMS = [
+    { id: "g_wrap", text: "已正确缠绕 3.5–4.5m 缠手带，腕关节中立位加固、指节有缓冲且不发麻" },
+    { id: "g_glove", text: "拳套 oz 匹配体重与场景（对练一律 14–16oz，衬垫无塌陷破损）" },
+    { id: "g_mouth", text: "条件对练/接近接触已佩戴合口的热熔护齿（不张嘴呼吸发呆）" },
+    { id: "g_shin", text: "泰拳扫腿配合训练已佩戴贴合护胫与护脚背，无移位松脱" },
+    { id: "g_floor", text: "地面干爽防滑、周围 2 米无硬物桌角、沙袋悬挂扣件牢固" },
+    { id: "g_coach", text: "对练/靶训有清醒的搭档或持证教练监督，严禁无护具重击头部" }
+  ];
+
+  var RED_ITEMS = [
+    { id: "r_dizzy", text: "眩晕、天旋地转、站立摇晃或步态平衡不稳" },
+    { id: "r_nausea", text: "恶心、反胃、干呕或不明原因呕吐" },
+    { id: "r_vision", text: "视物模糊、重影、畏光或眼前持续发黑/闪星" },
+    { id: "r_memory", text: "记忆断层、答非所问、反应迟钝或记不清刚才发生的动作" },
+    { id: "r_headache", text: "持续性头痛、头压加重、剧烈搏动痛或颈部僵痛" },
+    { id: "r_joint", text: "手腕/指节/肩/膝出现剧痛、畸形、明显肿胀或咔哒弹响伴无力" }
+  ];
+
+  var DEFAULT_STATE = {
+    activeTab: "timer",
+    roundPreset: "180",
+    roundSec: 180,
+    restPreset: "60",
+    restSec: 60,
+    prepSec: 10,
+    roundsTotal: 5,
+    soundOn: true,
+    warn10On: true,
+    completedRounds: 0,
+    completedSeconds: 0,
+    comboMode: "boxing",
+    comboLen: "rand",
+    comboPace: "mid",
+    stance: "orthodox",
+    autoSec: "6",
+    comboHistory: [],
+    weightKg: 68,
+    gearScene: "bag_entry",
+    gearChecks: {},
+    redChecks: {}
+  };
+
+  function loadState() {
+    var merged = {};
+    var k;
+    for (k in DEFAULT_STATE) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULT_STATE, k)) {
+        merged[k] = DEFAULT_STATE[k];
+      }
+    }
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          for (k in DEFAULT_STATE) {
+            if (Object.prototype.hasOwnProperty.call(parsed, k)) {
+              merged[k] = parsed[k];
+            }
+          }
+          if (!merged.gearChecks || typeof merged.gearChecks !== "object") {
+            merged.gearChecks = {};
+          }
+          if (!merged.redChecks || typeof merged.redChecks !== "object") {
+            merged.redChecks = {};
+          }
+          if (!Array.isArray(merged.comboHistory)) {
+            merged.comboHistory = [];
+          }
+        }
+      }
+    } catch (e) {
+      // 存储不可用时仅使用内存状态
+    }
+    return merged;
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // 忽略配额或隐私模式异常
+    }
+  }
+
+  var state = loadState();
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function formatMMSS(sec) {
+    var s = Math.max(0, Math.round(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  function clampInt(val, min, max, fallback) {
+    var n = parseInt(val, 10);
+    if (isNaN(n)) {
+      return fallback;
+    }
+    if (n < min) { return min; }
+    if (n > max) { return max; }
+    return n;
+  }
+
+  // ===== WebAudio 拳馆铃声与提示音 =====
+  var audioCtx = null;
+
+  function ensureAudio() {
+    if (!state.soundOn) { return null; }
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { return null; }
+    if (!audioCtx) {
+      try {
+        audioCtx = new Ctx();
+      } catch (e) {
+        return null;
+      }
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function ringBell(count) {
+    var ctx = ensureAudio();
+    if (!ctx) { return; }
+    var now = ctx.currentTime;
+    var rings = count || 1;
+    var i;
+    for (i = 0; i < rings; i++) {
+      var t = now + i * 0.36;
+      var freqs = [880, 1768, 2410];
+      freqs.forEach(function (f, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = idx === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(f, t);
+        var peak = idx === 0 ? 0.22 : 0.08 / idx;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 1.15);
+      });
+    }
+  }
+
+  function playClapper() {
+    var ctx = ensureAudio();
+    if (!ctx) { return; }
+    var now = ctx.currentTime;
+    var j;
+    for (j = 0; j < 3; j++) {
+      var t = now + j * 0.14;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(620, t);
+      osc.frequency.exponentialRampToValueAtTime(220, t + 0.045);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    }
+  }
+
+  // ===== 标签页切换 =====
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-box-tab]"));
+  var panels = {
+    timer: byId("box_panel_timer"),
+    combo: byId("box_panel_combo"),
+    safety: byId("box_panel_safety")
+  };
+
+  function activateTab(tabName) {
+    if (!panels[tabName]) { tabName = "timer"; }
+    state.activeTab = tabName;
+    tabButtons.forEach(function (btn) {
+      var isSel = btn.getAttribute("data-box-tab") === tabName;
+      btn.setAttribute("aria-selected", isSel ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function (k) {
+      panels[k].hidden = (k !== tabName);
+    });
+    saveState();
+  }
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activateTab(btn.getAttribute("data-box-tab"));
+    });
+  });
+
+  // ===== 累计统计渲染 =====
+  function renderTotalStats() {
+    var mins = Math.round(state.completedSeconds / 60);
+    byId("box_total_stat").textContent = "累计完成：" + state.completedRounds + " 回合 · " + mins + " 分钟";
+  }
+
+  // ===== 模块 1：回合制计时与间歇节奏器 =====
+  var roundPresetEl = byId("box_round_preset");
+  var roundSecEl = byId("box_round_sec");
+  var restPresetEl = byId("box_rest_preset");
+  var restSecEl = byId("box_rest_sec");
+  var prepSecEl = byId("box_prep_sec");
+  var roundsTotalEl = byId("box_rounds_total");
+  var soundOnEl = byId("box_sound_on");
+  var warn10OnEl = byId("box_warn10_on");
+  var stageEl = byId("box_timer_stage");
+  var phaseLabelEl = byId("box_phase_label");
+  var clockTextEl = byId("box_clock_text");
+  var roundMetaEl = byId("box_round_meta");
+  var progressBarEl = byId("box_progress_bar");
+  var startPauseBtn = byId("box_start_pause");
+
+  var timer = {
+    phase: "idle", // idle | prep | work | rest | done
+    currentRound: 1,
+    remaining: state.roundSec,
+    phaseTotal: state.roundSec,
+    running: false,
+    warn10Played: false,
+    tickId: null
+  };
+
+  function syncTimerControlsFromState() {
+    roundPresetEl.value = state.roundPreset;
+    roundSecEl.value = String(state.roundSec);
+    restPresetEl.value = state.restPreset;
+    restSecEl.value = String(state.restSec);
+    prepSecEl.value = String(state.prepSec);
+    roundsTotalEl.value = String(state.roundsTotal);
+    soundOnEl.checked = !!state.soundOn;
+    warn10OnEl.checked = !!state.warn10On;
+  }
+
+  function calcTotalWorkoutText() {
+    var totalSec = state.prepSec + state.roundsTotal * state.roundSec + Math.max(0, state.roundsTotal - 1) * state.restSec;
+    var m = Math.floor(totalSec / 60);
+    var s = totalSec % 60;
+    return m + " 分" + (s > 0 ? " " + s + " 秒" : "");
+  }
+
+  function renderTimer() {
+    stageEl.classList.remove("is-work", "is-rest", "is-prep");
+    var pct = 0;
+    if (timer.phase === "idle") {
+      phaseLabelEl.textContent = "待机准备";
+      clockTextEl.textContent = formatMMSS(state.roundSec);
+      roundMetaEl.textContent = "第 1 / " + state.roundsTotal + " 回合 · 预计总训练 " + calcTotalWorkoutText();
+      pct = 0;
+      startPauseBtn.textContent = "开始";
+    } else if (timer.phase === "prep") {
+      stageEl.classList.add("is-prep");
+      phaseLabelEl.textContent = "准备摆架 · 收下巴";
+      clockTextEl.textContent = formatMMSS(timer.remaining);
+      roundMetaEl.textContent = "即将进入第 " + timer.currentRound + " / " + state.roundsTotal + " 回合";
+      pct = timer.phaseTotal > 0 ? ((timer.phaseTotal - timer.remaining) / timer.phaseTotal) * 100 : 100;
+      startPauseBtn.textContent = timer.running ? "暂停" : "继续";
+    } else if (timer.phase === "work") {
+      stageEl.classList.add("is-work");
+      phaseLabelEl.textContent = timer.remaining <= 10 ? "最后 10 秒！保持护架" : "训练回合 · 呼吸出拳";
+      clockTextEl.textContent = formatMMSS(timer.remaining);
+      roundMetaEl.textContent = "第 " + timer.currentRound + " / " + state.roundsTotal + " 回合 · 节奏优先、防塌腕";
+      pct = timer.phaseTotal > 0 ? ((timer.phaseTotal - timer.remaining) / timer.phaseTotal) * 100 : 100;
+      startPauseBtn.textContent = timer.running ? "暂停" : "继续";
+    } else if (timer.phase === "rest") {
+      stageEl.classList.add("is-rest");
+      phaseLabelEl.textContent = "回合休息 · 慢吸慢呼";
+      clockTextEl.textContent = formatMMSS(timer.remaining);
+      roundMetaEl.textContent = "即将开始第 " + (timer.currentRound + 1) + " / " + state.roundsTotal + " 回合 · 抖肩放松勿低头憋气";
+      pct = timer.phaseTotal > 0 ? ((timer.phaseTotal - timer.remaining) / timer.phaseTotal) * 100 : 100;
+      startPauseBtn.textContent = timer.running ? "暂停" : "继续";
+    } else {
+      phaseLabelEl.textContent = "全部完成！记得冷身拉伸";
+      clockTextEl.textContent = "00:00";
+      roundMetaEl.textContent = "本次已完成 " + state.roundsTotal + " 回合 · 补水并检查手腕与肩部状态";
+      pct = 100;
+      startPauseBtn.textContent = "再来一组";
+    }
+    progressBarEl.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + "%";
+  }
+
+  function stopTicker() {
+    if (timer.tickId !== null) {
+      window.clearInterval(timer.tickId);
+      timer.tickId = null;
+    }
+    timer.running = false;
+  }
+
+  function enterPhase(nextPhase) {
+    timer.phase = nextPhase;
+    timer.warn10Played = false;
+    if (nextPhase === "prep") {
+      timer.phaseTotal = state.prepSec;
+      timer.remaining = state.prepSec;
+    } else if (nextPhase === "work") {
+      timer.phaseTotal = state.roundSec;
+      timer.remaining = state.roundSec;
+      ringBell(1);
+    } else if (nextPhase === "rest") {
+      timer.phaseTotal = state.restSec;
+      timer.remaining = state.restSec;
+      ringBell(2);
+    } else if (nextPhase === "done") {
+      timer.phaseTotal = 0;
+      timer.remaining = 0;
+      stopTicker();
+      ringBell(3);
+    } else {
+      timer.phaseTotal = state.roundSec;
+      timer.remaining = state.roundSec;
+      timer.currentRound = 1;
+      stopTicker();
+    }
+    renderTimer();
+  }
+
+  function completeCurrentWorkAndAdvance() {
+    state.completedRounds += 1;
+    state.completedSeconds += state.roundSec;
+    saveState();
+    renderTotalStats();
+    if (timer.currentRound >= state.roundsTotal) {
+      enterPhase("done");
+    } else {
+      enterPhase("rest");
+    }
+  }
+
+  function advancePhase(countRoundIfWork) {
+    if (timer.phase === "prep") {
+      enterPhase("work");
+    } else if (timer.phase === "work") {
+      if (countRoundIfWork) {
+        completeCurrentWorkAndAdvance();
+      } else if (timer.currentRound >= state.roundsTotal) {
+        enterPhase("done");
+      } else {
+        enterPhase("rest");
+      }
+    } else if (timer.phase === "rest") {
+      timer.currentRound += 1;
+      enterPhase("work");
+    }
+  }
+
+  function startTicker() {
+    if (timer.running) { return; }
+    timer.running = true;
+    timer.tickId = window.setInterval(function () {
+      if (!timer.running) { return; }
+      timer.remaining -= 1;
+      if (timer.phase === "work" && state.warn10On && timer.remaining === 10 && !timer.warn10Played) {
+        timer.warn10Played = true;
+        playClapper();
+      }
+      if (timer.remaining <= 0) {
+        advancePhase(true);
+      } else {
+        renderTimer();
+      }
+    }, 1000);
+    renderTimer();
+  }
+
+  function toggleStartPause() {
+    ensureAudio();
+    if (timer.phase === "idle" || timer.phase === "done") {
+      timer.currentRound = 1;
+      if (state.prepSec > 0) {
+        enterPhase("prep");
+      } else {
+        enterPhase("work");
+      }
+      startTicker();
+      return;
+    }
+    if (timer.running) {
+      stopTicker();
+      renderTimer();
+    } else {
+      startTicker();
+    }
+  }
+
+  function readTimerSettings() {
+    state.roundPreset = roundPresetEl.value;
+    state.roundSec = clampInt(roundSecEl.value, 15, 600, 180);
+    roundSecEl.value = String(state.roundSec);
+    state.restPreset = restPresetEl.value;
+    state.restSec = clampInt(restSecEl.value, 10, 300, 60);
+    restSecEl.value = String(state.restSec);
+    state.prepSec = clampInt(prepSecEl.value, 0, 30, 10);
+    state.roundsTotal = clampInt(roundsTotalEl.value, 1, 15, 5);
+    roundsTotalEl.value = String(state.roundsTotal);
+    state.soundOn = !!soundOnEl.checked;
+    state.warn10On = !!warn10OnEl.checked;
+    saveState();
+    if (timer.phase === "idle") {
+      timer.remaining = state.roundSec;
+      timer.phaseTotal = state.roundSec;
+    }
+    renderTimer();
+  }
+
+  roundPresetEl.addEventListener("change", function () {
+    if (roundPresetEl.value !== "custom") {
+      roundSecEl.value = roundPresetEl.value;
+    }
+    readTimerSettings();
+  });
+  roundSecEl.addEventListener("change", function () {
+    var v = roundSecEl.value;
+    roundPresetEl.value = (v === "60" || v === "120" || v === "180") ? v : "custom";
+    readTimerSettings();
+  });
+  restPresetEl.addEventListener("change", function () {
+    if (restPresetEl.value !== "custom") {
+      restSecEl.value = restPresetEl.value;
+    }
+    readTimerSettings();
+  });
+  restSecEl.addEventListener("change", function () {
+    var v = restSecEl.value;
+    restPresetEl.value = (v === "30" || v === "60") ? v : "custom";
+    readTimerSettings();
+  });
+  prepSecEl.addEventListener("change", readTimerSettings);
+  roundsTotalEl.addEventListener("change", readTimerSettings);
+  soundOnEl.addEventListener("change", readTimerSettings);
+  warn10OnEl.addEventListener("change", readTimerSettings);
+
+  byId("box_test_bell").addEventListener("click", function () {
+    ensureAudio();
+    ringBell(1);
+  });
+  startPauseBtn.addEventListener("click", toggleStartPause);
+  byId("box_skip_phase").addEventListener("click", function () {
+    if (timer.phase === "idle" || timer.phase === "done") { return; }
+    advancePhase(false);
+  });
+  byId("box_reset_timer").addEventListener("click", function () {
+    enterPhase("idle");
+  });
+  byId("box_clear_stats").addEventListener("click", function () {
+    state.completedRounds = 0;
+    state.completedSeconds = 0;
+    saveState();
+    renderTotalStats();
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.code !== "Space" || state.activeTab !== "timer") { return; }
+    var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "select" || tag === "textarea" || tag === "button") {
+      return;
+    }
+    ev.preventDefault();
+    toggleStartPause();
+  });
+
+  // ===== 模块 2：随机影子拳连击生成器 =====
+  var comboModeEl = byId("box_combo_mode");
+  var comboLenEl = byId("box_combo_len");
+  var comboPaceEl = byId("box_combo_pace");
+  var stanceEl = byId("box_stance");
+  var autoSecEl = byId("box_auto_sec");
+  var autoComboBtn = byId("box_auto_combo");
+  var comboCodeEl = byId("box_combo_code");
+  var stepListEl = byId("box_step_list");
+  var rhythmBoxEl = byId("box_rhythm_box");
+  var comboHistoryEl = byId("box_combo_history");
+
+  var autoComboId = null;
+  var lastComboText = "";
+
+  function sideLabel(kind) {
+    // orthodox: 前手=左，后手=右；southpaw: 前手=右，后手=左
+    var isSouth = state.stance === "southpaw";
+    if (kind === "lead") { return isSouth ? "右前" : "左前"; }
+    return isSouth ? "左后" : "右后";
+  }
+
+  function makePools() {
+    var lead = sideLabel("lead");
+    var rear = sideLabel("rear");
+    return {
+      defense: [
+        { code: "1", name: "刺拳 Jab (" + lead + ")", tag: "试探", cue: "轻快直出护腮，打完瞬回不掉肘" },
+        { code: "1-1", name: "双刺拳 Double Jab", tag: "推进", cue: "配小垫步控距，短促吐气“嘶-嘶”" },
+        { code: "2", name: "后直拳 Cross (" + rear + ")", tag: "核心", cue: "后脚蹬地转胯送肩，手腕笔直" },
+        { code: "格挡", name: "高抱架/前手 Parry", tag: "防守", cue: "掌心微转拨线，视线穿过拳缝" },
+        { code: "左滑", name: "外侧滑闪 Slip", tag: "闪躲", cue: "转肩屈膝让开中线，勿侧弯折腰" },
+        { code: "下潜", name: "U 形下潜 Roll", tag: "闪躲", cue: "屈髋膝画小 U，下巴始终收紧" },
+        { code: "退半步", name: "滑步撤距 Reset", tag: "控距", cue: "后脚先动前脚跟，严禁交叉腿" }
+      ],
+      boxing: [
+        { code: "1", name: "刺拳 Jab (" + lead + ")", tag: "直拳", cue: "转腕中指食指朝前，前肩护下巴" },
+        { code: "2", name: "后直拳 Cross (" + rear + ")", tag: "重拳", cue: "后脚跟提起转髋，重心留在两脚间" },
+        { code: "3", name: "前摆拳 Lead Hook (" + lead + ")", tag: "弧线", cue: "肘腕同高成弧，前脚微扣转胯" },
+        { code: "4", name: "后摆拳 Rear Hook (" + rear + ")", tag: "弧线", cue: "短幅紧凑勿抡大臂，护住另一侧腮" },
+        { code: "5", name: "前上勾 Uppercut (" + lead + ")", tag: "近距", cue: "屈膝蓄力垂直上送，避免低头盲冲" },
+        { code: "6", name: "后上勾 Uppercut (" + rear + ")", tag: "近距", cue: "蹬后腿顶髋，打完即刻回贴下颌" },
+        { code: "滑闪", name: "滑闪 Slip", tag: "防守", cue: "肩带头移开中线，蓄力接下一拳" },
+        { code: "下潜", name: "下潜 Roll", tag: "防守", cue: "膝髋发力，绝不弯腰驼背低头" }
+      ],
+      muaythai: [
+        { code: "1", name: "刺拳 Jab (" + lead + ")", tag: "拳法", cue: "开路测距，前手打完回护太阳穴" },
+        { code: "2", name: "后直拳 Cross (" + rear + ")", tag: "拳法", cue: "转胯送肩，后脚蹬地稳住基座" },
+        { code: "3", name: "前摆拳 Hook (" + lead + ")", tag: "拳法", cue: "水平短弧收紧肘，不向外翻飞" },
+        { code: "前正蹬", name: "前腿正蹬 Teep (" + lead + ")", tag: "控距", cue: "先提膝再送髋前推，脚球着力防戳趾" },
+        { code: "后正蹬", name: "后腿正蹬 Teep (" + rear + ")", tag: "控距", cue: "支撑脚稳扎，推完落回站架勿前倾" },
+        { code: "后低扫", name: "后腿低段扫腿 (" + rear + ")", tag: "鞭腿", cue: "支撑脚先外旋 45° 减压膝半月板" },
+        { code: "后中扫", name: "后腿中段扫腿 (" + rear + ")", tag: "鞭腿", cue: "转胯甩胫骨而非直踢，顺侧手臂摆平衡" },
+        { code: "垫步扫", name: "前腿切换扫腿 (" + lead + ")", tag: "鞭腿", cue: "轻快换步垫脚，膝盖勿锁死硬拐" }
+      ]
+    };
+  }
+
+  function pickCombo() {
+    var pools = makePools();
+    var pool = pools[state.comboMode] || pools.boxing;
+    var targetLen = state.comboLen === "rand"
+      ? 2 + Math.floor(Math.random() * 3)
+      : clampInt(state.comboLen, 2, 4, 3);
+    var picked = [];
+    var prevCode = "";
+    var guard = 0;
+    while (picked.length < targetLen && guard < 40) {
+      guard += 1;
+      var item = pool[Math.floor(Math.random() * pool.length)];
+      if (picked.length === 0 && (item.tag === "鞭腿" || item.code === "5" || item.code === "6") && state.comboMode !== "muaythai") {
+        continue;
+      }
+      if (item.code === prevCode && item.code !== "1") {
+        continue;
+      }
+      picked.push(item);
+      prevCode = item.code;
+    }
+    return picked;
+  }
+
+  function paceHintText() {
+    if (state.comboPace === "slow") {
+      return "节奏提示【慢速定型】：每 1 动作停顿 0.5 秒检查手腕直线、后脚跟与护下巴高度；用鼻子吸气准备，出动作短促吐气。";
+    }
+    if (state.comboPace === "var") {
+      return "节奏提示【间歇变速】：第 1 动做轻快假动作测距，中间 1–2 动突然加快吐气节奏，末动收架后立刻侧滑半步脱线。";
+    }
+    return "节奏提示【中速呼吸】：保持“轻-轻-重-收架”节拍，空击终点提前收力保护肘关节，严禁甩臂超伸。";
+  }
+
+  function renderHistory() {
+    clearEl(comboHistoryEl);
+    if (!state.comboHistory.length) {
+      var emptyLi = document.createElement("li");
+      emptyLi.textContent = "暂无记录";
+      comboHistoryEl.appendChild(emptyLi);
+      return;
+    }
+    state.comboHistory.forEach(function (entry) {
+      var li = document.createElement("li");
+      li.textContent = entry;
+      comboHistoryEl.appendChild(li);
+    });
+  }
+
+  function generateAndRenderCombo() {
+    var steps = pickCombo();
+    var codeStr = steps.map(function (s) { return s.code; }).join(" → ");
+    var modeName = state.comboMode === "defense" ? "入门防守" : (state.comboMode === "muaythai" ? "泰拳" : "拳击");
+    var stanceName = state.stance === "southpaw" ? "反架" : "正架";
+    lastComboText = "[" + modeName + " · " + stanceName + "] " + codeStr;
+    comboCodeEl.textContent = codeStr;
+    clearEl(stepListEl);
+    steps.forEach(function (s, idx) {
+      var card = document.createElement("div");
+      card.className = "b-step-card";
+      var tag = document.createElement("div");
+      tag.className = "b-step-tag";
+      tag.textContent = "第 " + (idx + 1) + " 动 · " + s.tag;
+      var name = document.createElement("div");
+      name.className = "b-step-name";
+      name.textContent = s.name;
+      var cue = document.createElement("div");
+      cue.className = "b-step-cue";
+      cue.textContent = s.cue;
+      card.appendChild(tag);
+      card.appendChild(name);
+      card.appendChild(cue);
+      stepListEl.appendChild(card);
+    });
+    rhythmBoxEl.textContent = paceHintText();
+    state.comboHistory.unshift(lastComboText);
+    if (state.comboHistory.length > 5) {
+      state.comboHistory = state.comboHistory.slice(0, 5);
+    }
+    saveState();
+    renderHistory();
+  }
+
+  function stopAutoCombo() {
+    if (autoComboId !== null) {
+      window.clearInterval(autoComboId);
+      autoComboId = null;
+    }
+    autoComboBtn.textContent = "开启自动换组";
+    autoComboBtn.classList.remove("danger");
+  }
+
+  function syncComboControlsFromState() {
+    comboModeEl.value = state.comboMode;
+    comboLenEl.value = state.comboLen;
+    comboPaceEl.value = state.comboPace;
+    stanceEl.value = state.stance;
+    autoSecEl.value = state.autoSec;
+  }
+
+  function readComboControls() {
+    state.comboMode = comboModeEl.value;
+    state.comboLen = comboLenEl.value;
+    state.comboPace = comboPaceEl.value;
+    state.stance = stanceEl.value;
+    state.autoSec = autoSecEl.value;
+    saveState();
+    rhythmBoxEl.textContent = paceHintText();
+  }
+
+  [comboModeEl, comboLenEl, comboPaceEl, stanceEl, autoSecEl].forEach(function (el) {
+    el.addEventListener("change", function () {
+      readComboControls();
+      if (el === autoSecEl && autoComboId !== null) {
+        stopAutoCombo();
+        autoComboId = window.setInterval(generateAndRenderCombo, clampInt(state.autoSec, 3, 15, 6) * 1000);
+        autoComboBtn.textContent = "停止自动换组";
+        autoComboBtn.classList.add("danger");
+      }
+    });
+  });
+
+  byId("box_gen_combo").addEventListener("click", generateAndRenderCombo);
+  autoComboBtn.addEventListener("click", function () {
+    if (autoComboId !== null) {
+      stopAutoCombo();
+      return;
+    }
+    generateAndRenderCombo();
+    var sec = clampInt(state.autoSec, 3, 15, 6);
+    autoComboId = window.setInterval(generateAndRenderCombo, sec * 1000);
+    autoComboBtn.textContent = "停止自动换组";
+    autoComboBtn.classList.add("danger");
+  });
+  byId("box_copy_combo").addEventListener("click", function () {
+    if (!lastComboText) {
+      generateAndRenderCombo();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastComboText).then(function () {
+        rhythmBoxEl.textContent = "已复制口令：" + lastComboText;
+      }).catch(function () {
+        rhythmBoxEl.textContent = "当前环境不支持自动复制，请手动记下：" + lastComboText;
+      });
+    } else {
+      rhythmBoxEl.textContent = "当前环境不支持自动复制，请手动记下：" + lastComboText;
+    }
+  });
+
+  // ===== 模块 3：拳套 oz 与护具安全红灯自查 =====
+  var weightKgEl = byId("box_weight_kg");
+  var gearSceneEl = byId("box_gear_scene");
+  var ozResultEl = byId("box_oz_result");
+  var gearChecksEl = byId("box_gear_checks");
+  var redChecksEl = byId("box_red_checks");
+  var gearStatusEl = byId("box_gear_status");
+  var redStatusEl = byId("box_red_status");
+
+  function calcOzRecommendation() {
+    var w = clampInt(weightKgEl.value, 35, 150, 68);
+    weightKgEl.value = String(w);
+    var scene = gearSceneEl.value;
+    state.weightKg = w;
+    state.gearScene = scene;
+    saveState();
+
+    var oz = "12oz";
+    var wrap = w >= 65 ? "4.5m 微弹棉质缠手带" : "3.5–4.0m 微弹棉质缠手带";
+    var extra = "护具建议：沙袋/靶训必戴缠手带；泰拳踢靶配合护胫习惯脚背保护。";
+    var warn = "";
+
+    if (scene === "sparring_light") {
+      if (w >= 72) {
+        oz = "16oz（对练强制厚垫首选）";
+      } else {
+        oz = "14oz（大体重或重击者直接选 16oz）";
+      }
+      extra = "护具建议：热熔定制护齿 + 14–16oz 对练专用拳套 + 护胫（泰拳）+ 护裆；全程教练监督，严禁重击头部。";
+      warn = "红线提醒：绝对禁止用 8oz/10oz 或干瘪旧沙袋拳套进行任何对抗！";
+    } else if (scene === "bag_heavy") {
+      oz = w >= 78 ? "16oz" : (w >= 62 ? "14oz" : "12oz");
+      extra = "护具建议：选缓冲层饱满的沙袋/训练拳套；每次下课拉开放透气内胆风干除菌。";
+      warn = "防伤提醒：若指节发红压痛或手腕酸软，立刻升大一档 oz 并复查直腕传导。";
+    } else if (scene === "speed_tech") {
+      oz = w >= 75 ? "10–12oz（仅限轻靶/速度球）" : "8–10oz（仅限轻靶/竞赛规则）";
+      extra = "护具建议：8oz/10oz 内衬较薄，新手不建议长期重打硬沙袋，更严禁用于对练。";
+      warn = "提示：日常体能课依然更推荐 12–14oz 兼顾护手与肩部耐力。";
+    } else {
+      oz = w >= 75 ? "14oz" : (w >= 55 ? "12oz" : "10–12oz");
+      extra = "护具建议：入门首选魔术贴宽腕支撑款，穿脱方便且腕关节锁定稳定。";
+      warn = "提示：手掌宽大者优先试戴拳套指峰空间，以“握拳自然顶到前沿但不顶痛指尖”为准。";
+    }
+
+    ozResultEl.textContent =
+      "推荐拳套重量：" + oz + "\n" +
+      "推荐缠手带：" + wrap + "\n" +
+      extra + "\n" +
+      warn;
+  }
+
+  function buildCheckList(container, items, stateMap, isRed, onChange) {
+    clearEl(container);
+    items.forEach(function (item) {
+      var label = document.createElement("label");
+      label.className = "b-check-item" + (isRed ? " is-red" : "");
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = !!stateMap[item.id];
+      input.addEventListener("change", function () {
+        stateMap[item.id] = input.checked;
+        saveState();
+        onChange();
+      });
+      var span = document.createElement("span");
+      span.textContent = item.text;
+      label.appendChild(input);
+      label.appendChild(span);
+      container.appendChild(label);
+    });
+  }
+
+  function updateSafetyAlerts() {
+    var gearDone = 0;
+    GEAR_ITEMS.forEach(function (it) {
+      if (state.gearChecks[it.id]) { gearDone += 1; }
+    });
+    gearStatusEl.className = "b-alert " + (gearDone === GEAR_ITEMS.length ? "ok" : "warn");
+    gearStatusEl.textContent = gearDone === GEAR_ITEMS.length
+      ? "护具与场地核对完成（" + gearDone + "/" + GEAR_ITEMS.length + "）。可按低强度热身开始训练。"
+      : "已完成 " + gearDone + "/" + GEAR_ITEMS.length + " 项护具与场地核对；未就绪项补齐前请勿开始沙袋重击或条件对练。";
+
+    var redHits = [];
+    RED_ITEMS.forEach(function (it) {
+      if (state.redChecks[it.id]) { redHits.push(it.text); }
+    });
+    if (redHits.length > 0) {
+      redStatusEl.className = "b-alert danger";
+      redStatusEl.textContent =
+        "【红色警戒！立刻停止训练】已命中 " + redHits.length + " 项红灯症状：" +
+        redHits.join("；") +
+        "。请立即摘除护具坐下/静卧观察，严禁继续硬抗或对练，立刻告知教练/同伴并联系紧急医疗评估！疑似脑震荡在医生书面放行前不得恢复对抗。";
+    } else {
+      redStatusEl.className = "b-alert ok";
+      redStatusEl.textContent = "当前未勾选脑震荡或急性损伤红灯症状。训练中一旦出现眩晕、恶心、视物模糊、记忆断层或持续头痛，必须立刻停训就医！";
+    }
+  }
+
+  weightKgEl.value = String(state.weightKg);
+  gearSceneEl.value = state.gearScene;
+  weightKgEl.addEventListener("change", calcOzRecommendation);
+  gearSceneEl.addEventListener("change", calcOzRecommendation);
+
+  byId("box_reset_safety").addEventListener("click", function () {
+    state.gearChecks = {};
+    state.redChecks = {};
+    saveState();
+    buildCheckList(gearChecksEl, GEAR_ITEMS, state.gearChecks, false, updateSafetyAlerts);
+    buildCheckList(redChecksEl, RED_ITEMS, state.redChecks, true, updateSafetyAlerts);
+    updateSafetyAlerts();
+  });
+
+  // ===== 初始化渲染 =====
+  syncTimerControlsFromState();
+  syncComboControlsFromState();
+  renderTotalStats();
+  renderTimer();
+  renderHistory();
+  calcOzRecommendation();
+  buildCheckList(gearChecksEl, GEAR_ITEMS, state.gearChecks, false, updateSafetyAlerts);
+  buildCheckList(redChecksEl, RED_ITEMS, state.redChecks, true, updateSafetyAlerts);
+  updateSafetyAlerts();
+  activateTab(state.activeTab || "timer");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网关流量治理实验室</title>
+<style>
+:root { color-scheme:light; --agw_bg:#f3fbff; --agw_card:#fff; --agw_text:#102a3a; --agw_muted:#496476; --agw_border:#b7d2df; --agw_accent:#0284c7; --agw_soft:#e0f2fe; --agw_good:#0f766e; --agw_bad:#b42318; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme:light; --agw_bg:#f3fbff; --agw_card:#fff; --agw_text:#102a3a; --agw_muted:#496476; --agw_border:#b7d2df; --agw_accent:#0369a1; --agw_soft:#e0f2fe; --agw_good:#0f766e; --agw_bad:#b42318; }
+html[data-theme="dark"] { color-scheme:dark; --agw_bg:#08202d; --agw_card:#0d2c3b; --agw_text:#eefbff; --agw_muted:#c6e1ec; --agw_border:#477083; --agw_accent:#7dd3fc; --agw_soft:#123b4d; --agw_good:#5eead4; --agw_bad:#fca5a5; }
+.agw_shell { box-sizing:border-box; color:var(--agw_text); background:var(--agw_bg); border:1px solid var(--agw_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.agw_shell * { box-sizing:border-box; }
+.agw_title { margin:0 0 4px; font-size:1.12rem; }
+.agw_lead { margin:0 0 12px; color:var(--agw_muted); font-size:.92rem; }
+.agw_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.agw_tab { border:1px solid var(--agw_border); background:var(--agw_card); color:var(--agw_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.agw_tab[aria-selected="true"] { background:var(--agw_accent); border-color:var(--agw_accent); color:#fff; }
+.agw_panel { background:var(--agw_card); border:1px solid var(--agw_border); border-radius:12px; padding:14px; }
+.agw_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+.agw_field { display:flex; flex-direction:column; gap:5px; font-weight:650; }
+.agw_field input, .agw_field select { width:100%; border:1px solid var(--agw_border); background:var(--agw_bg); color:var(--agw_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.agw_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.agw_button { border:1px solid var(--agw_accent); background:var(--agw_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.agw_result { margin-top:12px; border-left:4px solid var(--agw_accent); background:var(--agw_soft); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.agw_note { color:var(--agw_muted); font-size:.88rem; margin-top:8px; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .agw_shell { padding:12px; } .agw_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="agw_shell" id="agw_app">
+  <h3 class="agw_title">流量治理实验室</h3>
+  <p class="agw_lead">观察限流突刺、熔断状态机和发布流量切分；所有结果都是教学模型，真实阈值必须以压测与业务 SLO 为准。</p>
+  <div class="agw_tabs" role="tablist" aria-label="流量治理实验">
+    <button class="agw_tab" id="agw_tab_limit" type="button" role="tab" data-agw-tab="limit" aria-selected="true">限流算法对比</button>
+    <button class="agw_tab" id="agw_tab_circuit" type="button" role="tab" data-agw-tab="circuit" aria-selected="false">熔断器状态机</button>
+    <button class="agw_tab" id="agw_tab_rollout" type="button" role="tab" data-agw-tab="rollout" aria-selected="false">灰度流量切分</button>
+  </div>
+
+  <section class="agw_panel" id="agw_panel_limit" data-agw-panel="limit">
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_algorithm">算法
+        <select id="agw_algorithm">
+          <option value="fixed">固定窗口</option>
+          <option value="sliding">滑动窗口近似</option>
+          <option value="leaky">漏桶（含队列）</option>
+          <option value="token">令牌桶（含突发）</option>
+        </select>
+      </label>
+      <label class="agw_field" for="agw_rate">每窗口/每秒容量
+        <input id="agw_rate" type="number" min="1" max="10000" value="100">
+      </label>
+      <label class="agw_field" for="agw_burst">突发容量或队列
+        <input id="agw_burst" type="number" min="0" max="10000" value="30">
+      </label>
+      <label class="agw_field" for="agw_requests">5 秒请求总数
+        <input id="agw_requests" type="number" min="0" max="100000" value="650">
+      </label>
+    </div>
+    <div class="agw_actions"><button class="agw_button" id="agw_limit_run" type="button">计算放行结果</button></div>
+    <div class="agw_result" id="agw_limit_result" role="status">输入参数后计算。</div>
+    <p class="agw_note">固定窗口最坏边界可形成两倍突刺；漏桶允许排队但队列有等待；令牌桶容量决定瞬时突发，不等于无限 QPS。</p>
+  </section>
+
+  <section class="agw_panel" id="agw_panel_circuit" data-agw-panel="circuit" hidden>
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_fail_threshold">失败率阈值（%）
+        <input id="agw_fail_threshold" type="number" min="1" max="100" value="50">
+      </label>
+      <label class="agw_field" for="agw_fail_ratio">本次探测失败率（%）
+        <input id="agw_fail_ratio" type="number" min="0" max="100" value="70">
+      </label>
+    </div>
+    <div class="agw_actions">
+      <button class="agw_button" id="agw_circuit_probe" type="button">注入一次探测结果</button>
+      <button class="agw_button" id="agw_circuit_cooldown" type="button">冷却结束 / Half-Open</button>
+      <button class="agw_button" id="agw_circuit_reset" type="button">重置 Closed</button>
+    </div>
+    <div class="agw_result" id="agw_circuit_result" role="status">当前状态：Closed（普通放行并统计）。</div>
+    <p class="agw_note">Open 只快速失败；Half-Open 仅放少量探针，成功才逐步恢复，失败立即重新 Open。</p>
+  </section>
+
+  <section class="agw_panel" id="agw_panel_rollout" data-agw-panel="rollout" hidden>
+    <div class="agw_grid">
+      <label class="agw_field" for="agw_mode">发布方式
+        <select id="agw_mode">
+          <option value="canary">金丝雀 / 灰度</option>
+          <option value="bluegreen">蓝绿一次性切换</option>
+          <option value="shadow">影子流量镜像</option>
+        </select>
+      </label>
+      <label class="agw_field" for="agw_percent">新版本/镜像比例（%）
+        <input id="agw_percent" type="number" min="0" max="100" value="5">
+      </label>
+      <label class="agw_field" for="agw_total_rps">总请求（次/秒）
+        <input id="agw_total_rps" type="number" min="1" max="1000000" value="10000">
+      </label>
+      <label class="agw_field" for="agw_base_error">基线路错误率（%）
+        <input id="agw_base_error" type="number" min="0" max="100" step="0.01" value="0.5">
+      </label>
+      <label class="agw_field" for="agw_new_error">新版本错误率（%）
+        <input id="agw_new_error" type="number" min="0" max="100" step="0.01" value="2.5">
+      </label>
+    </div>
+    <div class="agw_actions"><button class="agw_button" id="agw_rollout_run" type="button">判断是否继续</button></div>
+    <div class="agw_result" id="agw_rollout_result" role="status">填写指标后判断。</div>
+    <p class="agw_note">灰度也要看绝对样本量与业务指标；影子流量必须先隔离数据库写入和外部副作用。</p>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var agwRoot = document.getElementById("agw_app");
+  var agwTabs = agwRoot.querySelectorAll("[data-agw-tab]");
+  var agwPanels = agwRoot.querySelectorAll("[data-agw-panel]");
+
+  function agw_activate(name) {
+    agwTabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.getAttribute("data-agw-tab") === name ? "true" : "false");
+    });
+    agwPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-agw-panel") !== name;
+    });
+  }
+  agwTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { agw_activate(tab.getAttribute("data-agw-tab")); });
+  });
+
+  function agw_number(id, minimum, maximum) {
+    var value = Number(document.getElementById(id).value);
+    if (!Number.isFinite(value) || value < minimum || value > maximum) {
+      throw new Error("参数超出允许范围。");
+    }
+    return value;
+  }
+
+  function agw_limit_run() {
+    try {
+      var algorithm = document.getElementById("agw_algorithm").value;
+      var rate = agw_number("agw_rate", 1, 10000);
+      var burst = agw_number("agw_burst", 0, 10000);
+      var requests = agw_number("agw_requests", 0, 100000);
+      var accepted;
+      var detail;
+      if (algorithm === "fixed") {
+        accepted = Math.min(requests, rate * 5);
+        detail = "固定窗口允许每个秒桶最多 " + rate + "；边界两桶相邻时可能短时放出约 " + (rate * 2) + "。";
+      } else if (algorithm === "sliding") {
+        accepted = Math.min(requests, rate * 5);
+        detail = "滑动近似按上一窗口重叠比例计入，减少边界双倍，但仍需原子分布式计数。";
+      } else if (algorithm === "leaky") {
+        accepted = Math.min(requests, rate * 5 + burst);
+        detail = "固定速率约 " + rate + "/秒，额外最多排队 " + burst + "；等待超时必须拒绝。";
+      } else {
+        accepted = Math.min(requests, rate * 5 + burst);
+        detail = "桶容量允许一次性突发 " + burst + "，长期平均仍约 " + rate + "/秒。";
+      }
+      document.getElementById("agw_limit_result").textContent =
+        "5 秒估算：到达=" + requests + "，放行=" + accepted + "，拒绝/排队外=" + Math.max(0, requests - accepted) +
+        "\n" + detail + "\n保护上游还必须同时限制并发连接与队列。";
+    } catch (error) {
+      document.getElementById("agw_limit_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  var agwCircuitState = "Closed";
+  var agwHalfOpenProbeSucceeded = false;
+
+  function agw_show_circuit(message) {
+    document.getElementById("agw_circuit_result").textContent = "当前状态：" + agwCircuitState + "\n" + message;
+  }
+  function agw_circuit_probe() {
+    try {
+      var threshold = agw_number("agw_fail_threshold", 1, 100);
+      var ratio = agw_number("agw_fail_ratio", 0, 100);
+      if (agwCircuitState === "Open") {
+        agw_show_circuit("Open 期间请求快速失败，不继续打下游；先冷却再进入 Half-Open。");
+      } else if (agwCircuitState === "Half-Open") {
+        if (ratio < threshold) {
+          agwCircuitState = "Closed";
+          agw_show_circuit("探针成功率达标，恢复 Closed；后续仍按滑动窗口统计，失败会再次打开。");
+        } else {
+          agwCircuitState = "Open";
+          agw_show_circuit("探针失败率 " + ratio + "% ≥ 阈值，立即重新 Open。");
+        }
+      } else if (ratio >= threshold) {
+        agwCircuitState = "Open";
+        agw_show_circuit("失败率 " + ratio + "% ≥ 阈值，停止调用并等待冷却。");
+      } else {
+        agw_show_circuit("失败率 " + ratio + "% 低于阈值，保持 Closed；低流量时还需最小样本数防误判。");
+      }
+    } catch (error) {
+      agw_show_circuit("错误：" + error.message);
+    }
+  }
+  function agw_circuit_cooldown() {
+    if (agwCircuitState !== "Open") {
+      agw_show_circuit("只有 Open 冷却结束后才进入 Half-Open。");
+      return;
+    }
+    agwCircuitState = "Half-Open";
+    agwHalfOpenProbeSucceeded = false;
+    agw_show_circuit("只放少量探针；成功到阈值才恢复，失败立即回 Open。");
+  }
+  function agw_circuit_reset() {
+    agwCircuitState = "Closed";
+    agwHalfOpenProbeSucceeded = false;
+    agw_show_circuit("手动重置仅用于实验；生产中要审计操作并明确真实健康。");
+  }
+
+  function agw_rollout_run() {
+    try {
+      var mode = document.getElementById("agw_mode").value;
+      var percent = agw_number("agw_percent", 0, 100);
+      var total = agw_number("agw_total_rps", 1, 1000000);
+      var baseline = agw_number("agw_base_error", 0, 100);
+      var candidate = agw_number("agw_new_error", 0, 100);
+      var exposed = mode === "bluegreen" ? total * (percent / 100) : total * (percent / 100);
+      var newRate = total * (percent / 100);
+      var baselineRate = total - newRate;
+      var extraErrors = newRate * ((candidate - baseline) / 100);
+      var rollback = candidate > baseline * 1.5 + 0.5;
+      var verdict = rollback ? "触发回滚/停止扩大" : "可继续观察，但需看最小样本量与业务指标";
+      var modeText = mode === "shadow" ? "影子流量只观察不返回用户，必须禁用真实写入与外部副作用。" :
+        (mode === "bluegreen" ? "蓝绿由入口一次性切换，回滚只切新流量，旧版本继续处理在途。" :
+          "金丝雀保持分流键稳定，并观察错误、P95、重试、饱和与业务成功率。");
+      document.getElementById("agw_rollout_result").textContent =
+        "新模式比例=" + percent + "%，受影响请求约 " + exposed.toFixed(0) + "/秒；基线 " + baselineRate.toFixed(0) +
+        "/秒，新版本 " + newRate.toFixed(0) + "/秒。\n新版本相对基线新增错误请求估算=" + extraErrors.toFixed(2) + "/秒。\n判断：" +
+        verdict + "。\n" + modeText;
+    } catch (error) {
+      document.getElementById("agw_rollout_result").textContent = "错误：" + error.message;
+    }
+  }
+
+  document.getElementById("agw_limit_run").addEventListener("click", agw_limit_run);
+  document.getElementById("agw_circuit_probe").addEventListener("click", agw_circuit_probe);
+  document.getElementById("agw_circuit_cooldown").addEventListener("click", agw_circuit_cooldown);
+  document.getElementById("agw_circuit_reset").addEventListener("click", agw_circuit_reset);
+  document.getElementById("agw_rollout_run").addEventListener("click", agw_rollout_run);
+})();
+</script>
+</body>
+</html>

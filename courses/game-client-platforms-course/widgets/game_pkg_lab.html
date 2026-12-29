@@ -1,0 +1,124 @@
+<!-- widget-prefix: gcp_ -->
+<style>
+.gcp-lab {
+  --gcp-bg:#f5f7fb; --gcp-card:#ffffff; --gcp-text:#122033; --gcp-muted:#52647a;
+  --gcp-line:#c7d2e2; --gcp-accent:#2563eb; --gcp-soft:#e7efff;
+  --gcp-ok:#087a57; --gcp-bad:#b42318; --gcp-warn:#915600;
+  box-sizing:border-box; margin:1.25rem 0; padding:1rem; border:1px solid var(--gcp-line);
+  border-radius:16px; background:var(--gcp-bg); color:var(--gcp-text);
+  box-shadow:0 12px 30px rgba(15,23,42,.10); line-height:1.65;
+}
+html[data-theme="light"] .gcp-lab {
+  --gcp-bg:#f5f7fb; --gcp-card:#ffffff; --gcp-text:#122033; --gcp-muted:#52647a;
+  --gcp-line:#c7d2e2; --gcp-accent:#2563eb; --gcp-soft:#e7efff;
+  --gcp-ok:#087a57; --gcp-bad:#b42318; --gcp-warn:#915600;
+}
+html[data-theme="dark"] .gcp-lab {
+  --gcp-bg:#0a1220; --gcp-card:#121f33; --gcp-text:#f1f6ff; --gcp-muted:#bdcbe0;
+  --gcp-line:#3a5374; --gcp-accent:#82b8ff; --gcp-soft:#173152;
+  --gcp-ok:#73ddbd; --gcp-bad:#ffaaa2; --gcp-warn:#ffd27a;
+  box-shadow:0 16px 34px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme:dark) {
+  html:not([data-theme]) .gcp-lab {
+    --gcp-bg:#0a1220; --gcp-card:#121f33; --gcp-text:#f1f6ff; --gcp-muted:#bdcbe0;
+    --gcp-line:#3a5374; --gcp-accent:#82b8ff; --gcp-soft:#173152;
+    --gcp-ok:#73ddbd; --gcp-bad:#ffaaa2; --gcp-warn:#ffd27a;
+    box-shadow:0 16px 34px rgba(0,0,0,.35);
+  }
+}
+.gcp-lab *, .gcp-lab *::before, .gcp-lab *::after { box-sizing:border-box; }
+.gcp-lab h3 { margin:0 0 .35rem; color:var(--gcp-text); font-size:1.24rem; }
+.gcp-lab p { margin:.25rem 0 .75rem; color:var(--gcp-muted); }
+.gcp-tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.75rem 0; }
+.gcp-tab, .gcp-btn {
+  border:1px solid var(--gcp-line); border-radius:10px; padding:.55rem .72rem;
+  background:var(--gcp-card); color:var(--gcp-text); font:inherit; cursor:pointer;
+}
+.gcp-tab[aria-selected="true"], .gcp-btn.primary {
+  border-color:var(--gcp-accent); background:var(--gcp-soft); color:var(--gcp-accent); font-weight:750;
+}
+.gcp-panel { display:none; }
+.gcp-panel.is-on { display:block; }
+.gcp-card {
+  padding:.8rem; border:1px solid var(--gcp-line); border-radius:12px; background:var(--gcp-card);
+}
+.gcp-field { display:grid; gap:.28rem; margin:.45rem 0; color:var(--gcp-muted); font-size:.9rem; }
+.gcp-lab select, .gcp-lab input[type="number"], .gcp-lab input[type="range"] {
+  width:100%; padding:.4rem .5rem; border:1px solid var(--gcp-line); border-radius:8px;
+  background:var(--gcp-card); color:var(--gcp-text); font:inherit;
+}
+.gcp-out {
+  margin-top:.65rem; padding:.72rem; border-left:4px solid var(--gcp-accent);
+  border-radius:10px; background:var(--gcp-soft); color:var(--gcp-text); white-space:pre-line;
+}
+.gcp-check { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; color:var(--gcp-text); }
+.gcp-lab button:focus-visible, .gcp-lab select:focus-visible, .gcp-lab input:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--gcp-accent) 45%,transparent); outline-offset:2px;
+}
+@media (max-width:640px) {
+  .gcp-lab { padding:.75rem; }
+  .gcp-tab { flex:1 1 150px; }
+}
+</style>
+<div class="gcp-lab" id="gcp_lab" data-widget-prefix="gcp_">
+<h3>游戏包体、热更新与资源引用实验室</h3><p>100% 离线交互：只在本页计算，不联网、不写入账号或项目数据。</p>
+<div class="gcp-tabs" role="tablist"><button type="button" class="gcp-tab" role="tab" aria-selected="true" data-gcp_tab="0">热更顺序</button><button type="button" class="gcp-tab" role="tab" aria-selected="false" data-gcp_tab="1">资源引用</button><button type="button" class="gcp-tab" role="tab" aria-selected="false" data-gcp_tab="2">发布预检</button></div>
+<section class="gcp-panel is-on" role="tabpanel" data-gcp_panel="0"><div class="gcp-card"><label class="gcp-field">启动热更新顺序
+<select id="gcp_order"><option value="good">读本地清单 → 获取远端清单 → 比对版本/哈希 → 下载 → 校验 → 原子切换</option><option value="bad1">先删除旧资源 → 再读取远端清单</option><option value="bad2">下载完直接覆盖旧清单 → 不校验哈希和签名</option><option value="bad3">每帧同步下载整个更新包 → 不显示进度</option></select></label>
+<button type="button" class="gcp-btn primary" id="gcp_run-order">校验热更步骤</button><div class="gcp-out" id="gcp_order-out"></div></div></section><section class="gcp-panel" role="tabpanel" data-gcp_panel="1"><div class="gcp-card"><div class="gcp-field"><label>同一资源 load 次数 <input id="gcp_loads" type="number" min="0" max="20" value="2"></label><label>release 次数 <input id="gcp_releases" type="number" min="0" max="20" value="1"></label></div>
+<button type="button" class="gcp-btn primary" id="gcp_run-ref">检查引用计数</button><div class="gcp-out" id="gcp_ref-out"></div></div></section><section class="gcp-panel" role="tabpanel" data-gcp_panel="2"><div class="gcp-card"><label class="gcp-check"><input type="checkbox" id="gcp_c1"> 首包只含启动与第一段玩法必需资源</label><label class="gcp-check"><input type="checkbox" id="gcp_c2"> 主包/分包额度已对照当期平台官方文档</label><label class="gcp-check"><input type="checkbox" id="gcp_c3"> 弱网、哈希失败与回滚有用户提示</label><label class="gcp-check"><input type="checkbox" id="gcp_c4"> 已保存清单、版本、签名与回滚记录</label><button type="button" class="gcp-btn primary" id="gcp_run-pkg">包体发布预检</button><div class="gcp-out" id="gcp_pkg-out"></div></div></section>
+<script>(function(){const root=document.getElementById("gcp_lab");if(!root)return;const tabs=Array.prototype.slice.call(root.querySelectorAll("[data-gcp_tab]"));const panels=Array.prototype.slice.call(root.querySelectorAll("[data-gcp_panel]"));tabs.forEach(function(tab){tab.addEventListener("click",function(){const id=tab.getAttribute("data-gcp_tab");tabs.forEach(function(t){t.setAttribute("aria-selected",String(t===tab));});panels.forEach(function(p){p.classList.toggle("is-on",p.getAttribute("data-gcp_panel")===id);});});});
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_game_pkg_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>
+</div>
+<script>(function(){const root=document.getElementById("gcp_lab");if(!root)return;
+const out=function(id,msg){root.querySelector(id).textContent=msg;};
+root.querySelector("#gcp_run-order").addEventListener("click",function(){
+ const v=root.querySelector("#gcp_order").value;
+ out("#gcp_order-out",v==="good"?"顺序合理：保留旧稳定版本，远端清单比对后下载、哈希/签名校验，再原子切换；切换失败可回滚。":"该顺序风险高：旧资源必须先可用，清单与资源要校验，下载不能阻塞渲染帧，也不应无提示同步拉取大包。");
+});
+root.querySelector("#gcp_run-ref").addEventListener("click",function(){
+ const loads=Math.max(0,Math.floor(Number(root.querySelector("#gcp_loads").value)||0));
+ const releases=Math.max(0,Math.floor(Number(root.querySelector("#gcp_releases").value)||0));
+ const remain=loads-releases;
+ if(remain>0) out("#gcp_ref-out","剩余引用计数 = "+remain+"。若界面已关闭，通常意味着仍有句柄未释放、重复加载未合并或监听器持有对象；用生命周期日志查持有者。");
+ else if(remain<0) out("#gcp_ref-out","释放次数超过加载次数 = "+remain+"，存在重复释放风险；句柄所有权必须成对，不能靠“多 release 一次更保险”。");
+ else out("#gcp_ref-out","加载与释放计数平衡 = 0。仍需确认材质实例、场景、事件监听和异步回调没有额外持有引用。");
+});
+root.querySelector("#gcp_run-pkg").addEventListener("click",function(){
+ let n=0; ["#gcp_c1","#gcp_c2","#gcp_c3","#gcp_c4"].forEach(function(id){if(root.querySelector(id).checked)n++;});
+ out("#gcp_pkg-out",n===4?"预检项齐全：可以进入具体平台构建和真实设备验证；平台额度与审核政策仍需在发布日重新核对。":"当前 "+n+"/4 项。包体、校验和回滚任一项缺失，都可能把编辑器里的成功变成发布后的卡启动或资源损坏。");
+});})();</script>

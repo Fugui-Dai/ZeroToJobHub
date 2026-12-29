@@ -416,6 +416,3 @@ if __name__ == "__main__":
 - pytest + py-spy（高效测试 + 零侵入生产火焰图剖析）
 
 > **组合用法口诀**：`uv init` / `pyproject.toml` 锁死环境 → `ruff` 格式化与静态查错 → 关键逻辑挂 `pytest` 单元测试与类型标注 `mypy/pyright`。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：故意写 `def add(item, bucket=[]):` 连调两次亲眼看到串数据，再改成 `bucket=None` 修复，并跑通一条 `ruff check && pytest` 命令。

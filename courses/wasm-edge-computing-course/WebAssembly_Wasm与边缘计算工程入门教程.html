@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>WebAssembly（Wasm）与边缘计算工程入门（20 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #65a30d;
-  --accent-soft: #ecfccb;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>WebAssembly（Wasm）与边缘计算工程入门（28 课 + 2 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">WebAssembly 与边缘计算（20 课）</div>
-  <span class="progress-pill" id="progPill">0 / 23</span>
+  <div class="brand">WebAssembly 与边缘计算（28 课）</div>
+  <span class="progress-pill" id="progPill">0 / 28</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">23 节</div>
+      <div class="search-status" id="searchStatus">28 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,852 +38,621 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：WebAssembly 核心真相（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Wasm 不是用来“取代 JavaScript”的！</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 什么是安全沙箱与接近原生的速度？</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 浏览器里怎么跑第一个 Wasm 模块？</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 用 Rust（wasm-pack）编译出极简 Wasm</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 用 C/C++（Emscripten）把老库搬进网页</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 最大的性能坑：高频跨越 JS ↔ Wasm 边界！</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：走出浏览器——WASI 与安全插件（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 WASI：让 Wasm 在服务器也能跑</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Wasm vs Docker 容器（谁替代谁？）</span></a></li><li data-toc-id="lesson-9" data-tag="plus"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 用 Wasm 给 SaaS 产品做“安全第三方插件机制”</span></a></li><li data-toc-id="lesson-10" data-tag="plus"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 Wasm Component Model 与多语言互通直觉</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 浏览器本地数据库与端侧 AI（SQLite-Wasm / WebGPU）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 体积瘦身与多线程（Web Worker + SharedArrayBuffer）</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：边缘计算工程（Edge Computing）（第 13–20 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 什么是边缘计算？为什么不是所有东西都回中心机房！</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Serverless Edge 运行时特点（V8 Isolates / Wasm）</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 边缘计算适合 vs 不适合什么？</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 边缘缓存策略（Cache-Control / stale-while-revalidate）</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 物联网/工厂里的“端-边-云”协同</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 边缘安全：DDoS 清洗、WAF 与 Rate Limit</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 本地调试与成本防爆提醒</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 【通关实战】 架构纸面演练：给你的全栈站加一层“边缘加速 + 缓存”</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">附录 A 关键概念速查</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">附录 B 5 大常见误区</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 C：Rust wasm-bindgen 批量计算与浏览器调用对比模板</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——Wasm 是什么、怎样运行（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Wasm 不替代 JavaScript：它补的是计算与语言能力</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 沙箱与接近原生：安全和性能从哪里来</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 浏览器里跑第一个 Wasm：下载、实例化与调用</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 二进制栈机与 WAT：先看懂“把数压栈再相加”</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 Rust/C 编译 wasm32：wasm-bindgen 与 Emscripten 怎样选</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 线性内存与 JS 字符串：跨界数据不是免费复制</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——构建链、WASI 与服务端运行时（第 7–12 课）</span><span class="toc-count">10</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 线性内存进阶：增长、视图与越界</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 wasm-pack 与 Rust 构建：产物、体积和调试</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 C/C++ 与 Emscripten：迁移旧库的收益与包袱</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 ABI、所有权与内存安全：谁分配、谁释放</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 WASI：让 Wasm 走出浏览器，但能力仍要授权</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Wasmtime 与 Wasmer：服务端运行、实例池与资源限制</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Web Worker + Wasm：把音视频与图像计算移出主线程</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 SIMD：一次处理多个数据，但先确认编译器真的生成了它</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 线程与 SharedArrayBuffer：共享内存带来的是协议责任</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 跨界协议：字节布局、错误码与版本化接口</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——WASI、组件边界与插件沙箱（第 17–20 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 WASI 能力模型：从“能调系统接口”到“只给必要能力”</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 Component Model：把接口契约放到模块边界</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 插件 SDK：怎样让第三方扩展可控地升级</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 不可信模块的威胁模型：边界不等于免疫</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——运行时、性能、供应链与上线（第 21–25 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 运行时隔离与配额：Wasmtime/Wasmer 上线时到底限制什么</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 边缘节点上的 Wasm：靠近用户，不等于状态可以随便放</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 可观测性：把 Wasm 的黑盒变成可复现证据</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 工具链与供应链：.wasm 也是需要审计的制品</span></a></li><li data-toc-id="lesson-25" data-tag="career"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 发布、缓存与回滚：模块升级不能只换一个文件</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——选型、成本与毕业交付（第 26–28 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-26" data-tag="career"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 这些场景不该用 Wasm：性能、体验与维护的总账</span></a></li><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 把 Wasm 放进架构：一张决策表讲清收益与边界</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 毕业项目：可隔离、可观测、可回滚的 Wasm 边缘处理器</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：Wasm 工具链、接口与选型速查</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：高频故障急救卡与 14 道 &lt;details&gt; 自测</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">打破“JS 唯一浏览器语言”限制 → Wasm 沙箱安全与性能 → Rust/C++ 编译 Wasm → WASI → CDN 边缘无服务器函数</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 HTML/CSS/JS 与 Rust 或 C 语言基础 · Wasm · WASI · Edge Workers</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML/CSS/JS →</a><a class="pr-link" href="../rust-systems-course/Rust与内存安全系统开发实战教程.html">先学：Rust 系统开发 →</a></div></div>
-    
-    <h1 id="top" class="book-title">WebAssembly（Wasm）与边缘计算工程入门（20 课 + 2 附录）</h1>
-<blockquote class="callout"><strong>官方权威文档直链</strong>：<a href="https://webassembly.org/" target="_blank" rel="noopener noreferrer">WebAssembly 官网</a> · <a href="https://developer.mozilla.org/en-US/docs/WebAssembly" target="_blank" rel="noopener noreferrer">MDN WebAssembly</a> · <a href="https://wasi.dev/" target="_blank" rel="noopener noreferrer">WASI 官方规范</a> · <a href="https://wasmtime.dev/" target="_blank" rel="noopener noreferrer">Wasmtime 运行时</a> · <a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer">Cloudflare Workers 文档</a><br /><em>安全提示：Wasm 是受控沙箱，但<strong>依然要严格控制传入内存边界、CPU 执行时长与第三方插件权限</strong>；切勿在无隔离下给不受信任 Wasm 授宿主文件/网络全权！</em></blockquote>
-<blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：建议先懂 <a href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">《HTML/CSS/JS》</a> 及 <a href="../rust-systems-course/Rust与内存安全系统开发实战教程.html">《Rust》</a> 或 <a href="../c-zero-to-job/index.html">《C 语言》</a>。本课讲透“为什么 Figma/Photoshop/FFmpeg 能直接搬进浏览器，以及代码怎么跑到离用户最近的边缘节点！”</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：WebAssembly 核心真相（第 1–6 课）</h2></section>
-<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Wasm 不是用来“取代 JavaScript”的！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> Wasm 不是用来“取代 JavaScript”的！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先破除一个传了十年的谣言：“学了 WebAssembly 就不用写 JavaScript 了！”大错特错。<strong>Wasm 和 JS 是黄金搭档，而不是你死我活的替代品</strong>。生活类比就像厨房里的主厨与破壁机：JS/TS 像手脚麻利的主厨，最擅长操作 DOM、响应点击、路由跳转和接口粘合；Wasm 像大马力破壁机，专门啃高密度 CPU 硬骨头——音视频编解码、图像滤镜、CAD/Figma 渲染内核、PDF 解析、密码学哈希与本地数据库引擎。实操选型铁律：普通表单与页面交互稳稳留在 JS/TS，只有实测出现明显 CPU 算力瓶颈或需要复用现有 C++/Rust 核心库时，才请 Wasm 出场。</p>
-</div></article>
-<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 什么是安全沙箱与接近原生的速度？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 什么是安全沙箱与接近原生的速度？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Wasm 既不是传统脚本，也不是绑定某款 CPU 的机器码，而是一种极其紧凑的<strong>二进制栈式字节码</strong>。打个比方，它就像把货物打成标准集装箱直接上船，浏览器引擎拿到字节流后极快就能编译成当前电脑的本地指令执行，而且少了动态类型猜测和频繁垃圾回收停顿，算力稳定接近原生代码。更妙的是它的<strong>内存安全沙箱</strong>：每个 Wasm 模块只能读写自己那一块独立的线性 <code>ArrayBuffer</code> 内存，默认摸不到浏览器窗口、Cookie 或本地磁盘；一旦指针越界立刻触发 <code>trap</code> 安全熔断，绝不会像传统本地插件那样把整个浏览器甚至系统搞崩。</p>
-</div></article>
-<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 浏览器里怎么跑第一个 Wasm 模块？"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 浏览器里怎么跑第一个 Wasm 模块？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>在浏览器加载 <code>.wasm</code> 模块时，新手常先 <code>await resp.arrayBuffer()</code> 等整包下完再 <code>WebAssembly.instantiate()</code>，白白浪费等待时间。现代标准姿势是使用 <strong><code>WebAssembly.instantiateStreaming(fetch(&quot;mod.wasm&quot;), imports)</code></strong>：它支持“边从网络流式下载、边在后台多线程编译”，就像看在线视频边缓冲边播放，首屏初始化快出一大截！注意一个经典线上坑点：使用 <code>instantiateStreaming</code> 时，静态文件服务器必须给 <code>.wasm</code> 返回正确的响应头 <strong><code>Content-Type: application/wasm</code></strong>，否则浏览器会当场报 MIME 类型错误拒绝编译，部署 Nginx/CDN 前务必先核验一次响应头。</p>
-</div></article>
-<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 用 Rust（wasm-pack）编译出极简 Wasm"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 用 Rust（<code>wasm-pack</code>）编译出极简 Wasm</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>没人会在真实工程里手写晦涩的 <code>.wat</code> 文本汇编！目前前端与系统圈公认最顺手的 Wasm 生产语言是 <strong>Rust</strong>——没有笨重的垃圾回收运行时，产出的 <code>.wasm</code> 体积天生小巧。实操最短闭环只要三步：① 在 <code>Cargo.toml</code> 把 crate 类型设为 <code>cdylib</code> 并引入 <code>wasm-bindgen</code>；② 给想暴露给前端的函数挂上 <code>#[wasm_bindgen]</code> 宏注解；③ 执行 <code>wasm-pack build --target web</code>，它会自动产出一整套 <code>.wasm</code> 二进制、JS 胶水加载器和 <code>.d.ts</code> TypeScript 类型声明。避坑点是别把大体积格式化库或完整正则引擎随手拉进依赖，容易把几 KB 的包撑成几 MB。</p>
-</div></article>
-<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 用 C/C++（Emscripten）把老库搬进网页"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 用 C/C++（<code>Emscripten</code>）把老库搬进网页</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>过去几十年全球积累了海量的 C/C++ 黄金老库——FFmpeg 音视频处理、SQLite 数据库、OpenCV 视觉算法、大型 3D 物理引擎——怎么让它们一字不改直接跑在用户的网页里？答案就是 <strong><code>Emscripten</code> 工具链</strong>。它像一座精密翻译桥：一端通过 LLVM 把 C/C++ 源码编译成 Wasm 字节码，另一端自动模拟出 Posix 文件系统（跑在浏览器内存里）与 WebGL 映射，让 Figma、Photoshop 网页版、浏览器剪辑器成为现实。实操避坑：老 C/C++ 库常带大量未用到的历史模块，编译时务必开 <code>-O3</code> 裁剪无用符号，并给静态资源配好 Brotli 压缩，防止首屏下载几十兆吓跑用户。</p>
-</div></article>
-<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 最大的性能坑：高频跨越 JS ↔ Wasm 边界！"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 最大的性能坑：高频跨越 JS ↔ Wasm 边界！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>很多开发者满怀期待把一段循环逻辑改成 Wasm，一跑基准测试傻眼了——居然比纯 JS 还慢 3 倍！九成踩中了<strong>高频跨边界拷贝陷阱</strong>。生活类比就像工厂运货：仓库（JS 内存）和车间（Wasm 线性内存）之间有道安检门，你每次只拿 1 颗螺丝过一次安检，走 10 万趟全耽误在排队过检上了！特别传递字符串和复杂 JSON 对象时，还得经历 UTF-16 与 UTF-8 反复编解码。<strong>黄金优化原则</strong>：把整块图像像素 <code>Uint8Array</code> 或数值 <code>Float64Array</code> 一次性塞进共享线性内存，在 Wasm 内部跑完 10 万次密集循环，再把最终结果一次性带回 JS，跨界次数越少越快。</p>
-<details class="qa-box">
-<summary>自测：为什么很多人把“100 行普通表单校验”改成 Wasm，速度反而没变快还把包搞大了？</summary><div class='qa-body'>
-<p>因为 JS 引擎（V8）对轻量业务已经优化得极快，加上下载/编译 Wasm 运行时与跨边界拷贝数据的开销，小逻辑反而亏本！Wasm 只适合重计算、跨语言复用和隔离插件沙箱。</p>
-</div></details>
-</div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：走出浏览器——<code>WASI</code> 与安全插件（第 7–12 课）</h2></section>
-<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 WASI：让 Wasm 在服务器也能跑"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> <code>WASI</code>：让 Wasm 在服务器也能跑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Wasm 最初生在浏览器里，本身连“读本地文件、拿系统时间、发网络请求”的能力都没有。如果我想把 Wasm 搬到 Linux 服务器或嵌入式网关里跑怎么办？<strong><code>WASI</code>（WebAssembly System Interface）</strong>应运而生！它定义了一套跨操作系统的标准接口，而且采用极为硬核的<strong>基于能力（Capability-based）最小授权模型</strong>。打个比方，传统程序像拿到你家全套钥匙的保洁员，随时能翻卧室抽屉；而 WASI 模块像只被递了一把“阳台门钥匙”的工人——宿主启动时如果不显式把某个目录或时钟权限授给它，它连根毛都碰不到，天生适合高安全多租户环境。</p>
-</div></article>
-<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Wasm vs Docker 容器（谁替代谁？）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Wasm vs Docker 容器（谁替代谁？）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>网上常有人炒作“Wasm 会彻底杀死 Docker”，真实工程答案是<strong>各司其职、长期互补</strong>。对比两者的体量就一目了然：Docker 打包的是完整 Linux 用户态文件系统（常见几十到几百 MB，冷启动百毫秒到数秒级），胜在生态无敌，MySQL、Redis、老旧 Java/Python 巨型应用开箱即跑；<strong>Wasm 模块通常只有几百 KB 到几 MB，冷启动可压到 1 毫秒以内</strong>，单台宿主机能同时塞下上千个隔离沙箱。实操架构怎么搭？传统重状态后端服务和常规微服务继续稳跑 Docker/K8s；而需要毫秒级弹缩的边缘函数、轻量网关插件和用户自定义脚本，正是 Wasm 的主场。</p>
-</div></article>
-<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 用 Wasm 给 SaaS 产品做“安全第三方插件机制”"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> 用 Wasm 给 SaaS 产品做“安全第三方插件机制”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>很多企业级 SaaS（如电商营销规则引擎、网关过滤器、低代码平台）都想允许客户上传自定义脚本扩展功能，但直接 <code>eval()</code> 执行用户代码等于把服务器密码交给了黑客，起一套 Docker 给每个小脚本又太重太贵。用 <strong>Wasmtime</strong> 嵌入服务端跑用户编译的 Wasm 插件，就能完美破解这道难题！实操必须上三道安全锁：① <strong>内存封顶</strong>：限制线性内存上限（如最多 16MB），防恶意撑爆宿主；② <strong>Fuel 燃料限步 / Epoch 中断</strong>：给每次插件调用发固定“CPU 步数门票”，写死循环门票用完立刻强制掐断；③ <strong>严控宿主导入函数</strong>，绝不把内部数据库或密钥读取暴露给插件。</p>
-</div></article>
-<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 Wasm Component Model 与多语言互通直觉"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-plus">【进阶精通】</span> Wasm Component Model 与多语言互通直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>早期 Wasm 的函数参数只能传枯燥的整数和浮点数，连传一个字符串或结构体都得自己手搓内存偏移胶水，换门语言几乎没法直接拼装。<strong>Component Model（组件模型）</strong> 与 <strong><code>WIT</code>（WebAssembly Interface Types）接口定义语言</strong>就是来终结这种割裂的！生活类比就像把散装电子元件升级成了统一的乐高积木标准接口：你可以在 WIT 文件里声明清晰的高级类型（字符串、列表、记录），然后 Rust 写解析器、Go 写业务编排、Python 写数据处理，编译成标准组件后零手工胶水直接拼在一起跑。虽然生态仍在快速演进中，但理解 WIT 契约思想能帮你提前看清跨语言插件的未来形态。</p>
-</div></article>
-<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 浏览器本地数据库与端侧 AI（SQLite-Wasm / WebGPU）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 浏览器本地数据库与端侧 AI（<code>SQLite-Wasm</code> / <code>WebGPU</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>以往网页一断网就彻底瘫痪，因为数据全靠云端数据库。如今借助 <strong><code>SQLite-Wasm</code></strong> 加上浏览器的 <strong>OPFS（源私有文件系统）</strong>，你可以把真正支持复杂 SQL、事务与索引的关系型数据库直接装进用户的浏览器本地持久化存储，做出响应零延迟、断网照样干活的 <strong>Local-First（离线优先）应用</strong>！再进一步，配合浏览器新兴的 <strong><code>WebGPU</code></strong> 接口调用用户本机显卡，搭配 Wasm 调度推理引擎，甚至能在网页里离线跑轻量语音识别、图像抠图与小参数语言模型，既省下大笔云端 GPU 账单，又让敏感数据彻底留在用户设备本地。</p>
-</div></article>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 体积瘦身与多线程（Web Worker + SharedArrayBuffer）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 体积瘦身与多线程（<code>Web Worker</code> + <code>SharedArrayBuffer</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把 Wasm 搬上生产页面，有两个直接决定生死体验的细节必须打通。第一是<strong>防冻住页面</strong>：浏览器的 UI 渲染和点击响应都在主线程，千万别把耗时 2 秒的 Wasm 视频压缩直接丢在主线程跑，必须放进 <strong><code>Web Worker</code></strong> 后台线程异步执行，主线程保持 60fps 丝滑响应！如果需要进一步开 Wasm 多线程并发，服务端必须返回跨域隔离响应头 <strong><code>COOP</code> + <code>COEP</code></strong>，浏览器才会放行 <code>SharedArrayBuffer</code>。第二是<strong>极限瘦身</strong>：打包后务必过一遍 Binaryen 工具里的 <code>wasm-opt -Oz</code> 优化，再开启服务器 Brotli/Gzip 传输压缩，实测常能把包体砍掉一半以上。</p>
-<details class="qa-box">
-<summary>自测：为什么服务端运行第三方上传的 Wasm 插件时，光靠“Wasm 内存沙箱”还不够，必须额外配置 Fuel（燃料步数）或超时中断机制？</summary><div class='qa-body'>
-<p>内存沙箱只能防止插件越界读写宿主内存或磁盘，但挡不住恶意或有 Bug 的插件写一个 <code>while(true)</code> 死循环把宿主 CPU 核吃满导致拒绝服务（DoS）。配合 Fuel 计步或 Epoch 超时中断，能在耗尽配额时强制终止插件执行。</p>
-</div></details>
-</div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：边缘计算工程（Edge Computing）（第 13–20 课）</h2></section>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 什么是边缘计算？为什么不是所有东西都回中心机房！"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 什么是边缘计算？为什么不是所有东西都回中心机房！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>就算你把服务器代码优化到 1 毫秒算完，也打不赢物理学天花板——光在光纤里跨越大半个地球往返一次就需要上百毫秒！如果巴西的用户每次打开网页都要漂洋过海回北京机房做登录校验、读配置和取静态图，首屏体验永远慢半拍。<strong>边缘计算（Edge Computing）</strong>的思路很像连锁便利店：别让全国顾客都跑到总仓买瓶水，而是把<strong>静态资源、JWT 鉴权、地域路由、A/B 分流、轻量渲染与 IoT 预过滤</strong>部署到全球 200+ 个离用户最近的边缘节点，就近响应，把网络往返延迟从 200ms 狠狠压到 20ms 以内，同时替源站挡掉海量琐碎流量。</p>
-</div></article>
-<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Serverless Edge 运行时特点（V8 Isolates / Wasm）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Serverless Edge 运行时特点（V8 Isolates / Wasm）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>传统云函数（Lambda）底层常起轻量虚拟机或容器，遇到突发流量容易出现几百毫秒的“冷启动卡顿”。现代边缘计算平台（如 Cloudflare Workers 等）大多改用 <strong>V8 Isolates</strong> 或 <strong>Wasm 运行时</strong>：在同一进程内用安全隔离沙箱瞬间拉起成百上千个租户实例，做到几乎<strong>零冷启动</strong>与全球自动分发。但天下没有免费午餐，写边缘代码必须适应它的三大硬约束：① <strong>极短的 CPU 执行时长上限</strong>（几毫秒到几十毫秒，绝不能跑长耗时任务）；② <strong>无长期持久内存状态</strong>（别指望靠全局变量存登录态或限流计数器）；③ <strong>受限底层 Socket</strong>，很多平台不支持传统 TCP 数据库长连接池，需改用 HTTP/边缘 KV/专用连接代理。</p>
-</div></article>
-<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 边缘计算适合 vs 不适合什么？"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 边缘计算适合 vs 不适合什么？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘节点不是万能银弹，用对了飞快省钱，用错了反而比中心机房更慢！先看<strong>天生绝配场景</strong>：CDN URL 重写、边缘验签 JWT、按 IP 地域与设备跳转、A/B 灰度分流、动态图片裁剪压缩、高频热点只读数据缓存、轻量表单防刷。再看<strong>新手头号大坑</strong>：把需要连续查 6 次数据库的复杂订单结算接口搬到全球边缘节点，但你的唯一主 MySQL 还稳稳躺在东京机房！结果用户到纽约边缘只花了 10ms，边缘却要跨太平洋往返东京查 6 趟 SQL 耗掉 900ms，越改越慢！实操口诀：<strong>计算必须跟着数据走</strong>——边缘只处理自带数据、边缘 KV/缓存或就近只读副本能闭环的请求。</p>
-</div></article>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 边缘缓存策略（Cache-Control / stale-while-revalidate）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 边缘缓存策略（<code>Cache-Control</code> / <code>stale-while-revalidate</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>很多团队花大价钱买高配服务器扛流量，其实用对一行 HTTP 缓存头，就能在边缘直接挡掉 90% 的重复源站请求！记住三个高频武器：① 带文件指纹哈希的静态 JS/CSS/图片，大胆配 <code>Cache-Control: public, max-age=31536000, immutable</code> 长期强缓存；② 热点文章/商品详情页善用 <strong><code>s-maxage=60, stale-while-revalidate=300</code></strong>——意思是 60 秒内边缘直接返回，60 到 360 秒间先秒吐旧缓存给用户（零等待！），同时边缘后台悄悄回源刷新最新数据；③ <strong>致命安全红线</strong>：凡是包含用户个人隐私、账单或 Cookie 鉴权的私有接口，必须明确标注 <code>Cache-Control: private, no-store</code>，严防边缘把张三的订单缓存错发给李四！</p>
-</div></article>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 物联网/工厂里的“端-边-云”协同"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 物联网/工厂里的“端-边-云”协同</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘计算不只存在于互联网 CDN，在智慧工厂、矿山和车联网里更是刚需。设想一家制造车间装了 100 路高清质检摄像头，如果把每秒上百兆的原始视频流全部拉专线传上公有云做 AI 识别，光是宽带月费和云端算力账单就能让工厂破产，而且网一断整条产线立刻变瞎。标准解法是<strong>端-边-云三层协同</strong>：摄像头/传感器（<strong>端</strong>）负责采集；车间现场的工业<strong>边缘盒子</strong>（带本地 GPU/NPU）就地做毫秒级实时推理、筛选和联动停机，只把“异常缺陷截图 + 结构化报警指标”传上<strong>云端</strong>；云端汇总多家工厂数据做跨厂看板分析与下一代模型重训练，再定期把新模型下发回边缘盒子。</p>
-</div></article>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 边缘安全：DDoS 清洗、WAF 与 Rate Limit"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 边缘安全：DDoS 清洗、WAF 与 Rate Limit</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>如果你把脆弱的应用服务器直接暴露在公网，一场廉价的洪水攻击（DDoS）或爬虫高频扫接口就能在几秒内把带宽和数据库连接池打满瘫痪。把安全防线推到<strong>边缘节点</strong>，就像把护城河和城门安检建在离城墙十公里外：边缘在全球拥有 Tbps 级分布式清洗带宽，先把畸形洪水包直接丢弃；再用 <strong>WAF（Web 应用防火墙）</strong> 拦截 SQL 注入、XSS 和常见漏洞扫描器；同时在边缘层按 IP/Token 实施 <strong>Rate Limit（速率限制）</strong> 挡住恶意撞库与刷短信验证码的羊毛党。源站则配置安全组仅允许边缘回源 IP 访问，彻底隐藏真实源站地址。</p>
-</div></article>
-<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 本地调试与成本防爆提醒"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 本地调试与成本防爆提醒</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘函数大多按“请求次数 + CPU 毫秒数 + 出网流量”计费，起步免费额度很香，但真踩上坑一夜就能扣出天价账单！新手最容易犯两种“自杀式事故”：一是<strong>边缘递归死循环</strong>——A Worker 发请求不小心又打回了绑在同域名下的 A Worker 自己，几分钟飙出上亿次调用；二是<strong>没做防盗链与限流</strong>，大体积静态资源或付费接口被外部站点疯狂白嫖刷爆流量。上线前务必做足三步防护：① 先用 <code>wrangler dev</code> 等本地模拟器把路由和回源逻辑彻底跑通，避免直接在生产改代码试错；② 在云后台配置严格的<strong>月度预算告警与硬限额熔断</strong>；③ 给出口回源加自定义请求头防循环重入，大流量接口配好限流规则。</p>
-</div></article>
-<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 【通关实战】 架构纸面演练：给你的全栈站加一层“边缘加速 + 缓存”"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <code>【通关实战】</code> 架构纸面演练：给你的全栈站加一层“边缘加速 + 缓存”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>拿你最熟悉的一个全栈项目（如内容社区、文档站或轻量电商），花 15 分钟在纸上或白板画一份<strong>“端-边-源”三层拆分清单</strong>：① <strong>迁入浏览器 Wasm</strong>：挑出 1–2 个纯客户端重计算任务（如上传前本地压缩图片、前端 PDF 导出、离线图表解析），放进 Web Worker 减负服务器；② <strong>下沉至边缘节点</strong>：标出可缓存的公共 GET 接口（配 <code>s-maxage</code> + <code>stale-while-revalidate</code>）、静态资源强缓存、JWT 边缘验签与限流策略；③ <strong>坚守中心源站</strong>：明确标注支付下单、库存扣减、强一致写库与私密查询（配 <code>private, no-store</code>）。能把每一层边界和缓存失效策略讲清楚，你就真正吃透了这套现代架构。</p>
-<details class="qa-box">
-<summary>自测：你的网站部署在边缘节点，但每次请求都要来回查 6 次位于另一洲的单个中心 MySQL，访问会变快还是更慢？</summary><div class='qa-body'>
-<p>通常会更慢！因为 6 次跨洲数据库往返延迟远超用户到边缘省下的几十毫秒。正确做法是在边缘缓存、就近只读副本或合并接口减少往返次数。</p>
-</div></details>
-</div></article>
-<section class="stage-banner" id="stage-4"><h2>附录</h2></section>
-<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录 A 关键概念速查"><div class="lesson-head"><h3 class="lesson-title">附录 A 关键概念速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>Wasm</code></strong>：浏览器/沙箱紧凑二进制格式；<strong><code>WASI</code></strong>：浏览器外系统能力接口；<strong><code>V8 Isolate</code></strong>：轻量化隔离运行时；<strong><code>COOP/COEP</code></strong>：多线程共享内存必需的安全头。</li></ul>
-</div></article>
-<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="附录 B 5 大常见误区"><div class="lesson-head"><h3 class="lesson-title">附录 B 5 大常见误区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li>以为 Wasm 会彻底取代 JavaScript。</li><li>细碎逻辑高频跨 JS↔Wasm 边界反而拖慢速度。</li><li>把重计算放主线程把网页 UI 冻住。</li><li>边缘节点配远端数据库高频串行查询。</li><li>忽略边缘按量计费死循环防爆预算限额。</li></ol>
-</div></article>
-<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 C：Rust wasm-bindgen 批量计算与浏览器调用对比模板"><div class="lesson-head"><h3 class="lesson-title">附录 C：Rust <code>wasm-bindgen</code> 批量计算与浏览器调用对比模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">// src/lib.rs：一次传入整块切片在 Wasm 内算完，避免循环频繁跨 JS↔Wasm 边界
-use wasm_bindgen::prelude::*;
+    <p class="hero-sub">二进制栈机与 WAT、Rust/C 编译 wasm32、线性内存与跨界成本、Worker 加速、WASI/Component Model、Wasmtime/Wasmer 与能力安全</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 HTML/CSS/JS 与 Rust 或 C 语言基础 · Wasm · WASI · Edge Workers</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML5 语义化基础 →</a><a class="pr-link" href="../rust-systems-course/Rust与内存安全系统开发实战教程.html">先学：Rust 系统开发 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2015–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">为了在浏览器里以接近原生的速度安全运行 C/C++/Rust 代码，各大浏览器厂商联手制定 WebAssembly，随后更延伸到云边缘计算。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">WebAssembly 概念公布，主打安全沙箱高性能</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">四大主流浏览器完成 MVP 支持</span></li><li><span class="ztjh-origin-yr">2019</span><span class="ztjh-origin-ev">WASI 提出，Wasm 走出浏览器迈向服务端/插件</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">成为边缘函数、音视频与安全插件的新星</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>了解 Wasm 的能力与边界，看懂下一代跨平台与边缘部署演进方向。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
 
-#[wasm_bindgen]
-pub fn sum_squares(nums: &amp;[f64]) -&gt; f64 {
-    nums.iter().map(|x| x * x).sum()
-}</code></pre></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// 前端批量调用（一次跨界传 Float64Array）
-import init, { sum_squares } from &#x27;./pkg/my_math.js&#x27;;
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-wasm_runtime_lab">🛠 Wasm 线性内存、跨界开销与 WAT 栈机实验室</a></div>
+    <h1 id="top" class="book-title">WebAssembly（Wasm）与边缘计算工程入门（28 课 + 2 附录）</h1>
+<blockquote class="callout"><strong>官方资料基线</strong>（核验 <code>2026-12</code>）：<a href="https://webassembly.org/" target="_blank" rel="noopener noreferrer">WebAssembly 官网</a> · <a href="https://developer.mozilla.org/zh-CN/docs/WebAssembly" target="_blank" rel="noopener noreferrer">MDN WebAssembly</a> · <a href="https://wasi.dev/" target="_blank" rel="noopener noreferrer">WASI</a> · <a href="https://component-model.bytecodealliance.org/" target="_blank" rel="noopener noreferrer">Component Model</a> · <a href="https://wasmtime.dev/" target="_blank" rel="noopener noreferrer">Wasmtime</a> · <a href="https://wasmer.io/" target="_blank" rel="noopener noreferrer">Wasmer</a><br /><strong>学习边界</strong>：本课聚焦 Wasm 字节码、运行时、WASI/Component 与边缘执行模型；Serverless 的计费、队列、webhook 与平台资源限制在 Serverless 专项中更深入，本课不把“能编译 wasm”当作“适合上线”。</blockquote>
+<p>WebAssembly 起初是为了让 C/C++/Rust 等语言能在浏览器中以接近原生速度、可控安全地运行，后来扩展到 WASI、插件沙箱、边缘函数和跨语言组件。它既不是 JavaScript 的替代品，也不是自动加速按钮：跨越 JS 边界的次数、线性内存复制、模块体积、启动编译和宿主能力限制，决定它是否值得。</p>
+<p>这门课从二进制栈机与 WAT 直觉建立底层理解，再写 Rust/C 到 <code>wasm32</code> 的构建链，拆解线性内存和字符串传递开销；随后进入 Web Worker、WASI、Component Model、Wasmtime/Wasmer 能力安全、服务端插件和边缘架构。每个“用 Wasm”的结论都配一个“何时不该用”的反例。</p>
+<div class="widget-embed" id="widget-wasm_runtime_lab"><style>
+.wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--wsm_text);background:var(--wsm_bg);border:1px solid var(--wsm_line);border-radius:14px;padding:16px;line-height:1.65}
+html[data-theme="light"] .wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4}
+html[data-theme="dark"] .wsm_lab{--wsm_bg:#10200e;--wsm_card:#1a3317;--wsm_text:#f0fdf4;--wsm_muted:#c7e7b4;--wsm_line:#4f7d32;--wsm_acc:#a3e635;--wsm_acc_text:#10200e;--wsm_soft:#284a20;--wsm_bad:#fecaca;--wsm_warn:#fde68a;--wsm_code:#081006;--wsm_code_text:#ecfccb}
+html:not([data-theme]) .wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#17220a;--wsm_muted:#486127;--wsm_line:#b8d979;--wsm_acc:#4d7c0f;--wsm_acc_text:#ffffff;--wsm_soft:#ecfccb;--wsm_bad:#991b1b;--wsm_warn:#92400e;--wsm_code:#13210a;--wsm_code_text:#e8f7d4}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .wsm_lab{--wsm_bg:#10200e;--wsm_card:#1a3317;--wsm_text:#f0fdf4;--wsm_muted:#c7e7b4;--wsm_line:#4f7d32;--wsm_acc:#a3e635;--wsm_acc_text:#10200e;--wsm_soft:#284a20;--wsm_bad:#fecaca;--wsm_warn:#fde68a;--wsm_code:#081006;--wsm_code_text:#ecfccb}}
+.wsm_lab *{box-sizing:border-box}
+.wsm_head h3{margin:0;font-size:18px;color:var(--wsm_text)}
+.wsm_head p{margin:4px 0 0;font-size:13px;color:var(--wsm_muted)}
+.wsm_tabs,.wsm_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.wsm_tab,.wsm_btn{font:inherit;border:1px solid var(--wsm_line);border-radius:9px;padding:7px 12px;background:var(--wsm_card);color:var(--wsm_text);cursor:pointer}
+.wsm_tab:hover,.wsm_btn:hover{border-color:var(--wsm_acc)}
+.wsm_tab.active,.wsm_btn.primary{background:var(--wsm_acc);border-color:var(--wsm_acc);color:var(--wsm_acc_text);font-weight:700}
+.wsm_tab:focus-visible,.wsm_btn:focus-visible,.wsm_field input:focus-visible,.wsm_field select:focus-visible,.wsm_check input:focus-visible{outline:3px solid var(--wsm_acc);outline-offset:2px}
+.wsm_panel[hidden]{display:none}
+.wsm_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.wsm_field{display:flex;flex-direction:column;gap:5px;color:var(--wsm_muted);font-size:13px}
+.wsm_field input,.wsm_field select{font:inherit;min-width:0;padding:8px 10px;border:1px solid var(--wsm_line);border-radius:8px;background:var(--wsm_card);color:var(--wsm_text)}
+.wsm_checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:8px;margin-top:10px}
+.wsm_check{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--wsm_line);border-radius:9px;background:var(--wsm_card);color:var(--wsm_text);font-size:13px}
+.wsm_check input{margin-top:3px;accent-color:var(--wsm_acc)}
+.wsm_result,.wsm_code,.wsm_note,.wsm_summary{margin-top:12px;padding:12px;border:1px solid var(--wsm_line);border-left:4px solid var(--wsm_acc);border-radius:9px;background:var(--wsm_card);white-space:pre-wrap;overflow-wrap:anywhere}
+.wsm_code{background:var(--wsm_code);color:var(--wsm_code_text);font:13px/1.65 ui-monospace,Consolas,"Cascadia Code",monospace}
+.wsm_note{font-size:13px;color:var(--wsm_muted);border-left-style:dashed}
+.wsm_result.warn{color:var(--wsm_warn);border-left-color:var(--wsm_warn)}
+.wsm_result.bad{color:var(--wsm_bad);border-left-color:var(--wsm_bad)}
+.wsm_summary{background:var(--wsm_soft)}
+.wsm_summary strong{color:var(--wsm_text)}
+.wsm_legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.wsm_chip{display:inline-block;padding:3px 8px;border:1px solid var(--wsm_line);border-radius:999px;background:var(--wsm_card);color:var(--wsm_muted);font-size:12px}
+@media (max-width:640px){.wsm_lab{padding:12px}.wsm_tabs{gap:6px}.wsm_tab{flex:1 1 100%}}
+</style>
+<section class="wsm_lab" id="wsm_lab" aria-label="Wasm 线性内存、跨界开销与 WAT 栈机实验室">
+  <div class="wsm_head">
+    <h3>Wasm 运行时与跨界成本实验室</h3>
+    <p>离线演算三个关键问题：指令怎样压栈、跨界复制多贵、是否真的适合引入 Wasm。</p>
+  </div>
+  <div class="wsm_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="wsm_tab active" id="wsm_tab_stack" data-wsm-tab="stack" role="tab" aria-selected="true" aria-controls="wsm_panel_stack">① WAT 栈机</button>
+    <button type="button" class="wsm_tab" id="wsm_tab_memory" data-wsm-tab="memory" role="tab" aria-selected="false" aria-controls="wsm_panel_memory">② 线性内存成本</button>
+    <button type="button" class="wsm_tab" id="wsm_tab_fit" data-wsm-tab="fit" role="tab" aria-selected="false" aria-controls="wsm_panel_fit">③ Wasm 选型</button>
+  </div>
 
-await init();
-const buf = new Float64Array(100_000).map((_, i) =&gt; i * 0.1);
-console.log(sum_squares(buf));</code></pre></div>
-</div></article>
-<section class="stage-banner" id="stage-5"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-5-142" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
-<ol><li>Wasm 不是来替代普通 CRUD JS 业务的！只有 <strong>计算密集（音视频/图像/加解密/CAD 核）或强沙箱插件隔离</strong> 才值得上，否则 JS ↔ Wasm 频繁跨越边界拷贝数据反而更慢！</li><li>打包浏览器端 <code>.wasm</code> 体积必过 <strong><code>wasm-opt -Oz</code></strong> 瘦身并开 Brotli 压缩，能轻松砍掉 40%–60% 体积。</li><li>边缘计算（Cloudflare Workers 等）冷启动虽快但受严格 CPU 毫秒与内存配额限制，数据库优先配就近只读副本或 HTTP 无连接池协议。</li></ol>
-<h3 id="sec-5-147" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：把高频率小调用疯狂跨 JS ↔ Wasm 边界导致序列化开销比原生 JS 还慢、忽视边缘运行时没有 Node <code>fs</code>/长连接限制导致部署报错。救火顺序：① 先测跨界调用次数与耗时，把批量计算打包进一次 Wasm 调用；② 用 <code>wasm-opt -Oz</code> 瘦身包体积；③ 部署前核查边缘平台 API 兼容表。</blockquote>
-<h3 id="sec-5-150" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
-<ul><li>wasm-pack / Binaryen (<code>wasm-opt</code>)（Rust → Wasm 构建与极致体积优化）</li><li>wrangler（本地模拟并一键发布边缘 Worker）</li><li>Wasmtime（服务端安全沙箱运行 Wasm 插件）</li></ul>
-<blockquote class="callout"><strong>组合用法口诀</strong>：CPU 密集整块丢进 Wasm、DOM/IO 留在 JS → 必测首屏加载时间与冷启动耗时 → 边缘函数严格遵守无状态与短超时约束。</blockquote>
-<h3 id="sec-5-157" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：对比同一段计算任务“每次循环跨界调 Wasm 10 万次”与“一次传入数组在 Wasm 内算完”的耗时差异，并测出 gzip 后 <code>.wasm</code> 真实体积。</li></ul>
-  </main>
-</div>
-<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+  <div class="wsm_panel" id="wsm_panel_stack" role="tabpanel" aria-labelledby="wsm_tab_stack">
+    <div class="wsm_grid">
+      <label class="wsm_field">二元指令
+        <select id="wsm_op">
+          <option value="add">i32.add</option>
+          <option value="sub">i32.sub</option>
+          <option value="mul">i32.mul</option>
+          <option value="max">i32 max（分支）</option>
+        </select>
+      </label>
+      <label class="wsm_field">参数 0
+        <input id="wsm_arg0" type="number" min="-2147483648" max="2147483647" step="1" value="7">
+      </label>
+      <label class="wsm_field">参数 1
+        <input id="wsm_arg1" type="number" min="-2147483648" max="2147483647" step="1" value="5">
+      </label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_stack_run">逐步模拟</button>
+    </div>
+    <div class="wsm_code" id="wsm_stack_code"></div>
+    <div class="wsm_result" id="wsm_stack_result"></div>
+    <p class="wsm_note">这是栈变化示意，不替代真正的 Wasm 验证器。生产判断以目标工具链生成的指令、trap 与边界检查为准；这里为便于阅读采用有符号十进制展示。</p>
+  </div>
+
+  <div class="wsm_panel" id="wsm_panel_memory" role="tabpanel" aria-labelledby="wsm_tab_memory" hidden>
+    <div class="wsm_grid">
+      <label class="wsm_field">单次输入大小（KB）
+        <input id="wsm_input_kb" type="number" min="0" max="1048576" step="1" value="256">
+      </label>
+      <label class="wsm_field">每秒调用次数
+        <input id="wsm_calls" type="number" min="0" max="1000000" step="1" value="120">
+      </label>
+      <label class="wsm_field">每次往返复制份数
+        <select id="wsm_copies">
+          <option value="1">1 份（仅输入）</option>
+          <option value="2" selected>2 份（输入 + 输出）</option>
+          <option value="3">3 份（输入 + 中间 + 输出）</option>
+        </select>
+      </label>
+      <label class="wsm_field">每次调用跨界固定开销（µs）
+        <input id="wsm_call_us" type="number" min="0" max="100000" step="1" value="80">
+      </label>
+      <label class="wsm_field">有效复制带宽（GB/s，假设值）
+        <input id="wsm_bandwidth" type="number" min="0.1" max="200" step="0.1" value="8">
+      </label>
+      <label class="wsm_field">批量合并倍数
+        <select id="wsm_batch">
+          <option value="1">不合并</option>
+          <option value="4">4 次合并</option>
+          <option value="10" selected>10 次合并</option>
+          <option value="100">100 次合并</option>
+        </select>
+      </label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_memory_run">估算带宽与开销</button>
+    </div>
+    <div class="wsm_result" id="wsm_memory_result"></div>
+    <p class="wsm_note">结果只是数量级估算：没有计 GC、队列等待、内存分配、内核算法、网络与浏览器差异。先填真实测量值，再决定批处理、缓冲复用或 binary 协议；低于 1 ms/秒的小数会显示为约 0。</p>
+  </div>
+
+  <div class="wsm_panel" id="wsm_panel_fit" role="tabpanel" aria-labelledby="wsm_tab_fit" hidden>
+    <div class="wsm_checks" aria-label="场景因素">
+      <label class="wsm_check"><input id="wsm_fit_compute" type="checkbox" checked><span>CPU 计算密集，且剖析证明它是热点</span></label>
+      <label class="wsm_check"><input id="wsm_fit_library" type="checkbox" checked><span>需要复用成熟的 Rust/C/C++ 库</span></label>
+      <label class="wsm_check"><input id="wsm_fit_sandbox" type="checkbox"><span>需要运行不可信或第三方插件</span></label>
+      <label class="wsm_check"><input id="wsm_fit_dom" type="checkbox"><span>核心工作是 DOM、表单与普通页面交互</span></label>
+      <label class="wsm_check"><input id="wsm_fit_crud" type="checkbox"><span>只是少量 CRUD 或普通 JSON 编排</span></label>
+      <label class="wsm_check"><input id="wsm_fit_cross" type="checkbox" checked><span>每批数据小，却会频繁跨边界调用</span></label>
+      <label class="wsm_check"><input id="wsm_fit_small" type="checkbox"><span>输入很小，收益只有几毫秒</span></label>
+      <label class="wsm_check"><input id="wsm_fit_team" type="checkbox"><span>团队缺少对应的二进制、运行时与调试经验</span></label>
+      <label class="wsm_check"><input id="wsm_fit_offline" type="checkbox"><span>确有离线运行或浏览器本地处理需求</span></label>
+      <label class="wsm_check"><input id="wsm_fit_edge" type="checkbox"><span>部署目标明确是边缘节点</span></label>
+      <label class="wsm_check"><input id="wsm_fit_server" type="checkbox"><span>部署目标是服务端插件/沙箱</span></label>
+    </div>
+    <div class="wsm_actions">
+      <button type="button" class="wsm_btn primary" id="wsm_fit_run">给出选型结论</button>
+    </div>
+    <div class="wsm_summary" id="wsm_fit_summary"></div>
+    <div class="wsm_result" id="wsm_fit_result"></div>
+    <p class="wsm_note">这是决策提示而非自动架构结论：权重用于逼迫团队检查反证。实际项目要补基线耗时、输入规模、下载体积、内存、兼容矩阵、维护成本与回滚方案。</p>
+  </div>
+</section>
 <script>
-(function() {
-  const LS_DONE = "web_wasm_v1_done";
-  const LS_THEME = "web_wasm_v1_theme";
-  const LS_FONT = "web_wasm_v1_font";
-  const LS_LAST = "web_wasm_v1_last";
-  const TOTAL = 23;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "web_wasm_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "web_wasm_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
-<!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
 (function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
+  "use strict";
+  function wsm_el(id) {
+    return document.getElementById(id);
   }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
+  function wsm_num(id, fallback, min, max) {
+    var value = Number(wsm_el(id).value);
+    if (!Number.isFinite(value)) {
+      value = fallback;
     }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
+    return Math.min(max, Math.max(min, value));
   }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
+  function wsm_fmt(value, digits) {
+    return Number(value).toLocaleString("zh-CN", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+  function wsm_text(id, message, tone) {
+    var node = wsm_el(id);
+    node.textContent = message;
+    node.classList.remove("warn", "bad");
+    if (tone) {
+      node.classList.add(tone);
+    }
+  }
+  function wsm_switch(tabName) {
+    var tabs = document.querySelectorAll("[data-wsm-tab]");
+    var names = ["stack", "memory", "fit"];
+    var index;
+    for (index = 0; index < tabs.length; index += 1) {
+      var name = tabs[index].getAttribute("data-wsm-tab");
+      var selected = name === tabName;
+      tabs[index].classList.toggle("active", selected);
+      tabs[index].setAttribute("aria-selected", selected ? "true" : "false");
+    }
+    for (index = 0; index < names.length; index += 1) {
+      wsm_el("wsm_panel_" + names[index]).hidden = names[index] !== tabName;
+    }
+  }
+  function wsm_i32(value) {
+    var unsigned = Number(value) >>> 0;
+    return unsigned > 2147483647 ? unsigned - 4294967296 : unsigned;
+  }
+  function wsm_stack() {
+    var op = wsm_el("wsm_op").value;
+    var arg0 = Math.trunc(wsm_num("wsm_arg0", 7, -2147483648, 2147483647));
+    var arg1 = Math.trunc(wsm_num("wsm_arg1", 5, -2147483648, 2147483647));
+    var opName = op === "add" ? "i32.add" : op === "sub" ? "i32.sub" : op === "mul" ? "i32.mul" : "i32.gt_s + if/else";
+    var code = 'local.get 0   ; stack: [' + arg0 + ']\n' +
+      'local.get 1   ; stack: [' + arg0 + ', ' + arg1 + ']\n' +
+      opName + '   ; 消费两个值并压回一个结果';
+    var result;
+    var explanation;
+    if (op === "add") {
+      result = wsm_i32(arg0 + arg1);
+      explanation = "两个数从栈顶弹出，按 i32 加法后压回一个数。";
+    } else if (op === "sub") {
+      result = wsm_i32(arg0 - arg1);
+      explanation = "先压入的第一个数作为被减数，第二个数作为减数。";
+    } else if (op === "mul") {
+      result = wsm_i32(arg0 * arg1);
+      explanation = "乘法只保留低 32 位；这里展示的是有符号解释。";
     } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
+      result = Math.max(arg0, arg1);
+      code = 'local.get 0   ; stack: [' + arg0 + ']\n' +
+        'local.get 1   ; stack: [' + arg0 + ', ' + arg1 + ']\n' +
+        'local.get 0\nlocal.get 1\ni32.gt_s\nif (result i32)\n  local.get 0\nelse\n  local.get 1\nend\n' +
+        '; 最终栈: [' + result + ']';
+      explanation = "max 在 WAT 中常由比较、结构化 if/else 和返回值组成；最终只留下较大值。";
     }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
+    wsm_text("wsm_stack_code", code);
+    wsm_text("wsm_stack_result", "最终栈顶结果：" + result + "\n" + explanation + "\n\n关键点：指令操作的是值栈，线性内存访问还必须另有 memory、地址、宽度和对齐约定。");
   }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
-<!-- ZTJH_HL_END -->
-
-<!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
+  function wsm_memory() {
+    var inputKb = wsm_num("wsm_input_kb", 256, 0, 1048576);
+    var calls = wsm_num("wsm_calls", 120, 0, 1000000);
+    var copies = wsm_num("wsm_copies", 2, 1, 3);
+    var callUs = wsm_num("wsm_call_us", 80, 0, 100000);
+    var bandwidth = wsm_num("wsm_bandwidth", 8, 0.1, 200);
+    var batch = wsm_num("wsm_batch", 10, 1, 100);
+    var bytesPerCall = inputKb * 1024 * copies;
+    var totalBytesPerSecond = bytesPerCall * calls;
+    var copySeconds = totalBytesPerSecond / (bandwidth * 1000 * 1000 * 1000);
+    var boundarySeconds = calls * callUs / 1000000;
+    var batchedCalls = calls === 0 ? 0 : Math.ceil(calls / batch);
+    var batchedBoundarySeconds = batchedCalls * callUs / 1000000;
+    var message = "每秒跨界复制量：" + wsm_fmt(totalBytesPerSecond / (1024 * 1024), 2) + " MiB/s\n" +
+      "按 " + wsm_fmt(bandwidth, 1) + " GB/s 假设估算复制占用：" + wsm_fmt(copySeconds * 1000, 3) + " ms/秒\n" +
+      "每次调用 " + wsm_fmt(callUs, 0) + " µs 的固定开销：" + wsm_fmt(boundarySeconds * 1000, 3) + " ms/秒\n" +
+      "批处理 " + wsm_fmt(batch, 0) + " 倍后，调用次数约 " + wsm_fmt(batchedCalls, 0) + " 次/秒，固定开销约 " + wsm_fmt(batchedBoundarySeconds * 1000, 3) + " ms/秒。";
+    var tone = "";
+    if (batch === 1 && calls >= 100 && callUs >= 50) {
+      tone = "warn";
+      message += "\n\n警示：固定边界开销与频繁小调用很可能盖过内核收益。先批处理或把循环放进模块，再测端到端。";
+    } else if (totalBytesPerSecond > bandwidth * 1000 * 1000 * 1000 * 0.25) {
+      tone = "bad";
+      message += "\n\n警示：复制量已接近假设带宽的四分之一；请核对 GC、峰值内存和峰时并发，不能只看平均值。";
     } else {
-      container.appendChild(h);
+      message += "\n\n方向：把真实内核耗时也填入同一张表；只有总成本低于纯 JS/原生基线，Wasm 才值得。";
     }
+    wsm_text("wsm_memory_result", message, tone);
   }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
+  function wsm_fit() {
+    var score = 0;
+    var reasons = [];
+    var add = function (id, points, yes, no) {
+      if (wsm_el(id).checked) {
+        score += points;
+        reasons.push(yes);
+      } else if (no) {
+        reasons.push(no);
       }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
+    };
+    add("wsm_fit_compute", 3, "支持项：有明确 CPU 热点，但仍需端到端基准。", "缺口：尚未证明计算瓶颈。");
+    add("wsm_fit_library", 3, "支持项：可复用成熟 Rust/C/C++ 库。", "");
+    add("wsm_fit_sandbox", 3, "支持项：必须隔离第三方/不可信插件。", "");
+    add("wsm_fit_offline", 1, "支持项：离线或本地处理有真实价值。", "");
+    add("wsm_fit_dom", -3, "反证：DOM/页面交互仍要 JS 编排，Wasm 不直接替代。", "");
+    add("wsm_fit_crud", -3, "反证：普通 CRUD/JSON 通常不值得额外二进制层。", "");
+    add("wsm_fit_cross", -2, "反证：频繁小调用会放大固定边界成本。", "");
+    add("wsm_fit_small", -1, "反证：收益仅数毫秒，难覆盖下载、编译与维护。", "");
+    add("wsm_fit_team", -1, "反证：团队工具链与调试能力需要补课和运行手册。", "");
+    var verdict;
+    var detail;
+    if (score >= 5) {
+      verdict = "建议做小范围原型，不直接全面替换";
+      detail = "先选最小热点，在 Worker/独立实例中用真实输入测纯 JS/原生基线、冷启动、复制、热调用与峰值内存。设可量化门槛，不达门槛就停止。";
+    } else if (score <= 0) {
+      verdict = "当前证据不足，优先不上 Wasm";
+      detail = "先修网络、数据库、渲染或普通算法，或继续用现有语言。只有出现新的热点/隔离需求与实测收益时才重新评估。";
+    } else {
+      verdict = "条件成立，补证据后再决定";
+      detail = "先补一条端到端基线与安全/隔离需求；清除反证，确认收益能覆盖体积、边界、调试和发布成本。";
     }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
+    var runtime = "未指定运行目标：先写清浏览器、服务端插件还是边缘节点。";
+    if (wsm_el("wsm_fit_server").checked) {
+      runtime = "服务端插件：优先评估 Wasmtime/Wasmer 的能力白名单、执行中断、线性内存与实例池；若只需普通进程隔离，不必硬上 Wasm。";
+    } else if (wsm_el("wsm_fit_edge").checked) {
+      runtime = "边缘节点：核对平台模块大小、CPU、冷启动、存储/回源与配额；状态不能只放实例内存。";
+    } else if (wsm_el("wsm_fit_compute").checked || wsm_el("wsm_fit_sandbox").checked) {
+      runtime = "浏览器目标：用 Worker 隔离重任务，明确 imports/exports、内存上限、取消、兼容与降级。";
+    }
+    wsm_text("wsm_fit_summary", "决策分（仅作讨论提示）：" + score + "\n结论：" + verdict);
+    wsm_text("wsm_fit_result", detail + "\n\n运行目标建议：" + runtime + "\n\n必补证据：\n" + reasons.join("\n") +
+      "\n\n最后补四项：真实基准、下载/内存、安全能力清单、回滚与退出方案。", score <= 0 ? "warn" : "");
+  }
+  var wsmTabs = document.querySelectorAll("[data-wsm-tab]");
+  var wsmIndex;
+  for (wsmIndex = 0; wsmIndex < wsmTabs.length; wsmIndex += 1) {
+    wsmTabs[wsmIndex].addEventListener("click", function () {
+      wsm_switch(this.getAttribute("data-wsm-tab"));
+    });
+    wsmTabs[wsmIndex].addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
         return;
       }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
+      var current = Array.prototype.indexOf.call(wsmTabs, this);
+      var offset = event.key === "ArrowRight" ? 1 : -1;
+      var next = (current + offset + wsmTabs.length) % wsmTabs.length;
+      wsmTabs[next].focus();
+      wsm_switch(wsmTabs[next].getAttribute("data-wsm-tab"));
+      event.preventDefault();
     });
   }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  wsm_el("wsm_stack_run").addEventListener("click", wsm_stack);
+  wsm_el("wsm_memory_run").addEventListener("click", wsm_memory);
+  wsm_el("wsm_fit_run").addEventListener("click", wsm_fit);
+  wsm_stack();
+  wsm_memory();
+  wsm_fit();
 })();
 </script>
+</div>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——Wasm 是什么、怎样运行（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Wasm 不替代 JavaScript：它补的是计算与语言能力"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> Wasm 不替代 JavaScript：它补的是计算与语言能力</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>网页交互、DOM、网络请求和普通 CRUD 业务用 JavaScript/TypeScript 很合适；Wasm 是一个可移植的二进制指令格式，擅长把 Rust/C/C++/Go 等已编译语言的计算内核安全地搬到浏览器或运行时里。它不是 DOM 替代品，不能直接操作页面元素，仍需 JS 提供宿主接口；也不是所有的“性能提升”都来自 Wasm，普通数组 map/filter 用原生 JS 往往更快，因为不用跨边界复制。</p>
+<p>Wasm 的主要价值出现在三类场景：CPU 密集且可批量处理的计算（图像滤镜、音视频编解码、加密、压缩、物理仿真、CAD 内核）；需要复用已有的 C/C++/Rust 库；需要强隔离的第三方插件或不可信代码沙箱。Web 端还要把模块下载、编译、内存与 Worker 考虑进去；一个小功能引入几百 KB 模块可能让首屏更慢，必须测加载与总成本。</p>
+<p>“接近原生速度”是有条件的：JIT/AOT 编译质量、内存访问、边界调用次数、SIMD/多线程支持和数据搬运都会影响结果。先测纯 JS 基线，再测 Wasm 版本和端到端时间；如果 Wasm 只节省算法 20 毫秒却增加 300 毫秒下载与 80 毫秒字符串复制，用户体验可能更差。先问“瓶颈在哪”，再决定是否把内核移入 Wasm。</p>
+<p><strong>本课验收</strong>：列一个 JS 更合适的场景和一个 Wasm 更合适的场景；写出 Wasm 不是 DOM 替代品的原因。口诀：<strong>JS 管编排与页面，Wasm 管计算与复用，边界和体积要一起算。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 沙箱与接近原生：安全和性能从哪里来"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 沙箱与接近原生：安全和性能从哪里来</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 模块在一个受控虚拟机/运行时中执行：代码只能访问被授予的内存和宿主函数，不能像普通本地程序那样随意打开文件、发网络请求或调用系统 API，除非宿主通过导入显式提供能力。指令经过验证，线性内存访问有边界检查，控制流结构化，调用栈与类型受约束；这些设计减少了不受信任代码带来的风险，但运行时和宿主绑定本身仍可能有漏洞，能力配置错误也会造成越权。</p>
+<p>Wasm 的二进制是平台无关的，运行时会把它编译/解释成本机代码；浏览器里由 JS 引擎内置 Wasm 引擎执行，服务端用 Wasmtime/Wasmer/WAMR/浏览器等运行时。平台无关意味着不是“一个二进制直接原生”，目标运行时、WASI 版本、CPU 特性与内存限制都决定兼容性。AOT 编译可在部署前完成，减少启动编译时间；JIT 灵活但受运行时与缓存影响。</p>
+<p>安全不是“放进 Wasm 就绝对安全”。如果宿主把任意 SQL、文件路径、HTTP 或密钥作为 import 授予模块，它就能滥用这些能力；如果你的模块拿到用户输入后做无限循环，仍会耗尽 CPU。必须同时设计能力白名单、资源配额、超时、内存上限、日志审计和版本化接口。先建立最小权限，再谈沙箱隔离。</p>
+<p><strong>本课验收</strong>：画出模块、线性内存、导入函数、宿主能力四者关系；指出两个“Wasm 沙箱仍会失败”的情况（能力授予过大、无限循环/内存耗尽）。口诀：<strong>代码隔离靠验证，系统安全靠能力最小化。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 浏览器里跑第一个 Wasm：下载、实例化与调用"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 浏览器里跑第一个 Wasm：下载、实例化与调用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>浏览器通过 <code>WebAssembly.compileStreaming(fetch(url))</code> 或 <code>instantiateStreaming</code> 加载 <code>.wasm</code>，也可用 <code>WebAssembly.Module</code>/<code>Instance</code> 手动实例化。实例化时传入 imports 对象，模块导出函数/内存/全局变量由 exports 暴露。开发时可用 WAT 文本工具编译为 <code>.wasm</code>，并用 <code>WebAssembly.validate</code> 检查字节；生产不要手工拼接二进制，使用 Rust/C/AssemblyScript/WAT 工具链生成并锁定版本。</p>
+<p>实例化是异步的，错误要分别捕获网络、MIME/字节验证、import 不匹配和运行时 trap；页面可以有降级路径，但不要静默吞掉错误让用户以为计算成功。模块不需要每次调用都重新实例化，但实例内的内存/状态是否共享、不同任务是否需要隔离要明确；长期保存实例会保留内存，卸载或重载策略要考虑页面生命周期。</p>
+<p>浏览器安全策略可能限制跨源模块、CSP、共享内存和 Worker 行为；本地 <code>file://</code> 的 fetch/模块 MIME 行为也可能与服务器不同，用本地静态服务器模拟生产头。模块必须通过可信来源加载，不能让用户 URL 直接加载不受控 wasm；如果允许第三方插件，先做签名/哈希与能力白名单。第一课先做“进入→计算→返回值”的最小闭环。</p>
+<p><strong>本课验收</strong>：实例化一个返回两数之和或字符串长度的 <code>.wasm</code>，写出 imports/exports 与错误处理；用浏览器开发者工具确认模块来源、MIME、实例化与调用成功，并准备加载失败时的降级。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 二进制栈机与 WAT：先看懂“把数压栈再相加”"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 二进制栈机与 WAT：先看懂“把数压栈再相加”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 是结构化栈机：指令从操作数栈弹出输入、压回结果，例如 <code>local.get 0</code>、<code>local.get 1</code>、<code>i32.add</code> 依次把两个参数压栈并求和；函数有参数和结果类型，控制流用 <code>block/loop/if/end</code> 等结构化结构限制跳转目标。它不是传统寄存器机器，也不允许随意跳到任意地址；这种设计较容易验证，也便于不同硬件后端编译。</p>
+<p>WAT（WebAssembly Text Format）是可读文本表示，和 <code>.wasm</code> 二进制一一对应，适合学习、调试和生成小模块。最小加法模块包含 <code>(module (func (export &quot;add&quot;) (param i32 i32) (result i32) local.get 0 local.get 1 i32.add))</code>；内存操作使用 <code>i32.load</code>/<code>i32.store</code>，需要先有 memory 与地址对齐/偏移；整数类型有 i32/i64，浮点、SIMD 等指令按目标运行时支持。</p>
+<p>理解栈机有助于读懂编译器产物、性能火焰图与线性内存 bug：比如参数是索引而不是值、<code>i32</code> 索引按字节寻址但加载宽度影响偏移、整数溢出按无符号/有符号语义处理。初学者不必手写大型 WAT，但应能用 WAT 写 3–5 行函数并用浏览器/工具验证；排查优化后空函数、错误导入或内存越界时，低级直觉很有用。</p>
+<p><strong>本课验收</strong>：手写/编译一个 <code>sub</code> 或 <code>max</code> WAT 函数，列出每条指令的栈变化；故意用越界内存访问观察 trap，并解释 trap 不是可以忽略的返回 0。口诀：<strong>指令压栈出栈，内存靠索引，错误变 trap。</strong></p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Rust/C 编译 wasm32：wasm-bindgen 与 Emscripten 怎样选"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> Rust/C 编译 <code>wasm32</code>：<code>wasm-bindgen</code> 与 Emscripten 怎样选</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 可通过 <code>wasm32-unknown-unknown</code> 编译浏览器用 Wasm，<code>wasm-bindgen</code> 生成 JS 胶水代码，处理字符串、结构体、闭包与 DOM 绑定；<code>wasm-pack</code> 常用来组织构建、生成 npm 包与优化。C/C++ 的 Emscripten 生态成熟，能把现有库和部分 POSIX/OpenGL 代码移植到 Web，生成 JS 加载器与 Wasm，但生成物可能较大，需要审查导出符号、内存与运行时。选择取决于语言、已有库和需要的能力，而不是谁更“原生”。</p>
+<p>构建前确认目标 triple 已安装（如 <code>rustup target add wasm32-unknown-unknown</code>），在 <code>Cargo.toml</code> 控制 <code>crate-type = [&quot;cdylib&quot;]</code> 相关配置；JS 胶水与 Wasm 版本必须匹配，部署时同时发布，不能浏览器缓存新旧不配套。Emscripten 要注意导出函数、内存增长、异常/线程/文件系统模拟和模块加载方式；WASI 目标（如 <code>wasm32-wasip1</code>）不等于浏览器目标，目标环境不同，API/ABI 与运行时限制也不同。</p>
+<p>Rust panic 在浏览器/小运行时中会变成 trap 或需要额外处理，不能在热路径依赖大量格式化 panic；C/C++ 的未定义行为和手动内存管理仍会变成 Wasm 内存破坏/越界 trap。先用一个小函数比较 wasm 大小与调用成本，再移植大库；保留 JS 基线与失败降级，不要把整个前端重写为 Rust 才能开始。</p>
+<p><strong>本课验收</strong>：用 Rust 或 C 编译一个导出函数并在 JS 调用，记录构建目标、胶水文件、模块大小与内存模型；说明 <code>wasm32-unknown-unknown</code>、WASI 与浏览器环境不能混用。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 线性内存与 JS 字符串：跨界数据不是免费复制"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 线性内存与 JS 字符串：跨界数据不是免费复制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 模块拥有一块连续的线性内存，索引从 0 开始，字节地址受边界检查；JS 可以看到导出的 <code>WebAssembly.Memory</code>，通过 <code>Uint8Array</code>/<code>TextEncoder</code>/<code>TextDecoder</code> 与模块交换数据。JS 字符串是 UTF-16/宿主表示，Wasm 里通常按 UTF-8 字节存储，因此传字符串要编码、分配、复制、解码；每次调用都传大字符串或返回新字符串，会重复分配和复制，性能可能比纯 JS 差。</p>
+<p>常见流程是模块导出 <code>alloc(len)</code>/<code>dealloc(ptr,len)</code> 或使用工具生成的绑定：JS 在 Wasm 内存写入 UTF-8 字节，把指针和长度传给 Wasm，Wasm 返回结果的指针/长度，JS 读取并解码，最后按模块约定释放。指针是内存偏移而不是可直接解引用的 JS 对象；内存增长会使旧的 ArrayBuffer 视图失效，必须重新创建视图，不能长期缓存旧 <code>Uint8Array</code>。</p>
+<p>降低边界成本的办法包括批处理多个输入、在 Wasm 内完成循环、传数组而非逐项调用、复用缓冲区并明确所有权、二进制协议/共享内存（在安全限制下），以及避免 JSON 反复序列化。也要尊重内存上限，处理完清理；如果模块需要处理超大文件，流式分块或放在 Worker 中，避免阻塞主线程。先量出跨界次数、字节数、复制与分配，再选择优化。</p>
+<p><strong>本课验收</strong>：实现一个 JS 调用 Wasm 处理 UTF-8 字符串的最小流程，记录编码、分配、返回、释放；把 1 次大字符串与 100 次小调用对比耗时/分配，说明为什么批处理重要。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——构建链、WASI 与服务端运行时（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 线性内存进阶：增长、视图与越界"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 线性内存进阶：增长、视图与越界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>线性内存以页为单位增长，常见页大小 64 KiB；<code>memory.grow</code>/<code>Memory.grow</code> 申请新页，成功返回旧页数，失败返回 -1（还可能触发宿主限制）。增长后整个内存可能重新定位，之前持有的 ArrayBuffer/TypedArray 视图会 detached/失效；必须重新获取视图，长期缓存旧 View 是经典 bug。分配器（Rust 默认分配器、C malloc）管理的是这块 Wasm 线性内存，不是宿主 JS 堆。</p>
+<p>越界访问由运行时 trap，不会像某些原生程序那样悄悄破坏相邻内存；但逻辑越界仍可能写到合法但错误的位置，造成结果污染。指针/长度必须由可信绑定和边界检查转换，JS 侧不能传负地址、超大长度或与内存范围不符的切片；从用户数据计算长度时注意整数溢出与 UTF-8 多字节。模块如果增长内存后返回指针，JS 读取前要按新内存重建视图。</p>
+<p>内存泄漏在 Wasm 中表现为线性内存只增不减或分配器无法复用，不会自动被 JS GC 清理；Rust/C 的所有权/释放约定必须明确。用性能剖析和内存统计观察 <code>memory.buffer.byteLength</code>、分配次数与回收；复杂数据结构不要跨边界频繁来回转换。服务端受宿主内存限制更严格，恶意模块试图无限增长内存会被拒绝或终止。</p>
+<p><strong>本课验收</strong>：写一个 <code>Memory.grow</code> 后重新取 <code>Uint8Array</code> 的示例，证明旧视图失效；故意越界读产生 trap。写出指针、长度、字节与页的换算，检查没有用字符数当 UTF-8 字节数。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 wasm-pack 与 Rust 构建：产物、体积和调试"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> wasm-pack 与 Rust 构建：产物、体积和调试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Rust 的 <code>wasm-pack</code>/<code>wasm-bindgen</code> 工作流把库编译成带 JS 胶水的包，支持 <code>--target web</code>、bundler 等不同目标；<code>wasm-opt</code>/Binaryen 可优化体积与性能。构建前锁定工具链与依赖版本，CI 里执行 <code>wasm-pack build</code> 或等效 cargo 命令，并在目标浏览器/运行时测试；不要提交不可复现的临时生成文件。产物包括 <code>.wasm</code>、JS、类型定义、package.json，要确认发布包只含必要文件。</p>
+<p>体积和性能需要同时看：release + LTO/opt-level、strip 调试信息、<code>wasm-opt -Oz</code> 可能减小体积但影响编译时间/数值细节；生产保留 source map 或符号的策略按隐私/排障需求确定，不把完整源码随意公开发布。Rust <code>panic=abort</code> 可减体积但错误恢复方式不同；<code>wee_alloc</code> 等分配器不是默认最佳，版本维护/性能需实际测试。<code>console_error_panic_hook</code> 适合开发定位，生产要控制日志和包体。</p>
+<p>调试分三层：Rust/C 源码测试、JS 胶水与输入边界测试、浏览器/运行时端到端测试。Wasm 调试符号、source map 与运行时支持程度不同，先在单元测试里缩小到最小输入，再用浏览器 DevTools/运行时日志定位；不要因为 <code>.wasm</code> 二进制难读就盲改优化参数。构建产物与 JS 版本必须同批发布，缓存要带内容哈希。</p>
+<p><strong>本课验收</strong>：用 <code>wasm-pack build</code> 生成一个包，对比 debug/release 与 <code>wasm-opt</code> 体积；检查导出函数、类型声明与 JS 胶水是否匹配，写一条失败输入与 trap 的端到端测试。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 C/C++ 与 Emscripten：迁移旧库的收益与包袱"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> C/C++ 与 Emscripten：迁移旧库的收益与包袱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Emscripten 把 C/C++ 编译为 Wasm 并提供 JS 加载器、libc/POSIX 子集、文件系统模拟、图形/音频绑定等；它能复用已有 C/C++ 库，但移植不是“重新编译”那么轻。要评估工具链版本、运行时库（如 pthread、异常、RTTI）、内存设置、导出/导入符号、文件系统假设和浏览器环境限制。大库可能引入大量未使用代码，需用链接器/导出策略裁剪。</p>
+<p>浏览器里没有同步本地文件系统，Emscripten 的虚拟 FS 可用 MEMFS/IDBFS 等挂载方案，但持久化、配额、线程和浏览器限制要处理；不要把 Node 的文件路径逻辑原样搬过去。WebGL/音频/线程需要特定编译选项和运行时支持，跨源隔离、Worker 与安全策略可能改变可用性。大型库的许可、安全更新和构建时间也要纳入维护成本。</p>
+<p>构建产物要把 JS loader、Wasm、数据文件（.data/.pak）与缓存策略一起管理；模块化加载、主线程阻塞、首次下载体积和内存峰值要实测。可以先只导出小函数，再逐步把热点算法搬进去，保留 JS 版本作降级/对照。对不可信输入，C/C++ 解析器的内存安全风险仍在，Wasm 只提供内存边界隔离，不能修复解析逻辑本身的漏洞。</p>
+<p><strong>本课验收</strong>：列出把 C 图像库迁到 Web 的构建项、运行环境和法律/安全风险；用小函数验证 Emscripten 导出与 JS 调用，记录 loader/.wasm/数据文件体积和启动时间。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 ABI、所有权与内存安全：谁分配、谁释放"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> ABI、所有权与内存安全：谁分配、谁释放</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>跨语言边界没有 GC 帮你管理 Wasm 内存：C/Rust 模块分配的缓冲区必须由约定的释放函数回收，JS 侧不能随意 <code>ArrayBuffer</code> 截取后当作永久对象。ABI 约定要写清指针类型、长度、对齐、字节序、字符串编码、所有权转移和错误码；返回指针时谁拥有、何时释放、是否可修改必须确定。Arena/缓冲区复用能减少分配，但要防并发请求共享同一块内存。</p>
+<p>Rust FFI 用 <code>#[no_mangle] pub extern &quot;C&quot;</code> 暴露稳定 C ABI，<code>Vec</code>/<code>String</code> 的内存布局不能直接跨边界假定；提供显式构造/销毁/长度函数或使用 wasm-bindgen 生成的类型。C 侧注意 <code>malloc/free</code> 配对、整数溢出、snprintf/缓冲区大小与格式化字符串；把用户输入当格式串是典型漏洞。错误用返回码/out 参数或明确 trap，不能让调用方猜测。</p>
+<p>内部服务端插件尤其要限制一次调用可分配的内存与时长，错误后释放资源并隔离实例；如果有多个租户共享实例，数据残留可能跨租户泄漏，必须清理或隔离。工具生成的绑定不是绝对正确，仍需检查它如何转换字符串、数组、对象和异常。为每个导入/导出函数写契约与边界测试，比依赖口头约定可靠。</p>
+<p><strong>本课验收</strong>：写一个返回字节缓冲区的 C/Rust 函数，提供 <code>len</code>、<code>ptr</code>、<code>free</code> 三个接口；在 JS 中正确释放并处理空结果。故意传入超大长度验证拒绝，不把字符串长度当字节长度。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 WASI：让 Wasm 走出浏览器，但能力仍要授权"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> WASI：让 Wasm 走出浏览器，但能力仍要授权</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>WASI（WebAssembly System Interface）为 Wasm 定义一组标准化的系统接口，如文件、时钟、随机数、环境和网络等（能力随版本/预览版而变化），让非浏览器运行时能提供受控系统能力。WASI 模块不是天然拥有整台机器：运行时通过预打开目录、环境变量、网络/套接字权限等授予有限能力；没有授权就不能访问文件，沙箱边界落在宿主配置上。</p>
+<p>WASI 的预览版本与接口在演进，不同运行时支持的 snapshot/preview、文件系统、线程、网络能力可能不同；生产前核对目标运行时版本和接口表，不要假设“WASI 模块在所有平台一样”。Rust 的 WASI 目标和浏览器 wasm32-unknown-unknown 目标不同，std 可用能力也不同；从浏览器移植到服务端要重新设计 I/O、日志、配置与错误。</p>
+<p>WASI 的一次性命令式运行（CLI）通常有明确退出码；长期服务/long-running 组件要由宿主加载并管理生命周期。不要给不可信模块预打开整个根目录、环境密钥或无限网络；按最小权限传唯一工作目录与必要环境。把代码的 Wasm 线性内存、宿主地址空间与系统能力分开看：即使模块无法读任意文件，它仍可能消耗 CPU、内存或调用被允许的网络接口。</p>
+<p><strong>本课验收</strong>：用 WASI 运行时执行一个只读 stdin/打印的程序，查看允许/拒绝文件访问的能力差异；列出目标 WASI snapshot 与运行时版本，说明浏览器构建为何不能直接复用。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Wasmtime 与 Wasmer：服务端运行、实例池与资源限制"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Wasmtime 与 Wasmer：服务端运行、实例池与资源限制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasmtime 与 Wasmer 是常见服务端 Wasm 运行时，提供 CLI、嵌入库、WASI、AOT/JIT、内存/CPU 限制与实例化 API（具体功能随版本/平台不同）。服务端可以把不可信插件或用户代码放在 Wasm 中运行，宿主只暴露窄接口；上线前确认锁定运行时的版本、目标架构、内存上限、执行时限、栈/线性内存/表限制、信号处理和日志回调，别用默认无限资源。</p>
+<p>实例池/缓存可以降低冷启动，但池中的实例可能保留内存和状态；复用前要清理或重置，防止用户数据串扰。每个调用应有独立内存上限与超时，超出时终止/隔离实例；不要在 Wasm 内做阻塞式无限循环，运行时的 epoch/interruption 等机制要正确配置（按所用 API 文档）。多租户最好一租户一实例边界或严格隔离，资源配额与密钥不要通过环境/能力传给无关租户。</p>
+<p>服务端线程支持、SIMD、WASI 接口与动态链接能力因运行时不同，性能要测 AOT 编译时间、启动、调用延迟与内存；不要把浏览器 JIT 结论直接搬到服务端。日志记录模块哈希/版本、调用 ID、输入输出大小、trap/超时原因，不记录敏感载荷。运行时漏洞和依赖版本要及时安全更新。</p>
+<p><strong>本课验收</strong>：用 Wasmtime 或 Wasmer 运行一个 WASI 插件，设置内存与执行时限；触发无限循环/超额分配确认被终止，而不是把整个宿主拖死。记录版本、能力白名单与错误返回。</p>
+<hr />
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Web Worker + Wasm：把音视频与图像计算移出主线程"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Web Worker + Wasm：把音视频与图像计算移出主线程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>主线程负责输入响应、布局与绘制，长时间运行的滤镜、转码或特征提取会卡住页面；把 Wasm 放进 Web Worker 可以隔离 CPU 工作，但不会自动消除排队、复制和内存峰值。Worker 有自己的全局环境与事件循环，Wasm 实例通常属于创建它的线程；一个只在主线程实例化的模块不能因为消息发送就变成多线程模块。每个 Worker 若要执行模块，应按相同 imports 独立实例化，模块编译结果能否复用要依运行环境和缓存策略验证。</p>
+<p>音频场景先在麦克风/解码器后分块，再把 PCM 缓冲发送给 Worker；实时音频若必须在音频线程运行，就使用 AudioWorklet 的严格生命周期，不能用普通 Worker 的宽松时序假设代替。音视频编解码器要核对容器、采样格式、内存所有权和输出格式，转码一段大文件应分片并报告进度；算法可取消时设置代际编号，用户开始新任务后丢掉旧结果，避免迟到消息覆盖新画面。图像处理尽量放在 OffscreenCanvas/ImageBitmap 路径上，用 transferable 转移所有权，减少一次结构化克隆；但 transfer 后发送方不能再使用原缓冲，UI 必须同步更新状态。</p>
+<p>吞吐测试要同时记录主线程长任务、Worker 队列等待、编码/解码、跨线程复制、Wasm 计算和最终绘制时间。只测 <code>performance.now()</code> 包住的一次函数调用，会漏掉首包下载、编译、线程启动与结果回传。峰值内存按“原图 + Worker 输入 + Wasm 线性内存 + 输出”估算，并限制并发任务数；Worker 错误、取消、页面隐藏和卸载都要释放对象并终止不再使用的工作者。否则用户反复上传大文件时，旧任务仍可能占着内存和 CPU。</p>
+<p><strong>本课验收</strong>：实现“主线程上传图片 → Worker 中 Wasm 处理 → 返回结果”的最小闭环；取消一个慢任务并确认旧结果不覆盖新结果，记录复制字节、排队与端到端耗时。不能只凭“页面没卡住”判断设计合格。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 SIMD：一次处理多个数据，但先确认编译器真的生成了它"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> SIMD：一次处理多个数据，但先确认编译器真的生成了它</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SIMD 是一条指令同时对多个同类型数据做相同运算，Wasm 的 <code>v128</code> 与向量指令适合像素通道、矩阵、压缩、校验和其他规则批处理。传统标量循环一次算一个像素，编译器可能自动向量化；但分支、非对齐访问、别名关系、边界检查和异常语义会让它放弃。应当先用目标工具链的优化报告或反汇编确认循环里出现向量指令，再用真实输入对比耗时，而不是在函数名里写上 <code>simd</code> 就宣布加速。</p>
+<p>编写或调整热点时，把内层循环的数据排成连续、长度规整、少分支的块，处理尾部不足一个向量的元素；输入输出对齐和越界保护要明确。跨边界仍以字节或数组交换，JS 不应为 4 个像素逐个调用 Wasm。不同 CPU、浏览器和 Wasm 引擎对向量特性的支持与编译策略不完全一样，发布前按支持矩阵提供标量降级路径；若业务只偶尔处理一张小图片，下载更大代码与启动时间可能吃掉收益。</p>
+<p>更隐蔽的问题是数值差异：浮点归约顺序、舍入和 NaN 处理在不同向量实现中可能不同。金额、排序稳定性和严格可复现实验不能只追求快而改变契约；整数溢出、饱和运算和近似指令也要查语义。优化前保存标量输出作为基准，测试空输入、长度不是向量倍数、最大值、随机种子与重复调用。性能剖析展示热循环占比和生成指令，正确性测试证明结果在容许误差内，二者缺一不可。</p>
+<p><strong>本课验收</strong>：选一个纯计算循环，写出标量版与 Wasm 向量版，按小、中、大输入记录吞吐、代码体积和输出差异；说明为什么小输入或含大量分支的数据不适合该优化。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 线程与 SharedArrayBuffer：共享内存带来的是协议责任"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 线程与 SharedArrayBuffer：共享内存带来的是协议责任</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 线程模式通常依赖共享的 <code>WebAssembly.Memory</code>、原子指令和 Worker 池。共享内存能让多个线程读写同一块线性内存而无需复制，但也把数据竞争、虚假共享、锁顺序和取消问题带到新环境。浏览器启用 SharedArrayBuffer 往往要求跨源隔离响应头；部署网关、嵌入资源、统计脚本和第三方 iframe 都要配合，缺一个响应头就可能让整条路径不可用。不能只在开发服务器上验证，也不能悄悄开启宽松策略绕过安全边界。</p>
+<p>先设计分块所有权，再决定是否使用原子操作：每个 Worker 写互不重叠的区间，主线程只读已发布完成的部分；需要同步时用 <code>Atomics.wait/notify</code> 或经过验证的锁协议，并设置终止条件。JavaScript 主线程不适合做永久等待，<code>wait</code> 的使用位置要遵循平台限制。原子整数只能解决单个存储位置的可见性，不能自动保护多字段不变量；计数器和结果指针必须按协议发布，不能假设不同线程看到写入顺序一致。</p>
+<p>线程数不应等于 CPU 核数就结束，还要减去主线程、其他 Worker 和宿主服务，按任务粒度调参。输入很小时线程创建、同步与调度成本超过计算；一个慢分片会让总延迟受最慢者支配。实例池要限定队列，错误 Worker 要退出并用新实例替换；中断正在计算的 Wasm 线程通常需要运行时支持或终止 Worker，不能只改一个 JS 布尔值就期待线性内存中的死循环停止。</p>
+<p><strong>本课验收</strong>：把一块只读输入分给两个 Worker 计算互不重叠的结果，设计完成通知与回收流程；故意制造一个越界写入或漏通知，说明如何检测、终止和恢复。另列清 SharedArrayBuffer 所需的部署与安全条件。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 跨界协议：字节布局、错误码与版本化接口"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 跨界协议：字节布局、错误码与版本化接口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 只理解数字、内存和函数签名，不会自动理解业务对象。把 <code>{name, price, tags}</code> 传过去，胶水层最终要决定字段顺序、整数宽度、字符串长度、空值、数组容量、字节序和错误表示。靠“当前 Rust 结构体刚好长这样”的布局很脆：编译器升级、平台对齐或字段改动会静默错位。稳定方案是明确的大小端二进制编码、显式长度前缀，或使用经过版本管理的绑定生成器；大字符串和数组不要拆成逐字调用。</p>
+<p>错误不能只返回 <code>0</code>，因为 0 也可能是有效长度或业务结果。应约定成功状态、错误码与错误消息缓冲区，区分输入非法、资源不足、宿主能力拒绝和内部 trap；trap 表示实例可能已不可继续，通常要丢弃或重建，不应当成普通校验失败后继续调用。返回值所有权也要写清：Wasm 分配的输出由谁释放、JS 失败时是否仍要释放、内存增长后旧视图是否失效。每次调用都要检查长度加法/乘法是否溢出，避免宿主复制阶段出现超大缓冲或越界读。</p>
+<p>接口升级遵循向后兼容：新增可选字段、增加能力而不是偷偷改含义，模块携带接口版本，宿主拒绝不兼容主版本；灰度期间可并存两版实例，但记录版本与调用结果。协议测试覆盖空值、非 UTF-8、超长字符串、嵌套数组、重复调用和并发隔离。JSON 适合低吞吐调试与外部 API，二进制协议适合高频计算；选择取决于边界次数、数据规模和排障成本，不是二进制天然高级。</p>
+<p><strong>本课验收</strong>：为“文本转大写”定义一个带版本、长度上限、状态码和释放约定的跨边界接口；用错误长度和非法字节测试拒绝路径，再修改模块版本验证宿主能安全拒绝不兼容加载。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——WASI、组件边界与插件沙箱（第 17–20 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 WASI 能力模型：从“能调系统接口”到“只给必要能力”"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> WASI 能力模型：从“能调系统接口”到“只给必要能力”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>WASI 把文件、时钟、随机数、环境与网络等系统能力标准化为导入接口，但最终授权仍由运行时决定。模块即使编译成 WASI 目标，也不会自动获得宿主目录；实例拿到哪些预打开目录、环境变量、标准流或套接字，才是它真实的能力面。生产设计要把能力按任务裁剪：只读解析器只拿输入文件与必要时钟，插件只写单独临时目录，不把根目录、数据库密码和通用 HTTP 客户端一起塞给所有模块。</p>
+<p>理解能力边界时，要同时检查路径约束与资源消耗。预打开一个目录通常不意味着永远安全：符号链接、相对路径穿越、并发改名与宿主文件系统语义都可能扩大可达范围；运行时如何解析需要以所用版本为准。读文件还需限制单文件大小、打开数量和总字节数，防止合法路径把磁盘读满内存。随机数与时钟也属于接口：需要可复现实验时使用受控种子/时钟，需要安全随机数时不能用普通伪随机替代，并把两种目的分开。</p>
+<p>WASI 标准仍在演进，预览接口、组件版接口和不同运行时的支持表不完全等同；代码应从清晰的目标与接口版本编译，发布前用目标运行时验证能力缺失时会得到何种错误。不要把浏览器 API 与 WASI 混成一个“通用标准库”，也不要假设一次编译能在 CLI、边缘函数、浏览器和宿主插件四处原样运行。最可靠的交付物是一份能力清单：模块需要哪些导入、每个导入为何存在、拒绝时如何报错、日志里如何审计。</p>
+<p><strong>本课验收</strong>：给同一模块写“最小只读”和“过宽权限”两份宿主配置，展示越权能力如何被移除；列出至少五类能力与资源上限，并说明运行时升级时重新核对哪些接口。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Component Model：把接口契约放到模块边界"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Component Model：把接口契约放到模块边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>核心 Wasm 模块的导入导出主要是函数签名，字符串、记录、列表和资源句柄需要宿主自己约定 ABI。Component Model 在核心模块之上定义更高层的组件接口语言 WIT、世界（world）与规范 ABI，让不同语言实现通过类型清楚的接口组合，并由工具生成适配层。组件不是“把多个 <code>.wasm</code> 文件打成一个压缩包”：它强调可组合的接口、类型、资源和跨语言调用边界，宿主也可只暴露某个世界的导入。</p>
+<p>设计组件先写业务接口，而不是先挑语言：输入是记录还是流，输出是列表还是一次结果，错误如何表示，资源由生产者还是消费者关闭。WIT 中的类型与生命周期经工具映射到 Rust/C/Go/JavaScript 等绑定，生成代码降低了手写字节协议的风险，但仍需测试字符串编码、空集合、错误映射与资源释放。流式大媒体不应被硬塞进一个巨型列表；需要顺序处理的接口要定义流、分块或增量结果，并处理背压与取消。</p>
+<p>组件组装会带来版本与依赖治理：一个接口主版本升级可能迫使多个实现同步，接口语义未写清时“类型对了”仍可能行为错。生产上把组件接口、实现版本、生成器版本和宿主能力作为制品清单；在 CI 中做接口兼容检查、跨语言样本和失败路径测试。Component Model 与其工具链仍在快速发展，具体支持与成熟度因语言和目标而异，采用前要用目标运行时做小闭环验证，不把它当已经取代所有核心模块或进程隔离的银弹。</p>
+<p><strong>本课验收</strong>：为一个“文本摘要器”定义含输入、结果、错误与资源限制的 WIT；用两种绑定或两个简单实现进行组合，覆盖空输入、超长输入和取消，并记录工具链版本与兼容性结论。</p>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 插件 SDK：怎样让第三方扩展可控地升级"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 插件 SDK：怎样让第三方扩展可控地升级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>插件平台通常由宿主定义接口、SDK、能力清单、签名与生命周期，Wasm 只是执行容器之一。宿主不能直接把内部数据库对象、日志器或任意文件句柄导出给插件；应提供窄而稳定的端口，例如“按请求读取一项配置”“发出已脱敏事件”“写临时结果”，每个端口都有输入校验、速率限制、截止时间和审计字段。权限按插件安装时授予而不是运行时临时猜测，敏感字段还应做字段级最小化。</p>
+<p>插件 SDK 要有版本策略：补丁版只修实现，次版本可增加可选导入并让旧宿主忽略，主版本变化必须显式声明。宿主实例化前核对导入函数、内存/表需求、最大内存与执行限制；缺少非可选能力就拒绝，不能把空函数塞进去让插件在调用时莫名失败。插件返回值作为不可信数据再做 schema/长度/内容校验，日志只记录脱敏摘要。加载失败、初始化失败、单次调用失败和实例崩溃应有不同状态，避免一个坏插件拖垮整个宿主。</p>
+<p>开发体验与安全可以兼顾：本地 CLI 提供离线测试桩、样例请求与确定性时钟，开发者可在没有生产密钥的环境验证契约；发布包附依赖清单、构建来源、模块哈希与说明，但不要把完整私有映射文件随意外发。运行时限、内存峰值、输出字节、日志量与并发租户配额要可观察，超过配额先隔离并给出可定位错误。插件升级先在影子租户或兼容测试中验证，再分批滚动，失败时回滚模块与宿主适配器，而不是只替换文件。</p>
+<p><strong>本课验收</strong>：写一页插件能力清单，至少含 4 个宿主端口、3 个能力级别和 4 个生命周期错误；构造缺少导入、返回超长数据、无限循环三个坏插件，确认宿主能隔离并留下可审计结论。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 不可信模块的威胁模型：边界不等于免疫"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 不可信模块的威胁模型：边界不等于免疫</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把第三方代码放入 Wasm 后，威胁模型至少包括模块本体、宿主导入、运行时漏洞、数据泄漏和资源耗尽。线性内存边界阻止普通越界读写宿主地址空间，却不能阻止模块合法调用被授予的 <code>http</code> 能力；如果该能力带有生产令牌，恶意模块就能用它发送数据。导入函数必须把每次调用当新请求验证：大小、路径、目标域名、超时、返回值与日志都受约束。能力接口越通用，越难限制，窄接口通常比“通用系统调用代理”更安全。</p>
+<p>拒绝服务同样要建模。一个很小的模块可以用循环耗尽 CPU、不断扩大内存、反复创建实例、占满 Worker 池或产生海量日志；资源上限应覆盖单次调用和累计租户预算。锁、缓存与实例复用可能保留上一租户的数据，复用前必须证明状态已清除或用隔离实例。trap 后的模块不能随意继续使用；宿主记录事故摘要和实例 ID，做受限恢复。不要让错误文本直接回显路径、密钥或内部 SQL，因为错误也是输出面。</p>
+<p>评估时应问：如果模块完全恶意，它能接触哪些数据、调用哪些能力、消耗多少资源、把结果送到哪里？把答案落到运行时权限、宿主代码、网络出口、文件系统与审计日志。更新供应链依赖并跟踪运行时安全公告，对模块做来源核验与基本静态审查；但审查不能证明没有逻辑后门，运行时配额与出口控制仍不可省。业务信任是分级而不是二分：官方内置、签名合作方、普通用户上传至少使用不同能力与隔离策略。</p>
+<p><strong>本课验收</strong>：为“用户上传报表转换插件”写威胁模型，至少覆盖数据外传、路径穿越、无限循环、跨租户残留和日志泄漏；逐项映射到宿主控制与验证方法，并淘汰一个只靠“它是 Wasm”作为防线的方案。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——运行时、性能、供应链与上线（第 21–25 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 运行时隔离与配额：Wasmtime/Wasmer 上线时到底限制什么"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 运行时隔离与配额：Wasmtime/Wasmer 上线时到底限制什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>服务端 Wasm 运行时同时承担验证、编译、实例化、线性内存与系统能力适配。Wasmtime 与 Wasmer 的具体 API、依赖和功能随版本变化，但上线必须逐一回答：最大线性内存、表元素、实例数、调用堆栈、执行时间或 fuel/epoch、并发、WASI 预打开目录、网络能力、日志回调与异常恢复分别如何设置。不要只设置一个“超时秒数”就认为资源安全，JIT 编译本身、实例初始化、恶意巨大模块和多个并发调用都可能消耗资源。</p>
+<p>执行限制机制要区分可中断与不可中断阶段。基于计量或时间片的机制能在调用循环中检查并终止；纯外部线程超时只能说明调用方不再等待，里面仍可能在烧 CPU，需要运行时提供真的中断能力并确认实例已销毁。内存增长与宿主复制输出也要纳入上限，因为一个模块实际使用小内存，却能让宿主在返回值检查前尝试分配超大缓冲。限制值从业务 SLO 与压测结果来，不从网上复制一个“最佳数字”。</p>
+<p>实例池能降低重复实例化成本，但会带来状态残留与毒实例。每次借用记录租户/调用 ID，归还前校验健康、清除或重建；trap、超时或内存超限的实例直接淘汰。并发租户若共享同一实例和可变全局变量，必须在协议上串行或隔离，不能依赖当前恰好单线程。上线还要监控到达、忙碌、队列等待、编译失败、实例化失败、trap、内存增长与池淘汰率，灰度时保留可回到独立进程/容器的旁路。</p>
+<p><em>(配图占位 P-219：宿主运行时通过受控接口与线性内存访问 Wasm 沙箱模块及其能力边界，见页面底部占位卡。)</em></p>
+<p><strong>本课验收</strong>：设计一份运行时配置表，至少列出线性内存、执行中断、输入/输出大小、实例池、能力预打开与日志限额；用无限循环、超大返回、初始化失败三个案例证明隔离有效。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 边缘节点上的 Wasm：靠近用户，不等于状态可以随便放"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 边缘节点上的 Wasm：靠近用户，不等于状态可以随便放</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>边缘执行把模块放到离用户更近的节点，适合无状态转换、鉴权前置、轻量图像/文本处理、A/B 路由与响应改写；它通常不提供一台带本地磁盘和完整后台进程的服务器。代码部署到多个节点、实例可被调度、预热与回收由平台管理，业务必须明确状态放在哪里：对象存储保存大文件，区域数据库保存强一致记录，缓存/队列承担异步解耦。先在本地内存写“稍后再存”可能在实例回收时丢失，不能把边缘缓存当账本。</p>
+<p>延迟预算要拆成 DNS/连接、边缘排队、实例冷启动、编译/加载、网络回源、数据库与响应传输。模块更小、导入更少、启动初始化更轻可能降低冷启动，但边缘节点的 CPU 受限，曾经在开发机很快的滤镜可能在低配执行环境超时。网络能力也受平台限制，回源与数据库往返经常比 Wasm 计算更贵。能批处理就把多个小请求合并，把不可变资源放在边缘缓存，把需要集中一致性的事务留在中心区，并设计回源失败与降级。</p>
+<p>部署要版本化并控制流量：先在小比例、影子请求或内部租户验证，再扩大；模块、胶水、配置和能力声明属于同一发布单元，缓存按内容哈希失效。日志带节点、部署版本、实例 ID 与请求 ID，聚合后看跨区域 P95，而不是只盯平均值。数据驻留、个人信息、密钥注入、出口域名白名单与平台限额同样属于架构决定；边缘放得下计算不代表合规上可以把数据搬到那里。对强一致写入、超大数据集和需要专用 GPU 的任务，优先选择中心服务而不是把复杂度硬塞进边缘。</p>
+<p><strong>本课验收</strong>：把一个“图片缩略图 + 元数据记录”功能拆成边缘与中心职责，画出失败、超时和回源路径；估算冷启动、每请求计算、存储往返与跨区一致性的代价，并写出降级行为。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 可观测性：把 Wasm 的黑盒变成可复现证据"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 可观测性：把 Wasm 的黑盒变成可复现证据</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一个 Wasm 请求至少有下载/取包、验证、编译、实例化、调用、宿主能力、返回与销毁阶段。只记录函数总耗时，会把首次冷启动和热调用混在一起，也会漏掉跨边界复制与队列等待。指标应区分模块哈希/版本、运行时版本、实例是否复用、输入/输出字节、调用次数、trap 类型、内存峰值、执行中断原因和宿主导入耗时；日志只保留必要摘要与关联 ID，不把用户正文、密钥或完整二进制写进日志。</p>
+<p>排障先确认是加载失败、类型/导入不匹配、验证错误还是运行 trap，再定位输入。可复现样例要保存模块哈希、工具链、运行时配置、环境能力与最小输入，敏感数据用脱敏后仍保持结构的最小样本。对性能回归，保留同机同运行时的基线，并同时看纯函数、跨界调用、批次、并发与端到端；对偶发崩溃，记录实例生命周期与前后调用，避免只靠最后一行业务日志猜原因。采样与追踪要控制基数，不把每个字节地址都做成标签。</p>
+<p>输出也应有可校验格式：结果长度、内容哈希、错误码与耗时由宿主记录，业务日志不接管原始二进制。安全事件和业务错误分开，trap 的堆栈可能含路径或函数名，先按内部信息处理；用户可见消息只给稳定错误码。测试环境可以保留详细调试符号与堆栈，生产默认最小化，但保留受控诊断开关与到期回收策略。可观测性不是多加日志，而是让“慢、错、险”三类问题都能从指标定位到可复现样本。</p>
+<p><strong>本课验收</strong>：为模块调用设计一张指标表与一条排障流程；分别模拟冷启动慢、无限循环超时、输出过大和导入被拒绝，确保能从证据区分原因且不泄漏敏感输入。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 工具链与供应链：.wasm 也是需要审计的制品"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 工具链与供应链：<code>.wasm</code> 也是需要审计的制品</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 产物来自源码、编译器、标准库、依赖、优化器与绑定生成器，任一环节更换都可能改变体积、性能或行为。生产构建应锁定工具链版本与依赖来源，在可重复的环境中生成，记录目标 triple、优化级别、启用的 SIMD/线程等特性、调试信息策略与校验和。发布包只含必要胶水、类型声明、许可和说明；同时验证哈希与来源，不从前端可改写的 URL 或聊天附件临时下载模块。</p>
+<p>优化不是越猛越好。体积优化可能牺牲编译时间或数值细节，调试符号剥离会影响线上定位，动态内存与分配器选择影响峰值；每次切换都在固定样例上比较大小、启动、吞吐和错误表现。绑定文件与二进制必须同版本发布，旧浏览器/旧运行时可能不支持新的 Wasm 特性或组件接口；兼容矩阵和降级路径属于发布制品。C/C++ 旧库带来许可证、补丁与解析器内存安全问题，Wasm 沙箱不会修复它们。</p>
+<p>审计分三层：源码与依赖审查、构建产物验证、运行时权限审查。仅看扫描器“零告警”不能证明安全；还要检查导入函数清单是否突然增加网络/文件能力、导出接口是否暴露调试入口、模块体积异常增长是否带入不必要库、许可证是否允许分发。发现高风险更新时先隔离并回滚到已验证版本，再定位依赖，不要在生产直接热补丁。工具输出是证据之一，不是责任转移。</p>
+<p><strong>本课验收</strong>：给一个模块建立发布清单，包含源码版本、工具链、依赖许可、特性、哈希、接口版本、能力清单与兼容测试；比较一次优化前后差异，并拒绝一个能力面无解释扩大的制品。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="career" data-title="第 25 课 发布、缓存与回滚：模块升级不能只换一个文件"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-career">【求职考证】</span> 发布、缓存与回滚：模块升级不能只换一个文件</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Wasm 上线通常同时改变二进制、JS 胶水、类型声明、配置、宿主导入和数据库/接口版本，因此要按一个发布单元管理。内容哈希文件名让 CDN 与浏览器缓存可安全长期使用，入口文件或清单再引用新哈希；若入口长期缓存，必须通过短缓存或版本化路径更新。Service Worker 缓存的旧模块与新胶水混用会很难排查，更新策略要能跳过等待、清理旧缓存并在下一导航或显式提示时切换，且不能把用户卡在损坏版本。</p>
+<p>发布前跑兼容矩阵：支持的最低浏览器/运行时、WASM 特性、SharedArrayBuffer/跨源隔离条件、无权限降级、移动端内存与低速网络。先内部/灰度，再按版本与平台扩大；监控编译/实例化失败、trap、超时、回源和业务错误，阈值触发暂停而不是等总错误率爆表。回滚不仅恢复二进制，还要恢复宿主适配器与配置，当前进程/Worker 里的旧实例要按生命周期替换；缓存版本与清单同步回退。</p>
+<p>数据迁移要保持前向/后向兼容：旧模块产出的数据格式是否能被新版本读，新模块写出的字段旧版本是否会误用。插件平台更应把接口版本与能力授予持久化，升级失败后重新激活上一版即可。做一次真实演练：模拟坏模块、坏配置、缓存旧胶水和运行时缺能力，记录检测时间、影响范围、回滚步骤与验证。只有能在时限内恢复并知道影响，才算完成发布设计。</p>
+<p><strong>本课验收</strong>：画出版本化清单→灰度→监控→暂停/回滚的流程，列 4 种混合版本故障；做一次本地静态缓存与版本切换演练，确认旧模块不会读取新格式或持有失效内存视图。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——选型、成本与毕业交付（第 26–28 课）</h2></section>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="career" data-title="第 26 课 这些场景不该用 Wasm：性能、体验与维护的总账"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-career">【求职考证】</span> 这些场景不该用 Wasm：性能、体验与维护的总账</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>普通表单、CRUD、DOM 交互、少量 JSON 拼接通常用 TypeScript/JavaScript 更直接；为了一个 5 毫秒计算下载 300 KB 模块并增加编译与调试成本，整体更慢。已有算法若 JS 引擎已高度优化，或输入输出需要频繁跨边界复制，Wasm 未必赢。先测当前瓶颈：网络、数据库、渲染、GC、算法还是锁；瓶颈不在计算内核时，换语言只是把复杂度搬到别处。</p>
+<p>需要动态代码、丰富平台 API、强生态包和快速迭代的功能，也常应留在原语言。Wasm 不能直接操作 DOM，不能天然拥有文件、网络、线程或 GPU；每项能力都要宿主桥接，桥接就有类型、生命周期、错误与安全问题。服务端若不缺隔离，普通进程/容器已有成熟调度与工具，额外引入 Wasm 运行时可能让日志、调试、依赖和运维多一层；只有第三方不可信插件、跨语言库复用、边缘轻量沙箱或明确的移植收益，才值得这份复杂度。</p>
+<p>还有性能之外的账：招聘与维护者是否熟悉、工具链升级风险、符号定位、许可、安全公告、发布体积、冷启动和用户低端设备。正确答案可以是“先用 JS，等剖析证明热点后再嵌入一个很小的 Wasm 内核”，也可以是“用独立服务而不是把 C++ 大库全套搬进浏览器”。拒绝 Wasm 不是保守，而是对端到端结果负责。做决策时写清基线、收益阈值、失败降级和退出方案，避免技术选型只剩口号。</p>
+<p><strong>本课验收</strong>：为“纯文本搜索框”“大图实时滤镜”“已有 C 解析器复用”“低流量后台 CRUD”分别做 Wasm/非 Wasm 取舍；示例必须给出基线、数据规模、边界次数和维护成本，而不是按语言偏好下结论。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="career" data-title="第 27 课 把 Wasm 放进架构：一张决策表讲清收益与边界"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-career">【求职考证】</span> 把 Wasm 放进架构：一张决策表讲清收益与边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>架构决策从一个可测热点或隔离需求开始：输入规模、触发频率、当前 P95、允许下载体积、内存上限、是否需要离线、是否运行不可信代码。把进程、容器、独立原生服务、Wasm 浏览器内核、Wasm 服务端插件列为备选，按隔离、性能、可调试性、生态、运维和许可证比较；不要只比较“函数跑多快”。如果收益是边缘就近，就要把回源与状态成本算进去；如果收益是安全插件，就要把宿主能力与配额列为必要条件；如果收益是复用库，就要把绑定、ABI、安全补丁与构建链计入。</p>
+<p>用最小原型验证关键假设：一段真实数据、一个目标设备/运行时、一套相同负载。分别测纯 JS/原生基线、加载与编译、热调用、并发、峰值内存、输出正确性和失败降级。设可接受门槛，例如整体 P95 改善且体积/复杂度在预算内；如果不达门槛就停止，不把“以后优化”写进已决定的架构。随后建立契约、指标和退出开关，让新路径可以按模块版本或租户灰度，也能快速回到旧路径。</p>
+<p>交付文档要写 ADR（架构决策记录）：背景、事实、选项、决定、代价、验证数据、负责人和复查条件。对“Wasm 能加速”的说法，附上基准与硬件；对“Wasm 安全”的说法，附上能力清单、配额与威胁模型；对“省成本”的说法，附上边缘请求、存储与回源账单估算。把未验证项单独列出，不把宣传页的通用优势当成本项目的既成事实。</p>
+<p><strong>本课验收</strong>：针对一个真实业务写出半页 ADR，包含至少 3 个备选、可量化门槛、失败降级与退出条件；请另一位同学只读文档复述边界与风险，若无法复述则重写含糊处。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 毕业项目：可隔离、可观测、可回滚的 Wasm 边缘处理器"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 毕业项目：可隔离、可观测、可回滚的 Wasm 边缘处理器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做一个“文本/图像轻量处理器”即可，但必须端到端：宿主接收任务，校验输入与大小，把任务交给受限 Wasm 模块；模块只获得必要导入，在资源上限内计算，返回带版本和状态码的结果；宿主记录队列、冷启动、调用、内存、trap 与输出大小指标。浏览器版可放 Worker，服务端版可用 Wasmtime/Wasmer 或边缘运行时，至少选一条真实目标；另一个平台若未实跑，要明确标为迁移设计而非已验证结果。</p>
+<p>安全与隔离要有证据：给模块最小能力，演示越权调用被拒绝；提交无限循环与超大返回样例，证明超时/配额会终止并隔离；错误后重建实例，验证不同租户不会读到上一位的数据。正确性覆盖空输入、非 UTF-8、边界长度、向量/非向量分支、重复调用与版本不兼容。性能报告分冷启动、热调用、跨界次数、复制字节、端到端 P50/P95 和内存峰值，并与 JavaScript 或原生基线比较；若本次目标不适合 Wasm，要诚实写出停止结论。</p>
+<p>发布部分包含工具链与依赖锁定、模块与胶水哈希、能力声明、灰度开关、缓存策略、回滚演练和运行手册。PPT/README 不为堆图而造图，优先用经过脱敏的真实指标与架构图；五分钟内说明“为何用、如何隔离、怎样证明、坏了怎么办”。项目完成后请另一位维护者按手册从干净环境构建、运行样例、触发一个坏插件并回滚；对方不能只靠口头指导完成，说明文档还有缺口。最后整理未解决问题与下一步，不用“生产级”三个字掩盖尚未验证的设备、平台或许可风险。</p>
+<p><strong>本课验收</strong>：提交代码、接口/能力清单、测试记录、基线与压测、部署/回滚步骤和一次故障演练；至少 8 条正常/异常用例通过，另一位维护者可按文档复现主要结果，所有未验证项如实列出。</p>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录 A：Wasm 工具链、接口与选型速查</h2></section>
+<div class="table-wrap"><table><thead><tr><th>任务</th><th>工具/标准</th><th>先核对什么</th><th>常见风险</th></tr></thead><tbody><tr><td>阅读与验证字节码</td><td><a href="https://webassembly.github.io/spec/core/" target="_blank" rel="noopener noreferrer">WebAssembly Core Specification</a> · WAT 工具</td><td>模块类型、imports/exports、trap</td><td>把文本 WAT 或错误 MIME 直接当生产模块</td></tr><tr><td>浏览器加载与调试</td><td><a href="https://developer.mozilla.org/zh-CN/docs/WebAssembly" target="_blank" rel="noopener noreferrer">MDN WebAssembly</a></td><td><code>compileStreaming</code>/<code>instantiateStreaming</code>、DevTools</td><td>缓存旧胶水，漏掉跨源与降级</td></tr><tr><td>Rust 构建</td><td><code>wasm-bindgen</code>/<code>wasm-pack</code> 或等效命令</td><td>目标 triple、胶水、类型、体积</td><td>只发布 <code>.wasm</code> 不发布匹配胶水</td></tr><tr><td>C/C++ 移植</td><td>Emscripten 或原生 wasm32 工具链</td><td>libc、文件系统、异常、线程与导出</td><td>旧库许可、未使用代码和内存峰值</td></tr><tr><td>系统能力</td><td><a href="https://wasi.dev/" target="_blank" rel="noopener noreferrer">WASI</a></td><td>接口版本、预打开目录、环境与网络</td><td>给整个根目录或生产密钥</td></tr><tr><td>跨语言组件</td><td><a href="https://component-model.bytecodealliance.org/" target="_blank" rel="noopener noreferrer">Component Model</a></td><td>WIT world、规范 ABI、绑定版本</td><td>类型匹配但错误/资源语义不匹配</td></tr><tr><td>服务端运行时</td><td><a href="https://wasmtime.dev/" target="_blank" rel="noopener noreferrer">Wasmtime</a> · <a href="https://wasmer.io/" target="_blank" rel="noopener noreferrer">Wasmer</a></td><td>版本、内存/执行限制、能力与池</td><td>外部超时未真正中断模块</td></tr><tr><td>浏览器隔离</td><td>Web Worker、OffscreenCanvas、AudioWorklet</td><td>transferable、取消、内存生命周期</td><td>任务堆积、迟到结果覆盖新状态</td></tr><tr><td>共享内存</td><td><code>SharedArrayBuffer</code>、Atomics、线程 Wasm</td><td>跨源隔离头、Worker 池、锁协议</td><td>数据竞争、缺通知、死循环不可停</td></tr><tr><td>SIMD</td><td>Wasm 向量与目标工具链</td><td>特性支持、对齐、尾部、数值误差</td><td>小任务下载/边界成本倒挂</td></tr><tr><td>发布</td><td>内容哈希、兼容矩阵、灰度与回滚</td><td>模块/胶水/配置/接口同版</td><td>缓存混版、旧实例读新格式</td></tr></tbody></table></div>
+<section class="stage-banner" id="stage-7"><h2>附录 B：高频故障急救卡与 14 道 <code>&lt;details&gt;</code> 自测</h2></section>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>第一嫌疑</th><th>正确处置</th></tr></thead><tbody><tr><td><code>CompileError</code>/验证失败</td><td>MIME、截断、工具链产物或特性</td><td>查响应头、哈希和编译目标；不要改后缀硬加载</td></tr><tr><td><code>LinkError</code></td><td>import 名称/类型不匹配或能力缺失</td><td>导出实际 imports，核对接口版本，不放一个空函数掩盖</td></tr><tr><td><code>RuntimeError: unreachable</code></td><td>Rust panic、越界或显式 trap</td><td>保留模块哈希与最小输入；trap 后重建实例</td></tr><tr><td>页面仍卡顿</td><td>计算在主线、复制过大或排队</td><td>确认 Worker 真正执行、限制并发并测端到端主线程长任务</td></tr><tr><td>内存持续上涨</td><td>视图/缓冲/实例/Worker 未释放</td><td>查所有权、队列和卸载；限制峰值并重建实例</td></tr><tr><td>SharedArrayBuffer 不可用</td><td>COOP/COEP 或目标环境限制</td><td>核对隔离头与兼容矩阵；提供非共享降级</td></tr><tr><td>输出乱码</td><td>UTF-8 字节长度/指针/释放顺序错</td><td>区分字符数与字节数，测试非法字节与空字符串</td></tr><tr><td>升级后旧设备失败</td><td>新 Wasm 特性或运行时不支持</td><td>降低特性/提供标量或旧模块，灰度并保留回滚</td></tr><tr><td>服务端超时后负载不降</td><td>仅停止等待，模块仍在执行</td><td>使用运行时可中断机制并销毁/隔离实例</td></tr><tr><td>日志有用户数据</td><td>把原始输入、错误或二进制直接记录</td><td>脱敏、最小样本、稳定错误码与受控诊断</td></tr></tbody></table></div>
+<details class="qa-box">
+<summary>1. Wasm 能替代 JavaScript 操作 DOM 吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;不能直接替代。Wasm 只能调用宿主显式导入的函数；DOM、事件与页面布局仍由 JS/浏览器提供，通常由 JS 编排并把热点交给 Wasm。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>2. 为什么模块下载很快，首次点击仍慢？</summary><div class='qa-body'>
+<p>&lt;p&gt;首包还可能要验证、编译、实例化和初始化；冷启动与热调用必须分开测。大模块或首次初始化状态会产生额外延迟。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>3. 传字符串为什么不能只给指针？</summary><div class='qa-body'>
+<p>&lt;p&gt;宿主还需知道字节长度、编码和内存所有权；Wasm 线性内存里的 UTF-8 字节不是 JS 字符串。空值、非法字节和释放也要约定。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>4. 内存增长后旧 <code>Uint8Array</code> 为何失效？</summary><div class='qa-body'>
+<p>&lt;p&gt;增长可能替换底层 ArrayBuffer；旧视图不再对应有效内存。JS 应每次重新创建视图，不能长期缓存跨增长使用的旧视图。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>5. Wasm 沙箱能阻止代码访问网络吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;能阻止未授予的宿主能力，但若宿主导出网络函数，模块就能在能力范围内使用。要限制接口、目标域名、凭据、配额并审计。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>6. trap 后能当普通校验失败继续调用吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;通常不能。trap 表示执行异常或不可达，实例可能不一致；宿主应记录证据、终止或重建实例，对外映射稳定错误码。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>7. Worker + Wasm 为什么还会 OOM？</summary><div class='qa-body'>
+<p>&lt;p&gt;Worker 只换线程不减少数据；原图、复制缓冲、线性内存、输出与排队任务会叠加。需要限额、分块、transferable 与及时释放。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>8. SIMD 一定比普通循环快吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;不一定。小数据、分支、非对称格式、跨边界和编译特征都可能抵消收益；要确认生成指令并比较端到端结果。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>9. SharedArrayBuffer 为什么需要额外部署条件？</summary><div class='qa-body'>
+<p>&lt;p&gt;为防止侧信道，浏览器通常要求跨源隔离。网关、嵌入 iframe 和第三方资源都要一致配合，并应提供非共享降级。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>10. WASI 模块为何仍可能读不到文件？</summary><div class='qa-body'>
+<p>&lt;p&gt;WASI 定义接口，不授予全部系统能力。运行时未预打开目录或权限不足就会拒绝；还要核对接口版本和路径语义。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>11. Component Model 与普通 Wasm 模块区别是什么？</summary><div class='qa-body'>
+<p>&lt;p&gt;组件在核心模块上增加 WIT 世界、规范 ABI、类型组合与资源接口，便于跨语言组装；仍需管理接口版本和失败语义。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>12. 为何不能只设置一个外部等待超时？</summary><div class='qa-body'>
+<p>&lt;p&gt;调用方停止等待不代表 Wasm 停止执行，可能继续消耗 CPU 或占内存。需要运行时中断、销毁和隔离，并验证负载确实下降。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>13. 服务端插件为何要清理实例状态？</summary><div class='qa-body'>
+<p>&lt;p&gt;复用实例可能保留全局变量、缓存和线性内存内容。跨租户复用会造成数据残留；应重置、隔离，trap 实例直接淘汰。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>14. 什么时候最该决定“不上 Wasm”？</summary><div class='qa-body'>
+<p>&lt;p&gt;当瓶颈不是计算、收益未覆盖体积/边界成本、生态和调试成本高，或现有 JS/原生服务已满足性能与隔离需求时。&lt;/p&gt;</p>
+</div></details>
+<p>把自测做三轮。第一轮“字节边界”：写空字符串、非 UTF-8、长度乘法溢出、内存增长与 trap 样例；第二轮“隔离”：撤掉一个能力、触发无限循环和跨租户残留，确认模块无法工作或实例被淘汰；第三轮“上线”：比较冷/热、移动端/服务端目标、灰度版本和缓存混用。每轮保存模块哈希、工具链、运行时配置和最小输入，结果应能让别人复现。</p>
+<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-8-416" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<p>先写宿主契约，再写 Wasm 函数。每一条导入都写清输入上限、权限来源、超时、错误码、由谁释放；每条导出都写清版本、字节布局与 trap 后的处理。契约没有落盘，跨语言“碰巧能跑”就不算集成完成。</p>
+<p>先在 Worker 或独立实例里跑一个最小内核，再做批处理和复用。不要把整个大库一次搬进主线程，也不要为每个元素调用一次函数；用真实的大中小输入先量复制、编译、内存和端到端耗时，收益不成立就保留原实现。</p>
+<p>把沙箱当“减权限的合同”，不是安全免检章。上线默认移除无用 capability，设置内存和可中断执行上限，记录模块/实例/调用 ID；内部诊断详细，用户错误简洁且不泄露路径、密钥和输入。</p>
+<h3 id="sec-8-424" class="sub-h3">二、新人最常“交学费”的翻车复盘与标准救火顺序</h3>
+<p>翻车一是只复制 <code>.wasm</code> 忘了胶水/类型/配置，线上出现导入不匹配或字符串乱码。救火时先核对模块哈希、胶水版本和 imports/exports，再用最小固定输入重放，不要先重写算法。翻车二是把大图片一次放进 Wasm，在 Worker 中溢出或多个任务同时驻留，页面最终卡死；救火按任务 ID 取消、限制并发、分块和重建指标，确认复制缓冲与旧视图能被回收。</p>
+<p>翻车三是无限循环或输出超大把服务拖死；救火时先摘流、限制租户和并发，确认运行时有真正中断并销毁坏实例，再修输入/限制。不要只加外层超时或扩容。翻车四是能力给得太多，插件读取生产密钥或访问内部地址；立即撤销凭据、隔离版本、审计访问范围，再收窄端口与出口。恢复后补坏插件回归与发布前能力差异检查，不能只换一个空函数吞掉 import。</p>
+<p>标准顺序：① 保护宿主，暂停调用/回滚并隔离版本；② 记录模块哈希、运行时、配置、最小输入和指标；③ 区分加载、能力、资源、协议与业务错误；④ 用最小复现关闭危险能力或重建实例；⑤ 复跑性能/安全/兼容并更新 ADR 与运行手册。</p>
+<h3 id="sec-8-432" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<p>工具箱：浏览器 <code>WebAssembly.validate/compileStreaming/instantiateStreaming</code> 与 DevTools；<code>wasm-bindgen</code>/<code>wasm-pack</code> 或小工具 <code>wasm-tools</code>；Wasmtime/Wasmer CLI 与嵌入库；<code>wasm-opt</code>/Binaryen；<code>wasmtime</code>/运行时限额与中断 API；WAT 验证器、Wasm 反汇编/剖析工具；Worker/OffscreenCanvas；<code>SharedArrayBuffer</code> 与跨源隔离检查；内容哈希 CDN、版本清单、指标与坏模块回滚演练。具体命令和参数按锁定版本执行 <code>--help</code> 与<a href="https://webassembly.org/docs/" target="_blank" rel="noopener noreferrer">官方文档</a>核对。</p>
+<p>组合口诀：<strong>JS 管编排，Wasm 管内核；契约先写清，复制要记账；Worker 隔离任务，能力按需开放；内存有上限，trap 要重建；版本同发布，数据能回滚。</strong></p>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/wasm-edge-computing-course/01-overview-concept.webp" data-ztjh-cap="接近全球用户的轻量化边缘计算节点"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/wasm-edge-computing-course/01-overview-concept.webp" alt="接近全球用户的轻量化边缘计算节点" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>接近全球用户的轻量化边缘计算节点</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+<!-- ZTJH_PLACEHOLDER_START -->
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（1 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-219"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-219</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/wasm-edge-computing-course/04-wasm-sandbox-linear-memory.webp</span></div><figcaption class="ztjh-ph-cap">宿主运行时通过受控接口与线性内存访问 Wasm 沙箱模块示意图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END --></main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "web_wasm_v1", "total": 28};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

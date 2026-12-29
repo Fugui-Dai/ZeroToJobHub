@@ -6,291 +6,10 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring（24 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #2563eb;
-  --accent-soft: #dbeafe;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
@@ -333,44 +52,66 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <main class="main" id="mainContent">
     <p class="hero-sub">C10K/C10M 真相 → TCP 状态机与 TIME_WAIT 调优 → TLS 1.3/mTLS → HTTP/2 多路复用与 HTTP/3 QUIC → epoll/kqueue/io_uring → Netty/Go/Tokio 与零拷贝</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备网络/操作系统基础与 Linux 实操经验 · Linux 6.x · epoll / io_uring · HTTP/3 · TLS 1.3</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 OS 与系统设计 →</a><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1999–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">著名的“C10K 问题”（单机如何同时扛住一万连接）逼出了 `epoll`、`kqueue`、Reactor 与异步事件驱动，支撑起今天的百万并发网关。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1999</span><span class="ztjh-origin-ev">Dan Kegel 提出著名的 C10K 并发挑战</span></li><li><span class="ztjh-origin-yr">2002</span><span class="ztjh-origin-ev">Linux 2.5 引入 epoll，突破 select 性能瓶颈</span></li><li><span class="ztjh-origin-yr">2004+</span><span class="ztjh-origin-ev">Nginx、Netty 等事件驱动框架席卷服务端</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Linux io_uring 等新一代异步 I/O 持续突破</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>摸透内核 I/O 模型与零拷贝，高并发不再是背八股而是看得见的机制。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-io_model_lab">🛠 BIO / NIO / epoll / Reactor / io_uring 与并发连接内存估算器</a></div>
     <h1 id="top" class="book-title">高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring</h1>
 <blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>Linux 6.x · epoll / io_uring · HTTP/2 (RFC 9113) · HTTP/3 (RFC 9114) · TLS 1.3 (RFC 8446)</code> · 核验 <code>2026-12</code>）：<a href="https://man7.org/linux/man-pages/man7/epoll.7.html" target="_blank" rel="noopener noreferrer">Linux man pages (epoll)</a> · <a href="https://kernel.dk/io_uring.pdf" target="_blank" rel="noopener noreferrer">liburing / io_uring 文档</a> · <a href="https://netty.io/wiki/" target="_blank" rel="noopener noreferrer">Netty 官方文档</a> · <a href="https://datatracker.ietf.org/doc/html/rfc9114" target="_blank" rel="noopener noreferrer">RFC 9114 (HTTP/3)</a> · <a href="https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/" target="_blank" rel="noopener noreferrer">Cloudflare Learning TLS 1.3</a><br /><em>安全提示：内核参数 <code>sysctl</code> 调优切勿盲目照搬网上陈旧博客（例如已废弃且破坏 NAT 的 <code>net.ipv4.tcp_tw_recycle</code>！）；所有调优必须在压测环境对照指标验证。</em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《计算机网络、OS 与系统设计》</a> 及 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。本课回答<strong>高级后端与面试最核心的底层问题</strong>：一台 4 核 8G Linux 服务器凭什么能同时扛住 10 万条长连接？为什么压测时突然报错 <code>Cannot assign requested address</code> 或延迟飙升？</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：TCP 内核状态机与连接调优（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 从 C10K 到 C10M：限制并发的到底是什么？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 从 C10K 到 C10M：限制并发的到底是什么？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不是 CPU 先炸，通常是：① <strong>文件描述符上限 <code>ulimit -n</code></strong>（默认可能只有 1024！）；② <strong>内核 Socket 收发缓冲区内存</strong>；③ <strong>每连接开一线程导致的栈内存爆炸 + 上下文切换风暴</strong>；④ <strong>短连接耗尽临时端口</strong>（<code>ephemeral port range</code>）。</p>
+<p>很多人以为高并发服务器最先扛不住的是 CPU，其实真到了 1 万 / 100 万连接现场，先炸的往往是这 4 样：</p>
+<ol><li><strong>文件描述符上限（<code>ulimit -n</code>）</strong>：Linux 里一切 Socket 都是文件描述符（fd），系统默认软限制常只有 <code>1024</code>——第 1025 个用户连上来直接报 <code>Too many open files</code>！</li><li><strong>内核 Socket 收发缓冲区内存</strong>：假设每条连接默认收发缓冲合计 <code>8–16 KB</code>，<code>100 万</code> 条空连接光内核缓冲就吃掉 <strong><code>8–16 GB</code> 内存</strong>！</li><li><strong>线程栈内存与上下文切换风暴</strong>：“一个连接开一个线程”模式下，1 条线程栈默认 <code>1 MB</code>，<code>1 万</code> 个线程就要 <code>10 GB</code> 内存，CPU 光在切换线程寄存器就忙到没空跑业务！</li><li><strong>出口临时端口耗尽</strong>：作为客户端/反向代理连同一个上游 <code>IP:Port</code> 时，Linux 默认 <code>ip_local_port_range</code> 只有约 2.8 万个可用端口——短连接不复用瞬间报 <code>Cannot assign requested address</code>！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Socket、Accept 队列与全连接溢出丢包（backlog）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Socket、Accept 队列与全连接溢出丢包（<code>backlog</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>半连接队列（SYN Queue）</strong> 存三次握手进行中的连接（防 SYN Flood 靠 <code>tcp_syncookies</code>）。</li><li><strong>全连接队列（Accept Queue）</strong> 存已完成握手等程序 <code>accept()</code> 取走的连接（大小受 <code>min(listen backlog, net.core.somaxconn)</code> 限制！）。线上出现 <strong>偶发 1s/3s 超时</strong> 时立刻查 <code>ss -lnt</code> 与 <code>nstat -az TcpExtListenOverflows</code>！</li></ul>
+<p>TCP 三次握手完成后，连接并不是瞬间就交给业务代码的，它要经过内核里的 <strong>两个队列</strong>：</p>
+<ul><li><strong>半连接队列（SYN Queue）</strong>：存放收到 <code>SYN</code> 还没收到最后 <code>ACK</code> 的连接。遇到恶意 SYN Flood 攻击打满队列时，开启 <strong><code>net.ipv4.tcp_syncookies = 1</code></strong> 可无状态校验放行正常握手。</li><li><strong>全连接队列（Accept Queue）</strong>：存放已完成三次握手、正排队等进程 <code>accept()</code> 取走的连接！<strong>实际容量 = <code>min(代码 listen(backlog), net.core.somaxconn)</code></strong>（千万别只在 Nginx 里写 <code>backlog=65535</code> 却忘了调 <code>somaxconn</code>！）。</li><li><strong>排障铁证</strong>：当线上出现“莫名其妙 1 秒 / 3 秒偶发超时，但业务日志压根没收到请求”时，立刻跑 <code>ss -lnt</code> 看 <code>Recv-Q</code> 是否逼近 <code>Send-Q</code>，并查 <code>nstat -az TcpExtListenOverflows</code> 是否持续上涨！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 TIME_WAIT 与 CLOSE_WAIT：排障一眼定生死"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <code>TIME_WAIT</code> 与 <code>CLOSE_WAIT</code>：排障一眼定生死</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大量 <code>TIME_WAIT</code></strong>：<strong>主动关闭方</strong>会等 <code>2MSL</code>（Linux 默认 60s）防止迟到报文串包与确保最后 ACK 到达。常见于后端高频短连调下游/Redis 且<strong>没开连接池复用</strong>！<strong>正道是开 Keep-Alive 连接池</strong>，而不是乱开 <code>tcp_tw_recycle</code>（Linux 4.12 已彻底移除！）。</li><li><strong>大量 <code>CLOSE_WAIT</code></strong>：对方已经关了连接，<strong>你自己的代码忘了调 <code>close()</code></strong>（文件描述符泄漏 Bug，最终触发 <code>Too many open files</code>！）。</li></ul>
+<p>线上执行 <code>ss -s</code> 看到连接数飙升，<strong>看清状态名 3 秒就能锁定锅在谁身上</strong>：</p>
+<ul><li><strong>大量 <code>TIME_WAIT</code></strong>：只有 <strong>主动调用 <code>close()</code> 关闭连接的一方</strong> 才会进入 <code>TIME_WAIT</code> 并等待 <strong><code>2MSL</code>（Linux 默认 60 秒）</strong>——目的是确保最后一个 ACK 对方收到，并让网络里迷路的旧包自然消亡防止串到新连接！<strong>典型根因</strong>：你的后端高频短连调下游 HTTP/Redis 且<strong>没开 Keep-Alive 连接池</strong>！<strong>正道解法是开启连接池复用</strong>，绝不要抄十年前老博客乱开 <code>net.ipv4.tcp_tw_recycle</code>（该参数会破坏 NAT 出口多用户握手，已在 Linux 4.12 彻底删除！）。</li><li><strong>大量 <code>CLOSE_WAIT</code></strong>：说明 <strong>对方已经先发 FIN 断开了，但你自己的代码忘了调用 <code>close()</code> 释放 fd！</strong> 100% 是代码泄漏 Bug（如 HTTP 响应体没读完/关闭、没写 <code>finally/defer</code>），改内核参数毫无用处！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Nagle 算法、TCP_NODELAY 与粘包/半包真相"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Nagle 算法、<code>TCP_NODELAY</code> 与粘包/半包真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>TCP 是<strong>无边界字节流</strong>，不是一条条独立消息！“粘包/半包”其实是应用层没定义好协议边界：用 <strong>固定长度 / 分隔符（<code>\r\n</code>） / Length-Prefixed（4 字节长度头 + Body，Protobuf/gRPC/Redis 通用）</strong> 切帧；低延迟 RPC/IM 务必打开 <strong><code>TCP_NODELAY</code></strong> 关掉 Nagle 避免 40ms 延迟叠加。</p>
+<p>TCP 本质是<strong>没有消息边界的连续字节流</strong>，就像一根水管里流过的水，根本不存在“包 A”和“包 B”的物理分隔。所谓“粘包 / 半包”，其实是应用层自己没约定怎么切帧！</p>
+<ul><li><strong>主流 3 种切帧协议</strong>：① <strong>定长消息</strong>（浪费带宽）；② <strong>分隔符切帧</strong>（如 HTTP Header 的 <code>\r\n\r\n</code>、Redis RESP 协议）；③ <strong>长度前缀（Length-Prefixed，强烈推荐！）</strong>——固定 4 字节大端整数写明 Body 长度 + 真实载荷，gRPC/Protobuf/Kafka/绝大多数自研 RPC 全这么干！</li><li><strong>40ms 延迟幽灵</strong>：Linux 默认开着 Nagle 算法（攒小包一起发），碰到对端 TCP 延迟确认（Delayed ACK 40ms），交互式请求会白白卡满 <strong>40ms</strong>！IM/RPC/游戏服务端几乎一律设置 <strong><code>setsockopt(TCP_NODELAY = 1)</code></strong> 关闭 Nagle。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 拥塞控制、BBR 与长肥管道（BDP）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 拥塞控制、BBR 与长肥管道（BDP）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>跨洋或高丢包弱网下传统 CUBIC 易降速，Linux 4.9+ 的 <strong><code>BBR</code></strong> 通过估算带宽与最小 RTT 显著提升吞吐与低延迟。调优吞吐先算 <strong>带宽时延积 <code>BDP = Bandwidth × RTT</code></strong>，再配足够大的 Socket 缓冲区。</p>
+<p>传统丢包驱动拥塞算法（如 CUBIC）只要看到偶尔 1% 弱网丢包就以为“堵车了”，立刻把发送窗口砍半——在跨洋链路或移动 5G 弱网下吞吐暴跌。</p>
+<ul><li><strong><code>BBR</code>（Bottleneck Bandwidth and RTT）</strong>：Linux 4.9+ 内置，主动估算真实瓶颈带宽与最小 RTT 来精准控制发包节奏，高丢包长距离链路吞吐与低延迟提升极明显！</li><li><strong>带宽时延积 <code>BDP = Bandwidth × RTT</code></strong>：想要跑满跨洋大带宽（如 <code>1 Gbps</code> × <code>100 ms</code> = <strong><code>12.5 MB</code></strong> 在途数据！），你必须确保 <code>rmem_max / wmem_max / tcp_rmem / tcp_wmem</code> 足够容纳这 12.5 MB，否则窗口再怎么调也跑不满管道！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 长连接心跳、Idle 检测与连接池健康检查"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 长连接心跳、Idle 检测与连接池健康检查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>NAT 网关与云负载均衡会悄无声息切断闲置连接（如 60–300s），所以必须配合<strong>应用层心跳 Ping/Pong</strong> + <strong>读写超时（Idle Timeout）</strong> + 断线指数退避重连（加随机抖动防止重连风暴！）。</p>
+<p>别以为 TCP 连接只要不主动 <code>close()</code> 就会永远活着！运营商 NAT 网关、办公室路由器和云负载均衡（SLB/ALB）通常会在连接 <strong>静默 60–300 秒</strong> 后悄悄把映射表删掉（<strong>不发任何 RST/FIN！</strong>），导致客户端以为还在连、发包却石沉大海直到超时。</p>
+<ul><li><strong>长连接保活三件套</strong>：① <strong>应用层轻量心跳 Ping/Pong</strong>（间隔通常 15–30s，别太指望默认 2 小时才触发的 TCP KeepAlive！）；② <strong>读写 Idle 超时剔除</strong>（连续 3 次没回 Pong 主动摘除清理防僵尸连接）；③ <strong>客户端指数退避重连 + 随机 Jitter</strong>（防机房闪断后 10 万客户端同一秒疯狂撞死网关！）。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：TLS 1.3、mTLS、HTTP/2 与 HTTP/3（第 7–11 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 TLS 1.3 握手优化：从 2-RTT 降到 1-RTT 与 0-RTT 风险"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> TLS 1.3 握手优化：从 2-RTT 降到 1-RTT 与 0-RTT 风险</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>TLS 1.3 砍掉老旧不安全密码套件（RC4/RSA 静态密钥交换），默认基于 <strong>ECDHE 前向保密（PFS）</strong> 1 个 RTT 完成握手。<strong>⚠️ 警告</strong>：<code>0-RTT Early Data</code> 存在<strong>重放攻击风险</strong>，只允许用在绝对幂等的 <code>GET</code> 请求，<strong>绝不可用于下单/扣款 POST！</strong></p>
+<p>TLS 1.3（RFC 8446）大幅瘦身了密码套件（砍掉老旧不安全的 RC4、SHA-1、静态 RSA 密钥交换），<strong>强制启用基于 ECDHE 的前向保密（PFS）</strong>——即使未来服务器私钥不幸泄露，黑客也解不开今天抓到的历史流量！</p>
+<ul><li><strong>握手速度飞跃</strong>：常规新连接只需 <strong>1 个 RTT</strong> 即可完成密钥协商并传输加密数据（TLS 1.2 需 2 个 RTT）。</li><li><strong>⚠️ 致命安全警示</strong>：TLS 1.3 支持会话恢复时的 <strong><code>0-RTT Early Data</code></strong>，但它<strong>无法天然防重放攻击</strong>！因此只允许用于绝对幂等且无副作用的只读请求，<strong>严禁用于下单、扣款、发消息、修改密码等任何写接口！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 mTLS（双向认证）与证书轮换自动化"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> mTLS（双向认证）与证书轮换自动化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>内网零信任微服务双方互验客户端证书；切记证书过期是头号全站宕机杀手——必须自动化签发续期（<code>cert-manager</code> / ACME）并在<strong>剩余 30 天内告警</strong>。</p>
+<p>普通 HTTPS 只验证“服务器是真的”，而 <strong>mTLS（Mutual TLS）</strong> 在零信任微服务内网里要求<strong>客户端和服务端双方互相验证数字证书</strong>，哪怕内网某台无关机器误扫接口或被侵入，没有合法客户端证书连 TLS 握手都过不去（常见于 Istio/Envoy 服务网格、银行回调网关）。</p>
+<ul><li><strong>运维头号杀手</strong>：<strong>SSL/TLS 证书过期</strong> 每年都在拖垮无数大厂！生产环境务必通过 <code>cert-manager</code> / ACME 自动签发续期，并在 Prometheus/监控系统里盯死 <strong><code>证书剩余有效期 &lt; 30 天</code> 强制告警</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 HTTP/1.1 → HTTP/2 多路复用与队头阻塞真相"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> HTTP/1.1 → HTTP/2 多路复用与队头阻塞真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>HTTP/2 在<strong>单条 TCP 连接</strong>上通过二进制帧（Frame）与流 ID（Stream）并行多路复用请求 + <strong>HPACK 头部压缩</strong>，彻底解决 HTTP/1.1 应用层队头阻塞。但弱网丢一个 TCP 包时，整条连接的所有 HTTP/2 流仍会在内核里卡住等待重传！</p>
+<p>HTTP/1.1 想并发拉取 20 张图片，浏览器不得不对同一域名硬开 6 条 TCP 连接还容易撞上应用层队头阻塞。</p>
+<ul><li><strong>HTTP/2 三大法宝</strong>：① <strong>二进制分帧（Binary Frame）</strong> 与多路复用（Multiplexing）——在<strong>同一条 TCP 连接</strong>里交错并发传输几十个 Stream 流；② <strong>HPACK 头部压缩</strong>（大幅削减重复 Cookie/User-Agent 体积）；③ 合理的流控制与优先级。</li><li><strong>残酷天花板</strong>：一旦弱网丢了 <strong>1 个 TCP 包</strong>，Linux 内核 TCP 栈必须停住后面所有字节等待重传——<strong>整条 TCP 连接上的所有 HTTP/2 流一起卡住</strong>（传输层队头阻塞）！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>QUIC 在 UDP 之上内置 TLS 1.3 加密、独立流重传（丢一个流不影响其他流！）与<strong>连接迁移（Connection ID）</strong>——手机从 Wi-Fi 切到 5G 时连接不中断！</p>
+<p>HTTP/3（RFC 9114）干脆抛弃了历史包袱沉重的 TCP，改在 <strong>UDP</strong> 之上构建 <strong><code>QUIC</code></strong> 协议：</p>
+<ol><li><strong>彻底独立的多路流</strong>：Stream A 丢了一个包只需重传 Stream A，同连接上的 Stream B/C 毫无影响！</li><li><strong>原生内置 TLS 1.3</strong>：握手与传输加密融为一体，建连更快。</li><li><strong>连接迁移（Connection ID）</strong>：手机用户在电梯口从 Wi-Fi 切到 5G 时 IP 地址变了，但 <strong><code>Connection ID</code> 没变</strong>——视频通话/下载无缝不断连！<strong>注意</strong>：部分老旧企业防火墙可能限速或屏蔽 UDP 443，生产环境仍需保留 HTTP/2 自动回退。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>上游发得比下游处理快时，内存队列会无限膨胀直至 OOM。必须在协议层引入<strong>有界队列 + 背压反馈</strong>；发版重启收到 <code>SIGTERM</code> 时：<strong>先摘除负载均衡/置 <code>/healthz</code> 失败 → 等待存量请求处理完（如 15–30s）→ 关闭连接池与刷盘 → 退出</strong>，做到发布零 <code>502</code>！</p>
+<p>如果上游 10,000 QPS 持续猛推，而下游 DB 只能消费 3,000 QPS，<strong>千万别用无界内存队列硬接！</strong> 几分钟后内存一定涨爆触发 OOM Killer 整个进程当场暴毙。正确做法是设 <strong>有界队列 + 明确背压/拒绝（返回 HTTP <code>429</code> 或 gRPC <code>RESOURCE_EXHAUSTED</code>）</strong>。</p>
+<ul><li><strong>零 502 优雅停机 4 步曲（收到 <code>SIGTERM</code> 后）</strong>：① 立刻把 <code>/healthz</code> 切失败或通知负载均衡摘除流量；② 等几秒让在途 LB 路由刷新完成；③ 停止接收新连接，<strong>宽限 15–30 秒把正在处理的请求跑完</strong>；④ 刷盘日志、关闭连接池安全退出！</li></ul>
 <details class="qa-box">
 <summary>自测：线上某微服务出现 3 万个 CLOSE_WAIT 连接，第一反应应该改 Linux 内核参数还是查业务代码？</summary><div class='qa-body'>
 <p>查业务代码！CLOSE_WAIT 说明对端已发送 FIN 断开连接，但本端进程没有调用 socket.close() 释放连接（常见于 HTTP 响应体未读取/关闭、连接池归还漏写 finally/defer）。改内核参数治标不治本。</p>
@@ -378,6 +119,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：IO 多路复用、Reactor 与 <code>io_uring</code>（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 互动对比器：BIO / NIO / epoll / Reactor / io_uring 与内存估算"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 互动对比器：BIO / NIO / <code>epoll</code> / Reactor / <code>io_uring</code> 与内存估算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不同连接规模和延迟目标下，各种 IO 模型该怎么选？点下方工具一键对比内核开销与内存账本：</p>
 <div class="widget-embed" id="widget-io_model_lab"><style>#widget-io_model_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#eff6ff;color:#1e3a8a}
 #widget-io_model_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:16px}
 #widget-io_model_lab h3{margin:0 0 6px;font-size:16px}
@@ -449,42 +191,53 @@ function calc(){
 </script></div>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>核心分清两阶段：① <strong>等数据到达内核</strong>；② <strong>把数据从内核拷贝到用户态</strong>。<code>select/poll/epoll</code> 仍是<strong>同步非阻塞 IO 多路复用</strong>，真正的内核异步完成队列是 Linux 5.1+ 的 <strong><code>io_uring</code></strong>！</p>
+<p>读透任何 IO 模型只需盯住 <strong>一次 <code>recv()</code> 的两个阶段</strong>：① <strong>等数据到达内核 Socket 缓冲区</strong>；② <strong>把数据从内核态拷贝到用户态内存</strong>。</p>
+<ul><li>传统 <strong>BIO</strong>：两阶段全程傻等（线程挂起）；</li><li><strong>NIO 非阻塞</strong>：阶段一不断轮询耗爆 CPU；</li><li><strong>IO 多路复用（<code>select / poll / epoll</code>）</strong>：用一个线程同时盯住 10 万个 fd 哪个就绪（<strong>依然是同步 IO</strong>，因为阶段二 <code>read()</code> 拷贝还是自己调！）；</li><li><strong>真正异步 IO（Linux 5.1+ <code>io_uring</code>）</strong>：你提交读请求后立刻去干别的，内核把两阶段全干完放进完成队列通知你！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 select / poll 为什么输给 epoll？"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <code>select</code> / <code>poll</code> 为什么输给 <code>epoll</code>？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><code>select</code> 默认硬上限 <code>1024</code> 个 fd，每次全量把 fd 集合从用户态拷到内核并 <code>O(n)</code> 扫一遍。</li><li><code>epoll</code> 在内核维护<strong>红黑树（管所有监控 fd）+ 就绪双向链表（只返回活跃 fd）</strong>，触发效率是 <strong><code>O(活跃连接数)</code></strong>！</li></ul>
+<ul><li><strong><code>select</code></strong>：默认硬上限 <strong><code>1024</code> 个 fd</strong>，每次调用都把整张 fd 位图从用户态全量拷贝进内核、再 <strong><code>O(n)</code></strong> 逐个扫一遍看谁就绪！10 万连接下哪怕只有 3 个连接有数据也得全扫！</li><li><strong><code>poll</code></strong>：改成链表取消了 1024 硬上限，但依然免不了全量拷贝和 <strong><code>O(n)</code> 线性扫描</strong>。</li><li><strong><code>epoll</code> 三板斧（<code>epoll_create / epoll_ctl / epoll_wait</code>）</strong>：内核里用 <strong>红黑树</strong> 管理全部监控 fd（增删改 <code>O(log N)</code>），再用 <strong>就绪双向链表</strong> 挂接活跃事件（网卡中断回调直接挂入！）——<strong><code>epoll_wait</code> 只返回真正活跃的连接，效率 <code>O(活跃数)</code>！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 epoll 边缘触发（ET）vs 水平触发（LT）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> <code>epoll</code> 边缘触发（<code>ET</code>）vs 水平触发（<code>LT</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong><code>LT</code>（默认，更稳）</strong>：缓冲区只要还有数据，下次 <code>epoll_wait</code> 继续提醒你。</li><li><strong><code>ET</code>（高性能但易写 Bug）</strong>：只在状态变化时通知<strong>一次</strong>！必须配合非阻塞 Socket 并<strong>循环 <code>read()</code> 直到返回 <code>EAGAIN</code></strong>，否则剩余数据永远饿死！</li></ul>
+<p>这是无数 C++/Go/Java 底层开发者栽过跟头的经典开关：</p>
+<ul><li><strong><code>LT</code>（Level-Triggered 水平触发，默认且更稳妥）</strong>：只要接收缓冲区里还剩 1 字节没读完，下次 <code>epoll_wait</code> 会<strong>不断重复提醒你</strong>，绝不容易丢消息。</li><li><strong><code>ET</code>（Edge-Triggered 边缘触发，极致高性能）</strong>：只在状态“从空变有”那一刻通知你 <strong>唯一一次！</strong> 因此使用 <code>ET</code> <strong>必须配合非阻塞 Socket，且在 <code>while</code> 循环里一次性读干净直到返回 <code>EAGAIN / EWOULDBLOCK</code></strong>——少读半包，剩下的数据就会永远躺在缓冲里饿死！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Reactor 线程模型与绝不阻塞 EventLoop 的铁律！"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> Reactor 线程模型与<strong>绝不阻塞 EventLoop 的铁律！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>主从 Reactor：Boss 线程组专管 <code>accept()</code>，Worker EventLoop 线程组专管读写与编解码。<strong>红线</strong>：<strong>绝不在 EventLoop 线程里跑同步 SQL、睡 <code>sleep</code>、或做重 CPU 加密</strong>——一堵就是上万连接集体卡死！必须丢进独立业务线程池或用真异步驱动。</p>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Reactor 线程模型与绝不阻塞 EventLoop 的铁律！"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> Reactor 线程模型与绝不阻塞 EventLoop 的铁律！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现代高性能网络框架（Netty / Redis / Nginx / Node.js）几乎全部基于 <strong>主从 Reactor 模型</strong>：</p>
+<ul><li><strong>Boss Reactor 线程组</strong>：只干一件事——不断 <code>accept()</code> 接收新连接并派发给 Worker；</li><li><strong>Worker EventLoop 线程组</strong>（数量常设 <code>CPU 核数 × 1 ~ 2</code>）：专管监听读写就绪、编解码与轻量协议路由。</li><li><strong>生死红线</strong>：<strong>绝对禁止在 EventLoop 线程里跑同步 SQL 查询、调用阻塞 HTTP 客户端、写 <code>Thread.sleep()</code>、或执行高耗时加密压缩！</strong> 因为 1 个 EventLoop 身上挂着几千条连接，一堵就是几千人集体假死超时！重任务一律扔进独立 <strong>业务线程池</strong> 或改用真异步驱动！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Linux io_uring 简介：共享环形队列与极低系统调用开销"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> Linux <code>io_uring</code> 简介：共享环形队列与极低系统调用开销</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用户态与内核态共享 <strong>SQ（提交队列）+ CQ（完成队列）</strong> 环形缓冲区，大幅削减 <code>syscall</code> 上下文切换与拷贝；同时注意安全边界（部分云环境/旧容器默认禁用未授权 <code>io_uring</code>  syscall）。</p>
+<p>哪怕是 <code>epoll</code>，每次读/写依然要频繁触发 <code>syscall</code> 系统调用，而随着 Meltdown/Spectre 安全补丁上线，一次系统调用上下文切换代价变高了很多。</p>
+<ul><li><strong><code>io_uring</code>（Linux 5.1+）革新</strong>：在用户态与内核态之间直接共享 <strong>SQ（提交队列）+ CQ（完成队列）两块无锁环形内存缓冲区</strong>！应用批量塞进 100 个读写任务，只需一次 <code>io_uring_enter</code>（开启 <code>SQPOLL</code> 甚至零 syscall！）内核就并发异步完成磁盘+网络 IO 并写回 CQ。</li><li><strong>云上现实提醒</strong>：部分受限容器平台/安全基线默认通过 <code>seccomp</code> 禁用 <code>io_uring</code> 系统调用，选型前务必确认目标内核版本与安全策略！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：三大现代后端网络框架对照与零拷贝（第 18–22 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Java Netty 核心抽象（EventLoop / Channel / ByteBuf / Pipeline）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Java <code>Netty</code> 核心抽象（<code>EventLoop / Channel / ByteBuf / Pipeline</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>重点掌握 <strong><code>ByteBuf</code> 堆外内存（DirectBuffer）与引用计数 <code>release()</code></strong>——忘记释放直接内存会触发进程物理内存涨满被 OOM Killer 干掉，而 JVM 堆监控看起来还一切正常！</p>
+<p>Netty 把复杂的 <code>NIO/epoll</code> 封装成了极其优雅的四大组件：<code>Channel</code>（连接抽象）、<code>EventLoop</code>（单线程循环调度器）、<code>ChannelPipeline</code>（像洋葱一样的责任链：粘包拆包 → TLS 解密 → 编解码 → 业务 Handler）、<strong><code>ByteBuf</code></strong>（读写双指针缓冲，免去老 JDK <code>ByteBuffer.flip()</code> 折磨！）。</p>
+<ul><li><strong>第一内存杀手</strong>：Netty 默认使用 <strong>堆外直接内存（DirectBuffer）</strong> 并靠 <strong>引用计数 <code>refCnt</code> 手动释放</strong>（继承 <code>SimpleChannelInboundHandler</code> 会自动 release，但用原始 <code>ChannelInboundHandlerAdapter</code> 漏调 <code>ReferenceCountUtil.release(msg)</code> 就会导致 <strong>堆外内存泄漏把容器 OOM Kill，而 JVM 堆监控看起来还空得很！</strong>）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Go netpoller + Goroutine：用同步写法享异步性能"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Go <code>netpoller</code> + Goroutine：用同步写法享异步性能</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Go 运行时把 <code>epoll</code>/<code>kqueue</code> 藏在 <code>netpoller</code> 里：当 Goroutine <code>read()</code> 没数据时自动挂起（让出 M/P 线程给其他协程），数据就绪再唤醒。写起来像 BIO 一样直白，跑起来像 Reactor 一样高并发！</p>
+<p>为什么 Go 写高并发服务端既快又不容易写乱？因为 Go 运行时把 <strong><code>epoll / kqueue / IOCP</code> 巧妙藏进了 <code>netpoller</code></strong> 配合 <strong><code>GMP</code> 协程调度器</strong>：</p>
+<ul><li>当某个 Goroutine 调用看似同步阻塞的 <code>conn.Read()</code> 而内核还没数据时，Go 底层并不傻等阻塞操作系统线程，而是<strong>悄悄把 fd 注册进 <code>netpoller</code> 并挂起该协程</strong>，立刻让出 CPU 线程去跑别的协程；等网卡数据到达时 <code>netpoller</code> 再精准唤醒它！</li><li><strong>结果</strong>：代码写起来像古老 BIO 一样清晰直白（告别回调地狱！），并发吞吐却媲美复杂 Reactor 框架！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 Rust Tokio 异步运行时与 async/await 零成本状态机"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> Rust <code>Tokio</code> 异步运行时与 <code>async/await</code> 零成本状态机</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Rust 异步是惰性的（Future 不被 poll 不执行），同样严守“不在 async 任务内阻塞调用同步文件/锁，重活放 <code>spawn_blocking</code>”。</p>
+<p>Rust 把每个 <code>async fn</code> 在编译期直接翻译成一个紧凑的 <strong>状态机结构体（<code>Future</code>）</strong>，无需像 JVM 那样为每个异步任务开堆上厚重栈帧。</p>
+<ul><li><strong>核心注意点</strong>：① Rust <code>Future</code> 是 <strong>惰性的</strong>（不 <code>.await</code> 或 <code>spawn</code> 就什么都不执行！）；② 和 Netty 一样严守铁律——<strong>绝不在 async 任务里阻塞调用 <code>std::fs::read</code>、阻塞 <code>std::sync::Mutex</code> 或 <code>thread::sleep</code></strong>，阻塞工作必须放进 <code>tokio::task::spawn_blocking</code> 专用线程池！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>传统读盘再发网：<strong>4 次上下文切换 + 4 次拷贝</strong>（盘→内核→用户→Socket 缓冲→网卡）。</li><li><strong><code>sendfile</code> / <code>mmap</code></strong>：绕过用户态中转，直接在内核态 DMA 送到网卡（<strong>2 次切换 + 近零 CPU 拷贝</strong>），大文件下载与 Kafka 吞吐暴涨！</li></ul>
+<p>想把硬盘上的 1 GB 大文件发到网卡，传统 <code>read() + write()</code> 极其浪费 CPU：</p>
+<ul><li><strong>传统拷贝路径</strong>：硬盘 → DMA 拷至内核 PageCache → <strong>CPU 拷至用户态 buffer</strong> → <strong>CPU 再拷回内核 Socket 缓冲</strong> → DMA 拷至网卡（<strong>4 次上下文切换 + 4 次数据拷贝</strong>！）。</li><li><strong>零拷贝加速（<code>sendfile</code> / <code>mmap</code> / <code>splice</code>）</strong>：数据根本<strong>不用绕去用户态转一圈！</strong> 内核直接把 PageCache 描述符交给网卡 DMA 引擎发走（配合硬件 SG-DMA 甚至只剩 <strong>2 次切换 + 2 次 DMA 拷贝，零 CPU 字节搬运！</strong>）——这就是 Nginx 传静态大文件、Kafka 百万级吞吐消息的物理底牌！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 WebSocket / SSE / gRPC 流式长连接的内存与广播优化"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> WebSocket / SSE / gRPC 流式长连接的内存与广播优化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>做百万在线弹幕/通知中心时，别为每个连接存大对象与独立缓冲；开启写合并（Batching）与<strong>慢消费者踢出机制</strong>（避免 1 个 2G 弱网用户积压几百 MB 广播队列拖垮整台服务器！）。</p>
+<p>做百万在线弹幕、IM 聊天或实时行情推送时，别把每条连接当“普通短请求”对待：</p>
+<ol><li><strong>单连接内存瘦身</strong>：千万别为每条连接塞进几十 KB 的无用上下文 Map 或大读缓冲——每多 10 KB，100 万连接就白烧 <strong>10 GB 内存</strong>！</li><li><strong>广播写合并（Batching）</strong>：高频行情 1 秒推 100 次不如聚合按 100ms 批量 flush 一次，系统调用开销骤降 10 倍！</li><li><strong>踢掉慢消费者（Slow Consumer）</strong>：如果 1 个弱网 2G 用户读不动导致服务端发送队列积压几十 MB，不设上限就会被少数慢连接拖垮整台广播节点——<strong>一旦发缓冲超阈值立刻主动断开让他重连！</strong></li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：Linux 网络参数与压测验证（第 23–24 课）</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 高并发服务端 sysctl 安全调优清单（只改懂的参数！）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 高并发服务端 <code>sysctl</code> 安全调优清单（只改懂的参数！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>常用检查项：<code>fs.file-max</code> / <code>ulimit -n</code>（fd 上限）、<code>net.core.somaxconn</code>（Accept 队列）、<code>net.ipv4.ip_local_port_range</code>（出口临时端口范围）、<code>net.core.rmem_max / wmem_max</code>（缓冲区上限）、<code>net.ipv4.tcp_congestion_control = bbr</code>。</p>
+<p>内核调优原则：<strong>没量出瓶颈绝不盲改！</strong> 下面是最常核查的 5 项安全基线：</p>
+<ol><li><strong><code>ulimit -n</code> / <code>fs.file-max</code></strong>：进程与全局文件描述符上限（高并发常配 <code>65535</code> ~ <code>1048576</code>）；</li><li><strong><code>net.core.somaxconn</code></strong>：Accept 全连接队列硬上限（默认可能偏小，高并发常调 <code>4096–32768</code>，并同步检查应用 <code>listen backlog</code>）；</li><li><strong><code>net.ipv4.ip_local_port_range</code></strong>：出站临时端口范围（如 <code>1024 65535</code>），配合 Keep-Alive 连接池彻底告别端口耗尽；</li><li><strong><code>net.core.rmem_max / wmem_max</code></strong>：Socket 收发缓冲最大值（长肥管道按 <code>BDP</code> 测算！）；</li><li><strong><code>net.ipv4.tcp_congestion_control = bbr</code></strong>：外网跨地域/弱网环境优先实测启用 BBR。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 用 wrk / k6 / ss 做闭环压测（看 P99 别只看平均！）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 用 <code>wrk</code> / <code>k6</code> / <code>ss</code> 做闭环压测（看 <code>P99</code> 别只看平均！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>平均值会掩盖灾难——99 个请求 5ms、1 个请求 10 秒，平均才 105ms，但真实用户已经暴走！压测始终盯住 <strong><code>P50 / P95 / P99 / P99.9</code>、错误率、CPU、内存、GC 暂停与 TCP 队列溢出计数</strong>。</p>
+<p><strong>平均值是线上最会骗人的指标！</strong> 假设 99 个请求只要 <code>5ms</code>、1 个倒霉请求卡了 <code>10 秒</code>，平均值看起来才 <code>105ms</code>——但真实世界里每天有 1% 用户觉得你的产品烂透了！</p>
+<ul><li><strong>专业压测 4 要素</strong>：① 必须盯住 <strong><code>P50 / P95 / P99 / P99.9</code> 长尾延迟 + 错误率 + 实际 QPS</strong>；② 同步监控 <strong>CPU、内存、GC 暂停、磁盘 IO、<code>ss -s</code>、<code>TcpExtListenOverflows</code></strong> 找出真正短板；③ 每次只改 <strong>1 个变量</strong> 做前后对比（控制变量法！）；④ 区分 <strong>稳态压测</strong> 与 <strong>阶梯加压找拐点</strong>，绝不让压测工具自己先跑满 CPU 制造假瓶颈！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么 Netty 的 EventLoop 线程里绝对不能直接执行同步 JDBC 数据库查询？</summary><div class='qa-body'>
 <p>一个 EventLoop 线程通常复用管理成百上千条网络连接。如果在其中同步阻塞等待 50ms 数据库 IO，这成百上千条连接在此期间的全部读写与心跳都会被冻结，瞬间引发全局超时雪崩。</p>
@@ -520,11 +273,11 @@ if __name__ == &quot;__main__&quot;:
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>正文 24 课是地图；这 4 个小实验是「我真的动过手」的证据。全部只用 Python 标准库。</p>
-<h3 id="sec-8-146" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
+<h3 id="sec-8-194" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
     print(conns, &quot;连接 ×&quot;, buf_kb, &quot;KB =&quot;, round(conns * buf_kb / 1024, 1), &quot;MB&quot;)</code></pre></div>
 <p>预期：<code>10000 × 8KB = 78.1 MB</code>；<code>1,000,000 × 8KB = 7812.5 MB</code>（这就是为什么 C10M 不能一连接一线程）。 <strong>验收</strong>：不看答案说清「C10K 的瓶颈不是 CPU，而是什么」。</p>
-<h3 id="sec-8-156" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
+<h3 id="sec-8-204" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import selectors, socket
 sel = selectors.DefaultSelector()
 ls = socket.socket(); ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -539,7 +292,7 @@ while True:
             if not data: sel.unregister(key.fileobj); key.fileobj.close()
             else: key.fileobj.sendall(data)</code></pre></div>
 <p><strong>验收</strong>：开两个终端 <code>python echo_selectors.py</code> 与 <code>nc 127.0.0.1 9000</code> 发一句话能回显；说清「单线程为什么能同时服务多个连接」「阻塞在 recv 会怎样」。</p>
-<h3 id="sec-8-176" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流 + 别阻塞事件循环</h3>
+<h3 id="sec-8-224" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流 + 别阻塞事件循环</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import asyncio, time
 
 async def worker(sem, i):
@@ -555,743 +308,42 @@ async def main():
 
 asyncio.run(main())</code></pre></div>
 <p>预期：20 个任务 / 并发 5 → 约 <code>0.04 s</code>（分 4 批 ×10ms）。把 <code>Semaphore(5)</code> 改 20 → 约 0.01s。<strong>验收</strong>：解释 Semaphore 与 TCP 全连接队列的区别；说出把 <code>time.sleep</code> 塞进协程为什么会卡死所有人。</p>
-<h3 id="sec-8-197" class="sub-h3">阶梯 4（深入 → 精通）：交一份能复跑的压测小报告</h3>
+<h3 id="sec-8-245" class="sub-h3">阶梯 4（深入 → 精通）：交一份能复跑的压测小报告</h3>
 <p>用 <code>wrk</code> / <code>k6</code> 压你的接口，必须记录：并发数、持续时间、<strong>P99</strong>（不是只报平均）、错误率、实际 QPS；再加一组压测前后对照：改了什么（如连接池、keep-alive、索引）→ P99 从多少到多少；以及失败时 <code>ss -s</code> / <code>ss -lnt</code> 看到的现象。 <strong>验收</strong>：一份不超过 1 页的 Markdown（命令 + 原始输出 + 自己结论 + 尚未验证项）。没有实测数字，不要写「高并发」；做不到就写「当前最高：进阶」。</p>
 <hr />
 <section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-206" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-9-254" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>线上看到几万个 <strong><code>TIME_WAIT</code></strong> 多半是短连没开 Keep-Alive 连接池；看到几万个 <strong><code>CLOSE_WAIT</code></strong> 100% 是<strong>你自己代码漏调 <code>close()</code></strong> 泄了连接！别瞎抄陈旧 <code>tcp_tw_recycle</code> 博客！</li><li>Reactor / Netty EventLoop / Tokio 异步任务里<strong>绝不阻塞执行同步 SQL、大锁或 <code>sleep</code></strong>——一堵就是成千上万条连接集体超时！</li><li>发版滚更务必先摘流量/置 <code>/healthz</code> 失败 → 等待存量请求处理完（<code>SIGTERM</code> 优雅停机）→ 再退进程，彻底告别发布期毛刺 502。</li></ol>
-<h3 id="sec-9-211" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-259" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 <code>TIME_WAIT</code>/全连接队列溢出、长连接没设闲置超时漏句柄。救火顺序：① 先跑 <code>ss -s</code> 与 <code>netstat -s</code> 看 <code>listen overflows / TIME_WAIT</code>；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。</blockquote>
-<h3 id="sec-9-214" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-262" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>ss -s / ss -lnt / nstat（毫秒级看 TCP 状态、全连接队列溢出与丢包）</li><li>wrk / k6（盯死 P95/P99 长尾延迟而非平均值）</li><li>tcpdump + Wireshark（抓包还原重传、RST 与 TLS/HTTP/2 交互）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先抓指标再调参（连接数/队列/延迟/丢包）→ 复用连接池与零拷贝 <code>sendfile</code> → 压测从低到高找真正的木桶短板（CPU/内存/网卡/下游 DB）。</blockquote>
-<h3 id="sec-9-221" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：写一段压测对比“在 Netty IO 线程 sleep 50ms”和“投递业务线程池执行”两种情况的 QPS 与 P99 延迟差距，亲眼确认 IO 线程不能阻塞。</li></ul>
-  </main>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/high-concurrency-net-io-course/01-overview-concept.webp" data-ztjh-cap="单线程多路复用接待员高效照看百桌"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/high-concurrency-net-io-course/01-overview-concept.webp" alt="单线程多路复用接待员高效照看百桌" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>单线程多路复用接待员高效照看百桌</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "be_netio_v1_done";
-  const LS_THEME = "be_netio_v1_theme";
-  const LS_FONT = "be_netio_v1_font";
-  const LS_LAST = "be_netio_v1_last";
-  const TOTAL = 25;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "be_netio_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "be_netio_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "be_netio_v1", "total": 25};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

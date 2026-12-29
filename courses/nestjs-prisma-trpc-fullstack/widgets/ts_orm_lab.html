@@ -1,0 +1,244 @@
+<style>
+.nst_lab{--nst_bg:#fff7f8;--nst_card:#ffffff;--nst_text:#1f1720;--nst_muted:#65515b;--nst_line:#d7c3ca;--nst_acc:#e11d48;--nst_acc2:#ffe4e6;--nst_bad:#b91c1c;--nst_code:#24131a;--nst_code_text:#ffe4e6;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--nst_text);background:var(--nst_bg);border:1px solid var(--nst_line);border-radius:14px;padding:16px;line-height:1.6}
+html[data-theme="light"] .nst_lab{--nst_bg:#fff7f8;--nst_card:#ffffff;--nst_text:#1f1720;--nst_muted:#65515b;--nst_line:#d7c3ca;--nst_acc:#e11d48;--nst_acc2:#ffe4e6;--nst_bad:#b91c1c;--nst_code:#24131a;--nst_code_text:#ffe4e6}
+html[data-theme="dark"] .nst_lab{--nst_bg:#1b1117;--nst_card:#291923;--nst_text:#fff1f2;--nst_muted:#e7c8d1;--nst_line:#6b3c4c;--nst_acc:#fb7185;--nst_acc2:#5b1830;--nst_bad:#fecaca;--nst_code:#120a0f;--nst_code_text:#ffe4e6}
+html:not([data-theme]) .nst_lab{--nst_bg:#fff7f8;--nst_card:#ffffff;--nst_text:#1f1720;--nst_muted:#65515b;--nst_line:#d7c3ca;--nst_acc:#e11d48;--nst_acc2:#ffe4e6;--nst_bad:#b91c1c;--nst_code:#24131a;--nst_code_text:#ffe4e6}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .nst_lab{--nst_bg:#1b1117;--nst_card:#291923;--nst_text:#fff1f2;--nst_muted:#e7c8d1;--nst_line:#6b3c4c;--nst_acc:#fb7185;--nst_acc2:#5b1830;--nst_bad:#fecaca;--nst_code:#120a0f;--nst_code_text:#ffe4e6}}
+.nst_lab *{box-sizing:border-box}
+.nst_head h3{margin:0;font-size:18px;color:var(--nst_text)}
+.nst_head p{margin:4px 0 0;color:var(--nst_muted);font-size:13px}
+.nst_tabs,.nst_actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.nst_tab,.nst_btn,.nst_move{font:inherit;border:1px solid var(--nst_line);border-radius:9px;padding:7px 11px;background:var(--nst_card);color:var(--nst_text);cursor:pointer}
+.nst_tab.active,.nst_btn.primary{background:var(--nst_acc);border-color:var(--nst_acc);color:#ffffff}
+.nst_panel[hidden]{display:none}
+.nst_pipeline{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.nst_pipeline li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--nst_line);border-radius:9px;background:var(--nst_card)}
+.nst_pipeline small{color:var(--nst_muted)}
+.nst_moves{display:flex;gap:6px}
+.nst_move{padding:4px 8px}
+.nst_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.nst_field{display:flex;flex-direction:column;gap:5px;color:var(--nst_muted);font-size:13px}
+.nst_field input,.nst_field select{font:inherit;padding:8px 10px;border:1px solid var(--nst_line);border-radius:8px;background:var(--nst_card);color:var(--nst_text)}
+.nst_result,.nst_code{margin-top:12px;padding:12px;border:1px solid var(--nst_line);border-left:4px solid var(--nst_acc);border-radius:9px;background:var(--nst_card);white-space:pre-wrap;overflow-wrap:anywhere}
+.nst_code{background:var(--nst_code);color:var(--nst_code_text);border-left-color:var(--nst_acc);font:13px/1.6 ui-monospace,Consolas,monospace}
+.nst_result.bad{border-left-color:var(--nst_bad);color:var(--nst_bad)}
+.nst_note{color:var(--nst_muted);font-size:13px;margin:9px 0 0}
+</style>
+<section class="nst_lab" aria-label="NestJS 生命周期、ORM 选型与 Zod 校验实验室">
+  <div class="nst_head">
+    <h3>TypeScript 后端三合一实验室</h3>
+    <p>离线操作，不加载 CDN；结果用于训练判断，不替代项目中的真实框架与库。</p>
+  </div>
+  <div class="nst_tabs" role="tablist" aria-label="实验室标签">
+    <button type="button" class="nst_tab active" id="nst_tab_life" data-nst-tab="life" role="tab" aria-selected="true">① 请求生命周期排序</button>
+    <button type="button" class="nst_tab" id="nst_tab_orm" data-nst-tab="orm" role="tab" aria-selected="false">② Prisma / Drizzle 选型</button>
+    <button type="button" class="nst_tab" id="nst_tab_zod" data-nst-tab="zod" role="tab" aria-selected="false">③ Zod Schema 校验</button>
+  </div>
+
+  <div class="nst_panel" id="nst_panel_life" role="tabpanel" aria-labelledby="nst_tab_life">
+    <p class="nst_note">目标：把正常请求要经过的阶段排成正确顺序。用“上移/下移”调整，排序后再点击验证。</p>
+    <ol class="nst_pipeline" id="nst_life_list"></ol>
+    <div class="nst_actions">
+      <button type="button" class="nst_btn primary" id="nst_life_check">验证管道顺序</button>
+      <button type="button" class="nst_btn" id="nst_life_reset">打乱重来</button>
+    </div>
+    <div class="nst_result" id="nst_life_result"></div>
+    <p class="nst_note">注意：Guard 负责是否放行，Pipe 负责输入转换/校验，Exception Filter 只在异常路径接管；业务事务仍应在 Service。</p>
+  </div>
+
+  <div class="nst_panel" id="nst_panel_orm" role="tabpanel" aria-labelledby="nst_tab_orm" hidden>
+    <div class="nst_grid">
+      <label class="nst_field">模型与团队
+        <select id="nst_orm_team">
+          <option value="rich">模型丰富，希望统一生成类型</option>
+          <option value="sql">熟悉 SQL，想精确控制查询</option>
+        </select>
+      </label>
+      <label class="nst_field">运行时
+        <select id="nst_orm_runtime">
+          <option value="node">Node 长驻服务</option>
+          <option value="edge">边缘/轻量运行时</option>
+        </select>
+      </label>
+      <label class="nst_field">查询特点
+        <select id="nst_orm_query">
+          <option value="crud">标准 CRUD 与关系较多</option>
+          <option value="complex">复杂 SQL、报表与精准投影</option>
+        </select>
+      </label>
+    </div>
+    <div class="nst_actions">
+      <button type="button" class="nst_btn primary" id="nst_orm_run">生成建议</button>
+    </div>
+    <div class="nst_result" id="nst_orm_result"></div>
+    <p class="nst_note">无论选型如何，数据库唯一约束、索引、迁移评审与事务边界都不能省略。</p>
+  </div>
+
+  <div class="nst_panel" id="nst_panel_zod" role="tabpanel" aria-labelledby="nst_tab_zod" hidden>
+    <div class="nst_grid">
+      <label class="nst_field">邮箱
+        <input id="nst_zod_email" value="dev@example.com" autocomplete="off">
+      </label>
+      <label class="nst_field">年龄
+        <input id="nst_zod_age" type="number" value="26" min="0" max="150">
+      </label>
+      <label class="nst_field">角色
+        <select id="nst_zod_role">
+          <option value="member">member</option>
+          <option value="admin">admin</option>
+          <option value="owner">owner（客户端不得自填）</option>
+        </select>
+      </label>
+    </div>
+    <div class="nst_actions">
+      <button type="button" class="nst_btn primary" id="nst_zod_run">模拟 Schema parse</button>
+    </div>
+    <div class="nst_code" id="nst_zod_code"></div>
+    <div class="nst_result" id="nst_zod_result"></div>
+    <p class="nst_note">真实项目请使用 Zod 的 parse/safeParse；此处模拟展示的是“编译期类型不等于运行时数据可信”。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  var nstCorrect = [
+    ["middleware", "Middleware · 请求 ID / 原始预处理"],
+    ["guard", "Guard · 登录与路由权限"],
+    ["in_interceptor", "Interceptor · 进入控制器前"],
+    ["pipe", "Pipe · DTO 转换与 Zod 校验"],
+    ["controller", "Controller · 协议适配"],
+    ["service", "Service · 业务与事务"],
+    ["filter", "Exception Filter · 异常映射（异常时）"],
+    ["out_interceptor", "Interceptor · 响应/耗时（正常返回）"]
+  ];
+  var nstOrder = [
+    ["pipe", "Pipe · DTO 转换与 Zod 校验"],
+    ["middleware", "Middleware · 请求 ID / 原始预处理"],
+    ["service", "Service · 业务与事务"],
+    ["guard", "Guard · 登录与路由权限"],
+    ["filter", "Exception Filter · 异常映射（异常时）"],
+    ["in_interceptor", "Interceptor · 进入控制器前"],
+    ["controller", "Controller · 协议适配"],
+    ["out_interceptor", "Interceptor · 响应/耗时（正常返回）"]
+  ];
+  function nst_el(name) { return document.getElementById("nst_" + name); }
+  function nst_text(node, value) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    node.appendChild(document.createTextNode(value));
+  }
+  function nst_switch(name) {
+    var tabs = document.querySelectorAll("[data-nst-tab]");
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      var active = tabs[i].getAttribute("data-nst-tab") === name;
+      tabs[i].classList.toggle("active", active);
+      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+      var panel = nst_el("panel_" + tabs[i].getAttribute("data-nst-tab"));
+      if (panel) { panel.hidden = !active; }
+    }
+  }
+  function nst_render_life() {
+    var list = nst_el("life_list");
+    while (list.firstChild) { list.removeChild(list.firstChild); }
+    nstOrder.forEach(function (item, idx) {
+      var li = document.createElement("li");
+      var label = document.createElement("span");
+      label.textContent = (idx + 1) + ". " + item[1];
+      var moves = document.createElement("span");
+      moves.className = "nst_moves";
+      var up = document.createElement("button");
+      up.type = "button";
+      up.className = "nst_move";
+      up.textContent = "上移";
+      up.disabled = idx === 0;
+      up.addEventListener("click", function () { nst_move(idx, -1); });
+      var down = document.createElement("button");
+      down.type = "button";
+      down.className = "nst_move";
+      down.textContent = "下移";
+      down.disabled = idx === nstOrder.length - 1;
+      down.addEventListener("click", function () { nst_move(idx, 1); });
+      moves.appendChild(up);
+      moves.appendChild(down);
+      li.appendChild(label);
+      li.appendChild(moves);
+      list.appendChild(li);
+    });
+  }
+  function nst_move(idx, delta) {
+    var target = idx + delta;
+    if (target < 0 || target >= nstOrder.length) { return; }
+    var temp = nstOrder[idx];
+    nstOrder[idx] = nstOrder[target];
+    nstOrder[target] = temp;
+    nst_render_life();
+    nst_text(nst_el("life_result"), "顺序已调整，请重新验证。");
+  }
+  function nst_check_life() {
+    var wrong = [];
+    nstCorrect.forEach(function (item, idx) {
+      if (!nstOrder[idx] || nstOrder[idx][0] !== item[0]) { wrong.push(idx + 1); }
+    });
+    var node = nst_el("life_result");
+    node.classList.toggle("bad", wrong.length > 0);
+    if (wrong.length === 0) {
+      nst_text(node, "通过：正常路径按 Middleware → Guard → 进入 Interceptor → Pipe → Controller → Service → Exception Filter（仅异常）→ 返回 Interceptor 理解。\n异常时 Flow 会短路到 Exception Filter，未授权请求不会进入 Pipe 和 Service。");
+    } else {
+      nst_text(node, "未通过：第 " + wrong.join("、") + " 位顺序不对。\n关键提示：先拦截是否放行，再校验输入；业务在 Controller 之后，异常过滤器只处理已抛出的异常。");
+    }
+  }
+  function nst_pick_orm() {
+    var team = nst_el("orm_team").value;
+    var runtime = nst_el("orm_runtime").value;
+    var query = nst_el("orm_query").value;
+    var prisma = 0;
+    var drizzle = 0;
+    prisma += team === "rich" ? 3 : 0;
+    drizzle += team === "sql" ? 3 : 0;
+    prisma += runtime === "node" ? 1 : 0;
+    drizzle += runtime === "edge" ? 2 : 0;
+    prisma += query === "crud" ? 2 : 0;
+    drizzle += query === "complex" ? 2 : 0;
+    var winner = prisma >= drizzle ? "Prisma" : "Drizzle";
+    var why = winner === "Prisma"
+      ? "Schema 生成 Client 和统一关系模型能减少样板，适合关系较丰富的 Node 业务；仍需审阅迁移 SQL、约束和查询投影。"
+      : "SQL-first 让查询和索引更透明，边缘运行与轻量部署更可控；团队必须能读懂执行计划、连接池和迁移。";
+    var risk = runtime === "edge"
+      ? "边缘环境没有 Node 的 fs、长连接和原生模块，先核对驱动与 Prisma 方案支持范围。"
+      : "不要把 ORM 当保险：先查 N+1、唯一冲突、事务边界和索引。";
+    nst_text(nst_el("orm_result"), "建议：" + winner + "（Prisma " + prisma + " / Drizzle " + drizzle + "）\n理由：" + why + "\n风险：" + risk + "\n迁移前先用同三条真实查询做成可复现对照。");
+  }
+  function nst_zod() {
+    var email = nst_el("zod_email").value.trim().toLowerCase();
+    var ageRaw = nst_el("zod_age").value.trim();
+    var role = nst_el("zod_role").value;
+    var errors = [];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errors.push("email：格式不合法"); }
+    if (ageRaw === "" || !/^\d+$/.test(ageRaw) || Number(ageRaw) < 0 || Number(ageRaw) > 150) {
+      errors.push("age：必须是 0–150 的整数");
+    }
+    if (role === "owner") { errors.push("role：客户端不能自填 owner，应由服务端授权逻辑决定"); }
+    var parsed = { email: email, age: ageRaw === "" ? null : Number(ageRaw), role: role };
+    nst_text(nst_el("zod_code"), "Schema 示例：\nconst Input = z.object({ email: z.string().email(), age: z.number().int().min(0).max(150), role: z.enum(['member','admin']) });\n\n规范化后的候选值：\n" + JSON.stringify(parsed, null, 2));
+    var out = nst_el("zod_result");
+    out.classList.toggle("bad", errors.length > 0);
+    nst_text(out, errors.length ? "safeParse 失败：\n- " + errors.join("\n- ") + "\n结果：不把原始脏对象交给 Service。" : "safeParse 成功：使用 parse 后的值，且不会保留未知字段。");
+  }
+  var nstTabs = document.querySelectorAll("[data-nst-tab]");
+  var nstIdx;
+  for (nstIdx = 0; nstIdx < nstTabs.length; nstIdx += 1) {
+    nstTabs[nstIdx].addEventListener("click", function () { nst_switch(this.getAttribute("data-nst-tab")); });
+  }
+  nst_el("life_check").addEventListener("click", nst_check_life);
+  nst_el("life_reset").addEventListener("click", function () {
+    nstOrder = nstOrder.slice().reverse();
+    nst_render_life();
+    nst_text(nst_el("life_result"), "已打乱，请重新排序。");
+  });
+  nst_el("orm_run").addEventListener("click", nst_pick_orm);
+  nst_el("zod_run").addEventListener("click", nst_zod);
+  nst_render_life();
+  nst_pick_orm();
+  nst_zod();
+})();
+</script>

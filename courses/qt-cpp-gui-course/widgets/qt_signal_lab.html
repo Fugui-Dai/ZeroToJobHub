@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qt 信号槽线程与对象树实验室</title>
+<style>
+html[data-theme="light"] .qtc-lab,html:not([data-theme]) .qtc-lab{--qtc-bg:#f7fcf8;--qtc-card:#ffffff;--qtc-text:#11281c;--qtc-muted:#4d6658;--qtc-line:#bcd9c7;--qtc-accent:#15803d;--qtc-soft:#dcfce7;--qtc-bad:#b91c1c;--qtc-ok:#047857}
+html[data-theme="dark"] .qtc-lab{--qtc-bg:#071910;--qtc-card:#0f281a;--qtc-text:#e6f8ec;--qtc-muted:#abc8b6;--qtc-line:#326047;--qtc-accent:#86efac;--qtc-soft:#153f28;--qtc-bad:#fca5a5;--qtc-ok:#6ee7b7}
+.qtc-lab{--qtc-bg:#f7fcf8;--qtc-card:#ffffff;--qtc-text:#11281c;--qtc-muted:#4d6658;--qtc-line:#bcd9c7;--qtc-accent:#15803d;--qtc-soft:#dcfce7;--qtc-bad:#b91c1c;--qtc-ok:#047857;box-sizing:border-box;background:var(--qtc-bg);color:var(--qtc-text);border:1px solid var(--qtc-line);border-radius:16px;padding:18px;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.qtc-lab *{box-sizing:border-box}
+.qtc-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.qtc-head h3{margin:0;font-size:18px;color:inherit}
+.qtc-tabs,.qtc-row{display:flex;flex-wrap:wrap;gap:8px}
+.qtc-tab,.qtc-btn{border:1px solid var(--qtc-line);background:var(--qtc-card);color:var(--qtc-text);border-radius:10px;padding:8px 12px;cursor:pointer}
+.qtc-tab.qtc-active,.qtc-btn.qtc-primary{background:var(--qtc-accent);color:#fff;border-color:var(--qtc-accent)}
+.qtc-panel{display:none;background:var(--qtc-card);border:1px solid var(--qtc-line);border-radius:12px;padding:14px}
+.qtc-panel.qtc-active{display:block}
+.qtc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+.qtc-field{display:flex;flex-direction:column;gap:6px;color:var(--qtc-muted)}
+.qtc-field select,.qtc-field input{border:1px solid var(--qtc-line);border-radius:9px;padding:9px;background:var(--qtc-bg);color:var(--qtc-text)}
+.qtc-result{margin-top:12px;padding:12px;border-left:4px solid var(--qtc-accent);background:var(--qtc-soft);border-radius:9px;white-space:pre-wrap;line-height:1.65}
+.qtc-note{color:var(--qtc-muted);line-height:1.65;font-size:13px}
+.qtc-timeline{border:1px solid var(--qtc-line);border-radius:10px;background:var(--qtc-bg);padding:10px;white-space:pre-wrap;line-height:1.7;margin-top:10px}
+.qtc-bad{color:var(--qtc-bad);font-weight:700}.qtc-ok{color:var(--qtc-ok);font-weight:700}
+@media(max-width:640px){.qtc-lab{padding:12px}.qtc-tab,.qtc-btn{width:100%}.qtc-head{align-items:stretch}}
+</style>
+</head>
+<body>
+<section class="qtc-lab" id="qtc_lab" aria-label="信号槽线程、对象树与部署红线实验室">
+  <div class="qtc-head">
+    <h3>Qt 线程与生命周期实验室</h3>
+    <div class="qtc-tabs" role="tablist">
+      <button type="button" class="qtc-tab qtc-active" data-qtc-tab="connection">连接语义判定</button>
+      <button type="button" class="qtc-tab" data-qtc-tab="thread">moveToThread 流程</button>
+      <button type="button" class="qtc-tab" data-qtc-tab="tree">对象树所有权</button>
+    </div>
+  </div>
+  <div class="qtc-panel qtc-active" id="qtc_panel_connection">
+    <div class="qtc-grid">
+      <label class="qtc-field">发送者所在线程
+        <select id="qtc_sender"><option value="ui">界面主线程</option><option value="work">工作线程</option></select>
+      </label>
+      <label class="qtc-field">接收对象线程归属
+        <select id="qtc_receiver"><option value="ui">界面主线程</option><option value="work">工作线程</option></select>
+      </label>
+      <label class="qtc-field">连接类型
+        <select id="qtc_type">
+          <option value="auto">AutoConnection</option>
+          <option value="direct">DirectConnection</option>
+          <option value="queued">QueuedConnection</option>
+          <option value="blocking">BlockingQueuedConnection</option>
+          <option value="unique">Auto + UniqueConnection 标志</option>
+        </select>
+      </label>
+      <label class="qtc-field">槽的行为
+        <select id="qtc_slot"><option value="ui">更新界面控件</option><option value="pure">只处理副本数据</option><option value="close">关闭窗口并收尾线程</option></select>
+      </label>
+    </div>
+    <div class="qtc-row"><button type="button" class="qtc-btn qtc-primary" id="qtc_check_connection">判定调用线程与风险</button></div>
+    <div class="qtc-result" id="qtc_connection_out" aria-live="polite">选择线程归属、连接类型与槽行为。</div>
+  </div>
+  <div class="qtc-panel" id="qtc_panel_thread">
+    <p class="qtc-note">模拟标准工作对象流程：创建对象 → moveToThread → 启动线程 → 投递任务 → 取消并收尾。</p>
+    <div class="qtc-row">
+      <button type="button" class="qtc-btn qtc-primary" id="qtc_thread_next">执行下一阶段</button>
+      <button type="button" class="qtc-btn" id="qtc_thread_close">提前关窗 / 取消</button>
+      <button type="button" class="qtc-btn" id="qtc_thread_reset">重置</button>
+    </div>
+    <div class="qtc-timeline" id="qtc_thread_timeline" aria-live="polite">阶段 0：尚未创建线程。</div>
+    <div class="qtc-result" id="qtc_thread_out" aria-live="polite">按阶段观察对象线程归属和事件循环。</div>
+  </div>
+  <div class="qtc-panel" id="qtc_panel_tree">
+    <div class="qtc-grid">
+      <label class="qtc-field">对象创建方式
+        <select id="qtc_parent"><option value="parent">堆对象并设置 parent</option><option value="stack">栈上局部对象并设置 parent</option><option value="none">堆对象没有 parent，持裸指针</option><option value="shared">父对象和智能指针同时管理</option></select>
+      </label>
+      <label class="qtc-field">后续动作
+        <select id="qtc_delete"><option value="none">只让父对象正常析构</option><option value="manual">父对象析构前再 delete 子对象</option><option value="scope">栈对象离开作用域</option><option value="async">异步回调继续访问对象</option></select>
+      </label>
+    </div>
+    <div class="qtc-row"><button type="button" class="qtc-btn qtc-primary" id="qtc_check_tree">检查生命周期</button></div>
+    <div class="qtc-result" id="qtc_tree_out" aria-live="polite">选择对象管理方式与后续动作，检查 double-free、泄漏或悬空访问。</div>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("qtc_lab");
+  const tabs = root.querySelectorAll("[data-qtc-tab]");
+  const panels = root.querySelectorAll(".qtc-panel");
+  root.classList.add("wrap", "card", "panel");
+  panels.forEach(function (panel) { panel.classList.add("panel"); });
+  root.querySelectorAll(".qtc-result, .qtc-timeline").forEach(function (node) { node.classList.add("result", "out"); });
+  root.querySelectorAll(".qtc-note").forEach(function (node) { node.classList.add("note"); });
+  root.querySelectorAll(".qtc-primary").forEach(function (node) { node.classList.add("primary"); });
+  tabs.forEach(function (tab) { if (tab.classList.contains("qtc-active")) { tab.classList.add("primary"); } });
+  function qtcActivate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.qtcTab === name;
+      tab.classList.toggle("qtc-active", active);
+      tab.classList.toggle("primary", active);
+    });
+    panels.forEach(function (panel) { panel.classList.toggle("qtc-active", panel.id === "qtc_panel_" + name); });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { qtcActivate(tab.dataset.qtcTab); });
+  });
+  document.getElementById("qtc_check_connection").addEventListener("click", function () {
+    const sender = document.getElementById("qtc_sender").value;
+    const receiver = document.getElementById("qtc_receiver").value;
+    const type = document.getElementById("qtc_type").value;
+    const slot = document.getElementById("qtc_slot").value;
+    let callThread;
+    let risk;
+    let correct = true;
+    if (type === "direct") {
+      callThread = sender;
+    } else if (type === "queued") {
+      callThread = receiver;
+      if (receiver === "work") {
+        correct = false;
+      }
+    } else if (type === "blocking") {
+      callThread = receiver;
+      if (sender === receiver) {
+        risk = "BlockingQueued 用于同一线程会自我阻塞，绝不能这样连接。";
+        correct = false;
+      }
+    } else if (type === "auto" || type === "unique") {
+      callThread = sender === receiver ? sender : receiver;
+      if (type === "unique") {
+        risk = "UniqueConnection 只防止同一连接重复，不会修复线程归属或生命周期；旧式连接重复时也可能直接失败。";
+      }
+    } else {
+      callThread = sender;
+    }
+    if (sender !== receiver && type === "direct" && slot === "ui") {
+      correct = false;
+      risk = "Direct 跨线程让槽在工作线程执行，不能在子线程直接更新界面控件。";
+    } else if (slot === "ui" && callThread !== "ui") {
+      correct = false;
+      risk = "槽实际不在界面主线程执行，更新控件会触发随机崩溃或未定义行为。";
+    } else if (slot === "close" && type === "blocking" && sender === receiver) {
+      correct = false;
+      risk = "同步等待关闭路径可能等待自身或持锁线程，形成死锁。";
+    } else if (slot === "close" && receiver === "work" && type !== "queued") {
+      correct = false;
+      risk = "关闭与线程收尾通常应由界面线程发起，先停止投递，再排队到工作对象取消，最后 quit 与 wait。";
+    } else if (!risk) {
+      risk = "结构上可行。仍需保证发送与接收上下文对象存活，跨线程参数可复制或受控，关闭时不会永久等待。";
+    }
+    const verdict = correct ? "通过" : "高风险";
+    document.getElementById("qtc_connection_out").textContent = "实际调用线程：" + (callThread === "ui" ? "界面主线程" : "工作线程")
+      + "\n判定：" + verdict + "\n说明：" + risk + "\n原则：发送者产生值信号，接收对象所属线程的事件循环决定 Queued 槽执行。";
+  });
+  let qtcStage = 0;
+  const qtcLines = [];
+  function qtcRenderThread() {
+    let text = "阶段 " + qtcStage + "：";
+    if (qtcStage === 0) { text += "尚未创建线程。"; }
+    else if (qtcStage === 1) { text += "工作 QObject 创建，线程归属仍在界面线程。"; }
+    else if (qtcStage === 2) { text += "moveToThread 完成，工作对象归属工作线程。"; }
+    else if (qtcStage === 3) { text += "QThread 启动，工作线程事件循环运行。"; }
+    else if (qtcStage === 4) { text += "界面线程发出排队任务，工作槽准备执行。"; }
+    else if (qtcStage === 5) { text += "任务运行中，只能发值信号，不能直接碰控件。"; }
+    else if (qtcStage === 6) { text += "收到取消/停止，工作对象释放资源并发完成信号。"; }
+    else if (qtcStage === 7) { text += "线程 quit 并 wait，对象树随后安全析构。"; }
+    else { text += "已安全收尾。"; }
+    document.getElementById("qtc_thread_timeline").textContent = text + (qtcLines.length ? "\n" + qtcLines.join("\n") : "");
+  }
+  document.getElementById("qtc_thread_next").addEventListener("click", function () {
+    const out = document.getElementById("qtc_thread_out");
+    if (qtcStage >= 7) {
+      out.textContent = "已完成全部阶段，不会重复启动已结束线程。点击重置可重新演练。";
+      return;
+    }
+    qtcStage += 1;
+    if (qtcStage === 1) {
+      qtcLines.push("1. 界面线程：work = new WorkerObject；此时线程亲和性属于界面线程。");
+      out.textContent = "注意：刚 new 出来还不能直接假定它在工作线程。下一步 moveToThread。";
+    } else if (qtcStage === 2) {
+      qtcLines.push("2. 界面线程：work.moveToThread(thread)；工作对象线程亲和性切换。");
+      out.textContent = "对象已归属目标线程，但线程事件循环还未启动，排队槽暂时不会执行。";
+    } else if (qtcStage === 3) {
+      qtcLines.push("3. 界面线程：thread.start()；工作线程进入事件循环。");
+      out.textContent = "必须运行事件循环，Queued 信号和定时器才有机会执行。";
+    } else if (qtcStage === 4) {
+      qtcLines.push("4. 界面线程：emit startTask(copy)；Auto 判定跨线程，转为 Queued 事件。");
+      out.textContent = "任务参数应明确所有权与可复制性；不要传会提前销毁的引用。";
+    } else if (qtcStage === 5) {
+      qtcLines.push("5. 工作线程：runTask 执行、检查取消标志，emit progress/value 回界面。");
+      out.textContent = "长任务需检查取消与资源状态；进度信号限频，避免淹没主线程事件队列。";
+    } else if (qtcStage === 6) {
+      qtcLines.push("6. 工作线程：收到 stop，关闭文件、释放缓冲，发 finished；不再接收新任务。");
+      out.textContent = "取消后必须完成本地清理，再发最终完成信号；不能把半写资源留给析构。";
+    } else {
+      qtcLines.push("7. 界面线程：thread.quit(); thread.wait(); 最后父对象析构。");
+      out.textContent = "先停止投递并等待线程，再让对象树销毁，避免对象仍运行时被父级回收。";
+    }
+    qtcRenderThread();
+  });
+  document.getElementById("qtc_thread_close").addEventListener("click", function () {
+    if (qtcStage === 0) {
+      document.getElementById("qtc_thread_out").textContent = "尚未启动线程，直接关窗即可，没有后台任务需要等待。";
+      return;
+    }
+    if (qtcStage < 6) {
+      qtcStage = 6;
+      qtcLines.push("关闭路径：先停止新任务并发出取消，等待当前工作清理，再进入 quit 与 wait。");
+      qtcRenderThread();
+      document.getElementById("qtc_thread_out").textContent = "已捕获提前关窗路径：不能直接 terminate 或让父对象先删后台仍运行的对象。";
+    } else {
+      document.getElementById("qtc_thread_out").textContent = "已在取消或收尾阶段；继续执行下一阶段直到 quit 与 wait 完成。";
+    }
+  });
+  document.getElementById("qtc_thread_reset").addEventListener("click", function () {
+    qtcStage = 0;
+    qtcLines.length = 0;
+    qtcRenderThread();
+    document.getElementById("qtc_thread_out").textContent = "已重置，重新观察每一步线程亲和性。";
+  });
+  document.getElementById("qtc_check_tree").addEventListener("click", function () {
+    const parent = document.getElementById("qtc_parent").value;
+    const action = document.getElementById("qtc_delete").value;
+    let status;
+    let detail;
+    if (parent === "stack" && action !== "none") {
+      status = "高风险";
+      detail = "栈对象由作用域自动析构，再被父树或手动管理会双释放；不要让自动存储对象加入跨作用域的堆父树。";
+    } else if (parent === "shared" || (parent === "parent" && action === "manual")) {
+      status = "高风险";
+      detail = "父对象树和另一个所有者都负责释放时容易 double-free；应只有一个明确所有权者。";
+    } else if (parent === "none" && action === "none") {
+      status = "泄漏风险";
+      detail = "没有 parent 且裸指针不 delete 会在窗口关闭后残留；使用标准容器值语义、父树或明确 RAII。";
+    } else if (action === "async") {
+      status = "悬空访问风险";
+      detail = "对象销毁后异步回调仍访问裸指针；用 QPointer 检查、上下文连接或显式取消，但最终仍要让回调不再运行。";
+    } else {
+      status = "结构可行";
+      detail = "让父对象树或 RAII 成为唯一所有者，子对象不重复 delete，关闭时先取消异步工作再析构。";
+    }
+    document.getElementById("qtc_tree_out").textContent = "判定：" + status + "\n" + detail + "\n排查工具：对象树调试器、AddressSanitizer、崩溃转储和连接上下文验证。";
+  });
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_qt_signal_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</body>
+</html>

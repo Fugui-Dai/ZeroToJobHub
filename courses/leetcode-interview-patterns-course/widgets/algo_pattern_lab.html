@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算法母题实验室</title>
+<style>
+html[data-theme="light"] .lcp-lab,html:not([data-theme]) .lcp-lab{--lcp-bg:#f8fafc;--lcp-card:#ffffff;--lcp-text:#0f172a;--lcp-muted:#475569;--lcp-line:#cbd5e1;--lcp-accent:#2563eb;--lcp-soft:#dbeafe;--lcp-warn:#b91c1c;--lcp-ok:#047857}
+html[data-theme="dark"] .lcp-lab{--lcp-bg:#0b1220;--lcp-card:#111827;--lcp-text:#e5edf8;--lcp-muted:#a8b4c7;--lcp-line:#40516d;--lcp-accent:#7dd3fc;--lcp-soft:#172554;--lcp-warn:#fca5a5;--lcp-ok:#6ee7b7}
+.lcp-lab{--lcp-bg:#f8fafc;--lcp-card:#ffffff;--lcp-text:#0f172a;--lcp-muted:#475569;--lcp-line:#cbd5e1;--lcp-accent:#2563eb;--lcp-soft:#dbeafe;--lcp-warn:#b91c1c;--lcp-ok:#047857;box-sizing:border-box;background:var(--lcp-bg);color:var(--lcp-text);border:1px solid var(--lcp-line);border-radius:16px;padding:18px;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.lcp-lab *{box-sizing:border-box}
+.lcp-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lcp-head h3{margin:0;font-size:18px;color:inherit}
+.lcp-tabs,.lcp-row{display:flex;flex-wrap:wrap;gap:8px}
+.lcp-tab,.lcp-btn{border:1px solid var(--lcp-line);background:var(--lcp-card);color:var(--lcp-text);border-radius:10px;padding:8px 12px;cursor:pointer}
+.lcp-tab.lcp-active,.lcp-btn.lcp-primary{background:var(--lcp-accent);color:#fff;border-color:var(--lcp-accent)}
+.lcp-panel{display:none;background:var(--lcp-card);border:1px solid var(--lcp-line);border-radius:12px;padding:14px}
+.lcp-panel.lcp-active{display:block}
+.lcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+.lcp-field{display:flex;flex-direction:column;gap:6px;color:var(--lcp-muted)}
+.lcp-field input,.lcp-field select{width:100%;border:1px solid var(--lcp-line);border-radius:9px;padding:9px;background:var(--lcp-bg);color:var(--lcp-text)}
+.lcp-result{margin-top:12px;padding:12px;border-left:4px solid var(--lcp-accent);background:var(--lcp-soft);border-radius:9px;white-space:pre-wrap;line-height:1.65}
+.lcp-small{color:var(--lcp-muted);font-size:13px;line-height:1.6}
+.lcp-trace{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.7;background:var(--lcp-bg);border:1px solid var(--lcp-line);border-radius:9px;padding:10px;overflow:auto}
+@media(max-width:640px){.lcp-lab{padding:12px}.lcp-tab,.lcp-btn{width:100%}.lcp-head{align-items:stretch}}
+</style>
+</head>
+<body>
+<section class="lcp-lab" id="lcp_lab" aria-label="算法复杂度、母题选择与边界模拟实验室">
+  <div class="lcp-head">
+    <h3>算法母题实验室</h3>
+    <div class="lcp-tabs" role="tablist">
+      <button type="button" class="lcp-tab lcp-active" data-lcp-tab="complexity">规模反推复杂度</button>
+      <button type="button" class="lcp-tab" data-lcp-tab="pattern">16 大关键词选型</button>
+      <button type="button" class="lcp-tab" data-lcp-tab="boundary">窗口与二分边界</button>
+    </div>
+  </div>
+  <div class="lcp-panel lcp-active" id="lcp_panel_complexity">
+    <div class="lcp-grid">
+      <label class="lcp-field">数据规模 N<input id="lcp_n" type="number" min="0" value="100000"></label>
+      <div class="lcp-field">操作预算<div class="lcp-row"><button type="button" class="lcp-btn lcp-primary" id="lcp_calc_complexity">反推</button></div></div>
+    </div>
+    <p class="lcp-small">按常见一秒时间预算粗略筛选：先排除数量级超限的模板，再结合常数、内存和输入分布确认。</p>
+    <div class="lcp-result" id="lcp_complexity_out" aria-live="polite">输入 N 后查看可选复杂度。</div>
+  </div>
+  <div class="lcp-panel" id="lcp_panel_pattern">
+    <label class="lcp-field">题面第一信号
+      <select id="lcp_keyword">
+        <option value="window">连续子数组且约束可逆</option>
+        <option value="binary">有序、首个满足条件</option>
+        <option value="binary_answer">最小最大、答案单调可行</option>
+        <option value="prefix">区间和、多次查询</option>
+        <option value="diff">批量区间加减、离线还原</option>
+        <option value="mono_stack">下一个更大、横向区间贡献</option>
+        <option value="mono_queue">固定窗口最值</option>
+        <option value="hash">补数、频次、历史状态</option>
+        <option value="dummy">删除或修改链表首节点</option>
+        <option value="bfs">无权图、最少步数、层级</option>
+        <option value="dsu">动态连通性、冗余边</option>
+        <option value="topo">依赖先后、判环</option>
+        <option value="trie">前缀、词典、自动补全</option>
+        <option value="backtrack">排列、组合、子集选择</option>
+        <option value="dp">重叠子问题、最优子结构</option>
+        <option value="heap">前 K 个、流式极值、多路归并</option>
+      </select>
+    </label>
+    <div class="lcp-row" style="margin-top:12px"><button type="button" class="lcp-btn lcp-primary" id="lcp_pick_pattern">匹配母题</button></div>
+    <div class="lcp-result" id="lcp_pattern_out" aria-live="polite">选择一个题面信号查看首选模板与红线。</div>
+  </div>
+  <div class="lcp-panel" id="lcp_panel_boundary">
+    <div class="lcp-grid">
+      <label class="lcp-field">数组（英文逗号分隔）<input id="lcp_array" value="2,3,1,2,4,3"></label>
+      <label class="lcp-field">目标值<input id="lcp_target" type="number" value="7"></label>
+      <label class="lcp-field">模式
+        <select id="lcp_mode">
+          <option value="window">滑动窗口：最短和至少为目标</option>
+          <option value="open">二分：left &lt; right 半开区间</option>
+          <option value="closed">二分：left &lt;= right 闭区间</option>
+        </select>
+      </label>
+    </div>
+    <div class="lcp-row"><button type="button" class="lcp-btn lcp-primary" id="lcp_run_boundary">运行边界模拟</button><button type="button" class="lcp-btn" id="lcp_load_case">载入反例 0,0,0</button></div>
+    <div class="lcp-result" id="lcp_boundary_out">选择模式后运行，逐步查看不变量。</div>
+    <pre class="lcp-trace" id="lcp_trace" aria-live="polite"></pre>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("lcp_lab");
+  const tabs = root.querySelectorAll("[data-lcp-tab]");
+  const panels = root.querySelectorAll(".lcp-panel");
+  root.classList.add("wrap", "card", "panel");
+  panels.forEach(function (panel) { panel.classList.add("panel"); });
+  root.querySelectorAll(".lcp-result, .lcp-trace").forEach(function (node) { node.classList.add("result", "out"); });
+  root.querySelectorAll(".lcp-small, .lcp-note").forEach(function (node) { node.classList.add("note"); });
+  root.querySelectorAll(".lcp-primary").forEach(function (node) { node.classList.add("primary"); });
+  tabs.forEach(function (tab) { if (tab.classList.contains("lcp-active")) { tab.classList.add("primary"); } });
+  const patternMap = {
+    window: ["滑动窗口", "右端进入并维护统计量，不满足约束时左端收缩；负数破坏单调性时退出该模板。"],
+    binary: ["红蓝二分", "先定义边界真假与半开区间，mid 偏左，失败时 left 前进到 mid 加一。"],
+    binary_answer: ["二分答案", "证明可行性随候选单调，再明确寻找最小可行值或最大可行值。"],
+    prefix: ["前缀和", "统一 pref[i] 为前 i 项，区间按左闭右开计算，二维时做容斥。"],
+    diff: ["差分数组", "修改两个端点，离线结束后做一次前缀和还原；不适合直接在线查询。"],
+    mono_stack: ["单调栈", "保存索引并确定重复值是严格还是非严格弹出，用于下一个更大或横向贡献。"],
+    mono_queue: ["单调队列", "入队清尾、出队查头，队列保存窗口索引，保持均摊 O(n)。"],
+    hash: ["哈希表", "保存后续仍需要的历史事实，例如补数下标、最早位置或计数。"],
+    dummy: ["虚拟头节点", "统一头插与首节点删除，返回 dummy.next，改链前先保存 next。"],
+    bfs: ["广度优先搜索", "按层扩展，入队即标记访问，第一次到达保证无权最短路。"],
+    dsu: ["并查集", "路径压缩加按秩合并；只能增边，不能直接删除边。"],
+    topo: ["拓扑排序", "Kahn 从零入度出发，最终数量小于节点总数说明有环。"],
+    trie: ["前缀树", "逐字符走节点，完整词必须另设终止标记，前缀存在不等于单词存在。"],
+    backtrack: ["回溯", "做选择、递归、撤销；重复元素先排序并在同一层跳过重复候选。"],
+    dp: ["动态规划", "先定义状态、转移、初始化、遍历顺序和答案位置，再谈滚动数组。"],
+    heap: ["堆与多路归并", "大小 K 的最小堆保留前 K 大，比较器方向和堆大小必须匹配。"],
+  };
+  const patternNames = {
+    window: "移动窗口", binary: "红蓝二分", binary_answer: "二分答案", prefix: "前缀和",
+    diff: "差分", mono_stack: "单调栈", mono_queue: "单调队列", hash: "哈希",
+    dummy: "虚拟头", bfs: "BFS", dsu: "并查集", topo: "拓扑", trie: "Trie",
+    backtrack: "回溯", dp: "DP", heap: "堆"
+  };
+  function lcpActivate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.lcpTab === name;
+      tab.classList.toggle("lcp-active", active);
+      tab.classList.toggle("primary", active);
+    });
+    panels.forEach(function (panel) { panel.classList.toggle("lcp-active", panel.id === "lcp_panel_" + name); });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { lcpActivate(tab.dataset.lcpTab); });
+  });
+  document.getElementById("lcp_calc_complexity").addEventListener("click", function () {
+    const value = Number(document.getElementById("lcp_n").value);
+    const out = document.getElementById("lcp_complexity_out");
+    if (!Number.isFinite(value) || value < 0) {
+      out.textContent = "请输入非负整数规模 N。";
+      return;
+    }
+    let text = "N = " + value + "\n";
+    text += value <= 20 ? "可试验：O(n!)、O(2^n)、O(n^3)，仍应避免无意义穷举。\n" : "淘汰：O(n!)、高指数枚举。\n";
+    text += value <= 5000 ? "可考虑：O(n^2)，常见于中等规模枚举、区间 DP。\n" : "淘汰：常规 O(n^2)，除非实际操作极少。\n";
+    text += value <= 1000000 ? "重点：O(n log n)、O(n)、O(log n)。\n" : "只保留：O(n)、O(log n)、O(1)，并检查输入读取和内存。\n";
+    text += "结论只是第一筛子：同时核对整数溢出、空间上界和输入是否允许排序。";
+    out.textContent = text;
+  });
+  document.getElementById("lcp_pick_pattern").addEventListener("click", function () {
+    const key = document.getElementById("lcp_keyword").value;
+    const item = patternMap[key] || ["先补充约束", "题面信号不足时不要硬套模板。"];
+    document.getElementById("lcp_pattern_out").textContent = "首选：" + item[0] + "\n识别依据：" + item[1];
+  });
+  function lcpReadArray() {
+    return document.getElementById("lcp_array").value.split(/[，,\s]+/).filter(Boolean).map(Number);
+  }
+  function lcpWindow(values, target) {
+    if (values.some(function (item) { return !Number.isFinite(item) || item < 0; })) {
+      return { answer: -1, rows: ["普通滑动窗口要求元素非负；负数会使右端扩张不再单调，请改用前缀和加哈希。"] };
+    }
+    let left = 0;
+    let sum = 0;
+    let answer = values.length + 1;
+    const rows = ["left=" + left + ", right=0, sum=0：不变量为窗口 [left, right) 的和等于 sum。"];
+    for (let right = 0; right < values.length; right += 1) {
+      sum += values[right];
+      while (left <= right && sum >= target) {
+        answer = Math.min(answer, right - left + 1);
+        rows.push("收缩前 [" + left + "," + (right + 1) + ") sum=" + sum + "，答案=" + answer);
+        sum -= values[left];
+        left += 1;
+      }
+      rows.push("right=" + (right + 1) + "，left=" + left + "，sum=" + sum);
+    }
+    return { answer: answer === values.length + 1 ? 0 : answer, rows: rows };
+  }
+  function lcpBinary(values, target, closed) {
+    const sorted = values.slice().sort(function (a, b) { return a - b; });
+    const rows = ["先排序：" + sorted.join(",") + "；目标=" + target];
+    if (!closed) {
+      let left = 0;
+      let right = sorted.length;
+      while (left < right) {
+        const mid = left + Math.floor((right - left) / 2);
+        rows.push("left=" + left + ", right=" + right + ", mid=" + mid + ", nums[mid]=" + (mid < sorted.length ? sorted[mid] : "越界") + "（不读取 right）");
+        if (mid < sorted.length && sorted[mid] >= target) {
+          right = mid;
+        } else {
+          left = mid + 1;
+        }
+      }
+      rows.push("出口 left=right=" + left + "，含义是第一个大于等于目标的位置；区间长度每轮严格缩小。");
+      return { answer: left, rows: rows };
+    }
+    let left = 0;
+    let right = sorted.length - 1;
+    let answer = sorted.length;
+    while (left <= right) {
+      const mid = left + Math.floor((right - left) / 2);
+      rows.push("left=" + left + ", right=" + right + ", mid=" + mid + ", nums[mid]=" + sorted[mid]);
+      if (sorted[mid] >= target) {
+        answer = mid;
+        right = mid - 1;
+      } else {
+        left = mid + 1;
+      }
+    }
+    rows.push("出口 left=right+1，候选答案=" + answer + "；闭区间必须同步移动并保存可行候选。");
+    return { answer: answer, rows: rows };
+  }
+  document.getElementById("lcp_run_boundary").addEventListener("click", function () {
+    const values = lcpReadArray();
+    const target = Number(document.getElementById("lcp_target").value);
+    const mode = document.getElementById("lcp_mode").value;
+    const out = document.getElementById("lcp_boundary_out");
+    const trace = document.getElementById("lcp_trace");
+    if (!values.length || values.some(function (item) { return !Number.isFinite(item); }) || !Number.isFinite(target)) {
+      out.textContent = "数组与目标值都必须是合法数字。";
+      trace.textContent = "";
+      return;
+    }
+    let result;
+    if (mode === "window") {
+      result = lcpWindow(values, target);
+      out.textContent = result.answer > 0 ? "最短长度：" + result.answer : "未找到满足条件的非空连续子数组。";
+    } else {
+      result = lcpBinary(values, target, mode === "closed");
+      out.textContent = "第一个大于等于目标的位置（从零开始）：" + result.answer;
+    }
+    trace.textContent = result.rows.join("\n");
+  });
+  document.getElementById("lcp_load_case").addEventListener("click", function () {
+    document.getElementById("lcp_array").value = "0,0,0";
+    document.getElementById("lcp_target").value = "0";
+    document.getElementById("lcp_mode").value = "window";
+  });
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_algo_pattern_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</body>
+</html>

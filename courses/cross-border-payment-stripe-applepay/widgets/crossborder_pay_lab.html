@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出海支付互动实验室</title>
+<style>
+:root { color-scheme: light; --cbp_bg:#f8fafc; --cbp_card:#ffffff; --cbp_text:#172033; --cbp_muted:#52607a; --cbp_border:#cbd5e1; --cbp_accent:#635bff; --cbp_soft:#eef2ff; --cbp_ok:#0f766e; --cbp_warn:#b45309; }
+html[data-theme="light"], html:not([data-theme]) { color-scheme: light; --cbp_bg:#f8fafc; --cbp_card:#ffffff; --cbp_text:#172033; --cbp_muted:#52607a; --cbp_border:#cbd5e1; --cbp_accent:#4f46e5; --cbp_soft:#eef2ff; --cbp_ok:#0f766e; --cbp_warn:#b45309; }
+html[data-theme="dark"] { color-scheme: dark; --cbp_bg:#0b1120; --cbp_card:#151f32; --cbp_text:#f1f5f9; --cbp_muted:#cbd5e1; --cbp_border:#526079; --cbp_accent:#a5b4fc; --cbp_soft:#1e2b4d; --cbp_ok:#5eead4; --cbp_warn:#fbbf24; }
+.cbp_shell { box-sizing:border-box; color:var(--cbp_text); background:var(--cbp_bg); border:1px solid var(--cbp_border); border-radius:14px; padding:16px; font-family:inherit; line-height:1.65; }
+.cbp_shell * { box-sizing:border-box; }
+.cbp_title { margin:0 0 4px; color:var(--cbp_text); font-size:1.12rem; }
+.cbp_lead { margin:0 0 12px; color:var(--cbp_muted); font-size:.92rem; }
+.cbp_tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.cbp_tab { border:1px solid var(--cbp_border); background:var(--cbp_card); color:var(--cbp_text); border-radius:999px; padding:7px 12px; cursor:pointer; font-weight:700; }
+.cbp_tab[aria-selected="true"] { background:var(--cbp_accent); border-color:var(--cbp_accent); color:#fff; }
+.cbp_panel { background:var(--cbp_card); border:1px solid var(--cbp_border); border-radius:12px; padding:14px; }
+.cbp_grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.cbp_field { display:flex; flex-direction:column; gap:5px; color:var(--cbp_text); font-weight:650; }
+.cbp_field input, .cbp_field select { width:100%; border:1px solid var(--cbp_border); background:var(--cbp_bg); color:var(--cbp_text); border-radius:8px; padding:8px 10px; font:inherit; }
+.cbp_check { display:flex; align-items:flex-start; gap:8px; margin:7px 0; color:var(--cbp_text); }
+.cbp_check input { width:18px; height:18px; accent-color:var(--cbp_accent); margin-top:3px; }
+.cbp_actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.cbp_button { border:1px solid var(--cbp_accent); background:var(--cbp_accent); color:#fff; border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+.cbp_result { margin-top:12px; border-left:4px solid var(--cbp_accent); background:var(--cbp_soft); color:var(--cbp_text); border-radius:8px; padding:10px 12px; white-space:pre-line; }
+.cbp_note { color:var(--cbp_muted); font-size:.88rem; margin-top:8px; }
+.cbp_bad { color:var(--cbp_warn); font-weight:700; }
+.cbp_good { color:var(--cbp_ok); font-weight:700; }
+[hidden] { display:none !important; }
+@media (max-width:560px) { .cbp_shell { padding:12px; } .cbp_panel { padding:11px; } }
+</style>
+</head>
+<body>
+<div class="cbp_shell" id="cbp_app">
+  <h3 class="cbp_title">出海支付实验室</h3>
+  <p class="cbp_lead">渠道合规是边界，金额是整数，Webhook 是待验证输入。以下结果用于训练判断，费率、商店政策与地区例外必须以官方当日文档为准。</p>
+  <div class="cbp_tabs" role="tablist" aria-label="出海支付实验">
+    <button class="cbp_tab" id="cbp_tab_select" type="button" role="tab" data-cbp-tab="select" aria-selected="true">支付渠道选型器</button>
+    <button class="cbp_tab" id="cbp_tab_money" type="button" role="tab" data-cbp-tab="money" aria-selected="false">最小货币单位换算</button>
+    <button class="cbp_tab" id="cbp_tab_hook" type="button" role="tab" data-cbp-tab="hook" aria-selected="false">Webhook 安全检查</button>
+  </div>
+
+  <section class="cbp_panel" id="cbp_panel_select" data-cbp-panel="select">
+    <div class="cbp_grid">
+      <label class="cbp_field" for="cbp_goods">商品类型
+        <select id="cbp_goods">
+          <option value="physical">实物商品 / 线下服务</option>
+          <option value="digital">App 内数字虚拟商品 / 会员</option>
+          <option value="saas">网站独立 SaaS 订阅</option>
+        </select>
+      </label>
+      <label class="cbp_field" for="cbp_region">目标地区
+        <select id="cbp_region">
+          <option value="us">美国</option>
+          <option value="eu">欧盟</option>
+          <option value="jp">日本</option>
+          <option value="global">多地区</option>
+        </select>
+      </label>
+      <label class="cbp_field" for="cbp_platform">主要平台
+        <select id="cbp_platform">
+          <option value="web">独立站 / Web</option>
+          <option value="ios">iOS App</option>
+          <option value="android">Android App</option>
+        </select>
+      </label>
+    </div>
+    <div class="cbp_actions"><button class="cbp_button" id="cbp_select_run" type="button">生成渠道建议</button></div>
+    <div class="cbp_result" id="cbp_select_result" role="status">选择商品、地区与平台后生成建议。</div>
+    <p class="cbp_note">数字内容在应用商店内售卖通常触发 IAP/Billing 规则；地区豁免与外部链接政策会变化，发布前必须核对官方最新条款。</p>
+  </section>
+
+  <section class="cbp_panel" id="cbp_panel_money" data-cbp-panel="money" hidden>
+    <div class="cbp_grid">
+      <label class="cbp_field" for="cbp_amount">十进制金额字符串
+        <input id="cbp_amount" type="text" inputmode="decimal" value="10.25" aria-describedby="cbp_money_note">
+      </label>
+      <label class="cbp_field" for="cbp_currency">币种
+        <select id="cbp_currency">
+          <option value="USD:2">USD（2 位小数，分）</option>
+          <option value="JPY:0">JPY（0 位小数，日元）</option>
+          <option value="KWD:3">KWD（3 位小数，费尔）</option>
+          <option value="EUR:2">EUR（2 位小数，分）</option>
+        </select>
+      </label>
+    </div>
+    <div class="cbp_actions"><button class="cbp_button" id="cbp_money_run" type="button">转最小货币单位</button></div>
+    <div class="cbp_result" id="cbp_money_result" role="status">输入金额后计算。</div>
+    <p class="cbp_note" id="cbp_money_note">使用字符串拆分，不经过 JavaScript Number 小数运算；超出币种小数位的输入会被拒绝。</p>
+  </section>
+
+  <section class="cbp_panel" id="cbp_panel_hook" data-cbp-panel="hook" hidden>
+    <label class="cbp_check"><input id="cbp_hook_raw" type="checkbox">先以有限长度读取原始字节 raw body，再做 JSON 解析</label>
+    <label class="cbp_check"><input id="cbp_hook_sign" type="checkbox">使用官方库校验证书、签名与时间戳</label>
+    <label class="cbp_check"><input id="cbp_hook_unique" type="checkbox">用 provider + event_id 唯一约束持久化事件</label>
+    <label class="cbp_check"><input id="cbp_hook_verify" type="checkbox">核对事件所属账号、订单、金额与币种</label>
+    <label class="cbp_check"><input id="cbp_hook_state" type="checkbox">业务迁移使用条件更新或幂等键</label>
+    <label class="cbp_check"><input id="cbp_hook_outbox" type="checkbox">事务内写 outbox，成功后快速返回 2xx</label>
+    <div class="cbp_actions"><button class="cbp_button" id="cbp_hook_run" type="button">检查防线</button></div>
+    <div class="cbp_result" id="cbp_hook_result" role="status">逐项勾选后检查。</div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("cbp_app");
+  var tabs = root.querySelectorAll("[data-cbp-tab]");
+  var panels = root.querySelectorAll("[data-cbp-panel]");
+
+  function cbp_activate(name) {
+    tabs.forEach(function (tab) {
+      var active = tab.getAttribute("data-cbp-tab") === name;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    panels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-cbp-panel") !== name;
+    });
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      cbp_activate(tab.getAttribute("data-cbp-tab"));
+    });
+  });
+
+  function cbp_render_select() {
+    var goods = document.getElementById("cbp_goods").value;
+    var region = document.getElementById("cbp_region").value;
+    var platform = document.getElementById("cbp_platform").value;
+    var lines = [];
+    if (goods === "digital" && platform === "ios") {
+      lines.push("首选：App Store In-App Purchase / StoreKit 2。");
+      lines.push("边界：外部购买链接、阅读器例外与地区规则必须查 Apple 最新条款。");
+    } else if (goods === "digital" && platform === "android") {
+      lines.push("首选：Google Play Billing，并由后端核验 purchaseToken。");
+      lines.push("边界：只在应用外售卖且符合政策计划的数字内容另行评估。");
+    } else if (goods === "physical") {
+      lines.push("候选：Stripe PaymentIntent + Apple Pay / 本地钱包，或 PayPal Orders v2。");
+      lines.push("重点：实物交付、地址、税务、拒付证据、渠道覆盖与结算币种。");
+    } else {
+      lines.push("候选：Stripe Checkout/Billing 或 PayPal；先核对订阅取消、税费与 MoR 责任。");
+      lines.push("重点：不要把网页订阅直接当成 App 内数字商品入口。");
+    }
+    if (region === "eu") {
+      lines.push("地区提醒：欧盟订单评估 3DS/SCA、VAT 与消费者撤销/续费告知。");
+    } else if (region === "jp") {
+      lines.push("地区提醒：JPY 无小数位，金额按整数日元保存并核对本地消费者披露。");
+    } else if (region === "us") {
+      lines.push("地区提醒：逐州销售税与隐私/退款展示需按业务主体确认。");
+    } else {
+      lines.push("地区提醒：逐国核对币种小数位、税、支付方式覆盖、制裁与数据要求。");
+    }
+    document.getElementById("cbp_select_result").textContent = lines.join("\n");
+  }
+
+  function cbp_parse_minor(raw, decimals) {
+    var value = String(raw).trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) {
+      throw new Error("请输入非负十进制数，不使用科学计数法或千位分隔符。");
+    }
+    var parts = value.split(".");
+    var whole = parts[0];
+    var fraction = parts[1] || "";
+    if (fraction.length > decimals) {
+      throw new Error("小数位超过该币种允许的 " + decimals + " 位。");
+    }
+    var padded = fraction + "0".repeat(decimals - fraction.length);
+    var digits = whole + padded;
+    var minor = BigInt(digits);
+    if (minor > 9007199254740991n) {
+      throw new Error("金额超过本实验演示的安全整数范围。");
+    }
+    return minor.toString();
+  }
+
+  function cbp_render_money() {
+    var selected = document.getElementById("cbp_currency").value.split(":");
+    var currency = selected[0];
+    var decimals = Number(selected[1]);
+    var raw = document.getElementById("cbp_amount").value;
+    try {
+      var minor = cbp_parse_minor(raw, decimals);
+      var scale = decimals === 0 ? "1" : "1" + "0".repeat(decimals);
+      document.getElementById("cbp_money_result").textContent =
+        currency + " " + raw + " → amount_minor = " + minor +
+        "\n存储字段：amount_minor BIGINT + currency TEXT" +
+        "\n换算基数：" + scale + " 个最小单位等于 1 " + currency;
+    } catch (error) {
+      document.getElementById("cbp_money_result").textContent = "拒绝：" + error.message;
+    }
+  }
+
+  function cbp_render_hook() {
+    var keys = [
+      ["cbp_hook_raw", "raw body 原始字节读取"],
+      ["cbp_hook_sign", "签名、证书与时间戳验证"],
+      ["cbp_hook_unique", "event_id 唯一约束"],
+      ["cbp_hook_verify", "业务对象与金额币种核对"],
+      ["cbp_hook_state", "条件状态迁移与业务幂等"],
+      ["cbp_hook_outbox", "可靠 outbox 与快速应答"]
+    ];
+    var missing = [];
+    keys.forEach(function (pair) {
+      if (!document.getElementById(pair[0]).checked) {
+        missing.push(pair[1]);
+      }
+    });
+    var result = document.getElementById("cbp_hook_result");
+    if (missing.length === 0) {
+      result.textContent = "检查通过：六个防线全部存在。\n仍需用合法、篡改一字节、过期、重复与乱序事件做实际验证。";
+    } else {
+      result.textContent = "禁止上线，缺少 " + missing.length + " 项：\n- " + missing.join("\n- ");
+    }
+  }
+
+  document.getElementById("cbp_select_run").addEventListener("click", cbp_render_select);
+  document.getElementById("cbp_money_run").addEventListener("click", cbp_render_money);
+  document.getElementById("cbp_hook_run").addEventListener("click", cbp_render_hook);
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_crossborder_pay_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</body>
+</html>

@@ -298,6 +298,3 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 - 蓝队规则引擎：YARA + 离线隔离快照虚拟机（Host-Only）
 
 > **组合用法口诀**：先算哈希验签名 → 熵值导入摸特征 → 隔离快照看行为 → YARA 落盘加编译护甲。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用开启 `-fPIE -pie -fstack-protector-strong -Wl,-z,relro,-z,now` 的参数编译一个你自己的 C 小程序并单独抽离 `.debug` 符号，亲手演示如何用 `readelf -l` 确认代码与数据权限分离，再用 `addr2line` 把一个运行地址精准还原回对应的源码行号。

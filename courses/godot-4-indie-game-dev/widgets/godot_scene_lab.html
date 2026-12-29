@@ -1,0 +1,126 @@
+<!-- widget-prefix: gdt_ -->
+<style>
+.gdt-lab {
+  --gdt-bg:#f5f7fb; --gdt-card:#ffffff; --gdt-text:#122033; --gdt-muted:#52647a;
+  --gdt-line:#c7d2e2; --gdt-accent:#2563eb; --gdt-soft:#e7efff;
+  --gdt-ok:#087a57; --gdt-bad:#b42318; --gdt-warn:#915600;
+  box-sizing:border-box; margin:1.25rem 0; padding:1rem; border:1px solid var(--gdt-line);
+  border-radius:16px; background:var(--gdt-bg); color:var(--gdt-text);
+  box-shadow:0 12px 30px rgba(15,23,42,.10); line-height:1.65;
+}
+html[data-theme="light"] .gdt-lab {
+  --gdt-bg:#f5f7fb; --gdt-card:#ffffff; --gdt-text:#122033; --gdt-muted:#52647a;
+  --gdt-line:#c7d2e2; --gdt-accent:#2563eb; --gdt-soft:#e7efff;
+  --gdt-ok:#087a57; --gdt-bad:#b42318; --gdt-warn:#915600;
+}
+html[data-theme="dark"] .gdt-lab {
+  --gdt-bg:#0a1220; --gdt-card:#121f33; --gdt-text:#f1f6ff; --gdt-muted:#bdcbe0;
+  --gdt-line:#3a5374; --gdt-accent:#82b8ff; --gdt-soft:#173152;
+  --gdt-ok:#73ddbd; --gdt-bad:#ffaaa2; --gdt-warn:#ffd27a;
+  box-shadow:0 16px 34px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme:dark) {
+  html:not([data-theme]) .gdt-lab {
+    --gdt-bg:#0a1220; --gdt-card:#121f33; --gdt-text:#f1f6ff; --gdt-muted:#bdcbe0;
+    --gdt-line:#3a5374; --gdt-accent:#82b8ff; --gdt-soft:#173152;
+    --gdt-ok:#73ddbd; --gdt-bad:#ffaaa2; --gdt-warn:#ffd27a;
+    box-shadow:0 16px 34px rgba(0,0,0,.35);
+  }
+}
+.gdt-lab *, .gdt-lab *::before, .gdt-lab *::after { box-sizing:border-box; }
+.gdt-lab h3 { margin:0 0 .35rem; color:var(--gdt-text); font-size:1.24rem; }
+.gdt-lab p { margin:.25rem 0 .75rem; color:var(--gdt-muted); }
+.gdt-tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.75rem 0; }
+.gdt-tab, .gdt-btn {
+  border:1px solid var(--gdt-line); border-radius:10px; padding:.55rem .72rem;
+  background:var(--gdt-card); color:var(--gdt-text); font:inherit; cursor:pointer;
+}
+.gdt-tab[aria-selected="true"], .gdt-btn.primary {
+  border-color:var(--gdt-accent); background:var(--gdt-soft); color:var(--gdt-accent); font-weight:750;
+}
+.gdt-panel { display:none; }
+.gdt-panel.is-on { display:block; }
+.gdt-card {
+  padding:.8rem; border:1px solid var(--gdt-line); border-radius:12px; background:var(--gdt-card);
+}
+.gdt-field { display:grid; gap:.28rem; margin:.45rem 0; color:var(--gdt-muted); font-size:.9rem; }
+.gdt-lab select, .gdt-lab input[type="number"], .gdt-lab input[type="range"] {
+  width:100%; padding:.4rem .5rem; border:1px solid var(--gdt-line); border-radius:8px;
+  background:var(--gdt-card); color:var(--gdt-text); font:inherit;
+}
+.gdt-out {
+  margin-top:.65rem; padding:.72rem; border-left:4px solid var(--gdt-accent);
+  border-radius:10px; background:var(--gdt-soft); color:var(--gdt-text); white-space:pre-line;
+}
+.gdt-check { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; color:var(--gdt-text); }
+.gdt-lab button:focus-visible, .gdt-lab select:focus-visible, .gdt-lab input:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--gdt-accent) 45%,transparent); outline-offset:2px;
+}
+@media (max-width:640px) {
+  .gdt-lab { padding:.75rem; }
+  .gdt-tab { flex:1 1 150px; }
+}
+</style>
+<div class="gdt-lab" id="gdt_lab" data-widget-prefix="gdt_">
+<h3>Godot 节点、迁移与导出检查台</h3><p>100% 离线交互：只在本页计算，不联网、不写入账号或项目数据。</p>
+<div class="gdt-tabs" role="tablist"><button type="button" class="gdt-tab" role="tab" aria-selected="true" data-gdt_tab="0">信号方向</button><button type="button" class="gdt-tab" role="tab" aria-selected="false" data-gdt_tab="1">Unity 对照</button><button type="button" class="gdt-tab" role="tab" aria-selected="false" data-gdt_tab="2">导出清单</button></div>
+<section class="gdt-panel is-on" role="tabpanel" data-gdt_panel="0"><div class="gdt-card"><label class="gdt-field">调用关系
+<select id="gdt_direction"><option value="down">父节点调用子节点公开方法</option><option value="signal">子节点向上发信号</option><option value="parent">子节点直接 get_parent 抓祖先</option><option value="global">所有状态放 Autoload</option></select></label>
+<button type="button" class="gdt-btn primary" id="gdt_run-direction">检查解耦</button><div class="gdt-out" id="gdt_direction-out"></div></div></section><section class="gdt-panel" role="tabpanel" data-gdt_panel="1"><div class="gdt-card"><label class="gdt-field">Unity 概念
+<select id="gdt_unity"><option value="gameobject">GameObject + Component</option><option value="prefab">Prefab</option><option value="event">C# event / UnityEvent</option><option value="animator">Animator</option><option value="mask">Layer Mask</option></select></label>
+<button type="button" class="gdt-btn primary" id="gdt_run-unity">查看 Godot 4 对照</button><div class="gdt-out" id="gdt_unity-out"></div></div></section><section class="gdt-panel" role="tabpanel" data-gdt_panel="2"><div class="gdt-card"><label class="gdt-check"><input type="checkbox" id="gdt_c1"> 已安装与项目版本匹配的导出模板</label><label class="gdt-check"><input type="checkbox" id="gdt_c2"> Web 部署已核对 COOP/COEP 与线程回退</label><label class="gdt-check"><input type="checkbox" id="gdt_c3"> Android 已核对签名、权限与安全区</label><label class="gdt-check"><input type="checkbox" id="gdt_c4"> 已用目标平台真实打开最小包并留记录</label><button type="button" class="gdt-btn primary" id="gdt_run-export">生成导出结论</button><div class="gdt-out" id="gdt_export-out"></div></div></section>
+<script>(function(){const root=document.getElementById("gdt_lab");if(!root)return;const tabs=Array.prototype.slice.call(root.querySelectorAll("[data-gdt_tab]"));const panels=Array.prototype.slice.call(root.querySelectorAll("[data-gdt_panel]"));tabs.forEach(function(tab){tab.addEventListener("click",function(){const id=tab.getAttribute("data-gdt_tab");tabs.forEach(function(t){t.setAttribute("aria-selected",String(t===tab));});panels.forEach(function(p){p.classList.toggle("is-on",p.getAttribute("data-gdt_panel")===id);});});});
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_godot_scene_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>
+</div>
+<script>(function(){const root=document.getElementById("gdt_lab");if(!root)return;
+const out=function(id,msg){root.querySelector(id).textContent=msg;};
+root.querySelector("#gdt_run-direction").addEventListener("click",function(){
+ const v=root.querySelector("#gdt_direction").value; const map={
+ down:"向下调用公开方法：父节点可以要求子节点改变状态，但子节点不依赖父节点类型，适合明确职责。",
+ signal:"向上发信号：子节点报告事件，由上层决定计分、音效和场景切换，最利于组件复用与解耦。",
+ parent:"风险高：子节点硬编码父节点及祖先路径，场景换一层就空引用，组件无法独立复用。",
+ global:"谨慎：Autoload 只放少量全局服务；把全部游戏状态塞进去会污染场景边界和测试。"}; out("#gdt_direction-out",map[v]);});
+root.querySelector("#gdt_run-unity").addEventListener("click",function(){
+ const v=root.querySelector("#gdt_unity").value; const map={
+ gameobject:"Godot 是 Node + 子节点/场景。Scene 本身可实例化，组件化靠节点职责与组合。",
+ prefab:"对应 PackedScene/场景实例；可在 Inspector 覆盖属性，动态实例要明确创建与释放。",
+ event:"对应 Signal：声明、connect、disconnect 随节点生命周期管理，动态场景要防重复连接。",
+ animator:"常用 AnimationPlayer 与 AnimationTree，状态参数、混合树和动画资源分离。",
+ mask:"对应 collision_layer / collision_mask：Layer 说我属于谁，Mask 说我想碰谁，并用于查询。"}; out("#gdt_unity-out",map[v]);});
+root.querySelector("#gdt_run-export").addEventListener("click",function(){
+ let n=0; ["#gdt_c1","#gdt_c2","#gdt_c3","#gdt_c4"].forEach(function(id){if(root.querySelector(id).checked)n++;});
+ out("#gdt_export-out",n===4?"四项齐全：可进入真实平台最小包验证。仍要记录版本、包体、失败样本与未测设备。":"当前 "+n+"/4 项。缺任一项都可能让编辑器正常、真实包失败；先补证据，不把编辑器运行当导出证明。");
+});})();</script>

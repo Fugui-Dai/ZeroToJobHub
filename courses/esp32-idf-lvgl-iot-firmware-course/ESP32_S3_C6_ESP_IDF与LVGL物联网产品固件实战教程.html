@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>ESP32-S3/C6、ESP-IDF 与 LVGL 物联网产品固件实战：配网、安全 OTA、GUI 与量产（32 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">ESP32-IDF 与 LVGL 固件（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 35</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">35 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：ESP32 家族选型、IDF 工程架构与闪存分区（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 课程全景、实验台准备与离线工程实验室</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 ESP32 家族全景选型：Classic / S3 / C3 / C6 / H2 / P4 怎么挑</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Arduino、MicroPython 还是 ESP-IDF：商业产品为何选 ESP-IDF</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 ESP-IDF 5.x 构建系统：idf.py、CMake、组件与 Kconfig</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 Flash 分区表设计：partitions.csv、64 KB 对齐与容量规划</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：FreeRTOS 双核、存储体系、新版外设与排障（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 ESP-IDF FreeRTOS SMP：双核绑核、队列与任务看门狗</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 事件循环 esp_event 与结构化日志 ESP_LOG*</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 存储体系实战：NVS 磨损均衡、LittleFS 与 SPIFFS 权衡</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 ESP-IDF 5.x 新版外设驱动：gptimer、i2c_master、spi_master、adc、rmt</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 I2S 音频、LCD_CAM 彩屏与摄像头外设架构（ESP32-S3）</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 中断编程、IRAM_ATTR 与 Cache-disabled 致命崩溃规避</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 现场排障利器：Guru Meditation、Core Dump 与 Backtrace 解码</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：无线连接、智能配网、安全上云与低功耗（第 14–20 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Wi-Fi 状态机、指数退避重连与信道扫描优化</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 智能配网方案：Unified Provisioning (BLE/SoftAP) 与扫码 PoP</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 NimBLE 轻量级 BLE 协议栈：省下 100 KB+ 内存的实战</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 Matter、Thread 与 Zigbee 全景概览（ESP32-C6 / H2）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 健壮的物联网上云：MQTT 5 / WebSocket 与 esp_crt_bundle TLS 校验</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 电源管理全谱：Modem Sleep、Light Sleep、Deep Sleep 与 ULP</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 欠压检测（Brownout）、供电轨设计、EMI 与野外稳定性</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：LVGL 丝滑彩屏 UI 与 DMA/PSRAM 性能优化（第 21–26 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 LVGL 架构与 esp_lvgl_port 移植：线程安全锁与 Tick 节拍</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 显示总线带宽计算：SPI vs QSPI vs 8080 vs RGB vs MIPI</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 双缓冲、DMA 与 PSRAM 放置策略：彻底告别撕裂与抢带宽</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 LVGL UI 工程化：Flex/Grid 布局、中文字库裁剪与资源管理</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 输入设备接入：I2C 电容触摸、旋转编码器与实体按键</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 丝滑 60 FPS 调优与 7×24 长期运行内存泄漏排查</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：安全 OTA、芯片加密加固、产线烧录与综合结课（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 双区签名 OTA 与防变砖自动回滚（esp_https_ota）</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 安全加固三件套：Secure Boot v2、Flash 加密与 NVS 加密</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 一机一密与产线凭证：mTLS 证书与 nvs_partition_gen.py</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 产线测试固件、CI 自动构建与一拖多烧录流程</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 综合实战项目：智能家居中控面板全链路架构拆解</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 ESP32 与物联网固件工程师高频面试 10 题</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A：ESP-IDF 5.x 常用命令、分区对齐与内存属性速查表</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B：ESP32 家族硬件外设、安全 eFuse 与模组选型核对表</span></a></li><li data-toc-id="lesson-35" data-tag="core"><a href="#lesson-35" class="toc-link"><span class="toc-dot" data-dot="lesson-35"></span><span class="toc-text">附录 C：LVGL 彩屏调试、低功耗实测与量产上线前验收清单</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">ESP32 家族选型与 IDF 工程架构 → FreeRTOS 双核、外设与电源管理 → Wi-Fi/BLE/Thread 配网与 TLS/MQTT 上云 → LVGL 丝滑彩屏 UI 与 DMA/PSRAM 优化 → 安全启动、Flash 加密、双区 OTA 与产线烧录</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需具备 C 语言、基础电子电路与物联网概念，商业产品级固件落地指南 · ESP-IDF 5.x · ESP32-S3/C6 · LVGL 8/9</span></div><div class="pr-links"><a class="pr-link" href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">先学：电子电路基础 →</a><a class="pr-link" href="../c-zero-to-job/index.html">先学：C 语言零基础到求职 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2014–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">物联网时代需要将 Wi-Fi/蓝牙无线射频、双核算力与彩屏交互塞进一颗几美元的芯片；ESP32 与开源图形库 LVGL 彻底降低了联网智能硬件的研发门槛。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2014–2016</span><span class="ztjh-origin-ev">乐鑫 ESP8266 与 ESP32 爆火，单芯片集成无线射频与双核处理器</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">开源嵌入式图形库 LVGL 兴起，让 MCU 也能流畅驱动触控彩屏</span></li><li><span class="ztjh-origin-yr">2020–2023</span><span class="ztjh-origin-ev">ESP32-S3（AI 向量/LCD）与 C6（Wi-Fi 6/Thread/Matter）完善产品矩阵</span></li><li><span class="ztjh-origin-yr">2024–2026</span><span class="ztjh-origin-ev">ESP-IDF 5.x 安全启动、Flash 加密与双区回滚 OTA 成为商用标准</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>打通联网配网、TLS 安全上云、丝滑 LVGL 彩屏 UI 与量产加密烧录，独立交付消费级物联网产品。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-esp32_idf_lab">🛠 ESP32 Flash 分区表规划器 · LVGL 显存与帧率估算 · 芯片选型与量产排查（3 标签）</a></div>
+    <h1 id="top" class="book-title">ESP32-S3/C6、ESP-IDF 与 LVGL 物联网产品固件实战：配网、安全 OTA、GUI 与量产（32 课 + 3 附录）</h1>
+<blockquote class="callout callout-warning"><strong>课程定位</strong>：本课程面向已经具备 C 语言基础与基本单片机概念（GPIO/UART/中断）的工程师与进阶学习者，系统走通商业级物联网产品固件的完整工程链：从 ESP32 家族选型、ESP-IDF 5.x 构建系统与内存/分区表架构，到双核 FreeRTOS、新版外设驱动、Wi-Fi/BLE/Thread 智能配网、TLS/MQTT 安全上云、LVGL 彩屏 DMA 丝滑渲染，最终落地带签名的双区回滚 OTA、Secure Boot v2 + Flash 加密与产线烧录。学完后你能独立交付一台可远程安全升级、低功耗稳定运行、具备流畅图形界面的智能家居或工业 IoT 终端。<br /><strong>安全、射频与量产合规边界</strong>：<br />1. <strong>eFuse 不可逆与密钥安全</strong>：ESP32 系列的安全启动（Secure Boot v2）公钥摘要、Flash 加密密钥与禁用下载模式等 eFuse 位一旦熔断<strong>物理不可逆</strong>，误操作可永久锁死芯片。私钥、设备 mTLS 私钥与 NVS 加密密钥严禁提交进 Git 仓库或写在聊天/邮件中，开发阶段务必使用 Development 模式验证，量产密钥须离线加密保存或交由 HSM/产线密钥服务器管理。<br />2. <strong>射频与认证合规</strong>：2.4 GHz Wi-Fi / BLE / Thread 发射功率与频段须遵循所在地区法规（中国大陆为 SRRC 核准，北美为 FCC，欧盟为 CE/RED）。商业产品优先选用已取得模组认证的屏蔽罩模组（如 ESP32-S3-WROOM-1 / ESP32-C6-WROOM-1），严禁擅自修改射频参数表或拆掉屏蔽罩直接量产销售。<br />3. <strong>授权云端与网络安全</strong>：课程中的 MQTT/TLS/HTTPS OTA 示例仅用于连接你自有或经明确书面授权的测试服务器与局域网 Broker；设备端默认开启 TLS 证书链校验，严禁在量产固件中跳过证书验证。<br />4. <strong>实验台电源与锂电池安全</strong>：ESP32 Wi-Fi 发射脉冲电流可达 350–500 mA，实验台供电建议使用带限流保护的 5V/3.3V 电源；涉及锂聚合物电池（LiPo）调试时必须使用带过充/过放/短路保护的充放电管理芯片，严禁针刺、反接、裸露短路或在无人看管状态下过夜快充。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：ESP32 家族选型、IDF 工程架构与闪存分区（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 课程全景、实验台准备与离线工程实验室"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 课程全景、实验台准备与离线工程实验室</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做一台能真正卖到用户手里的物联网产品，和在面包板上点亮一盏 LED 隔着一道鸿沟：你要同时解决<strong>配网成功率、断网重连、彩屏不撕裂、加密防抄板、OTA 不断电变砖以及产线一键烧录</strong>六个工程问题。乐鑫 ESP32 系列之所以成为消费电子与智能家居的主力平台，是因为它把射频基带、双核或 RISC-V 主控、硬件加解密加速器与丰富的显示/音频外设塞进了一颗高性价比芯片，并配套了工业级框架 ESP-IDF。</p>
+<p>本课程以 <strong>ESP-IDF v5.x</strong>（建议 5.2 / 5.3 / 5.4 LTS 系列，具体命令细节请以乐鑫官方最新文档为准）为主线，围绕两款最具代表性的开发板展开：</p>
+<ul><li><strong>ESP32-S3 开发板（推荐 N8R8 或 N16R8）</strong>：8 MB 或 16 MB Flash + 8 MB Octal PSRAM，双核 Xtensa LX7，原生 USB 与 LCD/CAM 并口，负责跑 LVGL 彩屏面板、语音/传感器汇总与复杂 UI 交互。</li><li><strong>ESP32-C6 开发板（推荐 N4 或 N8）</strong>：RISC-V 主核 + LP 低功耗核，原生支持 Wi-Fi 6、BLE 5.3 与 IEEE 802.15.4（Thread / Zigbee），负责低功耗传感节点、Matter 生态接入与无线通信实验。</li></ul>
+<p>如果你手里只有一块 ESP32-S3 开发板和一块常见的 2.4"/3.5" SPI 彩屏（如 ST7789 / ILI9341 / ILI9488，带或不带 I2C 电容触摸 CST816/GT911），也完全能跑通阶段一、二、三、四、五的核心实战。</p>
+<p><strong>最小可用实验台清单：</strong></p>
+<div class="table-wrap"><table><thead><tr><th>物料</th><th>推荐规格</th><th>作用与避坑提醒</th></tr></thead><tbody><tr><td>主控板</td><td>ESP32-S3-DevKitC-1 (N8R8)</td><td>必须带 Octal PSRAM 以便后续做大屏全缓冲对比</td></tr><tr><td>协议补充板</td><td>ESP32-C6-DevKitC-1</td><td>体验 Wi-Fi 6 TWT、Thread/Zigbee 与 LP 核休眠</td></tr><tr><td>彩屏模组</td><td>2.8" ST7789 (SPI) 或 3.5" RGB/8080</td><td>杜邦线尽量短于 10 cm，80 MHz SPI 线长易花屏</td></tr><tr><td>数据线</td><td>带数据脚的短粗 USB-C 线</td><td>劣质充电线没有 D+/D-，且压降会导致 Brownout 复位</td></tr><tr><td>供电与测量</td><td>5V/2A 供电 + 简易 USB 电流表</td><td>观察 Wi-Fi 发射峰值与 Deep Sleep 静态电流</td></tr></tbody></table></div>
+<p>在正式敲代码前，先用下面这个 <strong>100% 离线的 ESP32 工程实验室</strong>建立直观手感：试试切换 4/8/16 MB Flash 看分区表怎么自动按 64 KB 对齐，调整 LVGL 分辨率与缓冲行数估算 SRAM 占用和理论帧率，再点开芯片选型与故障速查标签。</p>
+<div class="widget-embed" id="widget-esp32_idf_lab"><style>
+  .esp_lab_root {
+    --esp-bg: #f8fafc;
+    --esp-card: #ffffff;
+    --esp-surface: #f1f5f9;
+    --esp-border: #cbd5e1;
+    --esp-text: #0f172a;
+    --esp-muted: #475569;
+    --esp-accent: #0284c7;
+    --esp-accent-hover: #0369a1;
+    --esp-accent-soft: #e0f2fe;
+    --esp-ok: #059669;
+    --esp-ok-soft: #d1fae5;
+    --esp-warn: #d97706;
+    --esp-warn-soft: #fef3c7;
+    --esp-err: #dc2626;
+    --esp-err-soft: #fee2e2;
+    --esp-code-bg: #0f172a;
+    --esp-code-fg: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--esp-bg);
+    color: var(--esp-text);
+    border: 1px solid var(--esp-border);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 14px 0;
+    line-height: 1.55;
+    box-sizing: border-box;
+  }
+  .esp_lab_root *, .esp_lab_root *::before, .esp_lab_root *::after {
+    box-sizing: border-box;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .esp_lab_root {
+      --esp-bg: #0f172a;
+      --esp-card: #1e293b;
+      --esp-surface: #162032;
+      --esp-border: #334155;
+      --esp-text: #f1f5f9;
+      --esp-muted: #94a3b8;
+      --esp-accent: #38bdf8;
+      --esp-accent-hover: #7dd3fc;
+      --esp-accent-soft: rgba(56, 189, 248, 0.16);
+      --esp-ok: #34d399;
+      --esp-ok-soft: rgba(16, 185, 129, 0.16);
+      --esp-warn: #fbbf24;
+      --esp-warn-soft: rgba(245, 158, 11, 0.18);
+      --esp-err: #f87171;
+      --esp-err-soft: rgba(239, 68, 68, 0.18);
+      --esp-code-bg: #020617;
+      --esp-code-fg: #e2e8f0;
+    }
+  }
+  html[data-theme="dark"] .esp_lab_root,
+  .dark .esp_lab_root {
+    --esp-bg: #0f172a;
+    --esp-card: #1e293b;
+    --esp-surface: #162032;
+    --esp-border: #334155;
+    --esp-text: #f1f5f9;
+    --esp-muted: #94a3b8;
+    --esp-accent: #38bdf8;
+    --esp-accent-hover: #7dd3fc;
+    --esp-accent-soft: rgba(56, 189, 248, 0.16);
+    --esp-ok: #34d399;
+    --esp-ok-soft: rgba(16, 185, 129, 0.16);
+    --esp-warn: #fbbf24;
+    --esp-warn-soft: rgba(245, 158, 11, 0.18);
+    --esp-err: #f87171;
+    --esp-err-soft: rgba(239, 68, 68, 0.18);
+    --esp-code-bg: #020617;
+    --esp-code-fg: #e2e8f0;
+  }
+  html[data-theme="light"] .esp_lab_root {
+    --esp-bg: #f8fafc;
+    --esp-card: #ffffff;
+    --esp-surface: #f1f5f9;
+    --esp-border: #cbd5e1;
+    --esp-text: #0f172a;
+    --esp-muted: #475569;
+    --esp-accent: #0284c7;
+    --esp-accent-hover: #0369a1;
+    --esp-accent-soft: #e0f2fe;
+    --esp-ok: #059669;
+    --esp-ok-soft: #d1fae5;
+    --esp-warn: #d97706;
+    --esp-warn-soft: #fef3c7;
+    --esp-err: #dc2626;
+    --esp-err-soft: #fee2e2;
+    --esp-code-bg: #0f172a;
+    --esp-code-fg: #e2e8f0;
+  }
+  .esp_header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .esp_title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--esp-text);
+    margin: 0;
+  }
+  .esp_badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--esp-accent-soft);
+    color: var(--esp-accent);
+    border: 1px solid var(--esp-accent);
+  }
+  .esp_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--esp-border);
+    padding-bottom: 10px;
+  }
+  .esp_tab_btn {
+    appearance: none;
+    border: 1px solid var(--esp-border);
+    background: var(--esp-card);
+    color: var(--esp-muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .esp_tab_btn:hover {
+    border-color: var(--esp-accent);
+    color: var(--esp-text);
+  }
+  .esp_tab_btn.esp_active {
+    background: var(--esp-accent);
+    border-color: var(--esp-accent);
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .esp_tab_btn.esp_active,
+  .dark .esp_tab_btn.esp_active {
+    color: #0f172a;
+  }
+  .esp_panel {
+    display: none;
+  }
+  .esp_panel.esp_active {
+    display: block;
+  }
+  .esp_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .esp_card {
+    background: var(--esp-card);
+    border: 1px solid var(--esp-border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .esp_field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .esp_label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--esp-muted);
+  }
+  .esp_select, .esp_input {
+    width: 100%;
+    padding: 6px 9px;
+    font-size: 13px;
+    border-radius: 7px;
+    border: 1px solid var(--esp-border);
+    background: var(--esp-surface);
+    color: var(--esp-text);
+  }
+  .esp_checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: 10px 0 12px;
+    padding: 10px 12px;
+    background: var(--esp-card);
+    border: 1px solid var(--esp-border);
+    border-radius: 10px;
+  }
+  .esp_check_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--esp-text);
+    cursor: pointer;
+  }
+  .esp_kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .esp_kpi {
+    background: var(--esp-card);
+    border: 1px solid var(--esp-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .esp_kpi_name {
+    font-size: 11px;
+    color: var(--esp-muted);
+    margin-bottom: 2px;
+  }
+  .esp_kpi_val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--esp-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .esp_kpi_sub {
+    font-size: 11px;
+    color: var(--esp-muted);
+    margin-top: 2px;
+  }
+  .esp_status {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    border: 1px solid transparent;
+  }
+  .esp_status_ok {
+    background: var(--esp-ok-soft);
+    color: var(--esp-ok);
+    border-color: var(--esp-ok);
+  }
+  .esp_status_warn {
+    background: var(--esp-warn-soft);
+    color: var(--esp-warn);
+    border-color: var(--esp-warn);
+  }
+  .esp_status_err {
+    background: var(--esp-err-soft);
+    color: var(--esp-err);
+    border-color: var(--esp-err);
+  }
+  .esp_bar_wrap {
+    display: flex;
+    width: 100%;
+    height: 22px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--esp-border);
+    background: var(--esp-surface);
+    margin-bottom: 8px;
+  }
+  .esp_bar_seg {
+    height: 100%;
+    min-width: 2px;
+    transition: width 0.2s;
+  }
+  .esp_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 12px;
+    color: var(--esp-muted);
+    margin-bottom: 12px;
+  }
+  .esp_legend_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .esp_swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .esp_code_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    color: #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 8px 8px 0 0;
+    font-size: 12px;
+  }
+  .esp_copy_btn {
+    border: 1px solid #475569;
+    background: #334155;
+    color: #f8fafc;
+    border-radius: 5px;
+    padding: 3px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .esp_copy_btn:hover {
+    background: #475569;
+  }
+  .esp_pre {
+    margin: 0;
+    padding: 12px;
+    background: var(--esp-code-bg);
+    color: var(--esp-code-fg);
+    border-radius: 0 0 8px 8px;
+    overflow-x: auto;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    line-height: 1.5;
+  }
+  .esp_table_wrap {
+    overflow-x: auto;
+    margin-bottom: 12px;
+  }
+  .esp_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--esp-card);
+    border: 1px solid var(--esp-border);
+  }
+  .esp_table th, .esp_table td {
+    padding: 6px 8px;
+    border: 1px solid var(--esp-border);
+    text-align: left;
+    color: var(--esp-text);
+  }
+  .esp_table th {
+    background: var(--esp-surface);
+    font-weight: 700;
+  }
+  .esp_chip_result {
+    background: var(--esp-card);
+    border: 1px solid var(--esp-accent);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .esp_chip_title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--esp-accent);
+    margin: 0 0 6px;
+  }
+  .esp_chip_meta {
+    font-size: 13px;
+    color: var(--esp-text);
+    margin: 4px 0;
+  }
+  .esp_fault_list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px;
+  }
+  .esp_fault_btn {
+    text-align: left;
+    border: 1px solid var(--esp-border);
+    background: var(--esp-card);
+    color: var(--esp-text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .esp_fault_btn.esp_active {
+    border-color: var(--esp-accent);
+    background: var(--esp-accent-soft);
+  }
+  .esp_fault_detail {
+    margin-top: 10px;
+    background: var(--esp-card);
+    border: 1px solid var(--esp-border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .esp_detail_line {
+    margin: 4px 0;
+    color: var(--esp-text);
+  }
+  .esp_detail_label {
+    font-weight: 700;
+    color: var(--esp-accent);
+  }
+</style>
+
+<div class="esp_lab_root" id="esp_idf_lab_root">
+  <div class="esp_header">
+    <h4 class="esp_title">ESP32-S3/C6 · ESP-IDF 与 LVGL 离线工程实验室</h4>
+    <span class="esp_badge">100% 离线计算 · 零外链</span>
+  </div>
+
+  <div class="esp_tabs" role="tablist">
+    <button type="button" class="esp_tab_btn esp_active" data-esp-tab="part" role="tab" aria-selected="true">1. Flash 分区表规划器</button>
+    <button type="button" class="esp_tab_btn" data-esp-tab="lvgl" role="tab" aria-selected="false">2. LVGL 显存与帧率估算</button>
+    <button type="button" class="esp_tab_btn" data-esp-tab="chip" role="tab" aria-selected="false">3. 芯片选型与量产排查</button>
+  </div>
+
+  <!-- Tab 1: Flash Partition Designer -->
+  <div class="esp_panel esp_active" data-esp-panel="part">
+    <div class="esp_grid">
+      <div class="esp_field">
+        <label class="esp_label" for="esp_flash_mb">SPI Flash 总容量</label>
+        <select class="esp_select" id="esp_flash_mb">
+          <option value="4">4 MB（入门模组常见）</option>
+          <option value="8" selected>8 MB（商业彩屏主流）</option>
+          <option value="16">16 MB（多字体/本地资源）</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_app_kb">单应用槽大小（64KB 对齐）</label>
+        <select class="esp_select" id="esp_app_kb">
+          <option value="1024">1 MB (0x100000)</option>
+          <option value="1536">1.5 MB (0x180000)</option>
+          <option value="2048" selected>2 MB (0x200000)</option>
+          <option value="3072">3 MB (0x300000)</option>
+          <option value="4096">4 MB (0x400000)</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_nvs_kb">NVS 参数区大小</label>
+        <select class="esp_select" id="esp_nvs_kb">
+          <option value="16">16 KB (0x4000)</option>
+          <option value="24" selected>24 KB (0x6000)</option>
+          <option value="64">64 KB (0x10000)</option>
+          <option value="128">128 KB (0x20000)</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_fs_kb">LittleFS/SPIFFS 资源区</label>
+        <select class="esp_select" id="esp_fs_kb">
+          <option value="0">不启用</option>
+          <option value="512">512 KB (0x80000)</option>
+          <option value="1024" selected>1 MB (0x100000)</option>
+          <option value="2048">2 MB (0x200000)</option>
+          <option value="4096">4 MB (0x400000)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="esp_checks">
+      <label class="esp_check_item"><input type="checkbox" id="esp_opt_ota" checked /> 启用双区安全 OTA (otadata + ota_0 + ota_1)</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_opt_factory" /> 保留 factory 出厂固件槽（注意：占用额外 1 个应用槽）</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_opt_nvs_key" /> 启用 NVS 加密密钥区 (nvs_keys 4KB)</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_opt_coredump" checked /> 启用 Flash Coredump (64KB)</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_opt_secboot" /> Secure Boot v2 预留分区表偏移 0x10000</label>
+    </div>
+
+    <div class="esp_kpis" id="esp_part_kpis"></div>
+    <div class="esp_status" id="esp_part_status"></div>
+    <div class="esp_bar_wrap" id="esp_part_bar"></div>
+    <div class="esp_legend" id="esp_part_legend"></div>
+    <div class="esp_table_wrap" id="esp_part_table_wrap"></div>
+
+    <div class="esp_code_head">
+      <span>partitions.csv（可直接复制到 ESP-IDF 工程根目录）</span>
+      <button type="button" class="esp_copy_btn" id="esp_copy_csv">复制 CSV</button>
+    </div>
+    <pre class="esp_pre" id="esp_part_csv"></pre>
+  </div>
+
+  <!-- Tab 2: LVGL Calculator -->
+  <div class="esp_panel" data-esp-panel="lvgl">
+    <div class="esp_grid">
+      <div class="esp_field">
+        <label class="esp_label" for="esp_res_preset">常用屏幕分辨率</label>
+        <select class="esp_select" id="esp_res_preset">
+          <option value="240x240">240 × 240（圆表/小方屏）</option>
+          <option value="320x240">320 × 240（2.4"/2.8" 横屏）</option>
+          <option value="480x320" selected>480 × 320（3.5" 面板屏）</option>
+          <option value="480x480">480 × 480（4.0" 86 盒方屏）</option>
+          <option value="800x480">800 × 480（4.3"/5.0"/7.0" RGB）</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_color_depth">色深与字节数</label>
+        <select class="esp_select" id="esp_color_depth">
+          <option value="2" selected>RGB565 (16-bit, 2 B/px)</option>
+          <option value="3">RGB888 (24-bit, 3 B/px)</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_buf_mode">LVGL 缓冲策略</label>
+        <select class="esp_select" id="esp_buf_mode">
+          <option value="single">单缓冲（省 RAM，易撕裂）</option>
+          <option value="double" selected>双缓冲（推荐，DMA 并行）</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_buf_lines">单块缓冲高度（行数）</label>
+        <select class="esp_select" id="esp_buf_lines">
+          <option value="20">20 行（极省片内 SRAM）</option>
+          <option value="40" selected>40 行（SPI 均衡档）</option>
+          <option value="60">60 行（中等）</option>
+          <option value="80">80 行（偏流畅）</option>
+          <option value="full">整屏全缓冲（放 PSRAM）</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_bus_type">屏幕总线与速率</label>
+        <select class="esp_select" id="esp_bus_type">
+          <option value="spi40">SPI 40 MHz（1-bit，常见杜邦线）</option>
+          <option value="spi80" selected>SPI 80 MHz（1-bit，短走线 PCB）</option>
+          <option value="qspi80">QSPI 80 MHz（4-bit，圆屏常用）</option>
+          <option value="i8080">8080 并口 8-bit @ 20 MHz</option>
+          <option value="rgb16">RGB565 并口 16-bit @ 16 MHz PCLK</option>
+        </select>
+      </div>
+      <div class="esp_field">
+        <label class="esp_label" for="esp_mem_loc">帧缓冲放置位置</label>
+        <select class="esp_select" id="esp_mem_loc">
+          <option value="sram" selected>片内 DMA SRAM (MALLOC_CAP_DMA)</option>
+          <option value="psram">外扩 Octal PSRAM (80MHz)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="esp_kpis" id="esp_lvgl_kpis"></div>
+    <div class="esp_status" id="esp_lvgl_status"></div>
+    <div class="esp_card" id="esp_lvgl_advice"></div>
+  </div>
+
+  <!-- Tab 3: Chip Selector & Fault Troubleshooter -->
+  <div class="esp_panel" data-esp-panel="chip">
+    <div class="esp_checks">
+      <label class="esp_check_item"><input type="checkbox" id="esp_req_wifi6" /> 需要 Wi-Fi 6 (802.11ax TWT)</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_req_thread" /> 需要 Thread / Zigbee / Matter</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_req_ai_lcd" /> 需要 AI 向量 / 摄像头 / RGB 彩屏 / PSRAM</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_req_lowcost" /> 极致低成本（简单传感器/插座）</label>
+      <label class="esp_check_item"><input type="checkbox" id="esp_req_bt_classic" /> 需要经典蓝牙 (BT Classic / A2DP / SPP)</label>
+    </div>
+
+    <div class="esp_chip_result" id="esp_chip_result"></div>
+
+    <div class="esp_label" style="margin: 12px 0 6px;">高频崩溃与量产故障速查（点击条目看根因与修复）</div>
+    <div class="esp_fault_list" id="esp_fault_list"></div>
+    <div class="esp_fault_detail" id="esp_fault_detail"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.getElementById("esp_idf_lab_root");
+  if (!root) return;
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function toHex(num) {
+    return "0x" + num.toString(16);
+  }
+
+  function alignUp(val, align) {
+    return Math.ceil(val / align) * align;
+  }
+
+  function fmtSizeKB(bytes) {
+    if (bytes >= 1048576) {
+      var mb = bytes / 1048576;
+      return (Math.round(mb * 100) / 100) + " MB";
+    }
+    return Math.round(bytes / 1024) + " KB";
+  }
+
+  function fmtCsvSize(bytes) {
+    if (bytes >= 1048576 && bytes % 1048576 === 0) {
+      return (bytes / 1048576) + "M";
+    }
+    if (bytes >= 1024 && bytes % 1024 === 0) {
+      return (bytes / 1024) + "K";
+    }
+    return toHex(bytes);
+  }
+
+  // Tab switching
+  var tabBtns = root.querySelectorAll(".esp_tab_btn");
+  var panels = root.querySelectorAll(".esp_panel");
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener("click", function () {
+      var target = this.getAttribute("data-esp-tab");
+      for (var i = 0; i < tabBtns.length; i++) {
+        var isAct = tabBtns[i].getAttribute("data-esp-tab") === target;
+        tabBtns[i].classList.toggle("esp_active", isAct);
+        tabBtns[i].setAttribute("aria-selected", isAct ? "true" : "false");
+      }
+      for (var j = 0; j < panels.length; j++) {
+        panels[j].classList.toggle("esp_active", panels[j].getAttribute("data-esp-panel") === target);
+      }
+    });
+  }
+
+  // ---- Tab 1: Flash Partition Planner ----
+  var lastCsv = "";
+  var partColors = {
+    nvs: "#0284c7",
+    otadata: "#0ea5e9",
+    phy_init: "#64748b",
+    nvs_keys: "#8b5cf6",
+    factory: "#10b981",
+    ota_0: "#059669",
+    ota_1: "#14b8a6",
+    storage: "#f59e0b",
+    coredump: "#ef4444"
+  };
+
+  function updatePartitions() {
+    var flashBytes = parseInt(document.getElementById("esp_flash_mb").value, 10) * 1024 * 1024;
+    var appBytes = parseInt(document.getElementById("esp_app_kb").value, 10) * 1024;
+    var nvsBytes = parseInt(document.getElementById("esp_nvs_kb").value, 10) * 1024;
+    var fsBytes = parseInt(document.getElementById("esp_fs_kb").value, 10) * 1024;
+    var useOta = document.getElementById("esp_opt_ota").checked;
+    var useFactory = document.getElementById("esp_opt_factory").checked;
+    var useNvsKey = document.getElementById("esp_opt_nvs_key").checked;
+    var useCore = document.getElementById("esp_opt_coredump").checked;
+    var useSecBoot = document.getElementById("esp_opt_secboot").checked;
+
+    var partTableOffset = useSecBoot ? 0x10000 : 0x8000;
+    var cursor = alignUp(partTableOffset + 0x1000, 0x1000);
+    var rows = [];
+
+    function pushData(name, subtype, size, flags) {
+      rows.push({
+        name: name,
+        type: "data",
+        subtype: subtype,
+        offset: cursor,
+        size: size,
+        flags: flags || ""
+      });
+      cursor += size;
+    }
+
+    function pushApp(name, subtype, size) {
+      cursor = alignUp(cursor, 0x10000); // App partitions MUST align to 64KB
+      rows.push({
+        name: name,
+        type: "app",
+        subtype: subtype,
+        offset: cursor,
+        size: size,
+        flags: ""
+      });
+      cursor += size;
+    }
+
+    pushData("nvs", "nvs", nvsBytes, "");
+    if (useOta) pushData("otadata", "ota", 0x2000, "");
+    pushData("phy_init", "phy", 0x1000, "");
+    if (useNvsKey) pushData("nvs_keys", "nvs_keys", 0x1000, "encrypted");
+
+    if (useFactory || !useOta) {
+      pushApp("factory", "factory", appBytes);
+    }
+    if (useOta) {
+      pushApp("ota_0", "ota_0", appBytes);
+      pushApp("ota_1", "ota_1", appBytes);
+    }
+    if (fsBytes > 0) {
+      cursor = alignUp(cursor, 0x1000);
+      pushData("storage", "spiffs", fsBytes, "");
+    }
+    if (useCore) {
+      cursor = alignUp(cursor, 0x1000);
+      pushData("coredump", "coredump", 0x10000, "");
+    }
+
+    var usedBytes = cursor;
+    var remainBytes = flashBytes - usedBytes;
+
+    var kpisEl = document.getElementById("esp_part_kpis");
+    clearEl(kpisEl);
+    var kpiData = [
+      { n: "总容量", v: fmtSizeKB(flashBytes), s: toHex(flashBytes) },
+      { n: "已规划末尾偏移", v: fmtSizeKB(usedBytes), s: toHex(usedBytes) },
+      { n: "剩余可用空间", v: remainBytes >= 0 ? fmtSizeKB(remainBytes) : ("超出 " + fmtSizeKB(-remainBytes)), s: remainBytes >= 0 ? "可用于扩容/资源" : "必须精简槽位或升级 Flash" },
+      { n: "分区表起始偏移", v: toHex(partTableOffset), s: useSecBoot ? "Secure Boot v2 推荐" : "IDF 默认" }
+    ];
+    for (var k = 0; k < kpiData.length; k++) {
+      var box = el("div", "esp_kpi");
+      box.appendChild(el("div", "esp_kpi_name", kpiData[k].n));
+      box.appendChild(el("div", "esp_kpi_val", kpiData[k].v));
+      box.appendChild(el("div", "esp_kpi_sub", kpiData[k].s));
+      kpisEl.appendChild(box);
+    }
+
+    var statusEl = document.getElementById("esp_part_status");
+    statusEl.className = "esp_status ";
+    if (remainBytes < 0) {
+      statusEl.className += "esp_status_err";
+      statusEl.textContent = "空间溢出：当前分区布局超出 Flash 总容量 " + fmtSizeKB(-remainBytes) + "。建议关闭 factory 槽或调小单应用槽/资源区，或升级到更大 Flash。";
+    } else if (!useOta) {
+      statusEl.className += "esp_status_warn";
+      statusEl.textContent = "提示：未启用双区 OTA，商业联网设备无法远程安全升级与自动回滚，仅适合早期开发调试。";
+    } else if (remainBytes < 64 * 1024) {
+      statusEl.className += "esp_status_warn";
+      statusEl.textContent = "偏紧：剩余空间不足 64 KB，后续业务固件增长可能无法扩槽，请留意 app 二进制体积。";
+    } else {
+      statusEl.className += "esp_status_ok";
+      statusEl.textContent = "布局合法：所有 app 分区已按 64 KB (0x10000) 对齐，data 分区按 4 KB (0x1000) 对齐，剩余 " + fmtSizeKB(remainBytes) + " 空间余量。";
+    }
+
+    var barEl = document.getElementById("esp_part_bar");
+    var legEl = document.getElementById("esp_part_legend");
+    clearEl(barEl);
+    clearEl(legEl);
+    var denom = Math.max(flashBytes, usedBytes);
+    var bootSeg = el("div", "esp_bar_seg");
+    bootSeg.style.width = ((partTableOffset + 0x1000) / denom * 100).toFixed(2) + "%";
+    bootSeg.style.background = "#475569";
+    bootSeg.title = "bootloader + partition_table";
+    barEl.appendChild(bootSeg);
+
+    for (var r = 0; r < rows.length; r++) {
+      var seg = el("div", "esp_bar_seg");
+      seg.style.width = (rows[r].size / denom * 100).toFixed(2) + "%";
+      seg.style.background = partColors[rows[r].name] || "#0284c7";
+      seg.title = rows[r].name + " (" + fmtSizeKB(rows[r].size) + ")";
+      barEl.appendChild(seg);
+
+      var li = el("span", "esp_legend_item");
+      var sw = el("span", "esp_swatch");
+      sw.style.background = partColors[rows[r].name] || "#0284c7";
+      li.appendChild(sw);
+      li.appendChild(document.createTextNode(rows[r].name + " " + fmtSizeKB(rows[r].size)));
+      legEl.appendChild(li);
+    }
+
+    var wrap = document.getElementById("esp_part_table_wrap");
+    clearEl(wrap);
+    var tbl = el("table", "esp_table");
+    var thead = el("thead");
+    var htr = el("tr");
+    ["Name", "Type", "SubType", "Offset", "Size", "Flags"].forEach(function (h) {
+      htr.appendChild(el("th", "", h));
+    });
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+
+    var tbody = el("tbody");
+    var csvLines = [
+      "# ESP-IDF Partition Table (Generated by ZeroToJobHub Lab)",
+      "# Name,   Type, SubType, Offset,   Size,     Flags"
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      var item = rows[i];
+      var tr = el("tr");
+      tr.appendChild(el("td", "", item.name));
+      tr.appendChild(el("td", "", item.type));
+      tr.appendChild(el("td", "", item.subtype));
+      tr.appendChild(el("td", "", toHex(item.offset)));
+      tr.appendChild(el("td", "", fmtSizeKB(item.size) + " (" + toHex(item.size) + ")"));
+      tr.appendChild(el("td", "", item.flags || "-"));
+      tbody.appendChild(tr);
+
+      csvLines.push(
+        item.name + ", " + item.type + ", " + item.subtype + ", " +
+        toHex(item.offset) + ", " + fmtCsvSize(item.size) + ", " + item.flags
+      );
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+
+    lastCsv = csvLines.join("\n");
+    document.getElementById("esp_part_csv").textContent = lastCsv;
+  }
+
+  document.getElementById("esp_copy_csv").addEventListener("click", function () {
+    var btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastCsv).then(function () {
+        btn.textContent = "已复制";
+        setTimeout(function () { btn.textContent = "复制 CSV"; }, 1400);
+      });
+    } else {
+      btn.textContent = "请手动选择复制";
+      setTimeout(function () { btn.textContent = "复制 CSV"; }, 1400);
+    }
+  });
+
+  ["esp_flash_mb", "esp_app_kb", "esp_nvs_kb", "esp_fs_kb", "esp_opt_ota", "esp_opt_factory", "esp_opt_nvs_key", "esp_opt_coredump", "esp_opt_secboot"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", updatePartitions);
+  });
+
+  // ---- Tab 2: LVGL Bandwidth & Buffer Calculator ----
+  var busMap = {
+    spi40: { name: "SPI 40 MHz", bytesPerSec: 40e6 / 8 * 0.85, desc: "单线 SPI，按 85% 有效吞吐折算" },
+    spi80: { name: "SPI 80 MHz", bytesPerSec: 80e6 / 8 * 0.82, desc: "高频单线 SPI，需短走线并留意 DMA 干扰" },
+    qspi80: { name: "QSPI 80 MHz", bytesPerSec: 4 * 80e6 / 8 * 0.80, desc: "4 线 QSPI，常见 AMOLED/圆屏接口" },
+    i8080: { name: "8080 8-bit @20M", bytesPerSec: 20e6 * 0.85, desc: "8 位并口，适合 320×240/480×320 中小屏" },
+    rgb16: { name: "RGB565 16-bit @16M", bytesPerSec: 16e6 * 2 * 0.85, desc: "连续扫描刷新，强烈建议整屏双缓冲放 PSRAM" }
+  };
+
+  function updateLvgl() {
+    var parts = document.getElementById("esp_res_preset").value.split("x");
+    var w = parseInt(parts[0], 10);
+    var h = parseInt(parts[1], 10);
+    var bpp = parseInt(document.getElementById("esp_color_depth").value, 10);
+    var bufMode = document.getElementById("esp_buf_mode").value;
+    var linesVal = document.getElementById("esp_buf_lines").value;
+    var busKey = document.getElementById("esp_bus_type").value;
+    var memLoc = document.getElementById("esp_mem_loc").value;
+
+    var bufCount = bufMode === "double" ? 2 : 1;
+    var lines = linesVal === "full" ? h : parseInt(linesVal, 10);
+    var fullFrameBytes = w * h * bpp;
+    var oneBufBytes = w * lines * bpp;
+    var totalBufBytes = oneBufBytes * bufCount;
+    var bus = busMap[busKey];
+    var theoreticalFps = bus.bytesPerSec / fullFrameBytes;
+    var transferMs = (oneBufBytes / bus.bytesPerSec) * 1000;
+
+    var kpis = document.getElementById("esp_lvgl_kpis");
+    clearEl(kpis);
+    var list = [
+      { n: "整屏单帧体积", v: (fullFrameBytes / 1024).toFixed(1) + " KB", s: w + "×" + h + "×" + bpp + "B" },
+      { n: "LVGL 显存总占用", v: (totalBufBytes / 1024).toFixed(1) + " KB", s: bufCount + " 块 × " + lines + " 行" },
+      { n: "总线理论整屏上限", v: theoreticalFps.toFixed(1) + " FPS", s: bus.name },
+      { n: "单块 DMA 刷屏耗时", v: transferMs.toFixed(1) + " ms", s: "每块传输时间" }
+    ];
+    for (var i = 0; i < list.length; i++) {
+      var card = el("div", "esp_kpi");
+      card.appendChild(el("div", "esp_kpi_name", list[i].n));
+      card.appendChild(el("div", "esp_kpi_val", list[i].v));
+      card.appendChild(el("div", "esp_kpi_sub", list[i].s));
+      kpis.appendChild(card);
+    }
+
+    var statusEl = document.getElementById("esp_lvgl_status");
+    var adviceEl = document.getElementById("esp_lvgl_advice");
+    clearEl(adviceEl);
+
+    var risks = [];
+    var tips = [];
+    var level = "ok";
+
+    if (memLoc === "sram" && totalBufBytes > 160 * 1024) {
+      level = "err";
+      risks.push("片内 DMA SRAM 吃紧：ESP32-S3 开 Wi-Fi+TLS+BLE 后可用内部连续 DMA 内存往往仅 120–180 KB，当前显存 " + (totalBufBytes / 1024).toFixed(0) + " KB 极易触发 malloc 失败或 Wi-Fi 断流。");
+    } else if (memLoc === "sram" && totalBufBytes > 100 * 1024) {
+      if (level === "ok") level = "warn";
+      risks.push("片内 SRAM 压力中等：请实测运行期 `heap_caps_get_largest_free_block(MALLOC_CAP_DMA)`，防止 TLS 握手峰值 OOM。");
+    }
+
+    if (memLoc === "psram" && busKey === "rgb16" && linesVal !== "full") {
+      level = "warn";
+      risks.push("RGB 并口通常搭配整屏双缓冲（Bounce Buffer 放片内 SRAM，主帧缓冲放 Octal PSRAM），否则易发生行扫描欠载抖屏。");
+    }
+    if (bufMode === "single") {
+      if (level === "ok") level = "warn";
+      risks.push("单缓冲模式下 CPU 必须等 DMA 刷屏完成才能画下一块，滚动动画容易出现撕裂与掉帧。");
+    }
+    if (theoreticalFps < 20) {
+      if (level === "ok") level = "warn";
+      risks.push("整屏刷新上限低于 20 FPS：全屏滑页切换会明显卡顿；仅适合局部刷新仪表/按钮或提高总线速率。");
+    }
+
+    tips.push("总线特征：" + bus.desc + "。");
+    tips.push("双核分配建议：Wi-Fi/BLE/MQTT 绑定 Core 0，LVGL 渲染与业务回调绑定 Core 1，并使用互斥锁保护 lv_* API。");
+    tips.push("防撕裂口诀：开启双缓冲 + DMA 异步 flush 回调；只在 DMA 完成中断回调中调用 lv_display_flush_ready()。");
+    if (bpp === 3) {
+      tips.push("色深提醒：多数 SPI/RGB565 小屏仅支持 16-bit 色深；使用 RGB888 会让显存与带宽暴增 50%，仅高端 MIPI/RGB888 面板开启。");
+    }
+
+    statusEl.className = "esp_status esp_status_" + level;
+    statusEl.textContent = risks.length ? risks[0] : "配置健康：显存与总线带宽均衡，配合 DMA 双缓冲与局刷可实现流畅交互动画。";
+
+    if (risks.length > 1) {
+      for (var r = 1; r < risks.length; r++) {
+        adviceEl.appendChild(el("div", "esp_detail_line", "⚠ " + risks[r]));
+      }
+    }
+    for (var p = 0; p < tips.length; p++) {
+      adviceEl.appendChild(el("div", "esp_detail_line", "• " + tips[p]));
+    }
+  }
+
+  ["esp_res_preset", "esp_color_depth", "esp_buf_mode", "esp_buf_lines", "esp_bus_type", "esp_mem_loc"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", updateLvgl);
+  });
+
+  // ---- Tab 3: Chip Selector & Fault Troubleshooter ----
+  function updateChip() {
+    var wifi6 = document.getElementById("esp_req_wifi6").checked;
+    var thread = document.getElementById("esp_req_thread").checked;
+    var aiLcd = document.getElementById("esp_req_ai_lcd").checked;
+    var lowCost = document.getElementById("esp_req_lowcost").checked;
+    var btClassic = document.getElementById("esp_req_bt_classic").checked;
+
+    var rec = {
+      name: "ESP32-S3",
+      arch: "Xtensa LX7 双核 @240 MHz",
+      radio: "Wi-Fi 4 + BLE 5",
+      why: "生态最成熟，支持 Octal PSRAM、LCD/CAM 并口、AI 向量指令与原生 USB，适合彩屏中控与带语音/视觉的智能家居产品。",
+      note: "若需 Thread/Zigbee 或 Wi-Fi 6，可改选 ESP32-C6 或 S3+H2 双芯组合。"
+    };
+
+    if (btClassic) {
+      rec = {
+        name: "ESP32（经典版 / WROOM-32E）",
+        arch: "Xtensa LX6 双核 @240 MHz",
+        radio: "Wi-Fi 4 + BT Classic + BLE 4.2",
+        why: "新一代 S3/C3/C6/H2 均已移除经典蓝牙（A2DP/SPP），只有初代 ESP32 家族原生支持经典蓝牙。",
+        note: "安全启动 v2/Flash 加密需选用 ECO V3 及以上修订版本芯片。"
+      };
+    } else if (aiLcd && (wifi6 || thread)) {
+      rec = {
+        name: "ESP32-S3 + ESP32-H2（双芯网关方案）或等待 ESP32-P4 + C6",
+        arch: "双核主控 + 802.15.4/Wi-Fi 6 协处理器",
+        radio: "Wi-Fi 6 / Thread / Zigbee + BLE",
+        why: "单颗 C6 没有 LCD 并口与大 PSRAM/AI 向量扩展，带彩屏的 Matter 边界路由通常用 S3/P4 跑 UI 与算力，通过 UART/SDIO 挂接 C6/H2 跑无线协议。",
+        note: "ESP32-P4 主打高性能双核 RISC-V + MIPI DSI/CSI，本身无无线射频。"
+      };
+    } else if (aiLcd) {
+      rec = {
+        name: "ESP32-S3 (N8R8 / N16R8)",
+        arch: "Xtensa LX7 双核 @240 MHz + AI 向量扩展",
+        radio: "Wi-Fi 4 + BLE 5",
+        why: "原生 RGB/8080/LCD_CAM、DVP 摄像头、USB OTG 与最高 8MB/16MB 八线 PSRAM，是 LVGL 中大屏与离线语音面板的主力型号。",
+        note: "彩屏工程建议直接选带 R8（Octal PSRAM）的模组，留足显存与 TLS 余量。"
+      };
+    } else if (wifi6 || thread) {
+      rec = {
+        name: "ESP32-C6",
+        arch: "RISC-V 单核 HP @160 MHz + LP 低功耗核 @20 MHz",
+        radio: "Wi-Fi 6 (2.4GHz) + BLE 5.3 + IEEE 802.15.4 (Thread/Zigbee)",
+        why: "一颗芯片覆盖 Wi-Fi 6、Matter-over-Thread/Wi-Fi 与 Zigbee 网关节点，LP 核极适合电池门锁/传感器深度休眠。",
+        note: "若仅需纯 Thread/Zigbee 不需要 Wi-Fi，可选成本更低的 ESP32-H2。"
+      };
+    } else if (lowCost) {
+      rec = {
+        name: "ESP32-C3（或纯 15.4 选 ESP32-H2）",
+        arch: "RISC-V 单核 @160 MHz",
+        radio: "Wi-Fi 4 + BLE 5",
+        why: "单价极具优势、内置 USB Serial/JTAG，4MB Flash 即可跑通 NimBLE 配网 + TLS MQTT + 安全 OTA，是插座/灯具/传感节点走量首选。",
+        note: "单核跑 TLS 握手与高频外设时请合理让出 CPU，避免触发任务看门狗。"
+      };
+    }
+
+    var box = document.getElementById("esp_chip_result");
+    clearEl(box);
+    box.appendChild(el("div", "esp_chip_title", "推荐主控：" + rec.name));
+    box.appendChild(el("div", "esp_chip_meta", "架构：" + rec.arch + " ｜ 无线：" + rec.radio));
+    box.appendChild(el("div", "esp_chip_meta", "选型理由：" + rec.why));
+    box.appendChild(el("div", "esp_chip_meta", "工程提醒：" + rec.note));
+  }
+
+  ["esp_req_wifi6", "esp_req_thread", "esp_req_ai_lcd", "esp_req_lowcost", "esp_req_bt_classic"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", updateChip);
+  });
+
+  var faults = [
+    {
+      code: "Guru Meditation Error: Cache disabled but cached memory region accessed",
+      cause: "Flash 擦写期间（如 NVS/OTA）SPI Cache 被临时关闭，但某个中断服务程序（ISR）或其调用的函数、常量字符串未放在 IRAM/DRAM 中。",
+      fix: "给 ISR 及被它调用的所有函数加 IRAM_ATTR，中断内只发队列/事件标志（xQueueSendFromISR）；不要在 ISR 内调用 ESP_LOG* 或浮点库。"
+    },
+    {
+      code: "Brownout detector was triggered",
+      cause: "Wi-Fi 发射瞬间峰值电流可达 350–500 mA，USB 线过长/供电不足或 LDO 容量不够，导致 3.3V 电压瞬间跌破欠压阈值（约 2.4V–2.8V）触发复位。",
+      fix: "检查供电轨稳压能力（建议 ≥ 1A）与模组就近 100µF+10µF+0.1µF 去耦电容；禁止靠关闭 Brownout 检测掩盖硬件供电缺陷。"
+    },
+    {
+      code: "OTA 升级重启后自动回滚回旧版本",
+      cause: "新固件分区状态仍为 ESP_OTA_IMG_PENDING_VERIFY，未在规定自检通过后调用 esp_ota_mark_app_valid_cancel_rollback()，或启动期间崩溃/触发 WDT。",
+      fix: "新固件在完成 Wi-Fi 连网、TLS/MQTT 心跳与关键外设自检后显式调用 esp_ota_mark_app_valid_cancel_rollback() 确认生效。"
+    },
+    {
+      code: "Task watchdog got triggered (TWDT)",
+      cause: "某高优先级任务长期死循环或阻塞等待且未调用 vTaskDelay() 让出 CPU，导致对应核上的 IDLE 任务喂狗超时。",
+      fix: "排查死循环、忙等轮询 SPI/I2C 与超大阻塞计算；拆分为事件驱动/阻塞等待信号量，必要时把耗时 UI/加解密移出高优先级任务。"
+    },
+    {
+      code: "LoadProhibited / StoreProhibited (EXCVADDR 0x00000000)",
+      cause: "解引用了空指针或已被释放的野指针（常见于 LVGL 对象被父容器删除后仍被定时器/回调访问）。",
+      fix: "用 idf.py monitor 或 addr2line 解析 Backtrace；删除 LVGL 对象时同步注销定时器并把指针置 NULL，跨任务操作 UI 必须加锁。"
+    },
+    {
+      code: "Secure Boot / Flash Encryption 开启后无法串口重烧",
+      cause: "量产级 eFuse（如 DIS_DOWNLOAD_MODE / FLASH_CRYPT_CNT 锁死）一旦烧录物理不可逆，误操作会永久锁死开发板串口下载。",
+      fix: "开发阶段仅用 Development 模式验证流程，量产熔断前做双人复核与黄金样机验证，密钥离线 HSM/保险库备份。"
+    }
+  ];
+
+  var faultListEl = document.getElementById("esp_fault_list");
+  var faultDetailEl = document.getElementById("esp_fault_detail");
+
+  function showFault(idx) {
+    var btns = faultListEl.querySelectorAll(".esp_fault_btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("esp_active", i === idx);
+    }
+    var f = faults[idx];
+    clearEl(faultDetailEl);
+    var p1 = el("div", "esp_detail_line");
+    p1.appendChild(el("span", "esp_detail_label", "故障现象："));
+    p1.appendChild(document.createTextNode(f.code));
+    var p2 = el("div", "esp_detail_line");
+    p2.appendChild(el("span", "esp_detail_label", "典型根因："));
+    p2.appendChild(document.createTextNode(f.cause));
+    var p3 = el("div", "esp_detail_line");
+    p3.appendChild(el("span", "esp_detail_label", "排查与修复："));
+    p3.appendChild(document.createTextNode(f.fix));
+    faultDetailEl.appendChild(p1);
+    faultDetailEl.appendChild(p2);
+    faultDetailEl.appendChild(p3);
+  }
+
+  for (var fi = 0; fi < faults.length; fi++) {
+    (function (idx) {
+      var b = el("button", "esp_fault_btn", faults[idx].code);
+      b.type = "button";
+      b.addEventListener("click", function () { showFault(idx); });
+      faultListEl.appendChild(b);
+    })(fi);
+  }
+
+  updatePartitions();
+  updateLvgl();
+  updateChip();
+  showFault(0);
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "hc_esp32_idf_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</div>
+<p><strong>本课自检目标：</strong> 能说出 ESP32-S3 与 ESP32-C6 在本项目中的各自角色，明确商业固件必须覆盖的六大工程要素，并用实验室生成一份 8 MB 双区 OTA 分区表预览。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 ESP32 家族全景选型：Classic / S3 / C3 / C6 / H2 / P4 怎么挑"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> ESP32 家族全景选型：Classic / S3 / C3 / C6 / H2 / P4 怎么挑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多新手一上来就被乐鑫一长串型号绕晕：S2、S3、C2、C3、C5、C6、H2、P4 到底差在哪里？选错一颗芯片，轻则多花 BOM 成本，重则画完 PCB 发现根本没有要用的无线协议或显存带宽。选型不用背参数表，先抓四根主轴：<strong>CPU 架构、无线制式、内存与多媒体外设、成本与功耗</strong>。</p>
+<div class="table-wrap"><table><thead><tr><th>型号</th><th>CPU 架构与主频</th><th>无线能力</th><th>PSRAM / 显示多媒体</th><th>典型商业场景</th></tr></thead><tbody><tr><td>ESP32（经典版）</td><td>Xtensa LX6 双核 240 MHz</td><td>Wi-Fi 4 + BT Classic + BLE 4.2</td><td>支持 Quad PSRAM</td><td>仍需经典蓝牙 A2DP 音箱、老项目维护</td></tr><tr><td>ESP32-S3</td><td>Xtensa LX7 双核 240 MHz + AI 向量</td><td>Wi-Fi 4 + BLE 5</td><td>Octal PSRAM、LCD_CAM、DVP、USB OTG</td><td>86 盒彩屏中控、离线语音面板、AI 视觉</td></tr><tr><td>ESP32-C3</td><td>RISC-V 单核 160 MHz</td><td>Wi-Fi 4 + BLE 5</td><td>无大 PSRAM（常规仅片内 400 KB）</td><td>插座、灯具、温湿度节点等极致走量款</td></tr><tr><td>ESP32-C6</td><td>RISC-V HP 160 MHz + LP 20 MHz</td><td>Wi-Fi 6 (2.4 GHz) + BLE 5.3 + 802.15.4</td><td>无原生大 LCD 并口</td><td>Matter 节点、Wi-Fi 6 低功耗传感器、网关</td></tr><tr><td>ESP32-H2</td><td>RISC-V 单核 96 MHz</td><td>BLE 5.3 + 802.15.4（无 Wi-Fi）</td><td>极致低功耗</td><td>纯 Thread / Zigbee 电池门磁与开关</td></tr><tr><td>ESP32-P4</td><td>RISC-V 双核 400 MHz + LP 核</td><td>无内置射频（常配 C6/C5）</td><td>MIPI-DSI、MIPI-CSI、H.264、大容量 PSRAM</td><td>高清屏终端、边缘视频与人机 HMI</td></tr></tbody></table></div>
+<p><strong>老师傅选型三问口诀：</strong></p>
+<ol><li><strong>要不要经典蓝牙（SPP 透传 / A2DP 音频）？</strong> 新一代 S3、C3、C6、H2 <strong>全部砍掉了经典蓝牙</strong>，只保留 BLE。如果甲方坚持要连手机经典蓝牙音箱，只能选初代 ESP32。</li><li><strong>要不要驱动 ≥ 320×240 动画彩屏、摄像头或离线唤醒词？</strong> 选 <strong>ESP32-S3（N8R8 / N16R8）</strong>，或者更高清场景选 <strong>ESP32-P4 + C6</strong>。不要硬逼 C3/C6 去推 480×480 RGB 屏——总线和 PSRAM 都不够用。</li><li><strong>是不是电池供电的 Matter/Thread/Zigbee 或 Wi-Fi 6 节点？</strong> 选 <strong>ESP32-C6</strong>（要 Wi-Fi 6 + 15.4）或 <strong>ESP32-H2</strong>（纯 15.4 超低功耗）。</li></ol>
+<p>还要看懂模组后缀编码，避免采购下错单：例如 <code>ESP32-S3-WROOM-1-N16R8</code> 中，<strong>N16</strong> 代表封装内含 16 MB SPI Flash（Quad），<strong>R8</strong> 代表封装内含 8 MB 八线 Octal PSRAM。注意如果选了 <strong>R8</strong>（Octal PSRAM），GPIO 35、36、37 会被内部 PSRAM/Flash 占用，原理图里绝不能再把它们引出来接屏幕或按键。</p>
+<p><strong>选型自检：</strong> 如果要做一款“插电式 4 寸方屏（480×480）智能温控面板，要求中文丝滑滚动 + Wi-Fi + BLE 配网 + 未来支持 Matter-over-Wi-Fi”，单颗 <strong>ESP32-S3-WROOM-1-N16R8</strong> 是最稳妥的主力方案；如果要做成“AA 电池用一年的门窗磁传感器，接入 Matter-over-Thread”，应该果断切到 <strong>ESP32-H2</strong> 或 <strong>ESP32-C6</strong>。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Arduino、MicroPython 还是 ESP-IDF：商业产品为何选 ESP-IDF"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Arduino、MicroPython 还是 ESP-IDF：商业产品为何选 ESP-IDF</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>入门玩家常问：“我用 Arduino 写 ESP32 三行代码就能连 Wi-Fi，用 MicroPython 还能交互式跑脚本，干嘛要折腾 CMake 和菜单配置那么重的 ESP-IDF？”这个问题在<strong>做 Demo 验证</strong>和<strong>做量产产品</strong>之间有着完全不同的答案。</p>
+<ul><li><strong>Arduino-ESP32</strong>：本质上是包在 ESP-IDF 上的一层 C++ 简化外壳。它非常适合 1 小时验证传感器、做原型演示；但到了商业阶段，你会撞上四堵墙：预编译 <code>sdkconfig</code> 锁死了内存、TLS 缓冲和 PSRAM 策略；难以按量产要求启用 Secure Boot v2 与 Flash 加密；第三方库质量参差不齐、隐藏着大量阻塞式 <code>delay()</code> 与堆内存碎片；出问题后难以拿到精确的 Core Dump 与组件级版本锁。</li><li><strong>MicroPython</strong>：上手最快、交互调试舒服，适合教学和快速脚本测试；但它额外吃掉解释器与垃圾回收（GC）开销，实时中断抖动不可控、GC 停顿会导致音频/LVGL 偶发卡顿，源码保护与安全启动闭环也远不如原生 C 固件扎实。</li><li><strong>ESP-IDF（Espressif IoT Development Framework）</strong>：乐鑫官方原生 C/C++ 框架，所有底层驱动、LwIP 协议栈、FreeRTOS SMP 调度、mbedTLS、安全启动与量产工具都是第一手源码级可控。</li></ul>
+<p><strong>商业项目必须切换 ESP-IDF 的五个硬理由：</strong></p>
+<ol><li><strong>精细可控的 <code>sdkconfig</code></strong>：你可以决定把 lwIP 缓冲放内部还是外部、裁剪掉没用到的 TLS 密码套件省下几十 KB Flash、把 <code>FREERTOS_HZ</code> 设为 1000 Hz 提升定时器精度。</li><li><strong>完整的安全闭环</strong>：Secure Boot v2、Flash Encryption、NVS Encryption、数字签名外设（DS）与防回滚（Anti-rollback）都是 IDF 一等公民。</li><li><strong>版本锁定与 CI 可复现</strong>：通过固定 ESP-IDF Tag + <code>dependencies.lock</code>，团队成员和 CI 服务器十年后也能编出完全一致的二进制镜像。</li><li><strong>双核任务与内存域精细放置</strong>：自由使用 <code>IRAM_ATTR</code>、<code>RTC_DATA_ATTR</code>、<code>EXT_RAM_BSS_ATTR</code> 和 <code>MALLOC_CAP_DMA</code>，把每一字节 SRAM 用在刀刃上。</li><li><strong>原厂组件生态（IDF Component Registry）</strong>：<code>esp_lvgl_port</code>、<code>espressif/led_strip</code>、<code>espressif/esp_lcd_*</code> 等官方维护组件可直接用 <code>idf_component.yml</code> 拉取并锁定版本。</li></ol>
+<p>下面的最小闭环展示了 ESP-IDF 原生入口与 Arduino <code>setup()/loop()</code> 的差异——在 IDF 中，<code>app_main()</code> 本身就是一个运行在 Core 0 上的 FreeRTOS 任务，执行完返回也不会跑飞，其他任务会继续按优先级调度：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdio.h&gt;
+#include &quot;freertos/FreeRTOS.h&quot;
+#include &quot;freertos/task.h&quot;
+#include &quot;esp_chip_info.h&quot;
+#include &quot;esp_flash.h&quot;
+#include &quot;esp_log.h&quot;
+
+static const char *TAG = &quot;boot_info&quot;;
+
+void app_main(void) {
+    esp_chip_info_t info;
+    uint32_t flash_size = 0;
+    esp_chip_info(&amp;info);
+    esp_flash_get_size(NULL, &amp;flash_size);
+
+    ESP_LOGI(TAG, &quot;Chip model=%d cores=%d rev=%d Flash=%lu MB&quot;,
+             info.model, info.cores, info.revision,
+             (unsigned long)(flash_size / (1024 * 1024)));
+
+    while (1) {
+        ESP_LOGI(TAG, &quot;Free internal heap=%lu bytes&quot;,
+                 (unsigned long)esp_get_free_internal_heap_size());
+        vTaskDelay(pdMS_TO_TICKS(5000));
+    }
+}</code></pre></div>
+<p><strong>实用建议：</strong> 早期验证硬件接线可以用现成 demo 快速冒烟，但一旦立项进入产品固件阶段，第一天就用 ESP-IDF 建仓，把 <code>sdkconfig.defaults</code>、<code>partitions.csv</code> 和 <code>idf_component.yml</code> 一起纳入版本控制。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 ESP-IDF 5.x 构建系统：idf.py、CMake、组件与 Kconfig"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> ESP-IDF 5.x 构建系统：idf.py、CMake、组件与 Kconfig</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打开一个规范的 ESP-IDF 工程，目录结构清晰得像积木。理解它后，你再也不用担心“头文件找不到”或“加了 <code>.c</code> 文件却没编进去”。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">smart_panel/
+├── CMakeLists.txt           # 顶层工程描述（定义 project 名与全局参数）
+├── partitions.csv           # 自定义 Flash 分区表
+├── sdkconfig.defaults       # 纳入 Git 的基线配置（不要提交整份 sdkconfig）
+├── components/              # 自研业务组件（如 bsp_lcd / app_wifi / app_ui）
+│   └── bsp_sensor/
+│       ├── CMakeLists.txt
+│       ├── Kconfig          # 暴露到 menuconfig 的开关项
+│       ├── include/bsp_sensor.h
+│       └── bsp_sensor.c
+└── main/
+    ├── CMakeLists.txt
+    ├── idf_component.yml    # 外部托管组件依赖清单
+    └── main.c</code></pre></div>
+<p><strong>核心理念是组件化（Component）</strong>：每个组件自己声明源文件、对外头文件路径、以及依赖了哪些系统或第三方组件（<code>REQUIRES</code> 会把依赖公开传递给上层，<code>PRIV_REQUIRES</code> 仅本组件内部可见，能大幅减少编译耦合）。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake"># 顶层 CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(smart_panel)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake"># components/bsp_sensor/CMakeLists.txt
+idf_component_register(
+    SRCS &quot;bsp_sensor.c&quot;
+    INCLUDE_DIRS &quot;include&quot;
+    REQUIRES driver esp_event
+    PRIV_REQUIRES nvs_flash log
+)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">kconfig</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kconfig"># components/bsp_sensor/Kconfig
+menu &quot;BSP Sensor Configuration&quot;
+    config BSP_SENSOR_POLL_MS
+        int &quot;Sensor polling interval (ms)&quot;
+        default 2000
+        range 200 60000
+        help
+            Period for sampling temperature and humidity over I2C.
+endmenu</code></pre></div>
+<p>在代码里直接引用自动生成的宏 <code>CONFIG_BSP_SENSOR_POLL_MS</code>，就能把硬件引脚、默认服务器地址、采样周期全部变成可配置项。配合 Git 协作时，<strong>黄金规矩是只提交 <code>sdkconfig.defaults</code> 而不提交自动生成的 <code>sdkconfig</code></strong>（把 <code>sdkconfig</code> 和 <code>build/</code> 写进 <code>.gitignore</code>）。如果还要同时支持 S3 和 C6 两种硬件，可以维护 <code>sdkconfig.defaults.esp32s3</code> 和 <code>sdkconfig.defaults.esp32c6</code>，切换目标时 <code>idf.py</code> 会自动合并对应默认项。</p>
+<p>日常高频命令闭环如下（切记 <code>set-target</code> 会清空旧的 <code>sdkconfig</code> 与 <code>build/</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">idf.py set-target esp32s3            # 首次选定芯片架构（Xtensa 或 RISC-V）
+idf.py menuconfig                    # 交互配置分区表、PSRAM、日志等级、Wi-Fi 缓冲
+idf.py save-defconfig                # 把与默认值的差异导出到 sdkconfig.defaults
+idf.py build                         # 增量编译 bootloader、分区表与 app
+idf.py -p COM5 flash monitor         # 烧录并打开串口监视器（自动解码 Backtrace）
+idf.py size-components               # 分析哪个组件吃掉了最多 IRAM/DRAM/Flash</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写 ESP32 最容易让人抓狂的 bug 有一半源于没搞清楚<strong>数据到底放在哪块物理内存上</strong>。不像电脑动辄几十 GB 统一内存，ESP32-S3 片内 SRAM 只有约 512 KB，还要按用途拆成不同属性的内存域，外部 Flash 与 PSRAM 则是通过 SPI Cache 映射到地址空间执行或读写的。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-476）</strong>：<code>assets/illustrations/esp32-idf-lvgl-iot-firmware-course/01-esp32-dualcore-partition-map.webp</code>（16:9）—— 双核物联网芯片分工、外扩内存与包含引导/参数/双应用槽的闪存分区图。</blockquote>
+<p>五类核心内存的性格与禁忌如下表：</p>
+<div class="table-wrap"><table><thead><tr><th>内存区域</th><th>物理位置与典型容量</th><th>速度与特性</th><th>必须放这里 / 禁忌</th></tr></thead><tbody><tr><td><strong>IRAM</strong></td><td>片内指令 RAM（数十至百余 KB）</td><td>单周期取指，Flash 关闭时仍可运行</td><td>放中断 ISR（<code>IRAM_ATTR</code>）与 Flash 擦写关键路径；别乱塞大函数导致 <code>iram0_0_seg overflow</code></td></tr><tr><td><strong>DRAM</strong></td><td>片内数据 RAM（堆/栈/全局）</td><td>唯一支持全部 <strong>DMA</strong> 的高速数据域</td><td>放 DMA 描述符、Wi-Fi/BLE 缓冲、任务栈；别用大静态数组占光片内空间</td></tr><tr><td><strong>RTC FAST/SLOW</strong></td><td>低功耗域 SRAM（8–16 KB）</td><td>Deep Sleep 掉主电后仍保持数据</td><td>放跨休眠保留的计数器与 ULP 变量（<code>RTC_DATA_ATTR</code>）</td></tr><tr><td><strong>PSRAM</strong></td><td>外扩 SPI/Octal PSRAM（2–16 MB）</td><td>容量大，但<strong>比片内慢</strong>且不支持多数外设直写 DMA</td><td>放 LVGL 整屏帧缓冲、大 JSON、音频缓冲、解码后图片；大数组加 <code>EXT_RAM_BSS_ATTR</code> 或 <code>MALLOC_CAP_SPIRAM</code></td></tr><tr><td><strong>Flash XIP</strong></td><td>外部 SPI Flash（4–16 MB）</td><td>代码原地执行，依赖 I-Cache/D-Cache</td><td>绝大部分只读常量与普通函数都在这里；<strong>擦写 Flash 时 Cache 会暂停</strong></td></tr></tbody></table></div>
+<p>工程里最常见的“内存幻觉”是：<strong>总剩余内存明明还有 7 MB（全是 PSRAM），为什么创建 TLS 连接或初始化 Wi-Fi 却报 OOM？</strong> 答案很简单：多数网络/硬件 DMA 与任务栈优先或必须申请<strong>片内连续 DMA 内存（<code>MALLOC_CAP_DMA</code> / <code>MALLOC_CAP_INTERNAL</code>）</strong>。所以在做压测时，绝不能只打印 <code>esp_get_free_heap_size()</code>，而要分别盯住四个数字：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_heap_caps.h&quot;
+#include &quot;esp_log.h&quot;
+
+void log_memory_watermark(const char *stage) {
+    ESP_LOGI(&quot;mem&quot;, &quot;[%s] internal_free=%u internal_min=%u dma_largest=%u psram_free=%u&quot;,
+             stage,
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA),
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+}</code></pre></div>
+<p><strong>四个实用内存黄金习惯：</strong></p>
+<ul><li><strong>大块非 DMA 缓冲区显式走 PSRAM</strong>：例如解析上云配置的大 JSON 或音频环形缓冲，用 <code>heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)</code>。</li><li><strong>开启 <code>CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP</code></strong>（视芯片与延迟需求评估）：把部分可外置的 lwIP/Wi-Fi 动态缓冲挪到 PSRAM，为 TLS 握手和 LVGL 腾出宝贵的片内 SRAM。</li><li><strong>盯死 <code>dma_largest</code> 碎片指标</strong>：哪怕空闲片内内存还有 80 KB，如果最大连续块只有 12 KB，申请 16 KB DMA 缓冲照样失败。</li><li><strong>编译后养成看 <code>idf.py size</code> 的习惯</strong>：提前发现某个静态表意外吃掉 60 KB DRAM 或 IRAM。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Flash 分区表设计：partitions.csv、64 KB 对齐与容量规划"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> Flash 分区表设计：partitions.csv、64 KB 对齐与容量规划</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果把 ESP32 的 8 MB Flash 比作一栋写字楼，分区表（Partition Table）就是楼层导览图。默认单应用分区只适合点亮 demo，一旦你要做参数持久化、双区安全 OTA、中文字库文件系统和崩溃现场转储，就必须自己设计一份严谨的 <code>partitions.csv</code>。</p>
+<p><strong>必须背下来的硬件硬约束：</strong></p>
+<ol><li><strong>bootloader</strong> 占用 Flash 最开头（ESP32 为 <code>0x1000</code>，ESP32-S3/C6 为 <code>0x0</code> 起始），<strong>默认分区表偏移在 <code>0x8000</code></strong>（启用 Secure Boot v2 时因 bootloader 变大，通常挪到 <strong><code>0x10000</code></strong>）。</li><li><strong><code>type = app</code> 分区起始偏移必须按 64 KB（<code>0x10000</code>）对齐</strong>，因为 MMU 映射页粒度的限制；写偏 4 KB 编译阶段就会直接报错。</li><li><strong><code>type = data</code> 分区按 4 KB（<code>0x1000</code>）对齐</strong>（Flash 最小擦除扇区就是 4 KB）。</li><li><strong><code>nvs</code> 至少建议 24 KB（<code>0x6000</code>）</strong>；若存 Wi-Fi 凭证、业务参数、设备证书等，直接给到 64 KB 留足磨损均衡余量。</li></ol>
+<p>下面是一份可直接用于 <strong>8 MB Flash 商业彩屏产品</strong>的推荐 <code>partitions.csv</code>（去掉 <code>factory</code> 槽省出 2 MB 给应用与字库，产线直接把首版固件烧进 <code>ota_0</code>，后续与 <code>ota_1</code> 乒乓交替升级）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">csv</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-csv"># ESP-IDF 8MB Commercial Smart Panel Partition Table
+# Name,     Type, SubType,  Offset,   Size,     Flags
+nvs,        data, nvs,      0x9000,   0x10000,
+otadata,    data, ota,      0x19000,  0x2000,
+phy_init,   data, phy,      0x1b000,  0x1000,
+nvs_keys,   data, nvs_keys, 0x1c000,  0x1000,   encrypted
+ota_0,      app,  ota_0,    0x20000,  0x280000,
+ota_1,      app,  ota_1,    0x2a0000, 0x280000,
+storage,    data, spiffs,   0x520000, 0x2d0000,
+coredump,   data, coredump, 0x7f0000, 0x10000,</code></pre></div>
+<p>算一笔清楚的账：<code>0x20000</code> 是 64 KB 的整数倍；<code>0x280000</code> = 2.5 MB，足以容纳带 LVGL + TLS + Wi-Fi + BLE + MQTT 的大型业务固件并留出 30%+ 迭代空间；<code>0x2a0000</code> 依然是 64 KB 整数倍；<code>storage</code> 约 2.8 MB（在 IDF 中 SubType 可写 <code>spiffs</code> 或实际挂载为 LittleFS）用于存图标、语音提示音或离线配置文件；最后 <code>0x7f0000</code> 放 64 KB <code>coredump</code>，正好顶满 <code>0x800000</code>（8 MB）。</p>
+<p>在 <code>sdkconfig.defaults</code> 中启用自定义分区表并指定总容量：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ini</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ini">CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=&quot;partitions.csv&quot;
+CONFIG_PARTITION_TABLE_FILENAME=&quot;partitions.csv&quot;</code></pre></div>
+<p><strong>老师傅提醒：</strong> 产品一旦量产发货，<strong>分区表几乎是终身不可在线修改的</strong>（尤其是 <code>ota_0</code>/<code>ota_1</code> 的起始偏移和大小）。量产前务必对着第 1 课实验室的规划器把每个槽多留 30%–50% 冗余，宁可花几毛钱从 4 MB 升到 8 MB，也别半年后因为加一个加密库装不下而被迫返工。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：FreeRTOS 双核、存储体系、新版外设与排障（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 ESP-IDF FreeRTOS SMP：双核绑核、队列与任务看门狗"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> ESP-IDF FreeRTOS SMP：双核绑核、队列与任务看门狗</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在单核 STM32 上学完 FreeRTOS 再来到 ESP32-S3，最容易忽略的区别是：<strong>ESP-IDF 跑的是对称多处理（SMP）双核 FreeRTOS</strong>。Core 0（PRO_CPU）和 Core 1（APP_CPU）可以真正同时执行两段代码，共享同一片地址空间。这既是性能红利，也是竞态条件和数据撕裂的温床。</p>
+<p><strong>业界最稳的双核分工模板：</strong></p>
+<ul><li><strong>Core 0（协议与系统核）</strong>：Wi-Fi 协议栈、lwIP TCP/IP、BLE/NimBLE、MQTT/TLS、OTA 下载与后台日志，确保射频时序不被界面动画拖垮。</li><li><strong>Core 1（实时与交互核）</strong>：LVGL 渲染任务、触摸扫描、高频外设控制环、音频混音与本地业务状态机。</li></ul>
+<p>用 <code>xTaskCreatePinnedToCore()</code> 显式绑核，并在创建时核算好栈深（<strong>坑点预警</strong>：在 ESP-IDF 的原生 FreeRTOS API 中，<code>usStackDepth</code> 参数单位是<strong>字节 Byte</strong>，而非原生 vanilla FreeRTOS 的“字 Word”！）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;freertos/FreeRTOS.h&quot;
+#include &quot;freertos/task.h&quot;
+#include &quot;freertos/queue.h&quot;
+#include &quot;esp_task_wdt.h&quot;
+#include &quot;esp_log.h&quot;
+
+typedef struct {
+    float temp_c;
+    float humidity;
+} env_sample_t;
+
+static QueueHandle_t s_env_queue = NULL;
+
+static void sensor_task(void *arg) {
+    esp_task_wdt_add(NULL); // 订阅当前任务到任务看门狗 TWDT
+    env_sample_t sample = { .temp_c = 25.0f, .humidity = 50.0f };
+    for (;;) {
+        // 真实工程中此处读取 I2C 温湿度传感器
+        xQueueOverwrite(s_env_queue, &amp;sample); // 长度 1 队列只保留最新快照
+        esp_task_wdt_reset();                  // 周期喂狗证明任务存活
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+void start_app_tasks(void) {
+    s_env_queue = xQueueCreate(1, sizeof(env_sample_t));
+    // 注意：ESP-IDF 中栈大小单位是字节（4096 = 4 KB）
+    xTaskCreatePinnedToCore(sensor_task, &quot;sensor&quot;, 4096, NULL, 5, NULL, 1);
+}</code></pre></div>
+<p><strong>两个双核防踩坑铁律：</strong></p>
+<ol><li><strong>绝不拿“关闭中断”当双核互斥锁</strong>：单核上 <code>portDISABLE_INTERRUPTS()</code> 能保护临界区，但双核上另一个核依然在并发改写同一变量。跨核短临界区必须使用自旋锁 <code>portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;</code> 配合 <code>taskENTER_CRITICAL(&amp;mux)</code> / <code>taskEXIT_CRITICAL(&amp;mux)</code>；普通任务级共享资源优先用 <code>SemaphoreHandle_t</code>（Mutex）或消息队列解耦。</li><li><strong>善用任务看门狗（TWDT）而不是关掉它</strong>：如果 <code>IDLE0</code> 或 <code>IDLE1</code> 触发 <code>Task watchdog got triggered</code>，说明有高优先级任务连续数秒没进入阻塞态（比如死循环等待某寄存器标志）。解决方式是把忙等改成中断/信号量或合理加入 <code>vTaskDelay()</code>，同时给关键业务任务显式调用 <code>esp_task_wdt_add(NULL)</code> 并监控运行期栈高水位 <code>uxTaskGetStackHighWaterMark(NULL)</code>。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 事件循环 esp_event 与结构化日志 ESP_LOG*"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 事件循环 esp_event 与结构化日志 ESP_LOG*</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写物联网固件时，如果让 Wi-Fi 驱动直接调 UI 函数、让 MQTT 回调直接操作蜂鸣器，很快就会变成一团互相 <code>#include</code> 的意大利面条。ESP-IDF 提供的 <strong><code>esp_event</code> 发布-订阅总线</strong>，正是为了把网络层、传感器层和 UI/业务层彻底解耦。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_event.h&quot;
+#include &quot;esp_log.h&quot;
+
+static const char *TAG = &quot;app_evt&quot;;
+
+// 声明自定义事件基类与事件 ID
+ESP_EVENT_DEFINE_BASE(APP_EVENTS);
+enum {
+    APP_EVT_ENV_UPDATED = 1,
+    APP_EVT_PROV_DONE,
+};
+
+typedef struct {
+    float temp_c;
+    float rh;
+} app_env_payload_t;
+
+static void ui_event_handler(void *arg, esp_event_base_t base,
+                             int32_t id, void *data) {
+    if (id == APP_EVT_ENV_UPDATED) {
+        const app_env_payload_t *p = (const app_env_payload_t *)data;
+        ESP_LOGI(TAG, &quot;UI received env: %.1f C, %.1f%%&quot;, p-&gt;temp_c, p-&gt;rh);
+    }
+}
+
+void app_evt_init(void) {
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    ESP_ERROR_CHECK(esp_event_handler_register(
+        APP_EVENTS, ESP_EVENT_ANY_ID, ui_event_handler, NULL));
+}
+
+void publish_env(float temp_c, float rh) {
+    app_env_payload_t p = { .temp_c = temp_c, .rh = rh };
+    esp_event_post(APP_EVENTS, APP_EVT_ENV_UPDATED, &amp;p, sizeof(p), 0);
+}</code></pre></div>
+<p><strong>工程细节提醒：</strong> <code>esp_event_loop_create_default()</code> 内部运行在一个独立的系统事件任务（<code>sys_evt</code>，默认优先级 20、跑在 Core 0）上。<strong>绝对不要在事件回调里做耗时的 HTTP 请求、大文件写入或长延时</strong>——否则会阻塞后续 Wi-Fi 断线重连和 IP 获取事件！正确做法是事件回调里只做状态更新或向业务队列发一条轻消息，耗时操作交给专门的 worker 任务。</p>
+<p>在日志方面，坚持用 <code>ESP_LOGE</code> / <code>ESP_LOGW</code> / <code>ESP_LOGI</code> / <code>ESP_LOGD</code> / <code>ESP_LOGV</code> 分级打印，并养成三个量产级好习惯：</p>
+<ul><li><strong>禁止在高频循环中用 <code>ESP_LOGI</code> 狂刷串口</strong>：115200 bps 串口打印 100 字节大约耗掉 8.7 ms，不仅拖慢渲染还会掩盖真实时序问题。</li><li><strong>动态控噪</strong>：开发时在 <code>menuconfig</code> 里把默认等级设为 <code>INFO</code>，单个疑难模块临时用 <code>esp_log_level_set(&quot;mqtt_client&quot;, ESP_LOG_DEBUG)</code> 打开；量产固件切到 <code>WARN</code> 或 <code>ERROR</code> 并避免在日志中明文输出 Wi-Fi 密码、Token 或设备私钥！</li><li><strong>配合 <code>ESP_LOG_BUFFER_HEX</code> 抓包排查</strong>：调试 SPI/I2C/BLE 自定义帧协议时，一行宏即可整齐打印十六进制报文。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 存储体系实战：NVS 磨损均衡、LittleFS 与 SPIFFS 权衡"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 存储体系实战：NVS 磨损均衡、LittleFS 与 SPIFFS 权衡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一台物联网设备总要存点东西：小到 Wi-Fi 账密、目标温度、校准偏移量、设备序列号，大到离线图标、提示音、网页配网静态文件与本地历史缓存。选错存储引擎会让 Flash 在现场半年就被写坏，或者掉电瞬间变出损坏文件。</p>
+<div class="table-wrap"><table><thead><tr><th>存储方案</th><th>数据模型</th><th>掉电安全性与磨损均衡</th><th>适用场景</th><th>典型坑点</th></tr></thead><tbody><tr><td><strong>NVS（Non-Volatile Storage）</strong></td><td>命名空间 + Key-Value</td><td>强：页级日志结构 + CRC + 磨损均衡</td><td>配置项、配网凭据、计数、短证书</td><td>单个 key 最长 15 字符！不适合频繁每秒写入</td></tr><tr><td><strong>LittleFS</strong>（托管组件 <code>joltwallet/littlefs</code>）</td><td>完整目录树文件系统</td><td>强：写时复制 + 掉电安全 + 磨损均衡</td><td>动态配置文件、缓存日志、离线资源</td><td>需从 IDF Component Registry 引入</td></tr><tr><td><strong>SPIFFS</strong></td><td>扁平路径（无真目录）</td><td>中等，写满后垃圾回收明显变慢</td><td>纯只读或极少修改的网页/图片资源</td><td>删除/高频覆盖后性能急剧劣化</td></tr><tr><td><strong>FATFS + WL</strong></td><td>标准 FAT 目录树</td><td>中等（依赖 Wear Leveling 层）</td><td>接外部 SD 卡或 USB MSC U 盘导出</td><td>片内 Flash 上开销高于 LittleFS</td></tr></tbody></table></div>
+<p>下面是用 NVS 安全读写结构化配置的最小闭环（记住：<strong>写入后必须调用 <code>nvs_commit()</code></strong> 才真正落盘）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;nvs_flash.h&quot;
+#include &quot;nvs.h&quot;
+#include &quot;esp_log.h&quot;
+
+esp_err_t nvs_save_target_temp(int16_t temp_x10) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(&quot;app_cfg&quot;, NVS_READWRITE, &amp;h);
+    if (err != ESP_OK) return err;
+    err = nvs_set_i16(h, &quot;tgt_temp&quot;, temp_x10);
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+
+esp_err_t nvs_load_target_temp(int16_t *out_temp_x10) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(&quot;app_cfg&quot;, NVS_READONLY, &amp;h);
+    if (err != ESP_OK) return err;
+    err = nvs_get_i16(h, &quot;tgt_temp&quot;, out_temp_x10);
+    nvs_close(h);
+    return err;
+}</code></pre></div>
+<p><strong>开机初始化标准写法与防掉电建议：</strong> 每次启动调用 <code>nvs_flash_init()</code> 时，如果碰到 <code>ESP_ERR_NVS_NO_FREE_PAGES</code> 或 <code>ESP_ERR_NVS_NEW_VERSION_FOUND</code>，开发阶段可以擦除重建；但<strong>商业量产阶段严禁无脑 <code>nvs_flash_erase()</code></strong>——那会把用户的配网凭据和出厂校准值全抹掉！更稳的做法是把“出厂只读校准区（<code>fctry</code>）”与“用户运行时读写区（<code>nvs</code>）”拆成两个独立分区。同时记住 SPI Flash 单扇区寿命通常约 10 万次擦写：对于每分钟变化一次的统计值，先在内存中防抖聚合，每小时或关机前再落盘。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 ESP-IDF 5.x 新版外设驱动：gptimer、i2c_master、spi_master、adc、rmt"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> ESP-IDF 5.x 新版外设驱动：gptimer、i2c_master、spi_master、adc、rmt</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>从 ESP-IDF v4 升级到 v5，变化最大的一块就是<strong>外设驱动全部重构为基于“总线句柄 + 设备句柄”的新 API</strong>。老教材里随处可见的 <code>driver/timer.h</code>、<code>driver/i2c.h</code>、<code>driver/adc.h</code> 在 5.x 中要么被标记废弃（deprecated），要么已切换为新头文件。学新项目直接用新驱动，能省去大量后续迁移成本。</p>
+<div class="table-wrap"><table><thead><tr><th>外设</th><th>IDF 5.x 推荐头文件</th><th>工程实战要点</th></tr></thead><tbody><tr><td>通用定时器</td><td><code>driver/gptimer.h</code></td><td>替代旧 <code>timer.h</code>，分辨率微秒级，回调注意 <code>IRAM_ATTR</code></td></tr><tr><td>PWM / 背光调光</td><td><code>driver/ledc.h</code></td><td>屏幕背光常用 2–5 kHz、10-bit 占空比，避开电感啸叫频段</td></tr><tr><td>I2C 主机</td><td><code>driver/i2c_master.h</code></td><td>一条总线句柄下挂多个设备句柄（触摸、温湿度、RTC），内置总线恢复</td></tr><tr><td>SPI 主机</td><td><code>driver/spi_master.h</code></td><td>屏幕与 Flash 共享 DMA，务必配好 <code>max_transfer_sz</code></td></tr><tr><td>UART</td><td><code>driver/uart.h</code></td><td>用事件队列 <code>uart_driver_install</code> 接不定长帧（如 RS485、雷达模块）</td></tr><tr><td>ADC 模数转换</td><td><code>esp_adc/adc_oneshot.h</code> / <code>adc_continuous.h</code></td><td><strong>必做曲线校准</strong>（<code>adc_cali_create_scheme_*</code>），否则电池电压误差可达 100 mV+</td></tr><tr><td>RMT 远程收发</td><td><code>driver/rmt_tx.h</code> / <code>rmt_rx.h</code></td><td>硬件精确波形驱动 WS2812B 彩灯、红外遥控收发，零 CPU 占空比</td></tr></tbody></table></div>
+<p>以新版 <strong><code>i2c_master</code></strong> 读取温湿度传感器为例，代码非常干净且自带超时保护：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;driver/i2c_master.h&quot;
+#include &quot;esp_check.h&quot;
+
+static i2c_master_bus_handle_t s_bus = NULL;
+static i2c_master_dev_handle_t s_dev = NULL;
+
+esp_err_t sensor_i2c_init(int sda_io, int scl_io, uint8_t addr) {
+    i2c_master_bus_config_t bus_cfg = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = sda_io,
+        .scl_io_num = scl_io,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true, // 长线仍须板载 4.7kΩ 外部上拉
+    };
+    ESP_RETURN_ON_ERROR(i2c_new_master_bus(&amp;bus_cfg, &amp;s_bus), &quot;i2c&quot;, &quot;bus&quot;);
+
+    i2c_device_config_t dev_cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = addr,
+        .scl_speed_hz = 400000,
+    };
+    return i2c_master_bus_add_device(s_bus, &amp;dev_cfg, &amp;s_dev);
+}</code></pre></div>
+<p>再看一个高频踩坑点：<strong>ADC2 与 Wi-Fi 冲突</strong>。在初代 ESP32、S2、S3 上，ADC2 通道在 Wi-Fi 开启期间可能被射频内部占用而读数异常或返回 <code>ESP_ERR_TIMEOUT</code>；因此<strong>电池分压检测与热敏电阻引脚务必优先画在 ADC1 通道上</strong>，并搭配 100 nF 并联滤波电容做多次中值/均值采样。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 I2S 音频、LCD_CAM 彩屏与摄像头外设架构（ESP32-S3）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> I2S 音频、LCD_CAM 彩屏与摄像头外设架构（ESP32-S3）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ESP32-S3 之所以能通吃“智能语音面板”和“可视化门铃”，靠的是它自带的两大硬核数据通路：<strong>I2S（带 DMA 音频流）</strong>与 <strong>LCD_CAM（硬件 RGB/8080 彩屏 + DVP 摄像头接口）</strong>。它们都遵循同一个工程哲学——<strong>CPU 只配置描述符，成兆字节的像素和 PCM 采样点全靠 GDMA 在内存与引脚间静默搬运</strong>。</p>
+<p><strong>1. IDF 5.x 新版 I2S 音频通道（<code>driver/i2s_std.h</code>）：</strong></p>
+<p>在 ESP-IDF 5.x 中，I2S 改为标准/TDM/PDM 分离式通道模型。驱动常见低成本功放（如 MAX98357A）或数字麦克风（INMP441）时，只要配好 BCLK/WS/DOUT（或 DIN）与采样率（如 16 kHz、16-bit），就能稳定播放提示音或采集离线唤醒音频流：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;driver/i2s_std.h&quot;
+
+static i2s_chan_handle_t s_tx_chan = NULL;
+
+esp_err_t audio_i2s_tx_init(int bclk, int ws, int dout, uint32_t sample_rate) {
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    chan_cfg.dma_desc_num = 6;
+    chan_cfg.dma_frame_num = 240;
+    ESP_ERROR_CHECK(i2s_new_channel(&amp;chan_cfg, &amp;s_tx_chan, NULL));
+
+    i2s_std_config_t std_cfg = {
+        .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(sample_rate),
+        .slot_cfg = I2S_STD_MSB_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
+        .gpio_cfg = {
+            .mclk = I2S_GPIO_UNUSED,
+            .bclk = bclk,
+            .ws   = ws,
+            .dout = dout,
+            .din  = I2S_GPIO_UNUSED,
+        },
+    };
+    ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_tx_chan, &amp;std_cfg));
+    return i2s_channel_enable(s_tx_chan);
+}</code></pre></div>
+<p><strong>2. <code>esp_lcd</code> 统一显示抽象层：</strong></p>
+<p>不要自己手写几十行寄存器初始化和 SPI 发字节循环。乐鑫的 <code>esp_lcd</code> 组件把总线层（<code>esp_lcd_panel_io_spi</code> / <code>i80</code> / <code>rgb</code>）与屏幕 IC 驱动层（ST7789 / ILI9341 / ST7701 / GT911）彻底分离。好处是当你后期因为缺货把 ST7789 换成 ST7796 时，上层 LVGL 代码几乎一行不用改，只需替换一行 <code>esp_lcd_new_panel_*()</code>！</p>
+<p>对于 <strong>ESP32-S3 的 RGB 并口屏</strong>，必须留意一个经典现象叫 <strong>PSRAM 带宽争抢导致屏幕左右抖动（Drift / Flicker）</strong>：因为 RGB 接口需要像素时钟（PCLK）不间断从 PSRAM 读数据，一旦 Flash 擦写或 CPU 狂读 PSRAM，总线来不及喂像素就会错位。官方解法是开启 <strong>Bounce Buffer</strong>（<code>bounce_buffer_size_px = width × 10</code>），让片内 SRAM 做一块高速中转垫片，彻底消除抖屏。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 中断编程、IRAM_ATTR 与 Cache-disabled 致命崩溃规避"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 中断编程、IRAM_ATTR 与 Cache-disabled 致命崩溃规避</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 ESP32 上，新手最常见且最容易在量产后半夜爆雷的异常之一就是：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Guru Meditation Error: Core 0 panic&#x27;ed (Cache disabled but cached memory region accessed).</code></pre></div>
+<p>平时开发好好的，为什么一到用户点“保存设置（写 NVS）”或“开始 OTA 升级（擦写 Flash）”的瞬间就重启？</p>
+<p><strong>底层真相只有一句话：</strong> 绝大多数代码和 <code>const</code> 字符串都放在外部 SPI Flash 上，靠 I-Cache / D-Cache 读出来执行。当任何任务擦写 Flash 时，ESP-IDF 会把 SPI Cache 临时关掉。如果此时正好来了一个外部 GPIO 按键中断、定时器中断或编码器中断，而你注册中断时加了 <code>ESP_INTR_FLAG_IRAM</code>，硬件强行跳进中断服务程序（ISR）——只要 ISR <strong>自身、它调用的子函数、它引用的只读常量</strong>中有哪怕一个字节还在 Flash 上，CPU 就会当场触发 Panic！</p>
+<p><strong>安全中断编程四条军规：</strong></p>
+<ol><li><strong>ISR 只做“记号 + 通知”，绝不干重活</strong>：禁止在 ISR 里调用 <code>ESP_LOG*</code>、<code>printf</code>、<code>malloc</code>、浮点运算、I2C/SPI 阻塞函数。正确做法是调 <code>xQueueSendFromISR()</code> 或 <code>xTaskNotifyFromISR()</code>，并检查 <code>pxHigherPriorityTaskWoken</code> 决定是否 <code>portYIELD_FROM_ISR()</code>。</li><li><strong>明确中断标志策略</strong>：如果按键/传感器允许在 Flash 擦写期间延迟几十毫秒响应，<strong>干脆不要加 <code>ESP_INTR_FLAG_IRAM</code></strong>，省下宝贵 IRAM 且天然免疫 Cache 关闭崩溃。</li><li><strong>确需实时响应（如电机编码器/过零检测）</strong>：给 ISR <strong>以及它调用的每一层 helper 函数</strong>全部加上 <code>IRAM_ATTR</code>，并确保内部引用的可变全局/静态变量在 DRAM（<code>DRAM_ATTR</code>）。</li><li><strong>消抖别用延时</strong>：机械按键中断里记时间戳 <code>esp_timer_get_time()</code> 或交给软件定时器延迟 20 ms 再读电平，绝不要在 ISR 里空循环消抖。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;driver/gpio.h&quot;
+#include &quot;freertos/FreeRTOS.h&quot;
+#include &quot;freertos/queue.h&quot;
+#include &quot;esp_attr.h&quot;
+
+static QueueHandle_t s_gpio_evt_queue = NULL;
+
+// 必须加 IRAM_ATTR（若注册时使用了 ESP_INTR_FLAG_IRAM）
+static void IRAM_ATTR button_isr_handler(void *arg) {
+    uint32_t gpio_num = (uint32_t)arg;
+    BaseType_t woken = pdFALSE;
+    xQueueSendFromISR(s_gpio_evt_queue, &amp;gpio_num, &amp;woken);
+    if (woken) {
+        portYIELD_FROM_ISR();
+    }
+}</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 现场排障利器：Guru Meditation、Core Dump 与 Backtrace 解码"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 现场排障利器：Guru Meditation、Core Dump 与 Backtrace 解码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>程序在办公室从来不崩，装到客户家里三天重启一次——没有事后取证能力的固件团队只能靠猜。ESP-IDF 给了两套非常扎实的“黑匣子”工具：<strong>串口 Backtrace 实时解码</strong>和 <strong>Flash Core Dump 离线尸检</strong>。</p>
+<p><strong>1. 读懂 Guru Meditation 报告头：</strong></p>
+<p>发生异常时串口会打印类似下面三行关键信息：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Guru Meditation Error: Core  1 panic&#x27;ed (LoadProhibited). Exception was unhandled.
+EXCVADDR: 0x00000014
+Backtrace: 0x42008a3c:0x3fcb41a0 0x42009122:0x3fcb41d0 0x4037c511:0x3fcb4200</code></pre></div>
+<ul><li><strong><code>LoadProhibited</code> / <code>StoreProhibited</code></strong> + <strong><code>EXCVADDR</code> 接近 <code>0x00000000</code></strong>：典型空指针解引用（例如结构体指针是 <code>NULL</code>，访问其偏移 <code>0x14</code> 的字段）。</li><li><strong><code>InstrFetchProhibited</code></strong>：函数指针被踩坏或野指针跳转。</li><li><strong><code>Stack protection fault</code> / <code>canary watchpoint triggered</code></strong>：任务栈溢出踩爆了哨兵值，把对应任务栈加倍再查有没有大局部数组（如 <code>char buf[4096]</code> 写在函数栈上）。</li></ul>
+<p><strong>2. 自动解码与离线解码：</strong></p>
+<p>用 <code>idf.py monitor</code> 连接开发板时，只要当前目录下 <code>build/*.elf</code> 与板子里固件<strong>完全一致</strong>，监视器会自动把一串 <code>0x4200xxxx</code> 翻译成精确的文件名和行号。如果是客户发回来的纯文本崩溃日志，不要急着靠肉眼查表，直接用工具链里的 <code>addr2line</code>（S3 用 <code>xtensa-esp32s3-elf-addr2line</code>，C6 用 <code>riscv32-esp-elf-addr2line</code>）一键定位：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">xtensa-esp32s3-elf-addr2line -pfiaC -e build/smart_panel.elf 0x42008a3c 0x42009122</code></pre></div>
+<p><strong>3. 商业现场必备：把 Core Dump 存进 Flash 并在重连后上报：</strong></p>
+<p>在分区表中留出第 6 课提到的 64 KB <code>coredump</code> 分区，并在 <code>sdkconfig.defaults</code> 开启：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ini</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ini">CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y</code></pre></div>
+<p>设备重启后，先读取 <code>esp_core_dump_image_check()</code> 确认有未上传的崩溃记录，在联网成功后分片上报到你自己的运维后台（或研发用串口读出），再用：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">idf.py coredump-info --core dumped.bin build/smart_panel.elf</code></pre></div>
+<p>你就能像连着 JTAG 调试器一样看到崩溃瞬间的<strong>全部线程调用栈、寄存器快照与局部变量</strong>！<strong>关键提醒：</strong> 每次对外发布正式固件版本时，务必连同对应的 <code>.elf</code> 符号文件与版本号一起归档保存——没有匹配 <code>.elf</code>，现场抓回的 Core Dump 就是天书。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：无线连接、智能配网、安全上云与低功耗（第 14–20 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Wi-Fi 状态机、指数退避重连与信道扫描优化"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Wi-Fi 状态机、指数退避重连与信道扫描优化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>“开发板在工位能连路由器”离商业标准差得远：真实家庭环境里有双频合一路由器、穿墙弱信号、DHCP 租约抖动、半夜路由器自动重启。商业固件里的 Wi-Fi 模块必须是<strong>带状态机、退避重连、原因码诊断和事件解耦的坚固组件</strong>。</p>
+<p><strong>1. 完整生命周期与指数退避重连：</strong></p>
+<p>不要在 <code>WIFI_EVENT_STA_DISCONNECTED</code> 里无脑死循环调用 <code>esp_wifi_connect()</code>——如果路由器临时断电或用户改了密码，每 100 ms 疯狂重连不仅瞬间吸干电池，还会占满 CPU 并引发射频发热。正确做法是引入 <strong>指数退避（Exponential Backoff）</strong>：前几次快速重试（1 s、2 s、4 s），之后按上限 30–60 s 间隔重试，同时记录 <code>event-&gt;reason</code> 以便在 UI 上告诉用户是“密码错误”还是“找不到热点”。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_wifi.h&quot;
+#include &quot;esp_event.h&quot;
+#include &quot;esp_timer.h&quot;
+#include &quot;esp_log.h&quot;
+#include &quot;freertos/FreeRTOS.h&quot;
+#include &quot;freertos/event_groups.h&quot;
+
+#define WIFI_CONNECTED_BIT BIT0
+static EventGroupHandle_t s_wifi_eg;
+static esp_timer_handle_t s_retry_timer;
+static int s_retry_cnt = 0;
+
+static void retry_timer_cb(void *arg) {
+    ESP_LOGI(&quot;wifi&quot;, &quot;Retry connect #%d&quot;, s_retry_cnt);
+    esp_wifi_connect();
+}
+
+static void wifi_event_handler(void *arg, esp_event_base_t base,
+                               int32_t id, void *data) {
+    if (base == WIFI_EVENT &amp;&amp; id == WIFI_EVENT_STA_START) {
+        esp_wifi_connect();
+    } else if (base == WIFI_EVENT &amp;&amp; id == WIFI_EVENT_STA_DISCONNECTED) {
+        xEventGroupClearBits(s_wifi_eg, WIFI_CONNECTED_BIT);
+        const wifi_event_sta_disconnected_t *disc = data;
+        ESP_LOGW(&quot;wifi&quot;, &quot;Disconnected, reason=%d&quot;, disc-&gt;reason);
+        int delay_s = (s_retry_cnt &lt; 5) ? (1 &lt;&lt; s_retry_cnt) : 30;
+        s_retry_cnt++;
+        esp_timer_start_once(s_retry_timer, (uint64_t)delay_s * 1000000ULL);
+    } else if (base == IP_EVENT &amp;&amp; id == IP_EVENT_STA_GOT_IP) {
+        s_retry_cnt = 0;
+        ip_event_got_ip_t *ev = data;
+        ESP_LOGI(&quot;wifi&quot;, &quot;Got IP: &quot; IPSTR, IP2STR(&amp;ev-&gt;ip_info.ip));
+        xEventGroupSetBits(s_wifi_eg, WIFI_CONNECTED_BIT);
+    }
+}</code></pre></div>
+<p><strong>2. 提升首连速度与抗干扰的三招：</strong></p>
+<ul><li><strong>区分快速扫描与全信道扫描</strong>：如果已知用户路由器信道，或刚从 Deep Sleep 醒来，<code>wifi_config.sta.scan_method = WIFI_FAST_SCAN</code>；如果周围有多个同名 AP（Mesh 组网），量产固件应使用 <code>WIFI_ALL_CHANNEL_SCAN</code> 并设 <code>sort_method = WIFI_CONNECT_AP_BY_SIGNAL</code>，自动连信号最强节点。</li><li><strong>提醒 2.4 GHz 频段边界</strong>：ESP32-S3 与 ESP32-C6 <strong>仅支持 2.4 GHz</strong> Wi-Fi（注：双频 2.4/5 GHz 需选用 ESP32-C5 等新系列）。配网 App 里一定要主动检测手机是否连在 5 GHz SSID 上并友好提示。</li><li><strong>开启 PMF（Protected Management Frames）兼容设置</strong>：<code>pmf_cfg.capable = true; pmf_cfg.required = false;</code> 既兼容 WPA3 路由器，又不会把老式 WPA2 路由器拒之门外。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 智能配网方案：Unified Provisioning (BLE/SoftAP) 与扫码 PoP"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 智能配网方案：Unified Provisioning (BLE/SoftAP) 与扫码 PoP</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把 Wi-Fi 密码硬编码进代码只适合实验；把产品送到消费者家里，必须让不懂技术的用户在 30 秒内完成配网。商业产品目前的主流方案已从老旧的 SmartConfig（对双频/加密路由器成功率偏低）全面转向 <strong>BLE 辅助配网（Unified Provisioning / BluFi）+ SoftAP 兜底</strong>。</p>
+<p>ESP-IDF 官方内置了 <code>wifi_provisioning</code> 管理器（配合托管组件 <code>espressif/network_provisioning</code>），基于 Protobuf 协议提供统一的<strong>端到端加密安全会话（Security 1 / Security 2）</strong>，避免 Wi-Fi 密码在空中明文裸奔：</p>
+<div class="table-wrap"><table><thead><tr><th>配网模式</th><th>手机操作体验</th><th>安全性</th><th>适用场景与注意</th></tr></thead><tbody><tr><td><strong>BLE + PoP（推荐首选）</strong></td><td>打开 App 自动发现设备 → 输入/扫码设备专属 PoP → 下发账密</td><td>Security 1（Curve25519 + AES-CTR）/ Security 2（SRP6a）</td><td>体验最丝滑，配网完<strong>释放 BLE 内存</strong></td></tr><tr><td><strong>SoftAP 兜底</strong></td><td>手机切换连到设备热点 <code>PROV_XXXX</code> → 配网</td><td>同样支持 Security 1/2 加密会话</td><td>应对无蓝牙或老旧终端场景</td></tr><tr><td><strong>BluFi（乐鑫自定义）</strong></td><td>与乐鑫开源 App/小程序生态配套</td><td>DH 密钥协商 + AES + CRC</td><td>适合已有小程序蓝牙对接的团队</td></tr></tbody></table></div>
+<p><strong>最小配网流程骨架：</strong></p>
+<ol><li>开机调用 <code>wifi_prov_mgr_is_provisioned(&amp;provisioned)</code> 检查 NVS 里是否已有有效凭证。</li><li>若未配网：生成唯一设备名（例如用 MAC 后 3 字节拼出 <code>PANEL_A1B2C3</code>）以及<strong>每台独立的随机 PoP（Proof of Possession，印在机身二维码上，绝不能所有机器写死 <code>&quot;123456&quot;</code>）</strong>，启动 <code>wifi_prov_scheme_ble</code>。</li><li>彩屏设备直接在屏幕上画出一张包含 <code>{&quot;ver&quot;:&quot;v1&quot;,&quot;name&quot;:&quot;PANEL_A1B2C3&quot;,&quot;pop&quot;:&quot;8f3k9m&quot;,&quot;transport&quot;:&quot;ble&quot;}</code> 的 LVGL 二维码，手机扫一扫直接触发配网。</li><li>收到 <code>WIFI_PROV_CRED_SUCCESS</code> 与 <code>WIFI_PROV_END</code> 后，调用 <code>wifi_prov_mgr_deinit()</code> <strong>彻底释放配网占用的蓝牙内存</strong>（能腾回 60–100 KB+ 内部 RAM！），同时保留一个“长按配网键 5 秒清除 NVS 凭证并重启”的物理重置入口。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 NimBLE 轻量级 BLE 协议栈：省下 100 KB+ 内存的实战"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> NimBLE 轻量级 BLE 协议栈：省下 100 KB+ 内存的实战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>ESP-IDF 同时提供两套蓝牙主机栈：<strong>Bluedroid</strong>（传统双模栈，代码大、RAM 占用高）和 <strong>NimBLE</strong>（Apache 开源纯 BLE 栈）。对于 ESP32-S3/C3/C6/H2 这类本身就不支持经典蓝牙的芯片，<strong>商业项目几乎一律优先选 NimBLE</strong>——同样实现一个带通知（Notify）和读写特征的 GATT Server，NimBLE 通常能比 Bluedroid <strong>少吃 100 KB 左右 Flash 与数十至上百 KB 宝贵的内部 DRAM</strong>。</p>
+<p>在 <code>sdkconfig.defaults</code> 中切换到 NimBLE 并关闭经典蓝牙与无用角色：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ini</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ini">CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2</code></pre></div>
+<p>NimBLE 的核心抽象非常直观：<strong>Service（服务）→ Characteristic（特征）→ Access Callback（读写回调）</strong>。下面的片段展示了一个用于读取/上报温湿度数据的精简 GATT 服务定义：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;host/ble_hs.h&quot;
+#include &quot;services/gap/ble_svc_gap.h&quot;
+#include &quot;services/gatt/ble_svc_gatt.h&quot;
+
+static uint16_t s_temp_val_handle;
+static int16_t  s_latest_temp_x10 = 245; // 24.5°C
+
+static int gatt_temp_access_cb(uint16_t conn_handle, uint16_t attr_handle,
+                               struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt-&gt;op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        int rc = os_mbuf_append(ctxt-&gt;om, &amp;s_latest_temp_x10, sizeof(s_latest_temp_x10));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    }
+    return BLE_ATT_ERR_UNLIKELY;
+}
+
+static const struct ble_gatt_svc_def gatt_svcs[] = {
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BLE_UUID16_DECLARE(0x181A), // Environmental Sensing
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BLE_UUID16_DECLARE(0x2A6E), // Temperature
+                .access_cb = gatt_temp_access_cb,
+                .val_handle = &amp;s_temp_val_handle,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+            },
+            { 0 }
+        },
+    },
+    { 0 }
+};</code></pre></div>
+<p><strong>工程避坑提醒：</strong></p>
+<ul><li><strong>Coexistence（Wi-Fi 与 BLE 共存）</strong>：ESP32 只有一根 2.4 GHz 射频天线，Wi-Fi 和 BLE 是时分复用的。大量扫 BLE 或高频 Notify 时必须开启 <code>CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y</code>，并合理拉大 BLE 连接间隔（如 30–50 ms），否则 Wi-Fi 延迟和丢包会飙升。</li><li><strong>配对安全与 MTU</strong>：传输业务控制指令时启用 BLE Bonding + 加密特征标志（<code>BLE_GATT_CHR_F_READ_ENC</code> / <code>WRITE_ENC</code>）；如果需要传较长配置包（如 &gt; 20 字节 JSON），连接后主动协商 MTU 到 247 字节。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Matter、Thread 与 Zigbee 全景概览（ESP32-C6 / H2）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> Matter、Thread 与 Zigbee 全景概览（ESP32-C6 / H2）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>过去做智能家居要为苹果 HomeKit、谷歌 Home、亚马逊 Alexa 和米家各写一套私有协议；<strong>Matter</strong> 的出现就是为了用一个开放的 IPv6 应用层标准打通跨平台互联互通。而乐鑫的 <strong>ESP32-C6</strong> 和 <strong>ESP32-H2</strong> 正是为此而生的主力芯片。</p>
+<p>理清三层关系，以后看协议栈不再发懵：</p>
+<ul><li><strong>IEEE 802.15.4（底层物理/MAC）</strong>：低速率、低功耗、2.4 GHz 网状网（Mesh），电池传感器能跑一两年。</li><li><strong>Thread / Zigbee（网络层协议）</strong>：都跑在 802.15.4 上。Zigbee 历史包袱重、各家私有 Cluster 多；<strong>Thread</strong> 原生基于 6LoWPAN/IPv6，无单点故障，是 Matter 低功耗节点的官方搭档。</li><li><strong>Matter（应用层统一语义）</strong>：可以同时运行在 <strong>Wi-Fi</strong>（常供电灯具/插座/面板）和 <strong>Thread</strong>（电池门锁/传感器）上，统一使用 <strong>BLE</strong> 完成初始入网配对，底层内置强设备认证证书（DAC/PAI/PAA）。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>芯片</th><th>无线组合</th><th>适合的 Matter / 15.4 角色</th></tr></thead><tbody><tr><td><strong>ESP32-S3</strong></td><td>Wi-Fi 4 + BLE 5</td><td>Matter-over-Wi-Fi 设备（带屏幕/语音）；或配合 H2 做 Thread 边界路由</td></tr><tr><td><strong>ESP32-C6</strong></td><td>Wi-Fi 6 + BLE 5.3 + 802.15.4</td><td>单芯片 Matter-over-Wi-Fi 或 Matter-over-Thread 节点、Zigbee 节点</td></tr><tr><td><strong>ESP32-H2</strong></td><td>BLE 5.3 + 802.15.4</td><td>极致省电的 Matter-over-Thread / Zigbee 电池终端</td></tr></tbody></table></div>
+<p>在工程落地中，乐鑫提供官方 <strong><code>esp-matter</code></strong> 与 <strong><code>esp-zigbee-sdk</code></strong>。需要提前有心理预期：<strong>Matter 协议栈本身非常“胖”</strong>（Flash 占用常见 1.5–2 MB 以上，加双区 OTA 至少需要 <strong>4 MB 起步、推荐 8 MB Flash</strong>），而且商业认证必须向 CSA 联盟申请厂商 ID（VID/PID）并为每台设备烧录合法的 DAC 认证证书链。学习阶段可以用 <code>esp-matter</code> 的 <code>light</code> 或 <code>temperature_sensor</code> 示例配合开源 Home Assistant 局域网体验完整入网流程。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 健壮的物联网上云：MQTT 5 / WebSocket 与 esp_crt_bundle TLS 校验"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 健壮的物联网上云：MQTT 5 / WebSocket 与 esp_crt_bundle TLS 校验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>连上路由器只是第一步，设备要真正“听指挥、报状态”，靠的是稳定的加密长连接。物联网上云首选 <strong>MQTTS（MQTT over TLS，端口 8883）</strong>，双向实时大屏控制也可搭配 <strong>WSS（WebSocket over TLS）</strong>，固件下载与低频配置拉取走 <strong>HTTPS</strong>。</p>
+<p><strong>必须守住的安全底线：</strong> 绝不要为了图省事把 <code>skip_cert_common_name_check</code> 设成 <code>true</code> 或干脆不配证书。那样任何局域网路由器都能做中间人劫持，下发假指令甚至假 OTA 包！在 ESP-IDF 中，最省心的公网 TLS 验证方式是启用 <strong><code>esp_crt_bundle</code>（内置精简 Mozilla 根证书包）</strong>；若是私有部署的 MQTT Broker（如 EMQX / Mosquitto），则把你自己的 CA 根证书 <code>.pem</code> 通过 <code>EMBED_TXTFILES</code> 编译进固件。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;mqtt_client.h&quot;
+#include &quot;esp_crt_bundle.h&quot;
+#include &quot;esp_log.h&quot;
+
+static const char *TAG = &quot;mqtt_app&quot;;
+
+static void mqtt_event_handler(void *arg, esp_event_base_t base,
+                               int32_t event_id, void *event_data) {
+    esp_mqtt_event_handle_t ev = event_data;
+    switch ((esp_mqtt_event_id_t)event_id) {
+    case MQTT_EVENT_CONNECTED:
+        ESP_LOGI(TAG, &quot;MQTTS connected&quot;);
+        esp_mqtt_client_subscribe(ev-&gt;client, &quot;home/panel01/cmd&quot;, 1);
+        // 上线状态发布（建议配合 LWT 遗嘱消息）
+        esp_mqtt_client_publish(ev-&gt;client, &quot;home/panel01/status&quot;, &quot;online&quot;, 0, 1, 1);
+        break;
+    case MQTT_EVENT_DATA:
+        ESP_LOGI(TAG, &quot;RX topic=%.*s data=%.*s&quot;,
+                 ev-&gt;topic_len, ev-&gt;topic, ev-&gt;data_len, ev-&gt;data);
+        break;
+    case MQTT_EVENT_ERROR:
+        ESP_LOGW(TAG, &quot;MQTT error type=%d&quot;, ev-&gt;error_handle-&gt;error_type);
+        break;
+    default:
+        break;
+    }
+}
+
+esp_mqtt_client_handle_t mqtt_start_secure(const char *uri, const char *client_id) {
+    esp_mqtt_client_config_t cfg = {
+        .broker = {
+            .address.uri = uri, // 如 &quot;mqtts://broker.example.com:8883&quot;
+            .verification.crt_bundle_attach = esp_crt_bundle_attach,
+        },
+        .credentials = {
+            .client_id = client_id,
+            // 商业场景应改为 mTLS 客户端证书或动态签名凭证，绝不硬编码明文密码
+        },
+        .session = {
+            .protocol_ver = MQTT_PROTOCOL_V_5,
+            .keepalive = 60,
+            .last_will = {
+                .topic = &quot;home/panel01/status&quot;,
+                .msg = &quot;offline&quot;,
+                .qos = 1,
+                .retain = 1,
+            },
+        },
+        .network = {
+            .reconnect_timeout_ms = 5000,
+            .timeout_ms = 10000,
+        },
+    };
+    esp_mqtt_client_handle_t cli = esp_mqtt_client_init(&amp;cfg);
+    esp_mqtt_client_register_event(cli, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+    esp_mqtt_client_start(cli);
+    return cli;
+}</code></pre></div>
+<p><strong>三个生产级稳定性细节：</strong></p>
+<ol><li><strong>TLS 必须有准确系统时间</strong>：校验证书有效期前，务必先通过 <strong>SNTP（<code>esp_sntp</code>）</strong> 同步 UTC 时间，否则刚上电时时钟停在 1970 年，证书校验必报过期/尚未生效！</li><li><strong>善用遗嘱消息（LWT）与 QoS 1</strong>：设备异常断电时，Broker 会自动代发 <code>offline</code> 状态，App 界面不再误显“在线”；重要控制命令用 QoS 1 并在应用层做幂等处理（防重复执行）。</li><li><strong>盯紧 TLS 握手内存峰值</strong>：一条完整的 mbedTLS 会话通常吃掉 <strong>30–45 KB 内部 RAM</strong>；不要同时开 MQTT、HTTPS OTA 和 WebSocket 三条并发 TLS 链接，错峰使用并在用完后立即 <code>esp_http_client_cleanup()</code>。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 电源管理全谱：Modem Sleep、Light Sleep、Deep Sleep 与 ULP"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 电源管理全谱：Modem Sleep、Light Sleep、Deep Sleep 与 ULP</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>电池物联网设备的续航计算就像记账，<strong>不是看休眠有多省电，而是看“平均电流”</strong>。一套 2000 mAh 锂电池，如果设备持续开 Wi-Fi 收发（平均 80 mA）只能撑 25 小时；但如果 99.5% 的时间睡在 Deep Sleep（约 10–20 µA），每 10 分钟醒来 2 秒发一次数据（峰值平均 100 mA），平均电流只有约 0.35 mA，续航就能飙升到 <strong>200 天以上</strong>！</p>
+<p>四档省电模式对比（量级为芯片级典型范围，整板实测还会受 LDO 静态电流与外设漏电影响）：</p>
+<div class="table-wrap"><table><thead><tr><th>模式</th><th>CPU / 射频状态</th><th>典型芯片电流</th><th>唤醒耗时</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>Modem Sleep</strong></td><td>CPU 运行，Wi-Fi 间歇关射频（随 DTIM）</td><td>15–30 mA</td><td>毫秒级</td><td>常供电保持 MQTT 在线、降低发热</td></tr><tr><td><strong>Light Sleep</strong></td><td>CPU 暂停，RAM 保持，外设/定时器可唤醒</td><td>0.2–1 mA</td><td>毫秒级</td><td>便携待机、监听按键或低功耗心跳</td></tr><tr><td><strong>Deep Sleep</strong></td><td>主 CPU 与主 SRAM 断电，仅 RTC 域保留</td><td>10–25 µA</td><td>数百 ms（相当于冷启）</td><td>温湿度上报、门磁、水表</td></tr><tr><td><strong>ULP 协处理器</strong></td><td>主核深睡，ULP/LP 核周期读 ADC/GPIO</td><td>数十 µA（取决于占空比）</td><td>仅阈值触发时唤主核</td><td>电池低压预警、光照/人体触发</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_sleep.h&quot;
+#include &quot;esp_log.h&quot;
+
+// 跨 Deep Sleep 保留变量，必须加 RTC_DATA_ATTR
+RTC_DATA_ATTR static uint32_t s_boot_count = 0;
+
+void enter_timed_deep_sleep(uint32_t seconds) {
+    s_boot_count++;
+    ESP_LOGI(&quot;pwr&quot;, &quot;Boot count=%lu, sleeping %lu s&quot;,
+             (unsigned long)s_boot_count, (unsigned long)seconds);
+    esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL);
+    esp_deep_sleep_start(); // 不会返回，唤醒后重新从 app_main() 启动
+}</code></pre></div>
+<p><strong>实测降不下来功耗的四大元凶：</strong></p>
+<ol><li><strong>开发板自带的 USB-UART 芯片与电源 LED</strong>：很多 DevKit 板载的电源灯和串口桥静态漏电高达 3–8 mA！测真功耗必须拆掉或用裸模组最小系统板测。</li><li><strong>选错了 LDO</strong>：普通 AMS1117 静态电流高达 5 mA，电池板应选低 Iq（≤ 1–5 µA）的 HT7333 / XC6206 / TPS62840（高效率 Buck）。</li><li><strong>悬空引脚与外部上拉漏电</strong>：休眠前把不再使用的外设电源域拉断，必要时调用 <code>gpio_hold_en()</code> 锁定外设使能脚，避免外部上拉灌电流。</li><li><strong>Wi-Fi 每次唤醒重新全信道扫描</strong>：把上次成功的 <code>channel</code> 和 <code>bssid</code> 存进 <code>RTC_DATA_ATTR</code> 或 NVS，用快速直连把“醒来到发包完成”的时间从 4 秒压到 0.8 秒，直接省掉 80% 发射耗电！</li></ol>
+<p>另外在 <strong>ESP32-C6</strong> 上，还可以结合 <strong>Wi-Fi 6 TWT（Target Wake Time）</strong> 与路由器协商精准唤醒时隙，在保持长连接的同时大幅压低平均功耗。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 欠压检测（Brownout）、供电轨设计、EMI 与野外稳定性"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 欠压检测（Brownout）、供电轨设计、EMI 与野外稳定性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>现场返修率最高的“玄学问题”——“一连 Wi-Fi 就无限重启”“一开继电器屏幕就白屏”“冬天室外电池电压正常却开不了机”——绝大多数不是代码写错了，而是<strong>供电轨与欠压保护（Brownout）没兜住</strong>。</p>
+<p><strong>1. 为什么 USB 电压看起来有 3.3V，一发 Wi-Fi 就重启？</strong></p>
+<p>ESP32 的 2.4 GHz 射频功放在 TX 校准与发射瞬间会在微秒级内拉出 <strong>350–500 mA 的尖峰脉冲电流</strong>。如果你用了过细的杜邦线、电脑前置弱 USB 口、或者压降大的 LDO，3.3V 轨上会产生一个几百毫秒甚至几微秒的“电压跌坑”。一旦跌破内部 Brownout 检测阈值（常见约 2.4–2.8V），芯片会立刻强制复位并在串口吐出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Brownout detector was triggered</code></pre></div>
+<p><strong>严禁的错误“修复”：</strong> 网上不少帖子教你在 <code>menuconfig</code> 里关掉 <code>CONFIG_ESP_BROWNOUT_DET</code> 了事。<strong>这是典型的掩耳盗铃！</strong> 关掉欠压保护后，电压跌坑会导致 Flash 读写出错、NVS 扇区损坏甚至 CPU 跑飞死机，比安全重启危险十倍。</p>
+<p><strong>2. 硬件与固件双重加固清单：</strong></p>
+<ul><li><strong>供电余量</strong>：3.3V DC-DC/LDO 持续输出能力建议 <strong>≥ 800 mA–1 A</strong>（带彩屏背光、喇叭或 4G 模组时需按峰值叠加到 1.5–2 A）。</li><li><strong>退耦电容贴近模组 3V3 引脚</strong>：标准组合是 <strong>100 µF（或 220 µF 低 ESR 电解/钽电容）+ 10 µF MLCC + 0.1 µF 陶瓷电容</strong>，回流地路径尽量宽短完整。</li><li><strong>固件端看懂复位原因</strong>：每次启动调用 <code>esp_reset_reason()</code> 并上报云端统计；如果在现场统计里看到大量 <code>ESP_RST_BROWNOUT</code>、<code>ESP_RST_TASK_WDT</code> 或 <code>ESP_RST_PANIC</code>，就能一眼区分是电源问题、死循环还是内存越界。</li><li><strong>继电器/电机感性负载隔离</strong>：必须加续流二极管/RC 吸收电路、电源地星型单点汇聚或光耦隔离，否则吸合瞬间反电动势足以打死主控。</li><li><strong>电池放电曲线认知</strong>：锂电池低温下内阻骤增，虽然空载测出 3.7V，但 Wi-Fi 脉冲拉电流时电压可能瞬间塌陷到 2.9V；固件中应把低电告警阈值留出动态余量，避免反复重启把 Flash 写坏。</li></ul>
+<p><strong>开机诊断 <code>esp_reset_reason()</code> 实战代码：</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_system.h&quot;
+#include &quot;esp_log.h&quot;
+
+void log_last_reset_reason(void) {
+    esp_reset_reason_t r = esp_reset_reason();
+    switch (r) {
+    case ESP_RST_POWERON:  ESP_LOGI(&quot;rst&quot;, &quot;Power-on reset&quot;); break;
+    case ESP_RST_BROWNOUT: ESP_LOGE(&quot;rst&quot;, &quot;Brownout! Check 3.3V rail &amp; decoupling!&quot;); break;
+    case ESP_RST_TASK_WDT: ESP_LOGE(&quot;rst&quot;, &quot;Task WDT triggered&quot;); break;
+    case ESP_RST_PANIC:    ESP_LOGE(&quot;rst&quot;, &quot;Software panic (check coredump)&quot;); break;
+    case ESP_RST_DEEPSLEEP:ESP_LOGI(&quot;rst&quot;, &quot;Wake from deep sleep&quot;); break;
+    default:               ESP_LOGW(&quot;rst&quot;, &quot;Other reset reason: %d&quot;, r); break;
+    }
+}</code></pre></div>
+<p>把这条计数存入 <code>RTC_DATA_ATTR</code> 或定期随心跳上报到你自己的运维后台。某批次产品一旦 <code>ESP_RST_BROWNOUT</code> 比例突增，不用拆机寄回就能提前锁定是电源适配器缩水、焊接虚焊还是低温电池内阻老化。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：LVGL 丝滑彩屏 UI 与 DMA/PSRAM 性能优化（第 21–26 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 LVGL 架构与 esp_lvgl_port 移植：线程安全锁与 Tick 节拍"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> LVGL 架构与 esp_lvgl_port 移植：线程安全锁与 Tick 节拍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把一块彩屏点亮只是画像素，想做出有圆角阴影、滑动列表、中文标签、平滑渐变和触摸反馈的产品界面，工业界最成熟的开源方案是 <strong>LVGL（Light and Versatile Graphics Library，主流 v8.x / v9.x）</strong>。</p>
+<p>新手移植 LVGL 最容易踩的致命坑是<strong>多线程并发操作 UI 对象导致随机崩溃</strong>——比如在 MQTT 接收回调（Core 0）里直接调 <code>lv_label_set_text(lbl, &quot;26.5°C&quot;)</code>，恰好此时 LVGL 定时器任务（Core 1）正在遍历并重绘这棵控件树！<strong>LVGL 本身不是线程安全的</strong>。</p>
+<p>最省心且符合官方最佳实践的方案是直接使用乐鑫托管组件 <strong><code>espressif/esp_lvgl_port</code></strong>。它把三件容易出错的脏活全部封装好了：</p>
+<ol><li>自动创建并维护 LVGL 的独立渲染任务（可指定绑核到 Core 1）。</li><li>自动接管 <code>esp_timer</code> 提供精确的 <code>lv_tick_inc()</code> 心跳节拍。</li><li>内置递归互斥锁 <code>lvgl_port_lock(timeout_ms)</code> / <code>lvgl_port_unlock()</code>，强制规范跨线程安全访问。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_lvgl_port.h&quot;
+#include &quot;lvgl.h&quot;
+
+void init_ui_with_port(esp_lcd_panel_io_handle_t io_handle,
+                       esp_lcd_panel_handle_t panel_handle) {
+    const lvgl_port_cfg_t lvgl_cfg = {
+        .task_priority = 4,
+        .task_stack = 8192,          // 建议 ≥ 6–8 KB，复杂中文字体/动画再加
+        .task_affinity = 1,          // 绑到 Core 1，远离 Core 0 射频协议栈
+        .task_max_sleep_ms = 500,
+        .timer_period_ms = 5,
+    };
+    ESP_ERROR_CHECK(lvgl_port_init(&amp;lvgl_cfg));
+
+    const lvgl_port_display_cfg_t disp_cfg = {
+        .io_handle = io_handle,
+        .panel_handle = panel_handle,
+        .buffer_size = 320 * 40,     // 单位：像素数（RGB565 下约 25 KB/块）
+        .double_buffer = true,       // 双缓冲配合 DMA 异步刷屏
+        .hres = 320,
+        .vres = 240,
+        .flags = {
+            .buff_dma = true,        // 放片内 MALLOC_CAP_DMA
+            .buff_spiram = false,    // 若整屏放 PSRAM 则设为 true
+        },
+    };
+    lv_disp_t *disp = lvgl_port_add_disp(&amp;disp_cfg);
+    (void)disp;
+
+    // 所有在 LVGL 任务之外对 lv_* 的调用必须成对加锁！
+    if (lvgl_port_lock(0)) {
+        lv_obj_t *lbl = lv_label_create(lv_scr_act());
+        lv_label_set_text(lbl, &quot;ESP32-S3 Smart Panel&quot;);
+        lv_obj_center(lbl);
+        lvgl_port_unlock();
+    }
+}</code></pre></div>
+<p><strong>版本差异提示（LVGL 8 vs 9）：</strong> <code>esp_lvgl_port</code> 同时兼容 v8 与 v9；在 <strong>LVGL v9</strong> 中显示对象类型由 <code>lv_disp_t</code> 演进为 <code>lv_display_t</code>，<code>flush_cb</code> 回调签名改为 <code>(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)</code>，且不再需要用户手动定义全局 <code>lv_disp_draw_buf_t</code>。新建项目前务必核对 <code>idf_component.yml</code> 中 <code>lvgl/lvgl</code> 与 <code>esp_lvgl_port</code> 的主版本匹配。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 显示总线带宽计算：SPI vs QSPI vs 8080 vs RGB vs MIPI"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 显示总线带宽计算：SPI vs QSPI vs 8080 vs RGB vs MIPI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选屏幕之前不先算总线带宽，等板子打回来才发现滑个页卡成 PPT，那就太晚了。帧率上限的计算非常朴素，记住一条公式就能秒判任何方案的上限：</p>
+<blockquote class="callout"><strong>理论整屏刷新上限（FPS）≈ 总线有效字节吞吐率（Byte/s） ÷ （宽 × 高 × 每像素字节数）</strong></blockquote>
+<p>注意这里要乘一个 <strong>有效吞吐系数（约 0.75–0.85）</strong>，用来扣除 SPI 命令字、窗口地址设置与 DMA 描述符切换的开销。以最常见的 <strong>RGB565（2 字节/像素）</strong> 为例，对比四种主流总线：</p>
+<div class="table-wrap"><table><thead><tr><th>接口类型</th><th>典型速率与线宽</th><th>有效吞吐量（约）</th><th>320×240 (150 KB)</th><th>480×320 (300 KB)</th><th>480×480 (450 KB)</th><th>800×480 (750 KB)</th></tr></thead><tbody><tr><td><strong>SPI 40 MHz</strong></td><td>1-bit × 40 MHz</td><td>~4.2 MB/s</td><td>~28 FPS</td><td>~14 FPS</td><td>~9 FPS</td><td>~5 FPS（不可用）</td></tr><tr><td><strong>SPI 80 MHz</strong></td><td>1-bit × 80 MHz</td><td>~8.2 MB/s</td><td>~55 FPS</td><td>~27 FPS</td><td>~18 FPS</td><td>~11 FPS</td></tr><tr><td><strong>QSPI 80 MHz</strong></td><td>4-bit × 80 MHz</td><td>~32 MB/s</td><td>&gt; 100 FPS</td><td>~100 FPS</td><td>~70 FPS</td><td>~42 FPS</td></tr><tr><td><strong>8080 8-bit</strong></td><td>8-bit × 20 MHz</td><td>~17 MB/s</td><td>&gt; 100 FPS</td><td>~56 FPS</td><td>~37 FPS</td><td>~22 FPS</td></tr><tr><td><strong>RGB565 16-bit</strong></td><td>16-bit × 16 MHz</td><td>~27 MB/s</td><td>硬件连续扫</td><td>硬件连续扫</td><td>~60 FPS</td><td>~36–60 FPS</td></tr></tbody></table></div>
+<p><strong>选型红线：</strong></p>
+<ol><li><strong>≤ 2.8" 320×240</strong>：用 SPI 40–80 MHz 最省 IO（仅 4–6 根线），PCB 布线简单。</li><li><strong>4.0" 480×480 或 4.3"/5.0" 800×480</strong>：必须上 <strong>RGB565 并口（ESP32-S3）</strong> 或 <strong>QSPI（圆屏/AMOLED）</strong>，并且一定要配 <strong>Octal PSRAM（R8 模组）</strong>。</li><li><strong>1024×600 或更高清 60fps 视频 UI</strong>：超出 ESP32-S3 带宽上限，应升级到 <strong>ESP32-P4（MIPI-DSI）</strong>。</li><li><strong>注意 SPI 80 MHz 的物理限制</strong>：杜邦线寄生电感很大，80 MHz 波形会严重振铃导致花屏；面包板阶段老老实实用 20–40 MHz，等短走线 PCB 回板再拉到 80 MHz。</li></ol>
+<p>（也可以随时回到第 1 课的离线实验室切到 Tab 2，拖动不同组合即时验证！）</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 双缓冲、DMA 与 PSRAM 放置策略：彻底告别撕裂与抢带宽"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 双缓冲、DMA 与 PSRAM 放置策略：彻底告别撕裂与抢带宽</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>为什么很多工程明明选了高速总线，滚动列表时还是能看到一条水平“错位断层（Tearing）”或者动画一顿一顿的？本质原因在于 <strong>CPU 渲染和总线传输没有并行起来</strong>。</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-477）</strong>：<code>assets/illustrations/esp32-idf-lvgl-iot-firmware-course/02-lvgl-dma-double-buffer-gui.webp</code>（16:9）—— 嵌入式图形库双帧缓冲区经 DMA 异步刷新彩屏实现流畅动画架构图。</blockquote>
+<p><strong>三种经典缓冲策略对比：</strong></p>
+<ol><li><strong>单块局部缓冲（Single Partial）</strong>：CPU 画 40 行 → CPU 发起传输并<strong>干等</strong> DMA 传完 → 才能画下一块 40 行。CPU 与 DMA 串行排队，一半时间在互相等待，且极易出现画面撕裂。</li><li><strong>双块局部缓冲（Double Partial，SPI 屏黄金方案）</strong>：准备 <code>buf1</code> 和 <code>buf2</code> 两块 40–60 行大小的 <strong>片内 DMA SRAM</strong>。当 DMA 正在把 <code>buf1</code> 后台静默发给屏幕时，CPU 立刻全力在 <code>buf2</code> 里绘制下一片区域！两者<strong>流水线重叠执行</strong>，帧率通常直接提升 40%–80%。</li><li><strong>整屏双缓冲放 PSRAM + 片内 Bounce Buffer（RGB 并口屏黄金方案）</strong>：480×480 RGB565 一帧就有 450 KB，双帧 900 KB 塞不下片内 SRAM，必须放到 <strong>8 MB Octal PSRAM</strong> 中；为了防止 Wi-Fi/Flash 访问打断像素时钟导致屏幕左右晃动，再额外划一小块（如 10 行 = 9.6 KB）片内 SRAM 当 Bounce Buffer 缓冲垫。</li></ol>
+<p><strong>防坑检查表：</strong></p>
+<ul><li><strong>RGB565 字节序（Big-Endian Swap）</strong>：SPI 屏幕控制器通常要求高字节先发。如果红蓝反色或画面像花椒面雪花，八成是忘了配置颜色交换（LVGL v8 的 <code>LV_COLOR_16_SWAP = 1</code>，或 LVGL v9 / <code>esp_lcd</code> 的 <code>swap_bytes</code> 回调）。</li><li><strong>只在 DMA 完成中断中调 <code>lv_disp_flush_ready()</code></strong>：如果你在 <code>esp_lcd_panel_draw_bitmap()</code> 刚返回就立刻调 <code>flush_ready()</code>，CPU 会当场覆盖 DMA 正在发送的那块缓冲，导致画面出现撕裂横条！使用 <code>esp_lvgl_port</code> 时它会把该回调正确挂接在 <code>on_color_trans_done</code> 钩子上。</li><li><strong>警惕 Wi-Fi DMA 饥饿</strong>：SPI 双缓冲放片内时，不要贪大把两块各开成 120 KB；保留至少 <strong>100 KB+ 内部可用堆</strong> 给 Wi-Fi/lwIP 和 TLS 握手。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 LVGL UI 工程化：Flex/Grid 布局、中文字库裁剪与资源管理"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> LVGL UI 工程化：Flex/Grid 布局、中文字库裁剪与资源管理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>会画一个按钮不叫懂 UI 工程；能在 <strong>有限的 8 MB Flash 和 512 KB SRAM</strong> 里做出排版整齐、字迹锐利、切换跟手的中文产品界面，才是真功夫。</p>
+<p><strong>1. 放弃死坐标，改用 Flex / Grid 响应式布局：</strong></p>
+<p>手写 <code>lv_obj_set_pos(btn, 127, 83)</code> 在换屏幕分辨率或改字体大小时会全线崩盘。用 Flexbox（弹性盒）或 Grid（网格）搭卡片容器，间距、对齐与换行自动完成：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">void build_env_card(lv_obj_t *parent, lv_obj_t **out_temp_lbl) {
+    lv_obj_t *card = lv_obj_create(parent);
+    lv_obj_set_size(card, LV_PCT(46), 120);
+    lv_obj_set_style_radius(card, 14, 0);
+    lv_obj_set_style_pad_all(card, 12, 0);
+    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(card, LV_FLEX_ALIGN_SPACE_BETWEEN,
+                          LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+
+    lv_obj_t *title = lv_label_create(card);
+    lv_label_set_text(title, &quot;Room Temp&quot;);
+    lv_obj_set_style_text_color(title, lv_color_hex(0x64748b), 0);
+
+    lv_obj_t *val = lv_label_create(card);
+    lv_label_set_text(val, &quot;24.5 C&quot;);
+    lv_obj_set_style_text_color(val, lv_color_hex(0x0284c7), 0);
+    *out_temp_lbl = val;
+}</code></pre></div>
+<p><strong>2. 中文字库裁剪（最省空间的绝招）：</strong></p>
+<p>完整思源黑体包含几万汉字，直接转成 4-bit 抗锯齿 C 数组轻松突破 <strong>15–25 MB</strong>，根本塞不进 8 MB Flash。商业产品一律采用 <strong>按需字符集裁剪</strong>：</p>
+<ul><li><strong>做法</strong>：用官方工具 <code>lv_font_conv</code>（或图形版工具），把全工程 UI 文案中<strong>实际出现过的汉字 + 常用 GB2312 一级字表 + ASCII + 温度符号 <code>°%</code></strong> 导出成 <code>4bpp</code> 压缩字库（<code>--bpp 4 --no-compress</code> 速度更快，或存到 Flash <code>storage</code> 分区动态加载）。通常 3500 常用字 16px 字号体积仅约 <strong>600–900 KB</strong>；如果只是固定面板词汇（200–400 字），体积甚至不到 <strong>60 KB</strong>！</li><li><strong>多字号技巧</strong>：大号数字温度（例如 48px）<strong>单独只导 <code>0123456789.-:°C%</code></strong> 这十几个字符，体积不到 5 KB，既锐利又省钱！</li></ul>
+<p><strong>3. 图片与动画节制原则：</strong> 尽量用 <strong>LVGL 原生样式（圆角、边框、渐变）+ 矢量图标字体（如 FontAwesome / 自定义 SVG 转字体）</strong> 替代位图 PNG，省去大量解码内存和 Flash；非必要别给全屏大背景加半透明阴影模糊——软件抗锯齿阴影在无 GPU 的 MCU 上是帧率杀手。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 输入设备接入：I2C 电容触摸、旋转编码器与实体按键"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> 输入设备接入：I2C 电容触摸、旋转编码器与实体按键</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>一块漂亮的屏没有丝滑的交互只是电子相框。LVGL 把输入抽象成统一设备模型（<code>lv_indev</code>），支持三大高频商业输入形态：</p>
+<ul><li><strong><code>LV_INDEV_TYPE_POINTER</code>（电容触摸）</strong>：如 FT6336、CST816S、GT911。通过 I2C 挂接，强烈建议把触摸的 <strong>INT 中断脚</strong> 接上，并配合 <code>esp_lcd_touch</code> 官方驱动层。遇到“X/Y 坐标反了、左上角点到右下角”时，别改 LVGL 代码，直接调 <code>esp_lcd_touch_config_t</code> 里的 <code>swap_xy</code>、<code>mirror_x</code>、<code>mirror_y</code> 三个布尔位即可。</li><li><strong><code>LV_INDEV_TYPE_ENCODER</code>（旋钮编码器）</strong>：智能温控器、咖啡机、仪表盘最爱！A/B 相正交脉冲用 <strong>ESP32 硬件 PCNT（Pulse Counter）</strong> 外设捕获，零丢步不占中断；中间按压脚映射为 Enter。别忘了把可操作控件加入 <code>lv_group_t</code> 并绑定到该编码器 <code>lv_indev_set_group()</code>。</li><li><strong><code>LV_INDEV_TYPE_KEYPAD</code> / 实体按键</strong>：映射为上下左右确认键，或单独在业务层实现短按、长按 3 秒（配网）、长按 10 秒（恢复出厂）。</li></ul>
+<p><strong>触摸防误触与体验细节：</strong></p>
+<ul><li>湿手或电源纹波大会让电容触摸产生“鬼点漂移”。硬件上触摸供电单独加磁珠与滤波电容；固件里务必在电源稳定后给触摸 IC 做一次硬复位（拉低 RST 10 ms → 拉高等待 100 ms 再初始化 I2C）。</li><li>按钮热区别太抠门：商业触屏指南建议最小可点击尺寸 <strong>≥ 40×40 px</strong>，可以用 <code>lv_obj_set_ext_click_area(btn, 10)</code> 悄无声息地把隐形点击热区扩大一圈，手感立竿见影。</li></ul>
+<p><strong>通过 <code>esp_lvgl_port</code> 挂接 I2C 电容触摸与旋转编码器核心代码：</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_lvgl_port.h&quot;
+#include &quot;esp_lcd_touch.h&quot;
+
+void register_touch_input(lv_disp_t *disp, esp_lcd_touch_handle_t tp) {
+    const lvgl_port_touch_cfg_t touch_cfg = {
+        .disp = disp,
+        .handle = tp,
+    };
+    lv_indev_t *touch_indev = lvgl_port_add_touch(&amp;touch_cfg);
+    (void)touch_indev;
+}
+
+// 旋钮编码器与焦点组绑定示例（LVGL 8/9 通用思路）
+static int32_t s_enc_diff = 0; // 由 PCNT 脉冲计数器差值实时更新
+static bool    s_enc_pressed = false;
+
+static void encoder_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data) {
+    (void)drv;
+    data-&gt;enc_diff = s_enc_diff;
+    s_enc_diff = 0;
+    data-&gt;state = s_enc_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}</code></pre></div>
+<p><strong>按键与编码器工程细节：</strong> 旋钮产品界面一定要清晰画出 <strong>聚焦态边框（<code>LV_STATE_FOCUSED</code>）</strong> 和 <strong>编辑态高亮（<code>LV_STATE_EDITED</code>）</strong>，否则用户转动旋钮根本不知道当前在调温度还是调风速。另外，若设备同时有触摸屏和实体按键，别让触摸和按键共用阻塞式轮询任务，统一走 <code>esp_lvgl_port</code> 的输入定时周期（典型 20–30 ms）即可既跟手又省 CPU。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 丝滑 60 FPS 调优与 7×24 长期运行内存泄漏排查"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 丝滑 60 FPS 调优与 7×24 长期运行内存泄漏排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Demo 刚跑起来看着流畅，不代表在客户家里连续开机半年不卡死。上线前必须过两道硬关：<strong>性能帧率调优</strong>与 <strong>7×24 小时内存泄漏压测</strong>。</p>
+<p><strong>1. 找准掉帧瓶颈，不要盲目超频：</strong></p>
+<p>在 <code>menuconfig</code> 里开启 <code>LV_USE_PERF_MONITOR</code>（屏幕角落实时显示 CPU 占用% 与 FPS），配合 <code>lv_disp_flush</code> 打点，先分清是“画得慢（CPU 渲染耗时 &gt; DMA 耗时）”还是“传得慢（DMA 传输 &gt; CPU 渲染）”。</p>
+<ul><li><strong>画得慢（CPU 瓶颈）</strong>：去掉多余全屏透明度混合、减少大圆角阴影层数、把 <code>esp_lvgl_port</code> 任务绑核到空闲的 Core 1；把热点 <code>lv_draw_*</code> 代码放进 IRAM（<code>CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM</code>）；尽量用<strong>局部更新</strong>而不是每 100 ms 把整张屏幕 <code>lv_obj_invalidate(scr)</code>。</li><li><strong>传得慢（总线瓶颈）</strong>：拉高 SPI 时钟至板级稳定上限、确保开启双缓冲 + DMA、减少无效像素重绘区域。</li><li><strong>缓存与编译器优化</strong>：商业发布构建把 <code>CONFIG_COMPILER_OPTIMIZATION_PERF=y</code>（<code>-O2</code>）打开，LVGL 渲染帧率往往比默认 <code>-Og</code> 调试模式直接飙升 <strong>50%–100%</strong>！</li></ul>
+<p><strong>2. 7×24 小时内存泄漏与碎片定位：</strong></p>
+<p>最隐蔽的泄漏发生在<strong>页面切换</strong>：每次进入详情页都 <code>lv_obj_create()</code> 并启动一个 <code>lv_timer_create()</code>，退出时只隐藏没删除（或只删了父容器忘了 <code>lv_timer_delete()</code>，定时器回调又去访问已销毁对象导致崩溃）。</p>
+<p>建立一个<strong>自动页面循环压测模式</strong>，在测试版固件中每 500 ms 自动切换一次页面，同时周期打印内存水位表：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 对比切页 100 次前后的 internal_free 与 lv_mem_monitor
+lv_mem_monitor_t mon;
+lv_mem_monitor(&amp;mon);
+ESP_LOGI(&quot;ui_perf&quot;, &quot;lv_free=%u lv_frag=%u%% int_free=%u psram_free=%u&quot;,
+         (unsigned)mon.free_size, (unsigned)mon.frag_pct,
+         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+         (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));</code></pre></div>
+<p>判断标准很干净：<strong>热身 10 次切页后，连续再切 500 次，<code>internal_free</code>、<code>psram_free</code>、<code>lv_free</code> 必须拉成一条水平直线</strong>。只要呈现哪怕每次少 64 字节的阶梯下降，就立刻用 <code>ESP_HEAP_TRACING</code> 抓出分配堆栈并消灭它！同时注意：商业产品中建议把 LVGL 内部内存池（<code>LV_MEM_CUSTOM=1</code>）切换到走 <code>heap_caps_malloc</code>（或 PSRAM 池），这样就不需要死守一块固定的静态数组。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：安全 OTA、芯片加密加固、产线烧录与综合结课（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 双区签名 OTA 与防变砖自动回滚（esp_https_ota）"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> 双区签名 OTA 与防变砖自动回滚（esp_https_ota）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>物联网产品最值钱的能力就是“发出去以后还能不断进化和修 Bug”。但 OTA 做不好也是售后灾难的头号杀手——用户升级一半家里停电、或者新版本启动就崩溃，设备立刻变成一块砖。ESP-IDF 用 <strong>双应用槽（<code>ota_0</code> / <code>ota_1</code>）+ 状态槽（<code>otadata</code>）+ 硬件自动回滚机制</strong> 彻底根治了“变砖”问题。</p>
+<p><strong>防变砖全链路状态流转：</strong></p>
+<ol><li>当前正在 <code>ota_0</code> 上运行，设备通过 <strong>HTTPS（校验证书）</strong> 拉取新固件，边下载边写入空闲槽 <code>ota_1</code>（中途断电完全不影响 <code>ota_0</code>！）。</li><li>下载完毕后，bootloader 与 OTA 层校验镜像 SHA256、魔数与（若开启 Secure Boot v2）RSA/ECDSA 数字签名。</li><li>更新 <code>otadata</code> 指针指向 <code>ota_1</code>，标记状态为 <strong><code>ESP_OTA_IMG_PENDING_VERIFY</code>（待验证）</strong> 并重启。</li><li>新固件启动，先跑关键自检：外设初始化、连上 Wi-Fi、完成一次 TLS/MQTT 心跳。</li><li><strong>自检全部通过后</strong>，显式调用 <strong><code>esp_ota_mark_app_valid_cancel_rollback()</code></strong> 把状态改成 <code>VALID</code>。</li><li>如果新固件在确认前崩溃、触发看门狗或断电重启，bootloader 下一次启动看到状态仍是 <code>PENDING_VERIFY</code>，就会<strong>自动回滚切回旧版 <code>ota_0</code>！</strong></li></ol>
+<p>在 <code>sdkconfig.defaults</code> 中必须开启回滚选项：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ini</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ini">CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &quot;esp_https_ota.h&quot;
+#include &quot;esp_ota_ops.h&quot;
+#include &quot;esp_crt_bundle.h&quot;
+#include &quot;esp_log.h&quot;
+
+static const char *TAG = &quot;ota_mgr&quot;;
+
+// 开机自检通过（如 MQTT 已连通）后调用，取消自动回滚
+void ota_confirm_running_app(void) {
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    esp_ota_img_states_t state;
+    if (esp_ota_get_state_partition(running, &amp;state) == ESP_OK &amp;&amp;
+        state == ESP_OTA_IMG_PENDING_VERIFY) {
+        ESP_LOGI(TAG, &quot;Self-check passed, marking %s valid&quot;, running-&gt;label);
+        ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
+    }
+}
+
+esp_err_t ota_perform_https(const char *url) {
+    esp_http_client_config_t http_cfg = {
+        .url = url,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+        .timeout_ms = 15000,
+        .keep_alive_enable = true,
+    };
+    esp_https_ota_config_t ota_cfg = {
+        .http_config = &amp;http_cfg,
+    };
+    ESP_LOGI(TAG, &quot;Starting HTTPS OTA from %s&quot;, url);
+    esp_err_t ret = esp_https_ota(&amp;ota_cfg);
+    if (ret == ESP_OK) {
+        ESP_LOGI(TAG, &quot;OTA OK, rebooting into new slot...&quot;);
+        esp_restart();
+    }
+    ESP_LOGE(TAG, &quot;OTA failed: %s&quot;, esp_err_to_name(ret));
+    return ret;
+}</code></pre></div>
+<p><strong>四个量产级 OTA 细节：</strong></p>
+<ul><li><strong>电量与资源预检</strong>：电池供电设备升级前检查电压（如低于 3.5V 拒绝升级）；升级时若开启 LVGL 彩屏或音频，先暂停大内存动画并释放非关键 TLS 连接，确保有足够内部 RAM 完成 HTTPS 握手。</li><li><strong>版本防降级（Anti-Rollback）</strong>：固件里维护 <code>CONFIG_APP_SECURE_VERSION</code>，一旦某次升级封堵了高危漏洞，递增安全版本号，防止攻击者回刷老旧有漏洞的官方签名固件。</li><li><strong>灰度发布与分批推送</strong>：新固件先推 1% → 10% → 100% 设备，盯住 <code>esp_reset_reason()</code> 与上线率曲线 48 小时无异常再放量。</li><li><strong>绝不删掉 <code>ota_0</code>/<code>ota_1</code> 里的旧版本</strong>：保留双区回滚是你面对 10 万台存量设备的最后一道救命稻草。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 安全加固三件套：Secure Boot v2、Flash 加密与 NVS 加密"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 安全加固三件套：Secure Boot v2、Flash 加密与 NVS 加密</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不加硬件安全保护的 ESP32 产品，只要焊下外部 SPI Flash 用十几块钱的编程器一读，就能把完整固件、硬编码密钥、甚至用户存过的 Wi-Fi 密码扒个底朝天；再往里面改一行汇编烧回去，就能伪造你的设备刷流量或做山寨盗版。商业量产必须启动乐鑫芯片内置的 <strong>安全三件套</strong>，构成硬件信任根。</p>
+<blockquote class="callout callout-warning">🖼️ <strong>配图占位（P-478）</strong>：<code>assets/illustrations/esp32-idf-lvgl-iot-firmware-course/03-esp32-deepsleep-efuse-factory.webp</code>（16:9）—— 物联网电池休眠唤醒功耗脉冲曲线与量产加密烧录安全防篡改产线图。</blockquote>
+<div class="table-wrap"><table><thead><tr><th>安全机制</th><th>防什么攻击</th><th>底层依赖</th><th>关键注意</th></tr></thead><tbody><tr><td><strong>Secure Boot v2</strong></td><td>防篡改固件、防刷入盗版/恶意代码</td><td>RSA-3072 或 ECDSA（视型号）签名校验，公钥哈希烧入 <strong>eFuse</strong></td><td>bootloader 变大，分区表通常需移到 <strong><code>0x10000</code></strong></td></tr><tr><td><strong>Flash Encryption</strong></td><td>防拆下 Flash 读取明文固件与敏感资源</td><td>AES-XTS 硬件透明加解密，密钥存 <strong>eFuse</strong>（CPU/软件均不可读出）</td><td>区分 Development（允许串口再烧）与 <strong>Release（永久锁死）</strong></td></tr><tr><td><strong>NVS Encryption</strong></td><td>防从 Flash 直接窃取 Wi-Fi 密码与设备私钥</td><td>XTS-AES 加密密钥存放在 <code>nvs_keys</code> 分区（由 Flash 加密再包一层）</td><td><code>nvs_keys</code> 分区须标记 <code>encrypted</code></td></tr></tbody></table></div>
+<p><strong>高危警告：eFuse 物理不可逆操作清单：</strong></p>
+<p>ESP32 的 eFuse 可以理解成芯片内部一批<strong>只能从 <code>0</code> 烧成 <code>1</code>、永远变不回 <code>0</code> 的一次性物理保险丝</strong>。以下红线务必牢记：</p>
+<ol><li><strong>开发板验证一律用 Development 模式</strong>：在 <code>menuconfig</code> 确认 <code>CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT=y</code>，此时仍可通过 UART 下载新镜像调试，避免一不小心报废几百块研发板。</li><li><strong>Release 模式一旦上电执行，将永久熔断</strong> <code>FLASH_CRYPT_CNT</code>、关闭 JTAG、禁用 UART 下载模式（或仅限安全下载模式）——烧错一个公钥摘要或弄丢签名私钥，<strong>这批芯片连原厂都救不回来</strong>！</li><li><strong>签名私钥离线保管</strong>：用 <code>espsecure.py generate_signing_key --version 2 secure_boot_signing_key.pem</code> 生成后，私钥严禁入 Git、严禁发微信群，建议存入离线加密盘或专业 HSM，CI 服务器只通过受控签名机调用。</li><li><strong>量产前做“黄金样机演练”</strong>：先拿 3–5 块正式板走完“首次烧录 → 自动加密重启 → 签名 HTTPS OTA 升级到 v2 → 故意刷未签名包验证被拒绝 → 尝试用 <code>esptool read_flash</code> 验证读出全是乱码”全流程，确认无误再下发产线。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 一机一密与产线凭证：mTLS 证书与 nvs_partition_gen.py"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> 一机一密与产线凭证：mTLS 证书与 nvs_partition_gen.py</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多团队的安全止步于“全型号共用一份 Wi-Fi 密码或 MQTT 账号密码”。这种方案一旦有一台设备被拆机提取，<strong>全网十万台设备同时沦陷</strong>，而且你连吊销单个泄露设备都做不到。商业物联网的标准答案是 <strong>“一机一密”（Per-Device Identity）</strong>。</p>
+<p><strong>两种主流落地形态：</strong></p>
+<ul><li><strong>mTLS 双向证书认证（推荐工业/高端消费级）</strong>：每台设备拥有独立的设备证书（<code>device.crt</code>）和私钥（<code>device.key</code>），只存放在加密 NVS 或专属工厂分区 <code>fctry</code> 中，服务端验证设备证书链并把证书序列号绑定到 <code>device_id</code>。某台设备怀疑泄露时，云端只需在 CRL/黑名单中吊销这一张证书。</li><li><strong>一机一密动态 Token / HMAC 签名</strong>：出厂写入每台随机生成的 <code>device_secret</code>，连接时对“时间戳 + 随机 nonce”算 HMAC-SHA256，绝不在网络上裸传 secret。</li></ul>
+<p><strong>产线批量生成设备专属 NVS 二进制镜像：</strong></p>
+<p>ESP-IDF 提供了 <strong><code>nvs_partition_gen.py</code></strong> 工具，让你把产线 CSV 表格（每一行对应一台唯一设备）自动转换成可直接烧录到 <code>fctry</code>（或 <code>nvs</code>）分区的 <code>.bin</code> 文件，甚至可以在生成阶段直接按密钥文件加密！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">csv</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-csv">key,type,encoding,value
+namespace,namespace,,fctry
+dev_sn,data,string,PNL202600001
+pop_code,data,string,9K7m2X4p
+mqtt_client_id,data,string,panel_9K7m2X4p
+dev_cert,file,string,certs/00001_cert.pem
+dev_key,file,string,certs/00001_key.pem</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 生成 16 KB (0x4000) 的出厂只读 NVS 分区镜像
+python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py \
+    generate fctry_00001.csv fctry_00001.bin 0x4000
+
+# 如需加密（配合离线 nvs_keys）：
+# ... encrypt fctry_00001.csv fctry_00001_enc.bin 0x4000 --keygen --keyfile nvs_keys_00001.bin</code></pre></div>
+<p><strong>工程隔离妙招：</strong> 固件程序 <code>app</code> 只负责读 <code>fctry</code> 分区（只读权限 <code>NVS_READONLY</code>），用户运行期的 Wi-Fi 账密和设置全写在独立的 <code>nvs</code> 分区。这样即使用户“长按 10 秒恢复出厂设置”清空 <code>nvs</code>，设备的<strong>出厂序列号、配网 PoP 和身份证书丝毫不会丢失</strong>！</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 产线测试固件、CI 自动构建与一拖多烧录流程"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 产线测试固件、CI 自动构建与一拖多烧录流程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>实验室里手动敲 <code>idf.py flash</code> 一天烧 10 块板子没问题；工厂一天要出货 5000 台时，你必须有一套<strong>无人为出错空间、自动过检留痕、可追溯每台 MAC/SN</strong> 的量产体系。</p>
+<p><strong>1. CI 自动化构建（GitHub Actions / GitLab CI 思路）：</strong></p>
+<p>每打一个发布 Tag（如 <code>v1.4.0</code>），CI 容器使用锁定的官方 <code>espressif/idf:v5.3</code> 镜像自动执行：</p>
+<ul><li>编译目标芯片固件（<code>idf.py build</code>）并运行 <code>idf.py size</code> 检查 Flash/IRAM 余量是否跌破预警线（例如剩余 &lt; 15% 告警）；</li><li>归档四件套产物：<code>bootloader.bin</code>、<code>partition-table.bin</code>、<code>ota_data_initial.bin</code>、<code>app.bin</code>（签名版）以及离线排查必需的 <strong><code>app.elf</code></strong>；</li><li>生成合并整包 <code>merged-flash.bin</code>（<code>esptool.py merge_bin</code>）供烧录器使用，并计算 SHA256 校验值。</li></ul>
+<p><strong>2. 产线夹具两阶段流程（PCBA 测试 → 正式烧录与终检）：</strong></p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>执行内容</th><th>合格判据与数据留痕</th></tr></thead><tbody><tr><td><strong>产测固件（PCBA Test）</strong></td><td>上电自动跑自检：Flash/PSRAM 容量、I2C 器件扫描（温湿度/触摸）、屏显纯色坏点、背光/喇叭、Wi-Fi 扫热点 RSSI 阈值</td><td>全部 PASS 打印 JSON 或亮绿灯；记录 MAC + 校准值</td></tr><tr><td><strong>正式烧录与写号</strong></td><td>使用乐鑫官方 <strong>Flash Download Tool</strong> 或一拖四/一拖八烧录治具写入合并包 + 一机一密 <code>fctry.bin</code></td><td>核对固件 SHA256、SN 与扫码二维码标签一一绑定入库</td></tr><tr><td><strong>安全熔断（Release）</strong></td><td>若启用 Secure Boot/Flash 加密，按严格管控脚本完成首次加密启动并核验读出为密文</td><td>抽检 1% 实测签名 OTA 升版正常</td></tr><tr><td><strong>装箱终检</strong></td><td>复电进入用户未配网界面（显示待扫码二维码），按键/旋钮手感与外观目检</td><td>贴机身二维码标签（含匹配 PoP）</td></tr></tbody></table></div>
+<p><strong>老师傅避坑：</strong> 工厂测试 Wi-Fi RSSI 时，千万别让工人在人声鼎沸、几十台路由器扎堆的车间里盲连公网；标准做法是在<strong>屏蔽箱</strong>里放一台固定发射功率的测试 AP，以 <code>RSSI ≥ -55 dBm</code>（视治具损耗标定）作为天线焊接与阻抗匹配是否合格的硬门槛，能提前拦截掉虚焊、漏贴电感或天线反焊的坏板！</p>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 综合实战项目：智能家居中控面板全链路架构拆解"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 综合实战项目：智能家居中控面板全链路架构拆解</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把前 30 课的所有拼图严丝合缝地拼起来，你就拥有了一台可以直接拿去创业或写入简历核心经历的<strong>商业级智能家居中控面板（ESP32-S3-N16R8 + 4" 480×480 彩屏）</strong>。</p>
+<p><strong>1. 推荐工程模块拓扑（零循环依赖）：</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">smart_panel/
+├── partitions.csv            # 16MB：nvs / fctry / otadata / ota_0 / ota_1 / storage / coredump
+├── sdkconfig.defaults        # NimBLE + Octal PSRAM + LVGL + Rollback + Coredump
+├── components/
+│   ├── bsp_board/            # GPIO / I2C / RGB LCD / GT911 触摸 / 背光 LEDC / 按键
+│   ├── app_storage/          # NVS 运行配置 + fctry 只读身份证书 + LittleFS 图标
+│   ├── app_net/              # Wi-Fi 状态机 + 指数退避 + BLE Unified Prov + SNTP
+│   ├── app_cloud/            # MQTT 5 (mTLS / crt_bundle) + LWT + 命令分发 + 属性上报
+│   ├── app_ota/              # HTTPS 签名 OTA + 进度回调 + 自检确认回滚
+│   └── app_ui/               # esp_lvgl_port + 首页/配网二维码/空调/OTA 进度/设置页
+└── main/main.c               # 仅负责初始化顺序与事件总线串联</code></pre></div>
+<p><strong>2. 关键启动时序与双核任务表（避免开机卡顿或竞争）：</strong></p>
+<div class="table-wrap"><table><thead><tr><th>顺序</th><th>模块</th><th>绑核</th><th>关键职责与验收点</th></tr></thead><tbody><tr><td>1</td><td><code>nvs_flash</code> + <code>esp_event</code></td><td>Core 0</td><td>读取 <code>fctry</code> SN/PoP、检查上次 <code>esp_reset_reason()</code> 与 Coredump</td></tr><tr><td>2</td><td><code>bsp_board</code> + <code>app_ui</code></td><td><strong>Core 1</strong></td><td>1.5 秒内点亮品牌 Logo 与加载动画，让用户立刻感知“设备已通电”</td></tr><tr><td>3</td><td><code>app_net</code>（配网/连网）</td><td><strong>Core 0</strong></td><td>未配网 → 通知 UI 弹出含随机 PoP 二维码；已配网 → 指数退避连网</td></tr><tr><td>4</td><td><code>SNTP</code> + <code>app_cloud</code></td><td><strong>Core 0</strong></td><td>时间同步成功后建立 MQTTS 长连接，订阅控制 Topic，上报在线状态</td></tr><tr><td>5</td><td><code>ota_confirm_running_app()</code></td><td>Core 0</td><td>首连 MQTT 成功且 UI 正常渲染 ≥ 5 s 后标记新固件 VALID，锁定防回滚</td></tr></tbody></table></div>
+<p><strong>3. 给作品集加分的三个演示闭环：</strong></p>
+<ul><li><strong>演示 A（丝滑配网）</strong>：长按物理键 5 秒清配置重启 → 屏幕瞬间弹出 LVGL 二维码 → 手机扫码通过 BLE Security 1/2 下发 Wi-Fi 密码 → 屏幕切换至已连接主页，串口日志展示 <code>wifi_prov_mgr_deinit()</code> 成功释放了 70 KB+ 内部内存。</li><li><strong>演示 B（远程控制与断网自愈）</strong>：MQTT Broker 下发 <code>{&quot;temp&quot;: 22}</code> → 仪表盘动画平滑滚动；人为关掉路由器 2 分钟再开启 → 面板先显示离线提示并按退避周期重连，恢复后自动同步最新状态。</li><li><strong>演示 C（抗砖安全 OTA）</strong>：故意刷入一个不调用 <code>mark_app_valid</code> 的故障 <code>v2</code> 固件 → 重启后自动回滚回 <code>v1</code>；再推送正常签名的 <code>v2</code> → 屏幕实时展示下载进度条 → 升级重启并成功锁定版本。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 ESP32 与物联网固件工程师高频面试 10 题"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> ESP32 与物联网固件工程师高频面试 10 题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>准备投递嵌入式物联网固件、智能家居或边缘 AI 岗位？下面 10 道题几乎是技术面原题。先自己口头答一遍，再点开折叠框核对老师傅给的得分要点。</p>
+<details class="qa-box">
+<summary>1. ESP32-S3 的 IRAM、DRAM、PSRAM、Flash XIP 各自用途是什么？为什么剩余 6 MB PSRAM 仍可能报 malloc 失败？</summary><div class='qa-body'>
+<p>IRAM 存放需在 Flash Cache 关闭时运行的指令（如 ISR 与擦写路径）；DRAM 存放堆/栈与所有硬件 DMA 必需的内部缓冲；PSRAM 容量大但速度较慢且多数外设不能直接做 DMA；Flash XIP 通过 I/D-Cache 原地执行代码。若申请指定了 <code>MALLOC_CAP_INTERNAL</code> 或 <code>MALLOC_CAP_DMA</code>（如 Wi-Fi/BLE/TLS 缓冲或 SPI DMA 描述符），或者内部连续块碎片化，哪怕 PSRAM 还剩 6 MB 也会分配失败。排查应看 <code>heap_caps_get_largest_free_block(MALLOC_CAP_DMA)</code>。</p>
+</div></details>
+<details class="qa-box">
+<summary>2. 解释 <code>Cache disabled but cached memory region accessed</code> 崩溃的根因与完整修复方法。</summary><div class='qa-body'>
+<p>外部 SPI Flash 擦写（如 NVS 写、OTA 刷分区）期间会临时关闭 SPI Cache。若此时触发了带 <code>ESP_INTR_FLAG_IRAM</code> 的中断，且 ISR 本身、它调用的子函数或它引用的只读常量位于 Flash 中，CPU 取指/读数据会立即 Panic。修复：确保 ISR 及其全部调用链加 <code>IRAM_ATTR</code>、可变数据放 DRAM、禁止在 ISR 里调 <code>ESP_LOG*</code> 或浮点库，仅发队列/通知给任务；如无微秒级实时需求，去掉 <code>ESP_INTR_FLAG_IRAM</code>。</p>
+</div></details>
+<details class="qa-box">
+<summary>3. 双核 ESP32-S3 上的 FreeRTOS 与单核 Cortex-M 最大的并发陷阱区别是什么？</summary><div class='qa-body'>
+<p>ESP-IDF 使用 SMP 双核调度，Core 0 与 Core 1 真正并行执行。单核常用的“关中断进临界区”在双核下无法挡住另一个核心的并发修改。跨核极短临界区必须使用自旋锁 <code>portMUX_TYPE</code> 配合 <code>taskENTER_CRITICAL(&amp;mux)</code>；任务间优先使用 Queue/Mutex 解耦；注意 ESP-IDF 中 <code>xTaskCreatePinnedToCore</code> 的栈大小参数单位是<strong>字节</strong>而非字；LVGL 与射频协议栈建议分别绑定 Core 1 与 Core 0。</p>
+</div></details>
+<details class="qa-box">
+<summary>4. ESP32-S3、C3、C6、H2、P4 该如何向产品经理快速解释选型？</summary><div class='qa-body'>
+<p>经典蓝牙选初代 ESP32；彩屏 UI / 摄像头 / AI 向量 / USB OTG / Octal PSRAM 选 ESP32-S3；极低成本走量 Wi-Fi+BLE 节点选 ESP32-C3；Wi-Fi 6 + Matter-over-Thread/Zigbee 选 ESP32-C6；纯 Thread/Zigbee 超低功耗电池传感器选 ESP32-H2；高清 MIPI 彩屏与视频边缘计算选 ESP32-P4（常外挂 C6 补无线）。</p>
+</div></details>
+<details class="qa-box">
+<summary>5. 如何在 Flash 分区表中实现双区安全 OTA？有哪些强制对齐要求？</summary><div class='qa-body'>
+<p>至少包含 <code>nvs</code>、<code>otadata</code>（8 KB，记录当前启动槽与验证状态）、<code>phy_init</code>、<code>ota_0</code>、<code>ota_1</code>（可按需省去 <code>factory</code> 省空间）。所有 <code>type = app</code> 分区起始偏移和大小必须按 <strong>64 KB (<code>0x10000</code>)</strong> 对齐；<code>type = data</code> 分区按 <strong>4 KB (<code>0x1000</code>)</strong> 对齐；默认分区表在 <code>0x8000</code>，启用 Secure Boot v2 时常后移至 <code>0x10000</code>。</p>
+</div></details>
+<details class="qa-box">
+<summary>6. 说明 ESP-IDF OTA 自动防变砖回滚（Rollback）的完整机制。</summary><div class='qa-body'>
+<p>开启 <code>CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE</code> 后，新固件写入备用槽并重启进入 <code>ESP_OTA_IMG_PENDING_VERIFY</code> 状态；新固件必须完成联网、TLS 心跳等业务自检后显式调用 <code>esp_ota_mark_app_valid_cancel_rollback()</code> 才能永久转正；若自检前崩溃、WDT 超时或意外断电，下次启动时 bootloader 会自动切回旧的稳定槽位。</p>
+</div></details>
+<details class="qa-box">
+<summary>7. 驱动 LVGL 彩屏时，如何避免画面撕裂、红蓝反色和跨线程崩溃？</summary><div class='qa-body'>
+<p>防撕裂：启用双缓冲 + DMA 异步刷屏，严格在 DMA 发送完成中断回调里才调 <code>lv_disp_flush_ready()</code>（RGB 屏再配片内 Bounce Buffer 防 PSRAM 抖屏）；防反色：核对 SPI RGB565 大端字节序交换（<code>LV_COLOR_16_SWAP</code> 或 <code>swap_bytes</code>）；防跨线程崩溃：LVGL 非线程安全，所有在 LVGL 渲染任务之外的 <code>lv_*</code> 操作必须成对使用 <code>lvgl_port_lock()</code> / <code>lvgl_port_unlock()</code> 或通过消息队列交回 UI 任务。</p>
+</div></details>
+<details class="qa-box">
+<summary>8. 为什么商业项目蓝牙配网通常选 NimBLE 而不是 Bluedroid？配网结束后应该做什么？</summary><div class='qa-body'>
+<p>S3/C3/C6/H2 已不含经典蓝牙，NimBLE 是轻量纯 BLE 主机栈，同样做配网 GATT 服务可节省约 100 KB 级别 Flash 与数十至上百 KB 宝贵片内 RAM。配网成功并保存凭证到 NVS 后，应调用 <code>wifi_prov_mgr_deinit()</code>（并按需释放蓝牙控制器内存），把内部 SRAM 完整归还给 TLS、MQTT 与 LVGL，同时留出物理长按重配网入口。</p>
+</div></details>
+<details class="qa-box">
+<summary>9. Secure Boot v2、Flash Encryption、NVS Encryption 分别防什么？量产操作最危险的点是什么？</summary><div class='qa-body'>
+<p>Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash Encryption 用硬件 AES-XTS 透明加密外部 Flash，防拆片读明文；NVS Encryption 加密存储密钥与配置。最危险的点是相关 eFuse 位（公钥哈希、加密密钥、禁用下载模式/JTAG）<strong>物理不可逆</strong>，开发必须用 Development 模式，Release 熔断前必须完成黄金样机 OTA/回滚演练与私钥离线安全备份。</p>
+</div></details>
+<details class="qa-box">
+<summary>10. 现场反馈“设备一连 Wi-Fi 就重启，串口打印 Brownout detector was triggered”，怎么定位与根治？</summary><div class='qa-body'>
+<p>根因是 Wi-Fi 射频发射瞬间拉出 350–500 mA 脉冲电流，供电轨压降或去耦不足导致 3.3V 瞬时跌破欠压阈值。严禁直接关闭 Brownout 检测掩盖问题（否则会导致 Flash 写坏与跑飞）；应使用 ≥ 1 A 稳压电源、短粗供电线，并在模组 3V3 脚就近布局 100 µF + 10 µF + 0.1 µF 电容，固件侧结合 <code>esp_reset_reason()</code> 上报统计。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A：ESP-IDF 5.x 常用命令、分区对齐与内存属性速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：ESP-IDF 5.x 常用命令、分区对齐与内存属性速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>类别</th><th>命令 / 宏 / 规范</th><th>说明与高频坑点</th></tr></thead><tbody><tr><td>环境与目标</td><td><code>idf.py set-target esp32s3</code></td><td>切换芯片系列（会重置 <code>build/</code> 与 <code>sdkconfig</code>）</td></tr><tr><td>菜单配置</td><td><code>idf.py menuconfig</code></td><td>修改分区表、PSRAM、NimBLE、日志等级与安全项</td></tr><tr><td>基线保存</td><td><code>idf.py save-defconfig</code></td><td>生成精简 <code>sdkconfig.defaults</code> 提交 Git</td></tr><tr><td>编译烧录监视</td><td><code>idf.py -p COM5 flash monitor</code></td><td>退出监视器快捷键：<code>Ctrl + ]</code></td></tr><tr><td>体积审计</td><td><code>idf.py size</code> / <code>size-components</code></td><td>查 Flash、IRAM、DRAM 占用大户</td></tr><tr><td>崩溃解码</td><td><code>xtensa-esp32s3-elf-addr2line -pfiaC -e build/app.elf &lt;addr&gt;</code></td><td>离线翻译现场 Backtrace 地址</td></tr><tr><td>Core Dump</td><td><code>idf.py coredump-info --core dump.bin build/app.elf</code></td><td>复原崩溃时刻全线程栈与变量</td></tr><tr><td>NVS 打包</td><td><code>nvs_partition_gen.py generate in.csv out.bin 0x4000</code></td><td>产线批量生成一机一密出厂分区</td></tr><tr><td>App 分区对齐</td><td><code>0x10000</code>（64 KB）</td><td><code>factory</code>、<code>ota_0</code>、<code>ota_1</code> 强制对齐</td></tr><tr><td>Data 分区对齐</td><td><code>0x1000</code>（4 KB）</td><td><code>nvs</code>、<code>otadata</code>、<code>phy_init</code>、<code>storage</code>、<code>coredump</code></td></tr><tr><td>关键内存属性</td><td><code>IRAM_ATTR</code> / <code>DRAM_ATTR</code> / <code>RTC_DATA_ATTR</code> / <code>EXT_RAM_BSS_ATTR</code></td><td>分别放 IRAM、片内 DRAM、Deep Sleep RTC 域、PSRAM</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B：ESP32 家族硬件外设、安全 eFuse 与模组选型核对表"><div class="lesson-head"><h3 class="lesson-title">附录 B：ESP32 家族硬件外设、安全 eFuse 与模组选型核对表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>核对项</th><th>ESP32（经典）</th><th>ESP32-S3</th><th>ESP32-C3</th><th>ESP32-C6</th><th>ESP32-H2</th><th>ESP32-P4</th></tr></thead><tbody><tr><td>CPU 核心</td><td>双核 LX6</td><td>双核 LX7</td><td>单核 RV32</td><td>HP+LP RV32</td><td>单核 RV32</td><td>双核 RV32 400M+LP</td></tr><tr><td>Wi-Fi</td><td>2.4G Wi-Fi 4</td><td>2.4G Wi-Fi 4</td><td>2.4G Wi-Fi 4</td><td>2.4G Wi-Fi 6</td><td>无</td><td>无（外挂射频）</td></tr><tr><td>蓝牙</td><td>BT Classic + BLE 4.2</td><td>BLE 5.0</td><td>BLE 5.0</td><td>BLE 5.3</td><td>BLE 5.3</td><td>无</td></tr><tr><td>802.15.4</td><td>无</td><td>无</td><td>无</td><td>Thread/Zigbee</td><td>Thread/Zigbee</td><td>无</td></tr><tr><td>原生 USB</td><td>无</td><td>USB OTG + JTAG</td><td>USB Serial/JTAG</td><td>USB Serial/JTAG</td><td>USB Serial/JTAG</td><td>高速 USB</td></tr><tr><td>彩屏/视觉</td><td>SPI/有限 I80</td><td>RGB/8080/DVP</td><td>仅小 SPI</td><td>仅小 SPI</td><td>仅小 SPI</td><td>MIPI-DSI/CSI</td></tr><tr><td>关键引脚避坑</td><td>Flash 6–11 禁用</td><td>R8 Octal 占 GPIO35–37</td><td>Strapping 脚查手册</td><td>Strapping 脚查手册</td><td>查 LP IO 复用</td><td>查供电与 DSI 布线</td></tr><tr><td>安全启动 v2</td><td>需 ECO V3</td><td>支持</td><td>支持</td><td>支持</td><td>支持</td><td>支持</td></tr></tbody></table></div>
+<p><strong>模组采购提醒：</strong> 选型时优先确认完整料号后缀（如 <code>N8R2</code>、<code>N8R8</code>、<code>N16R8</code>）与认证标志（SRRC/FCC/CE）；若涉及外置天线版本（后缀带 <code>U</code> 或 IPEX 座），须配合已认证天线规格书避免整机认证受阻。</p>
+</div></article>
+<article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="core" data-title="附录 C：LVGL 彩屏调试、低功耗实测与量产上线前验收清单"><div class="lesson-head"><h3 class="lesson-title">附录 C：LVGL 彩屏调试、低功耗实测与量产上线前验收清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>工程可复现</strong>：干净目录执行 <code>idf.py build</code> 可直接编过，Git 未提交 <code>build/</code>、<code>sdkconfig</code>、任何私钥或真实 Wi-Fi 密码。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>分区留余量</strong>：<code>ota_0</code> / <code>ota_1</code> 至少预留 30% 以上二进制增长空间；<code>nvs</code> 与 <code>fctry</code> 只读出厂分区物理分离。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>内存双指标达标</strong>：带满负载（Wi-Fi + TLS/MQTT + LVGL 切页）跑 24 小时后，<code>internal_min</code> 与 <code>dma_largest</code> 平稳无阶梯泄漏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>中断与双核合规</strong>：所有 <code>ESP_INTR_FLAG_IRAM</code> 回调调用链全加 <code>IRAM_ATTR</code>，所有跨线程 LVGL 调用均已通过锁或队列保护。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>断网与供电压力测试</strong>：连续插拔路由器 20 次能自动恢复上线；模拟 Wi-Fi 发射与背光全开时 3.3V 轨纹波无 Brownout 复位。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>OTA 防砖演练</strong>：实测“下载一半断电”保留旧版、“新固件故意不确认”自动回滚、“正常签名包”升级成功并锁定版本。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全合规核验</strong>：量产固件开启 TLS 证书链校验（无跳过校验后门）、关闭 Debug 明文敏感日志；Release eFuse 熔断前已完成黄金样机复核与私钥离线备份。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>符号归档</strong>：每个发布版本已成套保存 <code>merged-flash.bin</code>、签名 <code>app.bin</code>、<code>app.elf</code>、SHA256 清单与发布说明。</span></label></li></ul>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<p>做了十几年嵌入式产品，真正让你少掉一半头发的往往不是多高深的算法，而是那几条<strong>用返修单换出来的土规矩</strong>：</p>
+<ul><li><strong>开机先问“我是谁、上次咋死的”</strong>：<code>app_main()</code> 第一屏必打固件版本号、Git Commit、芯片修订号、Flash/PSRAM 大小、<code>esp_reset_reason()</code> 和上次是否有未上传的 Core Dump。客户发一张串口截图过来，十秒就能缩小 80% 排查范围。</li><li><strong>分区表第一天按大一号定死</strong>：卖硬件最怕半年后领导说“加个中文语音包”或“接 Matter”，结果当初省 3 毛钱选了 4 MB Flash，双区 OTA 挤都挤不下。<strong>宁可留空 2 MB，也别差那 100 KB。</strong></li><li><strong>调试工具顺手组合</strong>：<code>idf.py monitor</code>（看实时解码日志）+ <code>esptool.py</code>（救砖/合包/读信息）+ <code>lv_font_conv</code>（裁剪超小中文字体）+ 便携式 <strong>USB 功耗计 / PPK2</strong>（抓毫秒级发射脉冲与微安级休眠曲线）+ <strong>EMQX / MQTTX</strong>（本地验证 MQTT 5/mTLS 报文）。</li><li><strong>版本锁死胜过一切玄学</strong>：切忌今天拉 <code>master</code> 分支、明天升小版本，团队 5 个人编出 5 种怪 bug；正式立项当天就锁死 ESP-IDF LTS Tag 与 <code>dependencies.lock</code>。</li></ul>
+<h3 id="sec-7-1360" class="sub-h3">翻车复盘</h3>
+<details class="qa-box">
+<summary>复盘 1：实验室 30 块样机全正常，第一批 2000 台出货后用户反馈“点保存设置偶尔重启”</summary><div class='qa-body'>
+<p><strong>现场</strong>：用户只在同时滑动按键触发编码器中断 + 点击保存设置（写入 NVS）时才会随机崩溃，且研发台用 USB 供电几乎复现不了。 <strong>根因</strong>：编码器驱动注册中断时加了 <code>ESP_INTR_FLAG_IRAM</code>，但中断回调里调用了一个没加 <code>IRAM_ATTR</code> 的方向查表 helper 函数（放在 Flash 上）。平时 Flash Cache 开着完全没事；偏偏在保存 NVS 擦写扇区的那 20 ms 窗口里转了一下旋钮，瞬间触发 <code>Cache disabled but cached memory region accessed</code>。 <strong>教训</strong>：凡是带 <code>ESP_INTR_FLAG_IRAM</code> 的工程，上线前必跑一段“<strong>后台每秒写一次 NVS，前台狂转旋钮 + 狂按按键</strong>”的极限压力测试，半小时就能把潜伏半年的炸弹全炸出来。</p>
+</div></details>
+<details class="qa-box">
+<summary>复盘 2：RGB 480×480 智能面板刚连 Wi-Fi 还好，只要一跑 HTTPS OTA 整个屏幕就左右乱晃</summary><div class='qa-body'>
+<p><strong>现场</strong>：单测 LVGL 动画 50 FPS 丝滑无比，但后台一旦开启 HTTPS OTA 下载并写 Flash，屏幕画面每隔几百毫秒就水平撕裂漂移一截。 <strong>根因</strong>：RGB 并口 PCLK 靠不断读取 Octal PSRAM 维持行扫描；OTA 一边 TLS 解密一边频繁擦写 Flash，总线仲裁争抢导致 LCD FIFO 瞬间欠载。 <strong>教训</strong>：ESP32-S3 驱动 RGB 屏必开片内 <strong>Bounce Buffer</strong>（<code>bounce_buffer_size_px = width × 10</code>）；且 OTA 下载期间适当降级 UI 复杂动画，把带宽和片内 RAM 优先让给升级主线。</p>
+</div></details>
+<details class="qa-box">
+<summary>复盘 3：量产急单提前熔断了 Release eFuse，第二天发现分区表地址少留了 64 KB</summary><div class='qa-body'>
+<p><strong>现场</strong>：为了让“防抄板”早点过评审，产线工程师直接按 Release 脚本烧熔了首批 50 块板子的 eFuse 并禁用了串口下载模式，结果联调时发现预留的 <code>storage</code> 分区放不下新版多语言字库，且由于 Secure Boot + Flash 加密已锁死，板子既不能重烧分区表也无法通过串口救回，整批报废。 <strong>教训</strong>：<strong>永远把“量产熔断”放在功能冻结 + 黄金样机全链路演练（含一次真实跨版本 OTA 与异常回滚）之后</strong>；烧录脚本里增加交互式二次确认，严禁把 Development 与 Release 脚本混放同一个文件夹！</p>
+</div></details>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-476"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-476</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/esp32-idf-lvgl-iot-firmware-course/01-esp32-dualcore-partition-map.webp</span></div><figcaption class="ztjh-ph-cap">双核物联网芯片分工、外扩内存与包含引导/参数/双应用槽的闪存分区图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-477"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-477</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/esp32-idf-lvgl-iot-firmware-course/02-lvgl-dma-double-buffer-gui.webp</span></div><figcaption class="ztjh-ph-cap">嵌入式图形库双帧缓冲区经 DMA 异步刷新彩屏实现流畅动画架构图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-478"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-478</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/esp32-idf-lvgl-iot-firmware-course/03-esp32-deepsleep-efuse-factory.webp</span></div><figcaption class="ztjh-ph-cap">物联网电池休眠唤醒功耗脉冲曲线与量产加密烧录安全防篡改产线图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "hw_esp_v1", "total": 35};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

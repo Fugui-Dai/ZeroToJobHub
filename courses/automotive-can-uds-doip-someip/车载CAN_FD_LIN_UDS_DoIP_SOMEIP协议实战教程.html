@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">CAN FD / LIN / UDS / DoIP / SOME/IP（30 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">32 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础——认识车载网络分层、CAN 帧与虚拟台架（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 车载网络全景与不可越过的安全边界</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 CAN 物理层、差分信号与 120Ω 终端</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 经典 CAN 帧、仲裁与错误帧</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 CAN FD：更长负载、更高带宽与 CRC</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 Linux SocketCAN、vcan0 与抓包基础</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 LIN 主从调度与车身低成本网络</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门——把 DBC 信号、ISO-TP 与 UDS 会话读明白（第 7–12 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 DBC 文件、消息、信号与节点</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Intel 小端与 Motorola 大端：DBC 位解码</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 多路复用、有符号值与物理量边界</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 ISO-TP（ISO 15765-2）单帧与多帧</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 UDS 诊断模型：会话、请求、响应与 NRC</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 物理寻址、功能寻址与诊断 ID</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶——掌握 UDS 诊断服务、DoIP 与 SOME/IP（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 UDS 会话控制、TesterPresent 与复位</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 读取/写入 DID：0x22 与 0x2E</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 DTC 读取、快照与清除：0x19 与 0x14</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 安全访问 0x27 与例程 0x31 的研发边界</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 DoIP：发现、TCP/UDP 与路由激活</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 SOME/IP 消息头、服务与序列化</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入——掌握服务发现、序列化、网关选型与安全测试（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 SOME/IP-SD 服务发现与订阅</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 SOME/IP 序列化与接口兼容</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 CAN、DoIP、SOME/IP 与 TSN 的选型</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 SocketCAN 与 ISO-TP 自动化实验</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 vsomeip 虚拟网络与日志排障</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 车载协议安全：认证、隔离与授权测试</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——把协议栈落到 AAOS 网关、台架与量产治理（第 25–30 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 DBC 版本治理与信号契约评审</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 AAOS VHAL 与车载协议网关集成</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 车载以太网、VLAN/TSN 与 SOME/IP 运维</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 HIL 台架测试计划与安全联锁</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 综合项目：虚拟网关与诊断仿真</span></a></li><li data-toc-id="lesson-30" data-tag="career"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 车载协议与诊断工程师面试</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表</span></a></li><li data-toc-id="lesson-32" data-tag="core"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">附录 B 高频自测 15 问</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">从 SocketCAN 台架和 DBC 位解码，到 ISO-TP、UDS 诊断、DoIP、SOME/IP-SD、序列化、安全边界与车规网关</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>本课从总线基础讲起，但建议先掌握 Linux 驱动与 AAOS 基础。 · CAN FD / UDS / DoIP / SOME/IP</span></div><div class="pr-links"><a class="pr-link" href="../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html">先学：Linux/Android 驱动开发实战 →</a><a class="pr-link" href="../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html">先学：Android Automotive OS 车载座舱实战 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1986–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">车内控制从 CAN 短帧广播发展到 CAN FD 与 LIN 分层，诊断从 K-line 演进到 ISO-TP/UDS，高带宽传感器和域控制器又推动 DoIP 与 SOME/IP 车载以太网，形成确定性总线与面向服务网络并存的架构。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1986</span><span class="ztjh-origin-ev">Bosch 公开发布 CAN，为车载多节点实时通信奠定基础</span></li><li><span class="ztjh-origin-yr">1991</span><span class="ztjh-origin-ev">CAN 2.0 规范形成，标准帧、扩展帧与仲裁机制广泛采用</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">ISO-TP 与 UDS 逐步成为统一诊断传输和会话服务基石</span></li><li><span class="ztjh-origin-yr">2010s–至今</span><span class="ztjh-origin-ev">车载以太网、DoIP、SOME/IP-SD 与面向服务架构在域控制器落地</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>DBC 位序、诊断 NRC、DoIP 分帧和 SOME/IP 版本/TTL 任一错误都会让网关语义失真，必须按层验证并守住台架安全边界。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-acd_proto_lab">🛠 DBC 位解码、UDS/NRC 翻译与协议场景选型器</a></div>
+    <h1 id="top" class="book-title">车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录）</h1>
+<blockquote class="callout">官方文档基线（核验 <code>2026-12-28</code>）：<a href="https://docs.kernel.org/networking/can.html" target="_blank" rel="noopener noreferrer">Linux SocketCAN 文档</a> · <a href="https://github.com/linux-can/can-utils" target="_blank" rel="noopener noreferrer">linux-can/can-utils</a> · <a href="https://www.autosar.org/standards/classic-platform/" target="_blank" rel="noopener noreferrer">AUTOSAR Classic Platform</a> · <a href="https://github.com/COVESA/vsomeip" target="_blank" rel="noopener noreferrer">COVESA vsomeip</a></blockquote>
+<blockquote class="callout callout-warning">安全与学习边界：全部总线、诊断与以太网实验只允许在 <code>vcan0</code>、vsomeip 虚拟网络、模拟器或明确授权且与实车机械/电气隔离的研发台架进行。严禁在实车行驶中注入未知帧、发送 UDS 写/复位/安全访问、改变制动/转向/动力/气囊等控制状态，或连接来历不明车辆。真实车辆问题应停止写入并按车厂授权诊断流程处理。</blockquote>
+<p>车载协议栈呈现“低速总线负责确定性、以太网负责高带宽、诊断协议负责受控访问”的分层格局。CAN/CAN FD 与 LIN 处理车身和实时控制，ISO-TP 把多帧诊断消息拆装，UDS 提供会话、DID、DTC 与例程，DoIP 把诊断搬到 IP，SOME/IP 则为面向服务的通信提供方法、事件和发现。本课坚持只在虚拟接口和安全台架实验，先讲清帧、位、字节序与信号，再进入诊断和协议选型，最后讨论网关隔离、安全认证和量产测试。</p>
+<div class="widget-embed" id="widget-acd_proto_lab"><style>
+:root {
+  color-scheme: light;
+  --acd_bg: #f5f8ff;
+  --acd_card: #ffffff;
+  --acd_text: #13213e;
+  --acd_muted: #52617c;
+  --acd_border: #c6d2e9;
+  --acd_accent: #2563eb;
+  --acd_soft: #dbeafe;
+  --acd_good: #087f5b;
+  --acd_good_bg: #e4f7ef;
+  --acd_warn: #9a5b00;
+  --acd_warn_bg: #fff3d5;
+  --acd_bad: #b42318;
+  --acd_bad_bg: #fdebe9;
+  --acd_code: #0b1530;
+  --acd_code_text: #e8efff;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --acd_bg: #f5f8ff;
+  --acd_card: #ffffff;
+  --acd_text: #13213e;
+  --acd_muted: #52617c;
+  --acd_border: #c6d2e9;
+  --acd_accent: #2563eb;
+  --acd_soft: #dbeafe;
+  --acd_good: #087f5b;
+  --acd_good_bg: #e4f7ef;
+  --acd_warn: #9a5b00;
+  --acd_warn_bg: #fff3d5;
+  --acd_bad: #b42318;
+  --acd_bad_bg: #fdebe9;
+  --acd_code: #0b1530;
+  --acd_code_text: #e8efff;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --acd_bg: #081126;
+  --acd_card: #111f3a;
+  --acd_text: #f1f6ff;
+  --acd_muted: #b9c9e6;
+  --acd_border: #385781;
+  --acd_accent: #80b7ff;
+  --acd_soft: #12305a;
+  --acd_good: #75dfb9;
+  --acd_good_bg: #10372e;
+  --acd_warn: #ffd17a;
+  --acd_warn_bg: #3b2d13;
+  --acd_bad: #ffaaa0;
+  --acd_bad_bg: #432023;
+  --acd_code: #040b1b;
+  --acd_code_text: #eaf1ff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --acd_bg: #081126;
+    --acd_card: #111f3a;
+    --acd_text: #f1f6ff;
+    --acd_muted: #b9c9e6;
+    --acd_border: #385781;
+    --acd_accent: #80b7ff;
+    --acd_soft: #12305a;
+    --acd_good: #75dfb9;
+    --acd_good_bg: #10372e;
+    --acd_warn: #ffd17a;
+    --acd_warn_bg: #3b2d13;
+    --acd_bad: #ffaaa0;
+    --acd_bad_bg: #432023;
+    --acd_code: #040b1b;
+    --acd_code_text: #eaf1ff;
+  }
+}
+.acd_lab { box-sizing: border-box; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--acd_border); border-radius: 16px; background: var(--acd_bg); color: var(--acd_text); line-height: 1.58; }
+.acd_lab * { box-sizing: border-box; }
+.acd_lab h3, .acd_lab h4, .acd_lab p { margin-top: 0; }
+.acd_lab h3 { margin-bottom: .35rem; font-size: 1.22rem; }
+.acd_lab h4 { margin-bottom: .45rem; color: var(--acd_text); }
+.acd_lab p { color: var(--acd_muted); }
+.acd_head { display: flex; gap: .8rem; align-items: flex-start; justify-content: space-between; margin-bottom: .8rem; }
+.acd_tag { display: inline-block; margin-bottom: .25rem; padding: .1rem .5rem; border-radius: 999px; background: var(--acd_soft); color: var(--acd_accent); font-size: .74rem; font-weight: 700; }
+.acd_stamp { padding: .22rem .5rem; border: 1px solid var(--acd_border); border-radius: 8px; color: var(--acd_muted); font-size: .76rem; }
+.acd_tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .9rem; padding: .35rem; border-radius: 12px; background: var(--acd_soft); }
+.acd_tab { flex: 1 1 210px; padding: .62rem .7rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--acd_muted); cursor: pointer; font: inherit; font-weight: 700; }
+.acd_tab[aria-selected="true"] { border-color: var(--acd_border); background: var(--acd_card); color: var(--acd_accent); }
+.acd_tab:focus-visible, .acd_input:focus-visible, .acd_select:focus-visible, .acd_btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--acd_accent) 45%, transparent); outline-offset: 2px; }
+.acd_hidden[hidden] { display: none !important; }
+.acd_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.acd_fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.acd_card, .acd_out { min-width: 0; padding: .82rem; border: 1px solid var(--acd_border); border-radius: 12px; background: var(--acd_card); }
+.acd_field { display: grid; gap: .25rem; color: var(--acd_muted); font-size: .83rem; }
+.acd_field_full { grid-column: 1 / -1; }
+.acd_input, .acd_select { width: 100%; padding: .55rem .6rem; border: 1px solid var(--acd_border); border-radius: 9px; background: var(--acd_card); color: var(--acd_text); font: inherit; }
+.acd_btn { margin-top: .68rem; padding: .58rem .82rem; border: 1px solid var(--acd_accent); border-radius: 9px; background: var(--acd_accent); color: #ffffff; cursor: pointer; font: inherit; font-weight: 700; }
+html[data-theme="dark"] .acd_btn { color: #061127; }
+.acd_code { margin: .55rem 0 0; padding: .72rem; overflow-x: auto; border-radius: 9px; background: var(--acd_code); color: var(--acd_code_text); white-space: pre-wrap; word-break: break-word; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.acd_list { margin: .45rem 0 0; padding-left: 1.15rem; color: var(--acd_muted); }
+.acd_list li { margin: .24rem 0; }
+.acd_note { margin-top: .72rem; padding: .68rem .75rem; border-left: 3px solid var(--acd_accent); border-radius: 8px; background: var(--acd_soft); color: var(--acd_text); font-size: .88rem; }
+.acd_warn { border-left-color: var(--acd_warn); background: var(--acd_warn_bg); }
+.acd_bad { border-left-color: var(--acd_bad); background: var(--acd_bad_bg); }
+.acd_footer { margin-top: .8rem; padding-top: .62rem; border-top: 1px solid var(--acd_border); color: var(--acd_muted); font-size: .79rem; }
+@media (max-width: 760px) {
+  .acd_grid, .acd_fields { grid-template-columns: 1fr; }
+  .acd_field_full { grid-column: auto; }
+  .acd_head { display: block; }
+  .acd_stamp { display: inline-block; margin-top: .35rem; }
+}
+</style>
+
+<div class="acd_lab" id="acd_proto_lab">
+  <header class="acd_head">
+    <div>
+      <span class="acd_tag">OFFLINE VEHICLE PROTOCOL LAB</span>
+      <h3>DBC 位解码、UDS/NRC 翻译与协议场景选型器</h3>
+      <p>严格限于虚拟台架与协议原理：手算 Intel/Motorola 位序、解析 UDS 正负响应，再比较 CAN FD、DoIP 与 SOME/IP。</p>
+    </div>
+    <span class="acd_stamp">只仿真 · 不连接车辆</span>
+  </header>
+
+  <div class="acd_tabs" role="tablist" aria-label="车载协议互动实验">
+    <button class="acd_tab" type="button" role="tab" aria-selected="true" aria-controls="acd_panel_can" id="acd_tab_can" data-acd-tab="can">① CAN/DBC 信号解码</button>
+    <button class="acd_tab" type="button" role="tab" aria-selected="false" aria-controls="acd_panel_uds" id="acd_tab_uds" data-acd-tab="uds" tabindex="-1">② UDS 正/负响应</button>
+    <button class="acd_tab" type="button" role="tab" aria-selected="false" aria-controls="acd_panel_sel" id="acd_tab_sel" data-acd-tab="sel" tabindex="-1">③ CAN / DoIP / SOME/IP 选型</button>
+  </div>
+
+  <section class="acd_panel" id="acd_panel_can" role="tabpanel" aria-labelledby="acd_tab_can" data-acd-panel="can">
+    <div class="acd_grid">
+      <div class="acd_card">
+        <h4>帧数据与信号位定义</h4>
+        <div class="acd_fields">
+          <label class="acd_field acd_field_full" for="acd_can_data">Data（十六进制，可空格分隔）
+            <input class="acd_input" id="acd_can_data" value="00 11 22 33 44 55 66 77" spellcheck="false" />
+          </label>
+          <label class="acd_field" for="acd_can_start">Start bit
+            <input class="acd_input" id="acd_can_start" type="number" min="0" value="8" />
+          </label>
+          <label class="acd_field" for="acd_can_len">Length（位）
+            <input class="acd_input" id="acd_can_len" type="number" min="1" max="64" value="12" />
+          </label>
+          <label class="acd_field" for="acd_can_order">Byte order
+            <select class="acd_select" id="acd_can_order">
+              <option value="intel">Intel 小端</option>
+              <option value="motorola">Motorola 大端</option>
+            </select>
+          </label>
+          <label class="acd_field" for="acd_can_signed">符号
+            <select class="acd_select" id="acd_can_signed">
+              <option value="false">Unsigned</option>
+              <option value="true">Signed</option>
+            </select>
+          </label>
+          <label class="acd_field" for="acd_can_factor">Factor
+            <input class="acd_input" id="acd_can_factor" type="number" step="any" value="0.1" />
+          </label>
+          <label class="acd_field" for="acd_can_offset">Offset
+            <input class="acd_input" id="acd_can_offset" type="number" step="any" value="-40" />
+          </label>
+        </div>
+        <button class="acd_btn" id="acd_can_run" type="button">按位解码</button>
+      </div>
+      <div class="acd_card">
+        <h4>位序展开与物理量</h4>
+        <pre class="acd_code" id="acd_can_out">等待解码。</pre>
+        <ul class="acd_list" id="acd_can_list"></ul>
+      </div>
+    </div>
+    <div class="acd_note acd_warn"><strong>安全边界：</strong>本工具只处理你粘贴的字节，不打开任何 CAN 接口。真实车辆行驶中严禁注入未知帧、改变控制信号或修改 DBC 后直接发送。</div>
+  </section>
+
+  <section class="acd_panel acd_hidden" id="acd_panel_uds" role="tabpanel" aria-labelledby="acd_tab_uds" data-acd-panel="uds" hidden>
+    <div class="acd_grid">
+      <div class="acd_card">
+        <h4>请求与响应字节</h4>
+        <label class="acd_field" for="acd_uds_req">请求（例如 22 F1 90）
+          <input class="acd_input" id="acd_uds_req" value="22 F1 90" spellcheck="false" />
+        </label>
+        <label class="acd_field" for="acd_uds_res" style="margin-top:.55rem">响应（例如 62 F1 90 41 42 43 或 7F 22 31）
+          <input class="acd_input" id="acd_uds_res" value="62 F1 90 41 42 43" spellcheck="false" />
+        </label>
+        <button class="acd_btn" id="acd_uds_run" type="button">翻译请求/响应</button>
+      </div>
+      <div class="acd_card">
+        <h4>字段解释</h4>
+        <pre class="acd_code" id="acd_uds_out">等待翻译。</pre>
+        <ul class="acd_list" id="acd_uds_list"></ul>
+      </div>
+    </div>
+    <div class="acd_note acd_bad"><strong>禁止实车写入：</strong>会话切换、复位、安全访问、写 DID、清 DTC 和例程都只能在虚拟 ECU 或授权隔离台架操作。</div>
+  </section>
+
+  <section class="acd_panel acd_hidden" id="acd_panel_sel" role="tabpanel" aria-labelledby="acd_tab_sel" data-acd-panel="sel" hidden>
+    <div class="acd_grid">
+      <div class="acd_card">
+        <h4>场景约束</h4>
+        <div class="acd_fields">
+          <label class="acd_field" for="acd_sel_payload">单条数据大小
+            <select class="acd_select" id="acd_sel_payload">
+              <option value="small">≤ 8 字节短信号</option>
+              <option value="medium">9–64 字节</option>
+              <option value="large">> 64 字节/诊断或大对象</option>
+            </select>
+          </label>
+          <label class="acd_field" for="acd_sel_timing">时序目标
+            <select class="acd_select" id="acd_sel_timing">
+              <option value="hard">硬实时/确定性</option>
+              <option value="soft">软实时服务</option>
+              <option value="diag">非周期诊断</option>
+            </select>
+          </label>
+          <label class="acd_field" for="acd_sel_need">核心需求
+            <select class="acd_select" id="acd_sel_need">
+              <option value="broadcast">简单广播/信号</option>
+              <option value="service">方法/事件/服务发现</option>
+              <option value="uds">UDS 诊断</option>
+            </select>
+          </label>
+          <label class="acd_field" for="acd_sel_nodes">节点规模
+            <select class="acd_select" id="acd_sel_nodes">
+              <option value="small">2–8 节点</option>
+              <option value="medium">10–40 节点</option>
+              <option value="large">大量端点/服务</option>
+            </select>
+          </label>
+        </div>
+        <button class="acd_btn" id="acd_sel_run" type="button">生成选型建议</button>
+      </div>
+      <div class="acd_card">
+        <h4>建议与取舍</h4>
+        <pre class="acd_code" id="acd_sel_out">等待选择。</pre>
+        <ul class="acd_list" id="acd_sel_list"></ul>
+      </div>
+    </div>
+    <div class="acd_note"><strong>提示：</strong>量产架构常是组合：CAN FD 保留确定性控制，SOME/IP 承载座舱/域服务，DoIP 承载大流量诊断；中间必须经网关隔离与映射。</div>
+  </section>
+
+  <div class="acd_footer">所有计算在当前页面本地完成；不访问 SocketCAN、网络接口或真实车辆。</div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("acd_proto_lab");
+  if (!root) return;
+  function activate(name) {
+    root.querySelectorAll("[data-acd-tab]").forEach(function (btn) {
+      var on = btn.getAttribute("data-acd-tab") === name;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+    });
+    root.querySelectorAll("[data-acd-panel]").forEach(function (panel) {
+      var on = panel.getAttribute("data-acd-panel") === name;
+      panel.hidden = !on;
+      panel.classList.toggle("acd_hidden", !on);
+    });
+  }
+  root.querySelectorAll("[data-acd-tab]").forEach(function (btn) {
+    btn.addEventListener("click", function () { activate(btn.getAttribute("data-acd-tab")); });
+  });
+  function fillList(el, items) {
+    el.replaceChildren();
+    items.forEach(function (text) {
+      var li = document.createElement("li");
+      li.textContent = text;
+      el.appendChild(li);
+    });
+  }
+  function parseHex(text) {
+    var clean = text.replace(/0x/gi, "").replace(/[^0-9a-fA-F]/g, "");
+    if (!clean.length || clean.length % 2 !== 0) return null;
+    var out = [];
+    for (var i = 0; i < clean.length; i += 2) out.push(parseInt(clean.slice(i, i + 2), 16));
+    return out;
+  }
+  function bitAt(bytes, pos) {
+    var byteIndex = Math.floor(pos / 8);
+    if (byteIndex < 0 || byteIndex >= bytes.length) return null;
+    return BigInt((bytes[byteIndex] >> (pos % 8)) & 1);
+  }
+  function decodeSignal() {
+    var bytes = parseHex(document.getElementById("acd_can_data").value);
+    var start = Number(document.getElementById("acd_can_start").value);
+    var length = Number(document.getElementById("acd_can_len").value);
+    var order = document.getElementById("acd_can_order").value;
+    var signed = document.getElementById("acd_can_signed").value === "true";
+    var factor = Number(document.getElementById("acd_can_factor").value);
+    var offset = Number(document.getElementById("acd_can_offset").value);
+    var out = document.getElementById("acd_can_out");
+    var list = document.getElementById("acd_can_list");
+    if (!bytes) {
+      out.textContent = "Data 必须是非空且字节数为整数的十六进制串。";
+      fillList(list, ["例如：00 11 22 33 44 55 66 77 或 0011223344556677。"]);
+      return;
+    }
+    if (!Number.isInteger(start) || start < 0 || !Number.isInteger(length) || length < 1 || length > 64) {
+      out.textContent = "Start bit 必须 ≥ 0，Length 必须是 1–64 的整数。";
+      fillList(list, ["CAN FD 最多 64 字节；信号长度不能超过 64 位教学上限。"]);
+      return;
+    }
+    if (!Number.isFinite(factor) || !Number.isFinite(offset)) {
+      out.textContent = "Factor 与 Offset 必须是有限数字。";
+      fillList(list, ["请填写十进制数，例如 0.1 与 -40。"]);
+      return;
+    }
+    var positions = [];
+    var raw = 0n;
+    if (order === "intel") {
+      for (var i = 0; i < length; i++) {
+        var pos = start + i;
+        positions.push(pos);
+        var b = bitAt(bytes, pos);
+        if (b === null) {
+          out.textContent = "信号越过 Data 可用位数。";
+          fillList(list, ["Data 只有 " + (bytes.length * 8) + " 位，请增加字节或调整 Start/Length。"]);
+          return;
+        }
+        raw += b << BigInt(i);
+      }
+    } else {
+      var mpos = start;
+      for (var j = 0; j < length; j++) {
+        positions.push(mpos);
+        var mb = bitAt(bytes, mpos);
+        if (mb === null) {
+          out.textContent = "Motorola 信号越过 Data 可用位数。";
+          fillList(list, ["Motorola 起始位通常表示 MSB；请用真实 DBC 核对 start bit。"]);
+          return;
+        }
+        raw = (raw << 1n) | mb;
+        if (mpos % 8 === 0) mpos += 15;
+        else mpos -= 1;
+      }
+    }
+    var unsignedRaw = raw;
+    if (signed && ((raw >> BigInt(length - 1)) & 1n) === 1n) {
+      raw -= (1n << BigInt(length));
+    }
+    var physical = Number(raw) * factor + offset;
+    out.textContent =
+      "Byte order：" + order + "\nDLC：" + bytes.length + " B（" + bytes.length * 8 + " 位）" +
+      "\n取位序列：" + positions.join(",") +
+      "\nRaw（unsigned）：" + unsignedRaw.toString() +
+      "\nRaw（解释符号后）：" + raw.toString() +
+      "\nPhysical：raw × factor + offset = " + Number(raw) + " × " + factor + " + " + offset + " = " + physical;
+    var notes = [
+      "DBC 的 start bit、length、byte order、signed、factor、offset 必须来自同版本的数据库。",
+      "CAN FD 的 DLC 9–15 会映射到更大离散长度，本输入按实际十六进制字节数显示。"
+    ];
+    if (Math.abs(Number(raw)) > 9007199254740991) {
+      notes.push("Raw 超过 JavaScript 安全整数范围：本页用 BigInt 保留整数，但物理量转 Number 可能存在精度损失，需用后端/64 位工具复核。");
+    }
+    notes.push("仅在 vcan0/虚拟台架验证；不要把调参后的信号直接发往实车。");
+    fillList(list, notes);
+  }
+  document.getElementById("acd_can_run").addEventListener("click", decodeSignal);
+  decodeSignal();
+
+  var services = {
+    0x10: "DiagnosticSessionControl",
+    0x11: "ECUReset",
+    0x14: "ClearDiagnosticInformation",
+    0x19: "ReadDTCInformation",
+    0x22: "ReadDataByIdentifier",
+    0x27: "SecurityAccess",
+    0x28: "CommunicationControl",
+    0x2e: "WriteDataByIdentifier",
+    0x31: "RoutineControl",
+    0x3e: "TesterPresent"
+  };
+  var nrcNames = {
+    0x11: "serviceNotSupported",
+    0x12: "subFunctionNotSupported",
+    0x13: "incorrectMessageLengthOrInvalidFormat",
+    0x22: "conditionsNotCorrect",
+    0x24: "requestSequenceError",
+    0x31: "requestOutOfRange",
+    0x33: "securityAccessDenied",
+    0x35: "invalidKey",
+    0x36: "exceedNumberOfAttempts",
+    0x37: "requiredTimeDelayNotExpired",
+    0x78: "responsePending",
+    0x7e: "subFunctionNotSupportedInActiveSession",
+    0x7f: "serviceNotSupportedInActiveSession"
+  };
+  function hexByte(n) {
+    return Number(n).toString(16).toUpperCase().padStart(2, "0");
+  }
+  function translateUds() {
+    var req = parseHex(document.getElementById("acd_uds_req").value);
+    var res = parseHex(document.getElementById("acd_uds_res").value);
+    var out = document.getElementById("acd_uds_out");
+    var list = document.getElementById("acd_uds_list");
+    if (!req || !res) {
+      out.textContent = "请求或响应不是合法十六进制字节。";
+      fillList(list, ["每字节用两个十六进制字符，可空格分隔。"]);
+      return;
+    }
+    var sid = req[0];
+    var serviceName = services[sid] || "未知/厂家自定义服务";
+    var lines = [
+      "请求 SID：0x" + hexByte(sid) + "（" + serviceName + "）",
+      "请求长度：" + req.length + " 字节"
+    ];
+    if (sid === 0x22 && req.length >= 3) {
+      lines.push("请求 DID：0x" + hexByte(req[1]) + hexByte(req[2]));
+    }
+    if (sid === 0x2e && req.length >= 3) {
+      lines.push("写入 DID：0x" + hexByte(req[1]) + hexByte(req[2]) + "，data 长度 " + Math.max(0, req.length - 3));
+    }
+    if (sid === 0x10 && req.length >= 2) {
+      lines.push("请求子功能/会话：0x" + hexByte(req[1]));
+    }
+    if (sid === 0x3e && req.length >= 2) {
+      lines.push("TesterPresent 子功能：0x" + hexByte(req[1]) + (req[1] === 0x80 ? "（允许抑制正响应）" : ""));
+    }
+    if (sid === 0x19 && req.length >= 2) {
+      lines.push("ReadDTC 子功能：0x" + hexByte(req[1]));
+    }
+    lines.push("");
+    lines.push("响应首字节：0x" + hexByte(res[0]));
+    if (res[0] === 0x7f) {
+      if (res.length < 3) {
+        lines.push("否定响应长度不足 3 字节。");
+      } else {
+        var negSid = res[1];
+        var nrc = res[2];
+        lines.push("否定响应：0x7F, 原 SID=0x" + hexByte(negSid) + ", NRC=0x" + hexByte(nrc) + "（" + (nrcNames[nrc] || "未知/厂家 NRC") + "）");
+      }
+    } else if (res[0] === ((sid + 0x40) & 0xff)) {
+      lines.push("正响应：0x" + hexByte(res[0]) + " = 请求 SID + 0x40");
+      if (sid === 0x22 && res.length >= 3) {
+        var text = "";
+        for (var i = 3; i < res.length; i++) {
+          var c = res[i];
+          text += c >= 32 && c <= 126 ? String.fromCharCode(c) : ".";
+        }
+        lines.push("回显 DID：0x" + hexByte(res[1]) + hexByte(res[2]) + "；数据字节数 " + Math.max(0, res.length - 3) + "；ASCII 可读视图：" + text);
+      }
+    } else {
+      lines.push("首字节既不是 0x7F，也不是请求 SID + 0x40；请核对请求/响应配对与厂商扩展。");
+    }
+    out.textContent = lines.join("\n");
+    fillList(list, [
+      "正响应通常为 SID+0x40；否定响应固定 0x7F + 原 SID + NRC。",
+      "NRC 0x78 只表示响应挂起，客户端应按规范等待最终响应并按超时停止。",
+      "本翻译只用于教学；写 DID、复位、安全访问、清 DTC 或例程不得在实车试错。"
+    ]);
+  }
+  document.getElementById("acd_uds_run").addEventListener("click", translateUds);
+  translateUds();
+
+  function chooseProtocol() {
+    var payload = document.getElementById("acd_sel_payload").value;
+    var timing = document.getElementById("acd_sel_timing").value;
+    var need = document.getElementById("acd_sel_need").value;
+    var nodes = document.getElementById("acd_sel_nodes").value;
+    var lines = [];
+    var notes = [];
+    if (need === "uds" || timing === "diag") {
+      lines.push("优先：DoIP 承载 UDS 诊断（ISO 13400 + ISO 14229）。");
+      notes.push("适合较大诊断载荷、远程网关和 TCP/IP 诊断；仍需路由激活、逻辑地址和网关权限。");
+    } else if (need === "service" || payload === "large") {
+      lines.push("优先：SOME/IP + 车载以太网，必要时配合服务发现与 VLAN/QoS/TSN。");
+      notes.push("适合方法/事件/服务发现和大载荷；需要接口序列化、版本、TTL、安全认证与网络治理。");
+    } else if (timing === "hard" && (payload === "small" || payload === "medium")) {
+      lines.push("优先：CAN FD（短小确定性控制）；极低成本车身从节点可评估 LIN。");
+      notes.push("适合广播、仲裁和确定性控制；仍需 DBC 版本、120Ω 拓扑、网关和信号超时。");
+    } else {
+      lines.push("建议：小信号用 CAN/CAN FD，大载荷与服务用 SOME/IP，诊断用 DoIP 的组合架构。");
+      notes.push("不要让一种协议包打天下；通过网关明确映射、超时、优先级和安全边界。");
+    }
+    if (nodes === "large" && timing === "hard") {
+      notes.push("节点多且硬实时：评估 CAN FD 负载与优先级反转，或把非关键服务迁到以太网并做域隔离。");
+    }
+    if (payload === "large" && timing === "hard") {
+      notes.push("大载荷与硬实时同时出现：需要分帧/分段、带宽预算和确定性调度审查，不能只换协议名。");
+    }
+    notes.push("所有测试只在 vcan0/虚拟网络/授权隔离台架；禁止实车行驶中注入未知帧。");
+    document.getElementById("acd_sel_out").textContent = lines.join("\n");
+    fillList(document.getElementById("acd_sel_list"), notes);
+  }
+  document.getElementById("acd_sel_run").addEventListener("click", chooseProtocol);
+  chooseProtocol();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_car_proto_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</div>
+<hr />
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础——认识车载网络分层、CAN 帧与虚拟台架（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 车载网络全景与不可越过的安全边界"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 车载网络全景与不可越过的安全边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>车辆不是一个“大 CAN 网”，通常有动力、底盘、车身、信息娱乐、诊断与以太网域，中间由网关隔离。转速、门窗、摄像头、OTA 和诊断各自有不同带宽、确定性与安全等级。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>CAN/CAN FD 适合短帧、广播与高确定性控制；LIN 适合低成本车身从设备；车载以太网承载高带宽传感器、服务与 DoIP 诊断。</li><li>不同域之间的信号映射与权限由网关和整车架构决定，直接跨域发送可能绕过安全策略。</li><li>协议解码正确不代表可以写入；诊断会话、安全访问、例程与写入必须获得车辆状态和授权约束。</li><li>学习阶段只用 <code>vcan0</code>、模拟网关和授权隔离台架，任何现象都不能直接外推到真实车辆。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>画出动力、车身、座舱、诊断与以太网五个域，标出网关、速率、典型消息和安全边界。</li><li>在 Linux 建立 <code>vcan0</code> 虚拟接口，只观察自己发送的测试帧，不连接实车。</li><li>写一份实验边界声明：设备资产、接口、允许帧 ID、停止条件和恢复方式。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：严禁在真实车辆行驶、上电道路环境或来源不明设备上发送未知 CAN 帧、诊断写入或复位请求；这是安全红线，不是操作建议。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<p>验收证据：提交网络分区图、虚拟接口证据和只含授权范围的安全声明。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 CAN 物理层、差分信号与 120Ω 终端"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> CAN 物理层、差分信号与 120Ω 终端</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>CAN 用两根差分线在干扰环境中传输显性/隐性位。总线两端通常各有 120Ω 终端抑制反射，过长支线、错误终端或地电位差会让波形畸变并产生错误帧。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>CAN_H 与 CAN_L 的差分电压表示位值，多个节点共享总线，任何节点发送显性位都能覆盖隐性位。</li><li>两端 120Ω 终端不意味着每个节点都装一个 120Ω 电阻；实际拓扑、支线和终端方案由整车网络规范决定。</li><li>共地、屏蔽、连接器、线径、长度与收发器电源都会影响可靠性，软件“发送成功”不能证明物理层健康。</li><li>错误帧、bus-off 和错误计数器是物理层与配置问题的重要线索，应先用示波器或授权分析仪确认再改软件。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在虚拟台架解释显性/隐性、仲裁与终端概念，不直接在真实总线上接入电阻或设备。</li><li>查看 SocketCAN 错误状态与 bus-off 统计，记录波特率和采样点配置。</li><li>用隔离的授权实验板或仿真器说明终端位置，不进行带电接线。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得在真实车辆总线带电插拔终端、短接 CAN_H/L 或注入错误帧；物理层错误可能影响多个控制器。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<p>验收证据：提交概念图、虚拟接口错误统计和物理层未知项清单，明确未做实车验证。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 经典 CAN 帧、仲裁与错误帧"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 经典 CAN 帧、仲裁与错误帧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>经典 CAN 帧由仲裁场、控制场、数据场、CRC、ACK 与帧结束组成。ID 既标识消息，也参与逐位仲裁；标准帧 11 位 ID、扩展帧 29 位 ID，数据最多 8 字节。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>仲裁时显性 0 覆盖隐性 1，ID 数值小的消息通常优先发送；优先级设计要避免低价值高频率消息占满总线。</li><li>DLC 表示数据长度，遥控帧、错误帧和过载帧不是普通数据帧；解析器要区分类型，不能只取 payload。</li><li>CRC、ACK 和错误计数器说明总线可靠性；ACK 是任何接收节点确认收到，不代表 ECU 已业务处理。</li><li>同一 ID 被多个节点发送会冲突或产生错误，DBC 和节点设计必须明确唯一发送者。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在 <code>vcan0</code> 发送一个标准 8 字节帧，用 <code>candump</code> 观察 ID、DLC 与 data。</li><li>把同一负载改发扩展帧，比较 ID 解释和过滤器匹配差异。</li><li>构造长度与标志边界样本，检查解析器是否拒绝不合法组合。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要把“收到 ACK”理解为车辆执行成功；执行反馈必须来自独立状态信号或诊断响应，并受允许条件约束。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 仅限自有 Linux/VM 虚拟接口实验
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+candump -L vcan0 &gt; vcan0.log &amp;
+cansend vcan0 123#1122334455667788</code></pre></div>
+<p>验收证据：提交标准/扩展帧日志、ACK 概念说明和发送者唯一性检查。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 CAN FD：更长负载、更高带宽与 CRC"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> CAN FD：更长负载、更高带宽与 CRC</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>CAN FD 保留仲裁机制，把数据场扩展到最多 64 字节，并允许仲裁段与数据段使用不同比特率。更长帧提高效率，也带来更强的 CRC、时序与网关兼容要求。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>CAN FD 帧格式和 DLC 到字节数映射与经典 CAN 不同，DLC 9–15 映射为 12/16/20/24/32/48/64 字节。</li><li>BRS 可在数据段切换高速率，但采样点、收发器延迟和网络拓扑必须匹配；配置不一致会产生错误帧。</li><li>CAN FD 使用更强 CRC 和填充规则，控制器是否支持 ISO CAN FD 与旧非 ISO 变体不能混用。</li><li>经典 CAN 节点无法理解 CAN FD 帧，混网时需要明确网关或独立网段，不能直接指望透明转发。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在支持 CAN FD 的虚拟或授权台架发送 0/8/12/64 字节负载，记录 DLC 与真实长度。</li><li>配置错误 BRS 或比特率组合，观察错误计数和控制器的拒绝行为。</li><li>画出一个经典 CAN 网关到 CAN FD 网段的信号转换边界。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要在未确认所有节点兼容前把 CAN FD 帧发到实车经典 CAN 网段，也不得随意切换数据段比特率。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<p>验收证据：提交 DLC 映射表、虚拟 FD 样本和网关兼容分析。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Linux SocketCAN、vcan0 与抓包基础"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> Linux SocketCAN、vcan0 与抓包基础</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SocketCAN 把 CAN 接口抽象成网络套接字，应用可绑定 <code>can0</code> 或虚拟 <code>vcan0</code> 发送/接收帧。虚拟接口没有物理总线，是验证过滤、编解码和诊断逻辑的安全起点。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>接口要处于 UP 状态，经典 CAN 与 CAN FD 可能需要不同 MTU/选项；具体命令以当前 iproute2 与内核文档为准。</li><li><code>candump</code> 适合观察原始帧，<code>cansend</code> 适合单帧注入，<code>cansniffer</code>/过滤器工具可减少噪声但要保留原始证据。</li><li>时间戳来源、接口名、链路层协议和日志格式要固定，否则难以复现时序问题。</li><li>虚拟接口上的发送成功只表示内核接受，必须靠接收端日志和应用状态验证，不证明硬件或车辆行为。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在 Linux 主机或 VM 建立 <code>vcan0</code>，验证 UP 状态与 MTU。</li><li>用两个终端分别运行 <code>candump</code> 与 <code>cansend</code>，记录 ID、DLC、数据和时间。</li><li>设置一个 ID 过滤器，确认只接收目标帧且原始日志仍可审计。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：只操作自己创建的 <code>vcan0</code> 或明确授权接口，禁止把实验命令改指向 <code>can0</code> 实车总线。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 仅依赖已安装 python-can；默认只连接 vcan0
+import can
+bus = can.Bus(interface=&quot;socketcan&quot;, channel=&quot;vcan0&quot;)
+try:
+    bus.send(can.Message(arbitration_id=0x123, data=bytes.fromhex(&quot;01020304&quot;), is_extended_id=False))
+    for msg in bus:
+        print(hex(msg.arbitration_id), msg.dlc, msg.data.hex())
+        break
+finally:
+    bus.shutdown()</code></pre></div>
+<p>验收证据：提交接口状态、发送/接收日志、过滤结果和实验隔离证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 LIN 主从调度与车身低成本网络"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> LIN 主从调度与车身低成本网络</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>LIN 是单线、低成本、主从式串行网络，常见于车窗、雨刮、座椅和空调执行器。主节点按调度表发头部，从节点响应，没有 CAN 那样的多主仲裁。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>一主多从，帧由主节点调度；同一时刻总线只有一个发言者，调度表决定周期、帧槽和抖动。</li><li>LIN 帧含同步间隔/同步场、受保护 ID、数据与校验和；增强/经典校验和适用范围不同。</li><li>LDF 描述节点、帧、信号、调度表和诊断配置；从节点升级或变体差异要通过合法配置管理。</li><li>LIN 速率低、诊断能力有限，不能直接套用 CAN 的仲裁、错误帧或高带宽假设。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用 LDF 或仿真工具画出一张调度表，标出帧 ID、长度、发布者和周期。</li><li>在虚拟 LIN 环境修改一个从节点响应长度，观察主节点校验和调度错误。</li><li>比较一个车身执行器用 LIN 与 CAN 的成本、速率、诊断和冗余取舍。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要在真实车辆上改变座椅、车窗或雨刮等执行器响应；LIN 实验只可在虚拟或授权隔离台架。</blockquote>
+<p>这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。</p>
+<p>验收证据：提交调度表读解、虚拟错误样本和 LIN/CAN 选型权衡。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门——把 DBC 信号、ISO-TP 与 UDS 会话读明白（第 7–12 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 DBC 文件、消息、信号与节点"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> DBC 文件、消息、信号与节点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DBC 是 CAN 数据库文本格式，描述消息 ID/DLC、发送节点、信号位位置、长度、字节序、缩放、偏移、单位与值表。它是信号字典，不等于 ECU 行为规范。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>BO_ 定义一个 CAN 消息，SG_ 定义信号，节点声明通信参与者；注释、值表、属性和多路复用扩展补充语义。</li><li>DBC 中的 ID 是否带扩展标志、信号起始位、有符号标志、factor/offset 与单位必须完整，否则物理量会错。</li><li>DBC 要与软件版本、车型配置和网关映射一起管理；同一 ID 在变体间语义改变是高风险变更。</li><li>DBC 质量检查包括重复 ID、发送节点冲突、重叠位、越界位、异常缩放、无单位与保留位冲突。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>选一个 DBC 消息，列出 ID、DLC、发送节点、所有信号位布局与物理单位。</li><li>画一个 8 字节位图，把每个信号占用的 bit 标出，检查重叠和越界。</li><li>把一个 DBC 与示例日志对照，手工解码至少三个物理量。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得把网络流传的无版本来历 DBC 直接用于判断车辆控制；没有授权和版本校验的数据库不可信。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<p>验收证据：提交消息表、位图和三个手算物理量，注明 DBC 来源与版本。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Intel 小端与 Motorola 大端：DBC 位解码"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Intel 小端与 Motorola 大端：DBC 位解码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DBC 位编号和字节序是最高发踩坑点。Intel 信号从起始位向后递增，起始位是 LSB；Motorola 信号跨字节时按 DBC“锯齿”顺序取位，起始位通常表示 MSB。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>Intel 解码时，从 start bit 连续取 length 位，bit i 权重为 2^i，最低有效位在起始位。</li><li>Motorola 解码时，从 start bit 取第一位为 MSB，然后按字节边界规则跳到下一字节继续，不能简单把字节整体反转。</li><li>有符号整数要按 length 做符号扩展；物理量等于原始整数乘 factor 加 offset。</li><li>位越界、跨 DLC 和保留位冲突必须拒绝或标记，不能静默截断。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用互动实验室输入 64 位十六进制数据和同一信号的 Intel/Motorola 配置，对照 raw 与 physical。</li><li>用纸笔画出每个被取位的字节和 bit 序号，验证跨字节结果。</li><li>构造负值、满量程、越界长度和 DLC 不足样本，检查解码器输出。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要凭一个样本反推字节序后删除验证；不同消息和芯片可能混用，必须由 DBC/规范确认。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<div class="table-wrap"><table><thead><tr><th>步骤</th><th>Intel</th><th>Motorola</th></tr></thead><tbody><tr><td>起始位含义</td><td>信号 LSB</td><td>常见为信号 MSB</td></tr><tr><td>位推进</td><td>位编号递增</td><td>按字节边界锯齿推进</td></tr><tr><td>数值构造</td><td>raw</td><td>= bit &lt;&lt; i</td></tr><tr><td>符号处理</td><td>按声明长度扩符号</td><td>按声明长度扩符号</td></tr><tr><td>物理量</td><td>raw×factor+offset</td><td>raw×factor+offset</td></tr></tbody></table></div>
+<p>验收证据：提交两种字节序手算、交互结果和边界/负值测试。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 多路复用、有符号值与物理量边界"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 多路复用、有符号值与物理量边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DBC 多路复用允许同一段位在 selector 不同时表达不同信号，以节省带宽。解码必须先读 selector，再选对应信号，不能把所有复用信号同时当作有效。</p>
+<p>先把核心机制拆开。</p>
+<ul><li><code>M</code> 与 <code>m</code> 标记多路选择器与复用信号，具体语法以 DBC 解析器为准；嵌套复用需要树形解析。</li><li>有符号信号如果是负值，物理量可能反向；车速、扭矩、角度等不能错误取绝对值。</li><li>factor 可以是小数，浮点误差要按显示/控制精度处理；比较阈值时保留规范要求的解析精度。</li><li>无效值、错误值、初始值、超范围与总线超时是不同状态，应用必须显式处理而不是直接发给下游。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>构造一个 selector=0/1 的复用消息，验证不同子信号只在对应分支解码。</li><li>用负数、0、最大正整数和越界原始值计算物理量，检查符号/精度。</li><li>为每个信号补充有效范围、超时与无效值策略，在界面显示“不可用”而非假 0。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要把缺失、超时或无效信号填成 0 或上一次值继续参与控制；下游必须看到真实可用性。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<p>验收证据：提交复用样本、符号/范围边界和不可用状态处理。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 ISO-TP（ISO 15765-2）单帧与多帧"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> ISO-TP（ISO 15765-2）单帧与多帧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>UDS 消息可能超过 8 字节，ISO-TP 把长数据切成单帧、首帧、连续帧并支持流控帧。接收方声明块大小、最小间隔与最大等待，发送方按约定继续。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>单帧（SF）用低 4 位表示数据长度；首帧（FF）含总长度，后续用连续帧（CF）带序列号。</li><li>流控帧（FC）有 CTS、WAIT、OVFLW；块大小与 STmin 由接收方控制，发送方不能无视。</li><li>普通 11 位 CAN 单帧最多 7 字节左右，CAN FD 和功能寻址的长度/填充规则不同，需按规范处理。</li><li>超时、序列号丢失、流控溢出和长度不一致应形成明确错误，不能拼出半截消息交给 UDS。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>把一个 20 字节诊断请求拆成 FF 与若干 CF，手工写出 PCI 和序列号。</li><li>在 <code>vcan0</code> 用 isotp 工具发送/接收，改变 STmin 和 BlockSize 观察时序。</li><li>制造序号跳变或缺失流控，确认接收端拒绝并报告原因。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：只在自己建立的虚拟 ISO-TP 通道测试；不要向实车请求诊断会话、写 DID 或清 DTC。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 仅作 PCI 结构示意，具体长度与填充按 ISO 15765-2 和目标工具核对
+单帧  [0L][data...]
+首帧  [1H][1L][total_len][data...]
+连续帧 [2N][data...]
+流控  [30/31/32][BS][STmin]</code></pre></div>
+<p>验收证据：提交拆帧字节、流控交互日志和四类错误样本。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 UDS 诊断模型：会话、请求、响应与 NRC"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> UDS 诊断模型：会话、请求、响应与 NRC</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>UDS（ISO 14229）用服务 ID、子功能和数据组织诊断。请求可能得到正响应（SID+0x40）或否定响应 <code>0x7F SID NRC</code>，NRC 是理解失败原因的关键。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>诊断会话控制 <code>0x10</code> 管理默认/编程/扩展等会话，不同会话允许的服务与安全级别不同。</li><li>正响应通常把 SID 加 <code>0x40</code>，否定响应固定以 <code>0x7F</code> 开头并携带原 SID 与 NRC。</li><li>请求长度、子功能、DID、条件、权限与范围错误有不同 NRC，如 <code>0x13</code>、<code>0x22</code>、<code>0x31</code>、<code>0x33</code>。</li><li><code>0x78</code> 表示响应挂起，客户端只能按规范等待/超时，不应把挂起当成功或无限重试。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用互动实验室翻译一组请求、正响应和 NRC，写出每个字节含义。</li><li>在虚拟 UDS 模拟器发送只读 DID 请求，记录会话、长度与响应。</li><li>构造过低长度、错误会话和未知 DID，验证 NRC 与请求一一对应。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：任何 UDS 写、复位、安全访问、清 DTC 或例程都只能在隔离台架按授权测试；实车绝对禁止试错。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<blockquote class="callout">配图占位 <code>P-333</code>：诊断仪请求经会话切换、读取故障码和 DID，返回正响应或否定响应码的交互流程（目标文件 <code>assets/illustrations/automotive-can-uds-doip-someip/02-uds-iso-tp-diag-flow.webp</code>）</blockquote>
+<p>验收证据：提交请求/响应字节表、NRC 对照和虚拟模拟器日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 物理寻址、功能寻址与诊断 ID"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 物理寻址、功能寻址与诊断 ID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>诊断请求既可发给单个 ECU（物理寻址），也可广播给一组（功能寻址）。两者对响应数量、流控、安全会话和并发行为有不同影响，必须与诊断数据库匹配。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>物理请求期望目标 ECU 响应；功能请求可能得到多个响应或无响应，客户端要按协议去重和匹配。</li><li>请求 ID 与响应 ID 通常不同，ISO-TP 对经典 CAN 的地址映射与 CAN FD 不同，不能只从一个 ID 猜方向。</li><li>多 ECU 同时进入编程/扩展会话可能冲突，诊断调度要串行或采用受控并行。</li><li>超时可能是无目标、目标拒绝、响应被总线/网关丢弃或长度/流控错误，需要按层区分。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>列出虚拟诊断环境的物理请求/响应 ID、功能请求 ID 和 ECU 地址。</li><li>发送功能只读请求，观察多响应与超时，设计可靠的匹配和去重策略。</li><li>将请求误发到错误 ID，确认超时日志不误判为 ECU 正响应。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要在实车功能寻址上发送会改变会话、复位或编程的请求；广播写入可能同时影响多个控制器。</blockquote>
+<p>进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。</p>
+<blockquote class="callout">配图占位 <code>P-332</code>：CAN 帧 ID、数据场与 DBC 信号按位切片、乘缩放和加偏移解码为物理量（目标文件 <code>assets/illustrations/automotive-can-uds-doip-someip/01-can-frame-dbc-decode.webp</code>）</blockquote>
+<p>验收证据：提交 ID 映射表、功能响应去重日志和超时根因分类。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶——掌握 UDS 诊断服务、DoIP 与 SOME/IP（第 13–18 课）</h2></section>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 UDS 会话控制、TesterPresent 与复位"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> UDS 会话控制、TesterPresent 与复位</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>0x10</code> 切换会话，<code>0x3E</code> 保持非默认会话活性，<code>0x11</code> 请求 ECU 复位。三者都改变控制器状态，必须按协议和车辆状态谨慎设计。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>扩展/编程会话通常有超时，客户端按规范发送 TesterPresent 并匹配响应；功能寻址保持活性可能需要抑制正响应位。</li><li>复位类型（硬/软/快速）和复位后行为依 ECU，不能把无响应当作已经复位。</li><li>编程会话常要求前置条件、电压、车速和编程设备授权，车辆非静止或状态不满足必须拒绝。</li><li>请求与响应必须带原始时间戳、源/目标和会话状态，便于解释超时与状态机迁移。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在虚拟 ECU 上画默认→扩展→编程会话状态机，列每个迁移的条件与超时。</li><li>发送 TesterPresent 并模拟抑制正响应，验证客户端仍能维持会话。</li><li>构造复位条件不满足，确认返回 NRC 且不会实际复位。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：严禁在实车或行驶场景发送复位、会话切换或编程请求；台架测试也要有机械/电气隔离和恢复脚本。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<p>验收证据：提交状态机、时间线与虚拟 NRC 日志，标明所有写操作仅限模拟器。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 读取/写入 DID：0x22 与 0x2E"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 读取/写入 DID：0x22 与 0x2E</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>0x22</code> 按数据标识符 DID 读取，<code>0x2E</code> 写入数据。响应格式、长度、安全访问和会话约束因 DID 定义而异，不能仅凭服务 ID 写通用客户端。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>读取请求包含 DID 高低字节，正响应回显 DID 并附带数据；多 DID 读取与长度限制按规范/ECU 支持。</li><li>写入前必须确认会话、安全访问、可写条件、数据长度、范围与单位，写入也不等于控制器已执行持久化。</li><li>标识符可能是 VIN、软件版本、配置、标定或敏感数据，日志和导出要脱敏。</li><li>错误 NRC 要区分 DID 不支持、长度错误、条件不满足、越界和安全拒绝，不能统一显示“读取失败”。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在虚拟 ECU 读取一个版本 DID，核对回显 DID、长度和 ASCII/整数编码。</li><li>构造不存在 DID、错误长度和只读 DID 写入，记录各自 NRC。</li><li>若模拟器支持可写测试 DID，写后读回并确认只在授权虚拟设备生效。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得在实车写 DID、修改 VIN/配置/标定或绕过安全访问；个人数据和车辆标识不得明文写入日志。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<p>验收证据：提交 DID 表、读写回显、NRC 对照与虚拟设备隔离证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 DTC 读取、快照与清除：0x19 与 0x14"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> DTC 读取、快照与清除：0x19 与 0x14</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>故障码反映 ECU 诊断事件及状态字节，快照记录发生时环境。<code>0x19</code> 按子功能读取数量/列表/快照，<code>0x14</code> 清除 DTC，清除并非关闭故障或修复硬件。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>DTC 由高/中/低字节组成，具体编码和状态位含义随标准体系/厂商定义，不能只报一个数字。</li><li>快照可能包含里程、电压、温度、车速等，属于车辆运行数据，采集与保存要脱敏并遵守授权。</li><li>清除 DTC 需要会话/条件，部分系统会记录清除事件；在故障仍存在时清除只会再次出现。</li><li>DTC 状态位如确认、待定、历史、警告指示应与测试结果一起解释，不能只看“有/无码”。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在虚拟 ECU 触发测试故障，读取 DTC 状态、快照和数量。</li><li>清除后再次读取，确认状态变化；若故障仍注入，验证会重新出现。</li><li>建立故障注入—检测—清除—回归实验表，只记录虚拟数据。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：严禁在实车或真实故障上为通过验收而清 DTC、屏蔽故障或修改里程；这会掩盖安全隐患并可能违法。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<p>验收证据：提交 DTC 状态位解释、快照字段和虚拟清除前后对照。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 安全访问 0x27 与例程 0x31 的研发边界"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 安全访问 0x27 与例程 0x31 的研发边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p><code>0x27</code> 用种子/密钥挑战控制敏感操作，<code>0x31</code> 启动、停止或查询例程。它们在合法研发中用于认证与自检，但常被误用来绕过安全。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>安全访问算法和密钥属于 ECU/车厂受控资产，只能在授权工具链与隔离台架使用，不能公开破解真实目标。</li><li>种子随机性、错误尝试计数、延时锁定和会话超时要按规范测试；禁止无限尝试或吞掉锁定。</li><li>例程可能执行擦写、标定、传感器检查或复位，启动前必须验证条件、结果回读和停止路径。</li><li>需求应把“认证失败”“条件不满足”“例程失败”分开报告，权限与安全日志不可混在一起。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用只读/模拟例程和公开测试算法在自建虚拟 ECU 练习种子—密钥流程。</li><li>构造错误密钥、连续失败和超时，确认锁定与 NRC 正确。</li><li>为任何写例程设计停止条件、回读和恢复步骤，先在虚拟设备通过。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得破解或绕过真实 ECU 安全访问，也不得在实车启动擦写/标定/执行器例程；只允许自有虚拟或授权研发台架。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<p>验收证据：提交虚拟认证状态机、失败锁定日志和例程安全计划，不包含真实密钥。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 DoIP：发现、TCP/UDP 与路由激活"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> DoIP：发现、TCP/UDP 与路由激活</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>DoIP（ISO 13400）把诊断从 CAN 转到大带宽 IP。车辆发现/识别常用 UDP，诊断消息与路由激活走 TCP，网关再按逻辑地址把消息转发到内部 CAN/以太网 ECU。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>车辆声明、车辆识别请求/响应与路由激活有固定 payload 类型和逻辑地址，端口/超时以标准与实现为准。</li><li>TCP 提供字节流，DoIP 头必须按长度字段正确分帧；TCP 粘包/拆包不能当“一个 recv 就是一帧”。</li><li>路由激活告诉网关目标 ECU 或诊断设备类型，网关会检查测试设备权限、车辆状态和资源。</li><li>DoIP 诊断载荷通常是 UDS 请求/响应，不要重复在 IP 层实现会话与 NRC 语义。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在本地隔离网络启动虚拟 DoIP 节点，阅读车辆声明与识别响应字段。</li><li>用 TCP 客户端按长度拆分/合并字节验证 DoIP 解析，不依赖一次 recv 边界。</li><li>发送一个虚拟路由激活和只读 UDS 请求，保存逻辑地址与时序。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：DoIP 实验只能使用虚拟网络或隔离台架；禁止在真实车辆网络扫描、伪造车辆声明或发送未知路由激活。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<blockquote class="callout">配图占位 <code>P-334</code>：域控制器经车载以太网通过 SOME/IP 服务发现与 DoIP 诊断互联的拓扑（目标文件 <code>assets/illustrations/automotive-can-uds-doip-someip/03-automotive-ethernet-someip.webp</code>）</blockquote>
+<p>验收证据：提交 DoIP 头分帧表、TCP 分片测试和虚拟路由激活日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 SOME/IP 消息头、服务与序列化"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> SOME/IP 消息头、服务与序列化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SOME/IP 在车载以太网上提供面向服务通信。头部含 Service ID、Method/Event ID、长度、Client ID、Session ID、协议/接口版本和消息类型；负载由接口规范序列化。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>Request/Response/Notification/Error 等消息类型定义交互，Session ID 与 Client ID 用于匹配请求和响应。</li><li>接口版本和协议版本变化会影响兼容，方法参数、返回码和序列化布局必须有 IDL/接口文档。</li><li>长度字段覆盖后续 payload，不能把 TCP 段边界当消息边界；UDP 上也不能因单包成功就省略长度校验。</li><li>错误可能是方法不存在、参数反序列化失败、超时或版本不匹配，需要和 SOME/IP 消息类型区分。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>列出一次 Request/Response 的头部字段、长度、Client/Session ID 与负载字节。</li><li>用虚拟节点发送请求并匹配响应，验证错误 Session ID 被拒绝。</li><li>修改接口版本/长度制造错误，确认客户端报告协议/反序列化失败。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：只在隔离虚拟网络使用公开测试服务；不得向实车 SOME/IP 服务写控制方法或扫描未知端口。</blockquote>
+<p>这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># SOME/IP 头部教学示意（字段宽度以规范和实现为准）
+Service ID | Method/Event ID | Length | Client ID | Session ID
+| Protocol Version | Interface Version | Message Type | Return Code | Payload</code></pre></div>
+<p>验收证据：提交头部字段表、虚拟请求响应和错误版本/长度日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入——掌握服务发现、序列化、网关选型与安全测试（第 19–24 课）</h2></section>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 SOME/IP-SD 服务发现与订阅"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> SOME/IP-SD 服务发现与订阅</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>SOME/IP-SD 用 OfferService、FindService、SubscribeEventgroup 等条目发现服务与管理事件订阅。TTL、实例 ID、版本、主从选项和重启状态决定何时认为服务可用。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>Offer 广播服务实例、版本和 endpoint；Find 可由客户端发起，Initial Wait/Repetition 与 TTL 影响发现延迟和流量。</li><li>事件组订阅需要确认和 TTL 续订，客户端超时后应收敛为不可用，不能永远保留旧 endpoint。</li><li>多网卡、多实例与版本选择要由服务 ID/实例 ID/版本共同匹配，不能只看 IP 或 Service ID。</li><li>SD 报文自身也要做长度、条目与选项边界校验，恶意或损坏报文不能让解析器越界/死循环。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用 vsomeip 或模拟工具观察 Offer、Find、Subscribe 与 StopOffer 的时序。</li><li>让 Offer TTL 过期，确认客户端标记服务不可用并停止发送事件。</li><li>构造重复/未知选项与错误长度，验证 SD 解析安全拒绝。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要在真实车辆以太网上广播 Offer/Subscribe 或篡改服务发现；只在独立虚拟网络实验。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交发现/订阅时序、TTL 过期证据和损坏报文拒绝结果。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 SOME/IP 序列化与接口兼容"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> SOME/IP 序列化与接口兼容</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不同语言/端的 SOME/IP 节点必须按同一接口规范序列化。字节序、对齐、结构体、数组、字符串长度、可选字段与版本变化任意一项不一致，都会让接收方读到错误值或越界。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>接口 IDL 要定义基本类型字节序、数组/字符串长度编码、结构体布局和默认字节序。</li><li>接收方必须先校验总长度、元素数量和嵌套深度再分配/解析，不能信任 payload 中的大长度。</li><li>新增字段要有版本策略和向后兼容默认值，不能改变旧字段偏移或含义。</li><li>跨端测试要使用黄金字节向量和双向 round-trip，覆盖空数组、最大长度、负数和嵌套结构。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>选一个结构体写出人工字节向量，和两端序列化结果逐字节比较。</li><li>构造空/最大/超长数组和错误长度，检查解析器是否安全拒绝。</li><li>模拟一次接口版本升级，验证旧客户端行为与兼容边界。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要用“我们两端都用同一种语言”跳过接口字节规范；跨厂商网络必须依赖公开契约与黄金向量。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交黄金字节向量、边界/恶意长度测试和版本兼容说明。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 CAN、DoIP、SOME/IP 与 TSN 的选型"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> CAN、DoIP、SOME/IP 与 TSN 的选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>没有一种协议覆盖所有场景。选型要先写清数据大小、周期/截止时间、节点数量、是否需要诊断、是否要服务发现、隔离与成本，再选择总线或以太网组合。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>CAN/CAN FD 适合小信号、广播和高确定性；LIN 适合极低成本车身从节点；SOME/IP 适合灵活的服务方法/事件；DoIP 适合大流量诊断。</li><li>车载以太网提供高带宽，但服务发现、TCP/UDP、QoS、VLAN 与 TSN 调度需要网络工程，不能只因为带宽大就替代 CAN。</li><li>网关把不同协议映射为统一信号/服务，转换会引入延迟、丢帧、语义差异和安全边界，必须建模。</li><li>关键控制往往保留确定性总线和安全监控，娱乐/高带宽数据走以太网；分层冗余比强迫一种协议包打天下更可靠。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用互动实验室给四个场景打分，比较 CAN FD、DoIP、SOME/IP 的适配与代价。</li><li>为一个泊车域控制器画 CAN FD 内的实时控制与以太网 SOME/IP 服务的混合架构。</li><li>写出网关映射表：源 ID/信号、目标服务/字段、周期、超时、错误和优先级。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不能在未做安全评估时把制动、转向或安全报警映射到开放服务；选型必须服从整车功能/网络安全架构。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交场景打分、混合拓扑和网关语义/超时表。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 SocketCAN 与 ISO-TP 自动化实验"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> SocketCAN 与 ISO-TP 自动化实验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自动化实验要可重复、可停止、默认安全。脚本应显式绑定 <code>vcan0</code>，限制帧 ID 与时间，保存原始收发日志，并在异常时关闭总线和停止发送。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>初始化脚本先检查接口类型/名称，拒绝 <code>can0</code> 实车接口；循环发送必须设总次数与最大时长。</li><li>过滤器与 send 目标用白名单，payload 来自固定测试向量，错误响应记录而不是自动重试。</li><li>ISO-TP 实验要配置源/目标地址、填充、STmin 与流控，日志同时保存底层 CAN 帧和上层消息。</li><li>实验结束恢复虚拟接口或清理自己创建的进程，保存版本、命令、输入和输出哈希。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>写一个只允许 <code>vcan0</code> 的最小脚本，发送 10 帧白名单数据并保存 <code>candump</code>。</li><li>用虚拟 ISO-TP 通道完成一次只读请求/响应，核对底层帧与上层字节。</li><li>人为写入错误长度，确认脚本停止而不无限重发或切换接口。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得把测试脚本改成连接默认 <code>can0</code>、扫描所有 ID 或恢复隐藏重试开关；任何实车写入都不属于本课范围。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交脚本安全守卫、白名单帧日志、ISO-TP 双层日志和停止证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 vsomeip 虚拟网络与日志排障"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> vsomeip 虚拟网络与日志排障</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>vsomeip 可帮助理解 Offer、Find、Subscribe、Request/Response 与事件，但它不是完整车载安全栈。排障要看服务配置、路由、网络命名空间、端口、版本与日志级别。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>服务与客户端配置需一致：Service/Method/Event ID、instance、版本、endpoint、协议和网络接口。</li><li>容器/网络命名空间会隔离 loopback/多播，测试先确认两端在同一网络视图、路由与端口可达。</li><li>日志级别过商会暴露大量噪声，过低会丢失发现/序列化错误；按 run ID 和 Session ID 对齐最有效。</li><li>服务停止或 TTL 过期后客户端要能恢复，不能依赖僵尸端口或无限重发造成路由表膨胀。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>在隔离网络启动一个虚拟服务与客户端，记录 Offer/Request/Response 日志。</li><li>修改 instance/version 使匹配失败，确认日志能指出发现或选择失败。</li><li>停止服务再启动，验证客户端 TTL/重连状态和资源释放。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要在真实车辆网络运行广播发现或暴露调试端口；容器端口只绑定隔离网络并限制访问。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交配置对照、匹配失败日志、服务重启恢复与端口隔离证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 车载协议安全：认证、隔离与授权测试"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 车载协议安全：认证、隔离与授权测试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>CAN 本身缺少现代认证，网关、UDS 安全访问、SOME/IP 权限与车载以太网隔离共同构成防线。安全测试只能在自有或书面授权台架进行，目标是验证防护与检测，不制作攻击实车工具。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>攻击面包括未授权诊断、网关错误路由、服务发现伪造、序列化越界、重放、DoIP 未授权路由激活与调试端口暴露。</li><li>防护包括逻辑地址/权限、会话与安全访问、消息速率限制、白名单映射、VLAN/防火墙、服务认证与日志审计。</li><li>重放与模糊测试应有时间、频率、帧 ID 和停止条件，先在虚拟网络证明解析器不崩溃、状态不越权。</li><li>安全测试结果要区分缺陷、预期拒绝与未知；不得为演示在实车执行拒绝服务、总线洪泛或写诊断。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>为一个虚拟网关列出信任边界、允许路由、速率限制和审计事件。</li><li>在虚拟环境发送错误长度/版本/未授权请求，确认被拒绝且资源稳定。</li><li>完成一份授权测试计划：资产、范围、时间窗、停止条件、证据与恢复。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：严禁对实车、道路车辆或未授权 ECU 做帧注入、总线洪泛、诊断安全访问破解或拒绝服务测试；这不是课程实验。</blockquote>
+<p>端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。</p>
+<p>验收证据：提交威胁模型、虚拟拒绝证据和含停止条件的授权测试计划。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通——把协议栈落到 AAOS 网关、台架与量产治理（第 25–30 课）</h2></section>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 DBC 版本治理与信号契约评审"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> DBC 版本治理与信号契约评审</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>量产中 DBC 是跨团队接口契约。信号改名、位布局、缩放、无效值或发送节点变化都会影响仪表、ADAS、车身与诊断，必须像 API 一样版本化评审。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>DBC 变更单要包含旧/新 ID、信号位、字节序、factor/offset、范围、无效值、周期、超时和受影响消费者。</li><li>网关、AAOS VHAL、诊断和测试数据库要同步生成/校验，不能手工在五处各改一遍。</li><li>保留位、备用位和未来扩展要冻结，避免两个团队同时占用；多路复用 selector 变更尤其危险。</li><li>上线前做 DBC lint、黄金帧解码、范围/超时回归和版本兼容测试，发布包记录 DBC 哈希。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>选一个信号变更加做影响分析，列出所有消费者和测试用例。</li><li>用 lint 检查重复 ID、位重叠、无单位、异常 factor 和缺失发送节点。</li><li>用旧/新 DBC 解同一帧，记录兼容或破坏性差异并设计迁移窗口。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得在未通知消费者时复用 ID/位段或改变物理单位；错误的车辆信号可能直接影响安全显示与控制。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交变更评审单、lint 结果、兼容样本和发布哈希。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 AAOS VHAL 与车载协议网关集成"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> AAOS VHAL 与车载协议网关集成</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>AAOS 通过 Vehicle HAL 属性访问车辆信号，底层可能由 MCU、CAN 网关或以太网服务提供。集成要把信号单位、AreaId、权限、变化模式、超时与失败语义映射到 VHAL，而不是把 CAN 字节直接传给应用。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>VHAL 属性定义类型、区域、读写权限、变化模式和单位；CAN 原始值要先经 DBC 与范围校验。</li><li>网关要把总线超时、无效值、ECU 未就绪映射为 VHAL 不可用/错误，而不是保留旧值或 0。</li><li>车辆控制写入需经过用户/权限/行车状态与安全策略，应用不能通过修改 VHAL 绕过限制。</li><li>调试注入只在 Automotive 模拟器或授权隔离台架，使用明确属性、区域与合法范围。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>选一个车身信号，画出 CAN 帧→网关→VHAL Property→CarService→应用的完整单位/区域映射。</li><li>在模拟器构造总线超时或无效值，确认上层收到不可用而非假默认值。</li><li>为写属性设计权限/状态校验和回读确认，证明不依赖“写请求返回 true”。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得在真实车辆上通过 VHAL 注入或改写控制信号；车辆控制调试必须由车厂授权台架和安全流程完成。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交信号到属性映射、超时/无效样本和模拟器写读安全验证。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 车载以太网、VLAN/TSN 与 SOME/IP 运维"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 车载以太网、VLAN/TSN 与 SOME/IP 运维</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>车载以太网把诊断、服务、传感器和 OTA 汇入 IP 网络，需要 VLAN 隔离、QoS/TSN 调度、IP/端口治理和可观测性。SOME/IP 只是应用层协议，不是安全与实时性的全部答案。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>VLAN 把不同域隔离在同一物理网络，路由/防火墙控制跨域访问；交换机配置与端点标记要一致。</li><li>TSN 的时间同步、整形与调度需要全网能力，不是只在一个发送端设置优先级。</li><li>服务目录、实例/版本/端口和 IP 分配要配置化，避免广播风暴、重复实例和遗留调试端口。</li><li>观测包括接口错误/丢包、TCP 重传、发现 TTL、Session 超时与序列化错误，需统一时间基准。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>为诊断、座舱和传感器画 VLAN/子网与允许的服务/端口矩阵。</li><li>在虚拟交换机网络验证跨 VLAN 被阻止、合法 SOME/IP 与 DoIP 可通。</li><li>制造丢包/延迟，观察 TCP/DoIP、UDP SOME/IP 与超时策略的不同表现。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要为方便把所有域桥接到同一广播域或开放全部端口；隔离是车辆网络安全的基础。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交网络分段/端口矩阵、隔离测试和故障时序。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 HIL 台架测试计划与安全联锁"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> HIL 台架测试计划与安全联锁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>台架能安全地验证总线、诊断和网关，但仍要防止误连实车、误写 ECU、误触发执行器。测试计划要明确环境、资产、白名单、限速、停止条件和证据。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>物理隔离包括专用供电、保险、急停、断连开关和标识，软件联锁包括接口白名单、速率/时长上限与资产检查。</li><li>测试用例分为只读观察、虚拟注入、授权写入和故障注入四类，风险越高要求越强的审批和回滚。</li><li>每次测试记录 DUT/ECU 软件版本、DBC、网关配置、固件、环境温度和原始总线日志。</li><li>验收不只看功能通过，还要看拒绝、超时、总线错误、资源恢复和无非法诊断状态残留。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>写一份 <code>vcan0</code>/虚拟网络测试计划，列出允许接口、ID/服务、最长运行时间和停止命令。</li><li>在计划中加入禁止项：实车接口、未知 ID、制动/转向/动力写入、无限洪泛和数据泄露。</li><li>模拟一次脚本异常，验证联锁能停止发送并保存日志。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：任何涉及真实车辆或执行器的测试必须另行授权并由车厂专业人员执行；本课不提供实车注入操作。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交测试计划、软件联锁代码/配置审查与异常停止证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 综合项目：虚拟网关与诊断仿真"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> 综合项目：虚拟网关与诊断仿真</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>综合题要求在 Linux 主机建立 <code>vcan0</code> 与本地虚拟以太网：一侧发布 CAN 信号，一侧提供 SOME/IP 虚拟服务，诊断端通过 DoIP/UDS 读取虚拟 ECU 状态。全程不得连接实车。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>先定义 DBC 信号、VHAL/服务映射、逻辑地址、诊断 DID 和服务发现配置，形成单一契约。</li><li>网关校验源帧、超时与范围，转换到 SOME/IP 字段或诊断 DID；错误必须可观测并停止传播。</li><li>测试覆盖正常、帧丢失、未知服务、错误长度、TTL 过期、DoIP TCP 分片和拒绝路径。</li><li>交付包含架构图、配置、安全守卫、日志、测试矩阵和明确未在实车验证的声明。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用 DBC 生成黄金帧，经虚拟 CAN→网关→SOME/IP/DoIP 做端到端读取。</li><li>注入丢失/超长/错误会话，确认不会产生假成功或越权状态。</li><li>整理十分钟演示，只展示虚拟接口与安全台架证据。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不得把演示网关接入真实车辆或公开网络；项目所有写入与发现都限定在本地隔离网络。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交项目工程结构、安全隔离证据、端到端/故障测试和未验证清单。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="career" data-title="第 30 课 车载协议与诊断工程师面试"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-career">【求职考证】</span> 车载协议与诊断工程师面试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>面试重点是把位、帧、会话、服务与安全边界讲清，并能给出可复现实验。回答中必须主动说明台架边界。</p>
+<p>先把核心机制拆开。</p>
+<ul><li>CAN/DBC 题要能手算 Intel/Motorola、DLC、factor/offset、符号与复用。</li><li>诊断题要能解释 ISO-TP、物理/功能寻址、UDS 正响应/NRC、会话/安全访问/DTC。</li><li>以太网题要区分 DoIP 与 SOME/IP、请求响应/事件、SD TTL 和 TCP 分帧。</li><li>安全题要讲网关隔离、白名单、认证/审计、虚拟测试与实车禁令。</li></ul>
+<p>落地时按下面的最小闭环执行。</p>
+<ol><li>用 8 字节数据手算一个跨字节 Motorola 与一个 Intel 信号。</li><li>给出一组 <code>22 DID</code> 请求、正响应和 NRC，逐字节解释。</li><li>画 CAN↔网关↔DoIP/SOME/IP 拓扑并说明超时/不可用如何传播。</li></ol>
+<blockquote class="callout callout-warning">工程红线与边界：不要声称做过实车注入或破解；强调仅台架仿真与合法研发诊断，并明确未验证项。</blockquote>
+<p>架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。</p>
+<p>验收证据：提交手算表、协议字节解析和一张带安全边界的拓扑图。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>下表只列常见研发教学服务，子功能、长度、会话与安全条件必须以 ISO 14229、厂商诊断规范和目标 ECU 为准。所有写/复位/例程仅限虚拟或授权隔离台架。</p>
+<div class="table-wrap"><table><thead><tr><th>SID</th><th>常见名称</th><th>典型请求</th><th>关键提醒</th></tr></thead><tbody><tr><td>0x10</td><td>DiagnosticSessionControl</td><td>10 sub</td><td>会话超时与允许服务不同</td></tr><tr><td>0x11</td><td>ECUReset</td><td>11 resetType</td><td>台架专用，禁止实车试错</td></tr><tr><td>0x14</td><td>ClearDiagnosticInformation</td><td>14 group</td><td>清除不等于故障修复</td></tr><tr><td>0x19</td><td>ReadDTCInformation</td><td>19 sub [format]</td><td>状态位/快照需正确解释</td></tr><tr><td>0x22</td><td>ReadDataByIdentifier</td><td>22 DID_H DID_L</td><td>回显 DID，长度与编码核对</td></tr><tr><td>0x27</td><td>SecurityAccess</td><td>27 sub seed/key</td><td>受控算法，防暴力/锁定</td></tr><tr><td>0x28</td><td>CommunicationControl</td><td>28 sub type</td><td>会影响通信，台架专用</td></tr><tr><td>0x2E</td><td>WriteDataByIdentifier</td><td>2E DID data</td><td>会话/权限/长度/回读</td></tr><tr><td>0x31</td><td>RoutineControl</td><td>31 sub RID [data]</td><td>启动/停止/结果，台架专用</td></tr><tr><td>0x3E</td><td>TesterPresent</td><td>3E 00/80</td><td>保持会话，勿无限洪泛</td></tr><tr><td>0x7F</td><td>NegativeResponse</td><td>7F SID NRC</td><td>NRC 定位失败原因</td></tr><tr><td>NRC 0x13</td><td>Incorrect长度/格式</td><td>—</td><td>请求长度或 payload 不合法</td></tr><tr><td>NRC 0x22</td><td>条件不满足</td><td>—</td><td>车速/电压/状态等前置条件</td></tr><tr><td>NRC 0x31</td><td>请求越界</td><td>—</td><td>DID/RID/参数不支持或越界</td></tr><tr><td>NRC 0x33</td><td>安全访问拒绝</td><td>—</td><td>会话/种子密钥/权限不足</td></tr><tr><td>NRC 0x78</td><td>ResponsePending</td><td>—</td><td>等待后续响应与超时</td></tr></tbody></table></div>
+<p>分层顺序是物理/链路帧（CAN/CAN FD 或 IP）→传输层（ISO-TP/TCP DoIP）→诊断载荷（UDS）→业务语义（DID/DTC/例程）。协议解码正确不代表允许执行。</p>
+<p>DoIP 与 SOME/IP 都跑在车载以太网，但前者服务诊断，后者服务方法与事件；SOME/IP 的 SD/TTL 与 DoIP 的路由激活不是同一机制。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="core" data-title="附录 B 高频自测 15 问"><div class="lesson-head"><h3 class="lesson-title">附录 B 高频自测 15 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>1. 为什么 CAN 两端常见 120Ω 终端？</summary><div class='qa-body'>
+<p>抑制长线反射、维持差分信号完整性；实际网络端接位置与拓扑由整车规范决定。</p>
+</div></details>
+<details class="qa-box">
+<summary>2. CAN 仲裁如何决定谁继续发送？</summary><div class='qa-body'>
+<p>节点逐位发送 ID，显性 0 覆盖隐性 1，失去仲裁的节点停止发送，数值更小的 ID 通常优先。</p>
+</div></details>
+<details class="qa-box">
+<summary>3. CAN FD 的 DLC 有什么坑？</summary><div class='qa-body'>
+<p>DLC 9–15 不是 9–15 字节，而映射到更大的离散长度；配置和解析必须使用官方映射。</p>
+</div></details>
+<details class="qa-box">
+<summary>4. DBC 中 Intel 与 Motorola 的起始位含义有什么不同？</summary><div class='qa-body'>
+<p>Intel 起始位通常是 LSB 并向后递增；Motorola 起始位通常表示 MSB，并按字节边界锯齿推进。</p>
+</div></details>
+<details class="qa-box">
+<summary>5. ISO-TP 的流控帧包含什么关键信息？</summary><div class='qa-body'>
+<p>流状态（CTS/WAIT/OVFLW）、Block Size 和 STmin，用于控制连续帧节奏与阻塞。</p>
+</div></details>
+<details class="qa-box">
+<summary>6. UDS 正响应和否定响应怎么识别？</summary><div class='qa-body'>
+<p>正响应通常为请求 SID+0x40，否定响应固定以 0x7F 开头并携带原 SID 与 NRC。</p>
+</div></details>
+<details class="qa-box">
+<summary>7. 收到 NRC 0x78 后应该怎么办？</summary><div class='qa-body'>
+<p>表示响应挂起，应按规范和超时等待最终响应，不应当作成功，也不能无限重发请求。</p>
+</div></details>
+<details class="qa-box">
+<summary>8. 物理寻址和功能寻址有什么差别？</summary><div class='qa-body'>
+<p>物理请求针对单个 ECU，功能请求广播给一组；功能请求可能多响应或无响应，并可能产生更大影响。</p>
+</div></details>
+<details class="qa-box">
+<summary>9. 清除 DTC 后故障消失了吗？</summary><div class='qa-body'>
+<p>没有。清除只移诊断记录；若故障仍存在会再次出现，可能还掩盖安全与维修证据。</p>
+</div></details>
+<details class="qa-box">
+<summary>10. DoIP 为什么必须按照长度分帧？</summary><div class='qa-body'>
+<p>TCP 是字节流，一次 recv 不保证恰好一条消息，需要按 DoIP 头长度处理粘包/拆包。</p>
+</div></details>
+<details class="qa-box">
+<summary>11. SOME/IP 与 DoIP 的职责分别是什么？</summary><div class='qa-body'>
+<p>DoIP 承载诊断和路由激活，SOME/IP 承载面向服务的方法/事件与发现，二者不是替代关系。</p>
+</div></details>
+<details class="qa-box">
+<summary>12. SOME/IP-SD 的 TTL 过期后客户端应怎样？</summary><div class='qa-body'>
+<p>把服务实例视为不可用，停止发送事件或请求，并按策略重新发现或降级。</p>
+</div></details>
+<details class="qa-box">
+<summary>13. SOME/IP 序列化最重要的边界检查是什么？</summary><div class='qa-body'>
+<p>在分配/解析前校验总长度、数组/字符串数量、对齐和嵌套深度，防止越界与资源耗尽。</p>
+</div></details>
+<details class="qa-box">
+<summary>14. 为什么一条 CAN 帧收到 ACK 不等于车辆执行成功？</summary><div class='qa-body'>
+<p>ACK 只表示总线物理接收成功，不证明 ECU 业务接受或执行器动作；需要独立状态/诊断回读。</p>
+</div></details>
+<details class="qa-box">
+<summary>15. 本课程允许在什么环境做总线与诊断测试？</summary><div class='qa-body'>
+<p>只允许 <code>vcan0</code>、虚拟网络、模拟器或明确授权且安全隔离的研发台架，严禁实车行驶中注入。</p>
+</div></details>
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-870" class="sub-h3">一、三条保命提效绝招</h3>
+<p>第一，把接口、字节、位和物理量分四列记录，任何总线问题先确认“这一帧到底是什么”，再谈业务。第二，任何写/复位/例程都先问资产、车辆状态、授权与停止条件；虚拟台架默认白名单，不提供实车注入捷径。第三，诊断和网关都以单一契约表管理 DBC、DID、DTC、服务 ID 与超时，变更必须同步所有消费者和测试。</p>
+<h3 id="sec-7-874" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<p>常见翻车包括 Intel/Motorola 写反、把 DBC 当 ECU 规范、忽略 DLC 映射、流控/序号丢失仍拼帧、物理/功能寻址混用、清 DTC 掩盖故障、DoIP 按 recv 分帧、SOME/IP 忽略版本和 TTL、把测试脚本误连实车。救火顺序是：立即停止发送并确认未连接实车；保存原始帧、DBC、接口和版本；按物理/链路/传输/业务四层定位；只修一个契约；最后在隔离虚拟环境回归正常、超时、越权和故障路径。</p>
+<h3 id="sec-7-878" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<p>工具箱包括 Linux <code>vcan0</code>、<code>ip link</code>、can-utils、python-can、虚拟 ISO-TP/DoIP 节点、vsomeip/隔离网络、DBC lint 与黄金帧、UDS NRC 表、协议分析器、时间同步与 HIL 联锁。口诀：先分域，再连台架；位序先确认，DLC 不瞎猜；诊断先会话，响应看 SID；DoIP 按长度，SOME 看 TTL；网关做隔离，实车不注入。</p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-332"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-332</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/automotive-can-uds-doip-someip/01-can-frame-dbc-decode.webp</span></div><figcaption class="ztjh-ph-cap">CAN 帧 ID、数据场与 DBC 信号按位切片、乘缩放和加偏移解码为物理量</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-333"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-333</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/automotive-can-uds-doip-someip/02-uds-iso-tp-diag-flow.webp</span></div><figcaption class="ztjh-ph-cap">诊断仪请求经会话切换、读取故障码和 DID，返回正响应或否定响应码的交互流程</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-334"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-334</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/automotive-can-uds-doip-someip/03-automotive-ethernet-someip.webp</span></div><figcaption class="ztjh-ph-cap">域控制器经车载以太网通过 SOME/IP 服务发现与 DoIP 诊断互联的拓扑</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "acd_sip_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

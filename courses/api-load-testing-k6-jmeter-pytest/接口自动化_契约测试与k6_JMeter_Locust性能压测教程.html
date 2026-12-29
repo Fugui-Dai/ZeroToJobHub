@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>接口自动化、契约测试与 k6 / JMeter / Locust 性能压测（28 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">接口自动化与 k6 压测（28 课）</div>
+  <span class="progress-pill" id="progPill">0 / 31</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">31 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一｜零基础（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课：接口测试到底在验证什么：协议、业务与数据三层合同</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课：状态码、鉴权与幂等断言：从快乐路径走向真实边界</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课：Postman 与 Bruno 协作集合：环境变量、示例和可版本化资产</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课：测试数据与破坏性操作：先证明生产隔离再发请求</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课：第一条接口冒烟链路：登录、查询、创建、清理与证据包</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二｜入门（第 6–11 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课：搭建 pytest + httpx 工程：配置、会话、日志与目录边界</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课：参数化用例与数据表：一份逻辑覆盖多组等价输入</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课：Fixture 生命周期：准备、依赖与 try/finally 自动清理</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课：Token 自动刷新与多角色夹具：让认证不再复制粘贴</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课：越权与水平隔离测试：换账号访问同一资源必须具备明确结果</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课：Allure 报告与 CI 质量门禁：失败必须能回答谁、在哪、为何</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三｜进阶（第 12–16 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课：OpenAPI 契约测试：路径、字段和必填项要与发布说明一致</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：JSON Schema 深度校验：类型之外还要看组合、范围与兼容</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：消费者驱动契约：用 Pact 直觉约束服务双方</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：Testcontainers 拉起一次性 MySQL 与 Redis：告别漂移 Mock</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：数据库断言与事务隔离：接口返回值正确不等于数据最终正确</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四｜深入（第 17–23 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：性能指标总表：VU、TPS、QPS、平均响应与 P95/P99 不能混用</span></a></li><li data-toc-id="lesson-18" data-tag="plus"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：五类压测：基准、负载、压力、浸泡与尖峰各自回答不同问题</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：k6 脚本骨架：init、default 与 teardown 的职责边界</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：k6 阈值、场景与中止：用代码定义通过线和止损线</span></a></li><li data-toc-id="lesson-21" data-tag="plus"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：JMeter 梯度压测：线程组、CSV 数据、断言与结果后端</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：Locust 分布式压测：Python 任务、用户行为和 Worker 协调</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：拐点定位：把 TPS 平台期与 CPU、锁、连接池和 GC 曲线对齐</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五｜精通（第 24–28 课）</span><span class="toc-count">8</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：生产隔离与数据脱敏：只读上限、挡板和第三方费用闸门</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课：容量模型与负载画像：用真实到达率而不是拍脑袋并发做规划</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课：性能回归报告与验收签字：结论必须带环境、曲线和未测边界</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课：大模型与 RAG 接口压测：首 Token、总时长、并发和费用一起算</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课：结课实战：把接口门禁、容器依赖和压测流水线接成一条闭环</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A：k6、JMeter 与 Locust 选型及压测术语表</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">附录 B：14 道折叠自测</span></a></li><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">附录 C：压测防炸生产 12 条红线</span></a></li></ul></details>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">HTTP 合同与 pytest/httpx → OpenAPI/Pact/Testcontainers → k6、JMeter、Locust → 拐点定位、数据脱敏与生产防炸红线</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需能读懂 HTTP、Python 基础语法和 SQL；从零解释压测模型与安全边界 · 2026 官方文档与工具核验</span></div><div class="pr-links"><a class="pr-link" href="../software-testing-automation-course/软件测试_自动化与性能压测实战教程.html">先学：软件测试工程总论 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">HTTP 让服务接口拥有统一合同，接口自动化从脚本和集合逐步走向契约、一次性依赖与 CI；JMeter、k6 与 Locust 又把吞吐、分位数和容量判断带入开发者日常。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">HTTP 与 Web API 普及，状态码、头和体成为公共合同</span></li><li><span class="ztjh-origin-yr">1998</span><span class="ztjh-origin-ev">JMeter 起源于 Apache 项目生态，后来成为成熟压测工具</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Locust 以 Python 描述用户行为，代码化接口测试持续普及</span></li><li><span class="ztjh-origin-yr">2021</span><span class="ztjh-origin-ev">Grafana Labs 收购 k6，代码化性能门禁进一步进入可观测体系</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>能设计可重复的接口合同、真实依赖与压测模型，才不会被一次 200 响应或平均延迟误导。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-loadtest_calc_lab">🛠 并发-TPS-延迟、工具选型与接口覆盖实验台</a></div>
+    <h1 id="top" class="book-title">接口自动化、契约测试与 k6 / JMeter / Locust 性能压测</h1>
+<p>从一次 HTTP 请求的可观察合同开始，依次掌握 pytest + httpx 自动化、OpenAPI 与消费者契约、一次性依赖环境、k6/JMeter/Locust 压测、性能拐点定位和生产安全红线。全程强调独立环境、可重复证据与验收边界，不把“脚本能跑”误当成“系统可靠”。</p>
+<section class="stage-banner" id="stage-1"><h2>阶段一｜零基础（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：接口测试到底在验证什么：协议、业务与数据三层合同"><div class="lesson-head"><h3 class="lesson-title">第 1 课：接口测试到底在验证什么：协议、业务与数据三层合同 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>任选一个查询接口，分别记录状态码与响应头、响应体字段语义、数据库或缓存中的最终值，再写三条独立判断。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把 HTTP 成功等同于业务成功，忽略响应体中的错误码、空数据或被缓存污染的旧值。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：状态码、鉴权与幂等断言：从快乐路径走向真实边界"><div class="lesson-head"><h3 class="lesson-title">第 2 课：状态码、鉴权与幂等断言：从快乐路径走向真实边界 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为下单或创建资源接口设计未登录、无角色、缺字段、重复幂等键和冲突状态五组请求，并逐项写明预期。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只验证成功状态码，或在重试后把重复创建当成正常现象而没有检查唯一键与幂等结果。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：Postman 与 Bruno 协作集合：环境变量、示例和可版本化资产"><div class="lesson-head"><h3 class="lesson-title">第 3 课：Postman 与 Bruno 协作集合：环境变量、示例和可版本化资产 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把一个登录后查询流程整理成集合与环境模板，用占位变量引用凭据，导出前检查敏感字段并让同伴从空环境复现。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把个人 Cookie、生产域名和长期令牌提交到公共集合，导致协作资产本身成为泄露入口。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：测试数据与破坏性操作：先证明生产隔离再发请求"><div class="lesson-head"><h3 class="lesson-title">第 4 课：测试数据与破坏性操作：先证明生产隔离再发请求 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>把准备压测的命令先做一次干跑检查，确认主机名、数据库名、租户、备份和清理人；任何一项不明就停止。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把测试脚本指向共享库或生产网关，凭“数据量不大”执行删除、批量改价、短信发送和真实支付。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：第一条接口冒烟链路：登录、查询、创建、清理与证据包"><div class="lesson-head"><h3 class="lesson-title">第 5 课：第一条接口冒烟链路：登录、查询、创建、清理与证据包 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">原理与判断框架</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>在独立环境完成登录取得短期令牌、读取列表、创建带唯一标记的资源、查询确认，再删除或标记失效并保存响应。练习从最小、可回滚、不会影响真实用户或生产数据的样例开始。每一步只改变一个变量，先记录预期，再执行并保存原始证据；结果不符合预期时，优先检查前提、输入和环境，不要靠反复重试碰运气。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：创建资源后忘记清理，或把令牌和用户手机号原样贴进结果报告。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二｜入门（第 6–11 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：搭建 pytest + httpx 工程：配置、会话、日志与目录边界"><div class="lesson-head"><h3 class="lesson-title">第 6 课：搭建 pytest + httpx 工程：配置、会话、日志与目录边界 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>建立可区分测试与普通代码的目录，设置默认超时和连接复用，让一条冒烟用例通过夹具取得客户端并输出可定位日志。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：客户端没有超时、不同测试各自复制认证逻辑，或把报告目录与生产配置混在同一环境中。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：参数化用例与数据表：一份逻辑覆盖多组等价输入"><div class="lesson-head"><h3 class="lesson-title">第 7 课：参数化用例与数据表：一份逻辑覆盖多组等价输入 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为手机号或金额字段建立带名称的数据表，覆盖合法、空值、超长和格式错误，并保证每个失败都能追到具体数据行。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只堆随机数据而没有预期依据，或用自动生成数据制造不可复现的间歇失败。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：Fixture 生命周期：准备、依赖与 try/finally 自动清理"><div class="lesson-head"><h3 class="lesson-title">第 8 课：Fixture 生命周期：准备、依赖与 try/finally 自动清理 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>用模块或函数级夹具创建一个唯一租户和用户，在 finally 或生成器收尾中删除，并故意让测试失败验证清理仍执行。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：清理仅写在用例尾部，断言提前失败时留下垃圾数据；或夹具作用域过大导致测试互相污染。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Token 自动刷新与多角色夹具：让认证不再复制粘贴"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Token 自动刷新与多角色夹具：让认证不再复制粘贴 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>建立普通用户、管理员和受限用户三套身份，让客户端在临近过期时只刷新一次，并验证旧角色不能越权读取新角色资源。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：共享全局可变令牌导致并发串号，或把管理员令牌默认注入全部负向权限用例。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：越权与水平隔离测试：换账号访问同一资源必须具备明确结果"><div class="lesson-head"><h3 class="lesson-title">第 10 课：越权与水平隔离测试：换账号访问同一资源必须具备明确结果 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>创建甲、乙两个租户和各自资源，用乙身份请求甲资源的读取、修改、删除和导出接口，逐一验证拒绝且数据库不变。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只检查前端按钮是否隐藏，忽略直接调用接口；或误删真实账号而未使用隔离数据。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Allure 报告与 CI 质量门禁：失败必须能回答谁、在哪、为何"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Allure 报告与 CI 质量门禁：失败必须能回答谁、在哪、为何 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>给关键用例附上请求摘要、脱敏响应和清理结果，设置少量确定性的冒烟门禁，并保留完整报告供失败后复现。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把密钥与完整响应上传为公开制品，或用大量不稳定用例堆高门禁后靠人工忽略失败。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三｜进阶（第 12–16 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：OpenAPI 契约测试：路径、字段和必填项要与发布说明一致"><div class="lesson-head"><h3 class="lesson-title">第 12 课：OpenAPI 契约测试：路径、字段和必填项要与发布说明一致 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>选一个已发布版本，对比文档、样例与实际响应的字段集合，对新增可选字段和删除必填字段分别制定兼容规则。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把文档当成永远正确的事实来源，不区分破坏性变更与向后兼容扩展。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：JSON Schema 深度校验：类型之外还要看组合、范围与兼容"><div class="lesson-head"><h3 class="lesson-title">第 13 课：JSON Schema 深度校验：类型之外还要看组合、范围与兼容 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<p>学习本课时，把注意力放在“掌握 required、enum、格式、数值范围、嵌套对象和组合约束，用正反样本防止“看起来像 JSON”就通过”。这里的 接口质量与性能工程 不是一串孤立命令，而是一条从输入、证据、判断到回滚的闭环。你要能向同伴说明：当前对象是什么、正常状态怎样定义、什么信号足以支持结论、证据保存在哪里，以及失效时如何把影响限制在可接受范围内。</p>
+<h4 class="sub-h4">操作路径</h4>
+<p>为订单或用户响应写最小模式，分别注入缺字段、错类型、越界值、未知枚举和嵌套缺项，确认错误信息能定位到字段。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把 additionalProperties 一律设为 false 而破坏兼容扩展，或只用在线生成器却不校核业务语义。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：消费者驱动契约：用 Pact 直觉约束服务双方"><div class="lesson-head"><h3 class="lesson-title">第 14 课：消费者驱动契约：用 Pact 直觉约束服务双方 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<p>学习本课时，把注意力放在“理解消费者声明“我需要什么”、提供者验证能否满足，以及契约只保证交互形状而不替代完整集成测试”。这里的 接口质量与性能工程 不是一串孤立命令，而是一条从输入、证据、判断到回滚的闭环。你要能向同伴说明：当前对象是什么、正常状态怎样定义、什么信号足以支持结论、证据保存在哪里，以及失效时如何把影响限制在可接受范围内。</p>
+<h4 class="sub-h4">操作路径</h4>
+<p>选一个下游服务，写出消费者实际使用的最小字段、状态码和交互条件，再用提供者测试验证，最后标记未覆盖的业务规则。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把契约测试夸大为一劳永逸的端到端替代品，或让消费者锁定无关字段导致接口无法演进。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：Testcontainers 拉起一次性 MySQL 与 Redis：告别漂移 Mock"><div class="lesson-head"><h3 class="lesson-title">第 15 课：Testcontainers 拉起一次性 MySQL 与 Redis：告别漂移 Mock 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>启动临时 MySQL 和 Redis，执行迁移并写入小样本，完成一次事务与缓存一致性验证，然后由测试框架保证容器退出。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：在共享开发库上跑用例，或把容器启动成功误认为迁移、索引和权限也正确。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：数据库断言与事务隔离：接口返回值正确不等于数据最终正确"><div class="lesson-head"><h3 class="lesson-title">第 16 课：数据库断言与事务隔离：接口返回值正确不等于数据最终正确 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>发起一次状态变更，分别从接口和只读查询核对主记录、关联记录、历史日志与缓存键，并尝试重复提交验证约束。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：直接依赖上一个测试留下的数据，或只检查响应 JSON 而不核对脏数据与未清理记录。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四｜深入（第 17–23 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：性能指标总表：VU、TPS、QPS、平均响应与 P95/P99 不能混用"><div class="lesson-head"><h3 class="lesson-title">第 17 课：性能指标总表：VU、TPS、QPS、平均响应与 P95/P99 不能混用 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>给一个包含三次请求的业务事务标明 QPS 与 TPS 关系，记录负载、持续时间和样本量，再计算吞吐与平均在途请求的理论关系。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把 QPS 直接当 TPS，用平均值掩盖长尾，或在系统未稳定时套用容量公式。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+<blockquote class="callout">图解占位 <code>P-281</code>：并发增加时 TPS 触顶平台期而 P99 延迟陡升的容量拐点示意图。目标文件 <code>assets/illustrations/api-load-testing-k6-jmeter-pytest/02-tps-latency-breakpoint.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+<div class="widget-embed" id="widget-loadtest_calc_lab"><style>
+
+    :root {
+      color-scheme: light;
+      --alt__bg: #f8fafc;
+      --alt__surface: #ffffff;
+      --alt__soft: #eef2f7;
+      --alt__text: #111827;
+      --alt__muted: #374151;
+      --alt__border: #64748b;
+      --alt__accent: #1d4ed8;
+      --alt__accent_text: #ffffff;
+      --alt__ok: #166534;
+      --alt__warn: #9f1239;
+    }
+    html[data-theme="light"] { --alt__bg: #f8fafc; --alt__surface: #ffffff; --alt__soft: #eef2f7; --alt__text: #111827; --alt__muted: #374151; --alt__border: #64748b; --alt__accent: #1d4ed8; --alt__accent_text: #ffffff; --alt__ok: #166534; --alt__warn: #9f1239; color-scheme: light; }
+    html[data-theme="dark"] { --alt__bg: #0b1220; --alt__surface: #121c2e; --alt__soft: #1e2c43; --alt__text: #f8fafc; --alt__muted: #cbd5e1; --alt__border: #94a3b8; --alt__accent: #93c5fd; --alt__accent_text: #09111f; --alt__ok: #86efac; --alt__warn: #fda4af; color-scheme: dark; }
+    html:not([data-theme]) { --alt__bg: #f8fafc; --alt__surface: #ffffff; --alt__soft: #eef2f7; --alt__text: #111827; --alt__muted: #374151; --alt__border: #64748b; --alt__accent: #1d4ed8; --alt__accent_text: #ffffff; --alt__ok: #166534; --alt__warn: #9f1239; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) { --alt__bg: #0b1220; --alt__surface: #121c2e; --alt__soft: #1e2c43; --alt__text: #f8fafc; --alt__muted: #cbd5e1; --alt__border: #94a3b8; --alt__accent: #93c5fd; --alt__accent_text: #09111f; --alt__ok: #86efac; --alt__warn: #fda4af; color-scheme: dark; }
+    }
+    .alt-shell, .alt-shell * { box-sizing: border-box; }
+    .alt-shell { display: grid; gap: 14px; padding: 18px; color: var(--alt__text); background: var(--alt__bg); border: 1px solid var(--alt__border); border-radius: 16px; line-height: 1.65; }
+    .alt-head h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .alt-head p, .alt-note { margin: 0; color: var(--alt__muted); }
+    .alt-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .alt-tab, .alt-btn { min-height: 44px; padding: 9px 13px; border: 1px solid var(--P-border); border-radius: 10px; font: inherit; cursor: pointer; }
+    .alt-tab { color: var(--alt__text); background: var(--P-surface); }
+    .alt-tab[aria-selected="true"] { color: var(--alt__text); background: var(--P-soft); border-color: var(--P-accent); font-weight: 700; }
+    .alt-btn { color: var(--P-accent_text); background: var(--P-accent); font-weight: 700; }
+    .alt-panel[hidden] { display: none; }
+    .alt-panel { display: grid; gap: 12px; }
+    .alt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .alt-card, .alt-field { min-width: 0; padding: 12px; color: var(--alt__text); background: var(--P-surface); border: 1px solid var(--P-border); border-radius: 12px; }
+    .alt-field { display: grid; gap: 6px; }
+    .alt-field label, .alt-legend { color: var(--P-muted); font-size: .9rem; font-weight: 700; }
+    .alt-field input, .alt-field select { width: 100%; min-height: 42px; padding: 8px 10px; color: var(--alt__text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; font: inherit; }
+    .alt-check { display: flex; gap: 8px; align-items: flex-start; min-height: 34px; padding: 4px 0; }
+    .alt-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--P-accent); }
+    .alt-out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .alt-pre { margin: 0; padding: 10px; color: var(--P-text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .alt-ok { color: var(--P-ok); font-weight: 700; }
+    .alt-warn { color: var(--P-warn); font-weight: 700; }
+    .alt-shell :focus-visible { outline: 3px solid var(--P-accent); outline-offset: 2px; }
+    @media (max-width: 540px) { .alt-shell { padding: 13px; } .alt-tab { flex: 1 1 140px; } }
+
+    </style>
+    <section class="alt-shell" id="alt__lab" aria-label="接口性能与压测覆盖实验台">
+      <header class="alt-head"><h3>接口性能与压测覆盖实验台</h3><p>离线推算 Little 定律、比较施压工具并检查接口风险覆盖；所有结果仅用于学习和测试环境设计。</p></header>
+      <div class="alt-tabs" role="tablist" aria-label="实验切换"><button type="button" class="alt-tab" id="alt__tab_calc" role="tab" aria-controls="alt__panel_calc" aria-selected="true" tabindex="0">并发、TPS 与响应时间</button><button type="button" class="alt-tab" id="alt__tab_tool" role="tab" aria-controls="alt__panel_tool" aria-selected="false" tabindex="-1">k6 / JMeter / Locust 选型</button><button type="button" class="alt-tab" id="alt__tab_cover" role="tab" aria-controls="alt__panel_cover" aria-selected="false" tabindex="-1">接口用例覆盖清单</button></div>
+      <section class="alt-panel" id="alt__panel_calc" role="tabpanel" aria-labelledby="alt__tab_calc" tabindex="0">
+<div class="alt-grid">
+  <div class="alt-field"><label for="alt_vu">稳定并发数 VU</label><input id="alt_vu" type="number" min="0" step="1" value="20"></div>
+  <div class="alt-field"><label for="alt_rt">平均事务响应时间（毫秒）</label><input id="alt_rt" type="number" min="1" step="10" value="250"></div>
+  <div class="alt-field"><label for="alt_obs">实测 TPS（可填 0）</label><input id="alt_obs" type="number" min="0" step="1" value="0"></div>
+</div>
+<button type="button" class="alt-btn" id="alt_btn_calc">测算理论关系</button>
+<div class="alt-card"><output class="alt-out" id="alt_calc_out" aria-live="polite">等待测算。</output></div>
+</section><section class="alt-panel" id="alt__panel_tool" role="tabpanel" aria-labelledby="alt__tab_tool" tabindex="0" hidden>
+<div class="alt-field"><label for="alt_tool_need">首要约束</label><select id="alt_tool_need">
+  <option value="ci">JavaScript 团队，代码化阈值进 CI</option>
+  <option value="gui">已有图形化组件与协议插件资产</option>
+  <option value="python">Python 用户行为与分布式任务</option>
+  <option value="protocol">复杂多协议与成熟结果分析</option>
+</select></div>
+<button type="button" class="alt-btn" id="alt_btn_tool">给出选型建议</button>
+<div class="alt-card"><output class="alt-out" id="alt_tool_out" aria-live="polite">等待选择。</output></div>
+</section><section class="alt-panel" id="alt__panel_cover" role="tabpanel" aria-labelledby="alt__tab_cover" tabindex="0" hidden>
+<label class="alt-check"><input id="alt_cov_normal" type="checkbox" checked> 正常合同与业务成功结果</label>
+<label class="alt-check"><input id="alt_cov_boundary" type="checkbox"> 空值、极限长度、数值精度与时间边界</label>
+<label class="alt-check"><input id="alt_cov_error" type="checkbox"> 4xx/5xx、超时、断流与业务失败码</label>
+<label class="alt-check"><input id="alt_cov_auth" type="checkbox"> 未认证、角色不足与跨租户越权</label>
+<label class="alt-check"><input id="alt_cov_idem" type="checkbox"> 重复提交、幂等键与最终数据一致性</label>
+<button type="button" class="alt-btn" id="alt_btn_cover">检查覆盖缺口</button>
+<div class="alt-card"><output class="alt-out" id="alt_cover_out" aria-live="polite">等待检查。</output></div>
+</section>
+    </section>
+    <script>
+
+    (function () {
+      "use strict";
+      var root = document.getElementById("alt_lab");
+      if (!root) return;
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      function activate(tab) {
+        tabs.forEach(function (item) {
+          var selected = item === tab;
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+          item.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activate(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabs.length - 1;
+          activate(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+      function number(id, fallback) {
+        var node = root.querySelector("#" + id);
+        var value = node ? Number(node.value) : fallback;
+        return Number.isFinite(value) ? value : fallback;
+      }
+      function value(id, fallback) {
+        var node = root.querySelector("#" + id);
+        return node ? node.value : fallback;
+      }
+      function checked(id) {
+        var node = root.querySelector("#" + id);
+        return Boolean(node && node.checked);
+      }
+      function text(id, output) {
+        var node = root.querySelector("#" + id);
+        if (node) node.textContent = output;
+      }
+
+var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_auth", "alt_cov_idem"];
+      var coverNames = ["正常合同", "边界输入", "错误与失败", "鉴权越权", "重复与幂等"];
+      function calcLittle() {
+        var vu = Math.max(0, number("alt_vu", 0));
+        var rt = Math.max(1, number("alt_rt", 1));
+        var observed = Math.max(0, number("alt_obs", 0));
+        var theoretical = vu / (rt / 1000);
+        var implied = observed > 0 ? observed * rt / 1000 : 0;
+        var lines = ["理论吞吐上限约 " + theoretical.toFixed(2) + " TPS", "单位时间内平均在途约 " + vu.toFixed(2) + " 个事务"];
+        if (observed > 0) lines.push("按实测 TPS 与响应时间反推平均在途 " + implied.toFixed(2) + "，与 VU 差异可提示排队、重试或统计口径漂移");
+        lines.push("注意：只有稳定、无饱和且事务与响应口径一致时，Little 定律才适合做容量参考。");
+        text("alt_calc_out", lines.join("\n"));
+      }
+      function chooseTool() {
+        var need = value("alt_tool_need", "ci");
+        var map = {
+          ci: "首选 k6：脚本、阈值和自动中止容易进入 CI。前提是团队能维护 JavaScript，并确认协议与施压机边界。",
+          gui: "优先 JMeter：组件、插件与报告资产迁移成本低。仍需代码化配置、版本固定与结果文件治理。",
+          python: "优先 Locust：用户行为和任务权重表达自然。分布式时重点检查主节点网络、账号池与结果聚合。",
+          protocol: "优先 JMeter：成熟插件与多协议支持通常更省改造。先确认插件维护、许可证和施压机资源。"
+        };
+        text("alt_tool_out", map[need] + "\n最终选型还要验证协议、分布式、报告、团队维护语言和许可证。");
+      }
+      function checkCover() {
+        var missing = [];
+        var done = 0;
+        coverIds.forEach(function (id, index) {
+          if (checked(id)) done += 1;
+          else missing.push(coverNames[index]);
+        });
+        var summary = "覆盖 " + done + "/5 类风险。";
+        if (missing.length) summary += "\n仍需补：\n- " + missing.join("\n- ");
+        else summary += "\n五类基础风险已列，但仍需按业务补并发、跨租户、契约和清理断言。";
+        text("alt_cover_out", summary);
+      }
+      root.querySelector("#alt_btn_calc").addEventListener("click", calcLittle);
+      root.querySelector("#alt_btn_tool").addEventListener("click", chooseTool);
+      root.querySelector("#alt_btn_cover").addEventListener("click", checkCover);
+      calcLittle();
+      chooseTool();
+      checkCover();
+    
+  // LocalStorage persistence (controls only, zero innerHTML)
+  var _lsKey = "it_loadtest_calc_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>
+</div>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课：五类压测：基准、负载、压力、浸泡与尖峰各自回答不同问题"><div class="lesson-head"><h3 class="lesson-title">第 18 课：五类压测：基准、负载、压力、浸泡与尖峰各自回答不同问题 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为同一接口写五张实验卡，分别定义负载曲线、时长、进入条件、观测指标和停止条件，而不是只修改并发数字。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把持续十分钟的成功误当长稳，或压力测试没有上限和熔断条件而拖垮共享环境。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+<h4 class="sub-h4">验收与迁移</h4>
+<blockquote class="callout">图解占位 <code>P-280</code>：基准、负载、压力、尖峰与长稳浸泡五种压测并发曲线对比图。目标文件 <code>assets/illustrations/api-load-testing-k6-jmeter-pytest/01-load-stress-spike-soak.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课：k6 脚本骨架：init、default 与 teardown 的职责边界"><div class="lesson-head"><h3 class="lesson-title">第 19 课：k6 脚本骨架：init、default 与 teardown 的职责边界 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>编写登录或查询流程，给每个请求加业务标签，用 check 验证响应，记录事务耗时，并把数据直接打到独立环境。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把复杂业务都塞进 default 而无清晰事务，或在 init 中发请求、保存大响应体造成内存膨胀。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课：k6 阈值、场景与中止：用代码定义通过线和止损线"><div class="lesson-head"><h3 class="lesson-title">第 20 课：k6 阈值、场景与中止：用代码定义通过线和止损线 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>为 P95 延迟、失败率和业务成功计数设阈值，配置阶梯到达率与自动中止，先用小负载验证报告再逐步放大。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只追求高 VU 而不控制到达率，或阈值失败后仍继续加码消耗环境与第三方额度。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：JMeter 梯度压测：线程组、CSV 数据、断言与结果后端"><div class="lesson-head"><h3 class="lesson-title">第 21 课：JMeter 梯度压测：线程组、CSV 数据、断言与结果后端 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>搭建 1、10、50 线程梯度，使用独立测试账号和 CSV，记录错误率、吞吐与 P95，并开启结果文件防止只凭 GUI 截图。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：监听器保存全部大响应拖慢施压机，或线程共享登录状态造成虚假并发。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：Locust 分布式压测：Python 任务、用户行为和 Worker 协调"><div class="lesson-head"><h3 class="lesson-title">第 22 课：Locust 分布式压测：Python 任务、用户行为和 Worker 协调 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>实现浏览与下单两类带权任务，启动主节点和多个工作节点，确认各节点时钟、网络和账号池一致后再采集聚合结果。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：所有从节点复用同一账号或同一文件路径，或把主节点网络拥塞误判为被测服务瓶颈。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课：拐点定位：把 TPS 平台期与 CPU、锁、连接池和 GC 曲线对齐"><div class="lesson-head"><h3 class="lesson-title">第 23 课：拐点定位：把 TPS 平台期与 CPU、锁、连接池和 GC 曲线对齐 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>选择五个递进负载级别，记录 TPS、P95/P99、错误率、CPU、连接池等待和慢查询，标出开始排队的位置。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只盯 CPU 是否打满，忽视数据库锁、线程池排队、网络重传和下游限流。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五｜精通（第 24–28 课）</h2></section>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课：生产隔离与数据脱敏：只读上限、挡板和第三方费用闸门"><div class="lesson-head"><h3 class="lesson-title">第 24 课：生产隔离与数据脱敏：只读上限、挡板和第三方费用闸门 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>列出每一个外部副作用，逐项替换为本地挡板或限额沙箱；若必须做只读生产观测，设置只读身份、速率上限和值守人。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：用真实手机号发验证码、触发支付或消耗大模型额度，只因接口是 GET 就认为安全。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课：容量模型与负载画像：用真实到达率而不是拍脑袋并发做规划"><div class="lesson-head"><h3 class="lesson-title">第 25 课：容量模型与负载画像：用真实到达率而不是拍脑袋并发做规划 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>按接口与用户路径统计峰值比例，建立一分钟尖峰和持续负载两套模型，再与扩容时间、依赖配额和成本一起评审。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：平均请求比例掩盖热点，或忽略第三方、数据库与带宽限制只扩应用层。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课：性能回归报告与验收签字：结论必须带环境、曲线和未测边界"><div class="lesson-head"><h3 class="lesson-title">第 26 课：性能回归报告与验收签字：结论必须带环境、曲线和未测边界 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>固定同一环境和数据集比较两个版本，报告样本量、曲线和置信边界，明确通过、条件通过或不通过的负责人和复审日期。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：只贴一张最快截图，不说明失败请求、数据量、压测机上限与负载期间的外部事件。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课：大模型与 RAG 接口压测：首 Token、总时长、并发和费用一起算"><div class="lesson-head"><h3 class="lesson-title">第 27 课：大模型与 RAG 接口压测：首 Token、总时长、并发和费用一起算 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>用固定提示集与可控并发测量首包、完成、错误和每千次成本，把模型挡板与真实服务两轮结果分开记录。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：无上限重试付费模型，或只测平均总时长而漏掉用户等待首字和流式中断的长尾。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课：结课实战：把接口门禁、容器依赖和压测流水线接成一条闭环"><div class="lesson-head"><h3 class="lesson-title">第 28 课：结课实战：把接口门禁、容器依赖和压测流水线接成一条闭环 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">场景与目标</h4>
+<h4 class="sub-h4">操作路径</h4>
+<p>完成一份从干净环境启动到报告输出的流水线设计，分别演示功能失败、契约破坏和 P95 超线时流水线如何阻断并保留证据。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
+<h4 class="sub-h4">红线与常见误区</h4>
+<p>本课最容易出问题的地方是：把全部压力测试塞进每次提交，或失败后只重跑不保留原始工件，导致无法复核。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A：k6、JMeter 与 Locust 选型及压测术语表"><div class="lesson-head"><h3 class="lesson-title">附录 A：k6、JMeter 与 Locust 选型及压测术语表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>没有一种工具在所有团队里都最优。k6 的优势是 JavaScript 脚本、代码化阈值和容易进入 CI，适合开发与测试共同维护的接口级性能门禁；JMeter 的图形化组件、插件生态和成熟报告适合已有测试资产较多、需要协议扩展或由传统性能团队维护的场景；Locust 以 Python 用户行为描述见长，扩展任务分布和分布式执行较自然。真正选型时先看被测协议、团队维护语言、结果口径、分布式需求和许可证，再谈界面是否漂亮。工具只是施压端与被测系统之间的采样器，如果负载模型错误、数据污染或施压机先瓶颈，换任何工具都不会得到可信结论。</p>
+<p>必须统一以下术语。虚拟用户 VU 表示脚本中的并发执行单元，不等于真实在线用户；事务 TPS 是每秒完成的一次完整业务事务，请求 QPS 是每秒 HTTP 请求数，一次下单可能对应多次请求。平均响应时间会把极慢请求稀释，P95 与 P99 描述尾部体验，必须同时报告样本量和成功率。错误率既包括连接、超时与 5xx，也包括业务失败码；只看 HTTP 200 会漏掉大量失败。吞吐、延迟和并发只有在稳定负载下才近似满足 Little 定律，系统排队或资源饱和时不能拿它做线性外推。基准测试回答“当前版本在固定小负载下是否可重复”，负载测试回答“目标业务量下是否达标”，压力测试寻找容量拐点，浸泡测试观察长时间内存、句柄、连接与数据增长，尖峰测试验证突发流量下的排队和恢复。</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="附录 B：14 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：14 道折叠自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<details class="qa-box">
+<summary>自测 1：为什么接口返回 200 仍可能失败？</summary><div class='qa-body'>
+<p>参考答案：HTTP 状态只描述传输与资源处理层，业务可能在响应体中返回失败码、空数据或不一致状态，还必须检查业务字段、数据副作用和日志。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 2：幂等断言至少要比较哪三件事？</summary><div class='qa-body'>
+<p>参考答案：重复请求的业务结果一致、底层资源没有重复创建、冲突或重放能够返回稳定且可解释的结果。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 3：为什么测试环境地址不能硬编码进每条用例？</summary><div class='qa-body'>
+<p>参考答案：环境切换、隔离和审计都会失效；应通过受控配置注入，同时校验目标环境标识，防止误打到共享或生产环境。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 4：Fixture 的清理为什么不能只写在测试函数末尾？</summary><div class='qa-body'>
+<p>参考答案：断言失败或异常会提前退出，尾部代码不执行；清理应由夹具收尾或可靠的后置机制保证。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 5：水平越权和垂直越权有什么区别？</summary><div class='qa-body'>
+<p>参考答案：水平越权是同级主体访问他人的同类型资源，垂直越权是低权限主体调用高权限能力，两者都要验证接口拒绝和数据库未变化。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 6：契约测试能替代端到端测试吗？</summary><div class='qa-body'>
+<p>参考答案：不能。契约主要稳定双方交互形状，不能证明完整业务链路、权限、数据库事务和外部依赖都正确。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 7：为什么使用 Testcontainers 仍要检查迁移与索引？</summary><div class='qa-body'>
+<p>参考答案：容器只证明数据库进程可用；若迁移失败、索引缺失或权限错误，测试数据可能仍能写入但真实性能与约束不正确。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 8：TPS 与 QPS 的常见差异是什么？</summary><div class='qa-body'>
+<p>参考答案：一次业务事务可能发送多个 HTTP 请求，因此 QPS 通常高于 TPS，报告必须写清分母是事务还是请求。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 9：为什么压测要设置 abortOnFail 或等效止损？</summary><div class='qa-body'>
+<p>参考答案：阈值已经击穿时继续加负载只会扩大事故、浪费第三方额度并破坏环境，自动中止能保留第一现场。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 10：阶梯压测为什么要记录每一级而不是只保留最大级？</summary><div class='qa-body'>
+<p>参考答案：容量拐点通常出现在最大级之前，只有连续多级曲线才能看到吞吐平台和延迟开始陡升的位置。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 11：为什么不能把平均响应时间作为唯一延迟指标？</summary><div class='qa-body'>
+<p>参考答案：平均数会被大量快请求稀释，少数用户遭遇的排队与超时体现在 P95、P99 和最大值，直接影响体验。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 12：压测生产只读接口也需要哪些护栏？</summary><div class='qa-body'>
+<p>参考答案：独立只读身份、严格速率上限、值守与停止开关、脱敏日志、缓存与外部费用评估，以及明确的授权记录。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 13：内存泄漏在浸泡测试中通常怎样暴露？</summary><div class='qa-body'>
+<p>参考答案：在请求成功率和负载基本稳定时，堆、常驻集、对象数或句柄持续上升且不随回收回落，最终延迟或错误开始恶化。</p>
+</div></details>
+<details class="qa-box">
+<summary>自测 14：一份可签字的性能验收报告至少包含什么？</summary><div class='qa-body'>
+<p>参考答案：版本与环境、负载模型、时长和样本量、成功率、分位数、资源与依赖曲线、对照结果、阈值依据、未测项和复审责任。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 C：压测防炸生产 12 条红线"><div class="lesson-head"><h3 class="lesson-title">附录 C：压测防炸生产 12 条红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<ol><li>目标主机、数据库、租户和环境标识未二次确认，不启动施压。</li><li>未取得书面授权和值守窗口，不向共享环境发送可写请求。</li><li>禁止真实短信、支付、消息推送、模型付费调用没有挡板或硬限额。</li><li>禁止使用真实用户令牌、手机号、地址或完整业务数据做公开压测报告。</li><li>施压端必须设置最大 VU、最大到达率、最长时长和自动中止。</li><li>阈值击穿先停压与保全日志，不带病提高并发“再试一次”。</li><li>写请求必须使用可识别测试标记，并准备唯一键、幂等和清理方案。</li><li>第三方依赖要有配额、熔断、挡板和责任联系人，不把风险转嫁给供应商。</li><li>施压机自身 CPU、网络、端口与脚本内存要监控，避免误判被测系统。</li><li>任何删除、改价、发券、扣款、发信动作都不得在未隔离环境出现。</li><li>压测后核对队列、缓存、连接、临时账号和异常告警，确认系统回到基线。</li><li>报告必须保留失败样本和未测边界，禁止只交最好看的一张曲线图。</li></ol>
+</div></article>
+<h3 id="sec-5-477" class="sub-h3">老师傅压箱底：实战绝招与随身工具箱</h3>
+<h4 class="sub-h4">一、先看业务事务账，不要一开始就调 VU</h4>
+<p>老师傅做压测，第一张纸不是脚本，而是业务账：用户到底做了什么，一次事务包含几次请求，每步哪个依赖最贵，失败后会不会重试，哪些数据是热点。把业务账写清后，再决定用 VU 还是到达率、施压多久、从哪里采集指标。很多所谓性能问题其实是测试模型失真：只有一个热门商品、所有用户同时登录、先查大列表再发请求、每次响应都保存到内存，这些选择会把施压机或测试数据先打坏。可靠做法是先做低负载基线，确认脚本、断言、数据唯一性和清理全部正常，再一级一级加，直到吞吐开始平台化而尾部延迟突然抬升。</p>
+<h4 class="sub-h4">二、看平均值的报告不要签字</h4>
+<p>性能验收必须同时看完成量、错误率、P95、P99、资源曲线和依赖状态。平均值低只能说明多数快请求掩盖了少数灾难；错误率只统计 5xx 又会漏掉业务失败。遇到拐点时，沿着请求入口一路看：客户端是否连接池耗尽，网关是否限流，应用线程是否排队，数据库是否锁等待或慢查询，缓存是否击穿。一次只改一个瓶颈，然后回到同一负载复测；如果同时换实例、改索引、加缓存，即使结果变好也无法说明是哪项生效，更无法知道成本是否值得。</p>
+<h4 class="sub-h4">三、翻车复盘与救火顺序</h4>
+<p>最危险的不是高并发，而是没有刹车的脚本。每个实验都应写明最大负载、最长运行、错误阈值、停止负责人和回滚路径；涉及第三方时设置独立沙箱、预算和硬限额。发生异常时先停压，保留原始日志与失败样本，确认队列和数据库回到基线，再开始分析。报告中把“已验证的范围”和“仍未覆盖的风险”分开写：例如只验证单区域、单实例数据库、关闭推荐服务时的容量，就不能声称全链路可承受同等峰值。</p>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-280"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-280</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/api-load-testing-k6-jmeter-pytest/01-load-stress-spike-soak.webp</span></div><figcaption class="ztjh-ph-cap">基准、负载、压力、尖峰与长稳浸泡五种压测曲线对比图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-281"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-281</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/api-load-testing-k6-jmeter-pytest/02-tps-latency-breakpoint.webp</span></div><figcaption class="ztjh-ph-cap">并发升高时 TPS 触顶平台而 P99 延迟陡升的容量拐点示意</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "alt_k6j_v1", "total": 31};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

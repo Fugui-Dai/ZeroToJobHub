@@ -546,6 +546,3 @@ filter 上下文只判断“是否匹配（Yes/No）”而不计算相关性 _sc
 - _cat/shards & _cat/nodes?v（命令行 1 秒查分片分布、红黄绿健康与堆水位）
 
 > **组合用法口诀**：提前写死显式 Mapping（区分 `text` / `keyword` / 向量）→ 用 ILM 自动滚存冷热日志索引 → 查慢词必用 `_analyze` 与 `profile: true`。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用 `_analyze` API 对比 `standard` 与中文分词器对同一句长文本的切词差异，并写出一条使用 `search_after` 而非 `from/size` 的翻页查询。

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 创客离线实验室</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .eam_lab_root {
+      --eam-bg: #f8fafc;
+      --eam-card: #ffffff;
+      --eam-surface: #f1f5f9;
+      --eam-border: #cbd5e1;
+      --eam-text: #0f172a;
+      --eam-muted: #475569;
+      --eam-accent: #0284c7;
+      --eam-accent-hover: #0369a1;
+      --eam-accent-soft: #e0f2fe;
+      --eam-ok: #059669;
+      --eam-ok-soft: #d1fae5;
+      --eam-warn: #b45309;
+      --eam-warn-soft: #fef3c7;
+      --eam-orange: #c2410c;
+      --eam-orange-soft: #ffedd5;
+      --eam-err: #dc2626;
+      --eam-err-soft: #fee2e2;
+      --eam-radius: 14px;
+      background: var(--eam-bg);
+      color: var(--eam-text);
+      border: 1px solid var(--eam-border);
+      border-radius: var(--eam-radius);
+      padding: 16px;
+      max-width: 1020px;
+      margin: 0 auto;
+      line-height: 1.55;
+      box-sizing: border-box;
+    }
+    .eam_lab_root *,
+    .eam_lab_root *::before,
+    .eam_lab_root *::after {
+      box-sizing: border-box;
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .eam_lab_root {
+        --eam-bg: #0f172a;
+        --eam-card: #1e293b;
+        --eam-surface: #162032;
+        --eam-border: #334155;
+        --eam-text: #f1f5f9;
+        --eam-muted: #94a3b8;
+        --eam-accent: #38bdf8;
+        --eam-accent-hover: #7dd3fc;
+        --eam-accent-soft: rgba(56, 189, 248, 0.16);
+        --eam-ok: #34d399;
+        --eam-ok-soft: rgba(16, 185, 129, 0.16);
+        --eam-warn: #fbbf24;
+        --eam-warn-soft: rgba(245, 158, 11, 0.18);
+        --eam-orange: #fb923c;
+        --eam-orange-soft: rgba(249, 115, 22, 0.18);
+        --eam-err: #f87171;
+        --eam-err-soft: rgba(239, 68, 68, 0.18);
+      }
+    }
+    html[data-theme="dark"] .eam_lab_root,
+    .dark .eam_lab_root {
+      --eam-bg: #0f172a;
+      --eam-card: #1e293b;
+      --eam-surface: #162032;
+      --eam-border: #334155;
+      --eam-text: #f1f5f9;
+      --eam-muted: #94a3b8;
+      --eam-accent: #38bdf8;
+      --eam-accent-hover: #7dd3fc;
+      --eam-accent-soft: rgba(56, 189, 248, 0.16);
+      --eam-ok: #34d399;
+      --eam-ok-soft: rgba(16, 185, 129, 0.16);
+      --eam-warn: #fbbf24;
+      --eam-warn-soft: rgba(245, 158, 11, 0.18);
+      --eam-orange: #fb923c;
+      --eam-orange-soft: rgba(249, 115, 22, 0.18);
+      --eam-err: #f87171;
+      --eam-err-soft: rgba(239, 68, 68, 0.18);
+    }
+    html[data-theme="light"] .eam_lab_root {
+      --eam-bg: #f8fafc;
+      --eam-card: #ffffff;
+      --eam-surface: #f1f5f9;
+      --eam-border: #cbd5e1;
+      --eam-text: #0f172a;
+      --eam-muted: #475569;
+      --eam-accent: #0284c7;
+      --eam-accent-hover: #0369a1;
+      --eam-accent-soft: #e0f2fe;
+      --eam-ok: #059669;
+      --eam-ok-soft: #d1fae5;
+      --eam-warn: #b45309;
+      --eam-warn-soft: #fef3c7;
+      --eam-orange: #c2410c;
+      --eam-orange-soft: #ffedd5;
+      --eam-err: #dc2626;
+      --eam-err-soft: #fee2e2;
+    }
+
+    .eam_header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .eam_title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--eam-text);
+    }
+    .eam_subtitle {
+      font-size: 12px;
+      color: var(--eam-muted);
+      margin: 2px 0 0 0;
+    }
+    .eam_pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--eam-accent-soft);
+      color: var(--eam-accent);
+      border: 1px solid var(--eam-accent);
+      white-space: nowrap;
+    }
+
+    .eam_tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .eam_tab_btn {
+      appearance: none;
+      border: 1px solid var(--eam-border);
+      background: var(--eam-card);
+      color: var(--eam-muted);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      text-align: center;
+    }
+    .eam_tab_btn:hover {
+      border-color: var(--eam-accent);
+      color: var(--eam-text);
+    }
+    .eam_tab_btn[aria-selected="true"] {
+      background: var(--eam-accent);
+      border-color: var(--eam-accent);
+      color: #ffffff;
+    }
+
+    .eam_panel {
+      display: none;
+    }
+    .eam_panel.is-active {
+      display: block;
+    }
+
+    .eam_controls_row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .eam_chip_group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .eam_chip {
+      appearance: none;
+      border: 1px solid var(--eam-border);
+      background: var(--eam-card);
+      color: var(--eam-text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .eam_chip:hover {
+      border-color: var(--eam-accent);
+    }
+    .eam_chip.is-active {
+      background: var(--eam-accent-soft);
+      border-color: var(--eam-accent);
+      color: var(--eam-accent);
+    }
+
+    .eam_input, .eam_select {
+      border: 1px solid var(--eam-border);
+      background: var(--eam-card);
+      color: var(--eam-text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .eam_input:focus, .eam_select:focus {
+      outline: 2px solid var(--eam-accent-soft);
+      border-color: var(--eam-accent);
+    }
+
+    .eam_summary_bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .eam_stat_card {
+      background: var(--eam-card);
+      border: 1px solid var(--eam-border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .eam_stat_label {
+      font-size: 11px;
+      color: var(--eam-muted);
+      margin-bottom: 2px;
+    }
+    .eam_stat_val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--eam-text);
+    }
+    .eam_stat_val.is-ok { color: var(--eam-ok); }
+    .eam_stat_val.is-warn { color: var(--eam-warn); }
+    .eam_stat_val.is-orange { color: var(--eam-orange); }
+    .eam_stat_val.is-err { color: var(--eam-err); }
+
+    .eam_pin_grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .eam_pin_card {
+      background: var(--eam-card);
+      border: 1px solid var(--eam-border);
+      border-left-width: 4px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .eam_pin_card[data-level="safe"] { border-left-color: var(--eam-ok); }
+    .eam_pin_card[data-level="strap"] { border-left-color: var(--eam-warn); }
+    .eam_pin_card[data-level="adc2"] { border-left-color: var(--eam-orange); }
+    .eam_pin_card[data-level="danger"] { border-left-color: var(--eam-err); }
+    .eam_pin_top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .eam_pin_name {
+      font-weight: 700;
+      font-size: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .eam_risk_tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .eam_risk_tag.is-safe { background: var(--eam-ok-soft); color: var(--eam-ok); }
+    .eam_risk_tag.is-strap { background: var(--eam-warn-soft); color: var(--eam-warn); }
+    .eam_risk_tag.is-adc2 { background: var(--eam-orange-soft); color: var(--eam-orange); }
+    .eam_risk_tag.is-danger { background: var(--eam-err-soft); color: var(--eam-err); }
+    .eam_pin_caps {
+      font-size: 11px;
+      color: var(--eam-accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .eam_pin_desc {
+      font-size: 12px;
+      color: var(--eam-muted);
+      margin: 0;
+    }
+
+    .eam_hint_strip {
+      background: var(--eam-surface);
+      border: 1px solid var(--eam-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--eam-muted);
+      margin-bottom: 12px;
+    }
+
+    .eam_calc_grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .eam_card {
+      background: var(--eam-card);
+      border: 1px solid var(--eam-border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .eam_card_title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--eam-text);
+    }
+    .eam_field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .eam_field_row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .eam_label {
+      font-size: 12px;
+      color: var(--eam-muted);
+      font-weight: 600;
+    }
+    .eam_result_box {
+      background: var(--eam-surface);
+      border: 1px solid var(--eam-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+    .eam_result_big {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--eam-accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .eam_result_status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-top: 2px;
+    }
+    .eam_result_status.is-ok { background: var(--eam-ok-soft); color: var(--eam-ok); }
+    .eam_result_status.is-warn { background: var(--eam-warn-soft); color: var(--eam-warn); }
+    .eam_result_status.is-err { background: var(--eam-err-soft); color: var(--eam-err); }
+
+    .eam_duty_bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--eam-border);
+    }
+    .eam_duty_active {
+      background: var(--eam-accent);
+      height: 100%;
+    }
+    .eam_duty_sleep {
+      background: var(--eam-ok);
+      height: 100%;
+      flex: 1;
+    }
+
+    .eam_checklist_head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .eam_progress_wrap {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--eam-surface);
+      border: 1px solid var(--eam-border);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .eam_progress_fill {
+      height: 100%;
+      width: 0%;
+      background: var(--eam-ok);
+      transition: width 0.2s ease;
+    }
+    .eam_group_title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--eam-accent);
+      margin: 12px 0 6px 0;
+      padding-left: 4px;
+    }
+    .eam_check_item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--eam-card);
+      border: 1px solid var(--eam-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .eam_check_item.is-done {
+      border-color: var(--eam-ok);
+      background: var(--eam-ok-soft);
+    }
+    .eam_check_item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--eam-ok);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .eam_check_title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--eam-text);
+    }
+    .eam_check_desc {
+      font-size: 12px;
+      color: var(--eam-muted);
+      margin-top: 2px;
+    }
+    .eam_btn {
+      appearance: none;
+      border: 1px solid var(--eam-border);
+      background: var(--eam-card);
+      color: var(--eam-text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .eam_btn:hover {
+      border-color: var(--eam-accent);
+      color: var(--eam-accent);
+    }
+
+    @media (max-width: 640px) {
+      .eam_tabs { grid-template-columns: 1fr; }
+      .eam_summary_bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .eam_field_row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section class="eam_lab_root" id="eamLabRoot" aria-label="ESP32 创客离线实验室">
+    <div class="eam_header">
+      <div>
+        <h2 class="eam_title">ESP32 双栈创客离线实验室</h2>
+        <p class="eam_subtitle">引脚安全避坑 · 限流/分压/续航速算 · 接线防烧与强电/锂电 12 项自查</p>
+      </div>
+      <span class="eam_pill">100% 离线 · 自动保存在本地</span>
+    </div>
+
+    <div class="eam_tabs" role="tablist" aria-label="实验室功能标签">
+      <button type="button" class="eam_tab_btn" role="tab" id="eamTabPinout" aria-selected="true" data-tab="pinout">1. 四系引脚安全避坑</button>
+      <button type="button" class="eam_tab_btn" role="tab" id="eamTabCalc" aria-selected="false" data-tab="calc">2. 限流 / 分压 / 续航粗算</button>
+      <button type="button" class="eam_tab_btn" role="tab" id="eamTabCheck" aria-selected="false" data-tab="check">3. 防烧板与安全 12 项自查</button>
+    </div>
+
+    <div class="eam_panel is-active" id="eamPanelPinout" role="tabpanel" aria-labelledby="eamTabPinout">
+      <div class="eam_controls_row">
+        <div class="eam_chip_group" id="eamChipGroup" aria-label="选择芯片系列"></div>
+        <input type="search" class="eam_input" id="eamPinSearch" placeholder="搜 GPIO 编号或用途（如 I2C / ADC）" aria-label="搜索引脚">
+      </div>
+      <div class="eam_controls_row">
+        <div class="eam_chip_group" id="eamFilterGroup" aria-label="按安全等级筛选"></div>
+      </div>
+      <div class="eam_hint_strip" id="eamChipHint"></div>
+      <div class="eam_summary_bar" id="eamPinStats"></div>
+      <div class="eam_pin_grid" id="eamPinGrid"></div>
+    </div>
+
+    <div class="eam_panel" id="eamPanelCalc" role="tabpanel" aria-labelledby="eamTabCalc">
+      <div class="eam_calc_grid">
+        <div class="eam_card">
+          <h3 class="eam_card_title">① 3.3V LED 限流电阻计算</h3>
+          <div class="eam_field">
+            <label class="eam_label" for="eamLedPreset">快速选择 LED 颜色</label>
+            <select class="eam_select" id="eamLedPreset">
+              <option value="1.8">红光 LED（典型 Vf ≈ 1.8 V）</option>
+              <option value="2.0">黄/橙光 LED（典型 Vf ≈ 2.0 V）</option>
+              <option value="2.1">普绿 LED（典型 Vf ≈ 2.1 V）</option>
+              <option value="3.0">蓝光/白光/翠绿 LED（典型 Vf ≈ 3.0 V）</option>
+              <option value="custom">自定义压降</option>
+            </select>
+          </div>
+          <div class="eam_field_row">
+            <div class="eam_field">
+              <label class="eam_label" for="eamLedVcc">供电/GPIO 电压 (V)</label>
+              <input class="eam_input" id="eamLedVcc" type="number" step="0.1" min="1.2" max="5.5" value="3.3">
+            </div>
+            <div class="eam_field">
+              <label class="eam_label" for="eamLedVf">LED 正向压降 Vf (V)</label>
+              <input class="eam_input" id="eamLedVf" type="number" step="0.05" min="1.0" max="4.0" value="1.8">
+            </div>
+          </div>
+          <div class="eam_field">
+            <label class="eam_label" for="eamLedMa">目标电流 I (mA，建议 3–10 mA)</label>
+            <input class="eam_input" id="eamLedMa" type="number" step="1" min="1" max="40" value="5">
+          </div>
+          <div class="eam_result_box" id="eamLedOut"></div>
+        </div>
+
+        <div class="eam_card">
+          <h3 class="eam_card_title">② 5V → 3.3V 电阻分压校验</h3>
+          <div class="eam_field">
+            <label class="eam_label" for="eamDivVin">输入信号电压 Vin (V)</label>
+            <input class="eam_input" id="eamDivVin" type="number" step="0.1" min="0.5" max="12" value="5.0">
+          </div>
+          <div class="eam_field_row">
+            <div class="eam_field">
+              <label class="eam_label" for="eamDivR1">上臂电阻 R1 (kΩ，接输入)</label>
+              <input class="eam_input" id="eamDivR1" type="number" step="0.1" min="0.1" max="1000" value="10">
+            </div>
+            <div class="eam_field">
+              <label class="eam_label" for="eamDivR2">下臂电阻 R2 (kΩ，接地 GND)</label>
+              <input class="eam_input" id="eamDivR2" type="number" step="0.1" min="0.1" max="1000" value="20">
+            </div>
+          </div>
+          <div class="eam_chip_group">
+            <button type="button" class="eam_chip" id="eamDivPreset1">1kΩ / 2kΩ</button>
+            <button type="button" class="eam_chip" id="eamDivPreset2">10kΩ / 20kΩ</button>
+            <button type="button" class="eam_chip" id="eamDivPreset3">4.7kΩ / 10kΩ</button>
+          </div>
+          <div class="eam_result_box" id="eamDivOut"></div>
+        </div>
+
+        <div class="eam_card">
+          <h3 class="eam_card_title">③ 锂电池与 Deep Sleep 续航粗算</h3>
+          <div class="eam_field_row">
+            <div class="eam_field">
+              <label class="eam_label" for="eamBatMah">电池容量 (mAh)</label>
+              <input class="eam_input" id="eamBatMah" type="number" step="50" min="100" max="20000" value="1000">
+            </div>
+            <div class="eam_field">
+              <label class="eam_label" for="eamBatEff">可用系数 (0.7–0.9)</label>
+              <input class="eam_input" id="eamBatEff" type="number" step="0.05" min="0.5" max="1.0" value="0.85">
+            </div>
+          </div>
+          <div class="eam_field_row">
+            <div class="eam_field">
+              <label class="eam_label" for="eamActMa">活跃电流 (mA，含 Wi-Fi)</label>
+              <input class="eam_input" id="eamActMa" type="number" step="5" min="1" max="500" value="120">
+            </div>
+            <div class="eam_field">
+              <label class="eam_label" for="eamActSec">单次活跃时长 (秒)</label>
+              <input class="eam_input" id="eamActSec" type="number" step="0.5" min="0.1" max="3600" value="4">
+            </div>
+          </div>
+          <div class="eam_field_row">
+            <div class="eam_field">
+              <label class="eam_label" for="eamSlpUa">睡眠电流 (µA，整板)</label>
+              <input class="eam_input" id="eamSlpUa" type="number" step="5" min="5" max="10000" value="150">
+            </div>
+            <div class="eam_field">
+              <label class="eam_label" for="eamSlpSec">单次睡眠时长 (秒)</label>
+              <input class="eam_input" id="eamSlpSec" type="number" step="10" min="1" max="86400" value="600">
+            </div>
+          </div>
+          <div class="eam_result_box" id="eamBatOut"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="eam_panel" id="eamPanelCheck" role="tabpanel" aria-labelledby="eamTabCheck">
+      <div class="eam_checklist_head">
+        <div>
+          <strong id="eamCheckText">已完成 0 / 12 项安全自查</strong>
+          <div class="eam_subtitle">通电、接强电或装电池前逐项勾选，避免烧板与人身风险</div>
+        </div>
+        <div class="eam_chip_group">
+          <button type="button" class="eam_btn" id="eamTogglePending">只看未完成</button>
+          <button type="button" class="eam_btn" id="eamResetCheck">清空重置</button>
+        </div>
+      </div>
+      <div class="eam_progress_wrap" aria-hidden="true">
+        <div class="eam_progress_fill" id="eamProgressFill"></div>
+      </div>
+      <div id="eamCheckList"></div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "eam_lab_state_v1";
+
+      var CHIPS = {
+        classic: {
+          label: "ESP32 经典款",
+          hint: "双核 Xtensa LX6 · 默认 I2C: GPIO21/22 · 注意 GPIO34-39 仅输入无上拉，GPIO6-11 连内部 Flash 严禁占用，ADC2 开启 Wi-Fi 后不可用。",
+          pins: [
+            { g: "GPIO4", level: "adc2", caps: "ADC2_CH0 / Touch0 / PWM", desc: "可用作数字 IO/PWM，但开启 Wi-Fi 后 ADC2 无法稳定读模拟量。" },
+            { g: "GPIO0", level: "strap", caps: "Strapping / ADC2_CH1 / BOOT", desc: "上电拉低会进入下载模式；仅适合轻触按键，勿接强下拉负载。" },
+            { g: "GPIO2", level: "strap", caps: "Strapping / ADC2_CH2 / 板载 LED", desc: "下载固件时必须保持低电平或浮空，部分板子自带蓝灯。" },
+            { g: "GPIO5", level: "strap", caps: "Strapping / VSPI_CS / PWM", desc: "上电时序控制脚，启动瞬间有短暂 PWM 毛刺，继电器慎接。" },
+            { g: "GPIO6-11", level: "danger", caps: "内部 SPI Flash", desc: "直连板载 Flash 芯片，接任何外设都会导致崩溃或无限重启！" },
+            { g: "GPIO12", level: "strap", caps: "Strapping / MTDI / ADC2_CH5", desc: "上电被拉高会把 Flash 电压切至 1.8V 导致无法启动！最常见翻车脚。" },
+            { g: "GPIO13", level: "adc2", caps: "ADC2_CH4 / HSPI_MOSI / PWM", desc: "数字输出安全；若用 Wi-Fi 请改用 ADC1 读模拟传感器。" },
+            { g: "GPIO14", level: "strap", caps: "Strapping / HSPI_CLK / PWM", desc: "上电会短暂输出 PWM 信号，避免接蜂鸣器或电机驱动。" },
+            { g: "GPIO15", level: "strap", caps: "Strapping / ADC2_CH3 / HSPI_CS", desc: "上电控制启动日志打印，拉低会静音串口启动信息。" },
+            { g: "GPIO16-17", level: "safe", caps: "UART2 RX/TX / 通用 IO", desc: "推荐安全脚（注：带 PSRAM 的 WROVER 模组会被 PSRAM 占用）。" },
+            { g: "GPIO18", level: "safe", caps: "VSPI_CLK / PWM / 通用 IO", desc: "推荐安全脚，适合接 SPI 时钟、按键或 LED。" },
+            { g: "GPIO19", level: "safe", caps: "VSPI_MISO / PWM / 通用 IO", desc: "推荐安全脚，无启动时序干扰。" },
+            { g: "GPIO21", level: "safe", caps: "默认 I2C SDA / PWM", desc: "首选 I2C 数据线，接 OLED、BME280、SHT30 非常稳。" },
+            { g: "GPIO22", level: "safe", caps: "默认 I2C SCL / PWM", desc: "首选 I2C 时钟线，与 GPIO21 配对使用。" },
+            { g: "GPIO23", level: "safe", caps: "VSPI_MOSI / PWM / 通用 IO", desc: "推荐安全脚，适合 SPI 数据线或继电器控制。" },
+            { g: "GPIO25-27", level: "adc2", caps: "ADC2 / DAC(25,26) / 通用 IO", desc: "数字 IO 与 DAC 很实用；但模拟输入 ADC2 与 Wi-Fi 冲突。" },
+            { g: "GPIO32-33", level: "safe", caps: "ADC1_CH4-5 / Touch / 通用 IO", desc: "黄金模拟脚！开 Wi-Fi 也能稳定读光敏电阻、电位器、电池分压。" },
+            { g: "GPIO34-35", level: "danger", caps: "ADC1_CH6-7 / 仅输入", desc: "仅支持输入，无内部上下拉电阻！不能点灯或输出 PWM；需外接上拉。" },
+            { g: "GPIO36/39", level: "danger", caps: "VP/VN · ADC1_CH0/3 · 仅输入", desc: "仅输入且无内部上下拉，只适合读模拟量或已带外置上拉的传感器。" }
+          ]
+        },
+        s3: {
+          label: "ESP32-S3",
+          hint: "双核 Xtensa LX7 + 原生 USB · 无 GPIO20/22-25 · N8R8/N16R8 八线 Octal PSRAM 会占用 GPIO35-37，避开这三脚最省心。",
+          pins: [
+            { g: "GPIO0", level: "strap", caps: "Strapping / BOOT 按键", desc: "上电拉低进下载模式，通常板载 BOOT 按钮，避免外接强下拉。" },
+            { g: "GPIO1-2", level: "safe", caps: "ADC1_CH0-1 / Touch / PWM", desc: "推荐安全脚，开 Wi-Fi 仍可稳定读取 ADC1 模拟量。" },
+            { g: "GPIO3", level: "strap", caps: "Strapping / ADC1_CH2 / JTAG", desc: "JTAG 来源选择脚，一般无大碍但接关键信号建议避开。" },
+            { g: "GPIO4-10", level: "safe", caps: "ADC1_CH3-9 / 通用 IO / I2C", desc: "黄金通用脚与 ADC1，推荐用于 I2C(如 8/9)、传感器与按键。" },
+            { g: "GPIO11-14", level: "adc2", caps: "ADC2_CH0-3 / SPI / PWM", desc: "数字 IO 与 SPI 很安全，但开启 Wi-Fi 后不要用其 ADC2 功能。" },
+            { g: "GPIO15-18", level: "adc2", caps: "ADC2_CH4-7 / UART / PWM", desc: "数字输出/串口安全；ADC2 通道在 Wi-Fi 运行期间会冲突报错。" },
+            { g: "GPIO19-20", level: "danger", caps: "原生 USB D- / D+", desc: "直连板载原生 USB 接口，占用后会失去 USB 串口与烧录能力！" },
+            { g: "GPIO21", level: "safe", caps: "通用 IO / PWM / SPI", desc: "推荐安全脚，无启动限制，适合接外设片选或 LED。" },
+            { g: "GPIO26-32", level: "danger", caps: "内部 SPI Flash/PSRAM", desc: "内部存储总线占用（多数开发板不引出），严禁接线。" },
+            { g: "GPIO35-37", level: "danger", caps: "Octal PSRAM 专用（R8 型号）", desc: "N8R8/N16R8 模组内部已占用于八线 PSRAM，外接必崩溃！" },
+            { g: "GPIO38-42", level: "safe", caps: "通用 IO / JTAG(39-42)", desc: "常规创客开发推荐安全脚（如用硬件 JTAG 调试需预留 39-42）。" },
+            { g: "GPIO45", level: "strap", caps: "Strapping / VDD_SPI 电压", desc: "上电拉高会把 Flash 切到 1.8V 导致无法启动！务必避开上拉外设。" },
+            { g: "GPIO46", level: "strap", caps: "Strapping / 启动日志控制", desc: "仅建议输入且勿强拉高，避免影响启动模式判定。" },
+            { g: "GPIO47-48", level: "safe", caps: "通用 IO / 板载 RGB 灯(48)", desc: "通用安全脚；很多 S3 开发板将 WS2812 彩灯接在 GPIO48 或 38。" }
+          ]
+        },
+        c3: {
+          label: "ESP32-C3",
+          hint: "单核 RISC-V · 引脚精简性价比之王 · 注意 GPIO2/8/9 为关键 Strapping 脚，GPIO18/19 为原生 USB，GPIO12-17 内部 Flash 占用。",
+          pins: [
+            { g: "GPIO0-1", level: "safe", caps: "ADC1_CH0-1 / PWM / 通用 IO", desc: "推荐安全脚，支持 ADC1，开 Wi-Fi 读模拟量稳定。" },
+            { g: "GPIO2", level: "strap", caps: "Strapping / ADC1_CH2", desc: "启动控制脚，上电必须为高电平（勿接下拉负载或按钮）。" },
+            { g: "GPIO3", level: "safe", caps: "ADC1_CH3 / PWM / 通用 IO", desc: "推荐安全脚，适合传感器、按键或 ADC 采集。" },
+            { g: "GPIO4", level: "safe", caps: "ADC1_CH4 / SPI_SCK / I2C", desc: "推荐安全脚，常用作 I2C 或 SPI 时钟线。" },
+            { g: "GPIO5", level: "adc2", caps: "ADC2_CH0 / SPI_MISO / PWM", desc: "数字 IO 与 SPI 安全；Wi-Fi 开启时请勿使用其 ADC2 模拟采集。" },
+            { g: "GPIO6-7", level: "safe", caps: "SPI_MOSI / SS / I2C / PWM", desc: "推荐安全脚，常配对作 I2C 或 SPI，无启动冲突。" },
+            { g: "GPIO8", level: "strap", caps: "Strapping / 部分板载蓝灯", desc: "下载模式必须为高电平；许多 SuperMini 板在此脚挂了低有效 LED。" },
+            { g: "GPIO9", level: "strap", caps: "Strapping / BOOT 按钮", desc: "上电拉低进下载模式，默认内部上拉，适合轻触 BOOT 按键。" },
+            { g: "GPIO10", level: "safe", caps: "通用 IO / PWM / SPI", desc: "推荐安全脚，驱动舵机、LED、继电器控制均稳妥。" },
+            { g: "GPIO12-17", level: "danger", caps: "内部 SPI Flash", desc: "芯片封装内直连 Flash，不可作普通外设引出或接线。" },
+            { g: "GPIO18-19", level: "danger", caps: "原生 USB D- / D+", desc: "直连 USB-C 数据脚，外接传感器会直接让电脑认不出板子！" },
+            { g: "GPIO20-21", level: "safe", caps: "UART0 RX / TX", desc: "默认调试串口脚；若走原生 USB 串口日志，可谨慎复用。" }
+          ]
+        },
+        c6: {
+          label: "ESP32-C6",
+          hint: "RISC-V HP+LP 双核 · Wi-Fi 6 / BLE 5.3 / Zigbee / Thread · 无 ADC2（全系都是 ADC1！），注意避开 GPIO8/9/15 Strapping 与 12/13 USB。",
+          pins: [
+            { g: "GPIO0-3", level: "safe", caps: "ADC1_CH0-3 / LP 低功耗 IO", desc: "黄金引脚！既支持 Wi-Fi 下稳定 ADC1，也支持 Deep Sleep 唤醒。" },
+            { g: "GPIO4-6", level: "safe", caps: "ADC1_CH4-6 / LP_I2C / PWM", desc: "推荐安全脚，适合传感器、I2C、按键与低功耗外设。" },
+            { g: "GPIO7", level: "safe", caps: "LP_IO7 / 通用 IO / PWM", desc: "推荐安全脚，支持低功耗域保持与唤醒。" },
+            { g: "GPIO8", level: "strap", caps: "Strapping / 板载 RGB 灯", desc: "启动控制脚，下载模式需保持高电平；常见板载 WS2812 挂在此脚。" },
+            { g: "GPIO9", level: "strap", caps: "Strapping / BOOT 按钮", desc: "上电拉低进下载模式，勿接启动时默认拉低的外设。" },
+            { g: "GPIO10-11", level: "safe", caps: "通用 IO / PWM / SPI", desc: "推荐安全脚，驱动蜂鸣器、LED、SPI 外设均可靠。" },
+            { g: "GPIO12-13", level: "danger", caps: "原生 USB D- / D+", desc: "原生 USB 烧录与调试数据线，占用后将无法通过 USB 下载固件。" },
+            { g: "GPIO14", level: "safe", caps: "通用 IO / PWM", desc: "推荐安全脚，无启动时序包袱。" },
+            { g: "GPIO15", level: "strap", caps: "Strapping / JTAG 控制", desc: "上电电平影响 JTAG 与启动配置，接关键外设建议绕开。" },
+            { g: "GPIO18-23", level: "safe", caps: "通用 IO / SPI / I2C / PWM", desc: "推荐安全脚，适合总线与扩展模块（注：16/17 为 UART0）。" },
+            { g: "GPIO24-30", level: "danger", caps: "内部 SPI Flash", desc: "内部存储总线占用（通常不引出），严禁作为普通 IO 使用。" }
+          ]
+        }
+      };
+
+      var FILTERS = [
+        { id: "all", label: "全部引脚" },
+        { id: "safe", label: "推荐安全脚" },
+        { id: "strap", label: "Strapping 慎用" },
+        { id: "adc2", label: "ADC2/Wi-Fi 冲突" },
+        { id: "danger", label: "仅输入/禁碰脚" }
+      ];
+
+      var LEVEL_LABEL = {
+        safe: "推荐安全",
+        strap: "启动慎用",
+        adc2: "ADC2 冲突",
+        danger: "禁碰/仅输入"
+      };
+
+      var CHECKLIST = [
+        {
+          group: "一、3.3V 逻辑电平与供电防烧",
+          items: [
+            { id: "c1", title: "确认未把 5V 信号直接接入任何 ESP32 GPIO", desc: "HC-SR04 Echo、5V Arduino TX 或 5V 传感器输出必须经电阻分压或电平转换模块降到 ≤ 3.3V。" },
+            { id: "c2", title: "所有外接电源与 ESP32 已共地（GND 相连）", desc: "独立 5V/12V 供电舵机或灯带时，必须将外部电源 GND 与 ESP32 GND 连通，否则信号电平参考错乱。" },
+            { id: "c3", title: "舵机/电机/大功率灯带未直接从 ESP32 3.3V 引脚取电", desc: "板载 LDO 一般仅能带 500 mA 左右，大电流负载直插会把板子拉复位甚至烧毁稳压芯片。" },
+            { id: "c4", title: "LED 均已串联限流电阻，且避开了 Flash/PSRAM 禁碰脚", desc: "LED 建议串 220Ω–1kΩ；通电前再次核对未误接经典款 GPIO6-11、S3 的 35-37、C3/C6 原生 USB。" }
+          ]
+        },
+        {
+          group: "二、通电前测量与调试习惯",
+          items: [
+            { id: "c5", title: "断电状态下用万用表蜂鸣档测过 3.3V 与 GND 无短路", desc: "插面包板后、插 USB 前花 5 秒测一次短路，能救下 90% 的开发板与电脑 USB 口。" },
+            { id: "c6", title: "确认使用的是带数据线的短粗 USB 线（而非纯充电线）", desc: "劣质细线在 Wi-Fi 发射峰值时压降太大，会反复触发 Brownout detector 掉电重启。" }
+          ]
+        },
+        {
+          group: "三、220V 强电隔离安全红线",
+          items: [
+            { id: "c7", title: "未在面包板或裸露桌面上接入 220V 交流市电", desc: "初学者控制市电家电优先用已认证的成品智能插座；严禁裸手触碰带电焊点或继电器背板。" },
+            { id: "c8", title: "强电控制采用光耦隔离成品模块、保险丝与绝缘外壳", desc: "强弱电走线留足安全爬电距离，火线经过保险丝与继电器常开端，断电确认后再操作接线。" }
+          ]
+        },
+        {
+          group: "四、锂电池充放电安全",
+          items: [
+            { id: "c9", title: "所用锂电池自带保护板（过充/过放/短路保护）", desc: "避免使用鼓包、破皮、无保护板拆机软包电芯；严禁针刺、挤压、反接正负极。" },
+            { id: "c10", title: "充电芯片电流匹配电池容量，且无人时不在易燃物旁快充", desc: "使用 TP4056/IP5306 等正规管理芯片，常规建议充电电流 ≤ 0.5C（如 1000 mAh 配 ≤ 500 mA）。" }
+          ]
+        },
+        {
+          group: "五、无线凭证与开源仓库安全",
+          items: [
+            { id: "c11", title: "Wi-Fi 密码、MQTT 账号与 API Key 已拆离到独立配置文件", desc: "Arduino 用 secrets.h、MicroPython 用 secrets.py，并在 .gitignore 中排除，防止误推到公开仓库。" },
+            { id: "c12", title: "已关闭不必要的调试热点/明文口令并设定合法测试目标", desc: "MQTT/HTTP 测试仅连自有或经授权的局域网服务器，避免暴露内网服务到公网无认证端口。" }
+          ]
+        }
+      ];
+
+      var E24 = [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91];
+
+      function nearestE24(ohms) {
+        if (!isFinite(ohms) || ohms <= 0) return 0;
+        var exp = Math.floor(Math.log10(ohms));
+        var best = E24[0] * Math.pow(10, exp);
+        var bestDiff = Math.abs(best - ohms);
+        for (var e = exp - 1; e <= exp + 1; e++) {
+          for (var i = 0; i < E24.length; i++) {
+            var val = E24[i] * Math.pow(10, e);
+            if (val < ohms * 0.92) continue;
+            var d = Math.abs(val - ohms);
+            if (d < bestDiff || best < ohms * 0.92) {
+              best = val;
+              bestDiff = d;
+            }
+          }
+        }
+        return best;
+      }
+
+      function formatOhm(val) {
+        if (val >= 1000000) return (val / 1000000).toFixed(2) + " MΩ";
+        if (val >= 1000) return (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + " kΩ";
+        return Math.round(val) + " Ω";
+      }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      var defaultState = {
+        tab: "pinout",
+        chip: "classic",
+        filter: "all",
+        onlyPending: false,
+        checks: {}
+      };
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return Object.assign({}, defaultState, { checks: {} });
+          var parsed = JSON.parse(raw);
+          return {
+            tab: parsed.tab || "pinout",
+            chip: CHIPS[parsed.chip] ? parsed.chip : "classic",
+            filter: parsed.filter || "all",
+            onlyPending: Boolean(parsed.onlyPending),
+            checks: (parsed.checks && typeof parsed.checks === "object") ? parsed.checks : {}
+          };
+        } catch (err) {
+          return Object.assign({}, defaultState, { checks: {} });
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          /* ignore storage quota or private mode errors */
+        }
+      }
+
+      var state = loadState();
+
+      // Tabs
+      var tabButtons = document.querySelectorAll(".eam_tab_btn");
+      var panels = {
+        pinout: document.getElementById("eamPanelPinout"),
+        calc: document.getElementById("eamPanelCalc"),
+        check: document.getElementById("eamPanelCheck")
+      };
+
+      function switchTab(tabId) {
+        state.tab = tabId;
+        tabButtons.forEach(function (btn) {
+          btn.setAttribute("aria-selected", btn.getAttribute("data-tab") === tabId ? "true" : "false");
+        });
+        Object.keys(panels).forEach(function (k) {
+          if (k === tabId) panels[k].classList.add("is-active");
+          else panels[k].classList.remove("is-active");
+        });
+        saveState();
+      }
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          switchTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      // Tab 1: Pinout Explorer
+      var chipGroup = document.getElementById("eamChipGroup");
+      var filterGroup = document.getElementById("eamFilterGroup");
+      var chipHint = document.getElementById("eamChipHint");
+      var pinStats = document.getElementById("eamPinStats");
+      var pinGrid = document.getElementById("eamPinGrid");
+      var pinSearch = document.getElementById("eamPinSearch");
+
+      function renderChipButtons() {
+        chipGroup.replaceChildren();
+        Object.keys(CHIPS).forEach(function (id) {
+          var b = el("button", "eam_chip" + (state.chip === id ? " is-active" : ""), CHIPS[id].label);
+          b.type = "button";
+          b.addEventListener("click", function () {
+            state.chip = id;
+            saveState();
+            renderPinout();
+          });
+          chipGroup.appendChild(b);
+        });
+      }
+
+      function renderFilterButtons() {
+        filterGroup.replaceChildren();
+        FILTERS.forEach(function (f) {
+          var b = el("button", "eam_chip" + (state.filter === f.id ? " is-active" : ""), f.label);
+          b.type = "button";
+          b.addEventListener("click", function () {
+            state.filter = f.id;
+            saveState();
+            renderPinout();
+          });
+          filterGroup.appendChild(b);
+        });
+      }
+
+      function renderPinout() {
+        renderChipButtons();
+        renderFilterButtons();
+        var data = CHIPS[state.chip];
+        chipHint.textContent = data.hint;
+
+        var counts = { safe: 0, strap: 0, adc2: 0, danger: 0 };
+        data.pins.forEach(function (p) {
+          counts[p.level] = (counts[p.level] || 0) + 1;
+        });
+
+        pinStats.replaceChildren();
+        var statDefs = [
+          { label: "推荐安全脚组", val: counts.safe, cls: "is-ok" },
+          { label: "Strapping 慎用", val: counts.strap, cls: "is-warn" },
+          { label: "ADC2/Wi-Fi 冲突", val: counts.adc2, cls: "is-orange" },
+          { label: "禁碰/仅输入组", val: counts.danger, cls: "is-err" }
+        ];
+        statDefs.forEach(function (s) {
+          var card = el("div", "eam_stat_card");
+          card.appendChild(el("div", "eam_stat_label", s.label));
+          card.appendChild(el("div", "eam_stat_val " + s.cls, String(s.val)));
+          pinStats.appendChild(card);
+        });
+
+        var q = (pinSearch.value || "").trim().toLowerCase();
+        var filtered = data.pins.filter(function (p) {
+          if (state.filter !== "all" && p.level !== state.filter) return false;
+          if (!q) return true;
+          return (p.g + " " + p.caps + " " + p.desc).toLowerCase().indexOf(q) !== -1;
+        });
+
+        pinGrid.replaceChildren();
+        if (filtered.length === 0) {
+          pinGrid.appendChild(el("div", "eam_hint_strip", "没有匹配的引脚，请切换筛选条件或清空搜索关键词。"));
+          return;
+        }
+        filtered.forEach(function (p) {
+          var card = el("article", "eam_pin_card");
+          card.setAttribute("data-level", p.level);
+          var top = el("div", "eam_pin_top");
+          top.appendChild(el("span", "eam_pin_name", p.g));
+          top.appendChild(el("span", "eam_risk_tag is-" + p.level, LEVEL_LABEL[p.level]));
+          card.appendChild(top);
+          card.appendChild(el("div", "eam_pin_caps", p.caps));
+          card.appendChild(el("p", "eam_pin_desc", p.desc));
+          pinGrid.appendChild(card);
+        });
+      }
+
+      pinSearch.addEventListener("input", renderPinout);
+
+      // Tab 2: Calculators
+      var ledPreset = document.getElementById("eamLedPreset");
+      var ledVcc = document.getElementById("eamLedVcc");
+      var ledVf = document.getElementById("eamLedVf");
+      var ledMa = document.getElementById("eamLedMa");
+      var ledOut = document.getElementById("eamLedOut");
+
+      function updateLed() {
+        var vcc = parseFloat(ledVcc.value) || 0;
+        var vf = parseFloat(ledVf.value) || 0;
+        var ma = parseFloat(ledMa.value) || 0;
+        ledOut.replaceChildren();
+
+        if (vcc <= vf || ma <= 0) {
+          ledOut.appendChild(el("div", "eam_result_big", "压降余量不足"));
+          ledOut.appendChild(el("div", "eam_result_status is-err", "GPIO 电压必须大于 LED 正向压降 Vf；蓝/白灯在 3.3V 下亮度偏暗或无法满亮，建议改用 5V+三极管/MOS 驱动。"));
+          return;
+        }
+        var drop = vcc - vf;
+        var rIdeal = drop / (ma / 1000);
+        var rStd = nearestE24(rIdeal);
+        var actualMa = (drop / rStd) * 1000;
+        var pMw = drop * actualMa;
+
+        ledOut.appendChild(el("div", "eam_result_big", "建议选 " + formatOhm(rStd)));
+        ledOut.appendChild(el("div", "", "理论计算：" + Math.round(rIdeal) + " Ω · 实测约 " + actualMa.toFixed(1) + " mA · 电阻功耗 " + pMw.toFixed(1) + " mW"));
+
+        var status = el("div", "eam_result_status");
+        if (actualMa > 20) {
+          status.classList.add("is-err");
+          status.textContent = "危险：单脚电流超过 20 mA，容易损伤 ESP32 GPIO！请调大电阻。";
+        } else if (actualMa > 12) {
+          status.classList.add("is-warn");
+          status.textContent = "提示：多灯同时亮时注意整芯片总电流限制，常规指示灯推荐 3–8 mA。";
+        } else {
+          status.classList.add("is-ok");
+          status.textContent = "安全：1/4W（250 mW）普通色环电阻即可轻松胜任。";
+        }
+        ledOut.appendChild(status);
+      }
+
+      ledPreset.addEventListener("change", function () {
+        if (ledPreset.value !== "custom") {
+          ledVf.value = ledPreset.value;
+          updateLed();
+        }
+      });
+      [ledVcc, ledVf, ledMa].forEach(function (input) {
+        input.addEventListener("input", updateLed);
+      });
+
+      var divVin = document.getElementById("eamDivVin");
+      var divR1 = document.getElementById("eamDivR1");
+      var divR2 = document.getElementById("eamDivR2");
+      var divOut = document.getElementById("eamDivOut");
+
+      function updateDiv() {
+        var vin = parseFloat(divVin.value) || 0;
+        var r1 = parseFloat(divR1.value) || 0;
+        var r2 = parseFloat(divR2.value) || 0;
+        divOut.replaceChildren();
+
+        if (vin <= 0 || r1 <= 0 || r2 <= 0) {
+          divOut.appendChild(el("div", "eam_result_status is-err", "请输入大于 0 的电压和电阻值。"));
+          return;
+        }
+        var vout = vin * (r2 / (r1 + r2));
+        var iMa = vin / (r1 + r2);
+
+        divOut.appendChild(el("div", "eam_result_big", "Vout ≈ " + vout.toFixed(2) + " V"));
+        divOut.appendChild(el("div", "", "分压静态电流：" + iMa.toFixed(3) + " mA · 总电阻：" + (r1 + r2).toFixed(1) + " kΩ"));
+
+        var st = el("div", "eam_result_status");
+        if (vout > 3.6) {
+          st.classList.add("is-err");
+          st.textContent = "超压危险！超过 ESP32 GPIO 绝对上限 3.6V，严禁直连！请增大 R1 或减小 R2。";
+        } else if (vout > 3.3) {
+          st.classList.add("is-warn");
+          st.textContent = "贴边偏高（3.3–3.6V）：电源波动时可能越界，建议微调至 2.9–3.25V 更稳妥。";
+        } else if (vout >= 2.5) {
+          st.classList.add("is-ok");
+          st.textContent = "安全且识别稳定：高于 ESP32 高电平门槛（约 0.75×VDD ≈ 2.48V）。";
+        } else {
+          st.classList.add("is-warn");
+          st.textContent = "电压偏低（< 2.5V）：ESP32 可能识别不到高电平“1”，建议增大 R2 或减小 R1。";
+        }
+        divOut.appendChild(st);
+      }
+
+      document.getElementById("eamDivPreset1").addEventListener("click", function () { divR1.value = "1"; divR2.value = "2"; updateDiv(); });
+      document.getElementById("eamDivPreset2").addEventListener("click", function () { divR1.value = "10"; divR2.value = "20"; updateDiv(); });
+      document.getElementById("eamDivPreset3").addEventListener("click", function () { divR1.value = "4.7"; divR2.value = "10"; updateDiv(); });
+      [divVin, divR1, divR2].forEach(function (input) { input.addEventListener("input", updateDiv); });
+
+      var batMah = document.getElementById("eamBatMah");
+      var batEff = document.getElementById("eamBatEff");
+      var actMa = document.getElementById("eamActMa");
+      var actSec = document.getElementById("eamActSec");
+      var slpUa = document.getElementById("eamSlpUa");
+      var slpSec = document.getElementById("eamSlpSec");
+      var batOut = document.getElementById("eamBatOut");
+
+      function updateBat() {
+        var mah = parseFloat(batMah.value) || 0;
+        var eff = parseFloat(batEff.value) || 0.85;
+        var iAct = parseFloat(actMa.value) || 0;
+        var tAct = parseFloat(actSec.value) || 0;
+        var iSlp = (parseFloat(slpUa.value) || 0) / 1000; // mA
+        var tSlp = parseFloat(slpSec.value) || 0;
+        batOut.replaceChildren();
+
+        var period = tAct + tSlp;
+        if (mah <= 0 || period <= 0 || iAct <= 0 || iSlp < 0) {
+          batOut.appendChild(el("div", "eam_result_status is-err", "请填写有效正数参数。"));
+          return;
+        }
+        var avgMa = (iAct * tAct + iSlp * tSlp) / period;
+        var usableMah = mah * Math.min(Math.max(eff, 0.3), 1.0);
+        var hours = usableMah / avgMa;
+        var days = hours / 24;
+        var actEnergyPct = ((iAct * tAct) / (iAct * tAct + iSlp * tSlp)) * 100;
+
+        batOut.appendChild(el("div", "eam_result_big", days >= 1 ? ("≈ " + days.toFixed(1) + " 天") : ("≈ " + hours.toFixed(1) + " 小时")));
+        batOut.appendChild(el("div", "", "平均功耗：" + avgMa.toFixed(3) + " mA · 活跃能耗占比：" + actEnergyPct.toFixed(1) + "%"));
+
+        var bar = el("div", "eam_duty_bar");
+        var barAct = el("div", "eam_duty_active");
+        barAct.style.width = Math.max(2, Math.min(98, actEnergyPct)).toFixed(1) + "%";
+        bar.appendChild(barAct);
+        bar.appendChild(el("div", "eam_duty_sleep"));
+        batOut.appendChild(bar);
+
+        var tip = el("div", "eam_result_status");
+        if (days < 7) {
+          tip.classList.add("is-warn");
+          tip.textContent = "续航偏短：优先检查睡眠底电流（如 LDO/串口芯片漏电）或缩短 Wi-Fi 握手时间。";
+        } else {
+          tip.classList.add("is-ok");
+          tip.textContent = "粗算结果不含自放电与低温衰减，量产前务必用功耗仪实测连续 24 小时均值。";
+        }
+        batOut.appendChild(tip);
+      }
+
+      [batMah, batEff, actMa, actSec, slpUa, slpSec].forEach(function (input) {
+        input.addEventListener("input", updateBat);
+      });
+
+      // Tab 3: Safety Checklist
+      var checkListEl = document.getElementById("eamCheckList");
+      var checkText = document.getElementById("eamCheckText");
+      var progressFill = document.getElementById("eamProgressFill");
+      var togglePendingBtn = document.getElementById("eamTogglePending");
+      var resetCheckBtn = document.getElementById("eamResetCheck");
+
+      function renderChecklist() {
+        var total = 0;
+        var done = 0;
+        CHECKLIST.forEach(function (grp) {
+          grp.items.forEach(function (it) {
+            total += 1;
+            if (state.checks[it.id]) done += 1;
+          });
+        });
+
+        checkText.textContent = "已完成 " + done + " / " + total + " 项安全自查" + (done === total ? "（全部通过）" : "");
+        progressFill.style.width = ((done / total) * 100).toFixed(0) + "%";
+        togglePendingBtn.textContent = state.onlyPending ? "显示全部 12 项" : "只看未完成";
+
+        checkListEl.replaceChildren();
+        CHECKLIST.forEach(function (grp) {
+          var visibleItems = grp.items.filter(function (it) {
+            return !state.onlyPending || !state.checks[it.id];
+          });
+          if (visibleItems.length === 0) return;
+
+          checkListEl.appendChild(el("div", "eam_group_title", grp.group));
+          visibleItems.forEach(function (it) {
+            var checked = Boolean(state.checks[it.id]);
+            var row = el("label", "eam_check_item" + (checked ? " is-done" : ""));
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = checked;
+            cb.addEventListener("change", function () {
+              state.checks[it.id] = cb.checked;
+              saveState();
+              renderChecklist();
+            });
+            var body = el("div", "");
+            body.appendChild(el("div", "eam_check_title", it.title));
+            body.appendChild(el("div", "eam_check_desc", it.desc));
+            row.appendChild(cb);
+            row.appendChild(body);
+            checkListEl.appendChild(row);
+          });
+        });
+
+        if (state.onlyPending && done === total) {
+          checkListEl.appendChild(el("div", "eam_hint_strip", "所有安全项已全部勾选完成，可以按规范上电测试！"));
+        }
+      }
+
+      togglePendingBtn.addEventListener("click", function () {
+        state.onlyPending = !state.onlyPending;
+        saveState();
+        renderChecklist();
+      });
+
+      resetCheckBtn.addEventListener("click", function () {
+        state.checks = {};
+        saveState();
+        renderChecklist();
+      });
+
+      // Initialize
+      switchTab(state.tab);
+      renderPinout();
+      updateLed();
+      updateDiv();
+      updateBat();
+      renderChecklist();
+    })();
+  </script>
+</body>
+</html>

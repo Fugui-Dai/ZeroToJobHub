@@ -483,6 +483,3 @@ SQLite 出于历史兼容性考量，默认关闭外键约束检查且并发遇�
 - sqlite3 CLI（自带 `.schema` / `.backup` / `EXPLAIN QUERY PLAN`）
 
 > **组合用法口诀**：本地桌面/App 首选 SQLite WAL + 单写队列 → 关键词搜索直接上内置 FTS5 少引外依赖 → 发版前用 `VACUUM INTO` 生成一致快照并校验。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：用 Python/CLI 跑通开 `WAL` + `FTS5` 全文检索最小库，并亲手用 `VACUUM INTO` 在有事务打开的同时热备份出一个完整新文件。

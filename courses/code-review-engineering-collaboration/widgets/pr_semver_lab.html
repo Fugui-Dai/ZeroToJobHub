@@ -1,0 +1,201 @@
+<style>
+
+    :root {
+      color-scheme: light;
+      --crv__bg: #f8fafc;
+      --crv__surface: #ffffff;
+      --crv__soft: #eef2f7;
+      --crv__text: #111827;
+      --crv__muted: #374151;
+      --crv__border: #64748b;
+      --crv__accent: #1d4ed8;
+      --crv__accent_text: #ffffff;
+      --crv__ok: #166534;
+      --crv__warn: #9f1239;
+    }
+    html[data-theme="light"] { --crv__bg: #f8fafc; --crv__surface: #ffffff; --crv__soft: #eef2f7; --crv__text: #111827; --crv__muted: #374151; --crv__border: #64748b; --crv__accent: #1d4ed8; --crv__accent_text: #ffffff; --crv__ok: #166534; --crv__warn: #9f1239; color-scheme: light; }
+    html[data-theme="dark"] { --crv__bg: #0b1220; --crv__surface: #121c2e; --crv__soft: #1e2c43; --crv__text: #f8fafc; --crv__muted: #cbd5e1; --crv__border: #94a3b8; --crv__accent: #93c5fd; --crv__accent_text: #09111f; --crv__ok: #86efac; --crv__warn: #fda4af; color-scheme: dark; }
+    html:not([data-theme]) { --crv__bg: #f8fafc; --crv__surface: #ffffff; --crv__soft: #eef2f7; --crv__text: #111827; --crv__muted: #374151; --crv__border: #64748b; --crv__accent: #1d4ed8; --crv__accent_text: #ffffff; --crv__ok: #166534; --crv__warn: #9f1239; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) { --crv__bg: #0b1220; --crv__surface: #121c2e; --crv__soft: #1e2c43; --crv__text: #f8fafc; --crv__muted: #cbd5e1; --crv__border: #94a3b8; --crv__accent: #93c5fd; --crv__accent_text: #09111f; --crv__ok: #86efac; --crv__warn: #fda4af; color-scheme: dark; }
+    }
+    .crv-shell, .crv-shell * { box-sizing: border-box; }
+    .crv-shell { display: grid; gap: 14px; padding: 18px; color: var(--crv__text); background: var(--crv__bg); border: 1px solid var(--crv__border); border-radius: 16px; line-height: 1.65; }
+    .crv-head h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .crv-head p, .crv-note { margin: 0; color: var(--crv__muted); }
+    .crv-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .crv-tab, .crv-btn { min-height: 44px; padding: 9px 13px; border: 1px solid var(--P-border); border-radius: 10px; font: inherit; cursor: pointer; }
+    .crv-tab { color: var(--crv__text); background: var(--P-surface); }
+    .crv-tab[aria-selected="true"] { color: var(--crv__text); background: var(--P-soft); border-color: var(--P-accent); font-weight: 700; }
+    .crv-btn { color: var(--P-accent_text); background: var(--P-accent); font-weight: 700; }
+    .crv-panel[hidden] { display: none; }
+    .crv-panel { display: grid; gap: 12px; }
+    .crv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .crv-card, .crv-field { min-width: 0; padding: 12px; color: var(--crv__text); background: var(--P-surface); border: 1px solid var(--P-border); border-radius: 12px; }
+    .crv-field { display: grid; gap: 6px; }
+    .crv-field label, .crv-legend { color: var(--P-muted); font-size: .9rem; font-weight: 700; }
+    .crv-field input, .crv-field select { width: 100%; min-height: 42px; padding: 8px 10px; color: var(--crv__text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; font: inherit; }
+    .crv-check { display: flex; gap: 8px; align-items: flex-start; min-height: 34px; padding: 4px 0; }
+    .crv-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--P-accent); }
+    .crv-out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .crv-pre { margin: 0; padding: 10px; color: var(--P-text); background: var(--P-bg); border: 1px solid var(--P-border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .crv-ok { color: var(--P-ok); font-weight: 700; }
+    .crv-warn { color: var(--P-warn); font-weight: 700; }
+    .crv-shell :focus-visible { outline: 3px solid var(--P-accent); outline-offset: 2px; }
+    @media (max-width: 540px) { .crv-shell { padding: 13px; } .crv-tab { flex: 1 1 140px; } }
+
+    </style>
+    <section class="crv-shell" id="crv__lab" aria-label="提交规范、SemVer 与分支策略实验台">
+      <header class="crv-head"><h3>提交规范、SemVer 与分支策略实验台</h3><p>离线拼装 Conventional Commit、判断兼容版本边界并比较分支模型；不会改写 Git 历史。</p></header>
+      <div class="crv-tabs" role="tablist" aria-label="实验切换"><button type="button" class="crv-tab" id="crv__tab_commit" role="tab" aria-controls="crv__panel_commit" aria-selected="true" tabindex="0">Conventional Commit 拼装器</button><button type="button" class="crv-tab" id="crv__tab_semver" role="tab" aria-controls="crv__panel_semver" aria-selected="false" tabindex="-1">SemVer 升级判别器</button><button type="button" class="crv-tab" id="crv__tab_branch" role="tab" aria-controls="crv__panel_branch" aria-selected="false" tabindex="-1">分支策略匹配器</button></div>
+      <section class="crv-panel" id="crv__panel_commit" role="tabpanel" aria-labelledby="crv__tab_commit" tabindex="0">
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_type">类型</label><select id="crv_type"><option value="feat">feat 新功能</option><option value="fix">fix 修复</option><option value="refactor">refactor 重构</option><option value="docs">docs 文档</option><option value="test">test 测试</option><option value="perf">perf 性能</option></select></div>
+  <div class="crv-field"><label for="crv_scope">范围 scope</label><input id="crv_scope" type="text" value="api"></div>
+  <div class="crv-field"><label for="crv_subject">摘要</label><input id="crv_subject" type="text" value="支持批量查询"></div>
+</div>
+<label class="crv-check"><input id="crv_breaking" type="checkbox"> 破坏性变更（BREAKING CHANGE）</label>
+<div class="crv-field"><label for="crv_body">正文 / 迁移说明（可选）</label><input id="crv_body" type="text" value="说明影响与升级步骤"></div>
+<button type="button" class="crv-btn" id="crv_btn_commit">校验并拼装</button>
+<div class="crv-card"><output class="crv-out" id="crv_commit_out" aria-live="polite">等待校验。</output></div>
+</section><section class="crv-panel" id="crv__panel_semver" role="tabpanel" aria-labelledby="crv__tab_semver" tabindex="0" hidden>
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_change">公共接口变化</label><select id="crv_change"><option value="break">删除字段或改变语义，消费者要改代码</option><option value="feature">向后兼容新增能力</option><option value="fix">向后兼容修复缺陷</option></select></div>
+  <div class="crv-field"><label for="crv_major">当前主版本</label><input id="crv_major" type="number" min="0" value="2"></div>
+</div>
+<button type="button" class="crv-btn" id="crv_btn_semver">计算下一版本</button>
+<div class="crv-card"><output class="crv-out" id="crv_semver_out" aria-live="polite">等待计算。</output></div>
+</section><section class="crv-panel" id="crv__panel_branch" role="tabpanel" aria-labelledby="crv__tab_branch" tabindex="0" hidden>
+<div class="crv-grid">
+  <div class="crv-field"><label for="crv_freq">发布节奏</label><select id="crv_freq"><option value="daily">持续部署 / 每日多次</option><option value="version">周月或客户端版本发布</option><option value="multi">同时维护多个旧版本</option></select></div>
+  <div class="crv-field"><label for="crv_flags">功能开关与自动回滚</label><select id="crv_flags"><option value="yes">可靠可用</option><option value="no">尚不成熟</option></select></div>
+  <div class="crv-field"><label for="crv_auto">自动检查与评审容量</label><select id="crv_auto"><option value="strong">稳定且响应快</option><option value="weak">不稳定或集中在一人</option></select></div>
+</div>
+<button type="button" class="crv-btn" id="crv_btn_branch">匹配策略</button>
+<div class="crv-card"><output class="crv-out" id="crv_branch_out" aria-live="polite">等待匹配。</output></div>
+</section>
+    </section>
+    <script>
+
+    (function () {
+      "use strict";
+      var root = document.getElementById("crv_lab");
+      if (!root) return;
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      function activate(tab) {
+        tabs.forEach(function (item) {
+          var selected = item === tab;
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+          item.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activate(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabs.length - 1;
+          activate(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+      function number(id, fallback) {
+        var node = root.querySelector("#" + id);
+        var value = node ? Number(node.value) : fallback;
+        return Number.isFinite(value) ? value : fallback;
+      }
+      function value(id, fallback) {
+        var node = root.querySelector("#" + id);
+        return node ? node.value : fallback;
+      }
+      function checked(id) {
+        var node = root.querySelector("#" + id);
+        return Boolean(node && node.checked);
+      }
+      function text(id, output) {
+        var node = root.querySelector("#" + id);
+        if (node) node.textContent = output;
+      }
+
+function buildCommit() {
+        var type = value("crv_type", "feat");
+        var scope = value("crv_scope", "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+        var subject = value("crv_subject", "").trim().replace(/[。.!！]+$/g, "");
+        var breaking = checked("crv_breaking");
+        var body = value("crv_body", "").trim();
+        var problems = [];
+        if (!subject) problems.push("摘要不能为空");
+        if (subject.length > 72) problems.push("摘要超过 72 个字符，建议缩短到单一意图");
+        if (/^[A-Z]/.test(subject)) problems.push("摘要通常使用小写开头（项目规范优先）");
+        if (!scope && type !== "docs") problems.push("可考虑补充 scope 便于检索，但以团队规范为准");
+        var head = type + (scope ? "(" + scope + ")" : "") + (breaking ? "!" : "") + ": " + subject;
+        var out = head;
+        if (body) out += "\n\n" + body;
+        if (breaking) out += "\n\nBREAKING CHANGE: " + (body || "写明迁移步骤与影响范围");
+        out += "\n\n检查：" + (problems.length ? problems.join("；") : "格式与单一意图初步通过；提交前仍需核对 diff、测试与敏感文件。");
+        text("crv_commit_out", out);
+      }
+      function nextVersion() {
+        var change = value("crv_change", "break");
+        var major = Math.max(0, Math.floor(number("crv_major", 0)));
+        var next = change === "break" ? (major + 1) + ".0.0" : (change === "feature" ? major + "." + (major === 0 ? 1 : 0) + ".0" : major + (major === 0 ? ".1.1" : ".0.1"));
+        if (change === "break") next = (major + 1) + ".0.0";
+        if (change === "feature") next = major + ".1.0";
+        if (change === "fix") next = major + ".0.1";
+        var note = major === 0 ? "\n当前是 0.x：公共 API 仍可能变化，但团队应明确并记录自己的兼容承诺。" : "\n版本号只表达公共接口承诺；内部重构和无消费者可见变化的发布不要夸大版本。";
+        text("crv_semver_out", "下一正式版本：" + next + note + "\n若存在预发布，还需按项目规则处理 rc/beta 标识。");
+      }
+      function branchFit() {
+        var freq = value("crv_freq", "daily");
+        var flags = value("crv_flags", "yes");
+        var auto = value("crv_auto", "strong");
+        if (freq === "multi") text("crv_branch_out", "优先考虑带维护分支的发布模型，可借鉴 GitFlow 的版本分支原则。\n必须写清 cherry-pick、回滚、合并回流和老版本验证，否则多分支会复制缺陷。");
+        else if (freq === "daily" && flags === "yes" && auto === "strong") text("crv_branch_out", "优先 Trunk-Based：短分支、小 PR、功能开关与快速回滚。\n控制同时打开数量和数据迁移兼容，定期删除陈旧开关。");
+        else if (freq === "daily") text("crv_branch_out", "可先采用 GitHub Flow，但先修测试稳定、评审容量或开关。\n若继续主干直附功能，未成熟能力可能直接暴露给真实用户。");
+        else text("crv_branch_out", "可采用 GitHub Flow 加版本标签；若维护多个不兼容版本，再引入发布分支。\n不要只因“团队都这样”选择 GitFlow，评估重复合并与验证成本。");
+      }
+      root.querySelector("#crv_btn_commit").addEventListener("click", buildCommit);
+      root.querySelector("#crv_btn_semver").addEventListener("click", nextVersion);
+      root.querySelector("#crv_btn_branch").addEventListener("click", branchFit);
+      buildCommit(); nextVersion(); branchFit();
+    
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_pr_semver_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();</script>

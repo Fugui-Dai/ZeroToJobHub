@@ -1,0 +1,364 @@
+<style>
+.bms_app { --bms_bg:#f0fdf4; --bms_card:#ffffff; --bms_accent:#14532d; --bms_ink:#12221a; --bms_muted:#42574b; --bms_line:#a7bdaf; --bms_soft:#e3f4e8; --bms_warn:#8a3d00; --bms_danger:#991b1b; --bms_code:#07130d; box-sizing:border-box; margin:1rem 0; padding:1rem; border:1px solid var(--bms_line); border-radius:16px; background:var(--bms_bg); color:var(--bms_ink); line-height:1.65; }
+html[data-theme="light"] .bms_app, html:not([data-theme]) .bms_app { --bms_bg:#f0fdf4; --bms_card:#ffffff; --bms_accent:#14532d; --bms_ink:#12221a; --bms_muted:#42574b; --bms_line:#a7bdaf; --bms_soft:#e3f4e8; --bms_warn:#8a3d00; --bms_danger:#991b1b; --bms_code:#07130d; }
+html[data-theme="dark"] .bms_app { --bms_bg:#052e16; --bms_card:#064e3b; --bms_accent:#86efac; --bms_ink:#f0fff5; --bms_muted:#b8d2c2; --bms_line:#3e6751; --bms_soft:#163726; --bms_warn:#f6c177; --bms_danger:#fca5a5; --bms_code:#020805; }
+@media (prefers-color-scheme:dark) { html:not([data-theme]) .bms_app { --bms_bg:#052e16; --bms_card:#064e3b; --bms_accent:#86efac; --bms_ink:#f0fff5; --bms_muted:#b8d2c2; --bms_line:#3e6751; --bms_soft:#163726; --bms_warn:#f6c177; --bms_danger:#fca5a5; --bms_code:#020805; } }
+.bms_app *, .bms_app *::before, .bms_app *::after { box-sizing:border-box; }
+.bms_app [hidden] { display:none !important; }
+.bms_app h3, .bms_app h4, .bms_app h5, .bms_app p { margin-top:0; }
+.bms_app p { color:var(--bms_muted); }
+.bms_tabs, .bms_row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+.bms_tab, .bms_btn { min-height:2.45rem; padding:.5rem .8rem; border:1px solid var(--bms_line); border-radius:9px; background:var(--bms_card); color:var(--bms_ink); font:inherit; font-weight:700; cursor:pointer; }
+.bms_tab[aria-selected="true"] { border-color:var(--bms_accent); background:var(--bms_soft); color:var(--bms_accent); }
+.bms_btn { background:var(--bms_accent); border-color:var(--bms_accent); color:#fff; }
+html[data-theme="dark"] .bms_btn { color:#06130c; }
+.bms_app button:focus-visible, .bms_app input:focus-visible, .bms_app select:focus-visible { outline:3px solid var(--bms_accent); outline-offset:2px; }
+.bms_panel { padding:.95rem; border:1px solid var(--bms_line); border-radius:12px; background:var(--bms_card); }
+.bms_grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.bms_field { display:grid; gap:.3rem; font-weight:700; font-size:.93rem; }
+.bms_field select, .bms_field input { width:100%; min-height:2.45rem; padding:.45rem .55rem; border:1px solid var(--bms_line); border-radius:8px; background:var(--bms_bg); color:var(--bms_ink); font:inherit; }
+.bms_subsec { margin-top:.95rem; padding-top:.85rem; border-top:1px dashed var(--bms_line); }
+.bms_out { white-space:pre-wrap; overflow-wrap:anywhere; margin:.7rem 0 0; padding:.8rem; border-radius:10px; background:var(--bms_code); color:#eafff0; font:.85rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.bms_note { font-size:.86rem; color:var(--bms_warn); margin-bottom:.65rem; }
+@media (max-width:680px) { .bms_grid { grid-template-columns:1fr; } .bms_app { padding:.75rem; } }
+</style>
+<div class="bms_app" id="bms_app">
+  <h3>新能源电气工程实战实验室（光伏 / 储能 BMS / 充电桩）</h3>
+  <p class="bms_note">离线工程初算工具；所有 1000V/1500V DC 高压直流、储能电池簇与充电桩现场作业须由依法持证人员按现行国标、厂家手册与 LOTO 许可执行。</p>
+  <div class="bms_tabs" role="tablist" aria-label="新能源电气工程实战实验室">
+    <button class="bms_tab" id="bms_tab_pv" type="button" role="tab" aria-selected="true" aria-controls="bms_panel_pv">光伏组串 Voc 与 MPPT 校核</button>
+    <button class="bms_tab" id="bms_tab_storage" type="button" role="tab" aria-selected="false" aria-controls="bms_panel_storage">储能串并、预充与峰谷回本</button>
+    <button class="bms_tab" id="bms_tab_safety" type="button" role="tab" aria-selected="false" aria-controls="bms_panel_safety">充电桩线径/B型漏保与安全排查</button>
+  </div>
+
+  <section class="bms_panel" id="bms_panel_pv" role="tabpanel" aria-labelledby="bms_tab_pv">
+    <h4>光伏组串极寒 Voc 防击穿 &amp; 酷暑 Vmp MPPT 窗口双向校核</h4>
+    <p>同时核对冬季极端低温开路电压（防烧逆变器）与夏季暴晒高温电池片工作电压（防掉出 MPPT 下限）。</p>
+    <div class="bms_grid">
+      <label class="bms_field"><span>组件 Voc (STC, V)</span><input id="bms_voc" type="number" inputmode="decimal" step="any" value="51.6" /></label>
+      <label class="bms_field"><span>Voc 温度系数 β (%/°C)</span><input id="bms_beta" type="number" inputmode="decimal" step="any" value="-0.25" /></label>
+      <label class="bms_field"><span>极端最低环境温度 Tmin (°C)</span><input id="bms_tmin" type="number" inputmode="decimal" step="any" value="-20" /></label>
+      <label class="bms_field"><span>夏季电池片最高工作温度 Tmax (°C)</span><input id="bms_tmax" type="number" inputmode="decimal" step="any" value="70" /></label>
+      <label class="bms_field"><span>串联组件块数 N</span><input id="bms_series" type="number" inputmode="decimal" step="1" value="18" /></label>
+      <label class="bms_field"><span>组件 Vmp (STC, V)</span><input id="bms_vmp" type="number" inputmode="decimal" step="any" value="43.2" /></label>
+      <label class="bms_field"><span>Vmp 温度系数 (%/°C)</span><input id="bms_betaVmp" type="number" inputmode="decimal" step="any" value="-0.29" /></label>
+      <label class="bms_field"><span>逆变器最大直流输入 Vdcmax (V)</span><input id="bms_vdcmax" type="number" inputmode="decimal" step="any" value="1100" /></label>
+      <label class="bms_field"><span>满载 MPPT 下限电压 (V)</span><input id="bms_mpptMin" type="number" inputmode="decimal" step="any" value="520" /></label>
+      <label class="bms_field"><span>满载 MPPT 上限电压 (V)</span><input id="bms_mpptMax" type="number" inputmode="decimal" step="any" value="850" /></label>
+    </div>
+    <div class="bms_row"><button class="bms_btn" id="bms_runPv" type="button">执行高低温双向校核</button></div>
+    <pre class="bms_out" id="bms_pvOut" aria-live="polite"></pre>
+  </section>
+
+  <section class="bms_panel" id="bms_panel_storage" role="tabpanel" aria-labelledby="bms_tab_storage" hidden>
+    <h4>储能电芯串并、高压预充脉冲能量与峰谷静态回本</h4>
+    <p>计算簇电压、标称电量、倍率电流、RC 预充时间、电阻脉冲能量 E = 0.5 × C × V² 与简单静态回收期。</p>
+    <div class="bms_grid">
+      <label class="bms_field"><span>单体标称电压 (V)</span><input id="bms_cellV" type="number" inputmode="decimal" step="any" value="3.2" /></label>
+      <label class="bms_field"><span>单体额定容量 (Ah)</span><input id="bms_cellAh" type="number" inputmode="decimal" step="any" value="280" /></label>
+      <label class="bms_field"><span>串联数 S</span><input id="bms_sCount" type="number" inputmode="decimal" step="1" value="240" /></label>
+      <label class="bms_field"><span>并联数 P</span><input id="bms_pCount" type="number" inputmode="decimal" step="1" value="1" /></label>
+      <label class="bms_field"><span>额定充放倍率 (C)</span><input id="bms_cRate" type="number" inputmode="decimal" step="any" value="0.5" /></label>
+      <label class="bms_field"><span>PCS 直流母线电容 C (F)</span><input id="bms_busC" type="number" inputmode="decimal" step="any" value="0.015" /></label>
+      <label class="bms_field"><span>预充电阻 R (Ω)</span><input id="bms_preR" type="number" inputmode="decimal" step="any" value="50" /></label>
+      <label class="bms_field"><span>有效峰谷价差 (元/kWh)</span><input id="bms_spread" type="number" inputmode="decimal" step="any" value="0.72" /></label>
+      <label class="bms_field"><span>日均有效循环次数 (次/天)</span><input id="bms_cycles" type="number" inputmode="decimal" step="any" value="1.8" /></label>
+      <label class="bms_field"><span>系统初始投资 CAPEX (元)</span><input id="bms_capex" type="number" inputmode="decimal" step="any" value="240000" /></label>
+    </div>
+    <div class="bms_row"><button class="bms_btn" id="bms_runStorage" type="button">计算储能与预充参数</button></div>
+    <pre class="bms_out" id="bms_storageOut" aria-live="polite"></pre>
+  </section>
+
+  <section class="bms_panel" id="bms_panel_safety" role="tabpanel" aria-labelledby="bms_tab_safety" hidden>
+    <h4>充电桩线径压降、B 型/A+6mA 漏保选型与送电前安全排查</h4>
+    <p>先按充电桩功率与敷设距离核算额定电流、推荐铜缆截面积（≤5% 压降）与强制 RCD 类型，再核对送电前 LOTO 与安规红线。</p>
+    <div class="bms_grid">
+      <label class="bms_field"><span>充电桩规格预设</span>
+        <select id="bms_evPreset">
+          <option value="7ac">7kW 220V 单相交流慢充桩</option>
+          <option value="11ac">11kW 380V 三相交流慢充桩</option>
+          <option value="22ac">22kW 380V 三相交流慢充桩</option>
+          <option value="60dc">60kW 380V 三相直流快充桩</option>
+          <option value="120dc">120kW 380V 三相直流快充桩</option>
+        </select>
+      </label>
+      <label class="bms_field"><span>单程铜缆敷设长度 (m)</span><input id="bms_cableLen" type="number" inputmode="decimal" step="any" value="60" /></label>
+    </div>
+    <div class="bms_row"><button class="bms_btn" id="bms_runEv" type="button">计算充电桩线径与漏保</button></div>
+    <pre class="bms_out" id="bms_evOut" aria-live="polite"></pre>
+
+    <div class="bms_subsec">
+      <h5>送电前 LOTO、绝缘、BMS 与持证安规自检清单</h5>
+      <div class="bms_grid">
+        <label class="bms_field"><span>系统高压等级</span>
+          <select id="bms_voltage">
+            <option value="hvdc">&gt;60V DC 光伏/储能/直流桩</option>
+            <option value="mv">380V/10kV 交流并网/配电</option>
+            <option value="lv">≤60V DC 安全特低压</option>
+          </select>
+        </label>
+        <label class="bms_field"><span>LOTO 上锁挂牌、验电与电容放电</span>
+          <select id="bms_loto"><option value="yes">已严格执行并验明无电</option><option value="no">未执行 / 仅软件停机</option></select>
+        </label>
+        <label class="bms_field"><span>绝缘（≥500 Ω/V）与 PE 接地检测</span>
+          <select id="bms_insulation"><option value="yes">已摇测通过且零地压正常</option><option value="no">未通过 / 未检测</option></select>
+        </label>
+        <label class="bms_field"><span>BMS 过压/过温/绝缘/热失控保护</span>
+          <select id="bms_bms"><option value="yes">未屏蔽且联锁验证通过</option><option value="no">未测试或存在阈值屏蔽</option></select>
+        </label>
+        <label class="bms_field"><span>合规 RCD（A+6mA/B型）与握手验证</span>
+          <select id="bms_charge"><option value="yes">已核验合规并按 TEST 跳闸</option><option value="no">错用 AC 型 / 未确认</option><option value="na">非充电场景不适用</option></select>
+        </label>
+        <label class="bms_field"><span>特种作业持证（电工/登高）与许可</span>
+          <select id="bms_permit"><option value="yes">全部有效持证并签发两票</option><option value="no">无证人员参与或无许可</option></select>
+        </label>
+      </div>
+      <div class="bms_row"><button class="bms_btn" id="bms_runSafety" type="button">执行送电前安全审查</button></div>
+      <pre class="bms_out" id="bms_safetyOut" aria-live="polite"></pre>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const bms_byId = function (id) { return document.getElementById("bms_" + id); };
+  const bms_tabs = [
+    ["pv", "bms_tab_pv", "bms_panel_pv"],
+    ["storage", "bms_tab_storage", "bms_panel_storage"],
+    ["safety", "bms_tab_safety", "bms_panel_safety"]
+  ];
+
+  function bms_show(which) {
+    bms_tabs.forEach(function (row) {
+      const active = row[0] === which;
+      document.getElementById(row[1]).setAttribute("aria-selected", active ? "true" : "false");
+      document.getElementById(row[2]).hidden = !active;
+    });
+  }
+
+  bms_tabs.forEach(function (row) {
+    document.getElementById(row[1]).addEventListener("click", function () {
+      bms_show(row[0]);
+    });
+  });
+
+  function bms_runPv() {
+    const voc = Number(bms_byId("voc").value);
+    const beta = Number(bms_byId("beta").value) / 100;
+    const tmin = Number(bms_byId("tmin").value);
+    const tmax = Number(bms_byId("tmax").value);
+    const series = Number(bms_byId("series").value);
+    const vmp = Number(bms_byId("vmp").value);
+    const betaVmp = Number(bms_byId("betaVmp").value) / 100;
+    const vdcmax = Number(bms_byId("vdcmax").value);
+    const mpptMin = Number(bms_byId("mpptMin").value);
+    const mpptMax = Number(bms_byId("mpptMax").value);
+
+    if (![voc, beta, tmin, tmax, series, vmp, betaVmp, vdcmax, mpptMin, mpptMax].every(Number.isFinite) ||
+        voc <= 0 || series <= 0 || vdcmax <= 0 || vmp <= 0 || mpptMin >= mpptMax || tmax <= tmin) {
+      bms_byId("pvOut").textContent = "输入无效：请检查 Voc/Vmp、串联数、极寒/酷暑温度及 MPPT 窗口范围。";
+      return;
+    }
+
+    const vocColdSingle = voc * (1 + beta * (tmin - 25));
+    const vocCold = vocColdSingle * series;
+    const vmpStc = vmp * series;
+    const vmpHotSingle = vmp * (1 + betaVmp * (tmax - 25));
+    const vmpHot = vmpHotSingle * series;
+    const nMaxSafe = Math.floor(vdcmax / vocColdSingle);
+    const nMinSafe = Math.ceil(mpptMin / vmpHotSingle);
+
+    const checks = [];
+    if (vocCold <= vdcmax * 0.97) {
+      checks.push("[通过] 冬季极寒 Voc (" + vocCold.toFixed(1) + " V) 低于逆变器上限 " + vdcmax + " V 且预留 ≥3% 安全裕量");
+    } else if (vocCold <= vdcmax) {
+      checks.push("[警告] 冬季极寒 Voc (" + vocCold.toFixed(1) + " V) 虽未超 " + vdcmax + " V，但安全裕量不足 3%，建议减 1 块防组件公差过压");
+    } else {
+      checks.push("[不通过-高危] 冬季极寒 Voc (" + vocCold.toFixed(1) + " V) 超过逆变器最大直流输入 " + vdcmax + " V，存在寒潮清晨击穿风险！");
+    }
+
+    if (vmpHot >= mpptMin && vmpHot <= mpptMax) {
+      checks.push("[通过] 夏季高温 Vmp_hot (" + vmpHot.toFixed(1) + " V) 稳妥落入满载 MPPT 窗口 (" + mpptMin + "–" + mpptMax + " V)");
+    } else if (vmpHot < mpptMin) {
+      checks.push("[不通过] 夏季高温 Vmp_hot (" + vmpHot.toFixed(1) + " V) 跌破满载 MPPT 下限 " + mpptMin + " V，酷暑中午将降额或反复重启");
+    } else {
+      checks.push("[警告] 夏季高温 Vmp_hot (" + vmpHot.toFixed(1) + " V) 高于满载 MPPT 上限 " + mpptMax + " V，请减少串联块数");
+    }
+
+    if (vmpStc >= mpptMin && vmpStc <= mpptMax) {
+      checks.push("[通过] 常温 STC Vmp (" + vmpStc.toFixed(1) + " V) 落入 MPPT 窗口");
+    } else {
+      checks.push("[提示] 常温 STC Vmp (" + vmpStc.toFixed(1) + " V) 偏离满载 MPPT 窗口 (" + mpptMin + "–" + mpptMax + " V)");
+    }
+
+    bms_byId("pvOut").textContent = [
+      "=== 光伏组串高低温双向校核结果 ===",
+      "单块极寒开路电压 Voc_cold（@" + tmin + "°C）：" + vocColdSingle.toFixed(2) + " V",
+      "整串极寒开路电压 Voc_cold（" + series + " 串）：" + vocCold.toFixed(1) + " V  [上限 " + vdcmax + " V]",
+      "整串常温工作电压 Vmp_STC（@25°C）：" + vmpStc.toFixed(1) + " V",
+      "整串酷暑工作电压 Vmp_hot（@" + tmax + "°C）：" + vmpHot.toFixed(1) + " V  [MPPT 窗口 " + mpptMin + "–" + mpptMax + " V]",
+      "理论合法串联区间参考：" + nMinSafe + " – " + nMaxSafe + " 块/串",
+      "判定明细：",
+      "- " + checks.join("\n- "),
+      "现场复核提醒：还须核对双面增益后单路 MPPT 并联总电流 Isc/Imp、同 MPPT 并联串数严格相等、及 gPV 直流熔丝选型。"
+    ].join("\n");
+  }
+
+  function bms_runStorage() {
+    const cellV = Number(bms_byId("cellV").value);
+    const cellAh = Number(bms_byId("cellAh").value);
+    const sCount = Number(bms_byId("sCount").value);
+    const pCount = Number(bms_byId("pCount").value);
+    const cRate = Number(bms_byId("cRate").value);
+    const busC = Number(bms_byId("busC").value);
+    const preR = Number(bms_byId("preR").value);
+    const spread = Number(bms_byId("spread").value);
+    const cycles = Number(bms_byId("cycles").value);
+    const capex = Number(bms_byId("capex").value);
+
+    if (![cellV, cellAh, sCount, pCount, cRate, busC, preR, spread, cycles, capex].every(Number.isFinite) ||
+        Math.min(cellV, cellAh, sCount, pCount, cRate, busC, preR) <= 0 || spread < 0 || cycles < 0 || capex < 0) {
+      bms_byId("storageOut").textContent = "输入无效：请检查电压、容量、串并联数、电容、预充电阻、电价差与投资额。";
+      return;
+    }
+
+    const vNom = cellV * sCount;
+    const vFullEst = (cellV <= 3.35 ? 3.60 : 4.20) * sCount;
+    const capAh = cellAh * pCount;
+    const energyKwh = (vNom * capAh) / 1000;
+    const powerKw = energyKwh * cRate;
+    const currentMax = capAh * cRate;
+    const tau = preR * busC;
+    const t95 = -tau * Math.log(0.05);
+    const iPeak = vNom / preR;
+    const pulseEnergyJ = 0.5 * busC * vNom * vNom;
+    const pulseEnergyFullJ = 0.5 * busC * vFullEst * vFullEst;
+    const isoWarnKohm = (vFullEst * 500) / 1000;
+    const isoFaultKohm = (vFullEst * 100) / 1000;
+    const usableDod = 0.90;
+    const rte = 0.85;
+    const daysPerYear = 330;
+    const annualRevenue = energyKwh * usableDod * rte * spread * cycles * daysPerYear;
+    const payback = annualRevenue > 0 ? capex / annualRevenue : Infinity;
+
+    bms_byId("storageOut").textContent = [
+      "=== 储能串并联、高压预充与经济账核算 ===",
+      "电池簇架构：" + sCount + "S" + pCount + "P | 标称电压：" + vNom.toFixed(1) + " V（估算满电最高压约 " + vFullEst.toFixed(1) + " V）",
+      "系统总容量：" + capAh.toFixed(1) + " Ah / " + energyKwh.toFixed(1) + " kWh | 额定倍率功率：" + powerKw.toFixed(1) + " kW（" + currentMax.toFixed(1) + " A）",
+      "--- 高压箱预充与绝缘安全校核 ---",
+      "RC 时间常数 τ = R × C：" + tau.toFixed(3) + " s | 预充至 95% 时间 t95 ≈ 3τ：" + t95.toFixed(2) + " s",
+      "标称初始预充峰值电流 I_peak = V / R：" + iPeak.toFixed(1) + " A（预充接触器建议 ≥ " + (iPeak * 1.5).toFixed(0) + " A）",
+      "单次预充电阻脉冲能量 E = 0.5 × C × V²：" + pulseEnergyJ.toFixed(0) + " J（满电最严苛工况约 " + pulseEnergyFullJ.toFixed(0) + " J，电阻脉冲耐受须 ≥ 2 倍留裕量）",
+      "国标直流绝缘电阻红线参考：一级预警 ≥ " + isoWarnKohm.toFixed(0) + " kΩ（500 Ω/V）| 二级跳闸 ≥ " + isoFaultKohm.toFixed(0) + " kΩ（100 Ω/V）",
+      "--- 峰谷套利静态回收期初算（按 90% DOD、85% 综合效率、330 天/年） ---",
+      "预估年毛收益：" + annualRevenue.toFixed(0) + " 元/年 | 静态回收期：" + (Number.isFinite(payback) ? payback.toFixed(2) + " 年" : "无法计算"),
+      "风险提示：实盘财务模型还须计入 SOH 逐年衰减、液冷辅助电耗、运维保险、融资成本与需量管理防超容收益。"
+    ].join("\n");
+  }
+
+  function bms_runEv() {
+    const presetKey = bms_byId("evPreset").value;
+    const len = Number(bms_byId("cableLen").value);
+    if (!Number.isFinite(len) || len <= 0 || len > 2000) {
+      bms_byId("evOut").textContent = "输入无效：请填写合理的单程铜缆敷设长度（1–2000 m）。";
+      return;
+    }
+
+    const bms_evMap = {
+      "7ac": { label: "7kW 220V 单相交流慢充桩", phases: 1, v: 220, current: 31.8, breaker: "40 A (2P)", rcd: "A 型 30 mA + 桩内置 6 mA DC 保护（或直接选 B 型 30 mA RCD），强制一桩一漏保！严禁使用普通 AC 型漏保！" },
+      "11ac": { label: "11kW 380V 三相交流慢充桩", phases: 3, v: 380, current: 16.7, breaker: "25 A / 32 A (4P)", rcd: "A 型 30 mA + 桩内置 6 mA DC 保护（或直接选 B 型 30 mA RCD），强制一桩一漏保！严禁使用普通 AC 型漏保！" },
+      "22ac": { label: "22kW 380V 三相交流慢充桩", phases: 3, v: 380, current: 33.4, breaker: "40 A / 50 A (4P)", rcd: "A 型 30 mA + 桩内置 6 mA DC 保护（或直接选 B 型 30 mA RCD），强制一桩一漏保！严禁使用普通 AC 型漏保！" },
+      "60dc": { label: "60kW 380V 三相直流快充桩", phases: 3, v: 380, current: 98.5, breaker: "125 A / 160 A 塑壳断路器", rcd: "直流输出侧自带实时 IMD 绝缘监测 + 交流进线侧按现行规范配置 B 型 RCD 或合规配电保护，禁止借用无保护地线！" },
+      "120dc": { label: "120kW 380V 三相直流快充桩", phases: 3, v: 380, current: 197.0, breaker: "250 A 塑壳断路器", rcd: "直流输出侧自带实时 IMD 绝缘监测 + 交流进线侧按现行规范配置 B 型 RCD 或合规配电保护，禁止零地混接！" }
+    };
+
+    const cfg = bms_evMap[presetKey];
+    const rhoCu = 0.0195; // 50°C 铜导体实用电阻率 Ω·mm²/m
+    const bms_cableTable = [
+      { s: 4, amp: 32 },
+      { s: 6, amp: 42 },
+      { s: 10, amp: 58 },
+      { s: 16, amp: 78 },
+      { s: 25, amp: 105 },
+      { s: 35, amp: 130 },
+      { s: 50, amp: 160 },
+      { s: 70, amp: 205 },
+      { s: 95, amp: 250 },
+      { s: 120, amp: 290 },
+      { s: 150, amp: 330 },
+      { s: 185, amp: 380 },
+      { s: 240, amp: 445 }
+    ];
+
+    const iDesign = cfg.current * 1.25;
+    let chosen = bms_cableTable[bms_cableTable.length - 1];
+    let dropV = 0;
+    let dropPct = 0;
+
+    for (let i = 0; i < bms_cableTable.length; i++) {
+      const cand = bms_cableTable[i];
+      const dv = cfg.phases === 1
+        ? (2 * rhoCu * len * cfg.current) / cand.s
+        : (1.732 * rhoCu * len * cfg.current) / cand.s;
+      const pct = (dv / cfg.v) * 100;
+      if (cand.amp >= iDesign && pct <= 5.0) {
+        chosen = cand;
+        dropV = dv;
+        dropPct = pct;
+        break;
+      }
+      if (i === bms_cableTable.length - 1) {
+        chosen = cand;
+        dropV = dv;
+        dropPct = pct;
+      }
+    }
+
+    const dropFlag = dropPct <= 5.0 ? "[合格 ≤ 5%]" : "[超标 > 5%，建议采用双拼电缆或就近增设配电箱]";
+    bms_byId("evOut").textContent = [
+      "=== 充电桩配电线径、压降与漏保选型结果 ===",
+      "所选桩型：" + cfg.label + " | 敷设单程长度：" + len + " m",
+      "满载计算输入电流（直流桩已计入约 95% 效率与辅电）：" + cfg.current.toFixed(1) + " A",
+      "按 1.25 倍安全载流基数：" + iDesign.toFixed(1) + " A | 推荐上口断路器：" + cfg.breaker,
+      "推荐铜芯电缆截面积：" + chosen.s + " mm²（参考长期允许载流量约 " + chosen.amp + " A，须再按穿管/多根并列温度修正）",
+      "满载估算末端压降：" + dropV.toFixed(2) + " V（" + dropPct.toFixed(2) + "%） " + dropFlag,
+      "强制漏保（RCD）要求：" + cfg.rcd
+    ].join("\n");
+  }
+
+  function bms_runSafety() {
+    const voltage = bms_byId("voltage").value;
+    const loto = bms_byId("loto").value === "yes";
+    const insulation = bms_byId("insulation").value === "yes";
+    const bmsOk = bms_byId("bms").value === "yes";
+    const charge = bms_byId("charge").value;
+    const permit = bms_byId("permit").value === "yes";
+
+    const blockers = [];
+    if (voltage !== "lv") {
+      if (!loto) blockers.push("高危交/直流作业未完成物理断口 LOTO 上锁挂牌、验电与母线电容放电");
+      if (!insulation) blockers.push("直流绝缘阻抗（≥500 Ω/V）或 PE 接地/零地压检测未通过");
+      if (!permit) blockers.push("缺少有效低压/高压电工证、登高证或正式开工两票许可");
+    }
+    if (!bmsOk) blockers.push("BMS 过压/欠压/过温/绝缘保护未验证或涉嫌违规屏蔽阈值");
+    if (charge === "no") blockers.push("充电桩未配装合规 A+6mA/B 型 RCD 或握手/泄放未验证");
+
+    bms_byId("safetyOut").textContent = [
+      "=== 送电与作业安全审查结论 ===",
+      "审查状态：" + (blockers.length ? "[一票否决 — 严禁合闸送电，必须停工整改！]" : "[前置项通过 — 允许按操作票逐级受电观察]"),
+      blockers.length ? "阻断项清单：\n- " + blockers.join("\n- ") : "提示：请由持证现场负责人在操作票双签确认，严禁带载拔插 MC4 接头。",
+      "红线警示：严禁拆解/短接动力或储能锂电池；遇电池鼓包、漏液、刺鼻异味或冒白烟须立即撤离至上风口警戒隔离并拨打 119。"
+    ].join("\n");
+  }
+
+  bms_byId("runPv").addEventListener("click", bms_runPv);
+  bms_byId("runStorage").addEventListener("click", bms_runStorage);
+  bms_byId("runEv").addEventListener("click", bms_runEv);
+  bms_byId("runSafety").addEventListener("click", bms_runSafety);
+
+  bms_runPv();
+  bms_runStorage();
+  bms_runEv();
+  bms_runSafety();
+})();
+</script>

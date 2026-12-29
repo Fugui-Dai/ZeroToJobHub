@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>街舞律动与安全自查实验室</title>
+<style>
+  :root {
+    --accent: #0f766e;
+    --accent-hover: #0d625b;
+    --accent-soft: #ccfbf1;
+    --accent-ink: #115e59;
+    --bg: #f6f8f8;
+    --surface: #ffffff;
+    --surface-2: #eff4f3;
+    --text: #142220;
+    --muted: #526663;
+    --border: #d5e1df;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --ok: #047857;
+    --ok-soft: #d1fae5;
+    --beat-strong: #0f766e;
+    --beat-weak: #5eead4;
+    --shadow: 0 8px 24px rgba(15, 42, 38, 0.08);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --accent: #2dd4bf;
+      --accent-hover: #5eead4;
+      --accent-soft: rgba(45, 212, 191, 0.16);
+      --accent-ink: #99f6e4;
+      --bg: #0c1413;
+      --surface: #13201e;
+      --surface-2: #192b28;
+      --text: #eaf4f2;
+      --muted: #98b2ad;
+      --border: #253d39;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --beat-strong: #2dd4bf;
+      --beat-weak: #115e59;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  [data-theme="dark"] {
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-soft: rgba(45, 212, 191, 0.16);
+    --accent-ink: #99f6e4;
+    --bg: #0c1413;
+    --surface: #13201e;
+    --surface-2: #192b28;
+    --text: #eaf4f2;
+    --muted: #98b2ad;
+    --border: #253d39;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --beat-strong: #2dd4bf;
+    --beat-weak: #115e59;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+
+  .app {
+    max-width: 920px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, var(--accent-soft), transparent 70%);
+  }
+
+  .header-title h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .header-title p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .theme-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 12px 16px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    flex: 1 1 auto;
+    min-width: 140px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .tab-btn[aria-selected="true"] {
+    background: var(--accent);
+    color: #06211d;
+    color: var(--tab-active-ink, #ffffff);
+  }
+
+  [data-theme="dark"] .tab-btn[aria-selected="true"] {
+    color: #062420;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tab-btn[aria-selected="true"] {
+      color: #062420;
+    }
+  }
+
+  .panel {
+    display: none;
+    padding: 18px 20px 22px;
+  }
+
+  .panel.active {
+    display: block;
+  }
+
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  .control-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input[type="range"] {
+    flex: 1 1 120px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  textarea,
+  select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  input[type="number"] {
+    width: 72px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 62px;
+    resize: vertical;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:hover { border-color: var(--accent); }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .btn-primary {
+    color: #062420;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .btn-primary {
+      color: #062420;
+    }
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-danger {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: transparent;
+  }
+
+  .btn-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+  }
+
+  .btn-chip.active {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .kpi-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .kpi .k-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .kpi .k-val {
+    font-size: 20px;
+    font-weight: 800;
+    margin-top: 2px;
+    color: var(--accent-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .beat-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  @media (max-width: 620px) {
+    .beat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .beat-pad {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 6px 10px;
+    text-align: center;
+    transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease, box-shadow 0.08s ease;
+    position: relative;
+    user-select: none;
+  }
+
+  .beat-pad .b-num {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .beat-pad .b-tag {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .beat-pad.is-accent {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .beat-pad.is-accent .b-tag {
+    color: var(--accent-ink);
+  }
+
+  .beat-pad.is-now {
+    transform: translateY(-3px) scale(1.04);
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(15, 118, 110, 0.32);
+  }
+
+  .beat-pad.is-now .b-tag { color: rgba(255, 255, 255, 0.92); }
+
+  [data-theme="dark"] .beat-pad.is-now,
+  [data-theme="dark"] .beat-pad.is-now .b-tag {
+    color: #062420;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .beat-pad.is-now,
+    :root:not([data-theme="light"]) .beat-pad.is-now .b-tag {
+      color: #062420;
+    }
+  }
+
+  .beat-pad.is-half {
+    box-shadow: inset 0 -4px 0 var(--accent);
+  }
+
+  .prep-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .prep-banner.live {
+    background: var(--warn-soft);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .combo-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .badge-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .badge-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .badge-ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .combo-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 620px) {
+    .combo-list { grid-template-columns: 1fr; }
+  }
+
+  .combo-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  [data-theme="dark"] .step-num { color: #062420; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .step-num { color: #062420; }
+  }
+
+  .step-body {
+    flex: 1 1 auto;
+    font-size: 13px;
+  }
+
+  .step-body strong {
+    display: block;
+    font-size: 13.5px;
+  }
+
+  .step-body span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .saved-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .saved-meta {
+    flex: 1 1 240px;
+    font-size: 12.5px;
+  }
+
+  .saved-meta strong { font-size: 13.5px; }
+  .saved-meta .note-text { color: var(--muted); margin-top: 3px; }
+
+  .safety-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+
+  .safety-status.status-ok {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .safety-status.status-warn {
+    background: var(--warn-soft);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .safety-status.status-danger {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--surface);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-top: 6px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.2s ease;
+  }
+
+  .check-group-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 7px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  .check-item.is-red input[type="checkbox"] {
+    accent-color: var(--danger);
+  }
+
+  .check-item.is-red.is-checked {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+
+  .hint-text {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 6px 0 0;
+  }
+
+  .toast {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ok);
+    min-height: 18px;
+  }
+
+  .disclaimer {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--danger);
+    background: var(--surface);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="app" id="dncApp">
+  <div class="header">
+    <div class="header-title">
+      <h1>街舞律动与膝踝防伤实验室</h1>
+      <p>Hip-Hop · Jazz Funk · K-Pop 八拍拆速 · 组合排练卡 · 安全自查（本地存储，零联网）</p>
+    </div>
+    <button type="button" class="theme-btn" id="themeToggle">切换深浅主题</button>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="功能切换">
+    <button type="button" class="tab-btn" role="tab" id="tabBtnMetronome" aria-selected="true" data-tab="metronome">① 八拍节拍与倍速拆解</button>
+    <button type="button" class="tab-btn" role="tab" id="tabBtnCombo" aria-selected="false" data-tab="combo">② 随机 8 拍组合排练卡</button>
+    <button type="button" class="tab-btn" role="tab" id="tabBtnSafety" aria-selected="false" data-tab="safety">③ 热身与膝踝安全自查</button>
+  </div>
+
+  <!-- TAB 1: METRONOME -->
+  <section class="panel active" id="panelMetronome" role="tabpanel" aria-labelledby="tabBtnMetronome">
+    <div class="kpi-bar">
+      <div class="kpi">
+        <div class="k-label">原曲 BPM</div>
+        <div class="k-val" id="kpiOrigBpm">96</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">当前倍速</div>
+        <div class="k-val" id="kpiSpeed">0.5×</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">实操 BPM</div>
+        <div class="k-val" id="kpiEffBpm">48</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">已练八拍数</div>
+        <div class="k-val" id="kpiEights">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="bpmRange">原曲速度（60–150 BPM）</label>
+          <div class="row">
+            <input type="range" id="bpmRange" min="60" max="150" step="1" value="96" />
+            <input type="number" id="bpmInput" min="60" max="150" step="1" value="96" />
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" class="btn btn-chip" data-preset="76">76 慢摇</button>
+            <button type="button" class="btn btn-chip" data-preset="96">96 经典</button>
+            <button type="button" class="btn btn-chip" data-preset="112">112 Jazz</button>
+            <button type="button" class="btn btn-chip" data-preset="128">128 K-Pop</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>拆舞倍速切换</label>
+          <div class="row" id="speedGroup">
+            <button type="button" class="btn btn-chip active" data-speed="0.5">0.5× 拆动作</button>
+            <button type="button" class="btn btn-chip" data-speed="0.75">0.75× 顺衔接</button>
+            <button type="button" class="btn btn-chip" data-speed="1">1.0× 原速卡</button>
+          </div>
+          <label style="margin-top:10px;">重音提示模式</label>
+          <div class="row" id="accentGroup">
+            <button type="button" class="btn btn-chip active" data-accent="odd">1/3/5/7 重拍</button>
+            <button type="button" class="btn btn-chip" data-accent="even">2/4/6/8 反拍</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>声音与节拍辅助</label>
+          <div class="row">
+            <button type="button" class="btn btn-chip active" id="soundToggle">声音：开启</button>
+            <button type="button" class="btn btn-chip" id="halfBeatToggle">“&amp;”半拍：关</button>
+            <button type="button" class="btn btn-chip active" id="prepToggle">5-6-7-8 预备</button>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <span style="font-size:12px;color:var(--muted);font-weight:600;">音量</span>
+            <input type="range" id="volRange" min="0" max="100" value="70" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="playStopBtn">开始八拍</button>
+        <button type="button" class="btn" id="resetCountBtn">重置计数</button>
+        <button type="button" class="btn" id="tapTempoBtn">手动测速 Tap</button>
+      </div>
+      <span class="prep-banner" id="stateBanner">待机 · 建议从 0.5× 拆清脚步</span>
+    </div>
+
+    <div class="beat-grid" id="beatGrid" aria-live="off"></div>
+
+    <p class="hint-text" id="grooveCueText">练习建议：1/3/5/7 重拍适合找 Bounce 沉胯与脚步落点；2/4/6/8 反拍对应 Snare 军鼓，适合练 Hip-Hop 抬胸与 K-Pop 卡点爆点。</p>
+  </section>
+
+  <!-- TAB 2: COMBO GENERATOR -->
+  <section class="panel" id="panelCombo" role="tabpanel" aria-labelledby="tabBtnCombo">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div class="row" id="styleFilterGroup">
+          <span style="font-size:12.5px;font-weight:700;color:var(--muted);">舞种过滤：</span>
+          <button type="button" class="btn btn-chip active" data-style="all">全部舞种</button>
+          <button type="button" class="btn btn-chip" data-style="hiphop">Hip-Hop</button>
+          <button type="button" class="btn btn-chip" data-style="jazz">Jazz Funk</button>
+          <button type="button" class="btn btn-chip" data-style="kpop">K-Pop</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="genComboBtn">随机生成 8 拍组合</button>
+      </div>
+    </div>
+
+    <div class="card" id="comboCard">
+      <div class="combo-header">
+        <div>
+          <div class="row" style="margin-bottom:5px;">
+            <span class="badge" id="comboStyleBadge">Hip-Hop</span>
+            <span class="badge badge-warn" id="comboTempoBadge">建议原速 94 BPM</span>
+          </div>
+          <h2 style="margin:0;font-size:16.5px;" id="comboTitle">准备抽卡</h2>
+          <p class="hint-text" style="margin-top:4px;" id="comboKeywords"></p>
+        </div>
+      </div>
+
+      <div class="combo-list" id="comboSteps"></div>
+
+      <div style="margin-top:12px;">
+        <label for="comboNote" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;">排练笔记（例如：第 4 拍换重心总慢半拍 / 膝盖注意朝向脚尖）</label>
+        <textarea id="comboNote" placeholder="写下这组 8 拍的易错拍号、镜面方向或配乐时间点..."></textarea>
+        <div class="row" style="margin-top:8px; justify-content:space-between;">
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="saveComboBtn">收藏到排练本</button>
+            <button type="button" class="btn" id="copyComboBtn">复制文本卡</button>
+          </div>
+          <span class="toast" id="comboToast"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+        <strong style="font-size:14px;">已收藏组合（<span id="savedCount">0</span>）</strong>
+        <button type="button" class="btn btn-chip btn-danger" id="clearSavedBtn">清空收藏</button>
+      </div>
+      <div id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SAFETY CHECKLIST -->
+  <section class="panel" id="panelSafety" role="tabpanel" aria-labelledby="tabBtnSafety">
+    <div class="safety-status status-warn" id="safetyBanner">
+      <div>
+        <div id="safetyStatusText">黄灯：请先完成场地防滑与动态热身自查</div>
+        <div style="font-size:12px;font-weight:500;opacity:0.9;" id="safetyProgressText">常规安全项已完成 0 / 12</div>
+      </div>
+      <button type="button" class="btn btn-chip" id="resetSafetyBtn">重置今日清单</button>
+    </div>
+    <div class="progress-track" style="margin-bottom:14px;">
+      <div class="progress-fill" id="safetyBar"></div>
+    </div>
+
+    <div class="card" id="safetyGroupFloor"></div>
+    <div class="card" id="safetyGroupWarmup"></div>
+    <div class="card" id="safetyGroupForm"></div>
+    <div class="card" id="safetyGroupRed" style="border-color: var(--danger);"></div>
+
+    <div class="disclaimer">
+      安全科普提示：本工具仅作训练前自我核对，不构成医疗诊断或康复治疗承诺。若出现锐痛、关节肿胀变形、半月板弹响卡锁或腰腿放射性麻木，请立即停止训练并遵循 PEACE &amp; LOVE 原则尽快就医评估。
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEYS = {
+    theme: "dnc_theme_v1",
+    metro: "dnc_metro_v1",
+    saved: "dnc_combos_v1",
+    safety: "dnc_safety_v1"
+  };
+
+  function loadJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      // ignore storage quota errors
+    }
+  }
+
+  function clearChildren(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeEl(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  // Theme handling
+  var themeToggle = document.getElementById("themeToggle");
+  function applyTheme(mode) {
+    if (mode === "dark" || mode === "light") {
+      document.documentElement.setAttribute("data-theme", mode);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    saveJson(KEYS.theme, mode || "auto");
+  }
+  var savedTheme = loadJson(KEYS.theme, "auto");
+  if (savedTheme === "dark" || savedTheme === "light") {
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }
+  themeToggle.addEventListener("click", function () {
+    var current = document.documentElement.getAttribute("data-theme");
+    if (!current) {
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(prefersDark ? "light" : "dark");
+    } else if (current === "dark") {
+      applyTheme("light");
+    } else {
+      applyTheme("dark");
+    }
+  });
+
+  // Tab switching
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  var panels = {
+    metronome: document.getElementById("panelMetronome"),
+    combo: document.getElementById("panelCombo"),
+    safety: document.getElementById("panelSafety")
+  };
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.getAttribute("data-tab");
+      tabBtns.forEach(function (b) {
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      Object.keys(panels).forEach(function (k) {
+        panels[k].classList.toggle("active", k === target);
+      });
+    });
+  });
+
+  // ==================== TAB 1: METRONOME ====================
+  var metroState = Object.assign({
+    bpm: 96,
+    speed: 0.5,
+    accent: "odd",
+    sound: true,
+    halfBeat: false,
+    prep: true,
+    volume: 70
+  }, loadJson(KEYS.metro, {}));
+
+  var bpmRange = document.getElementById("bpmRange");
+  var bpmInput = document.getElementById("bpmInput");
+  var kpiOrigBpm = document.getElementById("kpiOrigBpm");
+  var kpiSpeed = document.getElementById("kpiSpeed");
+  var kpiEffBpm = document.getElementById("kpiEffBpm");
+  var kpiEights = document.getElementById("kpiEights");
+  var soundToggle = document.getElementById("soundToggle");
+  var halfBeatToggle = document.getElementById("halfBeatToggle");
+  var prepToggle = document.getElementById("prepToggle");
+  var volRange = document.getElementById("volRange");
+  var playStopBtn = document.getElementById("playStopBtn");
+  var resetCountBtn = document.getElementById("resetCountBtn");
+  var tapTempoBtn = document.getElementById("tapTempoBtn");
+  var stateBanner = document.getElementById("stateBanner");
+  var beatGrid = document.getElementById("beatGrid");
+  var grooveCueText = document.getElementById("grooveCueText");
+
+  var beatPads = [];
+  function buildBeatGrid() {
+    clearChildren(beatGrid);
+    beatPads = [];
+    for (var i = 1; i <= 8; i++) {
+      var pad = makeEl("div", "beat-pad");
+      pad.appendChild(makeEl("div", "b-num", String(i)));
+      var tag = makeEl("div", "b-tag", "弱拍");
+      pad.appendChild(tag);
+      beatGrid.appendChild(pad);
+      beatPads.push({ pad: pad, tag: tag, index: i });
+    }
+    refreshAccentVisuals();
+  }
+
+  function isAccentBeat(beatNum) {
+    if (metroState.accent === "odd") return beatNum % 2 === 1;
+    return beatNum % 2 === 0;
+  }
+
+  function refreshAccentVisuals() {
+    beatPads.forEach(function (item) {
+      var acc = isAccentBeat(item.index);
+      item.pad.classList.toggle("is-accent", acc);
+      if (metroState.accent === "odd") {
+        item.tag.textContent = item.index === 1 ? "重拍起" : (acc ? "重拍" : "弱拍");
+      } else {
+        item.tag.textContent = acc ? "反拍重" : (item.index === 1 ? "起始" : "过渡");
+      }
+    });
+    if (metroState.accent === "odd") {
+      grooveCueText.textContent = "1/3/5/7 重拍模式：对应底鼓（Kick）或 Down Groove，适合找膝盖屈伸 Bounce 与脚步重心落地。";
+    } else {
+      grooveCueText.textContent = "2/4/6/8 反拍模式：对应军鼓（Snare）/ Clap，适合练 Hip-Hop 抬胸 Up Groove、Jazz 甩手与 K-Pop 卡点爆点。";
+    }
+  }
+
+  function syncMetroUI() {
+    bpmRange.value = String(metroState.bpm);
+    bpmInput.value = String(metroState.bpm);
+    kpiOrigBpm.textContent = String(metroState.bpm);
+    kpiSpeed.textContent = (metroState.speed === 1 ? "1.0" : String(metroState.speed)) + "×";
+    var eff = Math.round(metroState.bpm * metroState.speed);
+    kpiEffBpm.textContent = String(eff);
+    volRange.value = String(metroState.volume);
+
+    document.querySelectorAll("#speedGroup .btn-chip").forEach(function (b) {
+      b.classList.toggle("active", Number(b.getAttribute("data-speed")) === metroState.speed);
+    });
+    document.querySelectorAll("#accentGroup .btn-chip").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-accent") === metroState.accent);
+    });
+    soundToggle.classList.toggle("active", metroState.sound);
+    soundToggle.textContent = metroState.sound ? "声音：开启" : "声音：静音";
+    halfBeatToggle.classList.toggle("active", metroState.halfBeat);
+    halfBeatToggle.textContent = metroState.halfBeat ? "“&”半拍：开" : "“&”半拍：关";
+    prepToggle.classList.toggle("active", metroState.prep);
+    refreshAccentVisuals();
+    saveJson(KEYS.metro, metroState);
+  }
+
+  function clampBpm(val) {
+    var n = Math.round(Number(val) || 96);
+    if (n < 60) n = 60;
+    if (n > 150) n = 150;
+    return n;
+  }
+
+  bpmRange.addEventListener("input", function () {
+    metroState.bpm = clampBpm(bpmRange.value);
+    syncMetroUI();
+  });
+  bpmInput.addEventListener("change", function () {
+    metroState.bpm = clampBpm(bpmInput.value);
+    syncMetroUI();
+  });
+  document.querySelectorAll("[data-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      metroState.bpm = clampBpm(btn.getAttribute("data-preset"));
+      syncMetroUI();
+    });
+  });
+  document.querySelectorAll("#speedGroup .btn-chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      metroState.speed = Number(btn.getAttribute("data-speed"));
+      syncMetroUI();
+    });
+  });
+  document.querySelectorAll("#accentGroup .btn-chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      metroState.accent = btn.getAttribute("data-accent");
+      syncMetroUI();
+    });
+  });
+  soundToggle.addEventListener("click", function () {
+    metroState.sound = !metroState.sound;
+    syncMetroUI();
+  });
+  halfBeatToggle.addEventListener("click", function () {
+    metroState.halfBeat = !metroState.halfBeat;
+    syncMetroUI();
+  });
+  prepToggle.addEventListener("click", function () {
+    metroState.prep = !metroState.prep;
+    syncMetroUI();
+  });
+  volRange.addEventListener("input", function () {
+    metroState.volume = Number(volRange.value);
+    saveJson(KEYS.metro, metroState);
+  });
+
+  // WebAudio synth
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+  }
+
+  function playClick(kind) {
+    if (!metroState.sound || metroState.volume <= 0) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    var now = audioCtx.currentTime;
+    var gain = audioCtx.createGain();
+    var osc = audioCtx.createOscillator();
+    var vol = (metroState.volume / 100) * 0.28;
+
+    if (kind === "one") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1040, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.07);
+      gain.gain.setValueAtTime(vol * 1.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    } else if (kind === "accent") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    } else if (kind === "prep") {
+      osc.type = "square";
+      osc.frequency.setValueAtTime(620, now);
+      gain.gain.setValueAtTime(vol * 0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    } else if (kind === "half") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1320, now);
+      gain.gain.setValueAtTime(vol * 0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(460, now);
+      gain.gain.setValueAtTime(vol * 0.55, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    }
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  var isPlaying = false;
+  var timerId = null;
+  var stepIndex = 0; // 0..15 (even = beat, odd = half)
+  var inPrep = false;
+  var prepBeat = 5;
+  var completedEights = 0;
+
+  function clearActivePads() {
+    beatPads.forEach(function (item) {
+      item.pad.classList.remove("is-now", "is-half");
+    });
+  }
+
+  function scheduleNext() {
+    if (!isPlaying) return;
+    var effBpm = metroState.bpm * metroState.speed;
+    var halfInterval = (60000 / effBpm) / 2;
+
+    if (inPrep) {
+      clearActivePads();
+      beatPads[prepBeat - 1].pad.classList.add("is-now");
+      stateBanner.textContent = "预备拍：" + prepBeat + "（准备起舞）";
+      stateBanner.classList.add("live");
+      playClick("prep");
+      prepBeat += 1;
+      if (prepBeat > 8) {
+        inPrep = false;
+        stepIndex = 0;
+      }
+      timerId = window.setTimeout(scheduleNext, halfInterval * 2);
+      return;
+    }
+
+    stateBanner.classList.remove("live");
+    var isOnBeat = stepIndex % 2 === 0;
+    var beatNum = Math.floor(stepIndex / 2) + 1;
+
+    if (isOnBeat) {
+      clearActivePads();
+      beatPads[beatNum - 1].pad.classList.add("is-now");
+      stateBanner.textContent = "循环中 · 第 " + beatNum + " 拍（实操 " + Math.round(effBpm) + " BPM）";
+      if (beatNum === 1 && metroState.accent === "odd") {
+        playClick("one");
+      } else if (isAccentBeat(beatNum)) {
+        playClick("accent");
+      } else {
+        playClick("weak");
+      }
+      if (beatNum === 8) {
+        completedEights += 1;
+        kpiEights.textContent = String(completedEights);
+      }
+    } else if (metroState.halfBeat) {
+      beatPads[beatNum - 1].pad.classList.add("is-half");
+      playClick("half");
+    }
+
+    stepIndex = (stepIndex + 1) % 16;
+    timerId = window.setTimeout(scheduleNext, halfInterval);
+  }
+
+  function startMetro() {
+    if (isPlaying) return;
+    ensureAudio();
+    isPlaying = true;
+    stepIndex = 0;
+    inPrep = metroState.prep;
+    prepBeat = 5;
+    playStopBtn.textContent = "停止节拍";
+    scheduleNext();
+  }
+
+  function stopMetro() {
+    isPlaying = false;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
+    clearActivePads();
+    stateBanner.classList.remove("live");
+    stateBanner.textContent = "已暂停 · 可随时切换 0.5× / 0.75× / 1.0×";
+    playStopBtn.textContent = "开始八拍";
+  }
+
+  playStopBtn.addEventListener("click", function () {
+    if (isPlaying) stopMetro();
+    else startMetro();
+  });
+
+  resetCountBtn.addEventListener("click", function () {
+    completedEights = 0;
+    kpiEights.textContent = "0";
+    stepIndex = 0;
+    if (!isPlaying) clearActivePads();
+  });
+
+  var tapTimes = [];
+  tapTempoBtn.addEventListener("click", function () {
+    var now = Date.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2200) {
+      tapTimes = [];
+    }
+    tapTimes.push(now);
+    if (tapTimes.length > 6) tapTimes.shift();
+    if (tapTimes.length >= 2) {
+      var sum = 0;
+      for (var i = 1; i < tapTimes.length; i++) {
+        sum += tapTimes[i] - tapTimes[i - 1];
+      }
+      var avg = sum / (tapTimes.length - 1);
+      metroState.bpm = clampBpm(60000 / avg);
+      syncMetroUI();
+      stateBanner.textContent = "测速已更新：原曲 " + metroState.bpm + " BPM";
+    } else {
+      stateBanner.textContent = "再轻敲 2–3 下完成测速...";
+    }
+  });
+
+  buildBeatGrid();
+  syncMetroUI();
+
+  // ==================== TAB 2: COMBO GENERATOR ====================
+  var COMBO_POOL = [
+    {
+      style: "hiphop",
+      label: "Hip-Hop",
+      title: "基础 Bounce 与 Two-Step 过渡八拍",
+      tempo: "90–100 BPM",
+      quality: "松弛下沉（Down Groove）· 膝盖随拍弹性缓冲",
+      gaze: "视线平视镜面中央，第 6 拍微偏右侧挑眉收尾",
+      steps: [
+        ["右脚踩开 Bounce", "双膝屈膝微蹲，胸腔自然放松下沉"],
+        ["左脚并拢 Up 回弹", "重心过渡到前脚掌，肩膀顺势轻抬"],
+        ["左脚侧跨 Rock", "胸腔向左微推，双膝方向对齐脚尖"],
+        ["重心回收轻点地", "左脚收回点右脚旁，右手虚收胸前"],
+        ["右脚后撤 Steve Martin", "微倾躯干，双肘向后轻甩保持框架"],
+        ["换左脚后撤接拍", "重心稳住腰背挺直，不塌腰代偿"],
+        ["胸腔画半圆 Chest Roll", "只动胸椎与肋骨，胯部稳定锁定"],
+        ["定格 Hit 收尾", "屈膝站稳，眼神回到正前方锁住镜面"]
+      ]
+    },
+    {
+      style: "hiphop",
+      label: "Hip-Hop",
+      title: "Old School Party Dance 律动组合",
+      tempo: "96–108 BPM",
+      quality: "弹性弹跳（Up & Down 交替）· 脚跟轻落不跺地",
+      gaze: "自然微笑松弛感，每逢反拍抬头与同伴眼神交流",
+      steps: [
+        ["Prep 蓄力微屈膝", "双手打开到肋骨两侧，呼气沉肩"],
+        ["Bart Simpson 左滑", "左胯轻顶，右脚跟轻蹭地面过渡"],
+        ["右滑切换重心", "膝盖保持弹性微屈，绝不锁死膝关节"],
+        ["Clap 击掌反拍卡点", "胸口向前轻弹出 Up Groove 质感"],
+        ["Running Man 提右膝", "支撑腿微屈缓冲，双臂自然屈肘摆动"],
+        ["落右脚提左膝", "前脚掌先落地再过渡全脚掌"],
+        ["Shuffle 双步撤回", "步幅控制在肩宽以内，确保脚踝稳定"],
+        ["Low Crouch 定格", "双脚外开与肩同宽，膝盖朝向脚尖收拍"]
+      ]
+    },
+    {
+      style: "jazz",
+      label: "Jazz Funk",
+      title: "胸胯分离与爆发甩手线条卡",
+      tempo: "106–118 BPM",
+      quality: "快收慢放（Sharp-to-Smooth）· 手指延展到末梢",
+      gaze: "下颌微收眼神锐利，第 2/5 拍做精准视线转头（Spotting）",
+      steps: [
+        ["右肩独立顶出 Hit", "躯干垂直稳定，右手掌心压向斜下"],
+        ["左肩反拉并甩头", "眼神迅速锁住镜面左上角 45 度"],
+        ["胸腔向右波浪移位", "肋骨横向滑移，胯部严格保持静止"],
+        ["右手沿耳际画弧上抛", "掌心翻折，手臂线条拉长不耸肩"],
+        ["右脚踩前爆发下劈", "肘关节带动小臂利落定格腰侧"],
+        ["左胯斜后顶出 Isolation", "主力腿膝盖微弯，避免骨盆前倾塌腰"],
+        ["双臂交叉抱肩慢压", "由快变慢体现呼吸控制与情绪张力"],
+        ["抬头定格侧身 Pose", "下巴轻抬视线斜穿镜面，核心收紧稳住"]
+      ]
+    },
+    {
+      style: "jazz",
+      label: "Jazz Funk",
+      title: "女王台风走位与 Hair Whip 控线",
+      tempo: "110–122 BPM",
+      quality: "张力拉满（Control & Power）· 脚跟脚尖滚步流畅",
+      gaze: "走位全程“眼睛先走头再动”，定格瞬间微笑/冷脸切换",
+      steps: [
+        ["右脚交叉 Catwalk 出步", "后脚推地，膝盖朝前保持稳定直线"],
+        ["左脚跟上推胯", "双臂自然甩开，重心落在主力腿足弓"],
+        ["胸口前顶停顿 Freeze", "反拍强卡点，呼气绷紧核心防晃动"],
+        ["双手抚发滑至耳后", "肩膀下沉，颈部拉长防止僵硬代偿"],
+        ["右向半圈轻甩头", "以头顶为轴小幅度控速，不猛甩颈椎"],
+        ["回正身体屈膝 Sink", "重心压低蓄力，双手撑于大腿外侧上方"],
+        ["迅速弹起伸展双臂", "脚跟轻抬起半脚掌，脚踝垂直不外翻"],
+        ["斜侧定格收指", "右手指尖指向镜头，稳稳 hold 满一拍"]
+      ]
+    },
+    {
+      style: "kpop",
+      label: "K-Pop",
+      title: "齐舞刀群卡点与角度统一卡",
+      tempo: "120–132 BPM",
+      quality: "利落干脆（Clean & Sharp）· 手臂夹角精确对齐 45°/90°",
+      gaze: "“找镜头”训练：假设正前方三步处有主摄红灯",
+      steps: [
+        ["正拍双臂 90° 平推", "拳心向下，肘高与肩平齐绝不掉肘"],
+        ["右脚点地手腕内折", "全员卡同一毫秒停顿，眼神直击镜头"],
+        ["左脚斜前跨步切肩", "右肩上提左肩压低，头微向右侧倾斜"],
+        ["右手斜上 45° 点指", "指尖锁定视线延伸线，核心锁稳"],
+        ["快速换重心左右 Double", "步幅收紧加快脚频，脚掌轻快反弹"],
+        ["胸腔弹震 Pop 一下", "吐气瞬间收紧上腹与胸大肌发力"],
+        ["双手划弧回到下颌旁", "制造“Ending 脸框”，掌心贴空气不挡脸"],
+        ["眨眼/定格 Ending Pose", "保持胸口自然起伏，微笑维持满 2 拍"]
+      ]
+    },
+    {
+      style: "kpop",
+      label: "K-Pop",
+      title: "副歌 High-Energy 脚步与队形切换",
+      tempo: "124–138 BPM",
+      quality: "高频精准（Snappy Timing）· 起跳落地必屈膝缓冲",
+      gaze: "换位时用余光看身边舞伴肩膀，归位瞬间立刻抓回镜头",
+      steps: [
+        ["小碎步右移 1 拍半", "压低重心减少上下颠簸，防膝踝歪斜"],
+        ["反拍左脚刹车定格", "脚尖朝前外展约 15°，膝盖对准第二脚趾"],
+        ["右手划半圆拉到胸前", "手腕干脆停住，不留多余惯性晃动"],
+        ["左脚点地轻跳换位", "前脚掌轻落并立刻屈膝吸震"],
+        ["双手交替上下打拍", "小臂像尺子一样保持垂直与水平"],
+        ["右肩向后绕肩半圈", "颈椎保持中立，避免低头驼背看脚"],
+        ["跨步打开宽马步", "大腿前侧承重，绝不内扣膝盖"],
+        ["抬下巴握拳定格", "身体微微前倾 5°，眼神拉满舞台压迫感"]
+      ]
+    }
+  ];
+
+  var currentFilter = "all";
+  var currentCombo = COMBO_POOL[0];
+  var savedCombos = loadJson(KEYS.saved, []);
+
+  var comboStyleBadge = document.getElementById("comboStyleBadge");
+  var comboTempoBadge = document.getElementById("comboTempoBadge");
+  var comboTitle = document.getElementById("comboTitle");
+  var comboKeywords = document.getElementById("comboKeywords");
+  var comboSteps = document.getElementById("comboSteps");
+  var comboNote = document.getElementById("comboNote");
+  var comboToast = document.getElementById("comboToast");
+  var savedCount = document.getElementById("savedCount");
+  var savedList = document.getElementById("savedList");
+
+  function renderCombo(combo) {
+    currentCombo = combo;
+    comboStyleBadge.textContent = combo.label;
+    comboTempoBadge.textContent = "建议原速 " + combo.tempo;
+    comboTitle.textContent = combo.title;
+    comboKeywords.textContent = "质感：" + combo.quality + " ｜ 视线：" + combo.gaze;
+    clearChildren(comboSteps);
+    combo.steps.forEach(function (pair, idx) {
+      var item = makeEl("div", "combo-step");
+      item.appendChild(makeEl("div", "step-num", String(idx + 1)));
+      var body = makeEl("div", "step-body");
+      body.appendChild(makeEl("strong", "", pair[0]));
+      body.appendChild(makeEl("span", "", pair[1]));
+      item.appendChild(body);
+      comboSteps.appendChild(item);
+    });
+  }
+
+  function pickRandomCombo() {
+    var pool = currentFilter === "all"
+      ? COMBO_POOL
+      : COMBO_POOL.filter(function (c) { return c.style === currentFilter; });
+    if (!pool.length) pool = COMBO_POOL;
+    var candidates = pool.filter(function (c) { return c.title !== currentCombo.title; });
+    var chosen = candidates.length
+      ? candidates[Math.floor(Math.random() * candidates.length)]
+      : pool[0];
+    renderCombo(chosen);
+    comboNote.value = "";
+    showToast("已抽出一组新的 8 拍排练卡");
+  }
+
+  function showToast(msg) {
+    comboToast.textContent = msg;
+    window.setTimeout(function () {
+      if (comboToast.textContent === msg) comboToast.textContent = "";
+    }, 2400);
+  }
+
+  function renderSavedList() {
+    savedCount.textContent = String(savedCombos.length);
+    clearChildren(savedList);
+    if (!savedCombos.length) {
+      savedList.appendChild(makeEl("p", "hint-text", "还没有收藏组合。练顺一组后写下拍号卡点笔记，点击「收藏到排练本」。"));
+      return;
+    }
+    savedCombos.forEach(function (entry, idx) {
+      var row = makeEl("div", "saved-item");
+      var meta = makeEl("div", "saved-meta");
+      meta.appendChild(makeEl("strong", "", "[" + entry.label + "] " + entry.title));
+      var noteStr = entry.note ? "笔记：" + entry.note : "（未写笔记）";
+      meta.appendChild(makeEl("div", "note-text", noteStr + " · " + entry.time));
+      row.appendChild(meta);
+
+      var actions = makeEl("div", "row");
+      var loadBtn = makeEl("button", "btn btn-chip", "载入");
+      loadBtn.type = "button";
+      loadBtn.addEventListener("click", function () {
+        var found = COMBO_POOL.find(function (c) { return c.title === entry.title; }) || entry;
+        renderCombo(found);
+        comboNote.value = entry.note || "";
+        showToast("已载入收藏组合");
+      });
+      var delBtn = makeEl("button", "btn btn-chip btn-danger", "删除");
+      delBtn.type = "button";
+      delBtn.addEventListener("click", function () {
+        savedCombos.splice(idx, 1);
+        saveJson(KEYS.saved, savedCombos);
+        renderSavedList();
+      });
+      actions.appendChild(loadBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(actions);
+      savedList.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll("#styleFilterGroup .btn-chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentFilter = btn.getAttribute("data-style");
+      document.querySelectorAll("#styleFilterGroup .btn-chip").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      pickRandomCombo();
+    });
+  });
+  document.getElementById("genComboBtn").addEventListener("click", pickRandomCombo);
+
+  document.getElementById("saveComboBtn").addEventListener("click", function () {
+    var now = new Date();
+    var ts = now.getMonth() + 1 + "/" + now.getDate() + " " +
+      String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    savedCombos.unshift({
+      style: currentCombo.style,
+      label: currentCombo.label,
+      title: currentCombo.title,
+      tempo: currentCombo.tempo,
+      quality: currentCombo.quality,
+      gaze: currentCombo.gaze,
+      steps: currentCombo.steps,
+      note: comboNote.value.trim(),
+      time: ts
+    });
+    if (savedCombos.length > 20) savedCombos.pop();
+    saveJson(KEYS.saved, savedCombos);
+    renderSavedList();
+    showToast("已保存到本地排练本");
+  });
+
+  document.getElementById("copyComboBtn").addEventListener("click", function () {
+    var lines = [
+      "【" + currentCombo.label + "】" + currentCombo.title + "（" + currentCombo.tempo + "）",
+      "质感：" + currentCombo.quality,
+      "视线：" + currentCombo.gaze
+    ];
+    currentCombo.steps.forEach(function (p, i) {
+      lines.push((i + 1) + " 拍：" + p[0] + " — " + p[1]);
+    });
+    if (comboNote.value.trim()) lines.push("笔记：" + comboNote.value.trim());
+    var text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast("已复制 8 拍排练卡");
+      }).catch(function () {
+        showToast("请手动选中文字复制");
+      });
+    } else {
+      showToast("当前环境不支持一键复制");
+    }
+  });
+
+  document.getElementById("clearSavedBtn").addEventListener("click", function () {
+    savedCombos = [];
+    saveJson(KEYS.saved, savedCombos);
+    renderSavedList();
+  });
+
+  renderCombo(COMBO_POOL[0]);
+  renderSavedList();
+
+  // ==================== TAB 3: SAFETY CHECKLIST ====================
+  var SAFETY_GROUPS = [
+    {
+      container: "safetyGroupFloor",
+      title: "一、场地与鞋底抓地缓冲检查（4 项）",
+      badge: "防滑防扭",
+      isRed: false,
+      items: [
+        { id: "f1", text: "检查木地板/地胶无水渍、汗滴、灰尘结块或翘边接缝" },
+        { id: "f2", text: "舞鞋鞋底纹路清晰，具备前脚掌缓冲与适度抓地（忌拖鞋/光脚在光滑瓷砖猛转）" },
+        { id: "f3", text: "确认四周 1.5 米内无水杯、背包、手机三脚架等绊脚杂物" },
+        { id: "f4", text: "已收紧鞋带、摘除易勾挂的大耳环/硬质手链与尖锐饰品" }
+      ]
+    },
+    {
+      container: "safetyGroupWarmup",
+      title: "二、8–10 分钟动态关节热身（4 项）",
+      badge: "忌冷压",
+      isRed: false,
+      items: [
+        { id: "w1", text: "已完成 2 分钟慢跑/开合跳/轻踏步，身体微热、呼吸略加快" },
+        { id: "w2", text: "已逐一活动颈椎（半圆绕环忌后仰猛甩）、肩胸、肋骨与骨盆" },
+        { id: "w3", text: "已完成脚踝绕环、提踵泵血及手腕前后屈伸动态准备" },
+        { id: "w4", text: "未在冷身体状态硬压劈叉、下腰或跪地砸膝" }
+      ]
+    },
+    {
+      container: "safetyGroupForm",
+      title: "三、膝踝腰安全发力核对（4 项）",
+      badge: "动作底线",
+      isRed: false,
+      items: [
+        { id: "m1", text: "深蹲、Bounce、落地时，膝盖方向始终对准第二脚趾，无内扣（Knee Valgus）" },
+        { id: "m2", text: "所有跳跃动作均前脚掌先着地并顺势屈膝吸震，绝不直膝砸地" },
+        { id: "m3", text: "甩头与 Wave 时保持核心轻收、脊柱中立，不靠腰椎反弓代偿" },
+        { id: "m4", text: "本节未安排无保护倒立、跪地猛撞等高风险特技动作" }
+      ]
+    },
+    {
+      container: "safetyGroupRed",
+      title: "四、红灯停练警示（勾选任意 1 项请立刻停止训练）",
+      badge: "红灯停练",
+      isRed: true,
+      items: [
+        { id: "r1", text: "膝关节出现锐痛、深屈弹响卡锁、打软腿或明显肿胀" },
+        { id: "r2", text: "脚踝发生内翻/外翻扭伤、承重困难或局部迅速青紫肿胀" },
+        { id: "r3", text: "腰背痛伴随臀部/大腿/小腿放射性麻木、针刺感或无力" },
+        { id: "r4", text: "出现头晕眼花、胸闷心悸或颈椎剧痛" }
+      ]
+    }
+  ];
+
+  var safetyState = loadJson(KEYS.safety, {});
+  var safetyBanner = document.getElementById("safetyBanner");
+  var safetyStatusText = document.getElementById("safetyStatusText");
+  var safetyProgressText = document.getElementById("safetyProgressText");
+  var safetyBar = document.getElementById("safetyBar");
+
+  function updateSafetySummary() {
+    var totalNormal = 0;
+    var doneNormal = 0;
+    var redTriggered = false;
+
+    SAFETY_GROUPS.forEach(function (g) {
+      g.items.forEach(function (it) {
+        if (g.isRed) {
+          if (safetyState[it.id]) redTriggered = true;
+        } else {
+          totalNormal += 1;
+          if (safetyState[it.id]) doneNormal += 1;
+        }
+      });
+    });
+
+    var pct = totalNormal ? Math.round((doneNormal / totalNormal) * 100) : 0;
+    safetyBar.style.width = pct + "%";
+    safetyProgressText.textContent = "常规安全项已完成 " + doneNormal + " / " + totalNormal + "（" + pct + "%）";
+
+    safetyBanner.classList.remove("status-ok", "status-warn", "status-danger");
+    if (redTriggered) {
+      safetyBanner.classList.add("status-danger");
+      safetyStatusText.textContent = "红灯警报：请立即停止训练并遵循 PEACE & LOVE 就医评估！";
+    } else if (doneNormal === totalNormal) {
+      safetyBanner.classList.add("status-ok");
+      safetyStatusText.textContent = "绿灯就绪：场地与动态热身齐备，可从 0.5× 律动开练！";
+    } else {
+      safetyBanner.classList.add("status-warn");
+      safetyStatusText.textContent = "黄灯提示：仍有 " + (totalNormal - doneNormal) + " 项舞前自查未完成，建议补齐后再起跳";
+    }
+  }
+
+  function renderSafetyGroups() {
+    SAFETY_GROUPS.forEach(function (g) {
+      var box = document.getElementById(g.container);
+      clearChildren(box);
+      var titleRow = makeEl("h3", "check-group-title");
+      titleRow.appendChild(document.createTextNode(g.title + " "));
+      var b = makeEl("span", g.isRed ? "badge badge-danger" : "badge", g.badge);
+      titleRow.appendChild(b);
+      box.appendChild(titleRow);
+
+      g.items.forEach(function (it) {
+        var label = makeEl("label", g.isRed ? "check-item is-red" : "check-item");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(safetyState[it.id]);
+        if (cb.checked) label.classList.add("is-checked");
+        cb.addEventListener("change", function () {
+          safetyState[it.id] = cb.checked;
+          label.classList.toggle("is-checked", cb.checked);
+          saveJson(KEYS.safety, safetyState);
+          updateSafetySummary();
+        });
+        label.appendChild(cb);
+        label.appendChild(makeEl("span", "", it.text));
+        box.appendChild(label);
+      });
+    });
+    updateSafetySummary();
+  }
+
+  document.getElementById("resetSafetyBtn").addEventListener("click", function () {
+    safetyState = {};
+    saveJson(KEYS.safety, safetyState);
+    renderSafetyGroups();
+  });
+
+  renderSafetyGroups();
+})();
+</script>
+</body>
+</html>

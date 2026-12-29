@@ -1,0 +1,199 @@
+<div class="obp_lab" id="obp_lab">
+  <style>
+    .obp_lab{--obp_bg:#ffffff;--obp_panel:#fff7ed;--obp_text:#1f2937;--obp_muted:#4b5563;--obp_line:#9a7b63;--obp_accent:#c2410c;--obp_soft:#ffedd5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--obp_text);background:var(--obp_bg);border:1px solid var(--obp_line);border-radius:16px;padding:16px;line-height:1.65}
+    html[data-theme="light"] .obp_lab{--obp_bg:#ffffff;--obp_panel:#fff7ed;--obp_text:#1f2937;--obp_muted:#4b5563;--obp_line:#9a7b63;--obp_accent:#c2410c;--obp_soft:#ffedd5}
+    html[data-theme="dark"] .obp_lab,html.dark .obp_lab{--obp_bg:#17110d;--obp_panel:#2b1d15;--obp_text:#fff7ed;--obp_muted:#e7d5c5;--obp_line:#a98569;--obp_accent:#fdba74;--obp_soft:#7c2d12}
+    html:not([data-theme]) .obp_lab{--obp_bg:#ffffff;--obp_panel:#fff7ed;--obp_text:#1f2937;--obp_muted:#4b5563;--obp_line:#9a7b63;--obp_accent:#c2410c;--obp_soft:#ffedd5}
+    @media (prefers-color-scheme:dark){html:not([data-theme]) .obp_lab{--obp_bg:#17110d;--obp_panel:#2b1d15;--obp_text:#fff7ed;--obp_muted:#e7d5c5;--obp_line:#a98569;--obp_accent:#fdba74;--obp_soft:#7c2d12}}
+    .obp_lab *{box-sizing:border-box}.obp_lab h3{margin:0 0 6px;font-size:17px}.obp_lab p{margin:6px 0 12px;color:var(--obp_muted);font-size:13px}
+    .obp_lab_tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.obp_lab button,.obp_lab select,.obp_lab input{font:inherit}
+    .obp_lab button{padding:8px 12px;border:1px solid var(--obp_line);border-radius:9px;background:var(--obp_panel);color:var(--obp_text);cursor:pointer;font-weight:650}
+    .obp_lab button[aria-selected="true"],.obp_lab .obp_lab_action{background:var(--obp_accent);border-color:var(--obp_accent);color:#ffffff}
+    html[data-theme="dark"] .obp_lab button[aria-selected="true"],html[data-theme="dark"] .obp_lab .obp_lab_action,html.dark .obp_lab button[aria-selected="true"],html.dark .obp_lab .obp_lab_action{color:#1f130b}
+    .obp_lab_panel{display:none;background:var(--obp_panel);border:1px solid var(--obp_line);border-radius:12px;padding:14px}.obp_lab_panel.obp_lab_on{display:block}
+    .obp_lab_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.obp_lab label{display:grid;gap:5px;font-size:13px}
+    .obp_lab select,.obp_lab input{padding:8px 9px;border:1px solid var(--obp_line);border-radius:8px;background:var(--obp_bg);color:var(--obp_text)}
+    .obp_lab_result{margin-top:12px;padding:11px 12px;border-left:4px solid var(--obp_accent);border-radius:8px;background:var(--obp_bg);white-space:pre-line;font-size:13px}
+    .obp_lab code{font-family:ui-monospace,Consolas,monospace;color:var(--obp_text)}
+  </style>
+  <h3>可观测性三合一实验室</h3>
+  <p>输入只在本机计算，适合核对查询语义、告警是否值得叫醒值班人，以及错误预算消耗速度；真实规则仍需以当前数据标签与官方函数文档验证。</p>
+  <div class="obp_lab_tabs" role="tablist" aria-label="选择实验">
+    <button type="button" id="obp_tab_metric" data-obp-tab="metric" role="tab" aria-selected="true" aria-controls="obp_panel_metric">① 指标与 PromQL</button>
+    <button type="button" id="obp_tab_alert" data-obp-tab="alert" role="tab" aria-selected="false" aria-controls="obp_panel_alert">② 告警降噪分级</button>
+    <button type="button" id="obp_tab_slo" data-obp-tab="slo" role="tab" aria-selected="false" aria-controls="obp_panel_slo">③ SLO 燃烧率</button>
+  </div>
+  <section class="obp_lab_panel obp_lab_on" id="obp_panel_metric" role="tabpanel" aria-labelledby="obp_tab_metric">
+    <div class="obp_lab_grid">
+      <label>指标类型
+        <select id="obp_metric_type"><option value="counter">Counter</option><option value="gauge">Gauge</option><option value="histogram">Histogram</option><option value="summary">Summary</option></select>
+      </label>
+      <label>目标问题
+        <select id="obp_metric_case">
+          <option value="rps">每秒请求速率</option><option value="ratio">错误率比例</option><option value="p99">P99 延迟</option><option value="memory">当前内存</option>
+        </select>
+      </label>
+      <label>指标名
+        <input id="obp_metric_name" value="http_requests_total">
+      </label>
+    </div>
+    <button type="button" class="obp_lab_action" id="obp_metric_run">生成模板</button>
+    <div class="obp_lab_result" id="obp_metric_out" aria-live="polite"></div>
+  </section>
+  <section class="obp_lab_panel" id="obp_panel_alert" role="tabpanel" aria-labelledby="obp_tab_alert">
+    <div class="obp_lab_grid">
+      <label>用户影响
+        <select id="obp_alert_impact"><option value="none">暂无可见影响</option><option value="partial">部分请求失败或变慢</option><option value="wide">核心业务大面积不可用</option></select>
+      </label>
+      <label>紧迫程度
+        <select id="obp_alert_urgent"><option value="low">可等待工作时间</option><option value="medium">几十分钟内需处理</option><option value="high">必须立即止血</option></select>
+      </label>
+      <label>可行动性
+        <select id="obp_alert_action"><option value="yes">有明确 Runbook</option><option value="no">只有现象没有动作</option></select>
+      </label>
+      <label>重复/抖动
+        <select id="obp_alert_flap"><option value="no">稳定</option><option value="yes">反复触发</option></select>
+      </label>
+    </div>
+    <button type="button" class="obp_lab_action" id="obp_alert_run">判断级别</button>
+    <div class="obp_lab_result" id="obp_alert_out" aria-live="polite"></div>
+  </section>
+  <section class="obp_lab_panel" id="obp_panel_slo" role="tabpanel" aria-labelledby="obp_tab_slo">
+    <div class="obp_lab_grid">
+      <label>SLO（%）
+        <input id="obp_slo_target" type="number" value="99.9" step="0.01" min="0" max="100">
+      </label>
+      <label>统计窗口（天）
+        <input id="obp_slo_days" type="number" value="30" min="1" max="400">
+      </label>
+      <label>当前错误率（%）
+        <input id="obp_slo_error" type="number" value="1" step="0.01" min="0" max="100">
+      </label>
+      <label>观测时长（小时）
+        <input id="obp_slo_hours" type="number" value="1" min="0.01" max="8760">
+      </label>
+    </div>
+    <button type="button" class="obp_lab_action" id="obp_slo_run">计算</button>
+    <div class="obp_lab_result" id="obp_slo_out" aria-live="polite"></div>
+  </section>
+</div>
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById("obp_lab");
+  if(!root){return;}
+  var tabs=[].slice.call(root.querySelectorAll("[data-obp-tab]"));
+  tabs.forEach(function(tab){
+    tab.addEventListener("click",function(){
+      var name=tab.getAttribute("data-obp-tab");
+      tabs.forEach(function(item){
+        var on=item===tab;
+        item.setAttribute("aria-selected",on?"true":"false");
+        document.getElementById("obp_panel_"+item.getAttribute("data-obp-tab")).classList.toggle("obp_lab_on",on);
+      });
+    });
+  });
+  function metric(){
+    var type=document.getElementById("obp_metric_type").value;
+    var item=document.getElementById("obp_metric_case").value;
+    var name=document.getElementById("obp_metric_name").value.trim()||"metric_name";
+    var text="";
+    var notes=[];
+    if(item==="rps"){
+      if(type!=="counter"){notes.push("每秒累计事件速率通常要求 Counter；当前类型不匹配时应修改埋点。");}
+      text="sum(rate("+name+"[5m]))";
+      notes.push("rate 处理计数器重置并返回每秒平均速率；告警/长期统计优先 rate，不要直接对 Counter 求和后除时间。");
+    }else if(item==="ratio"){
+      if(type!=="counter"){notes.push("错误比例通常由两个 Counter 的 rate 相除；Gauge 只适合现成比例值。");}
+      text="sum(rate("+name+"{status=~\"5..\"}[5m])) / sum(rate("+name+"[5m]))";
+      notes.push("分母为 0 时结果可能为空/NaN；可加 and 或保护逻辑，并只选请求结果类标签。");
+    }else if(item==="p99"){
+      if(type!=="histogram"){notes.push("分位数估算通常要求 Histogram 桶，Summary 的客户端分位无法跨实例直接汇总。");}
+      text="histogram_quantile(0.99, sum by (le) (rate("+name+"_bucket[5m])))";
+      notes.push("桶边界要覆盖业务 SLO；分位数是估算，P99 尖刺仍需结合流量与 Exemplar/Trace。");
+    }else{
+      if(type!=="gauge"){notes.push("当前内存应是可升可降的 Gauge；累计 Counter 不能直接表示当前值。");}
+      text="avg_over_time("+name+"[5m])";
+      notes.push("瞬时内存看当前样本，趋势用时间聚合；不要对多个实例用 sum 后误当单机内存。");
+    }
+    document.getElementById("obp_metric_out").textContent=text+"\n检查：标签基数、窗口、单位、聚合维度与空值语义。\n"+notes.join("\n");
+  }
+  root.querySelector("#obp_metric_run").addEventListener("click",metric);
+  function alertGrade(){
+    var impact=document.getElementById("obp_alert_impact").value;
+    var urgent=document.getElementById("obp_alert_urgent").value;
+    var action=document.getElementById("obp_alert_action").value;
+    var flap=document.getElementById("obp_alert_flap").value;
+    var level="Dashboard / 趋势观察";
+    if(impact==="wide"&&urgent==="high"){level="Page：立即叫醒值班并建立事故频道";}
+    else if(impact==="partial"&&urgent!=="low"){level="Page 或高优工单：按业务受损与时限决定";}
+    else if(impact==="partial"||urgent==="medium"){level="Ticket：工作时间处理，必要时升级";}
+    var lines=[level,"分级依据：用户影响="+impact+"，紧迫度="+urgent+"，可行动性="+action+"。"];
+    if(action==="no"){lines.push("先补 Runbook 与负责人；没有明确动作的告警不应直接分流为自动 Pager。");}
+    if(flap==="yes"){lines.push("配置 for/持续条件、分组与抑制，检查是否同一根因触发多个实例；不要用无限静默掩盖故障。");}
+    lines.push("收敛建议：按 service+cluster+alertname 分组；根因告警抑制派生告警；静默必须带原因、到期时间和变更单。");
+    document.getElementById("obp_alert_out").textContent=lines.join("\n");
+  }
+  root.querySelector("#obp_alert_run").addEventListener("click",alertGrade);
+  function slo(){
+    var target=Number(document.getElementById("obp_slo_target").value);
+    var days=Number(document.getElementById("obp_slo_days").value);
+    var error=Number(document.getElementById("obp_slo_error").value);
+    var hours=Number(document.getElementById("obp_slo_hours").value);
+    if(!(target>=0&&target<=100&&days>0&&error>=0&&error<=100&&hours>0)){
+      document.getElementById("obp_slo_out").textContent="请输入合法范围：SLO 0–100，窗口大于 0，错误率 0–100，时长大于 0。";
+      return;
+    }
+    var budgetRatio=(100-target)/100;
+    var windowMinutes=days*24*60;
+    var budgetMinutes=windowMinutes*budgetRatio;
+    var observedBad=hours*60*error/100;
+    var allowedInHours=hours*60*budgetRatio;
+    var burn=budgetRatio>0?(error/100)/budgetRatio:0;
+    var consumed=budgetMinutes>0?observedBad/budgetMinutes*100:0;
+    var conclusion=burn>=14.4?"快速增长：窗口与影响均像 P1/P0，需人工核实并止血。":burn>=6?"中速燃烧：尽快检查近期变更与依赖，准备升级。":burn>1?"高于预算基线：进入工单/观察，不让单一短窗口直接叫醒。":"低于预算基线：记录趋势，不要因瞬时小幅波动制造噪声。";
+    document.getElementById("obp_slo_out").textContent=
+      "窗口允许不可用时间："+budgetMinutes.toFixed(2)+" 分钟（"+budgetRatio*100+"% 错误预算）\n"+
+      "本观测段消耗："+observedBad.toFixed(2)+" 分钟；若按整周期预算看占 "+consumed.toFixed(1)+"%\n"+
+      "该时段最多可容忍错误时间："+allowedInHours.toFixed(2)+" 分钟\n"+
+      "燃烧率 Burn Rate："+burn.toFixed(2)+" 倍；"+conclusion+"\n"+
+      "多窗口提醒：应同时要求长窗口确认持续问题与短窗口确认正在发生，阈值和窗口以团队 SLO 设计为准。";
+  }
+  root.querySelector("#obp_slo_run").addEventListener("click",slo);
+  metric(); alertGrade(); slo();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_otel_alert_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>

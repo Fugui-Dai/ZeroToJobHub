@@ -381,6 +381,3 @@ with zipfile.ZipFile(buf) as z: safe_zip_extract(z, "/tmp/sandbox_rea_extract")
 - AI 证据驱动协作引擎：GitHub 开源 **REA（`morluto/rea`）** + 本地合法 Ghidra / JADX
 
 > **组合用法口诀**：先定形态选对刀 → 本地取证留编号 → 观察推论分清楚 → 信任归云防线牢。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：找一个你自己写的小型 JS/Electron 或编译型项目目录，先判断它的产物形态，再用对应只读工具（或 REA 独立 CLI `analyze-javascript-application`）输出结构化结果，按“直接观察 / 合理推论 / 未知项 / 加固项”写出 10 行专业级自检摘要。

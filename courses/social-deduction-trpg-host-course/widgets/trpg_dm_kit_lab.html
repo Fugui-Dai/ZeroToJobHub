@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>社交推理与 TRPG 主持工具箱：多面骰投掷器 · 夜昼法官笔记板 · 安全词自查清单</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --trp-bg: #f5f3ff;
+      --trp-surface: #ffffff;
+      --trp-surface-alt: #ede9fe;
+      --trp-text: #1f1635;
+      --trp-muted: #5b4b7a;
+      --trp-border: #d4c8f2;
+      --trp-accent: #6d28d9;
+      --trp-accent-strong: #5b21b6;
+      --trp-accent-soft: #ede9fe;
+      --trp-accent-ink: #ffffff;
+      --trp-ok: #15803d;
+      --trp-ok-bg: #dcfce7;
+      --trp-warn: #b45309;
+      --trp-warn-bg: #fef3c7;
+      --trp-bad: #b91c1c;
+      --trp-bad-bg: #fee2e2;
+      --trp-shadow: 0 10px 28px rgba(76, 29, 149, 0.08);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --trp-bg: #f5f3ff;
+      --trp-surface: #ffffff;
+      --trp-surface-alt: #ede9fe;
+      --trp-text: #1f1635;
+      --trp-muted: #5b4b7a;
+      --trp-border: #d4c8f2;
+      --trp-accent: #6d28d9;
+      --trp-accent-strong: #5b21b6;
+      --trp-accent-soft: #ede9fe;
+      --trp-accent-ink: #ffffff;
+      --trp-ok: #15803d;
+      --trp-ok-bg: #dcfce7;
+      --trp-warn: #b45309;
+      --trp-warn-bg: #fef3c7;
+      --trp-bad: #b91c1c;
+      --trp-bad-bg: #fee2e2;
+      --trp-shadow: 0 10px 28px rgba(76, 29, 149, 0.08);
+    }
+    html[data-theme="dark"],
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --trp-bg: #140f24;
+      --trp-surface: #1d1633;
+      --trp-surface-alt: #281e45;
+      --trp-text: #f3efff;
+      --trp-muted: #c1b3e3;
+      --trp-border: #43326e;
+      --trp-accent: #a78bfa;
+      --trp-accent-strong: #c4b5fd;
+      --trp-accent-soft: #2e1d5e;
+      --trp-accent-ink: #140f24;
+      --trp-ok: #4ade80;
+      --trp-ok-bg: #133522;
+      --trp-warn: #fcd34d;
+      --trp-warn-bg: #3b2c0c;
+      --trp-bad: #fca5a5;
+      --trp-bad-bg: #3f1519;
+      --trp-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --trp-bg: #140f24;
+        --trp-surface: #1d1633;
+        --trp-surface-alt: #281e45;
+        --trp-text: #f3efff;
+        --trp-muted: #c1b3e3;
+        --trp-border: #43326e;
+        --trp-accent: #a78bfa;
+        --trp-accent-strong: #c4b5fd;
+        --trp-accent-soft: #2e1d5e;
+        --trp-accent-ink: #140f24;
+        --trp-ok: #4ade80;
+        --trp-ok-bg: #133522;
+        --trp-warn: #fcd34d;
+        --trp-warn-bg: #3b2c0c;
+        --trp-bad: #fca5a5;
+        --trp-bad-bg: #3f1519;
+        --trp-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--trp-bg);
+      color: var(--trp-text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .trp-app {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--trp-surface);
+      border: 1px solid var(--trp-border);
+      border-radius: 18px;
+      box-shadow: var(--trp-shadow);
+      overflow: hidden;
+    }
+    .trp-header {
+      padding: 18px 20px 14px;
+      background: linear-gradient(135deg, var(--trp-accent-soft), var(--trp-surface));
+      border-bottom: 1px solid var(--trp-border);
+    }
+    .trp-title {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--trp-accent-strong);
+      letter-spacing: 0.01em;
+    }
+    .trp-sub {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--trp-muted);
+    }
+    .trp-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 20px;
+      background: var(--trp-bg);
+      border-bottom: 1px solid var(--trp-border);
+    }
+    .trp-tab {
+      appearance: none;
+      border: 1px solid var(--trp-border);
+      background: var(--trp-surface);
+      color: var(--trp-text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .trp-tab:hover {
+      border-color: var(--trp-accent);
+    }
+    .trp-tab[aria-selected="true"] {
+      background: var(--trp-accent);
+      border-color: var(--trp-accent);
+      color: var(--trp-accent-ink);
+    }
+    .trp-panel {
+      padding: 18px 20px 22px;
+    }
+    .trp-panel[hidden] {
+      display: none;
+    }
+    .trp-section-title {
+      margin: 0 0 10px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--trp-text);
+    }
+    .trp-muted {
+      color: var(--trp-muted);
+      font-size: 0.82rem;
+    }
+    .trp-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .trp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .trp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--trp-muted);
+    }
+    .trp-input, .trp-select, .trp-textarea {
+      width: 100%;
+      border: 1px solid var(--trp-border);
+      border-radius: 10px;
+      background: var(--trp-surface);
+      color: var(--trp-text);
+      padding: 8px 10px;
+      font: inherit;
+      font-weight: 500;
+    }
+    .trp-input:focus, .trp-select:focus, .trp-textarea:focus {
+      outline: 2px solid var(--trp-accent);
+      outline-offset: 1px;
+    }
+    .trp-btn {
+      appearance: none;
+      border: 1px solid var(--trp-border);
+      background: var(--trp-surface);
+      color: var(--trp-text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .trp-btn:hover {
+      border-color: var(--trp-accent);
+      background: var(--trp-surface-alt);
+    }
+    .trp-btn:active {
+      transform: translateY(1px);
+    }
+    .trp-btn-primary {
+      background: var(--trp-accent);
+      border-color: var(--trp-accent);
+      color: var(--trp-accent-ink);
+    }
+    .trp-btn-primary:hover {
+      background: var(--trp-accent-strong);
+      border-color: var(--trp-accent-strong);
+    }
+    .trp-btn-danger {
+      color: var(--trp-bad);
+      border-color: var(--trp-bad);
+    }
+    .trp-btn-danger:hover {
+      background: var(--trp-bad-bg);
+    }
+    .trp-dice-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .trp-die-chip {
+      appearance: none;
+      border: 1px solid var(--trp-border);
+      background: var(--trp-bg);
+      color: var(--trp-text);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-width: 64px;
+      text-align: center;
+    }
+    .trp-die-chip[aria-pressed="true"] {
+      background: var(--trp-accent);
+      border-color: var(--trp-accent);
+      color: var(--trp-accent-ink);
+    }
+    .trp-result-card {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--trp-border);
+      border-left: 5px solid var(--trp-accent);
+      background: var(--trp-bg);
+    }
+    .trp-result-card.is-crit-ok {
+      border-left-color: var(--trp-ok);
+      background: var(--trp-ok-bg);
+    }
+    .trp-result-card.is-crit-fail {
+      border-left-color: var(--trp-bad);
+      background: var(--trp-bad-bg);
+    }
+    .trp-result-total {
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1.1;
+      color: var(--trp-text);
+    }
+    .trp-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: var(--trp-surface-alt);
+      color: var(--trp-accent-strong);
+      border: 1px solid var(--trp-border);
+    }
+    .trp-badge-ok {
+      background: var(--trp-ok-bg);
+      color: var(--trp-ok);
+      border-color: var(--trp-ok);
+    }
+    .trp-badge-bad {
+      background: var(--trp-bad-bg);
+      color: var(--trp-bad);
+      border-color: var(--trp-bad);
+    }
+    .trp-badge-warn {
+      background: var(--trp-warn-bg);
+      color: var(--trp-warn);
+      border-color: var(--trp-warn);
+    }
+    .trp-result-detail {
+      margin-top: 6px;
+      font-size: 0.88rem;
+      color: var(--trp-text);
+      word-break: break-word;
+    }
+    .trp-history-list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .trp-history-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--trp-border);
+      border-radius: 10px;
+      background: var(--trp-surface);
+      font-size: 0.83rem;
+    }
+    .trp-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .trp-card {
+      border: 1px solid var(--trp-border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--trp-bg);
+    }
+    .trp-phase-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .trp-phase-step {
+      padding: 10px 12px;
+      border: 1px solid var(--trp-border);
+      border-radius: 10px;
+      background: var(--trp-surface);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--trp-text);
+    }
+    .trp-phase-step.is-active {
+      border-color: var(--trp-accent);
+      background: var(--trp-accent-soft);
+      box-shadow: 0 0 0 1px var(--trp-accent);
+    }
+    .trp-phase-step-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--trp-accent-strong);
+      margin-bottom: 3px;
+    }
+    .trp-phase-step-desc {
+      font-size: 0.79rem;
+      color: var(--trp-muted);
+    }
+    .trp-script-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px dashed var(--trp-accent);
+      background: var(--trp-surface);
+      font-size: 0.85rem;
+    }
+    .trp-timer-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--trp-accent-strong);
+      min-width: 64px;
+      text-align: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--trp-surface);
+      border: 1px solid var(--trp-border);
+    }
+    .trp-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--trp-border);
+      border-radius: 12px;
+      background: var(--trp-surface);
+    }
+    .trp-notes-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.84rem;
+    }
+    .trp-notes-table th,
+    .trp-notes-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--trp-border);
+      vertical-align: middle;
+      text-align: left;
+    }
+    .trp-notes-table th {
+      background: var(--trp-surface-alt);
+      color: var(--trp-text);
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+    .trp-notes-table tr.is-out {
+      opacity: 0.62;
+      background: var(--trp-bg);
+    }
+    .trp-seat-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--trp-accent-soft);
+      color: var(--trp-accent-strong);
+      font-weight: 800;
+    }
+    .trp-progress-wrap {
+      margin: 10px 0 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--trp-bg);
+      border: 1px solid var(--trp-border);
+    }
+    .trp-progress-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--trp-surface-alt);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .trp-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--trp-accent);
+      transition: width 0.2s ease;
+    }
+    .trp-check-group {
+      margin-bottom: 14px;
+    }
+    .trp-check-group-title {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--trp-accent-strong);
+    }
+    .trp-check-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px;
+    }
+    .trp-check-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border: 1px solid var(--trp-border);
+      border-radius: 12px;
+      background: var(--trp-surface);
+      cursor: pointer;
+    }
+    .trp-check-item.is-done {
+      background: var(--trp-ok-bg);
+      border-color: var(--trp-ok);
+    }
+    .trp-check-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--trp-accent);
+      flex: 0 0 auto;
+    }
+    .trp-check-text strong {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 2px;
+    }
+    .trp-check-text span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--trp-muted);
+    }
+    .trp-status-msg {
+      min-height: 20px;
+      font-size: 0.82rem;
+      color: var(--trp-accent-strong);
+      font-weight: 700;
+    }
+    .trp-footer-note {
+      padding: 10px 20px 14px;
+      border-top: 1px solid var(--trp-border);
+      background: var(--trp-bg);
+      font-size: 0.78rem;
+      color: var(--trp-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="trp-app" id="trp_root">
+    <header class="trp-header">
+      <h1 class="trp-title">社交推理与 TRPG 主持随身工具箱</h1>
+      <p class="trp-sub">离线单文件运行 · 数据自动保存在本地浏览器（<code>trp_</code> 键前缀） · 倡导友善健康、尊重边界、拒绝涉赌与人身攻击</p>
+    </header>
+
+    <nav class="trp-tabs" role="tablist" aria-label="主持工具箱标签页">
+      <button type="button" class="trp-tab" id="trp_tab_dice" role="tab" aria-selected="true" aria-controls="trp_panel_dice" data-trp-tab="dice">① TRPG 多面骰投掷器</button>
+      <button type="button" class="trp-tab" id="trp_tab_judge" role="tab" aria-selected="false" aria-controls="trp_panel_judge" data-trp-tab="judge">② 夜昼法官提示卡与笔记板</button>
+      <button type="button" class="trp-tab" id="trp_tab_safety" role="tab" aria-selected="false" aria-controls="trp_panel_safety" data-trp-tab="safety">③ 安全词与破冰主持 12 项自查</button>
+    </nav>
+
+    <section class="trp-panel" id="trp_panel_dice" role="tabpanel" aria-labelledby="trp_tab_dice">
+      <h2 class="trp-section-title">多面骰投掷（d4 / d6 / d8 / d10 / d12 / d20 / d100）</h2>
+      <div class="trp-dice-chips" id="trp_dice_chips" role="group" aria-label="选择骰面">
+        <button type="button" class="trp-die-chip" data-die="4" aria-pressed="false">d4</button>
+        <button type="button" class="trp-die-chip" data-die="6" aria-pressed="false">d6</button>
+        <button type="button" class="trp-die-chip" data-die="8" aria-pressed="false">d8</button>
+        <button type="button" class="trp-die-chip" data-die="10" aria-pressed="false">d10</button>
+        <button type="button" class="trp-die-chip" data-die="12" aria-pressed="false">d12</button>
+        <button type="button" class="trp-die-chip" data-die="20" aria-pressed="true">d20</button>
+        <button type="button" class="trp-die-chip" data-die="100" aria-pressed="false">d100</button>
+      </div>
+
+      <div class="trp-grid">
+        <label class="trp-field">投掷数量（1–10）
+          <input class="trp-input" id="trp_dice_count" type="number" min="1" max="10" step="1" value="1">
+        </label>
+        <label class="trp-field">属性/熟练修正值
+          <input class="trp-input" id="trp_dice_mod" type="number" min="-50" max="50" step="1" value="0">
+        </label>
+        <label class="trp-field">投掷模式
+          <select class="trp-select" id="trp_dice_mode">
+            <option value="normal">普通投掷</option>
+            <option value="adv">优势（掷两组取高）</option>
+            <option value="dis">劣势（掷两组取低）</option>
+          </select>
+        </label>
+        <label class="trp-field">检定备注（选填）
+          <input class="trp-input" id="trp_dice_label" type="text" maxlength="32" placeholder="如：察觉检定 / 理智检定">
+        </label>
+      </div>
+
+      <div class="trp-row" style="margin-top: 14px;">
+        <button type="button" class="trp-btn trp-btn-primary" id="trp_roll_btn">立即投掷</button>
+        <button type="button" class="trp-btn" id="trp_quick_d20">快捷 1d20</button>
+        <button type="button" class="trp-btn" id="trp_quick_d100">快捷 1d100（CoC）</button>
+        <button type="button" class="trp-btn" id="trp_copy_roll">复制最新结果</button>
+        <span class="trp-status-msg" id="trp_dice_status" aria-live="polite"></span>
+      </div>
+
+      <div class="trp-result-card" id="trp_dice_result" aria-live="polite">
+        <div class="trp-row" style="justify-content: space-between;">
+          <div class="trp-result-total" id="trp_dice_total">--</div>
+          <span class="trp-badge" id="trp_dice_tag">等待投掷</span>
+        </div>
+        <div class="trp-result-detail" id="trp_dice_detail">选择骰面、数量与修正值后点击「立即投掷」。优势/劣势模式会独立投掷两组并标出保留与舍弃结果；d20 自然 20 / 1 与 d100 的 01–05 / 96–100 会自动提示大成功/大失败。</div>
+      </div>
+
+      <div class="trp-row" style="justify-content: space-between; margin-top: 18px;">
+        <h3 class="trp-section-title" style="margin: 0;">最近 15 条投掷历史</h3>
+        <button type="button" class="trp-btn trp-btn-danger" id="trp_clear_history">清空历史</button>
+      </div>
+      <ul class="trp-history-list" id="trp_dice_history"></ul>
+    </section>
+
+    <section class="trp-panel" id="trp_panel_judge" role="tabpanel" aria-labelledby="trp_tab_judge" hidden>
+      <div class="trp-split">
+        <div class="trp-card">
+          <div class="trp-row" style="justify-content: space-between;">
+            <div>
+              <h2 class="trp-section-title" style="margin: 0 0 2px;">夜昼流程法官提示卡</h2>
+              <p class="trp-muted" style="margin: 0;">点击步骤卡可切换当前阶段；下方口播提示可直接照念，避免漏环节或偏袒。</p>
+            </div>
+            <div class="trp-row">
+              <label class="trp-field" style="flex-direction: row; align-items: center; gap: 6px;">
+                <span>模板</span>
+                <select class="trp-select" id="trp_flow_preset" style="width: auto;">
+                  <option value="werewolf">狼人杀标准夜昼</option>
+                  <option value="botc">血染钟楼简化夜序</option>
+                  <option value="avalon">阿瓦隆任务轮</option>
+                </select>
+              </label>
+              <button type="button" class="trp-btn" id="trp_phase_prev">上一步</button>
+              <button type="button" class="trp-btn trp-btn-primary" id="trp_phase_next">下一步</button>
+            </div>
+          </div>
+
+          <div class="trp-phase-list" id="trp_phase_list"></div>
+          <div class="trp-script-box" id="trp_phase_script"></div>
+
+          <div class="trp-row" style="margin-top: 12px; justify-content: space-between;">
+            <div class="trp-row">
+              <span class="trp-muted" style="font-weight: 700;">发言倒计时：</span>
+              <span class="trp-timer-readout" id="trp_timer_readout">01:30</span>
+              <button type="button" class="trp-btn" data-timer-set="60">60 秒</button>
+              <button type="button" class="trp-btn" data-timer-set="90">90 秒</button>
+              <button type="button" class="trp-btn" data-timer-set="120">120 秒</button>
+              <button type="button" class="trp-btn trp-btn-primary" id="trp_timer_toggle">开始</button>
+              <button type="button" class="trp-btn" id="trp_timer_reset">重置</button>
+            </div>
+            <div class="trp-row">
+              <span class="trp-muted" id="trp_round_label" style="font-weight: 700;">当前：第 1 天</span>
+              <button type="button" class="trp-btn" id="trp_round_inc">进入下一天/轮</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="trp-row" style="justify-content: space-between; margin-bottom: 10px;">
+            <div>
+              <h2 class="trp-section-title" style="margin: 0;">1–12 号玩家状态与推理笔记板</h2>
+              <span class="trp-muted">适合法官记夜信息，也适合玩家记发言锚点与投票线索。全部内容实时保存。</span>
+            </div>
+            <div class="trp-row">
+              <span class="trp-status-msg" id="trp_notes_status" aria-live="polite"></span>
+              <button type="button" class="trp-btn trp-btn-danger" id="trp_notes_reset">重置新局</button>
+            </div>
+          </div>
+          <div class="trp-table-wrap">
+            <table class="trp-notes-table" aria-label="1 至 12 号玩家状态笔记表">
+              <thead>
+                <tr>
+                  <th style="width: 56px;">座号</th>
+                  <th style="width: 112px;">昵称/代号</th>
+                  <th style="width: 122px;">角色/推测</th>
+                  <th style="width: 108px;">存活状态</th>
+                  <th>发言锚点 / 夜间记录 / 票型备注</th>
+                </tr>
+              </thead>
+              <tbody id="trp_notes_body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trp-panel" id="trp_panel_safety" role="tabpanel" aria-labelledby="trp_tab_safety" hidden>
+      <div class="trp-row" style="justify-content: space-between;">
+        <div>
+          <h2 class="trp-section-title" style="margin: 0 0 2px;">活动前内容安全与破冰主持 12 项自查</h2>
+          <p class="trp-muted" style="margin: 0;">开局前花 3 分钟对齐安全边界，比出事后补救省十倍力气。</p>
+        </div>
+        <div class="trp-row">
+          <button type="button" class="trp-btn trp-btn-primary" id="trp_copy_pledge">复制开场安全宣言</button>
+          <button type="button" class="trp-btn trp-btn-danger" id="trp_safety_reset">清空勾选</button>
+        </div>
+      </div>
+
+      <div class="trp-progress-wrap">
+        <div class="trp-row" style="justify-content: space-between;">
+          <strong id="trp_safety_count">已完成 0 / 12 项</strong>
+          <span class="trp-badge" id="trp_safety_level">开局前待检查</span>
+        </div>
+        <div class="trp-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="trp_safety_bar_wrap">
+          <div class="trp-progress-fill" id="trp_safety_fill"></div>
+        </div>
+      </div>
+
+      <div id="trp_safety_groups"></div>
+
+      <div class="trp-grid" style="margin-top: 12px;">
+        <label class="trp-field">本桌 Lines（绝对红线，绝不出现）
+          <textarea class="trp-textarea" id="trp_lines_text" rows="3" placeholder="例：不涉及真实自伤、校园霸凌、虐待动物、人身羞辱……"></textarea>
+        </label>
+        <label class="trp-field">本桌 Veils（淡出处理，一笔带过不细写）
+          <textarea class="trp-textarea" id="trp_veils_text" rows="3" placeholder="例：血腥手术细节、密闭幽闭恐惧场景改为镜头拉远……"></textarea>
+        </label>
+      </div>
+      <div class="trp-row" style="margin-top: 10px;">
+        <span class="trp-status-msg" id="trp_safety_status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <footer class="trp-footer-note">
+      提示：本工具仅在本地浏览器保存状态，不上传任何数据。使用「复制」功能时若受环境权限限制，结果文本也会在状态区提示。
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var KEYS = {
+        tab: 'trp_active_tab_v1',
+        dicePrefs: 'trp_dice_prefs_v1',
+        diceHistory: 'trp_dice_history_v1',
+        judgeState: 'trp_judge_state_v1',
+        safetyState: 'trp_safety_state_v1'
+      };
+
+      function safeRead(key, fallback) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeWrite(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (typeof text === 'string') node.textContent = text;
+        return node;
+      }
+
+      function copyText(text, statusEl, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            statusEl.textContent = okMsg;
+          }, function () {
+            statusEl.textContent = '当前环境限制自动复制，请手动选中文本复制。';
+          });
+        } else {
+          var area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.left = '-9999px';
+          document.body.appendChild(area);
+          area.select();
+          try {
+            var copied = document.execCommand('copy');
+            statusEl.textContent = copied ? okMsg : '当前环境限制自动复制，请手动复制。';
+          } catch (err) {
+            statusEl.textContent = '当前环境限制自动复制，请手动复制。';
+          }
+          document.body.removeChild(area);
+        }
+      }
+
+      function setupConfirmReset(btn, defaultLabel, confirmLabel, onConfirm, statusEl, doneMsg) {
+        var armed = false;
+        var timerId = null;
+        btn.addEventListener('click', function () {
+          if (!armed) {
+            armed = true;
+            btn.textContent = confirmLabel;
+            if (statusEl) statusEl.textContent = '再次点击以确认重置（3 秒内有效）。';
+            timerId = window.setTimeout(function () {
+              armed = false;
+              btn.textContent = defaultLabel;
+            }, 3000);
+            return;
+          }
+          window.clearTimeout(timerId);
+          armed = false;
+          btn.textContent = defaultLabel;
+          onConfirm();
+          if (statusEl && doneMsg) statusEl.textContent = doneMsg;
+        });
+      }
+
+      /* ---------------- Tabs ---------------- */
+      var tabButtons = Array.prototype.slice.call(document.querySelectorAll('[data-trp-tab]'));
+      var panels = {
+        dice: document.getElementById('trp_panel_dice'),
+        judge: document.getElementById('trp_panel_judge'),
+        safety: document.getElementById('trp_panel_safety')
+      };
+
+      function switchTab(name, persist) {
+        if (!panels[name]) name = 'dice';
+        tabButtons.forEach(function (btn) {
+          var active = btn.getAttribute('data-trp-tab') === name;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Object.keys(panels).forEach(function (key) {
+          if (key === name) {
+            panels[key].removeAttribute('hidden');
+          } else {
+            panels[key].setAttribute('hidden', '');
+          }
+        });
+        if (persist) safeWrite(KEYS.tab, name);
+      }
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-trp-tab'), true);
+        });
+      });
+
+      /* ---------------- Tab 1: Dice Roller ---------------- */
+      var dieChips = Array.prototype.slice.call(document.querySelectorAll('.trp-die-chip'));
+      var countInput = document.getElementById('trp_dice_count');
+      var modInput = document.getElementById('trp_dice_mod');
+      var modeSelect = document.getElementById('trp_dice_mode');
+      var labelInput = document.getElementById('trp_dice_label');
+      var resultCard = document.getElementById('trp_dice_result');
+      var totalEl = document.getElementById('trp_dice_total');
+      var tagEl = document.getElementById('trp_dice_tag');
+      var detailEl = document.getElementById('trp_dice_detail');
+      var statusDice = document.getElementById('trp_dice_status');
+      var historyList = document.getElementById('trp_dice_history');
+
+      var dicePrefs = safeRead(KEYS.dicePrefs, { die: 20, count: 1, mod: 0, mode: 'normal' });
+      var diceHistory = safeRead(KEYS.diceHistory, []);
+      if (!Array.isArray(diceHistory)) diceHistory = [];
+
+      var currentDie = [4, 6, 8, 10, 12, 20, 100].indexOf(Number(dicePrefs.die)) >= 0 ? Number(dicePrefs.die) : 20;
+      var latestSummary = '';
+
+      function clampInt(val, min, max, fallback) {
+        var n = Math.floor(Number(val));
+        if (!Number.isFinite(n)) return fallback;
+        if (n < min) return min;
+        if (n > max) return max;
+        return n;
+      }
+
+      function syncDieChips() {
+        dieChips.forEach(function (chip) {
+          var isSel = Number(chip.getAttribute('data-die')) === currentDie;
+          chip.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+        });
+      }
+
+      function saveDicePrefs() {
+        safeWrite(KEYS.dicePrefs, {
+          die: currentDie,
+          count: clampInt(countInput.value, 1, 10, 1),
+          mod: clampInt(modInput.value, -50, 50, 0),
+          mode: modeSelect.value
+        });
+      }
+
+      function rollDie(sides) {
+        return Math.floor(Math.random() * sides) + 1;
+      }
+
+      function rollGroup(count, sides) {
+        var rolls = [];
+        var sum = 0;
+        for (var i = 0; i < count; i++) {
+          var v = rollDie(sides);
+          rolls.push(v);
+          sum += v;
+        }
+        return { rolls: rolls, sum: sum };
+      }
+
+      function evaluateCrit(die, count, chosenSum) {
+        if (count !== 1) return { type: 'none', text: '常规检定' };
+        if (die === 20) {
+          if (chosenSum === 20) return { type: 'ok', text: '大成功（自然 20）' };
+          if (chosenSum === 1) return { type: 'fail', text: '大失败（自然 1）' };
+        }
+        if (die === 100) {
+          if (chosenSum <= 5) return { type: 'ok', text: '极难/大成功区间（01–05）' };
+          if (chosenSum >= 96) return { type: 'fail', text: '大失败区间（96–100）' };
+        }
+        return { type: 'none', text: '常规结果' };
+      }
+
+      function formatMod(mod) {
+        if (mod > 0) return '+' + mod;
+        if (mod < 0) return String(mod);
+        return '';
+      }
+
+      function formatTimeNow() {
+        var d = new Date();
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mm = String(d.getMinutes()).padStart(2, '0');
+        var ss = String(d.getSeconds()).padStart(2, '0');
+        return hh + ':' + mm + ':' + ss;
+      }
+
+      function renderDiceHistory() {
+        var nodes = [];
+        if (diceHistory.length === 0) {
+          nodes.push(el('li', 'trp-history-item trp-muted', '暂无投掷记录，投掷后将自动保留最近 15 条。'));
+          historyList.replaceChildren.apply(historyList, nodes);
+          return;
+        }
+        diceHistory.forEach(function (entry) {
+          var li = el('li', 'trp-history-item');
+          var left = el('div');
+          var expr = el('strong', '', entry.expr + ' = ' + entry.total + ' ');
+          left.appendChild(expr);
+          if (entry.label) {
+            left.appendChild(el('span', 'trp-muted', '［' + entry.label + '］ '));
+          }
+          left.appendChild(el('span', 'trp-muted', entry.detail));
+
+          var right = el('div', 'trp-row');
+          if (entry.crit === 'ok') {
+            right.appendChild(el('span', 'trp-badge trp-badge-ok', entry.critText));
+          } else if (entry.crit === 'fail') {
+            right.appendChild(el('span', 'trp-badge trp-badge-bad', entry.critText));
+          } else if (entry.modeLabel) {
+            right.appendChild(el('span', 'trp-badge', entry.modeLabel));
+          }
+          right.appendChild(el('span', 'trp-muted', entry.time));
+
+          li.appendChild(left);
+          li.appendChild(right);
+          nodes.push(li);
+        });
+        historyList.replaceChildren.apply(historyList, nodes);
+      }
+
+      function performRoll(overrideDie, overrideCount, overrideMod, overrideMode) {
+        var die = overrideDie || currentDie;
+        var count = overrideCount || clampInt(countInput.value, 1, 10, 1);
+        var mod = typeof overrideMod === 'number' ? overrideMod : clampInt(modInput.value, -50, 50, 0);
+        var mode = overrideMode || modeSelect.value;
+        var label = labelInput.value.trim();
+
+        countInput.value = String(count);
+        modInput.value = String(mod);
+        currentDie = die;
+        modeSelect.value = mode;
+        syncDieChips();
+        saveDicePrefs();
+
+        var chosen = rollGroup(count, die);
+        var detailParts = [];
+        var modeLabel = '';
+
+        if (mode === 'adv' || mode === 'dis') {
+          var second = rollGroup(count, die);
+          var pickFirst = mode === 'adv' ? chosen.sum >= second.sum : chosen.sum <= second.sum;
+          var kept = pickFirst ? chosen : second;
+          var dropped = pickFirst ? second : chosen;
+          chosen = kept;
+          modeLabel = mode === 'adv' ? '优势' : '劣势';
+          detailParts.push(
+            modeLabel + '保留 [' + kept.rolls.join(', ') + ']（小计 ' + kept.sum + '）' +
+            '，舍弃 [' + dropped.rolls.join(', ') + ']（小计 ' + dropped.sum + '）'
+          );
+        } else {
+          detailParts.push('原骰 [' + chosen.rolls.join(', ') + ']（小计 ' + chosen.sum + '）');
+        }
+
+        var total = chosen.sum + mod;
+        var expr = count + 'd' + die + formatMod(mod) + (modeLabel ? '（' + modeLabel + '）' : '');
+        if (mod !== 0) {
+          detailParts.push('修正 ' + formatMod(mod) + ' → 总计 ' + total);
+        }
+        var crit = evaluateCrit(die, count, chosen.sum);
+
+        resultCard.className = 'trp-result-card' + (crit.type === 'ok' ? ' is-crit-ok' : (crit.type === 'fail' ? ' is-crit-fail' : ''));
+        tagEl.className = 'trp-badge' + (crit.type === 'ok' ? ' trp-badge-ok' : (crit.type === 'fail' ? ' trp-badge-bad' : ''));
+        totalEl.textContent = String(total);
+        tagEl.textContent = crit.text;
+        var detailText = expr + '：' + detailParts.join('；');
+        if (label) detailText = '［' + label + '］ ' + detailText;
+        detailEl.textContent = detailText;
+        latestSummary = detailText + '｜' + crit.text;
+        statusDice.textContent = '已投掷 ' + expr;
+
+        var entry = {
+          time: formatTimeNow(),
+          expr: expr,
+          total: total,
+          label: label,
+          detail: detailParts.join('；'),
+          crit: crit.type,
+          critText: crit.text,
+          modeLabel: modeLabel
+        };
+        diceHistory.unshift(entry);
+        if (diceHistory.length > 15) diceHistory = diceHistory.slice(0, 15);
+        safeWrite(KEYS.diceHistory, diceHistory);
+        renderDiceHistory();
+      }
+
+      dieChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          currentDie = Number(chip.getAttribute('data-die'));
+          syncDieChips();
+          saveDicePrefs();
+        });
+      });
+      countInput.addEventListener('change', saveDicePrefs);
+      modInput.addEventListener('change', saveDicePrefs);
+      modeSelect.addEventListener('change', saveDicePrefs);
+      document.getElementById('trp_roll_btn').addEventListener('click', function () {
+        performRoll();
+      });
+      document.getElementById('trp_quick_d20').addEventListener('click', function () {
+        performRoll(20, 1, clampInt(modInput.value, -50, 50, 0), 'normal');
+      });
+      document.getElementById('trp_quick_d100').addEventListener('click', function () {
+        performRoll(100, 1, 0, 'normal');
+      });
+      document.getElementById('trp_copy_roll').addEventListener('click', function () {
+        if (!latestSummary) {
+          statusDice.textContent = '请先投掷一次骰子。';
+          return;
+        }
+        copyText(latestSummary, statusDice, '已复制最新投掷结果。');
+      });
+      setupConfirmReset(
+        document.getElementById('trp_clear_history'),
+        '清空历史',
+        '确认清空？',
+        function () {
+          diceHistory = [];
+          safeWrite(KEYS.diceHistory, diceHistory);
+          renderDiceHistory();
+        },
+        statusDice,
+        '已清空历史记录。'
+      );
+
+      countInput.value = String(clampInt(dicePrefs.count, 1, 10, 1));
+      modInput.value = String(clampInt(dicePrefs.mod, -50, 50, 0));
+      modeSelect.value = ['normal', 'adv', 'dis'].indexOf(dicePrefs.mode) >= 0 ? dicePrefs.mode : 'normal';
+      syncDieChips();
+      renderDiceHistory();
+
+      /* ---------------- Tab 2: Judge Flow & Notes Board ---------------- */
+      var FLOW_PRESETS = {
+        werewolf: [
+          { title: '1. 天黑请闭眼', desc: '全员闭眼并保持安静', script: '口播：“天黑请闭眼，请收好身份牌与手机，停止一切肢体碰触与暗示。”' },
+          { title: '2. 狼人睁眼', desc: '确认同伴并统一刀口', script: '口播：“狼人请睁眼，确认彼此身份并统一手势指定今晚目标……请闭眼。”' },
+          { title: '3. 女巫睁眼', desc: '报刀口，依次问解药/毒药', script: '口播：“女巫请睁眼，昨晚倒牌的是 X 号，是否使用解药？是否使用毒药？请闭眼。”' },
+          { title: '4. 预言家睁眼', desc: '查验一名玩家阵营', script: '口播：“预言家请睁眼，请选择要查验的玩家。他的身份是（大拇指上=好人 / 下=狼）。请闭眼。”' },
+          { title: '5. 天亮报死讯', desc: '公布出局或平安夜，按需留遗言', script: '口播：“天亮请睁眼。昨晚是平安夜 / X 号倒牌，首夜可留遗言（按本桌规则），发言请保持对事不对人。”' },
+          { title: '6. 轮流发言与投票', desc: '计时发言，严控插话与贴脸', script: '口播：“从 X 号起顺时针发言，每人 90 秒，禁止场外发誓与人身攻击。发言结束后同步手势投票。”' }
+        ],
+        botc: [
+          { title: '1. 入夜静音', desc: '确认魔典状态与醉酒/中毒', script: '口播：“请大家闭眼。说书人先核对今晚生效的能力、醉酒/中毒与保护状态。”' },
+          { title: '2. 持续信息/保护位', desc: '如僧侣保护、下毒者指定', script: '口播：“按魔典夜序唤醒下毒者、僧侣等角色，避免泄露行动耗时，保持均匀节奏。”' },
+          { title: '3. 恶魔与爪牙', desc: '恶魔选择攻击目标，处理红唇/守鸦等', script: '口播：“唤醒恶魔记录击杀目标，留意士兵/僧侣/市长转移等特殊结算规则。”' },
+          { title: '4. 信息位结算', desc: '占卜师、共情者、送葬者等', script: '口播：“若角色醉酒或中毒，可给予误导性但合理的虚假信息；清醒健康时务必准确。”' },
+          { title: '5. 天亮与私聊', desc: '公布死亡，给足自由交流时间', script: '口播：“天亮了！昨晚 X 号死亡（仍有鬼魂投票权一次）。大家有 5 分钟自由交流。”' },
+          { title: '6. 提名与处决', desc: '公开辩护后计票决定处决', script: '口播：“进入提名阶段，每位存活玩家每天可提名一次。过半数存活人数赞成即暂时处决上台。”' }
+        ],
+        avalon: [
+          { title: '1. 队长组队', desc: '队长按当前人数挑选出任务队员', script: '口播：“请本轮队长挑选 N 名队友执行任务，确认无误后发放任务队牌。”' },
+          { title: '2. 讨论发言', desc: '允许阐述赞成或反对理由', script: '口播：“大家就该队伍配置简要发言，说明信任理由与怀疑点，避免情绪化催票。”' },
+          { title: '3. 同步投票', desc: '全员同时亮赞成/反对牌', script: '口播：“三、二、一，同时亮票！赞成大于半数发车；连续 5 次否决则坏人直接获胜。”' },
+          { title: '4. 秘密执行任务', desc: '队员秘密投成功/失败卡', script: '口播：“出任务队员暗交一张任务卡，其余卡片收回。洗牌后统一翻开（好人仅能投成功）。”' },
+          { title: '5. 结算比分', desc: '记录蓝方/红方得分并移交队长', script: '口播：“本次任务成功/失败（记录 1 分），队长标记顺时针移交给下一位玩家。”' },
+          { title: '6. 刺客时刻', desc: '若蓝方先得 3 分，红方尝试刺杀梅林', script: '口播：“蓝方先完成三次任务！请红方公开讨论，由刺客指认一名玩家作为梅林。”' }
+        ]
+      };
+
+      var ROLE_OPTIONS = [
+        '未明', '平民/好人', '神职', '预言家', '女巫', '猎人/守卫',
+        '金水', '银水', '查杀', '狼疑', '狼人/坏人', '梅林/关键位'
+      ];
+      var STATUS_OPTIONS = ['存活', '上警', '倒牌/出局', '鬼魂票'];
+
+      function createDefaultNotes() {
+        var rows = [];
+        for (var i = 1; i <= 12; i++) {
+          rows.push({ seat: i, name: '', role: '未明', status: '存活', note: '' });
+        }
+        return rows;
+      }
+
+      var judgeState = safeRead(KEYS.judgeState, {
+        preset: 'werewolf',
+        step: 0,
+        round: 1,
+        notes: createDefaultNotes()
+      });
+      if (!FLOW_PRESETS[judgeState.preset]) judgeState.preset = 'werewolf';
+      if (!Array.isArray(judgeState.notes) || judgeState.notes.length !== 12) {
+        judgeState.notes = createDefaultNotes();
+      }
+
+      var presetSelect = document.getElementById('trp_flow_preset');
+      var phaseListEl = document.getElementById('trp_phase_list');
+      var phaseScriptEl = document.getElementById('trp_phase_script');
+      var roundLabel = document.getElementById('trp_round_label');
+      var notesBody = document.getElementById('trp_notes_body');
+      var notesStatus = document.getElementById('trp_notes_status');
+
+      function saveJudgeState() {
+        safeWrite(KEYS.judgeState, judgeState);
+      }
+
+      function renderFlow() {
+        var steps = FLOW_PRESETS[judgeState.preset];
+        if (judgeState.step < 0) judgeState.step = 0;
+        if (judgeState.step >= steps.length) judgeState.step = steps.length - 1;
+        presetSelect.value = judgeState.preset;
+        roundLabel.textContent = '当前：第 ' + (judgeState.round || 1) + ' 天/轮';
+
+        var nodes = [];
+        steps.forEach(function (st, idx) {
+          var btn = el('button', 'trp-phase-step' + (idx === judgeState.step ? ' is-active' : ''));
+          btn.type = 'button';
+          btn.appendChild(el('div', 'trp-phase-step-title', st.title));
+          btn.appendChild(el('div', 'trp-phase-step-desc', st.desc));
+          btn.addEventListener('click', function () {
+            judgeState.step = idx;
+            saveJudgeState();
+            renderFlow();
+          });
+          nodes.push(btn);
+        });
+        phaseListEl.replaceChildren.apply(phaseListEl, nodes);
+
+        var cur = steps[judgeState.step];
+        var frag = document.createDocumentFragment();
+        frag.appendChild(el('strong', '', '当前步骤：' + cur.title + ' — '));
+        frag.appendChild(document.createTextNode(cur.script));
+        phaseScriptEl.replaceChildren(frag);
+      }
+
+      presetSelect.addEventListener('change', function () {
+        judgeState.preset = presetSelect.value;
+        judgeState.step = 0;
+        saveJudgeState();
+        renderFlow();
+      });
+      document.getElementById('trp_phase_prev').addEventListener('click', function () {
+        var steps = FLOW_PRESETS[judgeState.preset];
+        judgeState.step = (judgeState.step - 1 + steps.length) % steps.length;
+        saveJudgeState();
+        renderFlow();
+      });
+      document.getElementById('trp_phase_next').addEventListener('click', function () {
+        var steps = FLOW_PRESETS[judgeState.preset];
+        judgeState.step = (judgeState.step + 1) % steps.length;
+        saveJudgeState();
+        renderFlow();
+      });
+      document.getElementById('trp_round_inc').addEventListener('click', function () {
+        judgeState.round = (judgeState.round || 1) + 1;
+        judgeState.step = 0;
+        saveJudgeState();
+        renderFlow();
+      });
+
+      /* Speech timer */
+      var timerReadout = document.getElementById('trp_timer_readout');
+      var timerToggle = document.getElementById('trp_timer_toggle');
+      var timerDefault = 90;
+      var timerLeft = 90;
+      var timerHandle = null;
+
+      function formatTimer(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var mm = String(Math.floor(s / 60)).padStart(2, '0');
+        var ss = String(s % 60).padStart(2, '0');
+        return mm + ':' + ss;
+      }
+
+      function stopTimer() {
+        if (timerHandle !== null) {
+          window.clearInterval(timerHandle);
+          timerHandle = null;
+        }
+        timerToggle.textContent = '开始';
+      }
+
+      function updateTimerView() {
+        timerReadout.textContent = formatTimer(timerLeft);
+      }
+
+      Array.prototype.slice.call(document.querySelectorAll('[data-timer-set]')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopTimer();
+          timerDefault = Number(btn.getAttribute('data-timer-set'));
+          timerLeft = timerDefault;
+          updateTimerView();
+        });
+      });
+
+      timerToggle.addEventListener('click', function () {
+        if (timerHandle !== null) {
+          stopTimer();
+          return;
+        }
+        if (timerLeft <= 0) timerLeft = timerDefault;
+        timerToggle.textContent = '暂停';
+        timerHandle = window.setInterval(function () {
+          timerLeft -= 1;
+          updateTimerView();
+          if (timerLeft <= 0) {
+            stopTimer();
+            notesStatus.textContent = '倒计时结束：请温和提醒本位玩家收尾。';
+          }
+        }, 1000);
+      });
+
+      document.getElementById('trp_timer_reset').addEventListener('click', function () {
+        stopTimer();
+        timerLeft = timerDefault;
+        updateTimerView();
+      });
+
+      function renderNotes() {
+        var rows = [];
+        judgeState.notes.forEach(function (item, idx) {
+          var tr = el('tr', item.status === '倒牌/出局' ? 'is-out' : '');
+
+          var tdSeat = el('td');
+          tdSeat.appendChild(el('span', 'trp-seat-num', String(item.seat)));
+          tr.appendChild(tdSeat);
+
+          var tdName = el('td');
+          var nameInp = el('input', 'trp-input');
+          nameInp.type = 'text';
+          nameInp.maxLength = 16;
+          nameInp.placeholder = '玩家昵称';
+          nameInp.value = item.name || '';
+          nameInp.setAttribute('aria-label', item.seat + '号玩家昵称');
+          nameInp.addEventListener('input', function () {
+            judgeState.notes[idx].name = nameInp.value;
+            saveJudgeState();
+          });
+          tdName.appendChild(nameInp);
+          tr.appendChild(tdName);
+
+          var tdRole = el('td');
+          var roleSel = el('select', 'trp-select');
+          roleSel.setAttribute('aria-label', item.seat + '号角色标记');
+          ROLE_OPTIONS.forEach(function (optText) {
+            var o = el('option', '', optText);
+            o.value = optText;
+            roleSel.appendChild(o);
+          });
+          roleSel.value = ROLE_OPTIONS.indexOf(item.role) >= 0 ? item.role : '未明';
+          roleSel.addEventListener('change', function () {
+            judgeState.notes[idx].role = roleSel.value;
+            saveJudgeState();
+          });
+          tdRole.appendChild(roleSel);
+          tr.appendChild(tdRole);
+
+          var tdStatus = el('td');
+          var statusSel = el('select', 'trp-select');
+          statusSel.setAttribute('aria-label', item.seat + '号存活状态');
+          STATUS_OPTIONS.forEach(function (optText) {
+            var o = el('option', '', optText);
+            o.value = optText;
+            statusSel.appendChild(o);
+          });
+          statusSel.value = STATUS_OPTIONS.indexOf(item.status) >= 0 ? item.status : '存活';
+          statusSel.addEventListener('change', function () {
+            judgeState.notes[idx].status = statusSel.value;
+            tr.className = statusSel.value === '倒牌/出局' ? 'is-out' : '';
+            saveJudgeState();
+          });
+          tdStatus.appendChild(statusSel);
+          tr.appendChild(tdStatus);
+
+          var tdNote = el('td');
+          var noteInp = el('input', 'trp-input');
+          noteInp.type = 'text';
+          noteInp.maxLength = 120;
+          noteInp.placeholder = '如：D1 首置位跳预，查杀 7 号，票型跟 3 号…';
+          noteInp.value = item.note || '';
+          noteInp.setAttribute('aria-label', item.seat + '号笔记');
+          noteInp.addEventListener('input', function () {
+            judgeState.notes[idx].note = noteInp.value;
+            saveJudgeState();
+          });
+          tdNote.appendChild(noteInp);
+          tr.appendChild(tdNote);
+
+          rows.push(tr);
+        });
+        notesBody.replaceChildren.apply(notesBody, rows);
+      }
+
+      setupConfirmReset(
+        document.getElementById('trp_notes_reset'),
+        '重置新局',
+        '确认清空笔记？',
+        function () {
+          judgeState.notes = createDefaultNotes();
+          judgeState.round = 1;
+          judgeState.step = 0;
+          saveJudgeState();
+          renderFlow();
+          renderNotes();
+        },
+        notesStatus,
+        '已重置第 1 天流程与 1–12 号笔记板。'
+      );
+
+      renderFlow();
+      renderNotes();
+      updateTimerView();
+
+      /* ---------------- Tab 3: Safety & Hosting Checklist ---------------- */
+      var SAFETY_GROUPS = [
+        {
+          title: 'A. 内容安全与情绪边界（4 项）',
+          items: [
+            { id: 's1', title: '已说明 X-Card 安全卡使用方法', desc: '任何人敲击/举起 X-Card 即可立刻暂停或跳过当前描写，无需解释理由。' },
+            { id: 's2', title: '已对齐本桌 Lines 与 Veils', desc: '提前私聊或匿名收集绝对红线（Lines）与淡出项（Veils），避开血腥暴力与创伤雷点。' },
+            { id: 's3', title: '已声明「角色与真人分离」', desc: '游戏里的怀疑、欺骗或立场冲突仅限桌内角色，严禁人身攻击与冷嘲热讽。' },
+            { id: 's4', title: '已建立随时暂停与离席机制', desc: '身体不适、情绪波动或突发私事均可随时叫停休息，绝不道德绑架。' }
+          ]
+        },
+        {
+          title: 'B. 公平规则与健康社交（4 项）',
+          items: [
+            { id: 's5', title: '已禁止贴脸发誓与场外信息', desc: '禁止“以人格/家人发誓”、偷看他人倒影或拿手机信息作证，保证推理公平。' },
+            { id: 's6', title: '已确认零赌博与零恶性惩罚', desc: '严禁真金输赢筹码、恶意劝酒或羞辱性惩罚，纯享推理与合作乐趣。' },
+            { id: 's7', title: '已破冰并说明发言/检定节奏', desc: '新老玩家互介绍昵称与舒适称呼，说明发言时长或掷骰顺序，避免寡言者被忽视。' },
+            { id: 's8', title: '已预留中场休息与结束时间', desc: '每 60–90 分钟休息 10 分钟，明确收场时间，绝不硬拖熬夜透支。' }
+          ]
+        },
+        {
+          title: 'C. 剧本正版与场地准备（4 项）',
+          items: [
+            { id: 's9', title: '确认使用正版剧本 / 合规规则书', desc: '拒绝盗版拼凑与未授权复印本，保护创作者版权；提前自查无缺页少卡。' },
+            { id: 's10', title: '提前核对剧本人数与难度匹配', desc: '新手桌优先低复杂度、短时长剧本，不强行上硬核长本或高对抗板子。' },
+            { id: 's11', title: '已准备纸笔、计时器与多面骰备件', desc: '确保每人都能记笔记，光线柔和、桌面整洁，有温水或无酒精饮品。' },
+            { id: 's12', title: '已安排 10 分钟友善复盘与防剧透提醒', desc: '结束时先肯定每个人高光操作，再聊逻辑；散场前提醒不在公开社交圈剧透关键真相。' }
+          ]
+        }
+      ];
+
+      var safetyState = safeRead(KEYS.safetyState, { checked: {}, lines: '', veils: '' });
+      if (!safetyState.checked || typeof safetyState.checked !== 'object') safetyState.checked = {};
+
+      var safetyGroupsEl = document.getElementById('trp_safety_groups');
+      var safetyCountEl = document.getElementById('trp_safety_count');
+      var safetyLevelEl = document.getElementById('trp_safety_level');
+      var safetyFillEl = document.getElementById('trp_safety_fill');
+      var safetyBarWrap = document.getElementById('trp_safety_bar_wrap');
+      var linesTextEl = document.getElementById('trp_lines_text');
+      var veilsTextEl = document.getElementById('trp_veils_text');
+      var safetyStatusEl = document.getElementById('trp_safety_status');
+
+      function saveSafety() {
+        safeWrite(KEYS.safetyState, safetyState);
+      }
+
+      function updateSafetyProgress() {
+        var total = 12;
+        var done = 0;
+        SAFETY_GROUPS.forEach(function (g) {
+          g.items.forEach(function (it) {
+            if (safetyState.checked[it.id]) done += 1;
+          });
+        });
+        safetyCountEl.textContent = '已完成 ' + done + ' / ' + total + ' 项';
+        safetyBarWrap.setAttribute('aria-valuenow', String(done));
+        safetyFillEl.style.width = Math.round((done / total) * 100) + '%';
+        if (done === total) {
+          safetyLevelEl.textContent = '安全就绪，欢迎开局';
+          safetyLevelEl.className = 'trp-badge trp-badge-ok';
+        } else if (done >= 8) {
+          safetyLevelEl.textContent = '基本就绪，再补关键项';
+          safetyLevelEl.className = 'trp-badge trp-badge-warn';
+        } else {
+          safetyLevelEl.textContent = '开局前待检查';
+          safetyLevelEl.className = 'trp-badge';
+        }
+      }
+
+      function renderSafetyChecklist() {
+        var groupNodes = [];
+        SAFETY_GROUPS.forEach(function (group) {
+          var wrap = el('div', 'trp-check-group');
+          wrap.appendChild(el('h3', 'trp-check-group-title', group.title));
+          var list = el('div', 'trp-check-list');
+          group.items.forEach(function (item) {
+            var checked = Boolean(safetyState.checked[item.id]);
+            var label = el('label', 'trp-check-item' + (checked ? ' is-done' : ''));
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = checked;
+            cb.addEventListener('change', function () {
+              safetyState.checked[item.id] = cb.checked;
+              label.className = 'trp-check-item' + (cb.checked ? ' is-done' : '');
+              saveSafety();
+              updateSafetyProgress();
+            });
+            var textBox = el('div', 'trp-check-text');
+            textBox.appendChild(el('strong', '', item.title));
+            textBox.appendChild(el('span', '', item.desc));
+            label.appendChild(cb);
+            label.appendChild(textBox);
+            list.appendChild(label);
+          });
+          wrap.appendChild(list);
+          groupNodes.push(wrap);
+        });
+        safetyGroupsEl.replaceChildren.apply(safetyGroupsEl, groupNodes);
+        linesTextEl.value = safetyState.lines || '';
+        veilsTextEl.value = safetyState.veils || '';
+        updateSafetyProgress();
+      }
+
+      linesTextEl.addEventListener('input', function () {
+        safetyState.lines = linesTextEl.value;
+        saveSafety();
+      });
+      veilsTextEl.addEventListener('input', function () {
+        safetyState.veils = veilsTextEl.value;
+        saveSafety();
+      });
+
+      document.getElementById('trp_copy_pledge').addEventListener('click', function () {
+        var lines = (safetyState.lines || '').trim() || '真实伤害、霸凌羞辱、歧视性言论';
+        var veils = (safetyState.veils || '').trim() || '血腥细节与令人不适的压迫描写（一笔带过）';
+        var msg = [
+          '【本桌友善开局安全宣言】',
+          '1. 对事不对人：怀疑、欺骗与冲突仅限于游戏角色，严禁人身攻击、贴脸发誓与场外赌注。',
+          '2. X-Card 安全卡随时有效：任何人感到不适只需轻拍/说出“X 卡”或“暂停”，立刻跳过或休息，无需解释。',
+          '3. 本桌绝对红线（Lines）：' + lines + '。',
+          '4. 本桌淡出处理（Veils）：' + veils + '。',
+          '5. 我们按时中场休息、不熬夜透支，散场后不剧透核心真相，玩得开心最重要！'
+        ].join('\n');
+        copyText(msg, safetyStatusEl, '已复制开场安全宣言，可直接发到活动群或口播。');
+      });
+
+      setupConfirmReset(
+        document.getElementById('trp_safety_reset'),
+        '清空勾选',
+        '确认清空清单？',
+        function () {
+          safetyState.checked = {};
+          saveSafety();
+          renderSafetyChecklist();
+        },
+        safetyStatusEl,
+        '已清空 12 项勾选（Lines / Veils 文本已保留）。'
+      );
+
+      renderSafetyChecklist();
+
+      /* Restore saved tab */
+      var savedTab = safeRead(KEYS.tab, 'dice');
+      switchTab(savedTab, false);
+    })();
+  </script>
+</body>
+</html>

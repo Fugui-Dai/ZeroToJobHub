@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter 布局约束与 Key 复用实验室</title>
+<style>
+:root {
+  --fll-bg: #f8fafc;
+  --fll-card: #ffffff;
+  --fll-card-2: #f1f5f9;
+  --fll-text: #0f172a;
+  --fll-muted: #475569;
+  --fll-border: #cbd5e1;
+  --fll-accent: #0369a1;
+  --fll-accent-soft: #e0f2fe;
+  --fll-ok: #166534;
+  --fll-ok-bg: #dcfce7;
+  --fll-warn: #92400e;
+  --fll-warn-bg: #fef3c7;
+  --fll-error: #991b1b;
+  --fll-error-bg: #fee2e2;
+  --fll-shadow: 0 12px 32px rgba(15, 23, 42, .10);
+  color-scheme: light;
+}
+html[data-theme="light"] {
+  --fll-bg: #f8fafc;
+  --fll-card: #ffffff;
+  --fll-card-2: #f1f5f9;
+  --fll-text: #0f172a;
+  --fll-muted: #475569;
+  --fll-border: #cbd5e1;
+  --fll-accent: #0369a1;
+  --fll-accent-soft: #e0f2fe;
+  --fll-ok: #166534;
+  --fll-ok-bg: #dcfce7;
+  --fll-warn: #92400e;
+  --fll-warn-bg: #fef3c7;
+  --fll-error: #991b1b;
+  --fll-error-bg: #fee2e2;
+  --fll-shadow: 0 12px 32px rgba(15, 23, 42, .10);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --fll-bg: #0b1220;
+  --fll-card: #111c2e;
+  --fll-card-2: #17243a;
+  --fll-text: #e2e8f0;
+  --fll-muted: #a8b6ca;
+  --fll-border: #334155;
+  --fll-accent: #38bdf8;
+  --fll-accent-soft: #0c4a6e;
+  --fll-ok: #86efac;
+  --fll-ok-bg: #052e16;
+  --fll-warn: #fde68a;
+  --fll-warn-bg: #451a03;
+  --fll-error: #fca5a5;
+  --fll-error-bg: #450a0a;
+  --fll-shadow: 0 14px 36px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --fll-bg: #0b1220;
+    --fll-card: #111c2e;
+    --fll-card-2: #17243a;
+    --fll-text: #e2e8f0;
+    --fll-muted: #a8b6ca;
+    --fll-border: #334155;
+    --fll-accent: #38bdf8;
+    --fll-accent-soft: #0c4a6e;
+    --fll-ok: #86efac;
+    --fll-ok-bg: #052e16;
+    --fll-warn: #fde68a;
+    --fll-warn-bg: #451a03;
+    --fll-error: #fca5a5;
+    --fll-error-bg: #450a0a;
+    --fll-shadow: 0 14px 36px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+#fll_lab, #fll_lab * { box-sizing: border-box; }
+#fll_lab {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--fll-border);
+  border-radius: 18px;
+  background: var(--fll-bg);
+  color: var(--fll-text);
+  box-shadow: var(--fll-shadow);
+  line-height: 1.65;
+}
+#fll_lab h3, #fll_lab h4, #fll_lab h5, #fll_lab p { margin-top: 0; }
+#fll_lab h3 { margin-bottom: 6px; font-size: 1.35rem; }
+#fll_lab h4 { margin-bottom: 8px; font-size: 1.05rem; }
+#fll_lab h5 { margin-bottom: 6px; font-size: .95rem; }
+#fll_lab p { color: var(--fll-muted); }
+#fll_lab button, #fll_lab select {
+  font: inherit;
+  color: var(--fll-text);
+  background: var(--fll-card);
+  border: 1px solid var(--fll-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+#fll_lab button { cursor: pointer; }
+#fll_lab button:focus-visible, #fll_lab select:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--fll-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+#fll_lab button:hover { border-color: var(--fll-accent); }
+#fll_lab button[aria-selected="true"],
+#fll_lab button[aria-pressed="true"] {
+  background: var(--fll-accent-soft);
+  border-color: var(--fll-accent);
+  color: var(--fll-text);
+  font-weight: 700;
+}
+#fll_lab .fll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#fll_lab .fll-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--fll-accent-soft);
+  color: var(--fll-text);
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#fll_lab .fll-tabs, #fll_lab .fll-controls, #fll_lab .fll-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#fll_lab .fll-tabs { margin-bottom: 16px; }
+#fll_lab .fll-panel[hidden] { display: none !important; }
+#fll_lab .fll-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, .9fr) minmax(280px, 1.4fr);
+  gap: 14px;
+}
+#fll_lab .fll-box {
+  background: var(--fll-card);
+  border: 1px solid var(--fll-border);
+  border-radius: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+#fll_lab .fll-field { margin-bottom: 12px; }
+#fll_lab .fll-field label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: .88rem;
+  font-weight: 700;
+}
+#fll_lab .fll-field select { width: 100%; }
+#fll_lab pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--fll-border);
+  border-radius: 10px;
+  background: var(--fll-card-2);
+  color: var(--fll-text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: .84rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#fll_lab .fll-kv { margin: 0; color: var(--fll-muted); font-size: .9rem; }
+#fll_lab .fll-result {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--fll-border);
+  border-radius: 12px;
+  background: var(--fll-card-2);
+}
+#fll_lab .fll-result[data-level="ok"] {
+  border-color: var(--fll-ok);
+  background: var(--fll-ok-bg);
+  color: var(--fll-ok);
+}
+#fll_lab .fll-result[data-level="warn"] {
+  border-color: var(--fll-warn);
+  background: var(--fll-warn-bg);
+  color: var(--fll-warn);
+}
+#fll_lab .fll-result[data-level="error"] {
+  border-color: var(--fll-error);
+  background: var(--fll-error-bg);
+  color: var(--fll-error);
+}
+#fll_lab .fll-result strong { display: block; margin-bottom: 4px; }
+#fll_lab .fll-result p { margin: 0; color: inherit; }
+#fll_lab .fll-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  min-height: 150px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px dashed var(--fll-border);
+  border-radius: 14px;
+  background: var(--fll-card-2);
+}
+#fll_lab .fll-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--fll-border);
+  border-top: 6px solid var(--fll-card-color, var(--fll-accent));
+  border-radius: 12px;
+  background: var(--fll-card);
+}
+#fll_lab .fll-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+#fll_lab .fll-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  background: var(--fll-card-color, var(--fll-accent));
+}
+#fll_lab .fll-card-state {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--fll-muted);
+  font-size: .85rem;
+}
+#fll_lab .fll-card button { width: 100%; }
+#fll_lab .fll-note {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--fll-accent);
+  border-radius: 8px;
+  background: var(--fll-accent-soft);
+  color: var(--fll-text);
+  font-size: .9rem;
+}
+#fll_lab .fll-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fll-muted);
+  font-size: .85rem;
+}
+#fll_lab .fll-legend li { margin: 0; }
+@media (max-width: 760px) {
+  #fll_lab { padding: 14px; }
+  #fll_lab .fll-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<section id="fll_lab" aria-label="Flutter 布局约束与 Key 复用实验室">
+  <div class="fll-head">
+    <div>
+      <h3>Flutter 布局与 Key 实验室</h3>
+      <p>两个离线推演器：先看父约束如何决定子布局，再看三棵树为什么需要 ValueKey。</p>
+    </div>
+    <span class="fll-badge">100% 离线 · 跟随页面主题</span>
+  </div>
+
+  <div class="fll-tabs" role="tablist" aria-label="实验室功能">
+    <button type="button" id="fll_tab_layout" role="tab" aria-selected="true" aria-controls="fll_panel_layout">① 约束与溢出诊断</button>
+    <button type="button" id="fll_tab_keys" role="tab" aria-selected="false" aria-controls="fll_panel_keys" tabindex="-1">② 三棵树与 Key 复用</button>
+  </div>
+
+  <section class="fll-panel" id="fll_panel_layout" role="tabpanel" aria-labelledby="fll_tab_layout">
+    <div class="fll-grid">
+      <div class="fll-box">
+        <h4>选择父容器与子组件</h4>
+        <div class="fll-field">
+          <label for="fll_parent_select">父容器</label>
+          <select id="fll_parent_select">
+            <option value="column">Column（垂直 Flex）</option>
+            <option value="row">Row（水平 Flex）</option>
+            <option value="container">Container（320 × 480）</option>
+            <option value="listview">ListView（纵向滚动）</option>
+          </select>
+        </div>
+        <div class="fll-field">
+          <label for="fll_child_select">直接子组件</label>
+          <select id="fll_child_select">
+            <option value="listview">ListView</option>
+            <option value="text">很长的 Text 文本</option>
+            <option value="fixed">Container(width: 360)</option>
+            <option value="expanded">Expanded</option>
+          </select>
+        </div>
+        <div class="fll-result" id="fll_result" data-level="ok">
+          <strong id="fll_result_title">准备推演</strong>
+          <p id="fll_result_desc">父组件给出约束，子组件回报尺寸。</p>
+        </div>
+        <p class="fll-kv">教学模型使用 320 逻辑像素宽度；真实 Flutter 还会考虑方向、文本缩放、SafeArea 与滚动轴。</p>
+      </div>
+
+      <div class="fll-box">
+        <h4>BoxConstraints 与修复代码</h4>
+        <h5>向下传递的约束</h5>
+        <pre id="fll_constraints"></pre>
+        <h5>布局因果链</h5>
+        <pre id="fll_tree"></pre>
+        <h5>最小修复建议</h5>
+        <pre id="fll_fix"></pre>
+      </div>
+    </div>
+    <ul class="fll-legend">
+      <li>绿色：约束成立，可以完成布局</li>
+      <li>黄色：需要条件或局部调整</li>
+      <li>红色：典型运行期布局异常</li>
+    </ul>
+  </section>
+
+  <section class="fll-panel" id="fll_panel_keys" role="tabpanel" aria-labelledby="fll_tab_keys" hidden>
+    <div class="fll-grid">
+      <div class="fll-box">
+        <h4>操作列表并观察 State</h4>
+        <div class="fll-modes" aria-label="Key 模式">
+          <button type="button" id="fll_mode_nokey" aria-pressed="true">无 Key</button>
+          <button type="button" id="fll_mode_valuekey" aria-pressed="false">ValueKey</button>
+        </div>
+        <div class="fll-cards" id="fll_cards" aria-live="polite"></div>
+        <div class="fll-controls">
+          <button type="button" id="fll_btn_increment">当前首项 +1</button>
+          <button type="button" id="fll_btn_swap">交换前两项</button>
+          <button type="button" id="fll_btn_insert">头部插入新项</button>
+          <button type="button" id="fll_btn_reset">重置</button>
+        </div>
+        <p class="fll-note">先给首项加几次 State，再交换或插入：无 Key 时计数留在原插槽；ValueKey 会让 State 跟着业务项移动。</p>
+      </div>
+
+      <div class="fll-box">
+        <h4>Element 复用判据</h4>
+        <pre id="fll_key_rule"></pre>
+        <h5>本次 diff 结果</h5>
+        <pre id="fll_diff_log"></pre>
+        <h5>为什么</h5>
+        <p id="fll_key_note"></p>
+        <h5>对应 Widget 代码</h5>
+        <pre id="fll_key_code"></pre>
+      </div>
+    </div>
+  </section>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  function byId(id) {
+    var node = document.getElementById(id);
+    if (!node) throw new Error("missing element: " + id);
+    return node;
+  }
+
+  var tabLayout = byId("fll_tab_layout");
+  var tabKeys = byId("fll_tab_keys");
+  var panelLayout = byId("fll_panel_layout");
+  var panelKeys = byId("fll_panel_keys");
+  var tabs = [tabLayout, tabKeys];
+  var panels = [panelLayout, panelKeys];
+
+  function selectTab(index) {
+    tabs.forEach(function (tab, i) {
+      var active = i === index;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.tabIndex = active ? 0 : -1;
+      panels[i].hidden = !active;
+    });
+  }
+
+  tabLayout.addEventListener("click", function () { selectTab(0); });
+  tabKeys.addEventListener("click", function () { selectTab(1); });
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      var next = event.key === "ArrowRight" ? (i + 1) % tabs.length : (i + tabs.length - 1) % tabs.length;
+      selectTab(next);
+      tabs[next].focus();
+    });
+  });
+
+  var parentSelect = byId("fll_parent_select");
+  var childSelect = byId("fll_child_select");
+  var result = byId("fll_result");
+  var resultTitle = byId("fll_result_title");
+  var resultDesc = byId("fll_result_desc");
+  var constraints = byId("fll_constraints");
+  var tree = byId("fll_tree");
+  var fix = byId("fll_fix");
+
+  var parentNames = {
+    column: "Column",
+    row: "Row",
+    container: "Container(320×480)",
+    listview: "ListView(vertical)"
+  };
+  var childNames = {
+    listview: "ListView",
+    text: "长 Text",
+    fixed: "Container(width: 360)",
+    expanded: "Expanded"
+  };
+
+  function layoutCase(parent, child) {
+    var data = {
+      constraints: "BoxConstraints(minWidth: 0, maxWidth: 320, minHeight: 0, maxHeight: 480)",
+      tree: parentNames[parent] + " 给出约束\n  └── " + childNames[child] + " 计算尺寸并回报",
+      level: "ok",
+      title: "布局成立",
+      desc: "父约束与子组件需求相容，没有典型溢出或无界错误。",
+      fix: "保持当前结构，并用 LayoutBuilder 或大字号数据做回归。"
+    };
+
+    if (parent === "column") {
+      data.constraints = "Cross axis: maxWidth 320（松约束）\nMain axis: maxHeight Infinity（无界）";
+      if (child === "listview") {
+        data.level = "error";
+        data.title = "Vertical viewport was given unbounded height";
+        data.desc = "Column 把纵向高度设为无界，ListView 的纵向 viewport 无法确定自身高度。";
+        data.fix = "用 Expanded(child: ListView(...))\n或者：SizedBox(height: 300, child: ListView(...))\n或改父级为 CustomScrollView + SliverList。";
+      } else if (child === "fixed") {
+        data.level = "warn";
+        data.title = "固定宽度会被父约束夹到 320";
+        data.desc = "Container.width=360 只有在父级 maxWidth 允许时才生效，320 上限会通过 clamp 约束它。";
+        data.fix = "使用 ConstrainedBox + BoxConstraints(maxWidth: 320)\n并让卡片随可用宽度伸缩，不依赖固定 360。";
+      } else if (child === "expanded") {
+        data.level = "ok";
+        data.title = "Expanded 是 Column 的合法 Flex 子项";
+        data.desc = "它占据纵向剩余空间；前提是 Column 自身拿到有界高度（页面 body 通常满足）。";
+        data.fix = "保持 Expanded；若 Column 也处于无界滚动容器，要先给外层有限高度。";
+      } else {
+        data.title = "长 Text 在 320 宽度内换行";
+        data.desc = "Column 给横向最大宽度 320，Text 可在有限宽度内分行并回报自然高度。";
+        data.fix = "保持约束；超长单词用 softWrap / overflow 策略并测试大字号。";
+      }
+    } else if (parent === "row") {
+      data.constraints = "Main axis: maxWidth Infinity（非弹性子项）\nCross axis: maxHeight 480（松约束）";
+      if (child === "text") {
+        data.level = "error";
+        data.title = "RenderFlex overflowed";
+        data.desc = "Row 给非弹性 Text 无限宽约束，长文本不按 320 换行，最终主轴总宽度超过可用空间。";
+        data.fix = "用 Expanded(child: Text(...)) 提供有限宽度\n或 Flexible + overflow 策略缩小文本。";
+      } else if (child === "fixed") {
+        data.level = "error";
+        data.title = "RenderFlex overflowed";
+        data.desc = "固定宽度 360 大于 Row 可用宽度 320，主轴子项总尺寸超限。";
+        data.fix = "改成 Expanded/Flexible，或把宽度约束在可用范围内。";
+      } else if (child === "listview") {
+        data.level = "error";
+        data.title = "视口横向约束无界（unbounded width）";
+        data.desc = "Row 给非弹性 ListView 无界宽度，viewport 无法确定横向尺寸。";
+        data.fix = "用 Expanded(child: ListView(...))\n或者在 Row 内包 SizedBox(width: 240, ...)。";
+      } else {
+        data.title = "Expanded 是 Row 的合法 Flex 子项";
+        data.desc = "Expanded 可以拿走 Row 的剩余宽度，但内部组件仍要正确处理得到的紧约束。";
+        data.fix = "保持 Expanded；如果内部是滚动视图，确认滚动方向与宽高边界。";
+      }
+    } else if (parent === "container") {
+      data.constraints = "Loose BoxConstraints\n0 <= width <= 320, 0 <= height <= 480";
+      if (child === "expanded") {
+        data.level = "error";
+        data.title = "Incorrect use of ParentDataWidget";
+        data.desc = "Expanded 只能直接放在 Row、Column 或 Flex 下，Container 不提供 Flex ParentData。";
+        data.fix = "Container(\n  child: Column(children: [Expanded(child: Body())]),\n)";
+      } else if (child === "listview") {
+        data.title = "ListView 获得有限高度 480";
+        data.desc = "Container 的有界约束让纵向 viewport 可以计算大小并滚动。";
+        data.fix = "保持有界父级，长列表再用 builder/Sliver 懒构建。";
+      } else if (child === "fixed") {
+        data.level = "warn";
+        data.title = "固定宽度 360 被夹到 320";
+        data.desc = "Container 父级提供 maxWidth=320，子 Container 的 width 会被约束缩到上限。";
+        data.fix = "优先使用 maxWidth 约束与 Expanded，不要假设指定 width 一定生效。";
+      } else {
+        data.title = "长 Text 在有界宽度中换行";
+        data.desc = "Text 得到有限最大宽度，可以根据内容高度完成布局。";
+        data.fix = "保持布局，测试文本缩放与超长无空格字符串。";
+      }
+    } else {
+      data.constraints = "Cross axis: width tight 320\nMain axis: minHeight 0, maxHeight Infinity";
+      if (child === "listview") {
+        data.level = "error";
+        data.title = "Vertical viewport was given unbounded height";
+        data.desc = "纵向 ListView 直接把纵向无界主轴传给另一个纵向 ListView，内层 viewport 无法确定高度。";
+        data.fix = "不要嵌套同方向滚动列表；改成 SliverList，或给内层明确高度并设置滚动物理约束。";
+      } else if (child === "expanded") {
+        data.level = "error";
+        data.title = "Incorrect use of ParentDataWidget";
+        data.desc = "ListView 不是 Flex，直接子项不能是 Expanded。";
+        data.fix = "ListView.builder(\n  itemBuilder: (_, index) => Row(children: [Expanded(child: Item())]),\n)";
+      } else if (child === "fixed") {
+        data.level = "warn";
+        data.title = "交叉轴宽度被 tight 到 320";
+        data.desc = "纵向 ListView 给子项紧宽约束，Container.width=360 会被压到视口宽度。";
+        data.fix = "把固定宽度改成 maxWidth 约束，并用 Padding 留下可读边距。";
+      } else {
+        data.title = "Text 按视口宽度换行";
+        data.desc = "ListView 给交叉轴紧宽度、主轴按内容高度；长文本可在 320 内换行。";
+        data.fix = "保持 builder 懒构建，并设置足够的行间距与缓存范围。";
+      }
+    }
+    return data;
+  }
+
+  function renderLayout() {
+    var data = layoutCase(parentSelect.value, childSelect.value);
+    result.setAttribute("data-level", data.level);
+    resultTitle.textContent = data.title;
+    resultDesc.textContent = data.desc;
+    constraints.textContent = data.constraints;
+    tree.textContent = data.tree;
+    fix.textContent = data.fix;
+  }
+  parentSelect.addEventListener("change", renderLayout);
+  childSelect.addEventListener("change", renderLayout);
+  renderLayout();
+
+  var cards = byId("fll_cards");
+  var diffLog = byId("fll_diff_log");
+  var keyNote = byId("fll_key_note");
+  var keyRule = byId("fll_key_rule");
+  var keyCode = byId("fll_key_code");
+  var modeNoKey = byId("fll_mode_nokey");
+  var modeValueKey = byId("fll_mode_valuekey");
+
+  var initialItems = [
+    { id: "a", label: "红方 A", color: "#ef4444" },
+    { id: "b", label: "绿方 B", color: "#16a34a" },
+    { id: "c", label: "蓝方 C", color: "#2563eb" }
+  ];
+  var items = [];
+  var slotCounts = [];
+  var itemCounts = {};
+  var useValueKey = false;
+  var insertSeq = 0;
+  var extraColors = ["#a855f7", "#f97316", "#0891b2", "#ca8a04"];
+
+  function resetState() {
+    items = initialItems.map(function (item) { return { id: item.id, label: item.label, color: item.color }; });
+    slotCounts = [0, 0, 0];
+    itemCounts = { a: 0, b: 0, c: 0 };
+    insertSeq = 0;
+    diffLog.textContent = "初始列表：A / B / C\n每个子节点都是同类型 Stateful Tile。\n点击“当前首项 +1”后观察计数。";
+    keyNote.textContent = "无 Key 时，Widget 类型相同且位置顺序可复用，State 留在原插槽；ValueKey 会把业务 ID 作为匹配身份。";
+    renderKeyState();
+  }
+
+  function countFor(item, index) {
+    return useValueKey ? (itemCounts[item.id] || 0) : (slotCounts[index] || 0);
+  }
+
+  function renderKeyState() {
+    var nodes = items.map(function (item, index) {
+      var card = document.createElement("article");
+      card.className = "fll-card";
+      card.style.setProperty("--fll-card-color", item.color);
+
+      var title = document.createElement("div");
+      title.className = "fll-card-title";
+      var dot = document.createElement("span");
+      dot.className = "fll-dot";
+      dot.setAttribute("aria-hidden", "true");
+      var name = document.createElement("span");
+      name.textContent = item.label;
+      title.appendChild(dot);
+      title.appendChild(name);
+
+      var state = document.createElement("span");
+      state.className = "fll-card-state";
+      state.textContent = (useValueKey ? "State 跟随 " + item.id + "：" : "位置 " + (index + 1) + " 的 State：") + countFor(item, index);
+
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "这项 +1";
+      button.addEventListener("click", function () {
+        if (useValueKey) {
+          itemCounts[item.id] = (itemCounts[item.id] || 0) + 1;
+        } else {
+          slotCounts[index] = (slotCounts[index] || 0) + 1;
+        }
+        renderKeyState();
+      });
+
+      card.appendChild(title);
+      card.appendChild(state);
+      card.appendChild(button);
+      return card;
+    });
+    cards.replaceChildren.apply(cards, nodes);
+
+    modeNoKey.setAttribute("aria-pressed", useValueKey ? "false" : "true");
+    modeValueKey.setAttribute("aria-pressed", useValueKey ? "true" : "false");
+    keyRule.textContent = "canUpdate(oldWidget, newWidget):\n  old.runtimeType === new.runtimeType\n  && old.key === new.key\n\n" + (useValueKey ? "当前：ValueKey(item.id) → 按业务 ID 匹配旧 Element" : "当前：key == null → 同类型按位置顺序复用 Element");
+    keyCode.textContent = useValueKey
+      ? "for (final item in items)\n  Tile(key: ValueKey(item.id), item: item)\n\n// 换序时：旧 Element 按 key 找到并移动\n// State 跟着 item.id 走"
+      : "for (final item in items)\n  Tile(item: item)\n\n// 换序时：同类型 Widget 按位置更新\n// State 留在旧插槽，颜色/文案换成新项";
+  }
+
+  function incrementFirst() {
+    if (items.length === 0) return;
+    if (useValueKey) {
+      var id = items[0].id;
+      itemCounts[id] = (itemCounts[id] || 0) + 1;
+    } else {
+      slotCounts[0] = (slotCounts[0] || 0) + 1;
+    }
+    diffLog.textContent = "首项自增：改变一个 Tile 的局部 State。\n" + (useValueKey ? "ValueKey 只标记该业务项，其他项身份不变。" : "无 Key 时计数属于位置 1 的 Element，而不是概念里的颜色项。");
+    renderKeyState();
+  }
+
+  function swapFirstTwo() {
+    if (items.length < 2) return;
+    var before = items[0].label + " / " + items[1].label;
+    items = [items[1], items[0]].concat(items.slice(2));
+    diffLog.textContent = "交换前两项：" + before + "\n→ " + items[0].label + " / " + items[1].label + "\n" + (useValueKey ? "ValueKey 命中旧 Element，State 随 A/B 一起搬运。" : "Element 留在原位置复用，位置 1/2 的 State 没有随颜色交换。");
+    renderKeyState();
+  }
+
+  function insertHead() {
+    insertSeq += 1;
+    var id = "new-" + insertSeq;
+    var color = extraColors[(insertSeq - 1) % extraColors.length];
+    items = [{ id: id, label: "新项 " + id, color: color }].concat(items);
+    if (useValueKey) {
+      itemCounts[id] = 0;
+    } else {
+      slotCounts.push(0);
+    }
+    diffLog.textContent = "头部插入 " + id + "\n" + (useValueKey ? "旧项按 ValueKey 保留原 State；新项获得全新的 0。" : "旧 Element 按位置向后复用，计数整体串到新内容上，末尾新 Element 才是 0。");
+    renderKeyState();
+  }
+
+  function setKeyMode(valueKey) {
+    if (useValueKey === valueKey) return;
+    useValueKey = valueKey;
+    if (useValueKey) {
+      itemCounts = {};
+      items.forEach(function (item) { itemCounts[item.id] = 0; });
+      slotCounts = items.map(function () { return 0; });
+      diffLog.textContent = "已切换到 ValueKey。\n为确保对比公平，重置所有计数；请重新给首项 +1 后再交换。";
+    } else {
+      slotCounts = items.map(function () { return 0; });
+      itemCounts = {};
+      items.forEach(function (item) { itemCounts[item.id] = 0; });
+      diffLog.textContent = "已切换到无 Key。\n已重置计数；现在加一后交换，观察 State 留在原插槽。";
+    }
+    keyNote.textContent = useValueKey
+      ? "ValueKey 让框架把 State 与业务身份绑定，交换位置时移动 Element 而不是重建。"
+      : "无 Key 时同类型 Widget 会按位置匹配；这是复用优化，但当业务项有局部 State 时会表现为错位。";
+    renderKeyState();
+  }
+
+  modeNoKey.addEventListener("click", function () { setKeyMode(false); });
+  modeValueKey.addEventListener("click", function () { setKeyMode(true); });
+  byId("fll_btn_increment").addEventListener("click", incrementFirst);
+  byId("fll_btn_swap").addEventListener("click", swapFirstTwo);
+  byId("fll_btn_insert").addEventListener("click", insertHead);
+  byId("fll_btn_reset").addEventListener("click", resetState);
+  resetState();
+})();
+</script>
+</body>
+</html>

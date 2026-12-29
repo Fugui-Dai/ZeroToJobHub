@@ -6,291 +6,10 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户（24 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #d97706;
-  --accent-soft: #fef3c7;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
@@ -332,26 +51,41 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <main class="main" id="mainContent">
     <p class="hero-sub">防超卖与状态机 → 微信/支付宝/Stripe 支付回调验签与对账掉单补偿 → 延迟队列/定时任务 → Webhook 幂等投递 → 流式导出与国际化时区</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握任意后端语言、SQL 与基础认证授权 · WeChat Pay v3 · Stripe Webhooks · IANA TZ</span></div><div class="pr-links"><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a><a class="pr-link" href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">先学：MySQL 数据库 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2000s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">真实商业系统绝不是增删改查 Demo：防超卖、订单状态机、幂等重试与对账补偿，都是电商与金融行业用真金白银踩坑总结的经验。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">电商大促催生库存扣减与状态机设计</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">分布式支付普及，幂等键与异步对账成刚需</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">审计追踪、软删与合规留痕纳入架构基线</span></li><li><span class="ztjh-origin-yr">当下</span><span class="ztjh-origin-ev">AI 写代码再快，业务边界与账务守恒仍靠人拍板</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>吃透这些高频业务套路，写出来的后端代码才真正经得起上线考验。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-payment_webhook_lab">🛠 支付状态机与 Webhook 掉单补偿交互演示器</a></div>
     <h1 id="top" class="book-title">业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户</h1>
 <blockquote class="callout callout-warning"><strong>官方权威文档直链</strong>（适配基线：<code>WeChat Pay API v3 · Stripe Webhooks · Cron/Queue · IANA TZ</code> · 核验 <code>2026-12</code>）：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012062524" target="_blank" rel="noopener noreferrer">微信支付 API v3 文档</a> · <a href="https://docs.stripe.com/webhooks/best-practices" target="_blank" rel="noopener noreferrer">Stripe Webhooks 最佳实践</a> · <a href="https://opendocs.alipay.com/" target="_blank" rel="noopener noreferrer">支付宝开放平台文档</a> · <a href="https://www.iana.org/time-zones" target="_blank" rel="noopener noreferrer">IANA 时区数据库</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP 文件上传安全</a><br /><em>合规提示：涉及真实资金的系统严禁跳过<strong>服务端金额复算、签名验真、沙箱测试与每日对账</strong>；前端传来的价格、折扣、支付成功状态<strong>一律不可信</strong>！</em></blockquote>
 <blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：请先掌握任意一门后端语言、SQL 与 <a href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">《认证授权》</a>。学校与基础课只教 CRUD，而公司真正每天让你写、写错就要赔钱的，正是本课这些 <strong>“教科书不教但上线必用”的业务工程模式</strong>！</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：资金、订单状态机与防超卖（第 1–6 课）</h2></section>
-<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 金钱存储铁律：永远别用 float / double 算钱！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> <strong>金钱存储铁律：永远别用 <code>float / double</code> 算钱！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>在计算机二进制里 <code>0.1 + 0.2 = 0.30000000000000004</code>！</p>
-<ul><li><strong>正道</strong>：数据库用 <strong>最小货币单位整数 <code>BIGINT</code>（如分 cents）</strong> 或 <strong>定点数 <code>DECIMAL(18, 4)</code></strong>，并<strong>同时记录币种 <code>currency</code>（如 <code>CNY</code>/<code>USD</code>）</strong>（注意日元无小数位！）。</li></ul>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 金钱存储铁律：永远别用 float / double 算钱！"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 金钱存储铁律：永远别用 <code>float / double</code> 算钱！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在计算机 IEEE-754 二进制浮点里，连最简单的 <code>0.1 + 0.2</code> 都等于 <strong><code>0.30000000000000004</code></strong>！拿 <code>float</code> 记账，跑 1 万笔退款和优惠券分摊就会凭空多出/少掉几分钱，财务月底对账直接炸锅！</p>
+<ul><li><strong>正道 2 选 1</strong>：① <strong>最小货币单位整数 <code>BIGINT</code></strong>（人民币/美元存“分” <code>¥19.90 → 1990</code>，微信支付 API v3 全用它！）；② <strong>定点数 <code>DECIMAL(18, 4)</code></strong>（适合涉汇率/单价精确到厘的场景）。</li><li><strong>多币种防坑</strong>：永远同时保存 <strong><code>currency</code> 币种字段</strong>（如 <code>CNY / USD / JPY</code>）——<strong>日元 <code>JPY</code> 与韩元 <code>KRW</code> 没有小数位（无“分”），盲目 <code>÷ 100</code> 会直接把价格砍掉 100 倍！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 订单状态机设计（杜绝“已取消订单突然变已支付”！）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 订单状态机设计（杜绝“已取消订单突然变已支付”！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>画清允许的状态转移图，数据库更新必须带<strong>前置状态 CAS 条件</strong>（乐观防并发乱序）：</p>
+<p>新手写 <code>UPDATE orders SET status = &#x27;PAID&#x27; WHERE order_no = ?</code>，遇上“用户刚取消订单 0.1 秒后延迟的支付成功回调抵达”或“退款完成后旧回调重发”，直接把 <code>REFUNDED / CLOSED</code> 覆盖回 <code>PAID</code> 导致白白发货亏钱！</p>
+<ul><li><strong>工程铁律</strong>：把合法流转画成状态机（如 <code>PENDING_PAY → PAID → SHIPPED → COMPLETED</code>，或 <code>PENDING_PAY → CLOSED</code>），每条更新 SQL 强制带 <strong>前置状态 CAS 条件</strong>（乐观锁！）：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">UPDATE orders
 SET status = &#x27;PAID&#x27;, paid_at = NOW(), version = version + 1
 WHERE order_no = ? AND status = &#x27;PENDING_PAY&#x27;;
--- 检查 affected_rows == 1 才继续发货/加会员！否则直接幂等返回成功！</code></pre></div>
+-- 务必检查受影响行数 affected_rows == 1 才准执行后续发货/开通会员！
+-- 若 affected_rows == 0：查当前状态——若已是 PAID 则幂等返回成功；若是 CLOSED 则触发异常退款告警！</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 防止库存超卖与“下单扣还是支付扣”"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 防止库存超卖与“下单扣还是支付扣”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>方案 A（预占 + 超时释放，电商主流）</strong>：<code>UPDATE sku SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code>（DB 行锁原子扣减，检查受影响行数 = 1）；15 分钟未支付自动关单回滚库存。</li><li><strong>方案 B（高并发秒杀）</strong>：Redis Lua 原子预扣 + MQ 异步建单 + 数据库最终兜底（详见 <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a>）。</li></ul>
+<p>商品只有 <code>10</code> 件，双十一瞬间涌进 <code>100</code> 人同时点击下单，用“先 <code>SELECT stock</code> 判断 &gt; 0 再 <code>UPDATE stock = stock - 1</code>”在并发下 100% 卖出 30 件超卖赔违约金！</p>
+<ul><li><strong>方案 A（下单预占 + 超时释放，电商主流）</strong>：一条原子 SQL <code>UPDATE sku SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code>（依赖 InnoDB 行锁 + <code>affected_rows == 1</code> 判定抢到！），15 分钟未支付自动关单加回库存。</li><li><strong>方案 B（超级热点秒杀）</strong>：Redis Lua 脚本原子预扣库存 + 发 MQ 异步建单 + 数据库最终兜底（详见 <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a>），绝不让 10 万并发直接打穿 MySQL 单行锁！</li><li><strong>选型对比</strong>：“拍下减库存”体验稳、防付完钱没货；“付款减库存”防恶意占坑不付款（常配合限购与极短锁库时间折中）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 互动演练：支付回调乱序、重复与掉单补偿"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 互动演练：支付回调乱序、重复与掉单补偿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先在下面交互实验台亲自模拟一遍“重复投递 / 伪造金额 / 回调丢失”，把状态机和补偿直觉刻进脑子里：</p>
 <div class="widget-embed" id="widget-payment_webhook_lab"><style>#widget-payment_webhook_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#fffbeb;color:#451a03}
 #widget-payment_webhook_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #fde68a;border-radius:14px;padding:16px}
 #widget-payment_webhook_lab h3{margin:0 0 6px;font-size:16px}
@@ -439,10 +173,11 @@ function ev(t){
 </script></div>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li><strong>价格永远服务端查表重算</strong>，绝不信前端传的 <code>amount=0.01</code>！</li><li><strong>回调必须验签</strong>（平台公钥验证请求签名 + 时间戳防重放），并核对 <code>out_trade_no</code> 与<strong>实付金额</strong>是否与订单分毫不差。</li><li><strong>回调接口必须幂等</strong>：支付平台会连续重试多次，重复通知绝不能重复发两次会员！</li><li><strong>主动查单补偿（兜底）</strong>：网络抖动可能永远收不到回调——定时任务扫描“超过 2 分钟仍 <code>PENDING_PAY</code>”的订单主动调平台查单 API！</li><li><strong>每日自动对账（T+1）</strong>：下载平台账单 CSV 与本地 <code>payment_tx</code> 逐笔比对（多单/漏单/金额不符立即告警）。</li></ol>
+<ol><li><strong>价格永远服务端查库重算</strong>：前端只准传 <code>sku_id + count + coupon_id</code>，绝不信前端传来的 <code>amount=0.01</code>！</li><li><strong>回调必须先验签再核金额</strong>：用平台公钥验证原始报文签名与时间戳防伪造重放，并逐分核对 <code>out_trade_no</code> 与<strong>实付金额 == 数据库应收金额</strong>（多/少 1 分立刻告警拒发！）。</li><li><strong>回调处理必须幂等</strong>：网络抖动时支付平台一定会重复推送多次，重复通知绝不能发两次会员或加两次余额！</li><li><strong>主动查单补偿（兜底防掉单）</strong>：发版重启刚好错过回调怎么办？定时任务扫“超过 2 分钟仍 <code>PENDING_PAY</code>”的订单主动调平台查单 API 追平！</li><li><strong>每日自动对账（T+1）</strong>：拉平台交易账单与本地 <code>payment_tx</code> 逐笔比对（抓长款/短款/金额差，详见 <a href="../wechat-alipay-payment-course/微信支付与支付宝支付全端接入实战_手机端_电脑端_验签_退款与对账教程.html">《微信支付与支付宝支付全端接入实战》</a>）。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 退款、部分退款与不可变财务流水（双录记账思维）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 退款、部分退款与不可变财务流水（双录记账思维）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>钱包余额不要只做 <code>UPDATE balance = balance - 100</code>，必须伴随一条<strong>只追加不可删改的流水表 <code>ledger_entries</code></strong>（变动前、变动额、变动后、唯一业务单号 <code>biz_no</code> 防重入）；每笔退款生成独立 <code>refund_no</code>！</p>
+<p>绝对不要只建一个可变字段 <code>users.balance</code> 做 <code>balance = balance - 100</code>——一旦某天客户投诉“我昨天少了 50 块去哪了”，你连根毛都查不出来！</p>
+<ul><li><strong>不可变流水表 <code>ledger_entries</code>（只准 <code>INSERT</code> 追加，严禁 <code>UPDATE / DELETE</code>！）</strong>：每笔变动必须记录 <code>entry_id</code>、<code>account_id</code>、<code>before_fen</code>、<code>delta_fen</code>（正进负出）、<code>after_fen</code>、<code>biz_type</code>（<code>ORDER_PAY / REFUND / ADJUST</code>）和 <strong>全局唯一业务单号 <code>biz_no</code>（天然防重入！）</strong>。</li><li><strong>部分退款铁律</strong>：同一事务锁住原支付单并校验 <strong><code>累计已退金额 + 本次退款金额 ≤ 实付金额</code></strong>，每笔退款生成独立唯一 <code>out_refund_no</code>！</li></ul>
 <details class="qa-box">
 <summary>自测：支付回调接口收到微信/Stripe 通知时，先改订单状态还是先验签、核对金额？</summary><div class='qa-body'>
 <p>必须先验证平台签名与时间戳合法性 → 再比对回调订单号与实付金额是否完全等于库中应付金额 → 再在事务内用 WHERE status = 'PENDING_PAY' 做幂等 CAS 更新！顺序错一步就可能被伪造 1 分钱刷走万元商品。</p>
@@ -450,66 +185,86 @@ function ev(t){
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：异步任务、延迟队列与定时调度（第 7–11 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 什么时候必须异步？（别让用户转圈等 30 秒！）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 什么时候必须异步？（别让用户转圈等 30 秒！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>发邮件、发短信、生成 PDF、转码视频、AI 调用、同步外部 CRM——全部<strong>先落库任务表/入队 → 立即返回 <code>202 Accepted</code> + <code>job_id</code> → Worker 异步执行 + 状态查询/推送</strong>。</p>
+<p>同步 HTTP 接口只适合 <strong>&lt; 200ms</strong> 的核心读写；凡涉及发邮件、发短信、生成 PDF/Excel、视频转码、调用慢速大模型 API、同步第三方 CRM——全部遵循 <strong>“落库任务表/入队 → 立即返回 <code>202 Accepted</code> + <code>job_id</code> → 后台 Worker 异步执行 → 前端轮询/SSE/WebSocket 查进度！”</strong></p>
+<ul><li>这样做的好处：① 彻底释放 Web 线程/连接池防雪崩；② 失败了可独立重试不拖累主下单事务；③ 支持削峰填谷平滑应对流量暴涨。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 优雅处理任务重试：指数退避 + 抖动 + 死信队列（DLQ）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 优雅处理任务重试：指数退避 + 抖动 + 死信队列（DLQ）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>失败了绝不要死循环每秒疯狂重试把对方打挂！</p>
-<ul><li>间隔公式：<code>delay = min(max_delay, base * 2^attempt) + random_jitter</code>。</li><li>区分<strong>可重试错误</strong>（<code>429</code>、<code>503</code>、网络超时）与<strong>不可重试错误</strong>（参数错、账号不存在）。超过最大次数进 <strong>DLQ 死信队列</strong>并告警人工处理。</li></ul>
+<p>外部依赖挂掉 30 秒时，死循环每秒狂试只会把对方彻底打死！</p>
+<ul><li><strong>标准退避公式</strong>：<code>delay = min(max_delay, base * 2^attempt) + random_jitter</code>（如 <code>2s → 4s → 8s → 16s</code>，加随机抖动防止 1000 个任务同一秒醒来共振！）。</li><li><strong>先分类再重试</strong>：<code>429 / 503 / 网络超时</code> 属于可重试瞬时故障；<strong>参数格式错、余额不足、账号已注销</strong> 属于永久性错误，重试 100 次也必败，直接标记失败！</li><li><strong>死信队列（DLQ）</strong>：超过最大重试次数（如 5 次）的消息转入 DLQ 并推告警，排查修好 Bug 后支持人工/脚本一键安全重放。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 分布式定时任务：为什么多实例部署不能直接开本地 Cron？"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 分布式定时任务：为什么多实例部署不能直接开本地 Cron？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>你有 3 台后端容器，各自跑一个 <code>@Scheduled</code> 每天 0 点发扣款短信，用户就会收到 <strong>3 条</strong>！ <strong>正道</strong>：使用带分布式锁/抢占语义的调度器（如 <strong>XXL-JOB / Temporal / BullMQ / Celery Beat 单实例 / PG <code>FOR UPDATE SKIP LOCKED</code></strong>）。</p>
+<p>开发期单台机器跑 <code>@Scheduled(&quot;0 0 9 * * ?&quot;)</code> 一切正常；一上 K8s 扩成 <strong>3 个副本容器</strong>，第二天早上 9 点每个客户都收到 <strong>3 条催缴短信 / 扣 3 次续费</strong>，直接投诉炸锅！</p>
+<ul><li><strong>正道 3 选 1</strong>：① 轻量中小项目用 <strong>PostgreSQL <code>FOR UPDATE SKIP LOCKED</code></strong> 或 Redis 分布式租约锁抢占执行权；② 中型服务用 <strong>BullMQ / Celery Beat 单调度节点</strong> 或 <strong>XXL-JOB</strong> 统一调度；③ 复杂多步编排用 <strong>Temporal</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li><strong>扫表轮询（中小体量超稳！）</strong>：<code>WHERE status=&#x27;PENDING&#x27; AND expire_at &lt;= NOW()</code> 走联合索引分批扫。</li><li><strong>Redis ZSet</strong>（score=到期时间戳）+ 消费锁。</li><li><strong>MQ 延迟消息</strong>（RocketMQ 定时/延迟、RabbitMQ 插件）。</li><li><strong>工作流引擎（Temporal）</strong>：超长周期（如“7 天后发回访邮件”、跨步骤补偿）王者！</li></ol>
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>优点</th><th>坑与适用体量</th></tr></thead><tbody><tr><td><strong>扫表轮询（Indexed Poll）</strong></td><td><strong>最简单可靠、重启不丢！</strong></td><td>建 <code>(status, expire_at)</code> 联合索引分批扫，中小体量首选！</td></tr><tr><td><strong>Redis ZSet（score=到期戳）</strong></td><td>毫秒级延迟精准</td><td>需防消费丢消息 + Redis 持久化告警</td></tr><tr><td><strong>MQ 延迟/定时消息</strong></td><td>天然削峰解耦（RocketMQ 等）</td><td>不同 MQ 延迟粒度/最大时长限制不同</td></tr><tr><td><strong>工作流引擎 Temporal</strong></td><td><strong>超长周期（7 天/30 天）与补偿王者</strong></td><td>运维成本相对较高，复杂业务超值</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 优雅处理外部依赖超时、限流与邮件/短信模板防轰炸"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 优雅处理外部依赖超时、限流与邮件/短信模板防轰炸</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>任何对外 HTTP 调用（短信/支付/AI）<strong>必须设连接超时 + 读取超时</strong>！短信验证码务必加<strong>60 秒冷却 + 单手机号日上限 + 图形验证码</strong>（防止被恶意刷爆几万块短信费！）。</p>
+<ul><li><strong>零裸请求铁律</strong>：任何对外 HTTP 调用（短信/支付/邮件/AI）<strong>必须显式设置 <code>connect_timeout</code>（如 2–3s）+ <code>read_timeout</code>（如 5–10s）</strong>！缺超时一个卡死的第三方能把你全部工作线程吃光！</li><li><strong>短信验证码防刷护城河</strong>：单手机号 <code>60s</code> 冷却 + 日上限（5–10 条）+ 同 IP/设备限流 + 发送前必过行为/图形验证码 + 监控日账单超阈值告警——没配这些，黑产一夜能刷爆你几万块短信费！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：Webhook 设计、投递与接收双视角（第 12–15 课）</h2></section>
-<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 当你是 Webhook 发送方：签名 + 重试 + 事件 ID"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 当你是 <strong>Webhook 发送方</strong>：签名 + 重试 + 事件 ID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 当你是 Webhook 发送方：签名 + 重试 + 事件 ID"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 当你是 Webhook 发送方：签名 + 重试 + 事件 ID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>对接 B 端客户系统时，主动推送事件通知必须做到可验伪、可去重、可追溯：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">http</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-http">POST https://customer.example.com/webhooks
 X-Event-Id: evt_01JXYZ...
 X-Timestamp: 1798288000
 X-Signature: sha256=HMAC_SHA256(secret, timestamp + &quot;.&quot; + raw_body)</code></pre></div>
-<p>为每个事件带全局唯一 <code>event_id</code>，要求客户端 <strong>5 秒内返回 <code>2xx</code></strong>；超时/失败按指数退避重试 24h，并在控制台提供<strong>投递历史与一键重发</strong>！</p>
+<ul><li>给每个事件附带全局唯一 <code>event_id</code>；要求对方 <strong>5 秒内返回 <code>2xx</code></strong>（别等对方干完慢业务！）；失败按指数退避持续重试（如 24 小时内最多 8–10 次）；控制台务必提供 <strong>投递日志与“一键重发”按钮</strong>，极大降低售后联调成本！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 当你是 <strong>Webhook 接收方</strong>：先验原始体 + 秒回 200 + 异步处理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>头号坑</strong>：验签必须用<strong>原始未解析字节流 <code>raw_body</code></strong>，不能先 <code>JSON.parse()</code> 再 <code>JSON.stringify()</code>（键顺序或空格一变签名全挂！）。接收端落库 <code>event_id</code> 唯一索引去重后立即回 <code>200</code>，业务交给 Worker 异步消费！</p>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>90% 新手必踩的头号大坑</strong>：在 Express/FastAPI/Spring 里让框架自动把请求体解析成 JSON 对象，然后再 <code>JSON.stringify(obj)</code> 去验签——<strong>哪怕键顺序变了一位或少了个空格，HMAC/RSA 签名立刻验证失败！</strong></p>
+<ul><li><strong>标准接收 4 步</strong>：① 读取原始字节流 <strong><code>raw_body</code></strong> 验签（必须用恒定时间比较 <code>hmac.compare_digest</code> 防时序攻击！）；② 将 <code>event_id</code> 插入去重表（<code>UNIQUE</code> 冲突直接秒回 <code>200</code>）；③ 立刻回 <code>200 OK</code> 告知发送方停止重试；④ 把载荷丢给后台 Worker 慢慢跑真实业务！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 回调安全防护：防 SSRF、防重放与密钥无缝轮换"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 回调安全防护：防 SSRF、防重放与密钥无缝轮换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>允许客户填写回调地址时必须屏蔽内网 IP 与元数据地址（防 SSRF）；校验 <code>|now - timestamp| &lt;= 5 分钟</code> 防重放；支持<strong>双密钥过渡窗口</strong>（新旧 Secret 同时有效 24h）。</p>
+<ul><li><strong>防 SSRF（服务器请求伪造）</strong>：只要允许客户自己填 Webhook URL，<strong>必须严格限制仅 <code>https://</code>，DNS 解析后封禁一切内网与回环 IP</strong>（<code>127.0.0.0/8</code>、<code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>、以及致命的云元数据地址 <strong><code>169.254.169.254</code></strong>！），且禁用自动跟随重定向跳进内网！</li><li><strong>防重放攻击</strong>：验签同时校验 <code>|now - X-Timestamp| &lt;= 300 秒</code>（5 分钟窗口）；</li><li><strong>无痛密钥轮换</strong>：支持 <strong>双 Secret 过渡期</strong>（24 小时内同时接受新旧两把签名），防止一换密钥全网客户回调瞬间断流！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用独立 Adapter 层包住第三方 SDK，<strong>不要让微信/Stripe 的字段名污染你整个系统</strong>；留好 Mock / 沙箱切换开关。</p>
+<p>绝不要把微信支付、Stripe、阿里云短信或物流公司的私有字段名（如 <code>wx_errcode</code>、<code>trade_state</code>）到处散落在核心订单代码里！抽一层薄薄的 <strong>Adapter 防腐层</strong>，对外只暴露你自己干净的领域接口；同时预留沙箱开关和Mock 录制回放能力，将来换供应商时只改 1 个适配器文件！</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：大文件导入导出、报表与搜索体验（第 16–19 课）</h2></section>
-<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 导出 50 万行 Excel 为什么把后端 OOM 崩了？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> <strong>导出 50 万行 Excel 为什么把后端 OOM 崩了？</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>因为你一次性 <code>SELECT *</code> 把 50 万行塞进内存并构建完整 DOM Excel！ <strong>正道</strong>：① 异步任务导出；② 游标/分页（<code>WHERE id &gt; last_id LIMIT 2000</code>）<strong>流式写入 CSV 或 Streaming XLSX</strong>；③ 上传对象存储，发预签名下载链接（有效期 24h）；④ <strong>防 CSV 公式注入</strong>：以 <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> 开头的单元格前置单引号或转义！</p>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 导出 50 万行 Excel 为什么把后端 OOM 崩了？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 导出 50 万行 Excel 为什么把后端 OOM 崩了？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>因为你写了同步 <code>SELECT * FROM orders</code> 一次把 50 万行全拽进 JVM/Python 内存，再拼一整棵 DOM <code>.xlsx</code> 树——单次导出吃掉 <code>4 GB</code> 内存直接引发 OOM Killer 干死整台业务容器！</p>
+<ul><li><strong>生产级导出 4 步正道</strong>：① 走 <strong>异步任务</strong>（点完弹出“正在后台生成，完成后可下载”）；② 用 <strong>键集游标分页</strong>（<code>WHERE id &gt; last_id ORDER BY id LIMIT 2000</code>）分批拉取并<strong>流式写入 CSV 或 Streaming XLSX（如 EasyExcel / openpyxl write_only）</strong>；③ 写完上传对象存储 OSS/S3，下发带短有效期（如 24h）的 <strong>预签名下载链接</strong>；④ <strong>防 CSV 公式注入</strong>：任何以 <code>= / + / - / @</code> 开头的文本单元格前置单引号 <code>&#x27;</code> 转义，防止财务双击打开 Excel 触发恶意宏公式！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 大批量 Excel/CSV 导入：校验报告与分批事务"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 大批量 Excel/CSV 导入：校验报告与分批事务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>先传对象存储 → 逐行流式校验 → 明确返回“成功 9,980 条，失败 20 条（附可下载错误明细 CSV：第几行、哪一列、什么原因）”，避免错 1 行导致用户重传 100 次！</p>
+<p>最反人类的设计是：用户好不容易整理好 <code>10,000</code> 行商品表上传，第 <code>8,742</code> 行漏填了个价格，系统直接回一句冷冰冰的 <strong>“导入失败：格式错误！”</strong>！</p>
+<ul><li><strong>友好稳健做法</strong>：先落对象存储 → 后台流式逐行校验（区分必填/类型/业务唯一性）→ 分批（每 500 行）事务写入合法行 → 最终出具清晰报告：“<strong>成功 9,980 条，失败 20 条</strong>”，并附一份<strong>可下载错误明细 CSV</strong>（精确写明 <code>第几行 / 哪一列 / 错误原因</code>）！</li></ul>
 </div></article>
-<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 深度分页性能优化：告别 LIMIT 1000000, 20！"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> <strong>深度分页性能优化</strong>：告别 <code>LIMIT 1000000, 20</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>OFFSET 1000000</code> 会让 MySQL/PG 扫描并丢弃前面 100 万行！<strong>正道：游标/键集分页（Keyset Pagination）</strong> <code>WHERE (created_at, id) &lt; (?, ?) ORDER BY created_at DESC, id DESC LIMIT 20</code>，每页永远 <strong>1–5ms</strong>！</p>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 深度分页性能优化：告别 LIMIT 1000000, 20！"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 深度分页性能优化：告别 <code>LIMIT 1000000, 20</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>用户或爬虫翻到第 50,000 页时，<code>SELECT * FROM orders ORDER BY id DESC LIMIT 1000000, 20</code> 会强迫数据库先从索引树扫描并回表排序 <code>1,000,020</code> 条记录，再痛苦地扔掉前面 <code>100 万</code> 条！</p>
+<ul><li><strong>工业标准解法：键集/游标分页（Keyset Pagination）</strong></li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">  -- 传入上一页最后一条的 (created_at, id)，永远走联合索引精确跳跃！
+  SELECT id, order_no, amount_fen, created_at
+  FROM orders
+  WHERE (created_at, id) &lt; (?, ?)
+  ORDER BY created_at DESC, id DESC
+  LIMIT 20;</code></pre></div>
+<p>无论翻到第 1 页还是第 10 万页，耗时永远稳定在 <strong><code>1–5 ms</code></strong>！（若业务需要“跳到第 38 页”页码，通常限制最大翻页深度如 100 页并引导用筛选/搜索缩范围！）</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 软删除（deleted_at）与唯一索引冲突巨坑"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 软删除（<code>deleted_at</code>）与唯一索引冲突巨坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>软删除后“用户注销了邮箱，新用户再注册同邮箱却报唯一键冲突”！解决：PG 用<strong>部分唯一索引</strong> <code>CREATE UNIQUE INDEX ... ON users(email) WHERE deleted_at IS NULL</code>；MySQL 8 用生成列或把 <code>deleted_at</code> 设为 <code>0/时间戳</code>（推荐专用 <code>active_email</code> / 归档表！）。</p>
+<p>几乎所有团队都踩过这个经典坑：给 <code>users</code> 表建了 <code>UNIQUE(email)</code> 并加了 <code>deleted_at</code> 软删除；结果客户 <code>a@b.com</code> 注销账号后，一个月后重新用 <code>a@b.com</code> 注册——数据库直接炸出 <strong><code>Duplicate entry &#x27;a@b.com&#x27;</code></strong>！</p>
+<ul><li><strong>两大优雅根治法</strong>：</li></ul>
+<ol><li><strong>PostgreSQL（最爽！）</strong>：直接建 <strong>部分唯一索引</strong> <code>CREATE UNIQUE INDEX uk_active_email ON users(email) WHERE deleted_at IS NULL;</code>；</li><li><strong>MySQL 8 / 通用方案</strong>：改用 <strong>归档表</strong>（删除时 <code>INSERT</code> 进 <code>users_archive</code> 再真实 <code>DELETE</code> 主表！），或者用 <strong>生成列</strong>（未删时映射真实邮箱、已删置 <code>NULL</code>，因唯一索引不冲突多个 <code>NULL</code>）！</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：时间、国际化、审计与多端兼容（第 20–24 课）</h2></section>
-<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 时区与时间铁律：数据库永远存 UTC！"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> <strong>时区与时间铁律</strong>：数据库永远存 <code>UTC</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li>服务器 OS、容器、数据库全部设 <strong><code>UTC</code></strong>，列类型优先用 <strong><code>TIMESTAMPTZ</code></strong>（PG）或存 UTC <code>DATETIME</code>/Unix 毫秒时间戳；</li><li>只有展示给用户时才按用户所在 <strong>IANA 时区名</strong>（如 <code>Asia/Shanghai</code>、<code>America/New_York</code>）转换——<strong>绝不要硬编码 <code>+08:00</code> 或算夏令时加减 3600 秒！</strong></li></ul>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 时区与时间铁律：数据库永远存 UTC！"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 时区与时间铁律：数据库永远存 <code>UTC</code>！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>系统刚卖到新加坡或美国，立刻冒出“昨天 23 点下的单算成今天业绩、账单整整差 8 小时、夏令时那天定时任务少跑 1 小时”！</p>
+<ul><li><strong>全栈时间 3 条铁律</strong>：① 服务器 OS、Docker 容器、数据库连接池与字段全部统一 <strong><code>UTC</code></strong>（PG 首选 <strong><code>TIMESTAMPTZ</code></strong>，MySQL 推荐 UTC <code>DATETIME(3)</code> 或 <code>BIGINT</code> 毫秒戳）；② <strong>只在前端/报表最终展示给用户那一刻</strong>，按用户所属 <strong>IANA 标准时区名</strong>（如 <code>Asia/Shanghai</code>、<code>America/New_York</code>）转换；③ <strong>绝不要硬编码 <code>+08:00</code> 或手动加减 <code>3600</code> 秒计算跨夏令时日期！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MySQL 务必用 <strong><code>utf8mb4</code></strong>（老 <code>utf8</code> 只有 3 字节，存一个 😂 Emoji 直接报错！）；后端错误返回稳定机器码（如 <code>ERR_INSUFFICIENT_BALANCE</code>）而非中文硬编码，前端按语言包渲染。</p>
+<ul><li><strong>MySQL 字符集铁律</strong>：新建库表一律 <strong><code>utf8mb4</code></strong> + <code>utf8mb4_0900_ai_ci</code>（老遗留 <code>utf8</code> 最多只存 3 字节，用户昵称带一个 <code>😊</code> Emoji 写入直接报 <code>Incorrect string value</code>！）；</li><li><strong>错误码契约</strong>：后端返回稳定机器码（如 <code>{ code: &quot;ERR_INSUFFICIENT_BALANCE&quot;, params: { need: 100 } }</code>），不要写死中文文案，前端按当前语言包优雅翻译渲染！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 操作审计日志与数据变更追溯"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 操作审计日志与数据变更追溯</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>敏感操作（改价、退款、导出、授权）记录：<code>actor_id</code>、<code>actor_ip</code>、<code>action</code>、<code>target_type/id</code>、<code>before_json</code>、<code>after_json</code>（脱敏密码/证件！）、<code>request_id</code>、<code>created_at</code>。</p>
+<p>后台管理员“谁把 VIP 商品价格从 <code>999</code> 改成了 <code>0.99</code>？”——没有审计日志只能大家大眼瞪小眼背锅！</p>
+<ul><li><strong>高危操作（改价、退款、导出明细、角色授权、删数据）必记 8 字段</strong>：<code>actor_id</code>、<code>actor_ip</code>、<code>action</code>、<code>target_type / target_id</code>、<code>before_json</code>、<code>after_json</code>（<strong>务必脱敏密码、Token、完整手机号与身份证！</strong>）、<code>request_id</code>（串联全链路日志）、<code>created_at (UTC)</code>，并且只允许追加写入防篡改！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 API 版本演进与灰度发布兼容原则"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> API 版本演进与灰度发布兼容原则</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>接口升级遵循 <strong>“只增不删、向后兼容”</strong>：新增可选字段安全，<strong>禁止</strong>直接改字段类型/删字段/改语义；重大破坏升级走 <code>/api/v2/</code> 或版本头并给出弃用公告周期。</p>
+<p>手机 App 用户不会在同一天全员更新！后端接口升级必须遵循 <strong>“只增不删、向后兼容（Expand &amp; Contract）”</strong>：</p>
+<ul><li><strong>安全变更</strong>：新增可选响应字段、新增带默认值的可选入参；</li><li><strong>破坏性变更（严禁直接上线！）</strong>：删旧字段、改字段类型（如 <code>int → string</code>）、改枚举语义。若确需重构，必须起新路径 <code>/api/v2/</code> 或版本头，保留旧版本足够长的过渡期并监控旧版调用流量归零后再下线！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 业务后端上线前 CheckList（20 条防赔钱自检）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 业务后端上线前 CheckList（20 条防赔钱自检）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>包含：金额用整数分、订单 CAS 状态机、支付验签核对金额 + 主动查单 + 每日对账、Webhook <code>raw_body</code> + 幂等、短信防刷、分布式定时任务、流式导出防 OOM/CSV 注入、UTC <code>TIMESTAMPTZ</code>、游标分页、<code>utf8mb4</code>、操作审计与敏感字段脱敏。</p>
+<p>上线前拉上开发 + 测试 + 负责人逐条打钩，划掉一条少赔十万：</p>
+<ul><li><strong>资金与订单（1–6）</strong>：金额存整数分/<code>DECIMAL</code> 含币种 · 价格服务端重算 · 订单状态机 CAS 防回滚 · 库存原子扣减防超卖 · 支付回调验签+核金额+幂等+主动查单+T+1 对账 · 不可变双录流水表。</li><li><strong>异步与外部调用（7–12）</strong>：慢操作异步返回 <code>202</code> · 指数退避+Jitter+DLQ · 多实例定时任务加分布式锁 · 所有外部 HTTP 设连接/读超时 · 短信验证码限流防刷 · Webhook 验 <code>raw_body</code> 并防 SSRF。</li><li><strong>数据、时间与兼容（13–20）</strong>：大导出流式写防 OOM 与 CSV 注入 · 导入输出逐行错误明细 · 深度分页改键集游标 · 软删除处理唯一索引冲突 · 全栈 <code>UTC</code> + IANA 时区 · MySQL <code>utf8mb4</code> · 敏感操作审计脱敏 · API 向后兼容与多租户 <code>tenant_id</code> 全链路隔离！</li></ul>
 <details class="qa-box">
 <summary>自测：为什么用 WHERE id &gt; last_id LIMIT 20 远快于 OFFSET 1000000 LIMIT 20？</summary><div class='qa-body'>
 <p>OFFSET 1000000 需要数据库先扫描并排序前 1000020 条记录再把前 100 万条扔掉；而键集游标分页直接利用主键/联合索引定位到 last_id 后顺序读取 20 条，耗时恒定为 O(log N)。</p>
@@ -605,739 +360,38 @@ paid 状态 -&gt; 1
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-263" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-8-302" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>任何涉及钱的代码：<strong>数据库存最小货币单位整数 <code>BIGINT</code> 分 + 币种</strong>，价格一律服务端重算；支付回调遵循「先验签 + 再比金额分毫 + CAS <code>WHERE status=&#x27;PENDING_PAY&#x27;</code> + 定时主动查单 + 每日 T+1 对账」。</li><li>Webhook 验签务必使用<strong>原始未解析字节流 <code>raw_body</code></strong>（先 JSON 解析再 stringify 会导致键顺序变化验签必挂！），先落库去重秒回 200 再异步干活。</li><li>大表导出 50 万行绝不能全量塞内存！用<strong>游标分页流式写 CSV/XLSX 上传对象存储</strong>，并对 <code>= + - @</code> 开头单元格转义防 Excel 公式注入；数据库时间一律存 <strong>UTC</strong>！</li></ol>
-<h3 id="sec-8-268" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-307" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：支付回调没验签且没防重入导致被人伪造回调或重复发券、本地时间存 DB 遇到跨时区账期全乱、十万行 Excel 全放内存把服务 OOM。救火顺序：① 支付回调立刻加「验签 → 查金额 → 幂等锁 → 记流水」四重保险；② 时间一律存 UTC，展示时转时区；③ 导入导出改流式读写 + 异步任务。</blockquote>
-<h3 id="sec-8-271" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-8-310" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Stripe CLI / 微信支付沙箱（本地转发回调事件与签名重放联调）</li><li>Temporal / BullMQ / XXL-JOB（可靠分布式延迟任务与工作流编排）</li><li>dbmate / Flyway（版本化管理财务与订单状态机 Schema 迁移）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：凡涉及钱和权益必有独立流水表与每日对账脚本 → Webhook 必先快速返回 <code>200</code> 再异步处理 → 多租户查询统一框架级强隔离 <code>tenant_id</code>。</blockquote>
-<h3 id="sec-8-278" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：模拟同一笔支付 Webhook 连续重放 3 次 + 篡改 1 分钱金额的伪造请求，验证你的代码全部正确拦截且最终余额/订单状态分毫不差。</li></ul>
-  </main>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/backend-business-patterns-course/01-overview-concept.webp" data-ztjh-cap="支付对账与异步可靠订单处理流水线"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/backend-business-patterns-course/01-overview-concept.webp" alt="支付对账与异步可靠订单处理流水线" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>支付对账与异步可靠订单处理流水线</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "be_biz_v1_done";
-  const LS_THEME = "be_biz_v1_theme";
-  const LS_FONT = "be_biz_v1_font";
-  const LS_LAST = "be_biz_v1_last";
-  const TOTAL = 25;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "be_biz_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "be_biz_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "be_biz_v1", "total": 25};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

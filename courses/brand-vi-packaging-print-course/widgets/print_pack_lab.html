@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>印刷出血像素换算、包装工艺成本与印前交付检查器</title>
+<style>
+:root {
+  color-scheme: light;
+  --bvp_bg: #fdf8f0;
+  --bvp_card: #ffffff;
+  --bvp_text: #2b1d10;
+  --bvp_muted: #6c543b;
+  --bvp_border: #e6cfab;
+  --bvp_accent: #b45309;
+  --bvp_soft: #fef0d8;
+  --bvp_good: #0b7a54;
+  --bvp_good_bg: #e3f7ee;
+  --bvp_warn: #9a5b00;
+  --bvp_warn_bg: #fff3d6;
+  --bvp_bad: #b42318;
+  --bvp_bad_bg: #fdebe9;
+  --bvp_code: #21170e;
+  --bvp_code_text: #fff0d8;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bvp_bg: #fdf8f0;
+  --bvp_card: #ffffff;
+  --bvp_text: #2b1d10;
+  --bvp_muted: #6c543b;
+  --bvp_border: #e6cfab;
+  --bvp_accent: #b45309;
+  --bvp_soft: #fef0d8;
+  --bvp_good: #0b7a54;
+  --bvp_good_bg: #e3f7ee;
+  --bvp_warn: #9a5b00;
+  --bvp_warn_bg: #fff3d6;
+  --bvp_bad: #b42318;
+  --bvp_bad_bg: #fdebe9;
+  --bvp_code: #21170e;
+  --bvp_code_text: #fff0d8;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bvp_bg: #140e08;
+  --bvp_card: #241a10;
+  --bvp_text: #fff4e4;
+  --bvp_muted: #d8c2a4;
+  --bvp_border: #5a4329;
+  --bvp_accent: #f7b76b;
+  --bvp_soft: #3a2915;
+  --bvp_good: #7ce0b9;
+  --bvp_good_bg: #10372e;
+  --bvp_warn: #ffd17a;
+  --bvp_warn_bg: #3b2d13;
+  --bvp_bad: #ffaaa0;
+  --bvp_bad_bg: #432023;
+  --bvp_code: #0c0805;
+  --bvp_code_text: #ffe9c7;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --bvp_bg: #140e08;
+    --bvp_card: #241a10;
+    --bvp_text: #fff4e4;
+    --bvp_muted: #d8c2a4;
+    --bvp_border: #5a4329;
+    --bvp_accent: #f7b76b;
+    --bvp_soft: #3a2915;
+    --bvp_good: #7ce0b9;
+    --bvp_good_bg: #10372e;
+    --bvp_warn: #ffd17a;
+    --bvp_warn_bg: #3b2d13;
+    --bvp_bad: #ffaaa0;
+    --bvp_bad_bg: #432023;
+    --bvp_code: #0c0805;
+    --bvp_code_text: #ffe9c7;
+  }
+}
+.bvp_lab { box-sizing: border-box; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--bvp_border); border-radius: 16px; background: var(--bvp_bg); color: var(--bvp_text); line-height: 1.58; }
+.bvp_lab * { box-sizing: border-box; }
+.bvp_lab h3, .bvp_lab h4, .bvp_lab p { margin-top: 0; }
+.bvp_lab h3 { margin-bottom: .35rem; font-size: 1.22rem; }
+.bvp_lab h4 { margin-bottom: .45rem; }
+.bvp_lab p { color: var(--bvp_muted); }
+.bvp_head { display: flex; gap: .8rem; align-items: flex-start; justify-content: space-between; margin-bottom: .8rem; }
+.bvp_tag { display: inline-block; margin-bottom: .25rem; padding: .1rem .5rem; border-radius: 999px; background: var(--bvp_soft); color: var(--bvp_accent); font-size: .74rem; font-weight: 700; }
+.bvp_stamp { padding: .22rem .5rem; border: 1px solid var(--bvp_border); border-radius: 8px; color: var(--bvp_muted); font-size: .76rem; }
+.bvp_tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .9rem; padding: .35rem; border-radius: 12px; background: var(--bvp_soft); }
+.bvp_tab { flex: 1 1 200px; padding: .62rem .7rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--bvp_muted); cursor: pointer; font: inherit; font-weight: 700; }
+.bvp_tab[aria-selected="true"] { border-color: var(--bvp_border); background: var(--bvp_card); color: var(--bvp_accent); }
+.bvp_tab:focus-visible, .bvp_input:focus-visible, .bvp_select:focus-visible, .bvp_btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--bvp_accent) 45%, transparent); outline-offset: 2px; }
+.bvp_hidden[hidden] { display: none !important; }
+.bvp_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.bvp_card, .bvp_out { min-width: 0; padding: .82rem; border: 1px solid var(--bvp_border); border-radius: 12px; background: var(--bvp_card); }
+.bvp_field { display: grid; gap: .28rem; color: var(--bvp_muted); font-size: .84rem; }
+.bvp_input, .bvp_select { width: 100%; padding: .58rem .62rem; border: 1px solid var(--bvp_border); border-radius: 9px; background: var(--bvp_card); color: var(--bvp_text); font: inherit; }
+.bvp_btn { margin-top: .7rem; padding: .58rem .82rem; border: 1px solid var(--bvp_accent); border-radius: 9px; background: var(--bvp_accent); color: #ffffff; cursor: pointer; font: inherit; font-weight: 700; }
+html[data-theme="dark"] .bvp_btn { color: #1b1107; }
+.bvp_code { margin: .55rem 0 0; padding: .72rem; overflow-x: auto; border-radius: 9px; background: var(--bvp_code); color: var(--bvp_code_text); white-space: pre-wrap; word-break: break-word; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.bvp_list { margin: .45rem 0 0; padding-left: 1.15rem; color: var(--bvp_muted); }
+.bvp_list li { margin: .25rem 0; }
+.bvp_note { margin-top: .72rem; padding: .68rem .75rem; border-left: 3px solid var(--bvp_accent); border-radius: 8px; background: var(--bvp_soft); color: var(--bvp_text); font-size: .88rem; }
+.bvp_warn { border-left-color: var(--bvp_warn); background: var(--bvp_warn_bg); }
+.bvp_bad { border-left-color: var(--bvp_bad); background: var(--bvp_bad_bg); }
+.bvp_footer { margin-top: .8rem; padding-top: .62rem; border-top: 1px solid var(--bvp_border); color: var(--bvp_muted); font-size: .79rem; }
+@media (max-width: 780px) { .bvp_grid { grid-template-columns: 1fr; } .bvp_head { display: block; } .bvp_stamp { display: inline-block; margin-top: .35rem; } }
+</style></head><body>
+<div class="bvp_lab" id="bvp_lab">
+  <header class="bvp_head">
+    <div>
+      <span class="bvp_tag">OFFLINE PRINT &amp; PACKAGING LAB</span>
+      <h3>印刷出血像素换算、包装工艺成本与印前交付检查器</h3>
+      <p>把毫米、DPI、3mm 出血、安全区、盒型克重与特种工艺风险换算成印厂可核对的清单。</p>
+    </div>
+    <span class="bvp_stamp">零外链 · 本地推演</span>
+  </header>
+  <div class="bvp_tabs" role="tablist" aria-label="印刷与包装实验">
+    <button class="bvp_tab" type="button" role="tab" aria-selected="true" aria-controls="bvp_panel_size" id="bvp_tab_size" data-bvp-tab="size">① 出血与安全区换算</button>
+    <button class="bvp_tab" type="button" role="tab" aria-selected="false" aria-controls="bvp_panel_box" id="bvp_tab_box" data-bvp-tab="box" tabindex="-1">② 盒型工艺与风险</button>
+    <button class="bvp_tab" type="button" role="tab" aria-selected="false" aria-controls="bvp_panel_pre" id="bvp_tab_pre" data-bvp-tab="pre" tabindex="-1">③ 印前交付清单</button>
+  </div>
+  <section class="bvp_panel" id="bvp_panel_size" role="tabpanel" aria-labelledby="bvp_tab_size" data-bvp-panel="size">
+    <div class="bvp_grid">
+      <div class="bvp_card">
+        <h4>成品物理尺寸</h4>
+        <label class="bvp_field" for="bvp_size_w">成品宽（mm）
+          <input class="bvp_input" id="bvp_size_w" type="number" min="20" max="1200" step="1" value="90">
+        </label>
+        <label class="bvp_field" for="bvp_size_h">成品高（mm）
+          <input class="bvp_input" id="bvp_size_h" type="number" min="20" max="1200" step="1" value="120">
+        </label>
+        <label class="bvp_field" for="bvp_size_dpi">输出分辨率（DPI）
+          <select class="bvp_select" id="bvp_size_dpi">
+            <option value="150">150 DPI（大幅远距离看板）</option>
+            <option value="300" selected>300 DPI（常规彩印基线）</option>
+            <option value="600">600 DPI（精细标签/小字）</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_size_bleed">四边出血（mm）
+          <input class="bvp_input" id="bvp_size_bleed" type="number" min="0" max="15" step="0.5" value="3">
+        </label>
+        <label class="bvp_field" for="bvp_size_safe">文字安全内缩（mm）
+          <input class="bvp_input" id="bvp_size_safe" type="number" min="0" max="30" step="0.5" value="5">
+        </label>
+        <button class="bvp_btn" id="bvp_size_run" type="button">计算像素与安全区</button>
+      </div>
+      <div class="bvp_card">
+        <h4>印刷画布核对</h4>
+        <pre class="bvp_code" id="bvp_size_out">等待计算。</pre>
+        <ul class="bvp_list" id="bvp_size_list"></ul>
+      </div>
+    </div>
+    <div class="bvp_note bvp_warn"><strong>换算公式：</strong>像素 = 毫米 ÷ 25.4 × DPI；含出血尺寸 = 成品尺寸 + 2 × 出血。刀版、折线与装订位以印厂实际文件为准，不得仅凭公式替代签样。</div>
+  </section>
+  <section class="bvp_panel bvp_hidden" id="bvp_panel_box" role="tabpanel" aria-labelledby="bvp_tab_box" data-bvp-panel="box" hidden>
+    <div class="bvp_grid">
+      <div class="bvp_card">
+        <h4>盒型、纸张与工艺</h4>
+        <label class="bvp_field" for="bvp_box_type">盒型
+          <select class="bvp_select" id="bvp_box_type">
+            <option value="tube">管式盒（日化/药品）</option>
+            <option value="rigid" selected>天地盖礼盒（礼品/美妆）</option>
+            <option value="mailer">飞机盒（电商发货）</option>
+            <option value="bag">手提袋（零售）</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_box_paper">纸张/楞型
+          <select class="bvp_select" id="bvp_box_paper">
+            <option value="250">250g/m² 卡纸</option>
+            <option value="350" selected>350g/m² 卡纸 / 灰板裱纸</option>
+            <option value="e">E 楞瓦楞（约 1.5mm）</option>
+            <option value="b">B 楞瓦楞（约 3mm）</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_box_finish">特种工艺
+          <select class="bvp_select" id="bvp_box_finish">
+            <option value="none" selected>无（四色印刷）</option>
+            <option value="foil">烫金/烫银（独立专色版）</option>
+            <option value="uv">局部 UV（需 UV 版）</option>
+            <option value="emboss">击凸/压凹（需阴阳模）</option>
+            <option value="combo">烫金 + 击凸 + 局部 UV</option>
+          </select>
+        </label>
+        <button class="bvp_btn" id="bvp_box_run" type="button">生成成本系数与风险</button>
+      </div>
+      <div class="bvp_card">
+        <h4>打样前风险提示</h4>
+        <pre class="bvp_code" id="bvp_box_out">等待计算。</pre>
+        <ul class="bvp_list" id="bvp_box_list"></ul>
+      </div>
+    </div>
+    <div class="bvp_note"><strong>成本口径：</strong>此处只给相对复杂系数与打样注意项，不代表真实报价；单价受起印量、纸张、模切版、专色与工厂排产影响，须以印厂书面报价与实物打样为准。</div>
+  </section>
+  <section class="bvp_panel bvp_hidden" id="bvp_panel_pre" role="tabpanel" aria-labelledby="bvp_tab_pre" data-bvp-panel="pre" hidden>
+    <div class="bvp_grid">
+      <div class="bvp_card">
+        <h4>逐项勾选印前状态</h4>
+        <label class="bvp_field" for="bvp_pre_font">字体与转曲
+          <select class="bvp_select" id="bvp_pre_font">
+            <option value="ok">已嵌入或按印厂要求转曲，授权齐全</option>
+            <option value="missing">未转曲或缺少字体文件</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_pre_black">黑色与套印
+          <select class="bvp_select" id="bvp_pre_black">
+            <option value="ok" selected>正文 K100 单色黑，无四色黑</option>
+            <option value="rich">正文使用四色黑或误设叠印</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_pre_color">色彩模式与色域
+          <select class="bvp_select" id="bvp_pre_color">
+            <option value="ok">CMYK/专色分版，已查溢色</option>
+            <option value="rgb">仍为 RGB 或未核查 Pantone 专色</option>
+          </select>
+        </label>
+        <label class="bvp_field" for="bvp_pre_sign">打样与签样
+          <select class="bvp_select" id="bvp_pre_sign">
+            <option value="ok">已打样、签样并封样留档</option>
+            <option value="none">未打样，直接上机</option>
+          </select>
+        </label>
+        <button class="bvp_btn" id="bvp_pre_run" type="button">生成放行结论</button>
+      </div>
+      <div class="bvp_card">
+        <h4>放行结论与留证</h4>
+        <pre class="bvp_code" id="bvp_pre_out">等待检查。</pre>
+        <ul class="bvp_list" id="bvp_pre_list"></ul>
+      </div>
+    </div>
+    <div class="bvp_note bvp_bad"><strong>红线：</strong>坚持打样签样封样制度，禁止跳过签样直接大货；食品、美妆、电子标签按销售地法规核对必标项，商标与字体图片授权凭证、合同定金与修改轮次须书面确认。</div>
+  </section>
+  <footer class="bvp_footer">离线教学工具：所有尺寸、系数与容差均为教学基线，实际生产以刀版、ICC、印厂工艺单与签样实物为准。</footer>
+</div>
+<script>
+(function () {
+  var bvp_root = document.getElementById("bvp_lab");
+  if (!bvp_root) return;
+  function bvp_fillList(node, lines) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    for (var idx = 0; idx < lines.length; idx += 1) {
+      var item = document.createElement("li");
+      item.textContent = lines[idx];
+      node.appendChild(item);
+    }
+  }
+  var tabs = bvp_root.querySelectorAll("[data-bvp-tab]");
+  var panels = bvp_root.querySelectorAll("[data-bvp-panel]");
+  for (var tabIdx = 0; tabIdx < tabs.length; tabIdx += 1) {
+    tabs[tabIdx].addEventListener("click", function () {
+      var key = this.getAttribute("data-bvp-tab");
+      for (var t = 0; t < tabs.length; t += 1) {
+        var active = tabs[t] === this;
+        tabs[t].setAttribute("aria-selected", active ? "true" : "false");
+        tabs[t].tabIndex = active ? 0 : -1;
+      }
+      for (var p = 0; p < panels.length; p += 1) {
+        var show = panels[p].getAttribute("data-bvp-panel") === key;
+        panels[p].hidden = !show;
+        if (show) panels[p].classList.remove("bvp_hidden");
+        else panels[p].classList.add("bvp_hidden");
+      }
+    });
+  }
+  function bvp_pxFromMm(mm, dpi) {
+    return Math.round(mm / 25.4 * dpi);
+  }
+  function bvp_renderSize() {
+    var width = Number(document.getElementById("bvp_size_w").value);
+    var height = Number(document.getElementById("bvp_size_h").value);
+    var dpi = Number(document.getElementById("bvp_size_dpi").value);
+    var bleed = Number(document.getElementById("bvp_size_bleed").value);
+    var safe = Number(document.getElementById("bvp_size_safe").value);
+    var fullW = width + 2 * bleed;
+    var fullH = height + 2 * bleed;
+    var lines = [
+      "成品：" + width + "×" + height + "mm → " + bvp_pxFromMm(width, dpi) + "×" + bvp_pxFromMm(height, dpi) + "px",
+      "含出血：" + fullW + "×" + fullH + "mm → " + bvp_pxFromMm(fullW, dpi) + "×" + bvp_pxFromMm(fullH, dpi) + "px",
+      "出血像素（单边）：" + bvp_pxFromMm(bleed, dpi) + "px；四边各留 " + bleed + "mm",
+      "安全区：" + (width - 2 * safe) + "×" + (height - 2 * safe) + "mm，文字与条码须完整落在区内"
+    ];
+    var risks = [];
+    if (safe <= bleed) risks.push("安全内缩不大于出血，裁切误差可能压到文字");
+    if (safe < 3) risks.push("安全区过小，建议常规文字内缩 ≥5mm");
+    if (dpi < 300) risks.push("低于 300 DPI 基线，需确认画面观看距离与印厂要求");
+    lines.push(risks.length ? "风险：" + risks.join("；") : "校验：出血、分辨率与安全区满足常规教学基线。");
+    document.getElementById("bvp_size_out").textContent = lines.join("\n");
+    bvp_fillList(document.getElementById("bvp_size_list"), [
+      "切线、压痕线与刀模线分色命名，不要把压痕误画成裁切。",
+      "条形码、二维码与法规必标信息单独放大核对，不得压折线。",
+      "折页或骑马订另留装订补偿与内侧边距。"
+    ]);
+  }
+  document.getElementById("bvp_size_run").addEventListener("click", bvp_renderSize);
+  bvp_renderSize();
+  function bvp_renderBox() {
+    var box = document.getElementById("bvp_box_type").value;
+    var paper = document.getElementById("bvp_box_paper").value;
+    var finish = document.getElementById("bvp_box_finish").value;
+    var boxInfo = {
+      tube: { name: "管式盒", base: 1.0, note: "重点核对插舌、防尘翼与粘合位，避免自动糊盒偏移。" },
+      rigid: { name: "天地盖礼盒", base: 1.7, note: "重点核对灰板厚度、裱纸对位与盒盖间隙，需做白样试装。" },
+      mailer: { name: "飞机盒", base: 1.2, note: "重点核对摇盖插合与运输跌落，瓦楞方向影响抗压。" },
+      bag: { name: "手提袋", base: 1.15, note: "重点核对提绳孔加固、承重与折底粘合力。" }
+    };
+    var paperInfo = {
+      "250": { name: "250g/m² 卡纸", factor: 1.0 },
+      "350": { name: "350g/m² 卡纸 / 灰板裱纸", factor: 1.25 },
+      e: { name: "E 楞瓦楞（约 1.5mm）", factor: 1.15 },
+      b: { name: "B 楞瓦楞（约 3mm）", factor: 1.35 }
+    };
+    var finishInfo = {
+      none: { name: "四色印刷", factor: 1.0, risk: "注意套印与色差，签样封样后再上机。" },
+      foil: { name: "烫金/烫银", factor: 1.35, risk: "需独立专色版，细线与小字易糊，必须做烫金实样。" },
+      uv: { name: "局部 UV", factor: 1.25, risk: "UV 版边缘需预留套准误差，覆膜后再 UV 需确认附着力。" },
+      emboss: { name: "击凸/压凹", factor: 1.4, risk: "需阴阳模对位，纸厚不足或文字过细会压破压糊。" },
+      combo: { name: "烫金 + 击凸 + 局部 UV", factor: 1.85, risk: "多工艺套准误差叠加，务必先做全套工艺样并留足打样周期。" }
+    };
+    var index = boxInfo[box].base * paperInfo[paper].factor * finishInfo[finish].factor;
+    var lines = [
+      "盒型：" + boxInfo[box].name,
+      "材料：" + paperInfo[paper].name,
+      "工艺：" + finishInfo[finish].name,
+      "相对复杂度系数（教学估算，非报价）：" + index.toFixed(2) + " × 基础四色印刷",
+      "结构提醒：" + boxInfo[box].note,
+      "工艺风险：" + finishInfo[finish].risk
+    ];
+    document.getElementById("bvp_box_out").textContent = lines.join("\n");
+    bvp_fillList(document.getElementById("bvp_box_list"), [
+      "先做白样验证结构尺寸与折叠顺序，再上刀版与图文。",
+      "大货前签样封样至少两份，色差按标准光源灯箱核对。",
+      "外包合同写明起印量、单价、交期、定金、修改轮次与源文件归属。"
+    ]);
+  }
+  document.getElementById("bvp_box_run").addEventListener("click", bvp_renderBox);
+  bvp_renderBox();
+  function bvp_renderPre() {
+    var font = document.getElementById("bvp_pre_font").value;
+    var black = document.getElementById("bvp_pre_black").value;
+    var color = document.getElementById("bvp_pre_color").value;
+    var sign = document.getElementById("bvp_pre_sign").value;
+    var blocks = [];
+    if (font !== "ok") blocks.push("字体未嵌入/转曲或授权缺失，印厂可能缺字或无法商用");
+    if (black !== "ok") blocks.push("正文四色黑/误叠印易套印重影，应改为 K100 单色黑并核对叠印设置");
+    if (color !== "ok") blocks.push("RGB 与专色未核查，存在色域溢色与专色漏版风险");
+    if (sign !== "ok") blocks.push("未打样签样封样，禁止直接上机大货");
+    var verdict = blocks.length ? "HOLD（禁止下厂）" : "PASS（教学检查通过，仍需印厂签样）";
+    document.getElementById("bvp_pre_out").textContent = "结论：" + verdict + "\n" + (blocks.length ? blocks.join("\n") : "四项印前基线均已确认。");
+    bvp_fillList(document.getElementById("bvp_pre_list"), [
+      "导出 PDF/X 或印厂指定格式并跑预检，核对出血、裁切框与字体列表。",
+      "位图按实际尺寸 300 DPI 或印厂指定分辨率重新检查，禁止小图强行放大。",
+      "标签法规必标项、商标与图片字体授权凭证随合同归档。"
+    ]);
+  }
+  document.getElementById("bvp_pre_run").addEventListener("click", bvp_renderPre);
+  bvp_renderPre();
+})();
+</script></body></html>

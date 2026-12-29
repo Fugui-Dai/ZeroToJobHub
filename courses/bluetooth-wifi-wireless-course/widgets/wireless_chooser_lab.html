@@ -1,35 +1,626 @@
-<div class="widget-box" id="wlLabWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
-    <strong style="font-size:15px;">无线协议选型 &amp; Android 权限速查器（100% 离线）</strong>
-    <select id="wlSceneSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;">
-      <option value="ble">手环 / 温湿度计 / 门锁 / 配网（极低功耗）</option>
-      <option value="classic">蓝牙耳机听歌 / 车载通话 / 老式串口透传</option>
-      <option value="wifi">智能家居联网 / 高清图传 / OTA 大固件</option>
-      <option value="p2p">无路由器直连：手机 ↔ 车机无线投屏 / 相机传图</option>
-      <option value="perm">Android 12+ 蓝牙权限快速对照表</option>
-    </select>
-  </div>
-  <div id="wlLabOut" style="font-size:13px;line-height:1.65;"></div>
-</div>
-<script>
-(function(){
-  const root = document.getElementById("wlLabWidget");
-  if (!root) return;
-  const db = {
-    ble: ["首选：BLE（低功耗蓝牙 Bluetooth Low Energy）", "特点：纽扣电池能扛几个月到一年；单包默认有效载荷小（可协商 MTU 提升）；核心模型是 GAP 广播 + GATT（Service → Characteristic → Descriptor）。", "Android 关键 API：BluetoothLeScanner、BluetoothGatt、requestMtu()、setCharacteristicNotification() + 写 CCCD (0x2902)。"],
-    classic: ["首选：Bluetooth Classic（BR/EDR 经典蓝牙）", "特点：持续带宽更高（音频 A2DP、免提通话 HFP、串口 SPP），耗电明显高于 BLE。", "Android 关键 API：BluetoothAdapter、BluetoothSocket（SPP）、BluetoothA2dp / BluetoothHeadset Profile。"],
-    wifi: ["首选：Wi-Fi（IEEE 802.11 · 2.4 / 5 / 6 GHz）", "特点：高吞吐（几十 Mbps 到数 Gbps），适合视频流、大文件与直连路由器上云，耗电远高于 BLE。", "工程搭配：先用 BLE 给设备发 Wi-Fi 账号密码（配网），设备连上路由器后再走高带宽业务！"],
-    p2p: ["首选：BLE/BT 握手 + Wi-Fi Direct (P2P) / SoftAP", "特点：无需外部路由器！这是无线 CarPlay / Android Auto / HiCar 与相机快传的标准黄金组合——蓝牙低功耗快速发现协商，Wi-Fi 5GHz 跑低延迟音视频流。", "Android 关键 API：WifiP2pManager（Direct）、ConnectivityManager + WifiNetworkSpecifier（局域网直连设备热点）。"],
-    perm: ["Android 12 (API 31+) 蓝牙运行时权限黄金法则", "扫描周围设备：BLUETOOTH_SCAN（若不需要推算用户物理位置，务必加 android:usesPermissionFlags=\"neverForLocation\"！）；连接/读写 GATT：BLUETOOTH_CONNECT；广播自身：BLUETOOTH_ADVERTISE。", "Android 11 及以下仍需同时申请 ACCESS_FINE_LOCATION 才能扫描 BLE；并提醒用户开启系统定位开关！"]
-  };
-  function upd(){
-    const [t, d, a] = db[document.getElementById("wlSceneSel").value];
-    document.getElementById("wlLabOut").innerHTML =
-      `<div style="font-weight:700;color:#0284c7;margin-bottom:4px;">${t}</div>` +
-      `<div style="margin-bottom:6px;">${d}</div>` +
-      `<div style="padding:8px 10px;border-radius:8px;background:rgba(2,132,199,.07);font-size:12.5px;"><b>开发要点：</b>${a}</div>`;
+<style>
+:root {
+  color-scheme: light;
+  --bwl-bg: #f3f8fc;
+  --bwl-card: #ffffff;
+  --bwl-text: #102a3d;
+  --bwl-muted: #486073;
+  --bwl-border: #b7ccda;
+  --bwl-accent: #075985;
+  --bwl-accent-soft: #dff3ff;
+  --bwl-good: #087f5b;
+  --bwl-good-soft: #e2f6ee;
+  --bwl-warn: #8a4b00;
+  --bwl-warn-soft: #fff2d4;
+  --bwl-danger: #b42318;
+  --bwl-danger-soft: #fde9e7;
+  --bwl-code-bg: #0b2235;
+  --bwl-code: #e8f4fb;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bwl-bg: #f3f8fc;
+  --bwl-card: #ffffff;
+  --bwl-text: #102a3d;
+  --bwl-muted: #486073;
+  --bwl-border: #b7ccda;
+  --bwl-accent: #075985;
+  --bwl-accent-soft: #dff3ff;
+  --bwl-good: #087f5b;
+  --bwl-good-soft: #e2f6ee;
+  --bwl-warn: #8a4b00;
+  --bwl-warn-soft: #fff2d4;
+  --bwl-danger: #b42318;
+  --bwl-danger-soft: #fde9e7;
+  --bwl-code-bg: #0b2235;
+  --bwl-code: #e8f4fb;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bwl-bg: #07131d;
+  --bwl-card: #102230;
+  --bwl-text: #f0f7fb;
+  --bwl-muted: #b8cbd8;
+  --bwl-border: #35556a;
+  --bwl-accent: #7dd3fc;
+  --bwl-accent-soft: #123349;
+  --bwl-good: #6ee7b7;
+  --bwl-good-soft: #11352c;
+  --bwl-warn: #fbd37a;
+  --bwl-warn-soft: #3b2d11;
+  --bwl-danger: #fca5a5;
+  --bwl-danger-soft: #421e21;
+  --bwl-code-bg: #04101a;
+  --bwl-code: #dff5ff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --bwl-bg: #07131d;
+    --bwl-card: #102230;
+    --bwl-text: #f0f7fb;
+    --bwl-muted: #b8cbd8;
+    --bwl-border: #35556a;
+    --bwl-accent: #7dd3fc;
+    --bwl-accent-soft: #123349;
+    --bwl-good: #6ee7b7;
+    --bwl-good-soft: #11352c;
+    --bwl-warn: #fbd37a;
+    --bwl-warn-soft: #3b2d11;
+    --bwl-danger: #fca5a5;
+    --bwl-danger-soft: #421e21;
+    --bwl-code-bg: #04101a;
+    --bwl-code: #dff5ff;
   }
-  document.getElementById("wlSceneSel").addEventListener("change", upd);
-  upd();
+}
+#bwl_app {
+  box-sizing: border-box;
+  margin: 1.2rem 0;
+  padding: 1rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 16px;
+  background: var(--bwl-bg);
+  color: var(--bwl-text);
+  line-height: 1.6;
+  box-shadow: 0 10px 26px rgba(8, 47, 73, 0.1);
+}
+#bwl_app *, #bwl_app *::before, #bwl_app *::after { box-sizing: border-box; }
+#bwl_app [hidden] { display: none !important; }
+#bwl_app h3, #bwl_app h4, #bwl_app p { margin-top: 0; }
+#bwl_app h3 { margin-bottom: .35rem; color: var(--bwl-text); font-size: 1.22rem; }
+#bwl_app h4 { margin-bottom: .35rem; color: var(--bwl-text); }
+#bwl_app p { margin-bottom: .65rem; color: var(--bwl-muted); }
+.bwl-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: .85rem;
+}
+.bwl-kicker {
+  display: inline-block;
+  margin-bottom: .2rem;
+  color: var(--bwl-accent);
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.bwl-offline {
+  padding: .2rem .55rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 999px;
+  background: var(--bwl-card);
+  color: var(--bwl-good);
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bwl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: 0 0 .9rem;
+  padding: .35rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bwl-card) 74%, var(--bwl-bg));
+}
+.bwl-tab {
+  flex: 1 1 190px;
+  padding: .55rem .7rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--bwl-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+.bwl-tab[aria-selected="true"] {
+  border-color: var(--bwl-border);
+  background: var(--bwl-card);
+  color: var(--bwl-accent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+}
+.bwl-tab:focus-visible, .bwl-btn:focus-visible, #bwl_app select:focus-visible, #bwl_app input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--bwl-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+.bwl-panel {
+  padding: .9rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 12px;
+  background: var(--bwl-card);
+}
+.bwl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+}
+.bwl-field {
+  display: grid;
+  gap: .3rem;
+  color: var(--bwl-text);
+  font-weight: 700;
+}
+.bwl-field > span { font-size: .88rem; }
+#bwl_app select, #bwl_app input[type="number"] {
+  width: 100%;
+  min-height: 2.45rem;
+  padding: .45rem .55rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 8px;
+  background: var(--bwl-bg);
+  color: var(--bwl-text);
+  font: inherit;
+}
+.bwl-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .75rem 0;
+}
+.bwl-check {
+  display: inline-flex;
+  gap: .4rem;
+  align-items: center;
+  padding: .42rem .58rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 8px;
+  background: var(--bwl-bg);
+  color: var(--bwl-text);
+  cursor: pointer;
+}
+.bwl-check input { accent-color: var(--bwl-accent); }
+.bwl-btn {
+  padding: .5rem .75rem;
+  border: 1px solid var(--bwl-accent);
+  border-radius: 8px;
+  background: var(--bwl-accent);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+html[data-theme="dark"] .bwl-btn { color: #04101a; }
+.bwl-summary {
+  margin: .75rem 0 .55rem;
+  padding: .65rem .75rem;
+  border-left: 3px solid var(--bwl-accent);
+  border-radius: 8px;
+  background: var(--bwl-accent-soft);
+  color: var(--bwl-text);
+}
+.bwl-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+.bwl-card {
+  padding: .7rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 10px;
+  background: var(--bwl-bg);
+}
+.bwl-card strong { color: var(--bwl-text); }
+.bwl-card p, .bwl-card ul { margin-bottom: 0; }
+.bwl-card ul { padding-left: 1.1rem; color: var(--bwl-muted); }
+.bwl-card li { margin: .18rem 0; }
+.bwl-good { border-left: 4px solid var(--bwl-good); }
+.bwl-warn { border-left: 4px solid var(--bwl-warn); }
+.bwl-risks {
+  margin-top: .65rem;
+  padding: .6rem .7rem;
+  border-radius: 8px;
+  background: var(--bwl-warn-soft);
+  color: var(--bwl-warn);
+}
+.bwl-code {
+  overflow: auto;
+  margin: .55rem 0 0;
+  padding: .8rem;
+  border-radius: 9px;
+  background: var(--bwl-code-bg);
+  color: var(--bwl-code);
+  font: .82rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+}
+.bwl-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+  margin-top: .7rem;
+}
+.bwl-metric {
+  padding: .6rem;
+  border: 1px solid var(--bwl-border);
+  border-radius: 9px;
+  background: var(--bwl-bg);
+}
+.bwl-metric span { display: block; color: var(--bwl-muted); font-size: .76rem; }
+.bwl-metric strong { display: block; margin-top: .15rem; color: var(--bwl-accent); font-size: 1.02rem; }
+.bwl-note {
+  margin-top: .65rem;
+  color: var(--bwl-muted);
+  font-size: .84rem;
+}
+.bwl-invalid { color: var(--bwl-danger); font-weight: 700; }
+.bwl-footer {
+  margin-top: .8rem;
+  padding-top: .6rem;
+  border-top: 1px solid var(--bwl-border);
+  color: var(--bwl-muted);
+  font-size: .8rem;
+}
+@media (max-width: 720px) {
+  .bwl-grid, .bwl-cards, .bwl-metrics { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bwl_app * { scroll-behavior: auto !important; transition: none !important; }
+}
+</style>
+
+<section class="bwl-lab" id="bwl_app" aria-labelledby="bwl_title">
+  <header class="bwl-head">
+    <div>
+      <span class="bwl-kicker">OFFLINE WIRELESS LAB</span>
+      <h3 id="bwl_title">无线协议选型、Android 权限与 BLE 吞吐实验室</h3>
+      <p>三个标签全部在本地计算：先选业务场景，再核对权限，最后估算空口上限。结果用于建立工程直觉，不替代官方文档、法规与真机实测。</p>
+    </div>
+    <span class="bwl-offline">零外链 · 本地计算</span>
+  </header>
+
+  <div class="bwl-tabs" role="tablist" aria-label="无线互联离线实验">
+    <button class="bwl-tab" id="bwl_tab_pick" type="button" role="tab" aria-selected="true" aria-controls="bwl_panel_pick">① 无线协议选型对比器</button>
+    <button class="bwl-tab" id="bwl_tab_perm" type="button" role="tab" aria-selected="false" aria-controls="bwl_panel_perm" tabindex="-1">② Android 权限矩阵生成器</button>
+    <button class="bwl-tab" id="bwl_tab_calc" type="button" role="tab" aria-selected="false" aria-controls="bwl_panel_calc" tabindex="-1">③ BLE MTU / PHY / 吞吐估算器</button>
+  </div>
+
+  <section class="bwl-panel" id="bwl_panel_pick" role="tabpanel" aria-labelledby="bwl_tab_pick">
+    <label class="bwl-field" for="bwl_scene">
+      <span>选择业务场景</span>
+      <select id="bwl_scene">
+        <option value="sensor">低功耗传感器 / 穿戴</option>
+        <option value="audio">音频 / 通话 / 经典外设</option>
+        <option value="camera">大带宽物联网 / 摄像头</option>
+        <option value="p2p">无路由器直连 / 投屏</option>
+        <option value="ranging">室内测距 / 位置感知</option>
+      </select>
+    </label>
+    <div class="bwl-summary" id="bwl_pick_out" aria-live="polite"></div>
+    <div class="bwl-cards" id="bwl_pick_cards"></div>
+  </section>
+
+  <section class="bwl-panel" id="bwl_panel_perm" role="tabpanel" aria-labelledby="bwl_tab_perm" hidden>
+    <label class="bwl-field" for="bwl_android">
+      <span>目标 Android 版本</span>
+      <select id="bwl_android">
+        <option value="legacy">Android 10–11</option>
+        <option value="middle" selected>Android 12–13</option>
+        <option value="modern">Android 14–16</option>
+      </select>
+    </label>
+    <div class="bwl-checks" aria-label="选择应用能力">
+      <label class="bwl-check"><input id="bwl_cap_scan" type="checkbox" checked>BLE 扫描仅连接设备</label>
+      <label class="bwl-check"><input id="bwl_cap_scan_loc" type="checkbox">BLE 扫描需推断位置</label>
+      <label class="bwl-check"><input id="bwl_cap_adv" type="checkbox">BLE 广播</label>
+      <label class="bwl-check"><input id="bwl_cap_gatt" type="checkbox" checked>连接 GATT</label>
+      <label class="bwl-check"><input id="bwl_cap_wifi" type="checkbox">附近 Wi-Fi 直连</label>
+    </div>
+    <div class="bwl-summary" id="bwl_perm_summary" aria-live="polite"></div>
+    <pre class="bwl-code" id="bwl_perm_code" tabindex="0"></pre>
+    <p class="bwl-note" id="bwl_perm_note"></p>
+  </section>
+
+  <section class="bwl-panel" id="bwl_panel_calc" role="tabpanel" aria-labelledby="bwl_tab_calc" hidden>
+    <div class="bwl-grid">
+      <label class="bwl-field" for="bwl_mtu">
+        <span>MTU（23–517）</span>
+        <input id="bwl_mtu" type="number" min="23" max="517" step="1" value="247">
+      </label>
+      <label class="bwl-field" for="bwl_phy">
+        <span>PHY 档位</span>
+        <select id="bwl_phy">
+          <option value="1">1M PHY</option>
+          <option value="2" selected>2M PHY</option>
+          <option value="c">Coded PHY（S=8 保守估算）</option>
+        </select>
+      </label>
+      <label class="bwl-field" for="bwl_interval">
+        <span>Connection Interval（7.5–4000 ms）</span>
+        <input id="bwl_interval" type="number" min="7.5" max="4000" step="0.5" value="30">
+      </label>
+      <label class="bwl-field" for="bwl_packets">
+        <span>每连接事件计划包数（1–12）</span>
+        <input id="bwl_packets" type="number" min="1" max="12" step="1" value="4">
+      </label>
+    </div>
+    <div class="bwl-summary" id="bwl_calc_summary" aria-live="polite"></div>
+    <div class="bwl-metrics">
+      <div class="bwl-metric"><span>单包 ATT 有效载荷</span><strong id="bwl_calc_payload">—</strong></div>
+      <div class="bwl-metric"><span>244 字节业务块分包</span><strong id="bwl_calc_chunks">—</strong></div>
+      <div class="bwl-metric"><span>理论上限吞吐</span><strong id="bwl_calc_rate">—</strong></div>
+      <div class="bwl-metric"><span>相对功耗档位</span><strong id="bwl_calc_power">—</strong></div>
+    </div>
+    <p class="bwl-note" id="bwl_calc_note"></p>
+  </section>
+
+  <div class="bwl-footer">教学估算边界：吞吐未计重传、DLE 分段、加密与调度损耗；权限结果不包含所有 Android 13–16 新 API 与厂商差异，请以官方最新文档、目标市场法规和真机测试为准。</div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var byId = function (id) { return document.getElementById(id); };
+  var make = function (tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  var tabs = [byId("bwl_tab_pick"), byId("bwl_tab_perm"), byId("bwl_tab_calc")];
+  var panels = [byId("bwl_panel_pick"), byId("bwl_panel_perm"), byId("bwl_panel_calc")];
+  var activateTab = function (index) {
+    tabs.forEach(function (tab, i) {
+      var on = i === index;
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+      tab.tabIndex = on ? 0 : -1;
+      panels[i].hidden = !on;
+    });
+  };
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener("click", function () { activateTab(i); });
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      var next = (i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+      activateTab(next);
+      tabs[next].focus();
+    });
+  });
+
+  var scenes = {
+    sensor: {
+      title: "BLE 低功耗传感器",
+      short: "BLE 广播发现 + GATT Notify",
+      body: "纽扣电池、事件上报、穿戴心率等优先 BLE。扫描和连接都要按 Android 版本申请权限，广播数据应少而稳定。",
+      items: ["吞吐：几十 kbps 到 Mbps 级；功耗：很低", "距离：常见室内短距；RSSI 不能直接当米尺", "Android：BluetoothLeScanner / BluetoothGatt"],
+      risk: "风险：高频扫描、过短连接间隔和多连接会明显抬高功耗。"
+    },
+    audio: {
+      title: "音频 / 通话 / 经典外设",
+      short: "Bluetooth Classic / BR/EDR",
+      body: "连续音频、免提通话、旧式串口透传常落在 Classic Profiles。先确认对端是否只支持 SPP、HFP 或 A2DP，不要用 BLE 硬套。",
+      items: ["吞吐：音频码率与链路共同决定；功耗：较高", "距离：十米内常见；遮挡和音频调度影响体验", "Android：BluetoothAdapter / BluetoothProfile / BluetoothSocket"],
+      risk: "风险：音频路由、采样率、Codec 与后台保活必须实机验收。"
+    },
+    camera: {
+      title: "大带宽物联网 / 摄像头",
+      short: "Wi-Fi STA + IP / 云端",
+      body: "摄像头、文件、视频和大规模传感器聚合优先 Wi-Fi。设备可先用 BLE 配网，再把业务流量交给 IP 网络。",
+      items: ["吞吐：高，取决于 802.11 标准、频宽和空口质量", "距离：比 BLE 更远，但仍受墙体与 2.4GHz 拥堵影响", "Android：WifiNetworkSpecifier / WifiNetworkSuggestion / NetworkCallback"],
+      risk: "风险：配网成功不等于联网成功，需保留失败、超时和切网状态。"
+    },
+    p2p: {
+      title: "无路由器直连 / 投屏",
+      short: "BLE/Classic 握手 + Wi-Fi Direct / SoftAP",
+      body: "车机投屏、相机快传和临时局域通信通常需要短距发现加高速直连。Wi-Fi Direct 要处理 Group Owner、协商和用户确认。",
+      items: ["吞吐：高，适合视频与文件；功耗：高", "距离：近距离为主，环境遮挡会改变稳定性", "Android：WifiP2pManager / LocalOnlyHotspot / NsdManager"],
+      risk: "风险：信道选择、重连、后台限制与多机型兼容要真机矩阵验证。"
+    },
+    ranging: {
+      title: "室内测距 / 位置感知",
+      short: "Wi-Fi RTT 或 Channel Sounding",
+      body: "单次 RSSI 只能粗估远近。需要更稳定测距时，应评估 Wi-Fi RTT、校准后的滤波方案或蓝牙 Channel Sounding。",
+      items: ["吞吐：测距不是大带宽业务；功耗：取决于测量频率", "距离：受多径、遮挡、天线方向和校准影响", "Android：WifiRttManager（设备支持时）/ 位置权限按 API 评估"],
+      risk: "风险：把 RSSI 当精确米数、忽略隐私和位置权限都会导致产品误判。"
+    }
+  };
+  var renderScene = function () {
+    var data = scenes[byId("bwl_scene").value];
+    byId("bwl_pick_out").textContent = "推荐组合：" + data.short + "。" + data.body;
+    var host = byId("bwl_pick_cards");
+    host.replaceChildren();
+    var card = make("article", "bwl-card bwl-good");
+    card.appendChild(make("h4", "", data.title));
+    var list = make("ul");
+    data.items.forEach(function (item) { list.appendChild(make("li", "", item)); });
+    card.appendChild(list);
+    host.appendChild(card);
+    host.appendChild(make("div", "bwl-risks", data.risk));
+  };
+  byId("bwl_scene").addEventListener("change", renderScene);
+  renderScene();
+
+  var permissionLines = function () {
+    var version = byId("bwl_android").value;
+    var scan = byId("bwl_cap_scan").checked;
+    var locationScan = byId("bwl_cap_scan_loc").checked;
+    var advertise = byId("bwl_cap_adv").checked;
+    var gatt = byId("bwl_cap_gatt").checked;
+    var wifi = byId("bwl_cap_wifi").checked;
+    if (!scan && !locationScan && !advertise && !gatt && !wifi) {
+      return {
+        lines: [],
+        runtime: [],
+        note: "至少勾选一种能力，才能生成权限矩阵。"
+      };
+    }
+    var manifest = [];
+    var runtime = [];
+    var notes = [];
+    var add = function (name, attrs) {
+      var line = '<uses-permission android:name="android.permission.' + name + '"';
+      if (attrs) line += " " + attrs;
+      manifest.push(line + " />");
+    };
+    if (scan || locationScan || advertise || gatt) {
+      manifest.push('<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />');
+    }
+    if (version === "legacy") {
+      if (scan || locationScan) {
+        add("BLUETOOTH");
+        add("BLUETOOTH_ADMIN");
+        add("ACCESS_FINE_LOCATION");
+        runtime.push("ACCESS_FINE_LOCATION");
+        notes.push("Android 10–11 的 BLE 扫描需要精确定位权限（运行时申请）。");
+      }
+      if (advertise) {
+        add("BLUETOOTH");
+        add("BLUETOOTH_ADMIN");
+      }
+      if (gatt) {
+        add("BLUETOOTH");
+        add("BLUETOOTH_ADMIN");
+      }
+      if (wifi) {
+        add("ACCESS_FINE_LOCATION");
+        add("ACCESS_WIFI_STATE");
+        add("CHANGE_WIFI_STATE");
+        add("CHANGE_NETWORK_STATE");
+        runtime.push("ACCESS_FINE_LOCATION");
+        notes.push("Android 10–11 的附近 Wi-Fi 能力仍可能依赖定位权限，具体以所用 API 为准。");
+      }
+    } else if (version === "middle") {
+      if (scan || locationScan) {
+        if (locationScan) {
+          add("BLUETOOTH_SCAN");
+          add("ACCESS_FINE_LOCATION");
+          runtime.push("ACCESS_FINE_LOCATION");
+          notes.push("扫描要推断位置时，不要给 BLUETOOTH_SCAN 加 neverForLocation。");
+        } else {
+          add("BLUETOOTH_SCAN", 'android:usesPermissionFlags="neverForLocation"');
+        }
+        add("BLUETOOTH_CONNECT");
+        runtime.push("BLUETOOTH_SCAN", "BLUETOOTH_CONNECT");
+      }
+      if (advertise) {
+        add("BLUETOOTH_ADVERTISE");
+        runtime.push("BLUETOOTH_ADVERTISE");
+      }
+      if (gatt) {
+        add("BLUETOOTH_CONNECT");
+        runtime.push("BLUETOOTH_CONNECT");
+      }
+      if (wifi) {
+        manifest.push("<!-- Android 12（API 31–32）：按具体 Wi-Fi API 评估并配置定位权限。 -->");
+        add("ACCESS_FINE_LOCATION");
+        add("NEARBY_WIFI_DEVICES", 'android:usesPermissionFlags="neverForLocation"');
+        add("ACCESS_WIFI_STATE");
+        add("CHANGE_WIFI_STATE");
+        add("CHANGE_NETWORK_STATE");
+        runtime.push("NEARBY_WIFI_DEVICES");
+        notes.push("Android 12–13 跨版本：API 31–32 与 API 33+ 的附近 Wi-Fi 权限不同，须按 minSdk/targetSdk 分开验收。");
+      }
+    } else {
+      if (scan || locationScan) {
+        if (locationScan) {
+          add("BLUETOOTH_SCAN");
+          add("ACCESS_FINE_LOCATION");
+          runtime.push("ACCESS_FINE_LOCATION");
+          notes.push("扫描要推断位置时，不要使用 neverForLocation，并说明位置数据用途。");
+        } else {
+          add("BLUETOOTH_SCAN", 'android:usesPermissionFlags="neverForLocation"');
+        }
+        add("BLUETOOTH_CONNECT");
+        runtime.push("BLUETOOTH_SCAN", "BLUETOOTH_CONNECT");
+      }
+      if (advertise) {
+        add("BLUETOOTH_ADVERTISE");
+        runtime.push("BLUETOOTH_ADVERTISE");
+      }
+      if (gatt) {
+        add("BLUETOOTH_CONNECT");
+        runtime.push("BLUETOOTH_CONNECT");
+      }
+      if (wifi) {
+        add("NEARBY_WIFI_DEVICES", 'android:usesPermissionFlags="neverForLocation"');
+        add("ACCESS_WIFI_STATE");
+        add("CHANGE_WIFI_STATE");
+        add("CHANGE_NETWORK_STATE");
+        runtime.push("NEARBY_WIFI_DEVICES");
+        notes.push("Android 14–16 仍需按具体 API 处理位置、后台与附近设备权限；需要联网时另加 INTERNET。");
+      }
+    }
+    return { lines: manifest, runtime: runtime, note: notes.join(" ") };
+  };
+  var renderPermissions = function () {
+    var result = permissionLines();
+    var runtime = Array.from(new Set(result.runtime));
+    byId("bwl_perm_summary").textContent = result.lines.length
+      ? "Manifest 需申请 " + runtime.length + " 项运行时权限：" + (runtime.join("、") || "无") + "。"
+      : "尚未选择能力。";
+    byId("bwl_perm_code").textContent = result.lines.length
+      ? result.lines.join("\n")
+      : "<!-- 请先勾选至少一种能力 -->";
+    byId("bwl_perm_note").textContent = result.note || "权限只是入口：拒绝授权时要降级或停止扫描，不能绕过系统弹窗。";
+  };
+  ["bwl_android", "bwl_cap_scan", "bwl_cap_scan_loc", "bwl_cap_adv", "bwl_cap_gatt", "bwl_cap_wifi"].forEach(function (id) {
+    byId(id).addEventListener("change", renderPermissions);
+  });
+  renderPermissions();
+
+  var renderCalculator = function () {
+    var mtu = Number(byId("bwl_mtu").value);
+    var interval = Number(byId("bwl_interval").value);
+    var packets = Number(byId("bwl_packets").value);
+    var phyKey = byId("bwl_phy").value;
+    var summary = byId("bwl_calc_summary");
+    var valid = Number.isFinite(mtu) && Number.isFinite(interval) && Number.isFinite(packets)
+      && mtu >= 23 && mtu <= 517 && interval >= 7.5 && interval <= 4000
+      && packets >= 1 && packets <= 12;
+    if (!valid) {
+      summary.textContent = "请把 MTU 填在 23–517、连接间隔填在 7.5–4000 ms、每事件包数填在 1–12。";
+      summary.className = "bwl-summary bwl-invalid";
+      ["bwl_calc_payload", "bwl_calc_chunks", "bwl_calc_rate", "bwl_calc_power"].forEach(function (id) { byId(id).textContent = "—"; });
+      byId("bwl_calc_note").textContent = "";
+      return;
+    }
+    summary.className = "bwl-summary";
+    var payload = mtu - 3;
+    var chunks = Math.ceil(244 / payload);
+    var rate = phyKey === "2" ? 2000000 : (phyKey === "1" ? 1000000 : 125000);
+    var airtime = ((payload + 4) * 8) / rate + 0.00015;
+    var maxPackets = Math.max(1, Math.floor((interval / 1000) / airtime));
+    var effective = Math.min(packets, maxPackets);
+    var throughput = (effective * payload * 8) / (interval / 1000);
+    var packetsPerSecond = effective * 1000 / interval;
+    var power = interval >= 1000 && effective <= 2 ? "低" : ((interval >= 200 || packetsPerSecond <= 10) ? "中" : "高");
+    var toKbps = function (value) { return value >= 1000000 ? (value / 1000000).toFixed(2) + " Mbps" : Math.round(value / 1000) + " kbps"; };
+    byId("bwl_calc_payload").textContent = payload + " bytes";
+    byId("bwl_calc_chunks").textContent = chunks + " 包";
+    byId("bwl_calc_rate").textContent = toKbps(throughput);
+    byId("bwl_calc_power").textContent = power;
+    summary.textContent = "按每连接事件最多 " + effective + " 包（计划 " + packets + " 包，空口约可容纳 " + maxPackets + " 包）估算，理论上限约 " + toKbps(throughput) + "。";
+    byId("bwl_calc_note").textContent = "公式：有效载荷 = MTU − 3；244 字节分包 = 向上取整；吞吐 = 有效包数 × 有效载荷 × 8 ÷ Interval。功耗档位只是相对启发式判断。";
+  };
+  ["bwl_mtu", "bwl_phy", "bwl_interval", "bwl_packets"].forEach(function (id) {
+    byId(id).addEventListener("input", renderCalculator);
+    byId(id).addEventListener("change", renderCalculator);
+  });
+  renderCalculator();
 })();
 </script>

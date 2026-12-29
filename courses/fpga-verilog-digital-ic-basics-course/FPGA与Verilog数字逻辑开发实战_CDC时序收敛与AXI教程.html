@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>FPGA 与 Verilog/SystemVerilog 数字逻辑开发实战：FSM、跨时钟域 CDC、时序收敛与 AXI（32 课 + 3 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">FPGA / Verilog / CDC / 时序实战（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 35</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">35 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：硬件并行思维、FPGA 架构与工具链全景（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 FPGA 实验室全景与课程路线</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 硬件并行思维 vs 软件顺序执行：为什么 Verilog 不是 C 语言</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 拆开 FPGA 看内部：LUT4/LUT6、触发器、进位链、BRAM、DSP48 与互连网格</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 主流 FPGA 生态与 0 元开源工具链：Verilator、Yosys、NextPNR 与 GTKWave</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 从 RTL 到 Bitstream 全流程：Lint、仿真、综合、布局布线与 STA</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 布尔代数、补码有符号运算与定点 Q 格式算数</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Verilog/SystemVerilog 可综合编码与仿真验证（第 7–13 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 模块结构、端口规范与 wire、reg、logic 本质辨析</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 阻塞赋值 = 与非阻塞赋值 &lt;= 铁律：彻底消灭仿真竞争</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 组合逻辑 always_comb 与意外锁存器（Latch）清零实战</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 时序逻辑 always_ff 与复位策略：同步复位 vs 异步复位同步释放</span></a></li><li data-toc-id="lesson-11" data-tag="plus"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 参数化可复用模块、generate 循环与位宽/符号位陷阱</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 写干净的 Testbench：自检 Scoreboard、GTKWave 波形与 Verilator C++ 极速仿真</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 外设 RTL 迷你实战：UART 收发、SPI 主机、按键消抖与 PWM</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：FSM 状态机、流水线、存储与高速 IO（第 14–20 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 有限状态机（FSM）：一段/二段/三段式、Mealy/Moore 与 One-Hot 安全编码</span></a></li><li data-toc-id="lesson-15" data-tag="plus"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 流水线、吞吐量与延迟：valid/ready 反压与 Skid Buffer 滑移缓冲</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 片上存储设计：Distributed LUTRAM、BRAM 推断模板、真双口与 ROM 初始化</span></a></li><li data-toc-id="lesson-17" data-tag="plus"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 定点 DSP 模块实战：MAC 乘加器、FIR 滤波器、DDS/NCO 与 CIC 抽取</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 时钟资源铁律：MMCM/PLL、BUFG 全局时钟树与禁用 LUT 分频</span></a></li><li data-toc-id="lesson-19" data-tag="plus"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 高速 IO 基础：IDDR/ODDR、ISERDES/OSERDES 与差分 LVDS</span></a></li><li data-toc-id="lesson-20" data-tag="plus"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 常见控制与信号处理架构综合练习：构建可配置数字前端</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：跨时钟域 CDC、异步 FIFO 与 STA 时序约束（第 21–26 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 跨时钟域（CDC）物理本质：亚稳态、分辨率时间与 MTBF 直觉</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 单比特 CDC 三剑客：2-FF 同步器、Toggle 脉冲同步与 Req/Ack 握手</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学</span></a></li><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 复位域跨越（RDC）与多时钟复位同步化设计</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 静态时序分析（STA）深水区：Setup/Hold Slack、Skew、Uncertainty 与 Recovery/Removal</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 写对 SDC/XDC 时序约束：create_clock、set_input/output_delay 与禁用滥用 false_path</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：时序收敛、AXI4 总线、SoC 调试与求职面试（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 时序收敛（Timing Closure）实战手册：看懂 WNS/TNS/WHS 与 6 大优化刀法</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 AXI4 协议家族精讲：AXI4-Lite、AXI4-Stream 与 AXI4-Full 突发传输</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 SoC FPGA 的 PS+PL 协同：Zynq / PolarFire / Gowin SoC 与 AXI DMA</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 片上硬件调试：ILA / SignalTap / VIO 触发抓波与“仿真过、上板崩”排查</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 端到端综合项目：AXI-Stream + 异步 FIFO + 时序收敛流式信号处理管线</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 FPGA 与数字 IC RTL 工程师高频面试 10 题精析</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A Verilog-2001 / SystemVerilog 可综合语法与常见陷阱速查</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B 常用 XDC/SDC 时序约束与开源 EDA 命令速查</span></a></li><li data-toc-id="lesson-35" data-tag="core"><a href="#lesson-35" class="toc-link"><span class="toc-dot" data-dot="lesson-35"></span><span class="toc-text">附录 C AXI4 / AXI4-Lite / AXI4-Stream 信号与握手规则速查</span></a></li></ul></details>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">FPGA 内部硬件结构与并行思维 → Verilog/SV 可综合编码与防锁存器 → FSM 状态机、流水线与 BRAM/DSP → 跨时钟域 CDC/异步 FIFO 与 STA 时序收敛 → AXI 总线、Verilator 仿真与上板 ILA 调试</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备数字电路与芯片基础，建议从硬件并行思维彻底摆脱软件串行习惯 · Verilog-2001/SV · Verilator/Yosys · Vivado · AXI4</span></div><div class="pr-links"><a class="pr-link" href="../semiconductor-chip-dev-course/半导体芯片开发_FPGA与主流开发板教程.html">先学：半导体与芯片开发 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1984–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">软件受限于顺序执行，而定制芯片（ASIC）动辄耗资千万；FPGA 用可编程逻辑网格把硬件并发电路变成“可以反复重写的硅片”。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1984–1985</span><span class="ztjh-origin-ev">Verilog 语言诞生与赛灵思推出首款商用 FPGA，开启现场可编程硬件时代</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">SystemVerilog 与静态时序分析（STA）成熟，支撑高速通信与视频处理</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">SoC FPGA（ARM+FPGA）与 AXI4 总线普及，软硬件协同成为主流</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">开源工具链 Verilator/Yosys/NextPNR 让 FPGA 学习与验证不再受授权限制</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>彻底建立硬件并行思维，攻克跨时钟域 CDC、异步 FIFO 与 STA 时序收敛，直通 FPGA 与数字 IC 赛道。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-fpga_timing_lab">🛠 STA 建立/保持余量(Slack)计算 · 异步 FIFO 深度估算 · CDC/综合报错诊断树（3 标签）</a></div>
+    <h1 id="top" class="book-title">FPGA 与 Verilog/SystemVerilog 数字逻辑开发实战：FSM、跨时钟域 CDC、时序收敛与 AXI（32 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>课程定位</strong>：这是一门面向嵌入式工程师、电子/自动化/计算机专业学生与准数字 IC 前端工程师的 <strong>RTL 硬件工程实战课</strong>。它不把 Verilog 当成另一门“语法怪异的 C 语言”，而是从真实硅片结构（LUT、FF、BRAM、DSP48、时钟树）出发，带你一路打通并行思维、可综合编码规范、FSM 与流水线、跨时钟域 CDC / 格雷码异步 FIFO、静态时序分析 STA 与 XDC/SDC 约束，直到 AXI4 总线、Verilator 极速仿真与上板 ILA 调试闭环。前置建议先了解基础电路与二进制概念（可先读 <a href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">《低压电子电路基础》</a> 或 <a href="../semiconductor-chip-dev-course/半导体芯片开发_FPGA与主流开发板教程.html">《半导体芯片与开发板》</a>）。</blockquote>
+<blockquote class="callout"><strong>实验与工具合规边界</strong>：本课程所有语法与工程流程优先兼容 <strong>100% 合法开源工具链</strong>（<code>Verilator</code>、<code>Icarus Verilog</code>、<code>Yosys</code>、<code>nextpnr</code>、<code>GTKWave</code>）与各厂商官方免费/正版授权版本（如 AMD Vivado ML Standard 免费版、Intel Quartus Prime Lite、Lattice Radiant/Diamond 授权、高云 Gowin EDA、安路 TD 合法授权），<strong>严禁使用破解软件、非授权 License 或盗版 IP 核</strong>。上板硬件实验仅限低压直流开发板（常见 <code>3.3V / 5V / 12V</code> USB 或稳压适配器供电），<strong>接线前务必核对原理图与 XDC/约束文件中的 <code>IOSTANDARD</code> 与目标 Bank 供电电压（<code>1.2V / 1.5V / 1.8V / 2.5V / 3.3V</code>）</strong>，禁止将 <code>5V</code> 信号直连 <code>3.3V</code> 或 <code>1.8V</code> FPGA 引脚，以免永久击穿 IO Bank；带电严禁拔插 FMC / PMOD / 排线接口。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：硬件并行思维、FPGA 架构与工具链全景（第 1–6 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 FPGA 实验室全景与课程路线"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> FPGA 实验室全景与课程路线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多人第一次接触 FPGA（现场可编程门阵列，Field-Programmable Gate Array），容易产生两种极端印象：要么把它当成“贵一点的 STM32 单片机”，要么觉得它是“只有芯片大厂博士才能碰的神秘黑盒”。其实用一句大白话就能讲清 FPGA 的位置：<strong>单片机是“一条流水线按顺序执行软件指令”，而 FPGA 是“一块空白的乐高数字电路底板，你用硬件描述语言把专用的电路结构直接焊出来”</strong>。</p>
+<p>举个最直观的例子：你要同时采集 16 路超声波回波、对 4 路高清视频流做实时边缘检测，或者以 100 MHz 的固定节奏产生精准相移 PWM 波形。CPU 或 MCU 只能靠定时器中断和任务调度轮流伺候，路数一多就会抖动、丢拍；FPGA 则可以在硅片内部同时摆出 16 套独立计数器、4 条独立视频流水线，它们共享或各自拥有时钟心跳，<strong>每个时钟上升沿全部并行推进一次，彼此互不抢占</strong>。这就是硬件在确定性延迟（Deterministic Latency）和并行吞吐（Parallel Throughput）上不可替代的价值。</p>
+<p>本课程共 <strong>5 个阶段、32 课 + 3 个速查附录</strong>，沿着一条真实工业级交付主线推进：</p>
+<ol><li><strong>阶段一（第 1–6 课）</strong>：建立硬件并行直觉，拆解 FPGA 内部硅片资源，跑通“RTL → 仿真 → 综合 → 布局布线 → STA → 比特流”全链路，夯实补码与定点数算术；</li><li><strong>阶段二（第 7–13 课）</strong>：掌握可综合 Verilog-2001 / SystemVerilog 核心规范，用铁律杜绝阻塞/非阻塞混用、意外锁存器与位宽陷阱，完成 UART/SPI/消抖/PWM 与自检 Testbench；</li><li><strong>阶段三（第 14–20 课）</strong>：攻克工业核心模块——三段式安全 FSM、带反压的流水线 Skid Buffer、LUTRAM/BRAM 推断、定点 DSP（MAC/FIR/DDS/CIC）、时钟树 BUFG 与高速 DDR/LVDS IO；</li><li><strong>阶段四（第 21–26 课）</strong>：跨过初中级工程师最容易翻车的大关——亚稳态、单比特 CDC、格雷码异步 FIFO、复位域跨越 RDC、STA 时序余量数学与 XDC/SDC 约束工程；</li><li><strong>阶段五（第 27–32 课）</strong>：掌握时序收敛 6 大刀法、AXI4-Lite/Stream/Full 协议家族、SoC FPGA（PS+PL）与 ILA 在线抓波，最终完成端到端流式信号管线与 10 道高频面试题。</li></ol>
+<p>学完本课后，建议先把下面这个<strong>离线交互实验台</strong>收藏在脑海里：它覆盖了本课程最核心的三大工程算账工具——<strong>STA 建立/保持余量计算器、格雷码异步 FIFO 最小深度估算器、以及综合/CDC/上板调试诊断树</strong>。后面讲到相关章节时，你可以随时拉回这里代入数字验证直觉。</p>
+<div class="widget-embed" id="widget-fpga_timing_lab"><style>
+  .fpg_root {
+    --fpg-bg: var(--card, #f8fafc);
+    --fpg-surface: #ffffff;
+    --fpg-surface-2: #f1f5f9;
+    --fpg-text: #0f172a;
+    --fpg-muted: #475569;
+    --fpg-border: var(--border, #cbd5e1);
+    --fpg-accent: #4f46e5;
+    --fpg-accent-soft: #e0e7ff;
+    --fpg-accent-text: #3730a3;
+    --fpg-ok-bg: #dcfce7;
+    --fpg-ok-fg: #166534;
+    --fpg-ok-bd: #86efac;
+    --fpg-bad-bg: #fee2e2;
+    --fpg-bad-fg: #991b1b;
+    --fpg-bad-bd: #fca5a5;
+    --fpg-warn-bg: #fef3c7;
+    --fpg-warn-fg: #92400e;
+    --fpg-warn-bd: #fcd34d;
+    --fpg-code-bg: #0f172a;
+    --fpg-code-fg: #e2e8f0;
+    border: 1px solid var(--fpg-border);
+    border-radius: 14px;
+    padding: 16px;
+    background: var(--fpg-bg);
+    color: var(--fpg-text);
+    margin: 16px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    box-sizing: border-box;
+  }
+  .fpg_root *, .fpg_root *::before, .fpg_root *::after {
+    box-sizing: border-box;
+  }
+  [data-theme="dark"] .fpg_root,
+  .dark .fpg_root {
+    --fpg-bg: #111827;
+    --fpg-surface: #1e293b;
+    --fpg-surface-2: #0f172a;
+    --fpg-text: #e2e8f0;
+    --fpg-muted: #94a3b8;
+    --fpg-border: #334155;
+    --fpg-accent: #818cf8;
+    --fpg-accent-soft: #1e1b4b;
+    --fpg-accent-text: #c7d2fe;
+    --fpg-ok-bg: #052e16;
+    --fpg-ok-fg: #86efac;
+    --fpg-ok-bd: #166534;
+    --fpg-bad-bg: #450a0a;
+    --fpg-bad-fg: #fca5a5;
+    --fpg-bad-bd: #991b1b;
+    --fpg-warn-bg: #451a03;
+    --fpg-warn-fg: #fcd34d;
+    --fpg-warn-bd: #92400e;
+    --fpg-code-bg: #020617;
+    --fpg-code-fg: #e2e8f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    .fpg_root {
+      --fpg-bg: #111827;
+      --fpg-surface: #1e293b;
+      --fpg-surface-2: #0f172a;
+      --fpg-text: #e2e8f0;
+      --fpg-muted: #94a3b8;
+      --fpg-border: #334155;
+      --fpg-accent: #818cf8;
+      --fpg-accent-soft: #1e1b4b;
+      --fpg-accent-text: #c7d2fe;
+      --fpg-ok-bg: #052e16;
+      --fpg-ok-fg: #86efac;
+      --fpg-ok-bd: #166534;
+      --fpg-bad-bg: #450a0a;
+      --fpg-bad-fg: #fca5a5;
+      --fpg-bad-bd: #991b1b;
+      --fpg-warn-bg: #451a03;
+      --fpg-warn-fg: #fcd34d;
+      --fpg-warn-bd: #92400e;
+      --fpg-code-bg: #020617;
+      --fpg-code-fg: #e2e8f0;
+    }
+    [data-theme="light"] .fpg_root,
+    .light .fpg_root {
+      --fpg-bg: #f8fafc;
+      --fpg-surface: #ffffff;
+      --fpg-surface-2: #f1f5f9;
+      --fpg-text: #0f172a;
+      --fpg-muted: #475569;
+      --fpg-border: #cbd5e1;
+      --fpg-accent: #4f46e5;
+      --fpg-accent-soft: #e0e7ff;
+      --fpg-accent-text: #3730a3;
+      --fpg-ok-bg: #dcfce7;
+      --fpg-ok-fg: #166534;
+      --fpg-ok-bd: #86efac;
+      --fpg-bad-bg: #fee2e2;
+      --fpg-bad-fg: #991b1b;
+      --fpg-bad-bd: #fca5a5;
+      --fpg-warn-bg: #fef3c7;
+      --fpg-warn-fg: #92400e;
+      --fpg-warn-bd: #fcd34d;
+      --fpg-code-bg: #0f172a;
+      --fpg-code-fg: #e2e8f0;
+    }
+  }
+  .fpg_head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .fpg_title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--fpg-text);
+  }
+  .fpg_badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--fpg-accent-soft);
+    color: var(--fpg-accent-text);
+    border: 1px solid var(--fpg-border);
+  }
+  .fpg_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--fpg-border);
+    padding-bottom: 10px;
+  }
+  .fpg_tab_btn {
+    appearance: none;
+    border: 1px solid var(--fpg-border);
+    background: var(--fpg-surface);
+    color: var(--fpg-muted);
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .fpg_tab_btn:hover {
+    color: var(--fpg-text);
+    border-color: var(--fpg-accent);
+  }
+  .fpg_tab_btn.fpg_active {
+    background: var(--fpg-accent);
+    border-color: var(--fpg-accent);
+    color: #ffffff;
+  }
+  .fpg_panel {
+    display: none;
+  }
+  .fpg_panel.fpg_active {
+    display: block;
+  }
+  .fpg_presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .fpg_preset_lbl {
+    font-size: 12px;
+    color: var(--fpg-muted);
+    font-weight: 600;
+  }
+  .fpg_chip {
+    appearance: none;
+    border: 1px solid var(--fpg-border);
+    background: var(--fpg-surface-2);
+    color: var(--fpg-text);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fpg_chip:hover {
+    border-color: var(--fpg-accent);
+    background: var(--fpg-accent-soft);
+    color: var(--fpg-accent-text);
+  }
+  .fpg_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .fpg_card {
+    background: var(--fpg-surface);
+    border: 1px solid var(--fpg-border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .fpg_card_title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--fpg-text);
+  }
+  .fpg_field_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fpg_field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--fpg-muted);
+  }
+  .fpg_field input,
+  .fpg_field select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--fpg-border);
+    border-radius: 7px;
+    background: var(--fpg-surface-2);
+    color: var(--fpg-text);
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .fpg_field input:focus,
+  .fpg_field select:focus {
+    outline: 2px solid var(--fpg-accent);
+    outline-offset: 1px;
+  }
+  .fpg_metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .fpg_metric {
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--fpg-border);
+    background: var(--fpg-surface-2);
+  }
+  .fpg_metric_k {
+    font-size: 11.5px;
+    color: var(--fpg-muted);
+  }
+  .fpg_metric_v {
+    font-size: 17px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--fpg-text);
+    margin-top: 2px;
+  }
+  .fpg_metric_ok {
+    background: var(--fpg-ok-bg);
+    border-color: var(--fpg-ok-bd);
+  }
+  .fpg_metric_ok .fpg_metric_v {
+    color: var(--fpg-ok-fg);
+  }
+  .fpg_metric_bad {
+    background: var(--fpg-bad-bg);
+    border-color: var(--fpg-bad-bd);
+  }
+  .fpg_metric_bad .fpg_metric_v {
+    color: var(--fpg-bad-fg);
+  }
+  .fpg_metric_warn {
+    background: var(--fpg-warn-bg);
+    border-color: var(--fpg-warn-bd);
+  }
+  .fpg_metric_warn .fpg_metric_v {
+    color: var(--fpg-warn-fg);
+  }
+  .fpg_callout {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    border: 1px solid var(--fpg-border);
+    background: var(--fpg-surface-2);
+    color: var(--fpg-text);
+    margin-top: 8px;
+  }
+  .fpg_callout_ok {
+    background: var(--fpg-ok-bg);
+    border-color: var(--fpg-ok-bd);
+    color: var(--fpg-ok-fg);
+  }
+  .fpg_callout_bad {
+    background: var(--fpg-bad-bg);
+    border-color: var(--fpg-bad-bd);
+    color: var(--fpg-bad-fg);
+  }
+  .fpg_callout_warn {
+    background: var(--fpg-warn-bg);
+    border-color: var(--fpg-warn-bd);
+    color: var(--fpg-warn-fg);
+  }
+  .fpg_formula {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--fpg-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--fpg-surface-2);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--fpg-border);
+    white-space: pre-wrap;
+  }
+  .fpg_bar_wrap {
+    margin-top: 10px;
+  }
+  .fpg_svg_box {
+    width: 100%;
+    display: block;
+    background: var(--fpg-surface-2);
+    border: 1px solid var(--fpg-border);
+    border-radius: 8px;
+  }
+  .fpg_diag_list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .fpg_diag_btn {
+    text-align: left;
+    appearance: none;
+    border: 1px solid var(--fpg-border);
+    background: var(--fpg-surface);
+    color: var(--fpg-text);
+    border-radius: 9px;
+    padding: 9px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .fpg_diag_btn:hover {
+    border-color: var(--fpg-accent);
+  }
+  .fpg_diag_btn.fpg_active {
+    background: var(--fpg-accent-soft);
+    border-color: var(--fpg-accent);
+    color: var(--fpg-accent-text);
+  }
+  .fpg_diag_sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--fpg-muted);
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .fpg_code {
+    background: var(--fpg-code-bg);
+    color: var(--fpg-code-fg);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 8px 0 0;
+  }
+  .fpg_check_list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: grid;
+    gap: 6px;
+  }
+  .fpg_check_item {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 12.5px;
+    padding: 6px 8px;
+    background: var(--fpg-surface-2);
+    border: 1px solid var(--fpg-border);
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .fpg_check_item input {
+    margin-top: 2px;
+    accent-color: var(--fpg-accent);
+  }
+  .fpg_sec_lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fpg-accent-text);
+    background: var(--fpg-accent-soft);
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-top: 10px;
+    margin-bottom: 4px;
+  }
+  .fpg_note {
+    font-size: 11.5px;
+    color: var(--fpg-muted);
+    margin-top: 8px;
+  }
+</style>
+
+<div class="fpg_root" id="fpg_timing_lab_root">
+  <div class="fpg_head">
+    <div class="fpg_title">FPGA 时序收敛、异步 FIFO 与 CDC 报错诊断实验台</div>
+    <span class="fpg_badge">100% 离线实时计算</span>
+  </div>
+
+  <div class="fpg_tabs" role="tablist">
+    <button type="button" class="fpg_tab_btn fpg_active" data-fpg-tab="sta">1. STA 建立 / 保持余量 (Slack)</button>
+    <button type="button" class="fpg_tab_btn" data-fpg-tab="fifo">2. 异步 FIFO 最小深度估算</button>
+    <button type="button" class="fpg_tab_btn" data-fpg-tab="diag">3. 综合 / CDC / 上板诊断树</button>
+  </div>
+
+  <!-- Tab 1: STA Setup & Hold -->
+  <div class="fpg_panel fpg_active" data-fpg-panel="sta">
+    <div class="fpg_presets">
+      <span class="fpg_preset_lbl">典型场景：</span>
+      <button type="button" class="fpg_chip" data-fpg-sta-preset="ok100">100 MHz 正常收敛</button>
+      <button type="button" class="fpg_chip" data-fpg-sta-preset="setup250">250 MHz 建立违例 (WNS&lt;0)</button>
+      <button type="button" class="fpg_chip" data-fpg-sta-preset="holdskew">大偏斜保持违例 (WHS&lt;0)</button>
+      <button type="button" class="fpg_chip" data-fpg-sta-preset="pipe">插入流水线切分逻辑后</button>
+    </div>
+
+    <div class="fpg_grid">
+      <div class="fpg_card">
+        <div class="fpg_card_title">寄存器到寄存器 (Reg2Reg) 路径参数</div>
+        <div class="fpg_field_grid">
+          <label class="fpg_field">时钟周期 Tclk (ns)<input id="fpg_sta_tclk" type="number" step="0.1" min="0.5" value="10.0" /></label>
+          <label class="fpg_field">触发器输出 Tco (ns)<input id="fpg_sta_tco" type="number" step="0.05" min="0" value="0.45" /></label>
+          <label class="fpg_field">组合逻辑 Tlogic (ns)<input id="fpg_sta_tlogic" type="number" step="0.1" min="0" value="3.80" /></label>
+          <label class="fpg_field">布线延迟 Troute (ns)<input id="fpg_sta_troute" type="number" step="0.1" min="0" value="2.40" /></label>
+          <label class="fpg_field">建立时间 Tsu (ns)<input id="fpg_sta_tsu" type="number" step="0.05" min="0" value="0.25" /></label>
+          <label class="fpg_field">保持时间 Th (ns)<input id="fpg_sta_th" type="number" step="0.05" min="0" value="0.15" /></label>
+          <label class="fpg_field">时钟偏斜 Skew (ns)<input id="fpg_sta_skew" type="number" step="0.05" value="0.10" /></label>
+          <label class="fpg_field">抖动/不确定度 Jitter (ns)<input id="fpg_sta_jitter" type="number" step="0.05" min="0" value="0.30" /></label>
+        </div>
+        <div class="fpg_field_grid" style="margin-top:8px;">
+          <label class="fpg_field">快角最小延迟系数 k_min<input id="fpg_sta_kmin" type="number" step="0.05" min="0.1" max="1" value="0.45" /></label>
+          <div class="fpg_note" style="margin-top:16px;">注：Skew = Tclk_capture − Tclk_launch；Hold 校核使用快角数据到达 k_min × (Tco + Tlogic + Troute)。</div>
+        </div>
+      </div>
+
+      <div class="fpg_card">
+        <div class="fpg_card_title">时序收敛判定与估算</div>
+        <div class="fpg_metrics">
+          <div class="fpg_metric" id="fpg_sta_setup_box">
+            <div class="fpg_metric_k">Setup Slack (建立余量)</div>
+            <div class="fpg_metric_v" id="fpg_sta_setup_val">—</div>
+          </div>
+          <div class="fpg_metric" id="fpg_sta_hold_box">
+            <div class="fpg_metric_k">Hold Slack (保持余量)</div>
+            <div class="fpg_metric_v" id="fpg_sta_hold_val">—</div>
+          </div>
+          <div class="fpg_metric" id="fpg_sta_fmax_box">
+            <div class="fpg_metric_k">估算 Fmax 上限</div>
+            <div class="fpg_metric_v" id="fpg_sta_fmax_val">—</div>
+          </div>
+        </div>
+
+        <div class="fpg_bar_wrap">
+          <svg id="fpg_sta_svg" class="fpg_svg_box" viewBox="0 0 420 92" aria-label="建立时间预算条形图">
+            <rect x="14" y="18" width="392" height="24" rx="5" fill="#e2e8f0" opacity="0.5"></rect>
+            <rect id="fpg_bar_tco" x="14" y="18" width="20" height="24" fill="#6366f1"></rect>
+            <rect id="fpg_bar_logic" x="34" y="18" width="120" height="24" fill="#0ea5e9"></rect>
+            <rect id="fpg_bar_route" x="154" y="18" width="80" height="24" fill="#f59e0b"></rect>
+            <rect id="fpg_bar_tsu" x="234" y="18" width="14" height="24" fill="#ec4899"></rect>
+            <rect id="fpg_bar_unc" x="248" y="18" width="14" height="24" fill="#64748b"></rect>
+            <line id="fpg_bar_limit" x1="380" y1="10" x2="380" y2="52" stroke="#16a34a" stroke-width="2.5"></line>
+            <text id="fpg_bar_lbl_left" x="14" y="68" font-size="11" fill="#475569">数据到达 + Tsu + Jitter</text>
+            <text id="fpg_bar_lbl_right" x="406" y="68" text-anchor="end" font-size="11" fill="#16a34a">可用周期 Tclk + Skew</text>
+            <text id="fpg_bar_legend" x="14" y="84" font-size="10.5" fill="#64748b">蓝紫:Tco  青:Tlogic  橙:Troute  粉:Tsu  灰:Jitter</text>
+          </svg>
+        </div>
+
+        <div class="fpg_callout" id="fpg_sta_advice"></div>
+        <div class="fpg_formula" id="fpg_sta_formula"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Async FIFO Depth -->
+  <div class="fpg_panel" data-fpg-panel="fifo">
+    <div class="fpg_presets">
+      <span class="fpg_preset_lbl">典型场景：</span>
+      <button type="button" class="fpg_chip" data-fpg-fifo-preset="fast2slow">快写慢读 (100→62.5 MHz)</button>
+      <button type="button" class="fpg_chip" data-fpg-fifo-preset="slow2fast">慢写快读 (50→100 MHz)</button>
+      <button type="button" class="fpg_chip" data-fpg-fifo-preset="burst_bp">读端带反压 (AXI-Stream 70%)</button>
+      <button type="button" class="fpg_chip" data-fpg-fifo-preset="overflow">平均速率超载溢出风险</button>
+    </div>
+
+    <div class="fpg_grid">
+      <div class="fpg_card">
+        <div class="fpg_card_title">跨时钟域突发读写参数</div>
+        <div class="fpg_field_grid">
+          <label class="fpg_field">写时钟 f_wr (MHz)<input id="fpg_fifo_fwr" type="number" step="0.5" min="0.1" value="100" /></label>
+          <label class="fpg_field">读时钟 f_rd (MHz)<input id="fpg_fifo_frd" type="number" step="0.5" min="0.1" value="62.5" /></label>
+          <label class="fpg_field">单次突发字数 Burst (words)<input id="fpg_fifo_burst" type="number" step="1" min="1" value="128" /></label>
+          <label class="fpg_field">突发间写空闲拍数 idle_wr<input id="fpg_fifo_idle" type="number" step="1" min="0" value="128" /></label>
+          <label class="fpg_field">突发内写占空比 (%)<input id="fpg_fifo_dwr" type="number" step="5" min="5" max="100" value="100" /></label>
+          <label class="fpg_field">读端有效占空比 (%)<input id="fpg_fifo_drd" type="number" step="5" min="5" max="100" value="100" /></label>
+        </div>
+        <div class="fpg_note">说明：异步 FIFO 采用格雷码指针跨时钟域同步，硬件深度必须为 2 的幂次方 (2^N)，以便首尾无跳变且用 N+1 位指针准确区分空/满。</div>
+      </div>
+
+      <div class="fpg_card">
+        <div class="fpg_card_title">最小深度与格雷码位宽估算</div>
+        <div class="fpg_metrics">
+          <div class="fpg_metric" id="fpg_fifo_dmin_box">
+            <div class="fpg_metric_k">理论最小深度 D_min</div>
+            <div class="fpg_metric_v" id="fpg_fifo_dmin_val">—</div>
+          </div>
+          <div class="fpg_metric" id="fpg_fifo_pow2_box">
+            <div class="fpg_metric_k">建议 2^N 硬件深度</div>
+            <div class="fpg_metric_v" id="fpg_fifo_pow2_val">—</div>
+          </div>
+          <div class="fpg_metric" id="fpg_fifo_gray_box">
+            <div class="fpg_metric_k">格雷码指针位宽</div>
+            <div class="fpg_metric_v" id="fpg_fifo_gray_val">—</div>
+          </div>
+        </div>
+
+        <div class="fpg_callout" id="fpg_fifo_verdict"></div>
+        <div class="fpg_formula" id="fpg_fifo_formula"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Diagnosis Tree -->
+  <div class="fpg_panel" data-fpg-panel="diag">
+    <div class="fpg_diag_list" id="fpg_diag_buttons"></div>
+    <div class="fpg_card" id="fpg_diag_detail"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("fpg_timing_lab_root");
+  if (!root) return;
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "className") {
+          node.className = attrs[k];
+        } else {
+          node.setAttribute(k, attrs[k]);
+        }
+      });
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function num(id, fallback) {
+    var node = document.getElementById(id);
+    if (!node) return fallback;
+    var v = parseFloat(node.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+
+  function setVal(id, v) {
+    var node = document.getElementById(id);
+    if (node) node.value = String(v);
+  }
+
+  function setMetricState(boxId, stateClass) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    box.className = "fpg_metric" + (stateClass ? " " + stateClass : "");
+  }
+
+  // ---- Tabs ----
+  var tabBtns = root.querySelectorAll("[data-fpg-tab]");
+  var panels = root.querySelectorAll("[data-fpg-panel]");
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.getAttribute("data-fpg-tab");
+      tabBtns.forEach(function (b) {
+        b.classList.toggle("fpg_active", b === btn);
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle("fpg_active", p.getAttribute("data-fpg-panel") === target);
+      });
+    });
+  });
+
+  // ---- Tab 1: STA ----
+  function updateSTA() {
+    var tclk = Math.max(0.5, num("fpg_sta_tclk", 10.0));
+    var tco = Math.max(0, num("fpg_sta_tco", 0.45));
+    var tlogic = Math.max(0, num("fpg_sta_tlogic", 3.80));
+    var troute = Math.max(0, num("fpg_sta_troute", 2.40));
+    var tsu = Math.max(0, num("fpg_sta_tsu", 0.25));
+    var th = Math.max(0, num("fpg_sta_th", 0.15));
+    var skew = num("fpg_sta_skew", 0.10);
+    var jitter = Math.max(0, num("fpg_sta_jitter", 0.30));
+    var kmin = Math.min(1.0, Math.max(0.1, num("fpg_sta_kmin", 0.45)));
+
+    var arrivalMax = tco + tlogic + troute;
+    var requiredSetup = tclk + skew - jitter;
+    var setupSlack = requiredSetup - (arrivalMax + tsu);
+
+    var arrivalMin = arrivalMax * kmin;
+    var holdSlack = arrivalMin - (th + skew + jitter);
+
+    var minPeriod = arrivalMax + tsu + jitter - skew;
+    var fmax = minPeriod > 0.05 ? 1000 / minPeriod : 0;
+
+    document.getElementById("fpg_sta_setup_val").textContent = (setupSlack >= 0 ? "+" : "") + setupSlack.toFixed(2) + " ns";
+    document.getElementById("fpg_sta_hold_val").textContent = (holdSlack >= 0 ? "+" : "") + holdSlack.toFixed(2) + " ns";
+    document.getElementById("fpg_sta_fmax_val").textContent = fmax > 0 ? fmax.toFixed(1) + " MHz" : "异常";
+
+    setMetricState("fpg_sta_setup_box", setupSlack >= 0.5 ? "fpg_metric_ok" : (setupSlack >= 0 ? "fpg_metric_warn" : "fpg_metric_bad"));
+    setMetricState("fpg_sta_hold_box", holdSlack >= 0.1 ? "fpg_metric_ok" : (holdSlack >= 0 ? "fpg_metric_warn" : "fpg_metric_bad"));
+    setMetricState("fpg_sta_fmax_box", fmax >= (1000 / tclk) ? "fpg_metric_ok" : "fpg_metric_bad");
+
+    // SVG bar scaling
+    var maxSpan = Math.max(requiredSetup, arrivalMax + tsu + jitter, 0.5) * 1.08;
+    var x0 = 14;
+    var usableW = 392;
+    function wOf(v) { return Math.max(0, (v / maxSpan) * usableW); }
+
+    var wTco = wOf(tco);
+    var wLog = wOf(tlogic);
+    var wRou = wOf(troute);
+    var wTsu = wOf(tsu);
+    var wUnc = wOf(jitter);
+    var xLim = x0 + Math.min(usableW, Math.max(0, (Math.max(0, tclk + skew) / maxSpan) * usableW));
+
+    document.getElementById("fpg_bar_tco").setAttribute("x", String(x0));
+    document.getElementById("fpg_bar_tco").setAttribute("width", String(wTco));
+    document.getElementById("fpg_bar_logic").setAttribute("x", String(x0 + wTco));
+    document.getElementById("fpg_bar_logic").setAttribute("width", String(wLog));
+    document.getElementById("fpg_bar_route").setAttribute("x", String(x0 + wTco + wLog));
+    document.getElementById("fpg_bar_route").setAttribute("width", String(wRou));
+    document.getElementById("fpg_bar_tsu").setAttribute("x", String(x0 + wTco + wLog + wRou));
+    document.getElementById("fpg_bar_tsu").setAttribute("width", String(wTsu));
+    document.getElementById("fpg_bar_unc").setAttribute("x", String(x0 + wTco + wLog + wRou + wTsu));
+    document.getElementById("fpg_bar_unc").setAttribute("width", String(wUnc));
+
+    var lim = document.getElementById("fpg_bar_limit");
+    lim.setAttribute("x1", String(xLim));
+    lim.setAttribute("x2", String(xLim));
+    lim.setAttribute("stroke", setupSlack >= 0 ? "#16a34a" : "#dc2626");
+    document.getElementById("fpg_bar_lbl_left").textContent = "总需求 " + (arrivalMax + tsu + jitter).toFixed(2) + " ns (逻辑占比 " + (arrivalMax > 0 ? ((tlogic / arrivalMax) * 100).toFixed(0) : "0") + "%)";
+    document.getElementById("fpg_bar_lbl_right").textContent = "周期+偏斜 " + (tclk + skew).toFixed(2) + " ns";
+
+    var adv = document.getElementById("fpg_sta_advice");
+    if (setupSlack < 0 && holdSlack < 0) {
+      adv.className = "fpg_callout fpg_callout_bad";
+      adv.textContent = "【双违例 FAIL】同时存在建立与保持违例：先核查是否用 LUT 分频产生歪斜时钟 (改为 MMCM/PLL + BUFG 或 Clock Enable)，再切分组合逻辑级数。";
+    } else if (setupSlack < 0) {
+      var dominant = tlogic >= troute ? "组合逻辑级数过高 (Tlogic 占主导)" : "布线拥塞或高扇出跨 SLICE (Troute 占主导)";
+      adv.className = "fpg_callout fpg_callout_bad";
+      adv.textContent = "【建立违例 FAIL】WNS = " + setupSlack.toFixed(2) + " ns。主因：" + dominant + "。建议：在长路径中间插入流水线寄存器 (Pipelining)、开启 Retiming、将乘加映射到 DSP48，或对高扇出复位/控制信号做寄存器复制。";
+    } else if (holdSlack < 0) {
+      adv.className = "fpg_callout fpg_callout_bad";
+      adv.textContent = "【保持违例 FAIL】WHS = " + holdSlack.toFixed(2) + " ns。数据在快角下到达过快。常见根因：Skew 过大（跨非同源时钟树或误用门控/LUT 分频时钟）。建议：统一走全局时钟网络 BUFG，跨异步域改用 CDC 同步器或异步 FIFO，勿强行靠降频修 Hold（Hold 与周期无关！）。";
+    } else if (setupSlack < 0.5 || holdSlack < 0.1) {
+      adv.className = "fpg_callout fpg_callout_warn";
+      adv.textContent = "【勉强通过 MARGINAL】余量偏紧，后续加功能导致布线拥塞后极易翻车。建议预留至少 0.5 ns 建立余量（如切一级流水线或降低逻辑级数）。";
+    } else {
+      adv.className = "fpg_callout fpg_callout_ok";
+      adv.textContent = "【PASS 时序收敛】建立与保持余量健康！当前路径在 " + (1000 / tclk).toFixed(1) + " MHz 目标下可稳定工作（理论极限约 " + fmax.toFixed(1) + " MHz）。";
+    }
+
+    document.getElementById("fpg_sta_formula").textContent =
+      "Setup Slack = (Tclk + Skew - Jitter) - (Tco + Tlogic + Troute + Tsu)\n" +
+      "            = (" + tclk.toFixed(2) + " + " + skew.toFixed(2) + " - " + jitter.toFixed(2) + ") - (" + (arrivalMax + tsu).toFixed(2) + ") = " + setupSlack.toFixed(2) + " ns\n" +
+      "Hold Slack  = k_min×(Tco + Tlogic + Troute) - (Th + Skew + Jitter)\n" +
+      "            = " + arrivalMin.toFixed(2) + " - (" + th.toFixed(2) + " + " + skew.toFixed(2) + " + " + jitter.toFixed(2) + ") = " + holdSlack.toFixed(2) + " ns";
+  }
+
+  ["fpg_sta_tclk", "fpg_sta_tco", "fpg_sta_tlogic", "fpg_sta_troute", "fpg_sta_tsu", "fpg_sta_th", "fpg_sta_skew", "fpg_sta_jitter", "fpg_sta_kmin"].forEach(function (id) {
+    var node = document.getElementById(id);
+    if (node) node.addEventListener("input", updateSTA);
+  });
+
+  var staPresets = {
+    ok100: { tclk: 10.0, tco: 0.45, tlogic: 3.80, troute: 2.40, tsu: 0.25, th: 0.15, skew: 0.10, jitter: 0.30, kmin: 0.45 },
+    setup250: { tclk: 4.0, tco: 0.45, tlogic: 2.90, troute: 1.65, tsu: 0.20, th: 0.15, skew: 0.05, jitter: 0.25, kmin: 0.45 },
+    holdskew: { tclk: 10.0, tco: 0.35, tlogic: 0.20, troute: 0.25, tsu: 0.20, th: 0.20, skew: 0.85, jitter: 0.20, kmin: 0.40 },
+    pipe: { tclk: 4.0, tco: 0.45, tlogic: 1.25, troute: 1.05, tsu: 0.20, th: 0.15, skew: 0.05, jitter: 0.25, kmin: 0.45 }
+  };
+  root.querySelectorAll("[data-fpg-sta-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var p = staPresets[btn.getAttribute("data-fpg-sta-preset")];
+      if (!p) return;
+      setVal("fpg_sta_tclk", p.tclk);
+      setVal("fpg_sta_tco", p.tco);
+      setVal("fpg_sta_tlogic", p.tlogic);
+      setVal("fpg_sta_troute", p.troute);
+      setVal("fpg_sta_tsu", p.tsu);
+      setVal("fpg_sta_th", p.th);
+      setVal("fpg_sta_skew", p.skew);
+      setVal("fpg_sta_jitter", p.jitter);
+      setVal("fpg_sta_kmin", p.kmin);
+      updateSTA();
+    });
+  });
+
+  // ---- Tab 2: Async FIFO ----
+  function updateFIFO() {
+    var fwr = Math.max(0.1, num("fpg_fifo_fwr", 100));
+    var frd = Math.max(0.1, num("fpg_fifo_frd", 62.5));
+    var burst = Math.max(1, Math.round(num("fpg_fifo_burst", 128)));
+    var idle = Math.max(0, Math.round(num("fpg_fifo_idle", 128)));
+    var dwr = Math.min(100, Math.max(5, num("fpg_fifo_dwr", 100))) / 100;
+    var drd = Math.min(100, Math.max(5, num("fpg_fifo_drd", 100))) / 100;
+
+    var tBurstUs = (burst / dwr) / fwr;
+    var readDuringBurst = tBurstUs * frd * drd;
+    var dMinRaw = burst - readDuringBurst;
+    var dMin = Math.max(2, Math.ceil(dMinRaw));
+
+    var wrAvgRate = (burst / ((burst / dwr) + idle)) * fwr;
+    var rdAvgRate = frd * drd;
+    var overflow = wrAvgRate > rdAvgRate + 1e-9;
+
+    var addrW = Math.ceil(Math.log(dMin) / Math.log(2));
+    if (addrW < 2) addrW = 2; // 异步 FIFO 至少深度 4 以容纳 2-FF 同步延迟
+    var pow2 = Math.pow(2, addrW);
+    var ptrW = addrW + 1;
+    var tight = !overflow && (dMin / pow2 > 0.85);
+
+    document.getElementById("fpg_fifo_dmin_val").textContent = dMin + " words";
+    document.getElementById("fpg_fifo_pow2_val").textContent = pow2 + " words";
+    document.getElementById("fpg_fifo_gray_val").textContent = ptrW + " bit (addr " + addrW + "+1)";
+
+    var verd = document.getElementById("fpg_fifo_verdict");
+    if (overflow) {
+      setMetricState("fpg_fifo_dmin_box", "fpg_metric_bad");
+      setMetricState("fpg_fifo_pow2_box", "fpg_metric_bad");
+      setMetricState("fpg_fifo_gray_box", "fpg_metric_warn");
+      verd.className = "fpg_callout fpg_callout_bad";
+      verd.textContent = "【严重溢出风险】长期平均写速率 (" + wrAvgRate.toFixed(2) + " Mw/s) > 平均读速率 (" + rdAvgRate.toFixed(2) + " Mw/s)！无论把 FIFO 加到多大最终都会写满溢出。必须提高读时钟/加宽读位宽，或在上游增加反压 (ready/almost_full)。";
+    } else if (tight) {
+      setMetricState("fpg_fifo_dmin_box", "fpg_metric_warn");
+      setMetricState("fpg_fifo_pow2_box", "fpg_metric_warn");
+      setMetricState("fpg_fifo_gray_box", "fpg_metric_ok");
+      verd.className = "fpg_callout fpg_callout_warn";
+      verd.textContent = "【建议加一档余量】理论最小深度 " + dMin + " 已超过 " + pow2 + " 的 85%！考虑格雷码跨时钟域 2-FF 同步延迟导致的「假满/晚清」，工程上建议上探一档至 " + (pow2 * 2) + " words (指针 " + (ptrW + 1) + " bit)。";
+    } else {
+      setMetricState("fpg_fifo_dmin_box", "fpg_metric_ok");
+      setMetricState("fpg_fifo_pow2_box", "fpg_metric_ok");
+      setMetricState("fpg_fifo_gray_box", "fpg_metric_ok");
+      verd.className = "fpg_callout fpg_callout_ok";
+      verd.textContent = "【安全收敛】突发期间累计写入 " + burst + " words，同期读出约 " + Math.floor(readDuringBurst) + " words，且平均写速率 (" + wrAvgRate.toFixed(2) + ") ≤ 读速率 (" + rdAvgRate.toFixed(2) + " Mw/s)。推荐实现深度 " + pow2 + " words（需叠加 2-FF 同步拍数余量）。";
+    }
+
+    document.getElementById("fpg_fifo_formula").textContent =
+      "突发持续时间 T_burst = (B / duty_wr) / f_wr = " + tBurstUs.toFixed(3) + " µs\n" +
+      "突发期间读出 R_dur   = T_burst × f_rd × duty_rd = " + readDuringBurst.toFixed(1) + " words\n" +
+      "理论最小深度 D_min   = ceil(B - R_dur) ≈ " + dMin + " → 对齐 2^N = " + pow2 + "\n" +
+      "平均速率校验: 写 " + wrAvgRate.toFixed(2) + " Mw/s vs 读 " + rdAvgRate.toFixed(2) + " Mw/s | 指针位宽 = log2(" + pow2 + ") + 1 = " + ptrW + " bit";
+  }
+
+  ["fpg_fifo_fwr", "fpg_fifo_frd", "fpg_fifo_burst", "fpg_fifo_idle", "fpg_fifo_dwr", "fpg_fifo_drd"].forEach(function (id) {
+    var node = document.getElementById(id);
+    if (node) node.addEventListener("input", updateFIFO);
+  });
+
+  var fifoPresets = {
+    fast2slow: { fwr: 100, frd: 62.5, burst: 128, idle: 128, dwr: 100, drd: 100 },
+    slow2fast: { fwr: 50, frd: 100, burst: 128, idle: 0, dwr: 100, drd: 100 },
+    burst_bp: { fwr: 100, frd: 100, burst: 100, idle: 60, dwr: 100, drd: 70 },
+    overflow: { fwr: 125, frd: 62.5, burst: 128, idle: 32, dwr: 100, drd: 80 }
+  };
+  root.querySelectorAll("[data-fpg-fifo-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var p = fifoPresets[btn.getAttribute("data-fpg-fifo-preset")];
+      if (!p) return;
+      setVal("fpg_fifo_fwr", p.fwr);
+      setVal("fpg_fifo_frd", p.frd);
+      setVal("fpg_fifo_burst", p.burst);
+      setVal("fpg_fifo_idle", p.idle);
+      setVal("fpg_fifo_dwr", p.dwr);
+      setVal("fpg_fifo_drd", p.drd);
+      updateFIFO();
+    });
+  });
+
+  // ---- Tab 3: Diagnosis Tree ----
+  var diagCases = [
+    {
+      id: "latch",
+      title: "意外推断锁存器 (Inferred Latch)",
+      sig: "[Synth 8-327] inferring latch",
+      cause: "组合逻辑块 (always @(*) / always_comb) 中的 if/case 没有覆盖全部分支，或某些分支漏掉了对输出变量的赋值，综合器被迫推断电平敏感锁存器 (LDCE) 来「记住旧值」，极易引入毛刺并破坏静态时序分析。",
+      fix: "// 推荐：开头赋默认值 + 补齐 default\nalways_comb begin\n  next_state = state; // 默认保持\n  out_en     = 1'b0;  // 默认归零\n  case (state)\n    S_RUN:   out_en = 1'b1;\n    default: out_en = 1'b0;\n  endcase\nend",
+      trap: "千万别以为「仿真里没出问题」就忽略 Latch 告警！Latch 对毛刺透明，且会让你在多时钟/STA 分析中掉进难以复现的坑。",
+      checks: [
+        "检查所有 always_comb / always @(*) 顶部是否统一给了默认赋值",
+        "确认 case 语句包含 default 分支，且所有被赋值的变量在每个分支都有值",
+        "使用 Verilator --lint-only 或 Vivado Synth Log 搜索 latch 关键词清零"
+      ]
+    },
+    {
+      id: "sim_ok_board_fail",
+      title: "仿真通过，上板异常 / 间歇跑飞",
+      sig: "Sim PASS, Hardware FAIL",
+      cause: "RTL 功能仿真默认「零延迟 + 理想时钟 + 全部信号初始化」。上板后常见五大杀手：① 未约束或漏同步 CDC 路径；② 异步复位释放未做同步化 (RDC)；③ 外部按键/IO 未同步且未消抖；④ IO Bank 电平/上下拉/引脚约束填错；⑤ 阻塞(=)与非阻塞(<=)混用导致前仿/后仿竞争。",
+      fix: "// 异步复位、同步释放模板\nlogic rst_s1, rst_s2;\nalways_ff @(posedge clk or negedge rst_n_in) begin\n  if (!rst_n_in) begin\n    rst_s1 <= 1'b0;\n    rst_s2 <= 1'b0;\n  end else begin\n    rst_s1 <= 1'b1;\n    rst_s2 <= rst_s1;\n  end\nend",
+      trap: "禁止用「多按几次复位」或「把时钟频率砍半碰运气」掩盖上板偶发 bug，先抓 ILA 波形并查 Report CDC / Timing Summary！",
+      checks: [
+        "检查 Timing Summary 的 WNS、WHS、TNS、THS 是否全部 ≥ 0",
+        "检查 Report CDC / Clock Interaction 是否有未处理的红/黄跨时钟路径",
+        "核对 XDC 引脚 IOSTANDARD 与板卡实际 IO Bank 电压 (1.8V/3.3V) 一致",
+        "用 ILA/SignalTap 抓复位释放、valid/ready 握手与 FSM 当前状态"
+      ]
+    },
+    {
+      id: "cdc_glitch",
+      title: "多比特 CDC 毛刺 / 数据错乱",
+      sig: "Multi-bit CDC / Skew Glitch",
+      cause: "直接用两级触发器 (2-FF) 去同步多比特总线 (如 8-bit 计数器或二进制 FIFO 指针)。由于各比特布线延迟微差，不同比特可能在相邻时钟沿被分别采到「旧值/新值」，产生 0111→1000 变 1111 或 0000 的伪数值！",
+      fix: "// 正解 1: 计数指针转格雷码 (每拍仅 1 bit 翻转)\nassign wgray_next = (wbin_next >> 1) ^ wbin_next;\n// 正解 2: 任意多比特数据走 Async FIFO 或 REQ/ACK 握手\n// XDC 配套 (不可裸写无约束的 false_path 掩盖总线偏斜):\nset_max_delay -datapath_only -from [get_cells wgray_reg*] -to [get_cells wgray_s1_reg*] 4.0",
+      trap: "严禁对多比特 CDC 总线直接打两拍！也不要给未同步的多比特路径随便套 set_false_path，否则工具会无限拉长偏斜。",
+      checks: [
+        "确认跨时钟单比特电平才用 2-FF，单比特窄脉冲改用 Toggle 边沿同步",
+        "多比特数据总线一律改用异步 FIFO 或带 MUX 使能的 Req/Ack 握手",
+        "对同步器触发器添加 ASYNC_REG = \"TRUE\" 属性，确保紧邻放置在同一 SLICE"
+      ]
+    },
+    {
+      id: "setup_fail",
+      title: "建立时间违例 (WNS < 0)",
+      sig: "Setup WNS < 0.000 ns",
+      cause: "在下一个时钟捕获沿到来前，数据没有来得及穿过组合逻辑和布线稳定在接收触发器 D 端。常见原因：大位宽乘加/比较器串成一级、长组合链逻辑级数 > 10、单个复位/使能信号扇出数千拉长布线、跨 SLR/跨区域长走线。",
+      fix: "// 例：长组合表达式切分两级流水线\n// 改前: y <= (a * b + c * d) >> 2;\nalways_ff @(posedge clk) begin\n  p0_q <= a * b;   // 第 1 拍映射 DSP48\n  p1_q <= c * d;\n  y_q  <= (p0_q + p1_q) >>> 2; // 第 2 拍相加移位\nend",
+      trap: "不要用 set_multicycle_path 假装拉长周期来糊弄真正每拍都需要更新的逻辑！一旦硬件实跑，输出就是错数据。",
+      checks: [
+        "打开 Worst Negative Slack 报告，看 Logic Levels 和 Route Delay 占比",
+        "检查是否将未打拍的大型组合运算直接接到了 BRAM/DSP 输出",
+        "对高扇出信号 (Fanout > 200) 启用 MAX_FANOUT 或手动复制寄存器",
+        "优先在关键路径中插入流水线寄存器并检查上游/下游握手时延"
+      ]
+    },
+    {
+      id: "hold_fail",
+      title: "保持时间违例 (WHS < 0)",
+      sig: "Hold WHS < 0.000 ns",
+      cause: "数据变化太快，在当前时钟捕获沿刚过、尚未完成保持窗口前，就把接收端 D 输入刷成了下一拍的新值！常见于：用组合逻辑分频制造局部时钟、未走 BUFG 导致时钟树偏斜 (Skew) 过大、相邻触发器间数据走线极短而时钟差很大。",
+      fix: "// 错误：LUT 分频时钟 -> 制造大偏斜与 Hold 违例\n// always_ff @(posedge div_clk) ...\n// 正解：全程保持主时钟 + Clock Enable (ce) 门控使能\nalways_ff @(posedge clk) begin\n  if (ce_1mhz) data_q <= data_d;\nend\n// XDC: 同源分频用 create_generated_clock / 异步用 set_clock_groups -asynchronous",
+      trap: "Hold 违例与时钟频率无关！把主频从 200 MHz 降到 10 MHz 也修不好 Hold 违例！",
+      checks: [
+        "搜索 RTL 是否存在 @(posedge non_clock_net) 的逻辑分频时钟",
+        "确保 MMCM/PLL 输出经 BUFG/BUFGCE 驱动全局时钟树",
+        "核查两个时钟域之间是否误漏了 set_clock_groups -asynchronous 约束"
+      ]
+    },
+    {
+      id: "axis_deadlock",
+      title: "AXI-Stream 死锁 / 握手卡死",
+      sig: "TVALID=1, TREADY=0 forever",
+      cause: "最经典的死锁违反了 AXI 协议黄金法则：Master 的 TVALID 绝对不能依赖 Slave 的 TREADY 才拉高！如果双方互相等待对方先举手（Master 等 TREADY 才发 TVALID，Slave 等 TVALID 才给 TREADY），整条流水线瞬间永久卡死。另一常见原因是 TREADY/TVALID 未正确做背压缓冲导致丢拍或重复采样。",
+      fix: "// 正确握手原则：\n// 1. 只有当 (tvalid && tready) 同时为 1 时才发生一次有效传输\nwire fire = s_axis_tvalid && s_axis_tready;\n// 2. tvalid 一旦拉高，在 fire 之前必须保持有效且 tdata/tlast 不变\n// 3. 禁止组合环路: assign m_tvalid = m_tready && ... (致命错误!)",
+      trap: "严禁在背压 (TREADY=0) 时偷偷丢弃或覆写 TDATA/TLAST！否则下游 DMA/FIFO 会永久错位。",
+      checks: [
+        "排查是否存在 TVALID 依赖 TREADY 的组合逻辑闭环",
+        "在背压期间抓 ILA，验证 TVALID 拉高后 TDATA/TLAST 保持绝对稳定",
+        "若需切断长组合 TREADY 路径，在级间插入 Skid Buffer（滑移缓冲器）"
+      ]
+    }
+  ];
+
+  var diagBtnWrap = document.getElementById("fpg_diag_buttons");
+  var diagDetail = document.getElementById("fpg_diag_detail");
+  var activeDiagId = diagCases[0].id;
+  var checkedMap = {};
+
+  function renderDiagDetail(item) {
+    diagDetail.replaceChildren();
+    var h = el("div", { className: "fpg_card_title" }, item.title);
+    var sig = el("div", { className: "fpg_badge", style: "margin-bottom:8px;display:inline-block;" }, "典型签名：" + item.sig);
+    diagDetail.appendChild(h);
+    diagDetail.appendChild(sig);
+
+    diagDetail.appendChild(el("div", { className: "fpg_sec_lbl" }, "根因定位"));
+    diagDetail.appendChild(el("div", { style: "font-size:13px;margin-bottom:4px;" }, item.cause));
+
+    diagDetail.appendChild(el("div", { className: "fpg_sec_lbl" }, "首选修复方案 (RTL / XDC)"));
+    diagDetail.appendChild(el("pre", { className: "fpg_code" }, item.fix));
+
+    var trap = el("div", { className: "fpg_callout fpg_callout_warn", style: "margin-top:10px;" }, "避坑红线：" + item.trap);
+    diagDetail.appendChild(trap);
+
+    diagDetail.appendChild(el("div", { className: "fpg_sec_lbl" }, "排查自检清单"));
+    var ul = el("ul", { className: "fpg_check_list" });
+    item.checks.forEach(function (txt, idx) {
+      var key = item.id + "_" + idx;
+      var li = el("li");
+      var lbl = el("label", { className: "fpg_check_item" });
+      var cb = el("input", { type: "checkbox" });
+      cb.checked = !!checkedMap[key];
+      cb.addEventListener("change", function () {
+        checkedMap[key] = cb.checked;
+      });
+      lbl.appendChild(cb);
+      lbl.appendChild(el("span", null, txt));
+      li.appendChild(lbl);
+      ul.appendChild(li);
+    });
+    diagDetail.appendChild(ul);
+  }
+
+  function renderDiagButtons() {
+    diagBtnWrap.replaceChildren();
+    diagCases.forEach(function (item) {
+      var btn = el("button", {
+        type: "button",
+        className: "fpg_diag_btn" + (item.id === activeDiagId ? " fpg_active" : "")
+      });
+      btn.appendChild(el("span", null, item.title));
+      btn.appendChild(el("span", { className: "fpg_diag_sub" }, item.sig));
+      btn.addEventListener("click", function () {
+        activeDiagId = item.id;
+        renderDiagButtons();
+        renderDiagDetail(item);
+      });
+      diagBtnWrap.appendChild(btn);
+    });
+  }
+
+  renderDiagButtons();
+  renderDiagDetail(diagCases[0]);
+  updateSTA();
+  updateFIFO();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "hc_fpga_timing_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</div>
+<details class="qa-box">
+<summary>自测：如果你只有一台普通笔记本、暂时没有买开发板，能开始学 FPGA 吗？</summary><div class='qa-body'>
+<p>完全可以，而且非常推荐先无板起步！数字逻辑开发中有超过 70% 的工作量在 RTL 编码、功能仿真（Verilator / Icarus Verilog + GTKWave）、综合检查（Yosys / Vivado）与时序约束分析（STA）上。等你用开源工具把 Testbench、FSM、异步 FIFO 和 AXI-Stream 都跑通波形后再买入门板，调试效率会高出数倍。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 硬件并行思维 vs 软件顺序执行：为什么 Verilog 不是 C 语言"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 硬件并行思维 vs 软件顺序执行：为什么 Verilog 不是 C 语言</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学过 C、Python 或 Java 的同学刚写 Verilog 时，90% 的错误都源于同一个思维惯性：<strong>下意识觉得代码是从上到下“一行行依次执行”的</strong>。但在可综合 RTL（Register Transfer Level，寄存器传输级）世界里，你写的不是“步骤清单”，而是<strong>电路连线图（Netlist）</strong>。</p>
+<p>对比下面两段看起来极像的代码，先看 C 语言逻辑：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// C 语言：CPU 一条一条指令按顺序改写内存
+int tmp = a;
+a = b;
+b = tmp; // 执行完后 a 和 b 完成交换</code></pre></div>
+<p>再看 Verilog 的可综合时序逻辑：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">verilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-verilog">// Verilog：描述两个物理 D 触发器，在同一个时钟上升沿同时锁存
+always @(posedge clk) begin
+    a &lt;= b;
+    b &lt;= a;
+end</code></pre></div>
+<p>在 FPGA 芯片里，这段 Verilog 综合出来的并不是“先算第一行再算第二行”，而是<strong>两颗并排放置的 D 触发器（Flip-Flop）</strong>：触发器 A 的输入端 <code>D</code> 连着触发器 B 的输出端 <code>Q</code>，触发器 B 的 <code>D</code> 连着 A 的 <code>Q</code>，两颗触发器的时钟脚 <code>CK</code> 接在同一根全局时钟线上。时钟上升沿抵达那一瞬间，两颗触发器同时采样对方“上升沿之前那一刻的旧值”，于是不需要任何中间变量 <code>tmp</code>，<code>a</code> 与 <code>b</code> 就完成了物理交换。</p>
+<p>再看更典型的差异——<strong><code>if / else</code> 和 <code>for</code> 循环在硬件里是什么</strong>：</p>
+<ul><li>软件里的 <code>if / else</code> 是<strong>跳转分支</strong>，CPU 同一时刻只执行其中一个分支；硬件里的 <code>if / else</code>（组合逻辑）通常是把两个分支的电路<strong>全部造出来</strong>，再用一个<strong>多路选择器（MUX）</strong>挑出最终送往输出的那一路。</li><li>软件里的 <code>for (i = 0; i &lt; 8; i++)</code> 是<strong>时间上的循环</strong>，耗费 8 轮时间；可综合 RTL 里的 <code>for</code> 循环或 <code>generate for</code> 是<strong>空间上的展开</strong>——综合器直接复制 8 份相同的硬件电路并排摆开！如果你写一个 <code>for (i = 0; i &lt; 10000; i++)</code> 去做累加，综合器会试图瞬间铺出一万级加法器链，直接把芯片面积爆掉或综合卡死。</li></ul>
+<p>建立硬件思维只需要记住三句口诀：</p>
+<ol><li><strong><code>assign</code> 和组合块 = 焊在板上的导线与逻辑门</strong>：输入一变，经过门延迟后输出跟着变，彼此全部同时通电工作。</li><li><strong><code>always @(posedge clk)</code> = 带节拍器的触发器阵列</strong>：所有寄存器在同一拍边沿齐步更新，中间没有任何先后次序。</li><li><strong>写代码前先在草稿纸上画框图</strong>：只要你能画出“哪几个信号是触发器、中间穿过什么算术/MUX、时钟和复位从哪来”，你的 Verilog 一定干净又好收敛。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 拆开 FPGA 看内部：LUT4/LUT6、触发器、进位链、BRAM、DSP48 与互连网格"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 拆开 FPGA 看内部：LUT4/LUT6、触发器、进位链、BRAM、DSP48 与互连网格</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>要写出又快又省资源的 RTL，必须知道综合器到底把你的代码塞进了硅片里的哪些积木。现代主流 FPGA 不是由零散的“与门、或门、非门”堆出来的，而是由以下 <strong>6 类硬核积木</strong> 和一张极其庞大的 <strong>可编程互连开关矩阵（Routing Fabric）</strong> 组成：</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-482）</strong>：<code>assets/illustrations/fpga-verilog-digital-ic-basics-course/01-fpga-lut-ff-routing-fabric.webp</code>（16:9）—— 可编程逻辑门阵列查找表、触发器、块内存、DSP 与可编程互连网格图。</blockquote>
+<ol><li><strong>LUT（Look-Up Table，查找表）</strong>：这就是 FPGA 实现任意组合逻辑的灵魂。一颗 <code>LUT4</code>（常见于 Lattice、高云等中低端芯片）本质上是一块 <code>16 × 1 bit</code> 的微型配置 SRAM，能实现任意 4 输入布尔函数；一颗 <code>LUT6</code>（AMD/Xilinx 7 系列、UltraScale 等主力架构）则是 <code>64 × 1 bit</code> 真值表，能实现任意 6 输入逻辑函数（或拆成两个共享输入的小 <code>LUT5</code>）。当你写 <code>assign y = (a &amp; b) | (~c &amp; d);</code> 时，芯片里并没有真的切换出一颗与门和一颗或门，而是把这张真值表的 <code>0/1</code> 结果写进 LUT 的配置位里。</li><li><strong>Flip-Flop（触发器，FF）</strong>：每颗 LUT 旁边都紧贴着 1～2 颗 D 触发器（支持可选时钟使能 <code>CE</code>、同步/异步置位复位 <code>S/R</code>）。因为 FF 就在 LUT 隔壁，所以走“LUT → 同 Slice 的 FF”这段线几乎零延迟；这也是<strong>多插寄存器（流水线）在 FPGA 里往往比你想象中更便宜</strong>的根本原因！</li><li><strong>Carry Chain（高速专用进位链）</strong>：如果用普通 LUT 和开关矩阵去做 32 位加法器，进位信号得一路穿墙跨线，慢得离谱。因此 FPGA 在相邻逻辑单元之间竖向铺设了硅片硬连线的专用进位链（如 Xilinx 的 <code>CARRY4/CARRY8</code>），让 32 位、64 位加减法和比较器跑得飞快。</li><li><strong>BRAM（Block RAM，块随机存储器）</strong>：如果你需要缓存几 KB 到几 MB 的图像行缓存、FIFO 或查找表，绝不能拿 Flip-Flop 硬搭（会耗尽全片寄存器）。FPGA 芯片内嵌了成排的硬核双口 SRAM 块（如 AMD 的 <code>RAMB18E1 / RAMB36E1</code>，每块 18 Kb 或 36 Kb；Intel 的 <code>M20K</code>；高云/安路的 <code>BSRAM</code>），支持读写独立时钟（真双口 TDP）、独立位宽和硬件级联。</li><li><strong>DSP 切片（如 AMD <code>DSP48E1/E2</code>）</strong>：专用于高速数字信号处理的硬核模块，内部固化了预加器、有符号乘法器（如 <code>25×18</code> 或 <code>27×18</code> 位）和 <code>48</code> 位累加器，以及多级内部流水线寄存器。用它做 FIR 滤波、FFT、矩阵乘加，频率动辄 <code>350–600 MHz</code>，且几乎不占 LUT。</li><li><strong>时钟管理与可编程互连（MMCM/PLL + Switch Matrix）</strong>：芯片内嵌专用低抖动锁相环生成多路时钟，并通过全局金属时钟树 <code>BUFG</code> 分发到全片 FF，避免偏斜。占芯片硅片面积和功耗大头的，往往反而是把上述所有模块连起来的<strong>可编程布线矩阵</strong>——所以工程上常说“<strong>FPGA 跑不快，往往不是逻辑算得慢，而是布线绕太远（Route Delay 占了 60%–70%）</strong>”。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>FPGA 内部资源</th><th>典型单块容量 / 规格</th><th>擅长场景</th><th>新手常见误用</th></tr></thead><tbody><tr><td><code>LUT4 / LUT6</code></td><td><code>16×1</code> / <code>64×1 bit</code></td><td>组合逻辑、MUX、小位宽译码、分布式 LUTRAM</td><td>大位宽乘法全用 LUT 拼，资源瞬间爆炸</td></tr><tr><td><code>Flip-Flop (FF)</code></td><td>1 bit / 颗，带 CE/R/S</td><td>流水线打拍、FSM 状态、计数器</td><td>用 FF 阵列硬做 4KB 以上 FIFO</td></tr><tr><td><code>Carry Chain</code></td><td>专用竖向硬连线</td><td>多位加减法、计数器、大小比较</td><td>手动拆成低效串行级联逻辑</td></tr><tr><td><code>BRAM</code></td><td><code>18Kb / 36Kb / 20Kb</code></td><td>大深度 FIFO、视频行缓存、ROM 系数表</td><td>异步读端口导致工具无法推断出 BRAM</td></tr><tr><td><code>DSP48 / DSP</code></td><td><code>25×18</code> 乘 + <code>48</code> 位累加</td><td>MAC、FIR、CIC、高速数控运算</td><td>忘记打入输出寄存器，拖垮 Fmax</td></tr><tr><td><code>IOB + SerDes</code></td><td>支持 DDR/LVDS/多电压</td><td>外部高速接口、ADC/DAC、DDR 控制器</td><td>忽略 Bank 电压或忘记用 IDDR/ODDR</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 主流 FPGA 生态与 0 元开源工具链：Verilator、Yosys、NextPNR 与 GTKWave"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 主流 FPGA 生态与 0 元开源工具链：Verilator、Yosys、NextPNR 与 GTKWave</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>选对平台和工具链，能省掉一半弯路。目前工程界主流 FPGA 生态按市场和上手门槛大致分为四大阵营：</p>
+<ul><li><strong>AMD（原 Xilinx）</strong>：全球高端与工业主流生态（Artix-7、Kintex-7、Zynq-7000、UltraScale+），配套 <code>Vivado</code> 工具链成熟度最高、资料最多，免费 Standard 版已覆盖入门到中大型 7 系列及部分 Zynq 器件，是国内求职最通用的敲门砖。</li><li><strong>Intel（原 Altera）</strong>：老牌强厂（Cyclone IV/10、Arria 10、Agilex），高校教学与通信行业存量巨大，配套 <code>Quartus Prime Lite</code> 免费版支持 Cyclone 系列；需要注意其综合报告和 SDC 约束语法与 Vivado 高度相通。</li><li><strong>Lattice（莱迪思）</strong>：主打低功耗、小封装与边缘接口（iCE40、ECP5、Nexus）。它最大的惊喜是对<strong>纯开源工具链支持最成熟</strong>，只需几十元到一两百元的一块 iCE40/ECP5 板子，就能全程在 Linux/macOS/Windows 下零授权跑通全流程。</li><li><strong>国产主力（高云 Gowin / 安路 Anlogic / 紫光同创 Pango 等）</strong>：近年在工业控制、显示接口、车规及国产替代中增长极快（例如 Gowin Tang Nano 系列性价比极高、开源工具链 <code>Project Apicula</code> 也支持部分高云型号）。</li></ul>
+<p>如果你今天想 <strong>0 元合法起步</strong>，最推荐的工业级开源黄金组合是：<strong><code>Verilator</code>（极速仿真 + 严格 Lint）+ <code>Icarus Verilog</code>（标准教学仿真）+ <code>GTKWave</code>（波形查看器）+ <code>Yosys</code>（RTL 综合）+ <code>nextpnr</code>（布局布线）</strong>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. Ubuntu / Debian 一键安装开源 FPGA 与仿真工具链（或 Windows 使用 OSS CAD Suite 便携包）
+sudo apt install -y verilator iverilog gtkwave yosys nextpnr-ice40 fpga-icestorm
+
+# 2. 用 Verilator 做最严格的静态语法与可综合检查（比普通编译器挑刺狠十倍）
+verilator --lint-only -Wall --top-module my_top rtl/my_top.sv
+
+# 3. 用 Icarus Verilog 编译运行 Testbench 并打开 GTKWave 看波形
+iverilog -g2012 -o sim.out rtl/my_top.sv tb/tb_my_top.sv
+vvp sim.out
+gtkwave wave.vcd</code></pre></div>
+<p>Windows 用户不想折腾 WSL2 编译的话，可以直接从 YosysHQ 官方 GitHub Releases 下载 <strong><code>OSS CAD Suite</code></strong> 便携压缩包，解压后一条命令就能同时拥有上述全部开源 EDA 工具，无需破解、无需注册、零版权风险。</p>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 从 RTL 到 Bitstream 全流程：Lint、仿真、综合、布局布线与 STA"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 从 RTL 到 Bitstream 全流程：Lint、仿真、综合、布局布线与 STA</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多初学者以为“点一下 Vivado 左边那个 Generate Bitstream 按钮就完事了”，一旦报错就抓瞎。把这条工业流水线拆开看清每个阶段的输入、输出与检查门槛，你排错的速度会快一个数量级：</p>
+<ol><li><strong>RTL Lint（静态代码体检）</strong>：相当于软件开发里的 <code>clang-tidy</code>。不跑仿真、不耗几分钟综合，几秒内就把位宽不匹配、组合环路、未连接端口、意外 Latch、悬空信号全部抓出来。<strong>好习惯：每次改动 RTL 先过 <code>--lint-only -Wall</code>，告警清零再往下走。</strong></li><li><strong>功能仿真（Behavioral Simulation）</strong>：用 Testbench 给待测模块（DUT）灌入正常激励、边界条件与随机激励，验证逻辑行为是否符合协议预期。记住：<strong>此阶段默认所有门和线都是零延迟，仿真通过绝对不代表上板能跑通！</strong></li><li><strong>逻辑综合（Synthesis）</strong>：综合器读取 RTL 代码与目标芯片器件库，翻译并化简成由 <code>LUT</code>、<code>FF</code>、<code>BRAM</code>、<code>DSP48</code> 和网表连线组成的<strong>门级网表（Netlist）</strong>。这一步要重点看资源利用率报告（Utilization）和关键告警（尤其 <code>latch</code>、<code>multi-driven net</code>、<code>black box</code>、被优化掉的大块逻辑）。</li><li><strong>布局布线（Implementation / Place &amp; Route, P&amp;R）</strong>：</li></ol>
+<ul><li><strong>布局（Place）</strong>：决定网表里的每一颗 LUT、FF 和 BRAM 具体坐在硅片网格的哪个坐标 <code>(X, Y)</code> 上；</li><li><strong>布线（Route）</strong>：在有限的金属开关通道里把成千上万条连线接通，同时尽量满足你的时钟周期约束。</li></ul>
+<ol><li><strong>静态时序分析（STA, Static Timing Analysis）</strong>：工具在<strong>不运行任何测试向量</strong>的前提下，穷举芯片里所有合法的寄存器到寄存器、输入到寄存器、寄存器到输出路径，在慢角（Slow Corner，低温/高温最慢延迟）查<strong>建立时间 Setup Slack</strong>，在快角（Fast Corner，最快延迟）查<strong>保持时间 Hold Slack</strong>。只要 <strong>WNS（最差建立负余量）≥ 0</strong> 且 <strong>WHS（最差保持负余量）≥ 0</strong>，时序才算收敛。</li><li><strong>比特流生成与下载（Bitstream Generation）</strong>：把布局布线后的开关配置矩阵压缩打包成 <code>.bit</code>（SRAM 型掉电丢失）或固化到外部 Flash 的 <code>.bin / .mcs</code>（上电自动加载）。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>流程阶段</th><th>常见输入</th><th>核心产出</th><th>必查验收指标</th></tr></thead><tbody><tr><td><code>Lint</code></td><td><code>.v / .sv</code></td><td>静态告警清单</td><td>零位宽截断、零 Latch、零未驱动</td></tr><tr><td><code>Sim</code></td><td>RTL + Testbench</td><td><code>.vcd / .fst</code> 波形与日志</td><td>Scoreboard 零 Error、覆盖边界场景</td></tr><tr><td><code>Synthesis</code></td><td>RTL + 器件型号</td><td>门级网表 + 利用率</td><td>无异常优化、无 Latch、BRAM/DSP 正确推断</td></tr><tr><td><code>P&amp;R</code></td><td>网表 + <code>.xdc/.sdc</code></td><td>物理实现网表</td><td>无布线拥塞、IO Bank 电压匹配</td></tr><tr><td><code>STA</code></td><td>物理延迟 + 时钟约束</td><td>Timing Summary</td><td><code>WNS ≥ 0</code>、<code>WHS ≥ 0</code>、<code>TNS = 0</code>、<code>THS = 0</code></td></tr><tr><td><code>Bitstream</code></td><td>实现结果</td><td><code>.bit / .bin</code></td><td>上板前确认引脚约束与电压无误</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 布尔代数、补码有符号运算与定点 Q 格式算数"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 布尔代数、补码有符号运算与定点 Q 格式算数</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 FPGA 里算数学，绝不像 C 语言那样随手写个 <code>float</code> 或 <code>double</code>——一颗单精度浮点乘法器就要吞掉好几百甚至上千个 LUT 加上多拍流水线。绝大多数数字信号处理、电机控制与图像滤波，都必须依赖 <strong>二进制补码（Two's Complement）</strong> 和 <strong>定点数（Fixed-Point Q 格式）</strong>。</p>
+<p>先吃透<strong>有符号补码与位宽扩展</strong>：</p>
+<ul><li>一个 <code>N</code> 位有符号补码能表示的范围是 <code>−2^(N−1)</code> 到 <code>2^(N−1) − 1</code>。例如 <code>8</code> 位有符号数范围是 <code>−128</code> 到 <code>+127</code>；取反加一就是求相反数（注意 <code>−128</code> 的相反数 <code>+128</code> 在 8 位下会溢出）。</li><li><strong>加法位宽规则</strong>：两个 <code>N</code> 位无符号数相加，最大结果需 <code>N+1</code> 位；两个 <code>N</code> 位有符号数相加，同样至少预留 <code>N+1</code> 位防止溢出。</li><li><strong>乘法位宽规则</strong>：<code>M</code> 位乘 <code>N</code> 位，完整无损积需要 <code>M+N</code> 位！<strong>特别提醒</strong>：两个有符号 <code>Q1.7</code> 数的乘积会得到 <code>Q2.14</code>（有两个符号位，高位重复一位冗余符号位），截断回 <code>Q1.7</code> 时必须先算清小数点对齐位置。</li></ul>
+<p>什么是 <strong>定点数 <code>Qm.n</code> 格式</strong>？它其实就是<strong>大家口头约定好小数点停在哪个比特之间</strong>，硬件里依然是普通整数加法器和乘法器：</p>
+<ul><li>总位宽 = <code>1（符号位） + m（整数位） + n（小数位）</code>（注：部分教材记作 <code>Qm.n</code> 含符号位共计 <code>m+n</code> 位，工程注释里务必直接写清总位宽和小数位，例如 <strong><code>Q1.15</code> 表示 16 位有符号数：1 位符号 + 15 位小数</strong>，分辨率 = <code>2^(−15) ≈ 0.0000305</code>，范围 <code>[−1, +0.99997]</code>）。</li><li><strong>例子</strong>：想在 FPGA 里算 <code>y = x × 0.375</code>（<code>x</code> 是 <code>16</code> 位有符号音频样本）：把系数 <code>0.375</code> 乘以 <code>2^15 = 32768</code>，取整得整数 <strong><code>12288</code></strong>；RTL 里只做一次整数乘法 <code>x * 16&#x27;sd12288</code>，得到 32 位结果，再<strong>算术右移 <code>15</code> 位（<code>&gt;&gt;&gt; 15</code>）</strong> 并做<strong>饱和截断（Saturation）</strong> 就得到了精准的 <code>Q1.15</code> 结果，几乎零成本！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 可综合定点乘法 + 舍入 (Round Half Up) + 饱和截断 (Saturation) 示例
+module fx_mul_q15 (
+    input  logic signed [15:0] a,     // Q1.15
+    input  logic signed [15:0] b,     // Q1.15
+    output logic signed [15:0] y      // Q1.15
+);
+    logic signed [31:0] prod;
+    logic signed [31:0] rounded;
+    logic signed [16:0] shifted;
+
+    always_comb begin
+        prod    = a * b;                        // 范围包含 Q2.30
+        rounded = prod + 32&#x27;sd16384;            // 加 0.5 LSB (2^14) 实现四舍五入
+        shifted = rounded[31:15];               // 保留 17 位用于检查溢出
+        if (shifted &gt; 17&#x27;sd32767)
+            y = 16&#x27;sd32767;                     // 正向饱和 (+0.99997)
+        else if (shifted &lt; -17&#x27;sd32768)
+            y = -16&#x27;sd32768;                    // 负向饱和 (-1.0)
+        else
+            y = shifted[15:0];
+    end
+endmodule</code></pre></div>
+<blockquote class="callout callout-warning"><strong>工程避坑</strong>：永远不要直接粗暴写 <code>prod[30:15]</code> 来代替饱和处理！一旦 <code>(-1.0) × (-1.0) = +1.0</code> 超出 <code>Q1.15</code> 上限，直接截断会瞬间翻转成 <strong><code>-1.0</code> 最大负数</strong>，在音频里就是一声刺耳的“啪”爆音，在电机控制里就是直接反转飞车。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Verilog/SystemVerilog 可综合编码与仿真验证（第 7–13 课）</h2></section>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 模块结构、端口规范与 wire、reg、logic 本质辨析"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 模块结构、端口规范与 <code>wire</code>、<code>reg</code>、<code>logic</code> 本质辨析</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在传统 Verilog-2001 里，新手被问倒的第一道题永远是：“<code>reg</code> 难道一定是寄存器（Flip-Flop）吗？”<strong>大错特错！</strong></p>
+<p><code>reg</code> 在 Verilog-2001 里真正的含义仅仅是“<strong>可以在过程块（<code>always</code> / <code>initial</code>）里被赋值的变量</strong>”：</p>
+<ul><li>在 <code>always @(posedge clk)</code> 里赋值的 <code>reg</code>，综合出来才是真正的触发器（Flip-Flop）；</li><li>在 <code>always @(*)</code> 里赋值的 <code>reg</code>，如果分支覆盖完整，综合出来<strong>纯粹是组合逻辑连线与 LUT，一颗触发器都不会生成</strong>！</li><li>而 <code>wire</code> 是物理连线，只能由 <code>assign</code> 连续赋值或子模块输出端口驱动，不能出现在 <code>always</code> 左边。</li></ul>
+<p>正因为 <code>wire</code> 和 <code>reg</code> 的命名极具误导性，现代可综合工程（Vivado、Quartus、Yosys、Verilator 均已良好支持）强烈推荐使用 <strong>SystemVerilog 的 <code>logic</code> 类型</strong>作为默认单驱动信号：</p>
+<ul><li><code>logic</code> 既可以写在 <code>assign</code> 左边，也可以写在 <code>always_comb</code> / <code>always_ff</code> 左边，还可以直接接在子模块输出端口上；</li><li>它唯一的限制是<strong>只允许单一驱动源</strong>——这反而是个巨大福利：当你不小心在两个 <code>always</code> 块里重复驱动同一根信号时，编译器会当场报错拦住你，而不是让你上板面对诡异的 <code>X</code> 态短路！</li><li>只有真正需要<strong>多驱动三态总线</strong>（如片外 <code>I2C SDA</code> 双向 IO 端口 <code>inout</code>）时，才必须用 <code>wire</code> 配高阻态 <code>1&#x27;bz</code>。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 现代简洁规范的 SystemVerilog 模块模板（ANSI 风格端口列表）
+module counter_en #(
+    parameter int WIDTH = 8
+) (
+    input  logic             clk,
+    input  logic             rst_n,     // 低电平有效复位约定加 _n 后缀
+    input  logic             en,
+    output logic [WIDTH-1:0] cnt,
+    output logic             tc         // Terminal Count 计数满指示
+);
+    always_ff @(posedge clk) begin
+        if (!rst_n)
+            cnt &lt;= &#x27;0;                  // &#x27;0 自动全位宽填零，比 8&#x27;d0 更适合参数化
+        else if (en)
+            cnt &lt;= cnt + 1&#x27;b1;          // 或 {{(WIDTH-1){1&#x27;b0}}, 1&#x27;b1}
+    end
+
+    assign tc = en &amp;&amp; (&amp;cnt);           // 缩减与 &amp;cnt：全为 1 时拉高
+endmodule</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 阻塞赋值 = 与非阻塞赋值 &lt;= 铁律：彻底消灭仿真竞争"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 阻塞赋值 <code>=</code> 与非阻塞赋值 <code>&lt;=</code> 铁律：彻底消灭仿真竞争</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果整门课程只能背两条编码铁律，其中一条一定是<strong>阻塞赋值 <code>=</code> 与非阻塞赋值 <code>&lt;=</code> 的严格分工</strong>。把它们混用，会导致前仿真波形看起来“偶尔对、有时错”，不同仿真器甚至跑出完全不同的结果（Race Condition 仿真竞争）。</p>
+<p>先看两者的执行机制：</p>
+<ul><li><strong>阻塞赋值（Blocking，<code>=</code>）</strong>：立刻计算右边并马上更新左边，下一行代码读到的已经是新值。适合用来描述<strong>组合逻辑</strong>。</li><li><strong>非阻塞赋值（Non-blocking，<code>&lt;=</code>）</strong>：在当前时间步里，先把所有语句的右边表达式用“旧值”算好排进更新队列，等整个时间步的求值全部结束，再统一把所有左边触发器同时翻新。它完美对应<strong>物理 D 触发器在时钟上升沿齐步采样</strong>的行为！</li></ul>
+<p>用经典移位寄存器对比一眼看穿事故现场：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">verilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-verilog">// 【致命错误】时序块里误用阻塞赋值 =
+always @(posedge clk) begin
+    q1 = d;   // q1 立刻变成 d
+    q2 = q1;  // q2 读到了刚改的 q1，也立刻变成 d！两级移位坍塌成一级！
+end
+
+// 【唯一正解】时序块里永远使用非阻塞赋值 &lt;=
+always_ff @(posedge clk) begin
+    q1 &lt;= d;  // 用旧的 d 更新 q1
+    q2 &lt;= q1; // 用时钟沿之前旧的 q1 更新 q2，稳稳实现 2 拍延迟！
+end</code></pre></div>
+<p>请刻在工位显示器边框上的 <strong>Cummings 黄金四准则（可综合 RTL 铁律）</strong>：</p>
+<ol><li><strong>时序逻辑（<code>always_ff @(posedge clk ...)</code>）内部，一律只用非阻塞赋值 <code>&lt;=</code></strong>。</li><li><strong>组合逻辑（<code>always_comb</code> / <code>always @(*)</code>）内部，一律只用阻塞赋值 <code>=</code></strong>。</li><li><strong>同一个 <code>always</code> 块内绝不混用 <code>=</code> 和 <code>&lt;=</code></strong>（极少数只在 Testbench 里临时计算的局部中间变量例外，但尽量拆分）。</li><li><strong>绝不在两个不同的 <code>always</code> 块里对同一个变量赋值</strong>（杜绝多驱动 Multi-Driven 冲突）。</li></ol>
+<p>只要你 100% 遵守这四条，仿真竞争和前/后仿不一致的问题就能直接砍掉九成。</p>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 组合逻辑 always_comb 与意外锁存器（Latch）清零实战"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 组合逻辑 <code>always_comb</code> 与意外锁存器（Latch）清零实战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>新手综合工程里最高频的黄标警告，往往长这样： <code>WARNING: [Synth 8-327] inferring latch for variable &#x27;out_data_reg&#x27;</code>。</p>
+<p><strong>什么是锁存器（Latch）？</strong> 触发器（FF）只在时钟上升沿那一瞬间采样一次；而锁存器（Latch）是<strong>电平敏感</strong>的——使能电平有效期间输入一有毛刺就直接透传到输出，使能关闭时才硬记住旧值。在 FPGA 架构里，原生资源是为<strong>边沿触发的 FF</strong> 优化的，用 Latch 不仅浪费布线、透传组合逻辑毛刺，还会让静态时序分析（STA）变得极其难收敛（存在时间借用 Time Borrowing 隐患）。</p>
+<p>为什么综合器会“强行推断”出锁存器？原因只有一个：<strong>你写的组合逻辑 <code>if / else</code> 或 <code>case</code> 没有覆盖所有输入分支，综合器发现“某些情况下你没说输出该是什么，那我只好造个 Latch 帮它记住上一次的值！”</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 【反面教材】缺少 else 与 default 分支 -&gt; 同时推断出 sel_out 和 flag 两个 Latch！
+always @(*) begin
+    case (mode)
+        2&#x27;b00: begin
+            sel_out = a;
+            flag    = 1&#x27;b1;
+        end
+        2&#x27;b01: begin
+            sel_out = b;
+            // 惨案：忘了给 flag 赋值！
+        end
+        // 惨案：漏了 2&#x27;b10, 2&#x27;b11 和 default！
+    endcase
+end
+
+// 【满分写法】SystemVerilog always_comb + 块顶部统一赋默认值 + 补齐 default
+always_comb begin
+    sel_out = &#x27;0;     // 顶部统一默认兜底：彻底消灭漏赋值可能
+    flag    = 1&#x27;b0;
+    unique case (mode)
+        2&#x27;b00: begin
+            sel_out = a;
+            flag    = 1&#x27;b1;
+        end
+        2&#x27;b01: sel_out = b;
+        2&#x27;b10: sel_out = c;
+        default: begin
+            sel_out = &#x27;0;
+            flag    = 1&#x27;b0;
+        end
+    endcase
+end</code></pre></div>
+<p>这里还要额外夸一下 SystemVerilog 的 <strong><code>always_comb</code></strong> 相对传统 <code>always @(*)</code> 的三大优势：</p>
+<ol><li>自动把函数内部读到的信号也加入敏感列表，不会漏信号；</li><li>仿真器在 <code>t = 0</code> 时刻会自动触发计算一次，避免初始未知态 <code>X</code>；</li><li>如果你还是不小心写出了推断锁存器的残缺分支，<code>always_comb</code> 本身就向工具宣告了“我意图生成纯组合逻辑”，Lint 工具和 Vivado/Verilator 会立刻报出更精准的告警甚至错误！</li></ol>
+<details class="qa-box">
+<summary>自测：为什么在 always_comb 开头写 <code>next_state = state;</code> 不会形成组合逻辑环路（Combinational Loop）？</summary><div class='qa-body'>
+<p>因为 <code>state</code> 是由另一个时序块 <code>always_ff</code> 驱动的寄存器输出（Q 端），而非当前 <code>always_comb</code> 自己的输出。所以在 <code>always_comb</code> 开头写 <code>next_state = state;</code> 的意思是“如果下面分支没有改写 next_state，它就默认连回寄存器当前的输出值”，综合出来的只是一条干净的反馈多路选择器，不会产生无寄存器的组合死环。</p>
+</div></details>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 时序逻辑 always_ff 与复位策略：同步复位 vs 异步复位同步释放"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 时序逻辑 <code>always_ff</code> 与复位策略：同步复位 vs 异步复位同步释放</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>上电或按复位键时，芯片内部触发器必须回到确定初值，但复位策略选错往往会带来隐蔽的<strong>时序违例和随机启动失败</strong>。工程上主要有三种复位流派，必须看懂各自代价：</p>
+<ol><li><strong>同步复位（Synchronous Reset）</strong>：</li></ol>
+<p><code>always_ff @(posedge clk) if (!rst_n) q &lt;= &#x27;0;</code></p>
+<ul><li><strong>优点</strong>：完全同步，没有复位毛刺和异步撤销恢复违例（Recovery/Removal）；能干净地被打包进 <strong>DSP48 / BRAM 内部硬核寄存器</strong>（AMD/Xilinx 7 系列及 UltraScale 官方强烈建议数据通路与 DSP/BRAM 优先使用<strong>高电平有效同步复位</strong>或干脆不复位！）。</li><li><strong>缺点</strong>：复位期间<strong>必须有时钟在跑</strong>；如果时钟本身还没锁相（PLL 未锁定）或已经停振，同步复位无法生效。</li></ul>
+<ol><li><strong>纯异步复位（Asynchronous Reset，直接连外部引脚）</strong>：</li></ol>
+<p><code>always_ff @(posedge clk or negedge rst_n) if (!rst_n) q &lt;= &#x27;0;</code></p>
+<ul><li><strong>优点</strong>：没时钟也能瞬间把所有状态清零。</li><li><strong>致命隐患</strong>：<strong>异步释放（Deassertion）</strong>！外部按键或复位芯片的释放边沿与 FPGA 内部时钟上升沿完全异步，不同 FF 收到的复位撤销时间存在微秒/纳秒级差异，一部分触发器在当前拍退出了复位、另一部分要等下一拍才退出，直接导致 FSM 分裂和亚稳态！</li></ul>
+<ol><li><strong>异步复位、同步释放（Async Assert, Sync Deassert）——工程黄金折中</strong>：</li></ol>
+<p>用两级触发器（Reset Bridge）把异步复位引脚同步到本时钟域：复位<strong>拉下时立刻生效</strong>，复位<strong>撤销时则严格对齐时钟上升沿</strong>释放。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 标准 Reset Bridge：异步复位、同步释放（高有效输出 rst_sync，适配 Xilinx/通用同步域）
+module reset_sync (
+    input  logic clk,
+    input  logic arst_n,     // 外部异步低电平复位（或 ~pll_locked）
+    output logic rst_sync    // 输出给本时钟域使用的高有效同步复位
+);
+    (* ASYNC_REG = &quot;TRUE&quot; *) logic [1:0] sync_ff;
+
+    always_ff @(posedge clk or negedge arst_n) begin
+        if (!arst_n)
+            sync_ff &lt;= 2&#x27;b11;           // 异步立即置 1 进入复位态
+        else
+            sync_ff &lt;= {sync_ff[0], 1&#x27;b0}; // 同步两拍平滑释放到 0
+    end
+
+    assign rst_sync = sync_ff[1];
+endmodule</code></pre></div>
+<blockquote class="callout"><strong>老师傅省资源心法</strong>：数据通路寄存器（例如 64 位乘法流水线的中间拍、图像像素移位缓存）如果带着合法的 <code>valid</code> 指示信号一路推进，<strong>其实根本不需要连全局复位线</strong>！只复位控制通路（FSM、计数器、<code>valid</code>、读写指针），能显著降低复位信号的高扇出（Fanout），让时序轻松收敛！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 参数化可复用模块、generate 循环与位宽/符号位陷阱"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 参数化可复用模块、<code>generate</code> 循环与位宽/符号位陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>真实项目里不会把 8 位 FIFO、16 位 FIFO、32 位 FIFO 复制粘贴成三份文件。用好 <strong><code>parameter</code>、<code>localparam</code>、<code>$clog2</code></strong> 与 <strong><code>generate for / if</code></strong>，一份干净的 RTL 就能通吃多种规格。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 参数化 N 通道饱和累加器：演示 localparam、$clog2 与 generate for
+module multi_ch_acc #(
+    parameter int CH_NUM  = 4,
+    parameter int DATA_W  = 16,
+    parameter int ACC_W   = 24,
+    parameter bit USE_REG = 1&#x27;b1
+) (
+    input  logic                              clk,
+    input  logic                              rst,
+    input  logic [CH_NUM-1:0]                 valid_i,
+    input  logic signed [CH_NUM-1:0][DATA_W-1:0] data_i,
+    output logic signed [CH_NUM-1:0][ACC_W-1:0]  acc_o
+);
+    // 用 localparam 派生不可被外部覆盖的内部常量
+    localparam int IDX_W = (CH_NUM &gt; 1) ? $clog2(CH_NUM) : 1;
+
+    genvar g;
+    generate
+        for (g = 0; g &lt; CH_NUM; g = g + 1) begin : gen_ch
+            if (USE_REG) begin : gen_seq
+                always_ff @(posedge clk) begin
+                    if (rst)
+                        acc_o[g] &lt;= &#x27;0;
+                    else if (valid_i[g])
+                        acc_o[g] &lt;= acc_o[g] + ACC_W&#x27;(data_i[g]); // 显式符号扩展
+                end
+            end else begin : gen_comb
+                assign acc_o[g] = ACC_W&#x27;(data_i[g]);
+            end
+        end
+    endgenerate
+endmodule</code></pre></div>
+<p>写参数化代码时，<strong>三大隐蔽位宽与符号位陷阱</strong>几乎每个人都会踩中一次：</p>
+<ol><li><strong>无符号与有符号混合运算</strong>：Verilog 规范规定，只要表达式里混入了<strong>任何一个无符号操作数</strong>（比如无符号的 <code>1&#x27;b1</code>、<code>8&#x27;d5</code> 或普通的 <code>logic [7:0]</code>），整个表达式会<strong>全部按无符号数重新解释</strong>！负数瞬间变成极大正数！解法：运算前统一用 <code>$signed(...)</code> 或全部声明 <code>signed</code>。</li><li><strong>字面量默认 32 位陷阱</strong>：直接写 <code>assign y = a + 1;</code> 在 <code>Verilator -Wall</code> 下会报 <code>WIDTH</code> 告警，因为 <code>1</code> 默认是 32 位整数；应写成 <code>1&#x27;b1</code> 或 <code>WIDTH&#x27;(1)</code>。</li><li><strong>切片位宽越界与 <code>for</code> 循环无符号回绕</strong>：若写 <code>parameter DEPTH = 1;</code>，直接算 <code>$clog2(1)</code> 结果是 <strong><code>0</code></strong>，<code>logic [ADDR_W-1:0]</code> 就变成了可怕的 <code>[-1:0]</code>！务必加保护三目运算 <code>localparam int ADDR_W = (DEPTH &gt; 1) ? $clog2(DEPTH) : 1;</code>。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 写干净的 Testbench：自检 Scoreboard、GTKWave 波形与 Verilator C++ 极速仿真"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 写干净的 Testbench：自检 Scoreboard、GTKWave 波形与 Verilator C++ 极速仿真</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>靠肉眼盯 GTKWave 波形拉来拉去查 10 拍数据还行，一旦项目变成 10 万拍图像流或带随机背压的 AXI 总线，肉眼看波形就等同于大海捞针。专业数字前端的做法是：<strong>写自检（Self-Checking）Testbench——用一个“黄金参考模型（Golden Model）+ Scoreboard”自动逐拍比对，只有出错时才打开波形定位！</strong></p>
+<p>下面是一个简洁的 SystemVerilog 自检 Testbench 骨架（兼容 Icarus Verilog <code>-g2012</code> 与 Vivado XSim）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">`timescale 1ns/1ps
+module tb_counter_en;
+    logic       clk = 1&#x27;b0;
+    logic       rst_n = 1&#x27;b0;
+    logic       en = 1&#x27;b0;
+    logic [7:0] cnt;
+    logic       tc;
+
+    // 100 MHz 时钟（周期 10 ns）
+    always #5 clk = ~clk;
+
+    counter_en #(.WIDTH(8)) dut (.*); // .* 自动同名连接
+
+    int errors = 0;
+    logic [7:0] exp_cnt = 8&#x27;d0;
+
+    // 黄金参考模型与自动检查
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            exp_cnt &lt;= 8&#x27;d0;
+        end else begin
+            // 比对上一拍输出是否与预期一致
+            if (cnt !== exp_cnt) begin
+                $display(&quot;[FAIL] t=%0t got=%0d exp=%0d&quot;, $time, cnt, exp_cnt);
+                errors++;
+            end
+            if (en) exp_cnt &lt;= exp_cnt + 8&#x27;d1;
+        end
+    end
+
+    initial begin
+        $dumpfile(&quot;wave.vcd&quot;);
+        $dumpvars(0, tb_counter_en);
+
+        repeat (3) @(posedge clk);
+        rst_n = 1&#x27;b1;
+        for (int i = 0; i &lt; 600; i++) begin
+            @(negedge clk);              // 故意在下降沿驱动激励，避免与 DUT 上升沿竞争
+            en = ($urandom_range(0, 3) != 0);
+        end
+        @(posedge clk);
+        if (errors == 0)
+            $display(&quot;[PASS] All checks passed!&quot;);
+        else
+            $display(&quot;[FAIL] Total errors = %0d&quot;, errors);
+        $finish;
+    end
+endmodule</code></pre></div>
+<p>当仿真周期达到百万拍甚至要模拟整帧 <code>1920×1080</code> 视频流时，传统事件驱动仿真器（Icarus/ModelSim）会跑得极其缓慢。这时就轮到 <strong><code>Verilator</code></strong> 登场了：它把你的 RTL 直接编译成高度优化的 <strong>C++ 周期精确模型（Cycle-Accurate Model）</strong>，速度常比普通仿真器快 <strong>10～100 倍</strong>，还能直接无缝对接 OpenCV、Python 或 C 参考模型！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 使用 Verilator 生成带 FST 压缩波形（比 VCD 小 10 倍）的可执行仿真程序
+verilator --cc --exe --build --trace-fst -Wall -j 0 \
+    rtl/counter_en.sv tb/sim_main.cpp -o Vcounter_en
+./obj_dir/Vcounter_en
+gtkwave wave.fst</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 外设 RTL 迷你实战：UART 收发、SPI 主机、按键消抖与 PWM"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 外设 RTL 迷你实战：UART 收发、SPI 主机、按键消抖与 PWM</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>学完语法立刻用 4 个经典外设建立工程手感。它们的共同秘诀是：<strong>全部保持单一主时钟（例如 <code>50 MHz</code> 或 <code>100 MHz</code>），内部靠“分频计数产生单周期使能脉冲 <code>tick</code>”驱动，绝不用分频计数器当新时钟！</strong></p>
+<ol><li><strong>按键消抖（Debouncer）</strong>：外部机械按键进入 FPGA 先过 <strong>2-FF 同步器</strong>（消除亚稳态！），再用 <code>20 ms</code> 计数器（<code>50 MHz</code> 下计数到 <code>1_000_000</code>）：只有输入稳定维持新电平满 <code>20 ms</code> 才更新 <code>btn_stable</code>，并用 <code>btn_stable &amp; ~btn_stable_d1</code> 提取干净的单拍按下脉冲 <code>btn_press</code>。</li><li><strong>可调 PWM（脉宽调制）</strong>：只需要一个自由计数器 <code>cnt</code>（<code>0</code> 到 <code>PERIOD-1</code>）和一个比较器 <code>assign pwm_out = (cnt &lt; duty);</code>。若动态修改 <code>duty</code>，记得只在 <code>cnt == 0</code> 的周期边界加载影子寄存器（Shadow Register），防止当前周期输出毛刺窄脉冲。</li><li><strong>SPI 主机（Mode 0, CPOL=0/CPHA=0）</strong>：本质上是一个移位寄存器 + 时钟相位计数器（每半个 SCK 周期翻转一次），上升沿采样 <code>MISO</code>、下降沿移出 <code>MOSI</code>。写代码时别忘了 <code>CS_N</code> 建立时间（拉低至少半个 SCK 后再发第一个沿）。</li><li><strong>UART 发送器（Tx, 8N1）与接收器（Rx）</strong>：发送端只需按波特率周期 <code>DIV = CLK_FREQ / BAUD</code> 依次发出起始位 <code>0</code>、8 个 LSB 先行的数据位、停止位 <code>1</code>。接收端的核心绝技是 <strong><code>16×</code> 过采样</strong>：在起始位下降沿检测到 <code>0</code> 后，先数 <code>DIV / 2</code>（半个比特时间）来到比特正中央复查起始位确认为 <code>0</code>，之后每隔整整 <code>DIV</code> 拍在每个数据比特的正中心采样，容忍收发双方 ±2% 以上的晶振频偏！</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 极简可综合 UART 发送器核心骨架 (8N1, 默认 100 MHz -&gt; 115200 bps)
+module uart_tx #(
+    parameter int CLK_FREQ = 100_000_000,
+    parameter int BAUD     = 115_200
+) (
+    input  logic       clk,
+    input  logic       rst,
+    input  logic       tx_start,
+    input  logic [7:0] tx_data,
+    output logic       tx_busy,
+    output logic       tx_pin
+);
+    localparam int DIV = CLK_FREQ / BAUD;
+    localparam int CNT_W = $clog2(DIV);
+
+    logic [CNT_W-1:0] baud_cnt;
+    logic [3:0]       bit_idx;
+    logic [9:0]       shreg; // {stop=1, data[7:0], start=0}
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            tx_busy  &lt;= 1&#x27;b0;
+            tx_pin   &lt;= 1&#x27;b1; // 空闲高电平
+            baud_cnt &lt;= &#x27;0;
+            bit_idx  &lt;= &#x27;0;
+            shreg    &lt;= 10&#x27;h3FF;
+        end else if (!tx_busy) begin
+            tx_pin &lt;= 1&#x27;b1;
+            if (tx_start) begin
+                tx_busy  &lt;= 1&#x27;b1;
+                shreg    &lt;= {1&#x27;b1, tx_data, 1&#x27;b0};
+                baud_cnt &lt;= &#x27;0;
+                bit_idx  &lt;= 4&#x27;d0;
+                tx_pin   &lt;= 1&#x27;b0;
+            end
+        end else if (baud_cnt == DIV - 1) begin
+            baud_cnt &lt;= &#x27;0;
+            if (bit_idx == 4&#x27;d9) begin
+                tx_busy &lt;= 1&#x27;b0;
+                tx_pin  &lt;= 1&#x27;b1;
+            end else begin
+                bit_idx &lt;= bit_idx + 1&#x27;b1;
+                shreg   &lt;= {1&#x27;b1, shreg[9:1]};
+                tx_pin  &lt;= shreg[1];
+            end
+        end else begin
+            baud_cnt &lt;= baud_cnt + 1&#x27;b1;
+        end
+    end
+endmodule</code></pre></div>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：FSM 状态机、流水线、存储与高速 IO（第 14–20 课）</h2></section>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 有限状态机（FSM）：一段/二段/三段式、Mealy/Moore 与 One-Hot 安全编码"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 有限状态机（FSM）：一段/二段/三段式、Mealy/Moore 与 One-Hot 安全编码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>有限状态机（Finite State Machine，FSM）是几乎所有数字控制逻辑的骨架——协议解析、SPI/I2C 调度、DDR 读写仲裁、AXI 事务管理都离不开它。要写好工业级 FSM，先分清两个分类和一个编码选择：</p>
+<ul><li><strong>Moore 型 vs Mealy 型</strong>：<ul><li><strong>Moore 型</strong>的输出<strong>只取决于当前状态</strong>，天然对齐时钟周期、无输入毛刺，代价是状态变更响应晚 1 拍；</li><li><strong>Mealy 型</strong>的输出<strong>同时取决于当前状态和当前输入</strong>，响应快 1 拍、状态数更少，但如果输入直接来自未寄存的组合路径，容易把输入毛刺直接透传出去。</li></ul></li><li><strong>一段式 / 二段式 / 三段式对比</strong>：<ul><li><strong>一段式</strong>：状态跳转与输出全塞在一个 <code>always_ff</code> 里，代码最短，但状态一多就极难维护，容易把控制和数据混成一团；</li><li><strong>二段式</strong>：<code>always_ff</code> 管现态更新、<code>always_comb</code> 管次态与组合输出；结构清晰，但输出是组合逻辑，容易带毛刺且拉长下游路径；</li><li><strong>三段式（工业首选推荐）</strong>：① <code>always_ff</code> 寄存现态 <code>state</code>；② <code>always_comb</code> 计算次态 <code>next_state</code>；③ <code>always_ff</code> <strong>基于 <code>next_state</code> 或 <code>state</code> 生成寄存器输出</strong>，彻底消除组合毛刺并大幅改善时序收敛！</li></ul></li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 工业级三段式安全 FSM（One-Hot 编码 + 寄存器输出 + safe recovery）
+module pkt_ctrl_fsm (
+    input  logic clk,
+    input  logic rst,
+    input  logic start_i,
+    input  logic done_i,
+    input  logic err_i,
+    output logic busy_o,
+    output logic clr_o
+);
+    // SystemVerilog enum 方便波形直接显示状态名称
+    typedef enum logic [2:0] {
+        S_IDLE = 3&#x27;b001,
+        S_RUN  = 3&#x27;b010,
+        S_DONE = 3&#x27;b100
+    } state_t;
+
+    (* fsm_encoding = &quot;one_hot&quot; *) state_t state, next_state;
+
+    // 第 1 段：现态时序寄存器
+    always_ff @(posedge clk) begin
+        if (rst) state &lt;= S_IDLE;
+        else     state &lt;= next_state;
+    end
+
+    // 第 2 段：次态组合逻辑（顶部默认保持，杜绝 Latch）
+    always_comb begin
+        next_state = state;
+        case (state)
+            S_IDLE:  if (start_i)         next_state = S_RUN;
+            S_RUN:   if (err_i)           next_state = S_IDLE;
+                     else if (done_i)     next_state = S_DONE;
+            S_DONE:                       next_state = S_IDLE;
+            default:                      next_state = S_IDLE; // 安全自恢复
+        endcase
+    end
+
+    // 第 3 段：寄存化输出（无毛刺、切分对外路径时序）
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            busy_o &lt;= 1&#x27;b0;
+            clr_o  &lt;= 1&#x27;b0;
+        end else begin
+            busy_o &lt;= (next_state == S_RUN);
+            clr_o  &lt;= (next_state == S_DONE);
+        end
+    end
+endmodule</code></pre></div>
+<p>关于<strong>编码策略</strong>：FPGA 里触发器（FF）极其富余而组合逻辑相对珍贵，因此 <strong>状态数 ≤ 16 时，首选 One-Hot（独热码，每个状态占 1 颗 FF，状态译码只需看单个 bit，组合逻辑极浅、Fmax 极高）</strong>；在 ASIC 或极省寄存器的小型 CPLD/状态数很大的场合，则多用 Binary（二进制编码）或 Gray 码。另外，面向航天、工控高可靠场景，一定要保留 <code>default: next_state = S_IDLE;</code> 并配合厂商 <code>safe_recovery</code> 属性，防止单粒子翻转（SEU）把 FSM 卡死在非法编码里！</p>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 流水线、吞吐量与延迟：valid/ready 反压与 Skid Buffer 滑移缓冲"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> 流水线、吞吐量与延迟：<code>valid/ready</code> 反压与 Skid Buffer 滑移缓冲</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在数字电路优化里，新手常混淆两个指标：<strong>延迟（Latency）</strong> 与 <strong>吞吐量（Throughput）</strong>。</p>
+<ul><li><strong>延迟</strong>：单个数据包从输入进入模块到结果吐出所需的时间（例如 4 拍 × 5 ns = 20 ns）。</li><li><strong>吞吐量</strong>：稳态下每秒钟能处理多少个数据包（如果每拍都能吃进 1 个新数据，在 200 MHz 下就是 <code>200 MSPS</code>）。</li></ul>
+<p><strong>流水线（Pipelining）</strong> 的核心魔法是：把原本 1 拍内串联跑完的 4 级慢逻辑（比如假设周期被迫降到 20 ns → <code>50 MSPS</code>），切成 4 段并插入触发器。单个数据的总延迟没怎么变（可能因多出 3 颗 FF 的 <code>Tco+Tsu</code> 稍微变到 21 ns），但<strong>每段只需 5 ns 就能收敛，时钟飙升到 <code>200 MHz</code>，吞吐量直接翻了 4 倍！</strong></p>
+<p>但现实中的流水线下游随时可能“塞车”要求暂停（<code>ready = 0</code>）。如果我们直接把下游的 <code>m_ready</code> 用纯组合逻辑一路向前穿透给上游 <code>assign s_ready = m_ready;</code>，串上 10 级模块后，<code>ready</code> 的组合反压路径就会变成全片最差的关键路径（Setup 必爆）！解法是在需要切断 <code>ready</code> 组合路径的地方，插入一个只需 <strong>2 个寄存器槽位</strong> 的神器——<strong>Skid Buffer（滑移缓冲器 / Register Slice）</strong>：</p>
+<ul><li><strong>正常全速通畅时</strong>：<code>s_valid &amp;&amp; s_ready</code> 当拍直接流进主输出寄存器 <code>m_data_q</code>（1 拍延迟、<strong>满带宽无气泡</strong>）；</li><li><strong>下游突然拉低 <code>m_ready = 0</code> 的那一拍</strong>：主寄存器稳稳锁住上一拍没发出去的数据，同时多出来的“滑移槽位” <code>skid_data_q</code> 顺势接住上游已经在路上的那一拍数据，下一拍再把 <code>s_ready</code> 优雅拉低，<strong>既不丢拍、不重复，又把前后两级的 <code>ready</code> 和 <code>valid</code> 时序彻底切开</strong>！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 全带宽无气泡 Skid Buffer（切断 ready 组合反压链）
+module skid_buffer #(
+    parameter int W = 32
+) (
+    input  logic         clk,
+    input  logic         rst,
+    input  logic         s_valid,
+    output logic         s_ready,
+    input  logic [W-1:0] s_data,
+    output logic         m_valid,
+    input  logic         m_ready,
+    output logic [W-1:0] m_data
+);
+    logic         skid_valid;
+    logic [W-1:0] skid_data;
+
+    // 只要滑移槽位空闲，就敢向外部承诺 s_ready = 1（纯寄存器输出，零组合依赖 m_ready！）
+    assign s_ready = !skid_valid;
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            m_valid    &lt;= 1&#x27;b0;
+            m_data     &lt;= &#x27;0;
+            skid_valid &lt;= 1&#x27;b0;
+            skid_data  &lt;= &#x27;0;
+        end else begin
+            if (!skid_valid) begin
+                // 正常模式：下游 ready 或输出槽空时，直接加载 s_data
+                if (m_ready || !m_valid) begin
+                    m_valid &lt;= s_valid;
+                    if (s_valid) m_data &lt;= s_data;
+                end else if (s_valid) begin
+                    // 下游堵住且 m_valid=1：把上游新数据稳稳接进 skid 槽！
+                    skid_valid &lt;= 1&#x27;b1;
+                    skid_data  &lt;= s_data;
+                end
+            end else if (m_ready) begin
+                // 下游疏通：先把 skid 槽里的数据顶上 m_data，再腾空 skid 槽
+                m_valid    &lt;= 1&#x27;b1;
+                m_data     &lt;= skid_data;
+                skid_valid &lt;= 1&#x27;b0;
+            end
+        end
+    end
+endmodule</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 片上存储设计：Distributed LUTRAM、BRAM 推断模板、真双口与 ROM 初始化"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 片上存储设计：Distributed LUTRAM、BRAM 推断模板、真双口与 ROM 初始化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>写存储数组时，FPGA 综合器会根据你的代码写法，把它映射到三种完全不同的物理硬件：</p>
+<ol><li><strong>Flip-Flop 阵列</strong>：极小（如 <code>&lt; 64 bit</code>），支持任意异步多口同时读、单拍全局清零。</li><li><strong>Distributed RAM（分布式 LUTRAM）</strong>：复用普通 <code>LUT</code> 里的 64 位 SRAM 单元，支持<strong>组合异步读（<code>assign rdata = mem[raddr];</code>）</strong>，适合深度 <code>≤ 64</code> 的小 FIFO 或寄存器堆。</li><li><strong>BRAM（硬核块存储器）</strong>：适合几百到上万深度的大缓存，<strong>铁律是：读端口必须是同步时钟读（<code>rdata &lt;= mem[raddr]</code>）且存储数组本身不能带复位清零 loop！</strong> 只要你在 <code>always_ff</code> 里写了 <code>if (rst) for (i=0;i&lt;1024;i++) mem[i] &lt;= 0;</code>，或者把读地址改成异步组合读，综合器立刻放弃 BRAM，转头把你的 10 万个触发器烧光！</li></ol>
+<p>下面是一个跨 Vivado / Quartus / Yosys 均能干净推断出 <strong>Simple Dual-Port BRAM（一写一读，独立或同源时钟）</strong> 的标准模板：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">module sdp_bram #(
+    parameter int DATA_W = 16,
+    parameter int DEPTH  = 1024
+) (
+    input  logic                     clk,
+    input  logic                     we,
+    input  logic [$clog2(DEPTH)-1:0] waddr,
+    input  logic [DATA_W-1:0]        wdata,
+    input  logic                     re,
+    input  logic [$clog2(DEPTH)-1:0] raddr,
+    output logic [DATA_W-1:0]        rdata
+);
+    // 可选显式属性提示工具优先用 BRAM：(* ram_style = &quot;block&quot; *)
+    (* ram_style = &quot;block&quot; *) logic [DATA_W-1:0] mem [0:DEPTH-1];
+
+    // 写端口（不复位 mem 阵列！）
+    always_ff @(posedge clk) begin
+        if (we) mem[waddr] &lt;= wdata;
+    end
+
+    // 同步读端口（可选再加一级输出寄存器 q_reg 以提高 Fmax）
+    always_ff @(posedge clk) begin
+        if (re) rdata &lt;= mem[raddr];
+    end
+endmodule</code></pre></div>
+<ul><li><strong>真双口 BRAM（True Dual-Port）</strong>：A 口和 B 口各自都能读能写、甚至挂在不同时钟域上；<strong>注意碰撞规则</strong>：两个端口同时写同一地址时，数据是不确定的，必须靠上层协议避开。</li><li><strong>ROM 初始化</strong>：使用 <code>$readmemh(&quot;sin_lut.hex&quot;, mem);</code> 放在 <code>initial</code> 块里，Vivado/Quartus/Yosys 均会在比特流生成时直接把查找表初值烧进 BRAM 配置位，上电零耗时立即可用。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 定点 DSP 模块实战：MAC 乘加器、FIR 滤波器、DDS/NCO 与 CIC 抽取"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 定点 DSP 模块实战：MAC 乘加器、FIR 滤波器、DDS/NCO 与 CIC 抽取</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当你的 FPGA 开始跑无线通信、雷达、电机 FOC、声呐或音频算法时，最核心的四个积木全部围绕 <strong><code>DSP48</code></strong> 和定点算术展开：</p>
+<ol><li><strong>MAC（Multiply-Accumulate，乘加器）</strong>：<code>acc &lt;= acc + a * b;</code>。这是 DSP 的原子动作。为了跑出 <code>400+ MHz</code> 高主频，写 RTL 时务必让乘法输入、乘积输出、累加输出形成 <strong>3 拍标准流水线</strong>（对应 DSP48 内部的 <code>A/BREG</code>、<code>MREG</code>、<code>PREG</code>），工具就会零 LUT 自动打包成一颗硬核 DSP48！</li><li><strong>FIR 滤波器（有限冲激响应）</strong>：直接型（Direct Form）需要多输入大加法树，级数太深；工程首选 <strong>转置型（Transposed Form）FIR</strong>：输入样本同时广播给所有抽头的乘法器，每级只做一次“1 乘 + 1 加 + 1 拍寄存”，<strong>关键路径永远只等于单颗 DSP48 的延迟，哪怕做到 128 阶频率依然坚挺！</strong> 若系数对称（线性相位），还能先用预加器把对称抽头相加，DSP 用量直接砍半。</li><li><strong>DDS / NCO（直接数字频率合成器）</strong>：只需要三样东西——<strong>相位累加器</strong>（<code>phase &lt;= phase + freq_word;</code>）+ 截取高 <code>K</code> 位地址 + <strong>1/4 周期正弦 ROM 查找表</strong>。输出频率公式（纯算术）：<code>f_out = f_clk × (freq_word / 2^PHASE_W)</code>。比如 <code>100 MHz</code> 时钟、<code>32</code> 位相位累加器，频率分辨率高达 <code>100,000,000 / 2^32 ≈ 0.023 Hz</code>，而且切频相位连续无跳变！</li><li><strong>CIC 滤波器（级联积分梳状滤波器）</strong>：高速 ADC/DAC 抽取或插值神器——<strong>完全不用一颗乘法器、也不用一颗 DSP</strong>，只靠积分器（<code>y[n]=y[n-1]+x[n]</code>）和降采样后的梳状差分器（<code>z[m]=y[m]-y[m-1]</code>）就能完成大倍数降采样。注意根据位宽增长公式 <code>B_out = B_in + N × ceil(log2(R × M))</code> 留足内部位宽，否则积分器必定回绕失真。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 极简 DDS 相位累加器骨架（接 sine ROM 即可产生高纯度正弦波）
+module dds_nco #(
+    parameter int PHASE_W = 32,
+    parameter int LUT_W   = 10     // 1024 点正弦表
+) (
+    input  logic               clk,
+    input  logic               rst,
+    input  logic [PHASE_W-1:0] freq_word,
+    output logic [LUT_W-1:0]   lut_addr
+);
+    logic [PHASE_W-1:0] phase_acc;
+
+    always_ff @(posedge clk) begin
+        if (rst) phase_acc &lt;= &#x27;0;
+        else     phase_acc &lt;= phase_acc + freq_word;
+    end
+
+    assign lut_addr = phase_acc[PHASE_W-1 -: LUT_W]; // 取最高 LUT_W 位查表
+endmodule</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 时钟资源铁律：MMCM/PLL、BUFG 全局时钟树与禁用 LUT 分频"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 时钟资源铁律：MMCM/PLL、BUFG 全局时钟树与禁用 LUT 分频</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在 FPGA 里，<strong>时钟信号是全片最尊贵的 VIP 网络</strong>。芯片内部专门用低电容、等长 H 树金属线铺设了 <strong>全局时钟网络（Global Clock Tree，经 <code>BUFG</code> / <code>BUFGCE</code> 驱动）</strong>，确保芯片左上角和右下角两颗触发器几乎在同一纳秒收到上升沿（偏斜 Skew 控制在几十皮秒内）。</p>
+<p><strong>新手头号大忌</strong>：为了产生一个 <code>1 MHz</code> 慢信号，随手写了个计数器翻转出一个 <code>reg div_clk;</code>，然后拿它去驱动下一级触发器 <code>always @(posedge div_clk)</code>！ 为什么这在 FPGA 里是灾难？</p>
+<ol><li><code>div_clk</code> 从普通触发器出来，走的是<strong>普通布线开关矩阵（Fabric Routing）</strong>，而不是低偏斜全局时钟树；</li><li>主时钟 <code>clk</code> 和 <code>div_clk</code> 之间存在数纳秒的不可控延迟差，一旦两个域有数据交互，瞬间触发成片 <strong>Hold 保持时间违例</strong>；</li><li>它会白白拆散时钟域，逼你写一堆危险的 CDC 逻辑和额外约束。</li></ol>
+<p><strong>正确做法只有两条</strong>：</p>
+<ul><li><strong>需要真正的不同频率（如 <code>100 MHz → 250 MHz</code> 或 <code>148.5 MHz</code> 像素时钟）</strong>：一律实例化硬件 <strong><code>MMCM / PLL</code> IP</strong>，输出经过 <strong><code>BUFG</code></strong> 分发到全片。</li><li><strong>只是想在内部每隔 N 拍做一次慢动作（如 <code>115200</code> 波特率、1 ms 扫描、1 Hz 闪灯）</strong>：全程保留在同一个高速主时钟 <code>clk</code> 下，只产生一个 <strong>单周期高电平的时钟使能脉冲（Clock Enable，<code>ce</code>）</strong>！</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 【唯一正解】单时钟 + Clock Enable（CE）使能慢速逻辑，零额外时钟域！
+logic [6:0] div_cnt;
+logic       ce_1mhz;
+
+always_ff @(posedge clk_100m) begin
+    if (rst) begin
+        div_cnt &lt;= &#x27;0;
+        ce_1mhz &lt;= 1&#x27;b0;
+    end else if (div_cnt == 7&#x27;d99) begin
+        div_cnt &lt;= &#x27;0;
+        ce_1mhz &lt;= 1&#x27;b1;      // 每 100 拍精准拉高 1 拍
+    end else begin
+        div_cnt &lt;= div_cnt + 1&#x27;b1;
+        ce_1mhz &lt;= 1&#x27;b0;
+    end
+end
+
+always_ff @(posedge clk_100m) begin
+    if (rst)          slow_state &lt;= &#x27;0;
+    else if (ce_1mhz) slow_state &lt;= next_slow_state; // 综合器自动连进 FF 的 CE 引脚！
+end</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 高速 IO 基础：IDDR/ODDR、ISERDES/OSERDES 与差分 LVDS"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 高速 IO 基础：IDDR/ODDR、ISERDES/OSERDES 与差分 LVDS</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>当信号走出芯片引脚、跑到 PCB 走线上时，普通“一个时钟周期只传 1 bit”的 SDR IO 往往很快撞上速度天花板。现代 FPGA 在每个 <strong>IOB（输入输出块）</strong> 里都塞进了专用高速硬核：</p>
+<ul><li><strong>ODDR / IDDR（双倍数据率 IO 触发器）</strong>：同时利用时钟的<strong>上升沿和下降沿</strong>收发数据，频率不变带宽直接翻倍（例如百兆/千兆以太网 <code>RGMII</code> 接口就靠它）。更重要的是：<strong>用 <code>ODDR</code>（<code>D1=1, D2=0</code>）把内部时钟“转发（Clock Forwarding）”到芯片外部引脚去给 ADC/DAC/SRAM 当参考时钟</strong>，绝不要把内部时钟线直接绑到普通输出端口！因为 <code>ODDR</code> 保证了输出时钟和输出数据经过几乎完全相同的物理 IO 延迟路径，源同步时序才稳如磐石。</li><li><strong>ISERDES / OSERDES（高速串并转换硬核）</strong>：当你接 HDMI/DVI（10:1 TMDS 串行）、MIPI、或者高速 LVDS ADC（如 8:1、14:1 解串）时，内部 Fabric 根本跑不到 <code>1 Gbps</code>，必须在 IO 边缘用 <code>ISERDES</code> 把高速串行流先降速解包成 <code>100–250 MHz</code> 的并行字节流，再送进内部 LUT/DSP 处理。</li><li><strong>差分 LVDS（Low-Voltage Differential Signaling）</strong>：两根紧贴等长的 PCB 走线（<code>P</code> 和 <code>N</code>）反相传输信号，靠<strong>电压差</strong>判别 <code>0/1</code>。好处是抗共模干扰极强、功耗低、辐射小，轻松跑上 <code>600 Mbps–1.2 Gbps</code>！上板前千万在 XDC 里核对两件事：① 确认该 Bank 电压符合 <code>LVDS</code> 要求（如 HR Bank <code>LVDS_25</code> 需要 <code>2.5V</code>，HP Bank <code>LVDS</code> 需要 <code>1.8V</code>）；② 接收端是否需要在芯片内部启用 <strong><code>DIFF_TERM = TRUE</code></strong> <code>100 Ω</code> 片内终端匹配电阻（若 PCB 已贴外部 100 Ω 电阻则关闭，勿重复并联成 50 Ω！）。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 常见控制与信号处理架构综合练习：构建可配置数字前端"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 常见控制与信号处理架构综合练习：构建可配置数字前端</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>到了这里，我们把阶段一到阶段三的所有积木拼成一张真实的 <strong>工业可配置数字前端架构蓝图</strong>，检验自己是否真正建立了“系统级 RTL 架构感”：</p>
+<p>假设你要为一块多通道传感采集板设计 FPGA 前端：</p>
+<ul><li><strong>输入侧</strong>：外部 ADC 通过差分 LVDS + <code>ISERDES</code>（8:1）送入 <code>16</code> 位有符号采样流；</li><li><strong>时钟规划</strong>：主晶振进 <code>MMCM</code>，输出 <code>clk_io</code>（采集接口域）、<code>clk_dsp</code>（核心算法域 <code>200 MHz</code>）与 <code>clk_ctrl</code>（控制寄存器域 <code>50 MHz</code>），全部经 <code>BUFG</code> 分发，且各自配备独立的 <code>reset_sync</code>；</li><li><strong>数据主通路</strong>：先经 <strong>跨时钟异步 FIFO</strong>（下一阶段详讲）从 <code>clk_io</code> 搬入 <code>clk_dsp</code> → 过三级流水线的 <strong>转置型 FIR 滤波（DSP48）</strong> → 过 <strong>Skid Buffer</strong> 隔离下游反压 → 写入 <strong>BRAM 环形缓存</strong> 等待主控读取；</li><li><strong>控制与状态面</strong>：三段式 <strong>One-Hot 安全 FSM</strong> 统一调度自检、采集中、溢出告警、复位清零；滤波系数通过参数化接口存放在可写 LUTRAM/BRAM 中；外部板载状态灯与按键则走 <code>CE</code> 使能与 2-FF 消抖。</li></ul>
+<blockquote class="callout"><strong>架构师验收三问</strong>：① 整张框图里有没有任何一个 LUT 分频出来的伪时钟？② 任何两条模块接口连线是否都明确了是“单向流（<code>valid</code>）”还是“带反压流（<code>valid/ready</code>）”？③ 突发满速时 BRAM 读写带宽是否匹配、会不会溢出？想通这三问，你已经超越大多数只会写孤立语法例程的初学者了。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：跨时钟域 CDC、异步 FIFO 与 STA 时序约束（第 21–26 课）</h2></section>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 跨时钟域（CDC）物理本质：亚稳态、分辨率时间与 MTBF 直觉"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 跨时钟域（CDC）物理本质：亚稳态、分辨率时间与 MTBF 直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>恭喜你进入区分“新手玩点灯”与“工业级工程师”的真正分水岭——<strong>CDC（Clock Domain Crossing，跨时钟域）</strong>。</p>
+<p>当信号从时钟域 A（比如 <code>clk_a = 100 MHz</code>）传向与它相位无关的时钟域 B（比如 <code>clk_b = 74.25 MHz</code>）时，接收触发器的建立时间（<code>Tsu</code>）和保持时间（<code>Th</code>）窗口<strong>迟早会被翻转的数据沿撞上</strong>！一旦撞上，触发器输出既不是稳稳的 <code>0</code> 也不是稳稳的 <code>1</code>，而是卡在中间电平附近震荡或缓慢爬升——这就是 <strong>亚稳态（Metastability）</strong>。</p>
+<p>用物理直觉理解它：<strong>就像一颗小球刚好停在山峰最顶端，不知道该滚向左边的 <code>0</code> 还是右边的 <code>1</code></strong>。它会停留一段时间 <code>t_res</code>（分辨率时间）才随机倒向某一边。关键事实有两条：</p>
+<ol><li><strong>亚稳态无法 100% 根除，只能把出错概率压低到宇宙毁灭都难碰见一次</strong>！</li><li>衡量安全性的指标叫 <strong>MTBF（平均无故障时间）</strong>，它随允许的分辨率时间 <code>t_res</code> 呈<strong>指数级暴涨</strong>：</li></ol>
+<p><code>MTBF ∝ exp(t_res / τ) / (f_clk_dst × f_data_toggle × T_w)</code> 其中 <code>τ</code> 是触发器工艺常数，<code>T_w</code> 是建立+保持危险窗口宽度，<code>f_clk_dst</code> 是接收时钟频率，<code>f_data_toggle</code> 是源信号翻转频率。</p>
+<p>这就是为什么工程上只靠“<strong>多串联一颗触发器（2-FF 同步器）</strong>”就能创造奇迹：第一级触发器 FF1 可能发生亚稳态，但它<strong>获得了一整整拍的 <code>Tclk_dst</code> 时间</strong>去滚下山峰稳定成确定的 <code>0</code> 或 <code>1</code>，于是第二级触发器 FF2 采到的几乎永远是干净合法的电平——多加这一拍，MTBF 往往直接从“几分钟翻车一次”跃升到“几百年甚至数千年不翻车”！</p>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 单比特 CDC 三剑客：2-FF 同步器、Toggle 脉冲同步与 Req/Ack 握手"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 单比特 CDC 三剑客：2-FF 同步器、Toggle 脉冲同步与 Req/Ack 握手</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>不要试图用同一招应付所有 CDC 场景。针对 <strong>单比特信号</strong>，工程上有且只有三招标准解，用错一招就可能丢脉冲或乱触发：</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-483）</strong>：<code>assets/illustrations/fpga-verilog-digital-ic-basics-course/02-cdc-2ff-async-fifo-gray.webp</code>（16:9）—— 跨时钟域双触发器同步消除亚稳态与格雷码异步先进先出缓冲队列图。</blockquote>
+<ol><li><strong>2-FF 电平同步器（适合“慢变电平信号”）</strong>：</li></ol>
+<ul><li><strong>前提</strong>：源信号拉高/拉低后至少保持 <strong>≥ 1.5～2 个目的时钟周期</strong>！</li><li><strong>铁律</strong>：源信号必须先经过<strong>源时钟域的触发器打一拍再跨时钟</strong>！绝不能把组合逻辑（带毛刺）直接喂给目的域的 FF1，否则毛刺会大幅拉高 <code>f_data_toggle</code> 甚至直接被误采。</li><li><strong>Vivado 必备属性</strong>：在同步寄存器上加 <code>(* ASYNC_REG = &quot;TRUE&quot; *)</code>，让布局器把 FF1 和 FF2 紧贴放在同一 SLICE 里，最大化留给 FF1 的恢复时间！</li></ul>
+<ol><li><strong>Toggle（翻转）脉冲同步器（适合“快时钟域 → 慢时钟域”的单拍脉冲）</strong>：</li></ol>
+<p>如果源域是 <code>200 MHz</code> 发一个宽仅 <code>5 ns</code> 的单拍脉冲，接收域是 <code>50 MHz</code>（周期 <code>20 ns</code>），直接上 2-FF 有 <strong>75% 的概率把脉冲直接漏采！</strong> <strong>解法</strong>：源域每来一个脉冲，就把一个寄存器 <code>tog_src</code> <strong>翻转一次</strong>（<code>0→1</code> 或 <code>1→0</code>）；把 <code>tog_src</code> 经 2-FF 同步到目的域（此时它是保持很久的稳定电平！），再在目的域用 <strong>异或边沿检测</strong> <code>pulse_dst = tog_sync[1] ^ tog_sync[2]</code> 还原出一个干干净净的单拍脉冲！ （注意：两次连续输入脉冲间隔仍需大于目的时钟的 2 拍以上，否则需改用握手或 FIFO。）</p>
+<ol><li><strong>Req / Ack 四相闭环握手（适合“需要严格确认不丢”的低频控制信号或带使能的多比特配置）</strong>：</li></ol>
+<p>源域拉高 <code>req</code> → 目的域 2-FF 采到后锁存数据并拉高 <code>ack</code> → 源域 2-FF 采到 <code>ack</code> 后撤掉 <code>req</code> → 目的域撤掉 <code>ack</code>。慢但 <strong>100% 不丢不漏，不怕频率差多离谱</strong>！</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 可综合 Toggle 脉冲跨时钟域同步器（带 ASYNC_REG 属性）
+module cdc_pulse_sync (
+    input  logic src_clk,
+    input  logic src_rst,
+    input  logic src_pulse,
+    input  logic dst_clk,
+    input  logic dst_rst,
+    output logic dst_pulse
+);
+    logic tog_src;
+    always_ff @(posedge src_clk) begin
+        if (src_rst)        tog_src &lt;= 1&#x27;b0;
+        else if (src_pulse) tog_src &lt;= ~tog_src; // 脉冲转翻转电平
+    end
+
+    (* ASYNC_REG = &quot;TRUE&quot; *) logic [2:0] tog_dst;
+    always_ff @(posedge dst_clk) begin
+        if (dst_rst) tog_dst &lt;= 3&#x27;b000;
+        else         tog_dst &lt;= {tog_dst[1:0], tog_src}; // 前两拍防亚稳态，第3拍检沿
+    end
+
+    assign dst_pulse = tog_dst[2] ^ tog_dst[1]; // 双沿异或提取单拍脉冲
+endmodule</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>如果你敢把一个 8 位二进制计数器直接挂到两级触发器（2-FF）上跨时钟域，恭喜你，马上就能见识到诡异的硬件鬼故事：<strong>当计数从 <code>0111</code>（7）跳变到 <code>1000</code>（8）时，4 个比特同时翻转！</strong> 由于走线延迟总有几十皮秒差别，接收时钟沿极有可能采到 <code>1111</code>（15）或 <code>0000</code>（0），产生彻头彻尾的假地址！</p>
+<p><strong>为什么异步 FIFO（Cummings 经典架构）能完美解决这个问题？</strong> 它用了一招天才设计：<strong>把二进制读写指针转换成格雷码（Gray Code）再跨时钟域同步！</strong></p>
+<ul><li><strong>格雷码核心性质</strong>：任意两个<strong>相邻整数</strong>之间，<strong>永远只有 1 个比特发生变化</strong>！比如 <code>7 (0100)</code> → <code>8 (1100)</code>，只变最高位那 1 bit。所以哪怕跨时钟沿恰好撞上翻转瞬间，接收端采到的<strong>要么是旧指针（稍微保守延迟一拍），要么是新指针（正常推进），绝不会出现中间垃圾值！</strong></li><li><strong>位宽扩展 <code>N+1</code> 位</strong>：假设 FIFO 深度为 <code>2^N</code>（必须为 2 的幂次方！否则回绕时格雷码首尾会出现多比特跳变！），读写指针都用 <strong><code>N+1</code> 位</strong>，低 <code>N</code> 位用作 BRAM/数组地址，最高位用来区分“写指针追上读指针”还是“写指针比读指针多跑了一整圈”。</li><li><strong>格雷码转换公式（纯异或，零成本）</strong>：</li></ul>
+<p><code>gray = (bin &gt;&gt; 1) ^ bin</code></p>
+<ul><li><strong>空 / 满判定黄金公式（在 <code>N+1</code> 位格雷码下直接比较！）</strong>：<ul><li><strong>读空 <code>empty</code>（在读时钟域判定）</strong>：<code>rgray_next == wgray_sync</code>（<strong>所有 <code>N+1</code> 位完全相同</strong>）。</li><li><strong>写满 <code>full</code>（在写时钟域判定）</strong>：<strong>最高两位均取反、其余低位全部相同！</strong></li></ul></li></ul>
+<p>即：<code>wgray_next == { ~rgray_sync[N:N-1], rgray_sync[N-2:0] }</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// 核心片段：格雷码异步 FIFO 的写满与读空判定（DEPTH = 2^ADDR_W）
+localparam int PTR_W = ADDR_W + 1;
+
+// 写时钟域：更新下一拍二进制与格雷码写指针
+assign wbin_next  = wbin + (winc &amp; ~wfull);
+assign wgray_next = (wbin_next &gt;&gt; 1) ^ wbin_next;
+assign wfull_val  = (wgray_next == {~wq2_rptr[PTR_W-1:PTR_W-2], wq2_rptr[PTR_W-3:0]});
+
+// 读时钟域：更新下一拍二进制与格雷码读指针
+assign rbin_next  = rbin + (rinc &amp; ~rempty);
+assign rgray_next = (rbin_next &gt;&gt; 1) ^ rbin_next;
+assign rempty_val = (rgray_next == rq2_wptr);</code></pre></div>
+<blockquote class="callout"><strong>异步 FIFO 深度估算心法</strong>：记住本课第 1 课互动工具里的公式——写端突发 <code>B</code> 个字、期间耗时 <code>T_burst = B / f_wr</code>、同期读端吃走 <code>T_burst × f_rd</code>，那么最小缓冲深度 <code>D_min = ceil(B - T_burst × f_rd)</code>，再向上取最近的 <strong><code>2^N</code></strong> 并叠加 2-FF 同步带来的“假满/延迟释放”余量。若长期平均写速率大于读速率，FIFO 加到月球大也一定会溢出！</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 复位域跨越（RDC）与多时钟复位同步化设计"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 复位域跨越（RDC）与多时钟复位同步化设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>很多项目认真查完了 CDC（跨时钟域），上板却依然在<strong>复位瞬间</strong>偶发挂死或内存数据写脏——幕后黑手往往叫 <strong>RDC（Reset Domain Crossing，复位域跨越）</strong>。</p>
+<p>什么时候会发生 RDC？当<strong>驱动触发器 A</strong> 和<strong>接收触发器 B</strong> 使用了<strong>两个不同的复位信号</strong>（例如 A 走 <code>rst_a</code>、B 走 <code>rst_b</code>），即便 A 和 B <strong>共用同一个时钟 <code>clk</code></strong>！ 假设 A 正在正常输出 <code>1</code>，此时突然只有 <code>rst_a</code> 拉下把 A 异步瞬间拉到 <code>0</code>，而 <code>rst_b</code> 没触发——这个 <code>rst_a</code> 引起的数据跳变边沿与时钟 <code>clk</code> 完全异步，于是 <strong>B 触发器瞬间就会被砸进亚稳态</strong>！</p>
+<p><strong>规避 RDC 的工程铁律</strong>：</p>
+<ol><li><strong>多时钟系统各配独立 <code>reset_sync</code>（Reset Bridge）</strong>：全局异步复位源（如 <code>~pll_locked</code> 或板载按键）分别进每个时钟域的“异步置位、同步释放”桥，产生各自独立的同步复位。</li><li><strong>异步 FIFO 等跨时钟模块复位的黄金顺序</strong>：<strong>确保两侧同时进入复位并维持足够长（至少各自时钟的 4 拍以上）</strong>；退出复位时，避免在“读端已退复位而写端还在复位中”时就立刻发读写使能（可在门控逻辑里加 <code>rst_done</code> 保护）。</li><li><strong>跨复位域控制信号</strong>：若模块 A 局部软复位而模块 B 保持运行，务必把 A 输出给 B 的接口在软复位前先安全关断 <code>valid</code>（Drain / Flush 流程），或者直接对该跨界信号加同步保护与隔离门控。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 静态时序分析（STA）深水区：Setup/Hold Slack、Skew、Uncertainty 与 Recovery/Removal"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> 静态时序分析（STA）深水区：Setup/Hold Slack、Skew、Uncertainty 与 Recovery/Removal</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>静态时序分析（STA）不是靠猜频率，而是做<strong>严密的加减法算账</strong>。把下面两个核心不等式吃透，你能读懂世上所有 FPGA 和 ASIC 的时序报告：</p>
+<blockquote class="callout">🖼️ <strong>配图占位（P-484）</strong>：<code>assets/illustrations/fpga-verilog-digital-ic-basics-course/03-sta-setup-hold-axi-stream.webp</code>（16:9）—— 静态时序分析建立时间与保持时间窗口以及片上总线流水线握手机制图。</blockquote>
+<p>先定义两个主角寄存器：<strong>发射触发器（Launch FF）</strong> 和 <strong>捕获触发器（Capture FF）</strong>：</p>
+<ul><li><code>Tclk</code>：时钟周期；</li><li><code>Tco</code>：发射触发器从时钟沿到输出 <code>Q</code> 稳定变化的延迟；</li><li><code>Tlogic</code>：中间穿过的组合逻辑门/LUT/进位链延迟；</li><li><code>Troute</code>：中间金属开关布线延迟；</li><li><code>Tsu</code>：捕获触发器要求数据在时钟沿<strong>到来之前</strong>必须提前保持稳定的建立时间；</li><li><code>Th</code>：捕获触发器要求数据在时钟沿<strong>过去之后</strong>必须继续保持稳定的保持时间；</li><li><code>Tskew = Tclk_capture − Tclk_launch</code>：捕获沿比发射沿晚到多久（正 Skew 有利于 Setup、不利于 Hold！）；</li><li><code>Tunc</code>：时钟抖动（Jitter）与片上工艺变化（OCV）等不确定度预留量。</li></ul>
+<ol><li><strong>建立时间余量（Setup Slack，在慢角 Slow Corner 校验“数据别来太晚”）</strong>：</li></ol>
+<p><code>Setup Slack = (Tclk + Tskew − Tunc) − (Tco + Tlogic + Troute + Tsu)</code></p>
+<ul><li><strong>要求</strong>：<code>Setup Slack ≥ 0</code>。为负数叫 <strong>建立违例（Setup Violation）</strong>，表现是<strong>跑得太快算错数，降频可以缓解</strong>。</li></ul>
+<ol><li><strong>保持时间余量（Hold Slack，在快角 Fast Corner 校验“新数据别来太快冲掉旧数据”）</strong>：</li></ol>
+<p><code>Hold Slack = (Tco_min + Tlogic_min + Troute_min) − (Th + Tskew + Tunc)</code></p>
+<ul><li><strong>要求</strong>：<code>Hold Slack ≥ 0</code>。<strong>牢记面试必考真相</strong>：Hold 公式里<strong>根本没有 <code>Tclk</code>！</strong> 所以 Hold 违例与时钟频率完全无关，哪怕把板子频率从 <code>200 MHz</code> 砍到 <code>1 MHz</code> 也修不好它！</li></ul>
+<ol><li><strong>Recovery 与 Removal（异步复位引脚的“建立与保持”）</strong>：</li></ol>
+<ul><li><strong>Recovery（恢复时间）</strong>：异步复位释放沿必须比下一个有效时钟沿<strong>提前</strong>多久完成（类似 Setup）；</li><li><strong>Removal（撤销时间）</strong>：异步复位释放沿必须比上一个有效时钟沿<strong>延后</strong>多久才释放（类似 Hold）。</li></ul>
+<p>这就是为什么第 10 课反复强调外部异步复位<strong>必须过 Reset Bridge 同步释放</strong>——只要异步复位变成同步释放，Recovery/Removal 违例就瞬间消失！</p>
+<p>快去第 1 课实验台的 <strong>Tab 1（STA 计算器）</strong>，点一下 <code>250 MHz 建立违例</code> 和 <code>大偏斜保持违例</code> 预设，亲眼看 <code>WNS</code> / <code>WHS</code> 怎么翻转吧！</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 写对 SDC/XDC 时序约束：create_clock、set_input/output_delay 与禁用滥用 false_path"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 写对 SDC/XDC 时序约束：<code>create_clock</code>、<code>set_input/output_delay</code> 与禁用滥用 <code>false_path</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>没有时序约束的 FPGA 工程，就像没有红绿灯和限速牌的高速公路</strong>——布局布线器不知道你要跑多快，随便摆一摆交差，上板能不能工作全靠买彩票。</p>
+<p>现代 AMD Vivado（<code>.xdc</code>）与 Intel Quartus（<code>.sdc</code>）都遵循工业标准 Tcl 约束语法。记住 <strong>4 句最核心的正经约束</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">tcl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-tcl"># 1. 创建主输入时钟（例：板载 100 MHz 晶振，周期 10.000 ns，占空比 50%）
+create_clock -period 10.000 -name sys_clk [get_ports sys_clk_p]
+
+# 2. 描述外部衍生/分频时钟（注：MMCM/PLL 输出通常由工具自动推导，手动分频脚才显式声明）
+create_generated_clock -name spi_sck -source [get_pins u_clk_gen/Q] \
+    -divide_by 4 [get_ports spi_sck_o]
+
+# 3. 声明真正物理异步的两个时钟域（让 STA 停止检查两者之间无意义的建立/保持路径）
+set_clock_groups -asynchronous \
+    -group [get_clocks sys_clk] \
+    -group [get_clocks eth_rx_clk]
+
+# 4. 外部 IO 输入/输出延迟约束（根据外部芯片 Datasheet 的 Tco 与 PCB 走线延迟填写）
+set_input_delay  -clock [get_clocks adc_clk] -max 3.2 [get_ports {adc_data[*]}]
+set_input_delay  -clock [get_clocks adc_clk] -min 0.8 [get_ports {adc_data[*]}]
+set_output_delay -clock [get_clocks sys_clk] -max 2.5 [get_ports {dac_data[*]}]
+set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]</code></pre></div>
+<p><strong>工程上关于例外约束的 3 条血泪红线</strong>：</p>
+<ol><li><strong>绝不滥用 <code>set_false_path</code></strong>：初学者一看见红字违例就随手加一句 <code>set_false_path</code> 把报告“刷绿”。这等于<strong>把火警烟雾报警器电池抠掉，然后宣布火灾已经扑灭</strong>！真正能加 <code>set_false_path</code> 的只有纯静态配置信号、LED 灯、按键等绝对不依赖单拍同步的物理路径。</li><li><strong>格雷码异步 FIFO 指针推荐用 <code>set_max_delay -datapath_only</code> 而非裸 <code>set_false_path</code></strong>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">tcl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-tcl">   # 限制格雷码各 bit 间的最大走线偏斜，防止某个 bit 跑飞多绕一个时钟周期导致格雷码失真！
+   set_max_delay -datapath_only -from [get_cells u_fifo/wptr_gray_reg[*]] \
+       -to [get_cells u_fifo/wq1_rptr_reg[*]] 4.000</code></pre></div>
+<p>写上这句话（数值通常 ≤ 较快时钟的 1 个周期），既告诉工具不要算跨时钟相位关系，又狠狠卡住了总线内部各比特间的最大偏斜（Skew）！</p>
+<ol><li><strong><code>set_multicycle_path</code> 必成对使用</strong>：如果你确认某条路径每 2 拍才采样一次，写 <code>-setup 2</code> 时通常必须配 <code>-hold 1</code>，否则工具会把 Hold 检查误移一整拍导致严重报错或误放行。</li></ol>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：时序收敛、AXI4 总线、SoC 调试与求职面试（第 27–32 课）</h2></section>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 时序收敛（Timing Closure）实战手册：看懂 WNS/TNS/WHS 与 6 大优化刀法"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 时序收敛（Timing Closure）实战手册：看懂 WNS/TNS/WHS 与 6 大优化刀法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>实现跑完打开 <code>Timing Summary</code>，第一眼只看 <strong>4 个数字</strong>：</p>
+<ul><li><strong><code>WNS</code>（Worst Negative Slack）</strong>：全片最差那条 Setup 路径的余量（必须 <strong><code>≥ 0</code></strong>）；</li><li><strong><code>TNS</code>（Total Negative Slack）</strong>：所有违例 Setup 路径的负余量<strong>总和</strong>（用来评估是“只差 1 条路径”还是“全片烂掉几千条”，必须 <strong><code>= 0</code></strong>）；</li><li><strong><code>WHS</code>（Worst Hold Slack）</strong>：全片最差那条 Hold 路径的余量（必须 <strong><code>≥ 0</code></strong>）；</li><li><strong><code>THS</code>（Total Hold Slack）</strong>：所有 Hold 违例总和（必须 <strong><code>= 0</code></strong>）。</li></ul>
+<p>先学会<strong>读懂路径报告（Report Timing）</strong>：点开 <code>WNS</code> 最差的那条路径，看清两项比例——<strong><code>Logic Levels</code>（逻辑级数）</strong> 与 <strong><code>Logic Delay % / Net (Route) Delay %</code></strong>。如果 <strong>Logic Levels &gt; 10</strong> 或 Logic 占比 &gt; 55%，说明你代码里塞了太多串联组合计算；如果 <strong>Logic Levels 很少但 Route 占比 &gt; 70%</strong>，则是布线拥塞、跨 SLR/跨区域拉长线，或是某个信号<strong>扇出（Fanout）高达几千</strong>！</p>
+<p><strong>老师傅按优先级排序的 6 大时序收敛刀法（永远先改 RTL，最后才调工具策略！）</strong>：</p>
+<ol><li><strong>插入流水线寄存器（Pipelining）</strong>：最立竿见影、收益最大的一刀。把长乘加、多层 <code>if-else</code>、大位宽比较器一分为二，逻辑级数直接腰斩，余量常常瞬间从 <code>-1.8 ns</code> 变成 <code>+1.5 ns</code>。</li><li><strong>开启寄存器重定时（Retiming / Register Balancing）</strong>：保持总流水拍数不变，让综合器自动把空闲端的触发器“推/拉”进拥挤的组合逻辑中间。</li><li><strong>打散高扇出网络（Fanout Duplication）</strong>：复位、使能、状态广播信号一旦驱动 500～5000 颗 FF，布线延迟直接起飞。加 <code>(* max_fanout = 32 *)</code> 或手动复制 4 份寄存器分别管不同模块。</li><li><strong>硬核打包与输出打拍（DSP48 / BRAM Output Reg）</strong>：别忘了把 BRAM 和 DSP 的输出寄存器打开！直接省下硬核出口到普通 LUT 的慢速布线。</li><li><strong>消除不必要的复位与控制集（Control Set Reduction）</strong>：减少同一个模块里混用的异步复位/同步置位种类，让更多 FF 顺利打包进同一 SLICE，降低拥塞。</li><li><strong>工具策略与物理约束（Pblock / Exploration）</strong>：最后一步才切 Vivado 的 <code>Performance_ExplorePostRoutePhysOpt</code> 或对大型模块划定区域 <code>Pblock</code>。<strong>切记</strong>：若 <code>WNS = -0.15 ns</code> 可以试策略，若 <code>WNS = -3.0 ns</code> 必须回改 RTL 架构！</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="第 28 课 AXI4 协议家族精讲：AXI4-Lite、AXI4-Stream 与 AXI4-Full 突发传输"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-core">【核心必学】</span> AXI4 协议家族精讲：<code>AXI4-Lite</code>、<code>AXI4-Stream</code> 与 <code>AXI4-Full</code> 突发传输</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>在现代 FPGA 与 SoC 世界里，不会 AXI（Advanced eXtensible Interface）就几乎没法对接任何成熟 IP 核（DMA、DDR 控制器、PCIe、视频缩放、CPU 互联）。ARM AMBA AXI4 家族只有三大成员，按场景一眼分清：</p>
+<div class="table-wrap"><table><thead><tr><th>协议成员</th><th>适用场景</th><th>通道结构</th><th>是否支持 Burst 突发</th></tr></thead><tbody><tr><td><strong><code>AXI4-Lite</code></strong></td><td>CPU 配置寄存器、状态读取</td><td>5 独立通道（AW/W/B/AR/R），无突发</td><td>否（每次仅 1 拍）</td></tr><tr><td><strong><code>AXI4-Stream</code></strong></td><td>视频流、ADC 采样、DSP 流水线</td><td>无地址！仅 <code>TVALID/TREADY/TDATA/TLAST/TKEEP/TUSER</code></td><td>连续流式包传输</td></tr><tr><td><strong><code>AXI4-Full</code></strong></td><td>DDR 显存读写、DMA 搬运大块数据</td><td>5 独立通道，支持高达 256 拍 Burst + 乱序 ID</td><td>是（最高吞吐）</td></tr></tbody></table></div>
+<p>无论哪一种 AXI，底层灵魂都是同一个 <strong>双向握手机制（<code>VALID</code> / <code>READY</code> Handshake）</strong>，必须刻进 DNA 的 <strong>3 条铁律</strong>：</p>
+<ol><li><strong>传输生效条件</strong>：<strong>只有当 <code>VALID &amp;&amp; READY</code> 在同一个时钟上升沿同时为 <code>1</code> 时</strong>，数据才算真正成功交接一拍（简称 Fire）！</li><li><strong>数据稳定铁律</strong>：<strong><code>VALID</code> 一旦拉高，在握手成功（<code>READY=1</code>）之前绝不能擅自撤回，且 <code>DATA/ADDR/LAST</code> 等伴随信号必须纹丝不动！</strong></li><li><strong>防死锁铁律</strong>：<strong>Master 的 <code>VALID</code> 绝对禁止依赖 Slave 的 <code>READY</code>！</strong>（反之，Slave 的 <code>READY</code> 可以依赖 <code>VALID</code>，但为防组合路径过长建议用 Skid Buffer 解耦。）如果两边互相等待对方先举手，整条总线就会永久僵死（详见实验台 Tab 3 的 <code>AXI-Stream 死锁</code> 诊断卡！）。</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">// AXI4-Stream 直通滤波/运算节点标准握手骨架
+logic s_fire, m_fire;
+assign s_fire = s_axis_tvalid &amp;&amp; s_axis_tready;
+assign m_fire = m_axis_tvalid &amp;&amp; m_axis_tready;
+
+// 当输出槽空闲 或 下游正准备取走时，允许接收新数据（注意：m_axis_tvalid 不依赖 m_axis_tready！）
+assign s_axis_tready = (!m_axis_tvalid) || m_axis_tready;
+
+always_ff @(posedge aclk) begin
+    if (!aresetn) begin
+        m_axis_tvalid &lt;= 1&#x27;b0;
+        m_axis_tdata  &lt;= &#x27;0;
+        m_axis_tlast  &lt;= 1&#x27;b0;
+    end else if (s_axis_tready) begin
+        m_axis_tvalid &lt;= s_axis_tvalid;
+        if (s_axis_tvalid) begin
+            m_axis_tdata &lt;= s_axis_tdata + 32&#x27;d1; // 例：替换为你的 DSP/像素算子
+            m_axis_tlast &lt;= s_axis_tlast;
+        end
+    end
+end</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 SoC FPGA 的 PS+PL 协同：Zynq / PolarFire / Gowin SoC 与 AXI DMA"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> SoC FPGA 的 PS+PL 协同：Zynq / PolarFire / Gowin SoC 与 AXI DMA</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>单纯用纯逻辑 FPGA 去做文件系统、TCP/IP 协议栈、HTTP Web 接口或跑 Linux 调度，开发效率低得令人抓狂；而纯 ARM/Linux 处理器做纳秒级高速采集与实时滤波又力不从心。<strong>SoC FPGA</strong>（如 AMD Zynq-7000 / Zynq UltraScale+ MPSoC、Microchip PolarFire SoC、高云/安路带硬核 ARM 或 RISC-V 的 SoC 芯片）就把两者焊进了同一颗硅片：</p>
+<ul><li><strong>PS（Processing System，硬核处理器侧）</strong>：双核/四核 Cortex-A9/A53，挂 DDR4、千兆网、USB、SD 卡，跑 Linux 或裸机 C 程序，负责业务控制、通信与配置；</li><li><strong>PL（Programmable Logic，可编程逻辑侧）</strong>：纯粹的 FPGA 织物，负责高速采数、协议卸载、实时图像处理与硬实时电机控制。</li></ul>
+<p>PS 与 PL 之间怎么传数据？靠 <strong>3 类标准通道</strong>：</p>
+<ol><li><strong>GP / M_AXI_HPM（低速控制面）</strong>：走 <code>AXI4-Lite</code>，PS 像读写普通外设寄存器一样，配 PL 模块的滤波系数、启停开关、读取中断状态。</li><li><strong>DMA + HP/ACP（高速数据面，吞吐达数 GB/s！）</strong>：这是最经典的组合——<strong><code>AXI DMA</code> IP</strong>（含 MM2S 内存到流、S2MM 流到内存）一边挂在 PS 的高速 DDR 控制器 <code>HP</code> 口做 <code>AXI4-Full</code> 突发读写，一边向你的自定义算法模块吐出/收回 <code>AXI4-Stream</code>。</li><li><strong>Cache 一致性避坑（上板 90% 新手翻车点）</strong>：当你从 Linux 用户态或裸机程序读刚被 <code>AXI DMA (S2MM)</code> 写入 DDR 的数组时，如果忘了调用 <strong>Cache 失效（<code>Xil_DCacheInvalidateRange</code>）</strong>，CPU 读到的还是旧缓存里的脏数据！反之发往 PL 的缓冲，启动 DMA 前必须 <strong>Cache 刷回（<code>Xil_DCacheFlushRange</code>）</strong>，或者直接使用非缓存（Non-cacheable）DMA 内存区。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="第 30 课 片上硬件调试：ILA / SignalTap / VIO 触发抓波与“仿真过、上板崩”排查"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-core">【核心必学】</span> 片上硬件调试：ILA / SignalTap / VIO 触发抓波与“仿真过、上板崩”排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>“我的代码在仿真里 100% 全绿，怎么一下载进板子就死机？”这是每位 FPGA 工程师职业生涯必经的成人礼。由于真实电路跑在 <code>100+ MHz</code>，外部示波器既探不到内部 BRAM/FSM 节点，也没法同时拉出 64 根线。这时必须祭出片上逻辑分析仪——AMD 的 <strong><code>ILA</code>（Integrated Logic Analyzer）</strong> / <strong><code>VIO</code></strong>（或 Intel <strong><code>SignalTap</code></strong>）：</p>
+<p>它们本质上是<strong>综合工具偷偷塞进你空闲 BRAM 和 LUT 里的一套微型采样记录仪</strong>：通过 JTAG 下载线，你可以在芯片满速实跑时设置触发条件（比如“当 <code>axi_tvalid == 1 &amp;&amp; axi_tready == 0</code> 连续维持 1024 拍”或“当 <code>state == S_ERR</code> 跃变沿”），瞬间把触发前后的内部真实波形传回电脑屏幕！</p>
+<p><strong>ILA 高效抓波 4 条实战绝招</strong>：</p>
+<ol><li><strong>用 <code>(* mark_debug = &quot;true&quot; *)</code> 保护信号</strong>：否则综合器觉得某个中间变量没接到顶层输出，直接帮你优化掉了，在 ILA 菜单里根本搜不到。</li><li><strong>用 <code>VIO</code> 动态改参数</strong>：把软复位按钮、触发阈值、模式选择接到 <code>VIO</code>（Virtual IO）输出上，不用每次改一个测试值都重新编译苦等 15 分钟比特流！</li><li><strong>警惕“ILA 时钟与被测信号同域”</strong>：被测的内部信号必须接到<strong>同一个时钟域</strong>的 ILA 上，否则你在 ILA 窗口里看到的毛刺全是采样错位制造的假象。</li><li><strong>控制捕获深度防抢资源</strong>：ILA 极其吃 BRAM；如果因为插了个大 ILA 导致芯片拥塞、时序反而炸了，立刻降低探针位宽或把深度从 <code>8192</code> 降到 <code>1024</code>（配合精准触发条件比死堆深度好用十倍！）。</li></ol>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 端到端综合项目：AXI-Stream + 异步 FIFO + 时序收敛流式信号处理管线"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 端到端综合项目：AXI-Stream + 异步 FIFO + 时序收敛流式信号处理管线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>是时候把 30 课所学融合成一个可写入简历、经得起面试官深挖的 <strong>端到端毕业实战项目</strong> 了！</p>
+<p><strong>项目目标</strong>：设计并收敛一条 <strong><code>stream_dsp_pipeline</code></strong>（完全支持 <code>Verilator</code> 开源验证 + <code>Vivado</code> 综合与 STA 收敛）：</p>
+<ul><li><strong>架构全链路</strong>：</li></ul>
+<ol><li><strong>输入端（<code>clk_in = 125 MHz</code>）</strong>：<code>AXI4-Stream</code> 接收 16 位有符号流（模拟高速 ADC 或图像行像素），支持随机 <code>TVALID</code> 气泡与 <code>TLAST</code> 帧尾；</li><li><strong>跨时钟域边界</strong>：实例化自研 <strong>格雷码异步 FIFO</strong>（深度按实验台 Tab 2 实算，如 <code>512 × 17 bit</code>，把 <code>tdata[15:0]</code> 与 <code>tlast</code> 打包同传！），从 <code>125 MHz</code> 安全搬运至核心处理域 <code>clk_dsp = 200 MHz</code>；</li><li><strong>核心 DSP 处理（<code>clk_dsp = 200 MHz</code>）</strong>：三级流水线可配置定点数处理核（如 <code>Q1.15</code> 系数对称 FIR 或 4 抽头平滑均值 + 饱和截断）；</li><li><strong>输出防死锁与背压切分</strong>：挂接自研 <strong>Skid Buffer</strong>，向外输出 <code>m_axis_*</code> 接口，容忍下游随机拉低 <code>m_axis_tready</code> 达 50% 占空比而不丢一拍、不乱 <code>TLAST</code>！</li><li><strong>控制状态面</strong>：一套精简 <code>AXI4-Lite</code> 从机寄存器（<code>CTRL</code> 启停/软清零、<code>STATUS</code> 溢出标志/帧计数、<code>COEFF0~3</code> 可配系数）。</li></ol>
+<p><strong>验收清单（按工业交付标准打勾！）</strong>：</p>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><code>verilator --lint-only -Wall</code> 零告警；</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>自检 Testbench 注入至少 <strong>50,000 拍随机数据 + 随机上下游背压气泡 + 不同频比异步时钟</strong>，Scoreboard 与 Python/C 定点黄金参考模型 <strong>0 Error</strong>，<code>TLAST</code> 帧边界 100% 对齐；</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>综合报告确认：零 Latch、异步 FIFO/滤波缓冲正确推断出 BRAM、DSP 正确推断出硬核乘法切片；</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>XDC 完整约束 <code>clk_in</code>、<code>clk_dsp</code>、<code>set_clock_groups -asynchronous</code> 与格雷码指针 <code>set_max_delay -datapath_only</code>；</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>实现后 STA 满足 <code>WNS ≥ 0</code>、<code>WHS ≥ 0</code>、<code>TNS = 0</code>、<code>THS = 0</code>；</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>若手头有开发板，通过 <code>AXI DMA</code> 或 <code>ILA</code> 抓到实测连续帧无溢出波形，把框图、资源表、STA 截图和波形整理进你的技术作品集！</span></label></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 FPGA 与数字 IC RTL 工程师高频面试 10 题精析"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> FPGA 与数字 IC RTL 工程师高频面试 10 题精析</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>下面 10 道题覆盖了校招与社招 1～3 年 FPGA / 数字 IC 前端设计面试出现频率最高的核心考点。先自己脱口而出想一遍，再点开折叠卡核对工业级答法：</p>
+<details class="qa-box">
+<summary>第 1 题：为什么 Verilog 的 reg 不一定综合出触发器？always_comb 对比 always @(*) 有什么优势？</summary><div class='qa-body'>
+<p>reg 在 Verilog-2001 中只表示“可在 always/initial 过程块中被赋值的变量”，写在无时钟的组合块里且分支完整时只综合成 LUT 连线，不会产生 FF。SystemVerilog 的 always_comb 能自动把函数内信号加入敏感列表、在 t=0 时刻自动求值避免 X 态，并明确向 Lint 和综合器声明纯组合意图，更容易抓出意外 Latch。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 2 题：时序逻辑混用阻塞赋值 <code>=</code> 和非阻塞赋值 <code>&lt;=</code> 会导致什么后果？</summary><div class='qa-body'>
+<p>会导致前仿真（行为级）与后仿真/实际硬件行为不一致，以及多触发器并发更新时的竞争冒险（Race Condition）。例如移位寄存器里先写 <code>q1 = d; q2 = q1;</code> 会让两级坍塌成一级，实际综合或不同仿真器顺序不同可能得到完全相反的波形。铁律是：always_ff 用 <code>&lt;=</code>，always_comb 用 <code>=</code>，同一块不混用。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 3 题：意外锁存器（Inferred Latch）是怎么产生的？为什么在 FPGA 里要尽量清零？</summary><div class='qa-body'>
+<p>在组合逻辑（always @(*) / always_comb）的 if 或 case 中漏掉了 else/default 分支，或某个分支漏掉对某变量的赋值，综合器被迫推断电平敏感锁存器来保持旧值。Latch 在 FPGA 中并非原生优先资源（FPGA 为边沿触发 FF 优化），它会对毛刺透明、增大布线消耗并大幅增加 STA 收敛难度。修法是在块顶部给所有输出赋默认值并补齐 default。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 4 题：同步复位、纯异步复位和“异步复位同步释放”各自的优缺点？</summary><div class='qa-body'>
+<p>同步复位无亚稳态撤销问题、易打包进 DSP48/BRAM 硬核，但前提是复位期间时钟必须有效；纯异步复位没时钟也能立刻清零，但外部释放沿与时钟异步，易导致不同触发器在不同拍退出复位而分裂状态机；异步复位同步释放（Reset Bridge）兼顾两者优点：拉下立即生效，撤销时经两级 FF 同步对齐本时钟上升沿，消除 Recovery/Removal 违例。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 5 题：为什么不能用普通逻辑（LUT/计数器）分频生成新时钟直接驱动下级触发器？</summary><div class='qa-body'>
+<p>因为计数器输出走的是普通布线开关矩阵（Fabric Routing），而非低偏斜全局时钟树（BUFG），会导致主时钟与分频时钟之间出现大偏斜（Skew），引发严重的 Hold 保持时间违例和额外时钟域问题。正解：需独立频率用 MMCM/PLL + BUFG，需内部降速动作统一用主时钟 + 单周期 Clock Enable（CE）脉冲。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 6 题：什么是亚稳态？为什么 2-FF 同步器能大幅降低风险却不能 100% 消除？</summary><div class='qa-body'>
+<p>当跨时钟域异步信号在接收触发器的建立/保持时间窗口内翻转时，输出会卡在中间不稳定电平并震荡一段时间才随机倒向 0 或 1。两级同步器给第一级触发器留出了一整个接收时钟周期作为分辨率时间（t_res），由于 MTBF 随 t_res 呈指数级增长，能将出错概率压到几百年甚至上千年一次，但物理上只要异步存在就永远有极小概率发生，因此不能说 100% 根除。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 7 题：异步 FIFO 为什么必须用格雷码指针？为什么深度必须是 2^N？位宽为什么是 ADDR_W+1？</summary><div class='qa-body'>
+<p>二进制指针跨时钟域时可能多个比特同时翻转（如 0111→1000），各比特布线延迟微差会导致接收端采到非法伪值；格雷码相邻数值仅 1 bit 翻转，最多只会采到旧值或新值，不会乱跳。深度取 2^N 是为了保证指针从最大值回绕到 0 时依然满足仅 1 bit 翻转（首尾相邻）。位宽多加 1 位 MSB 是为了区分“完全重合是读空（全部 N+1 位相同）”还是“写指针多跑了一圈的写满（格雷码高 2 位取反、其余低位相同）”。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 8 题：手写 STA 的 Setup Slack 与 Hold Slack 公式！把时钟降频能修复 Hold 违例吗？</summary><div class='qa-body'>
+<p>Setup Slack = (Tclk + Skew - Uncertainty) - (Tco + Tlogic + Troute + Tsu)；Hold Slack = (Tco_min + Tlogic_min + Troute_min) - (Th + Skew + Uncertainty)。降频绝对修不好 Hold 违例！因为 Hold 校验针对同一个时钟捕获沿，公式中完全不包含时钟周期 Tclk；修 Hold 违例要靠消除过大时钟偏斜（统一 BUFG）、修好 CDC/RDC，或由后端/布线工具适当拉长过短数据路径。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 9 题：写出异步 FIFO 最小深度计算思路，并说明长期平均写速率大于读速率怎么办？</summary><div class='qa-body'>
+<p>突发写入 B 个字持续时间 T_burst = B / f_wr，在此期间读端最多消费 R = T_burst × f_rd 个字（若带占空比则乘各自 duty），理论最小深度 D_min = ceil(B - R)，工程实现再向上取最近的 2^N 并考虑 2-FF 同步延迟余量。如果长期平均写速率 &gt; 读速率，不管 FIFO 加到多大最终都必然写满溢出，必须提升读时钟频率、加宽读数据位宽，或对上游施加反压（ready / almost_full）。</p>
+</div></details>
+<details class="qa-box">
+<summary>第 10 题：AXI4-Stream 握手防死锁的黄金规则是什么？为什么需要 Skid Buffer？</summary><div class='qa-body'>
+<p>三大规则：① 当 TVALID &amp;&amp; TREADY 同拍为 1 时才发生有效传输；② TVALID 一旦拉高在握手完成前不可撤销，且 TDATA/TLAST 必须保持不变；③ Master 的 TVALID 绝对禁止依赖 Slave 的 TREADY（防组合环路相互等待导致永久死锁）。多级流水线串联时，若直连 assign s_ready = m_ready 会形成长组合反压链拖垮 Setup 时序，插入 2 槽位的 Skid Buffer 既能切断组合路径又保持满带宽无气泡传输。</p>
+</div></details>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A Verilog-2001 / SystemVerilog 可综合语法与常见陷阱速查"><div class="lesson-head"><h3 class="lesson-title">附录 A Verilog-2001 / SystemVerilog 可综合语法与常见陷阱速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>类别</th><th>推荐写法（可综合）</th><th>禁用 / 高危写法</th></tr></thead><tbody><tr><td>默认信号类型</td><td>SystemVerilog <code>logic</code>（单驱动）</td><td>盲目全写 <code>reg</code> 误导为触发器</td></tr><tr><td>时序块</td><td><code>always_ff @(posedge clk)</code> + <code>&lt;=</code></td><td>时序块内用阻塞赋值 <code>=</code></td></tr><tr><td>组合块</td><td><code>always_comb</code> + <code>=</code> + 顶部默认值</td><td>漏 <code>else/default</code> 推断 <code>Latch</code></td></tr><tr><td>有符号算术</td><td>显式 <code>signed</code> + 位宽扩展 <code>W&#x27;(x)</code></td><td>有符号/无符号混算导致负数变正</td></tr><tr><td>参数化位宽</td><td><code>(N &gt; 1) ? $clog2(N) : 1</code></td><td><code>N=1</code> 时 <code>$clog2(1)=0</code> 导致 <code>[-1:0]</code></td></tr><tr><td>多比特跨时钟</td><td>格雷码异步 FIFO / Req-Ack 握手</td><td>直接对多比特总线打 2-FF</td></tr><tr><td>分频降速</td><td>主时钟 + 单周期 Clock Enable (<code>ce</code>)</td><td>拿 LUT 计数器输出当 <code>@(posedge)</code> 时钟</td></tr><tr><td>延时语句</td><td>硬件计数器状态机</td><td><code>#10</code> 延时写进可综合 RTL（直接被忽略！）</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B 常用 XDC/SDC 时序约束与开源 EDA 命令速查"><div class="lesson-head"><h3 class="lesson-title">附录 B 常用 XDC/SDC 时序约束与开源 EDA 命令速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="code-block"><div class="code-head"><span class="code-lang">tcl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-tcl"># --- 常用 Vivado XDC / Quartus SDC 约束 ---
+create_clock -period 10.000 -name sys_clk [get_ports sys_clk]
+set_clock_groups -asynchronous -group [get_clocks clk_a] -group [get_clocks clk_b]
+set_max_delay -datapath_only -from [get_cells *wptr_gray_reg*] -to [get_cells *wq1_rptr_reg*] 4.000
+set_property ASYNC_REG TRUE [get_cells -hier -filter {NAME =~ *sync_ff*}]
+set_property IOSTANDARD LVCMOS33 [get_ports {led[*]}]
+# 常用诊断命令（Tcl Console）
+report_timing_summary -delay_type min_max -max_paths 10
+report_cdc -details
+report_clock_interaction</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># --- 合法开源工具链高频命令 ---
+verilator --lint-only -Wall --top-module top rtl/*.sv
+iverilog -g2012 -o sim.out rtl/*.sv tb/tb_top.sv &amp;&amp; vvp sim.out
+verilator --cc --exe --build --trace-fst -Wall -j 0 rtl/top.sv tb/sim_main.cpp -o Vtop
+yosys -p &quot;read_verilog -sv rtl/*.sv; synth_ice40 -top top -json top.json&quot;
+nextpnr-ice40 --up5k --package sg48 --json top.json --pcf pin.pcf --asc top.asc
+gtkwave wave.fst</code></pre></div>
+</div></article>
+<article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="core" data-title="附录 C AXI4 / AXI4-Lite / AXI4-Stream 信号与握手规则速查"><div class="lesson-head"><h3 class="lesson-title">附录 C AXI4 / AXI4-Lite / AXI4-Stream 信号与握手规则速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>接口类型</th><th>关键信号组</th><th>常见位宽/说明</th><th>核心检查点</th></tr></thead><tbody><tr><td><code>AXI4-Lite</code></td><td><code>AWADDR/AWVALID/AWREADY</code>, <code>WDATA/WSTRB/WVALID/WREADY</code>, <code>BRESP/BVALID/BREADY</code>, <code>ARADDR/ARVALID/ARREADY</code>, <code>RDATA/RRESP/RVALID/RREADY</code></td><td><code>32/64 bit</code>，无 Burst，<code>WSTRB</code> 按字节写使能</td><td>读/写地址与数据独立握手；响应 <code>2&#x27;b00 = OKAY</code></td></tr><tr><td><code>AXI4-Stream</code></td><td><code>TVALID</code>, <code>TREADY</code>, <code>TDATA</code>, <code>TLAST</code>, <code>TKEEP</code>, <code>TUSER</code></td><td>无地址，<code>TUSER</code> 常作视频 SOF 帧起始，<code>TLAST</code> 作行尾/包尾</td><td><code>TVALID</code> 不可依赖 <code>TREADY</code>；背压时数据严禁变</td></tr><tr><td><code>AXI4-Full</code></td><td>同 Lite + <code>AWID/AWLEN/AWSIZE/AWBURST</code>, <code>WLAST</code>, <code>BID</code>, <code>ARID/ARLEN/ARSIZE/ARBURST</code>, <code>RLAST/RID</code></td><td><code>AWLEN=0..255</code>（真实拍数 = <code>AWLEN+1</code>），<code>INCR=2&#x27;b01</code></td><td>Burst 不得跨 <code>4 KB</code> 地址边界！</td></tr></tbody></table></div>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-7-1150" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<ol><li><strong>代码动笔前先做三张表</strong>：画一张「<strong>时钟域划分表</strong>」（所有跨时钟箭头强制圈红标同步方案）、一张「<strong>位宽与定点数小数点表</strong>」（防溢出/防符号混算）、一张「<strong>IO Bank 电压核对表</strong>」（上电前防烧片）。这半小时能省下后面两周的通宵抓波。</li><li><strong>永远保持“Lint 零告警 + 综合零 Latch + 报告四零（WNS/WHS ≥ 0, TNS/THS = 0）”</strong>：不要养成对着 200 条黄标警告视而不见的坏习惯——真正的致命 bug（比如位宽截断、信号悬空、被优化掉的分支）永远藏在警告海洋的第 147 行！</li><li><strong>写 RTL 优先想“怎么切流水线、怎么进 BRAM/DSP”</strong>：遇到 <code>WNS &lt; 0</code> 先看报告里的 Logic Levels 和 Fanout，90% 的情况插一级寄存器或打散高扇出立刻迎刃而解；把“靠改综合策略和加 <code>false_path</code> 碰运气”当成下下策。</li></ol>
+<h3 id="sec-7-1155" class="sub-h3">翻车复盘</h3>
+<blockquote class="callout">⚠️ <strong>翻车现场</strong>：① 仿真 100% 全绿，上板后系统每隔几小时莫名死机——查完才发现 2 个跨时钟控制脉冲没做 Toggle 同步、复位直接拉了全局按键没做同步释放；② 随手用计数器做了个 <code>div_clk</code> 去驱动下级 SPI 逻辑，结果一加功能全片爆出几十条 Hold 违例，怎么降频都修不好；③ 拿 <code>5V</code> 传感器模块直插 <code>3.3V</code> 或 <code>1.8V</code> HP Bank FPGA 引脚，通电一秒整颗芯片该 Bank 永久击穿报废；④ <code>AXI-Stream</code> 下游一背压，整个视频流瞬间死锁——查 ILA 发现某手写模块把 <code>m_valid</code> 组合依赖了 <code>m_ready</code>！<br /><strong>标准救火顺序</strong>：① 先看 <strong>Timing Summary</strong>（WNS/WHS/TNS/THS）与 <strong>Report CDC / Clock Interaction</strong>，排查是不是约束漏了或跨时钟裸连；② 搜综合日志的 <code>latch</code>、<code>multi-driven</code>、<code>undriven</code>、<code>width</code> 四类关键词；③ 上板核对电源电流、IO Bank 电压与复位是否正常释放；④ 插入精简版 <strong>ILA</strong>（加 <code>mark_debug</code>）抓真实握手与 FSM 跳转沿，锁定是哪一拍丢了 <code>valid</code> 或死锁；⑤ 回写能复现该故障的 <strong>Verilator/SV 自检用例</strong>，修完再 regression 全绿后才允许重新下板。</blockquote>
+<h3 id="sec-7-1160" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li><strong>Verilator + GTKWave（OSS CAD Suite）</strong>：最严静态 Lint 与超高速周期精确仿真黄金拍档（100% 合法开源免费）。</li><li><strong>Yosys + nextpnr</strong>：入门级开源 FPGA（iCE40 / ECP5 / 部分高云）全流程综合与布局布线利器。</li><li><strong>Vivado ML Standard / Quartus Prime Lite</strong>：主流工业级免费正版授权工具（STA 报告、<code>report_cdc</code> 与 ILA/SignalTap 调试标配）。</li><li><strong>Python (NumPy) / Octave</strong>：提前生成定点化 <code>Q</code> 格式 FIR/DDS 系数表（<code>.hex/.coe</code>），并产出黄金参考向量喂给自检 Testbench。</li></ul>
+<blockquote class="callout"><strong>组合用法口诀</strong>：Python 造定点黄金向量 → Verilator <code>-Wall</code> 静态体检 + 极速自检仿真 → 综合清零 Latch 并核对 BRAM/DSP 推断 → 写全 <code>create_clock</code> / <code>clock_groups</code> / <code>max_delay</code> 盯死 WNS/WHS → 精简 ILA 触发抓波闭环上板。</blockquote>
+  <!-- ZTJH_PLACEHOLDER_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-482"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-482</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/fpga-verilog-digital-ic-basics-course/01-fpga-lut-ff-routing-fabric.webp</span></div><figcaption class="ztjh-ph-cap">可编程逻辑门阵列查找表、触发器、块内存、DSP 与可编程互连网格图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-483"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-483</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/fpga-verilog-digital-ic-basics-course/02-cdc-2ff-async-fifo-gray.webp</span></div><figcaption class="ztjh-ph-cap">跨时钟域双触发器同步消除亚稳态与格雷码异步先进先出缓冲队列图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-484"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-484</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/fpga-verilog-digital-ic-basics-course/03-sta-setup-hold-axi-stream.webp</span></div><figcaption class="ztjh-ph-cap">静态时序分析建立时间与保持时间窗口以及片上总线流水线握手机制图</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "hw_fpg_v1", "total": 35};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

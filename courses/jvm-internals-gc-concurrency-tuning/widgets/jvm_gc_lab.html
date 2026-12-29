@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JVM 内存、GC 与 OOM 实验室</title>
+<style>
+html[data-theme="light"] .jvm-lab,html:not([data-theme]) .jvm-lab{--jvm-bg:#fff7f9;--jvm-card:#ffffff;--jvm-text:#2b1119;--jvm-muted:#6b4a55;--jvm-line:#e7bcc8;--jvm-accent:#e11d48;--jvm-soft:#ffe4e6;--jvm-code:#fff1f3;--jvm-warn:#9f1239}
+html[data-theme="dark"] .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:#271219;--jvm-text:#ffe8ee;--jvm-muted:#d2a8b4;--jvm-line:#6b3041;--jvm-accent:#fb7185;--jvm-soft:#4a1826;--jvm-code:#221018;--jvm-warn:#fda4af}
+.jvm-lab{--jvm-bg:#fff7f9;--jvm-card:#ffffff;--jvm-text:#2b1119;--jvm-muted:#6b4a55;--jvm-line:#e7bcc8;--jvm-accent:#e11d48;--jvm-soft:#ffe4e6;--jvm-code:#fff1f3;--jvm-warn:#9f1239;box-sizing:border-box;background:var(--jvm-bg);color:var(--jvm-text);border:1px solid var(--jvm-line);border-radius:16px;padding:18px;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.jvm-lab *{box-sizing:border-box}
+.jvm-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.jvm-head h3{margin:0;font-size:18px;color:inherit}
+.jvm-tabs,.jvm-row{display:flex;flex-wrap:wrap;gap:8px}
+.jvm-tab,.jvm-btn{border:1px solid var(--jvm-line);background:var(--jvm-card);color:var(--jvm-text);border-radius:10px;padding:8px 12px;cursor:pointer}
+.jvm-tab.jvm-active,.jvm-btn.jvm-primary{background:var(--jvm-accent);color:#fff;border-color:var(--jvm-accent)}
+.jvm-panel{display:none;background:var(--jvm-card);border:1px solid var(--jvm-line);border-radius:12px;padding:14px}
+.jvm-panel.jvm-active{display:block}
+.jvm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+.jvm-field{display:flex;flex-direction:column;gap:6px;color:var(--jvm-muted)}
+.jvm-field input,.jvm-field select{width:100%;border:1px solid var(--jvm-line);border-radius:9px;padding:9px;background:var(--jvm-bg);color:var(--jvm-text)}
+.jvm-result{margin-top:12px;padding:12px;border-left:4px solid var(--jvm-accent);background:var(--jvm-soft);border-radius:9px;white-space:pre-wrap;line-height:1.65}
+.jvm-note{color:var(--jvm-muted);line-height:1.65;font-size:13px}
+.jvm-warn{color:var(--jvm-warn);font-weight:700}
+@media(max-width:640px){.jvm-lab{padding:12px}.jvm-tab,.jvm-btn{width:100%}.jvm-head{align-items:stretch}}
+</style>
+</head>
+<body>
+<section class="jvm-lab" id="jvm_lab" aria-label="容器内存、GC 选型与 OOM 定位实验室">
+  <div class="jvm-head">
+    <h3>JVM 生产预算实验室</h3>
+    <div class="jvm-tabs" role="tablist">
+      <button type="button" class="jvm-tab jvm-active" data-jvm-tab="memory">容器内存预算</button>
+      <button type="button" class="jvm-tab" data-jvm-tab="gc">GC 选型器</button>
+      <button type="button" class="jvm-tab" data-jvm-tab="oom">OOM 根因定位</button>
+    </div>
+  </div>
+  <div class="jvm-panel jvm-active" id="jvm_panel_memory">
+    <div class="jvm-grid">
+      <label class="jvm-field">容器内存上限 MB<input id="jvm_total" type="number" min="128" value="4096"></label>
+      <label class="jvm-field">最大堆比例 %<input id="jvm_heap_pct" type="number" min="10" max="90" value="65"></label>
+      <label class="jvm-field">线程数<input id="jvm_threads" type="number" min="1" value="256"></label>
+      <label class="jvm-field">单线程栈 MB<input id="jvm_stack" type="number" min="0.1" step="0.1" value="1"></label>
+      <label class="jvm-field">元空间上限 MB<input id="jvm_meta" type="number" min="16" value="256"></label>
+      <label class="jvm-field">直接内存上限 MB<input id="jvm_direct" type="number" min="0" value="256"></label>
+      <label class="jvm-field">操作系统与本地库余量 MB<input id="jvm_reserve" type="number" min="64" value="384"></label>
+    </div>
+    <div class="jvm-row"><button type="button" class="jvm-btn jvm-primary" id="jvm_calc_memory">核算预算</button></div>
+    <div class="jvm-result" id="jvm_memory_out" aria-live="polite">默认示例展示 4 GB 容器内堆、线程栈、元空间、直接内存和系统余量。</div>
+    <p class="jvm-note">这是保守预算器，不替代目标 JVM 的版本支持和压测。代码缓存、垃圾回收结构、压缩类空间、本地库和直接分配器余量都应计入非堆预算。</p>
+  </div>
+  <div class="jvm-panel" id="jvm_panel_gc">
+    <div class="jvm-grid">
+      <label class="jvm-field">主要目标
+        <select id="jvm_goal">
+          <option value="throughput">批处理吞吐优先</option>
+          <option value="balanced">在线服务均衡</option>
+          <option value="latency">大堆低尾延迟</option>
+        </select>
+      </label>
+      <label class="jvm-field">最大堆 GB<input id="jvm_heap_gb" type="number" min="1" value="8"></label>
+      <label class="jvm-field">可接受停顿 ms<input id="jvm_pause" type="number" min="1" value="100"></label>
+      <label class="jvm-field">CPU 余量
+        <select id="jvm_cpu_headroom"><option value="high">充足，可留 30% 以上</option><option value="tight">紧张，低于 20%</option></select>
+      </label>
+    </div>
+    <div class="jvm-row"><button type="button" class="jvm-btn jvm-primary" id="jvm_choose_gc">给出候选</button></div>
+    <div class="jvm-result" id="jvm_gc_out" aria-live="polite">选择目标、堆规模、停顿和 CPU 余量后查看候选收集器与反方证据。</div>
+  </div>
+  <div class="jvm-panel" id="jvm_panel_oom">
+    <div class="jvm-grid">
+      <label class="jvm-field">现场信号
+        <select id="jvm_symptom">
+          <option value="heap">java heap space，回收后占用持续上升</option>
+          <option value="meta">Metaspace，动态加载类持续增长</option>
+          <option value="direct">Direct buffer memory 或进程驻留高但堆平稳</option>
+          <option value="thread">unable to create native thread</option>
+          <option value="gc">GC overhead limit exceeded</option>
+          <option value="kill">容器退出且无 Java 异常或堆转储</option>
+        </select>
+      </label>
+    </div>
+    <div class="jvm-row"><button type="button" class="jvm-btn jvm-primary" id="jvm_locate_oom">定位首要证据</button></div>
+    <div class="jvm-result" id="jvm_oom_out" aria-live="polite">选择现场信号查看区域、首要证据与危险操作。</div>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("jvm_lab");
+  const tabs = root.querySelectorAll("[data-jvm-tab]");
+  const panels = root.querySelectorAll(".jvm-panel");
+  root.classList.add("wrap", "card", "panel");
+  panels.forEach(function (panel) { panel.classList.add("panel"); });
+  root.querySelectorAll(".jvm-result").forEach(function (node) { node.classList.add("result", "out"); });
+  root.querySelectorAll(".jvm-note").forEach(function (node) { node.classList.add("note"); });
+  root.querySelectorAll(".jvm-primary").forEach(function (node) { node.classList.add("primary"); });
+  tabs.forEach(function (tab) { if (tab.classList.contains("jvm-active")) { tab.classList.add("primary"); } });
+  function jvmActivate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.jvmTab === name;
+      tab.classList.toggle("jvm-active", active);
+      tab.classList.toggle("primary", active);
+    });
+    panels.forEach(function (panel) { panel.classList.toggle("jvm-active", panel.id === "jvm_panel_" + name); });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { jvmActivate(tab.dataset.jvmTab); });
+  });
+  document.getElementById("jvm_calc_memory").addEventListener("click", function () {
+    const total = Number(document.getElementById("jvm_total").value);
+    const heapPercent = Number(document.getElementById("jvm_heap_pct").value);
+    const threads = Number(document.getElementById("jvm_threads").value);
+    const stack = Number(document.getElementById("jvm_stack").value);
+    const meta = Number(document.getElementById("jvm_meta").value);
+    const direct = Number(document.getElementById("jvm_direct").value);
+    const reserve = Number(document.getElementById("jvm_reserve").value);
+    const out = document.getElementById("jvm_memory_out");
+    if ([total, heapPercent, threads, stack, meta, direct, reserve].some(function (value) { return !Number.isFinite(value); })
+      || total <= 0 || heapPercent < 10 || heapPercent > 90 || threads < 1 || stack <= 0 || meta < 0 || direct < 0 || reserve < 0) {
+      out.textContent = "请输入有效正数：堆比例建议在 10% 到 90% 之间，线程数与各预算不能为负。";
+      return;
+    }
+    const heap = total * heapPercent / 100;
+    const threadMemory = threads * stack;
+    const nonHeap = threadMemory + meta + direct + reserve;
+    const used = heap + nonHeap;
+    const margin = total - used;
+    let text = "容器上限：" + total.toFixed(0) + " MB\n";
+    text += "最大堆：" + heap.toFixed(0) + " MB（" + heapPercent.toFixed(0) + "%）\n";
+    text += "线程栈：" + threads + " × " + stack + " = " + threadMemory.toFixed(1) + " MB\n";
+    text += "元空间：" + meta.toFixed(0) + " MB；直接内存：" + direct.toFixed(0) + " MB；系统余量：" + reserve.toFixed(0) + " MB\n";
+    text += "保守合计：" + used.toFixed(1) + " MB\n";
+    if (margin < 0) {
+      text += "结论：超限 " + Math.abs(margin).toFixed(1) + " MB。先减堆或线程栈，再补直接内存与本地余量。";
+    } else if (margin / total < 0.08) {
+      text += "结论：只剩 " + margin.toFixed(1) + " MB 缓冲，低于 8%。高峰线程、代码缓存或直接分配可能触发内核终止，建议保留更多余量。";
+    } else {
+      text += "结论：静态余量 " + margin.toFixed(1) + " MB。仍需在最大线程、缓存预热、堆外峰值和发布流量下压测。";
+    }
+    out.textContent = text;
+  });
+  document.getElementById("jvm_choose_gc").addEventListener("click", function () {
+    const goal = document.getElementById("jvm_goal").value;
+    const heap = Number(document.getElementById("jvm_heap_gb").value);
+    const pause = Number(document.getElementById("jvm_pause").value);
+    const cpu = document.getElementById("jvm_cpu_headroom").value;
+    const out = document.getElementById("jvm_gc_out");
+    if (!Number.isFinite(heap) || heap <= 0 || !Number.isFinite(pause) || pause <= 0) {
+      out.textContent = "最大堆与暂停目标必须为正数。";
+      return;
+    }
+    let choice;
+    let reason;
+    let counter;
+    if (goal === "throughput" && pause >= 300 && cpu === "tight") {
+      choice = "Parallel GC 候选";
+      reason = "批处理吞吐优先且能容忍数百毫秒停顿，CPU 余量紧张时不优先并发屏障成本。";
+      counter = "反方证据：若端到端尾延迟或大堆单次停顿成为主因，应回测 G1 或 ZGC。";
+    } else if (goal === "latency" || (heap >= 32 && pause <= 50)) {
+      choice = "ZGC 重点评估";
+      reason = "大堆与低停顿目标更看重暂停随堆规模可控，允许用吞吐、屏障和额外内存换尾延迟。";
+      counter = cpu === "tight"
+        ? "反方证据：CPU 余量紧张时并发阶段和屏障成本可能降低吞吐，需做流量回放与峰值内存验证。"
+        : "反方证据：若实际瓶颈不在 GC 暂停，ZGC 不会修复慢查询、锁竞争或下游抖动。";
+    } else {
+      choice = "G1 候选";
+      reason = "在线服务需要区域化堆、可设暂停目标和较均衡的吞吐延迟取舍，适合作为重点基线。";
+      counter = pause < 20
+        ? "反方证据：几十毫秒级目标可能需要更强调停顿收集器，并检查分配速率、混合回收与缓冲区。"
+        : "反方证据：若回收后老年代持续上升，先查泄漏与存活集，选收集器不能替代修复根因。";
+    }
+    out.textContent = "输入：最大堆 " + heap + " GB，目标停顿 " + pause + " ms。\n候选：" + choice + "\n理由：" + reason + "\n" + counter + "\n最终选型必须用同流量、同容器和同版本压测验证。";
+  });
+  const oomMap = {
+    heap: ["堆", "回收后基线、支配树、最大对象与间隔堆转储增长。", "不要只加最大堆；先确认是存活集泄漏还是分配/容量目标不匹配。"],
+    meta: ["元空间", "动态代理、脚本编译、频繁部署与类加载器卸载；检查类数量和加载器保留链。", "只扩元空间通常掩盖类加载器泄漏，需先停止泄漏并设上限。"],
+    direct: ["直接内存", "进程驻留集、直接缓冲指标、池化归还、网络与本地库分配。", "普通堆 dump 常看不到主要增长，不能据此判定没有泄漏。"],
+    thread: ["本地线程栈与进程限额", "线程数量、每线程栈、容器进程/线程上限、线程池有界性和阻塞任务。", "继续调大线程或只减堆可能让更多线程创建失败，先限并发。"],
+    gc: ["堆与分配速率", "回收后占用、分配速率、晋升、存活集、GC 日志和安全点停顿。", "这是结果信号不是根因；应区分泄漏、容量不足和分配太快。"],
+    kill: ["容器总内存或外部终止", "容器内存事件、退出原因、进程驻留集、堆外与系统余量。", "没有 Java 堆溢出日志不代表安全，先查非堆和容器额度。"]
+  };
+  document.getElementById("jvm_locate_oom").addEventListener("click", function () {
+    const item = oomMap[document.getElementById("jvm_symptom").value];
+    document.getElementById("jvm_oom_out").textContent = "首要区域：" + item[0] + "\n先取证：" + item[1] + "\n危险动作：" + item[2];
+  });
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "it_jvm_gc_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</body>
+</html>

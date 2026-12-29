@@ -203,7 +203,7 @@ data: {"token": "你好"}
   5. **SSE vs WebSocket 选型**：单向流优先 SSE（纯 HTTP、代理友好、重连简单），高频双向低延迟才选 WebSocket + 心跳退避。
 - **老师傅避坑**：回答每道题时主动补上一句“安全或监控兜底”（如“Webhook 除了 HMAC 还要防时间戳重放和 SSRF”），立刻从普通搬砖 coder 拉开成资深架构师档次！
 
-### 第 22 课 `【通关实战】` 为一个虚拟待办接口写清 `OpenAPI` + `Idempotency-Key` 规范
+### 第 22 课 `【进阶精通】` 为一个虚拟待办接口写清 `OpenAPI` + `Idempotency-Key` 规范
 - **大白话类比**：学完协议理论，亲手起草一份能直接交给前后端开工、经得起架构评审挑刺的 `openapi.yaml` 契约文档，才算真正把 API 设计内化成肌肉记忆。
 - **核心验收清单**：
   1. `POST /v1/todos`：强制支持 `Idempotency-Key` Header，返回 `201 Created`（重复键返回首次结果，参数不符返 `409`）。
@@ -280,6 +280,3 @@ query SafeOrderCard($id: ID!) {
 - Spectral / OpenAPI Generator（自动化检验 REST 契约与生成 SDK）
 
 > **组合用法口诀**：对外公共生态优先 REST/OpenAPI → 内部高性能微服务优先 gRPC/Protobuf → 接口变更先在契约测试与 `buf breaking` 检查后再上线。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：在 `.proto` 里尝试删除或复用旧字段编号并跑兼容检查体会报错原因，再正确改成 `reserved` 并补充新可选字段。

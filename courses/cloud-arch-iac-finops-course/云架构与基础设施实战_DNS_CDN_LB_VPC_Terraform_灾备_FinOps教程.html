@@ -5,298 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
-<title>云架构、网络基础设施与容灾实战：DNS / CDN / LB / VPC / Terraform / 灾备 / FinOps（24 课 + 2 附录）</title>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #0891b2;
-  --accent-soft: #cffafe;
-  --ok: #16a34a;
-  --ok-soft: #dcfce7;
-  --warn-bg: #fff7ed;
-  --warn-border: #f97316;
-  --tip-bg: #f0fdf4;
-  --tip-border: #16a34a;
-  --code-bg: #0f172a;
-  --code-head: #1e293b;
-  --code-fg: #e2e8f0;
-  --sidebar-w: 310px;
-  --font-size: 16px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #263348;
-  --accent: #8bb8ea;
-  --accent-soft: rgba(139, 184, 234, 0.16);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.15);
-  --warn-bg: rgba(249, 115, 22, 0.14);
-  --warn-border: #fb923c;
-  --tip-bg: rgba(22, 163, 74, 0.14);
-  --tip-border: #4ade80;
-  --code-bg: #020617;
-  --code-head: #0f172a;
-  --code-fg: #e2e8f0;
-}
-* { box-sizing: border-box; }
-html { font-size: var(--font-size); scrollbar-color: rgba(100,116,139,.45) transparent; scrollbar-width: thin; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100,116,139,.38); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.58); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.32); }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.52); }
-.lesson-card, .stage-banner, .widget-embed { scroll-margin-top: 70px; }
-.formula-box {
-  margin: 12px 0; padding: 12px 16px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent);
-  overflow-x: auto; font-size: 0.95rem; line-height: 1.7;
-}
-.formula-box code {
-  background: transparent; padding: 0; color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-  font-weight: 600; white-space: pre-wrap;
-}
-.formula-inline {
-  display: inline-block; padding: 1px 6px; border-radius: 5px;
-  background: var(--surface-2); font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
-}
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.78;
-}
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  height: 54px; padding: 0 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.menu-btn, .ctrl-btn {
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 13px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.ctrl-btn:hover, .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
-.brand { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.progress-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-}
-.layout { display: flex; min-height: calc(100vh - 54px); }
-.sidebar {
-  width: var(--sidebar-w); flex-shrink: 0;
-  background: var(--surface); border-right: 1px solid var(--border);
-  position: sticky; top: 54px; height: calc(100vh - 54px);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-body.sidebar-collapsed .sidebar { display: none; }
-.side-controls { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.search-input {
-  width: 100%; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px;
-}
-.search-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.filter-chip {
-  font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); cursor: pointer;
-}
-.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prog-bar-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.prog-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
-.toc-scroll { flex: 1; overflow-y: auto; padding: 8px 10px 28px; }
-.toc-group { margin-bottom: 6px; }
-.toc-stage-head {
-  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
-  padding: 6px 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
-  background: var(--surface-2); color: var(--text);
-}
-.toc-stage-head::-webkit-details-marker { display: none; }
-.toc-count { font-size: 11px; color: var(--muted); font-weight: 600; }
-.toc-list { list-style: none; padding: 4px 0 0 0; margin: 0; }
-.toc-link {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 5px 8px; border-radius: 6px; text-decoration: none;
-  color: var(--muted); font-size: 12.5px; line-height: 1.45;
-}
-.toc-link:hover { background: var(--surface-2); color: var(--text); }
-.toc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.toc-dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
-  border: 1.5px solid var(--border); background: transparent;
-}
-.toc-dot.done { background: var(--ok); border-color: var(--ok); }
-.toc-stage-only { padding: 4px 0; }
-.toc-stage-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: block; padding: 6px 8px; }
-.main { flex: 1; min-width: 0; padding: 26px 32px 96px; max-width: 980px; margin: 0 auto; }
-.hero-sub { color: var(--muted); font-size: 0.96rem; margin-top: -8px; margin-bottom: 18px; }
-.book-title { font-size: 1.95rem; line-height: 1.3; margin: 0 0 12px; color: var(--text); }
-.tool-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 12px 14px; margin: 16px 0 22px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.tool-bar-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.tool-pill {
-  font-size: 13px; font-weight: 600; text-decoration: none;
-  padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.tool-pill:hover { filter: brightness(0.95); }
-.stage-banner {
-  margin: 34px 0 18px; padding: 14px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-  border-left: 5px solid var(--accent);
-}
-.stage-banner h2 { margin: 0; font-size: 1.35rem; }
-.lesson-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 20px 24px; margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-.lesson-card.is-done { border-color: var(--ok); }
-.lesson-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-}
-.lesson-title { margin: 0; font-size: 1.2rem; line-height: 1.4; }
-.done-toggle {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--muted); user-select: none;
-}
-.lesson-card.is-done .done-toggle { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-.sub-h3 { font-size: 1.15rem; margin: 22px 0 10px; }
-.sub-h4 { font-size: 1.02rem; margin: 18px 0 8px; color: var(--accent); }
-.sub-h5 { font-size: 0.95rem; margin: 14px 0 6px; }
-.badge {
-  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-  border-radius: 6px; vertical-align: middle; margin-left: 4px;
-}
-.badge-core { background: #dbeafe; color: #1d4ed8; }
-.badge-plus { background: #ede9fe; color: #6d28d9; }
-.badge-career { background: #fef3c7; color: #b45309; }
-.badge-opt { background: #e2e8f0; color: #475569; }
-html[data-theme="dark"] .filter-chip.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-html[data-theme="dark"] .badge-core { background: rgba(59,130,246,0.22); color: #93c5fd; }
-html[data-theme="dark"] .badge-plus { background: rgba(148,175,215,0.20); color: #a5b8d9; }
-html[data-theme="dark"] .badge-career { background: rgba(245,158,11,0.22); color: #fcd34d; }
-html[data-theme="dark"] .badge-opt { background: rgba(148,163,184,0.2); color: #cbd5e1; }
-p { margin: 0 0 12px; }
-ul, ol { margin: 0 0 14px; padding-left: 1.45em; }
-li { margin-bottom: 5px; }
-li.task-item { list-style: none; margin-left: -1.2em; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Code", monospace;
-  font-size: 0.88em; padding: 1px 5px; border-radius: 5px;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
-.code-block { margin: 14px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.code-head {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px; background: var(--code-head); color: #94a3b8; font-size: 12px;
-}
-.copy-btn {
-  border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
-  border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px;
-}
-.code-block pre {
-  margin: 0; padding: 14px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
-  font-size: 0.87rem; line-height: 1.55;
-}
-.code-block pre code { background: none; border: none; padding: 0; color: inherit; }
-.callout {
-  margin: 14px 0; padding: 12px 16px; border-radius: 10px;
-  border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.95rem;
-}
-.callout-tip { border-left-color: var(--tip-border); background: var(--tip-bg); }
-.callout-warning, .callout-caution { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.table-wrap { overflow-x: auto; margin: 14px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; vertical-align: top; }
-th { background: var(--surface-2); font-weight: 700; }
-.qa-box {
-  margin: 14px 0; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); overflow: hidden;
-}
-.qa-box > summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 0.95rem; color: var(--accent);
-}
-.qa-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.widget-embed {
-  margin: 18px 0; padding: 18px; border-radius: 14px;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-}
-.widget-embed svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.back-top {
-  position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  width: 38px; height: 38px; padding: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
-  opacity: 0; pointer-events: none; transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.back-top.show { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
-.back-top:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.search-status { font-size: 12px; color: var(--muted); }
-.prereq-card { margin: 12px 0 16px; padding: 12px 15px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.5; }
-.pr-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-.pr-pill.pr-zero { background: rgba(16,185,129,.15); color: #047857; }
-.pr-pill.pr-req { background: rgba(245,158,11,.18); color: #b45309; }
-.pr-pill.pr-adv { background: rgba(124,58,237,.16); color: #6d28d9; }
-html[data-theme="dark"] .pr-pill.pr-zero { background: rgba(16,185,129,.24); color: #6ee7b7; }
-html[data-theme="dark"] .pr-pill.pr-req { background: rgba(245,158,11,.24); color: #fcd34d; }
-html[data-theme="dark"] .pr-pill.pr-adv { background: rgba(148,175,215,.20); color: #a5b8d9; }
-.pr-text { color: var(--text); }
-.pr-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
-.pr-link:hover { border-color: var(--accent); }
-.hidden { display: none !important; }
-hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
-@media (max-width: 900px) {
-  .sidebar {
-    position: fixed; left: 0; top: 54px; z-index: 45;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.18);
-  }
-  body:not(.sidebar-open-mobile) .sidebar { display: none; }
-  .main { padding: 18px 14px 72px; }
-  .lesson-card { padding: 16px; }
-  .ctrl-hide-sm { display: none; }
-}
-@media print {
-  .topbar, .sidebar, .back-top, .done-toggle, .tool-bar { display: none !important; }
-  .main { max-width: none; padding: 0; }
-  .lesson-card { break-inside: avoid; box-shadow: none; }
-  details.qa-box { display: block; }
-}
-</style>
+<title>云架构、网络基础设施与容灾实战：DNS / CDN / LB / VPC / Terraform / 灾备 / FinOps（32 课 + 6 附录）</title>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
-  <div class="brand">云架构 IaC 与灾备（24 课）</div>
-  <span class="progress-pill" id="progPill">0 / 24</span>
+  <div class="brand">云架构 IaC 与灾备（32 课）</div>
+  <span class="progress-pill" id="progPill">0 / 32</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -308,7 +27,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
   <aside class="sidebar" id="sidebar">
     <div class="side-controls">
       <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
-      <div class="search-status" id="searchStatus">24 节</div>
+      <div class="search-status" id="searchStatus">32 节</div>
       <div class="filter-row" id="filterRow">
         <button type="button" class="filter-chip active" data-filter="all">全部</button>
         <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
@@ -319,59 +38,85 @@ hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
       <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
     </div>
     <nav class="toc-scroll" id="tocNav">
-      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：公有云网络与 IAM 安全基石（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Region（地域）、AZ（可用区）与高可用底线</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 VPC、公有/私有子网、路由表与 NAT 网关</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 安全组（Security Group）与最小权限铁律</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 IAM 最小权限、Role 临时凭证与 AK/SK 泄漏止血</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 云上常见账单爆炸点预警（第 1 天必设预算告警！）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 托管服务（RDS / ElastiCache）vs 自建：小团队怎么选？</span></a></li></ul></details>
-<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：DNS、CDN 与四层/七层负载均衡（第 7–11 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 DNS 记录实战（A / AAAA / CNAME / TXT / MX）与 TTL 切换坑</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 CDN 加速与回源雪崩防护</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 四层（L4）vs 七层（L7）负载均衡分工</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 WAF、DDoS 防护与真实客户端 IP 获取</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 互动估算器：SLA 可用性（几个 9）与 RPO/RTO 容灾等级</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：基础设施即代码（Terraform / OpenTofu）（第 12–16 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 为什么告别“点控制台点出生产环境”？</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Terraform 核心四步：init → plan → apply → destroy</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 远程 State 文件、状态锁与防泄漏</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Module 复用、多环境隔离（dev / staging / prod）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Drift 检测（配置漂移）与 GitOps 流程</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：备份、高可用与异地容灾（第 17–20 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 RPO（最多丢多久数据）与 RTO（多久恢复业务）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 灰度发布、蓝绿部署与金丝雀回滚</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 密钥管理与合规基线（KMS / Vault / 审计）</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：FinOps 云成本优化与多云理性观（第 21–24 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 FinOps 四步降本（常常立省 30%–50%！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 多云战略的真相：别为伪需求买单</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 合规与数据驻留基础（跨境 / 隐私 / 等保入门）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 云上生产架构评审总清单（20 条上线必过）</span></a></li></ul></details>
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：零基础 · 公有云网络与 IAM 安全基石（第 1–6 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Region（地域）、AZ（可用区）与高可用底线</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 VPC、公有/私有子网、路由表与 NAT 网关</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 安全组（Security Group）与最小权限铁律</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 IAM 最小权限、Role 临时凭证与 AK/SK 泄漏止血</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 云上常见账单爆炸点预警（第 1 天必设预算告警！）</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 托管服务（RDS / ElastiCache）vs 自建：小团队怎么选？</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：入门 · DNS、CDN 与四层/七层负载均衡（第 7–11 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 DNS 记录实战（A / AAAA / CNAME / TXT / MX）与 TTL 切换坑</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 CDN 加速与回源雪崩防护</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 四层（L4）vs 七层（L7）负载均衡分工</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 WAF、DDoS 防护与真实客户端 IP 获取</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 互动估算器：SLA 可用性（几个 9）与 RPO/RTO 容灾等级</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶 · 基础设施即代码（Terraform / OpenTofu）（第 12–16 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 为什么告别“点控制台点出生产环境”？</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 Terraform 核心四步：init → plan → apply → destroy</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 远程 State 文件、状态锁与防泄漏</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Module 复用、多环境隔离（dev / staging / prod）</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Drift 检测（配置漂移）与 GitOps 流程</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入 · 备份、高可用与异地容灾（第 17–20 课）</span><span class="toc-count">4</span></summary><ul class="toc-list"><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 RPO（最多丢多久数据）与 RTO（多久恢复业务）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 灰度发布、蓝绿部署与金丝雀回滚</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 密钥管理与合规基线（KMS / Vault / 审计）</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通 · FinOps、IaC 生产治理与年度容灾演练（第 21–32 课）</span><span class="toc-count">12</span></summary><ul class="toc-list"><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 FinOps 四步降本（常常立省 30%–50%！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 多云战略的真相：别为伪需求买单</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 合规与数据驻留基础（跨境 / 隐私 / 等保入门）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 云上生产架构评审总清单（20 条上线必过）</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 Terraform/OpenTofu 远端 State 与锁：保护唯一真相</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 模块化与 plan/apply 审批流水线：可复用不等于黑盒</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 漂移检测与存量资源导入：先解释差异，再决定收敛</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 不可变镜像 Packer：服务器不手工打补丁</span></a></li><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 FinOps 标签治理与 Right-sizing：账单可归属才可优化</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 预留实例与 Spot 中断：折扣和中断都要设计</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 僵尸资源清理与跨区域备份：防止暗漏与假备份</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 年度容灾演练验收：从计划变成可证明的恢复</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见云上概念对照表（AWS ↔ 阿里云 ↔ 腾讯云）</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
-<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">附录 E：8 份 IaC 与容灾验证工单</a></div>
+<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">附录 F：8 类 IaC 与容灾事故第一响应</a></div>
+<div class="toc-stage-only"><a href="#stage-11" class="toc-stage-link">附录 G：FinOps 与容灾联合复核表</a></div>
+<div class="toc-stage-only"><a href="#stage-12" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
-    <p class="hero-sub">公有云 VPC/子网/NAT/安全组/IAM → DNS/Anycast/CDN 回源 → L4/L7 负载均衡 → Terraform/OpenTofu IaC → 高可用灾备 RPO/RTO 与 FinOps 降本</p>
+    <p class="hero-sub">公有云 VPC/子网/NAT/安全组/IAM → DNS/CDN/LB → 远端 State、模块与审批 → Packer 不可变镜像 → FinOps 标签、Spot 与年度容灾演练</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学 Linux 与 Docker 容器部署基础 · AWS / 阿里云 / Cloudflare · Terraform / OpenTofu</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">先学：Docker 与云原生 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2006–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">自建机房动辄采购几个月且闲置浪费；AWS 开启云计算按需租用时代，随后 Terraform 等 IaC 用代码管云，FinOps 则教企业算清云账单。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2006</span><span class="ztjh-origin-ev">AWS 推出 S3/EC2，引爆全球公有云时代</span></li><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">HashiCorp 开源 Terraform，普及基础设施即代码</span></li><li><span class="ztjh-origin-yr">2019+</span><span class="ztjh-origin-ev">云账单暴涨催生 FinOps 云成本治理实践</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">多云容灾、合规与弹性省钱成架构师核心能力</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>写代码能跑只是第一步，稳、省、可灾备才是生产级云架构。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-ha_rpo_calc_lab">🛠 SLA 可用性宕机时长 &amp; RPO/RTO 容灾等级估算器</a></div>
     <h1 id="top" class="book-title">云架构、网络基础设施与容灾实战：DNS / CDN / LB / VPC / Terraform / 灾备 / FinOps</h1>
 <blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>AWS / 阿里云 / Cloudflare · Terraform / OpenTofu · Well-Architected</code> · 核验 <code>2026-12</code>）：<a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" target="_blank" rel="noopener noreferrer">AWS 架构完善框架</a> · <a href="https://developer.hashicorp.com/terraform/docs" target="_blank" rel="noopener noreferrer">Terraform 官方文档</a> · <a href="https://opentofu.org/docs/" target="_blank" rel="noopener noreferrer">OpenTofu 开源替代</a> · <a href="https://www.cloudflare.com/learning/" target="_blank" rel="noopener noreferrer">Cloudflare Learning CDN/DNS</a> · <a href="https://www.finops.org/framework/" target="_blank" rel="noopener noreferrer">FinOps 基金会框架</a><br /><em>安全提示：云账号<strong>第 1 天务必开启根账号 MFA 与账单预算告警</strong>！严禁把拥有 <code>AdministratorAccess</code> 的 AK/SK 写进代码或发给前端/AI 聊天框！</em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a> 与 <a href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">《Docker 容器与云原生》</a>。很多后端会写容器却说不清 <strong>VPC 私有子网、NAT 网关、CDN 回源、L4/L7 负载均衡、Terraform、RPO/RTO</strong>——本课把云上生产底座一次性补齐！</blockquote>
-<section class="stage-banner" id="stage-1"><h2>阶段一：公有云网络与 IAM 安全基石（第 1–6 课）</h2></section>
+<section class="stage-banner" id="stage-1"><h2>阶段一：零基础 · 公有云网络与 IAM 安全基石（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Region（地域）、AZ（可用区）与高可用底线"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> Region（地域）、AZ（可用区）与高可用底线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一个 Region 是城市（如上海/新加坡）；<strong>AZ（可用区）</strong>是同城内独立电力/制冷/光纤机房。<strong>单 AZ 挂掉很常见</strong>，生产数据库与核心集群至少跨 <strong>2 个可用区（Multi-AZ）</strong>部署！</p>
+<ul><li><strong>Region（地域）</strong> 是一座物理城市/区域（如上海、新加坡、美西），不同 Region 之间相隔数百上千公里、网络延迟几十毫秒，主要用来<strong>就近服务用户 + 满足数据驻留合规</strong>；</li><li><strong>AZ（可用区）</strong> 是同一 Region 内拥有<strong>独立供电、制冷与光纤网络</strong>的物理机房（彼此延迟常 <code>&lt; 1–2ms</code>）。<strong>单 AZ 因光缆被挖断、变电站故障挂掉非常常见！</strong></li><li><strong>生产最低高可用底线</strong>：无状态应用层至少 2 副本跨 2 个 AZ；数据库（RDS/PostgreSQL）至少开 <strong>Multi-AZ 主备跨区同步复制</strong>；只有内部开发/测试环境才允许省钱放单 AZ！</li><li><strong>3 分钟自检</strong>：把你的主库和从库放在“同一个可用区两台不同机器上”，算真正的高可用吗？（不算！机房断电或光纤被挖断直接全军覆没！）跨 AZ 同步复制多付出的约 1ms 延迟，换来的是整座机房断电依然稳稳在线。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 VPC、公有/私有子网、路由表与 NAT 网关"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> VPC、公有/私有子网、路由表与 NAT 网关</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>公有子网</strong>：只放负载均衡（ALB/NLB）与堡垒机；</li><li><strong>私有子网</strong>：放<strong>业务后端、数据库、Redis、内部中间件</strong>（无公网 IP，极难被公网扫描打穿！）；</li><li><strong>NAT 网关</strong>：让私有子网里的后端能<strong>单向主动</strong>访问外网（调微信/GitHub/拉镜像），但外网连不进来！</li></ul>
+<p>把 <strong>VPC（专有网络）</strong> 想成你公司在云上圈出来的一栋独立写字楼，<strong>子网</strong>就是不同门禁等级的楼层：</p>
+<div class="table-wrap"><table><thead><tr><th>网络层</th><th>存放资源</th><th>路由指向</th><th>外部能否直接连入</th></tr></thead><tbody><tr><td><strong>公有子网</strong></td><td>ALB/NLB 负载均衡、NAT 网关、受控堡垒机</td><td><code>0.0.0.0/0 → IGW</code>（互联网网关）</td><td><strong>仅允许白名单端口</strong>（80/443）</td></tr><tr><td><strong>私有应用子网</strong></td><td>业务后端、K8s Worker 节点</td><td><code>0.0.0.0/0 → NAT 网关</code></td><td><strong>完全不能！</strong>（只能主动出网）</td></tr><tr><td><strong>隔离数据子网</strong></td><td><strong>RDS 数据库、Redis、Kafka、内网中间件</strong></td><td>仅 VPC 内网路由（禁出公网！）</td><td><strong>绝对不能！</strong></td></tr></tbody></table></div>
+<ul><li><strong>IP 规划铁律</strong>：提前用大网段规划（如 <code>10.20.0.0/16</code>，预留后续 VPN / VPC Peering 互联不撞地址！），<strong>千万别所有环境都默认开 <code>192.168.0.0/16</code>！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 安全组（Security Group）与最小权限铁律"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 安全组（Security Group）与最小权限铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>永远禁止 <code>0.0.0.0/0</code> 放行 <code>22 / 3306 / 5432 / 6379 / 27017</code>！</strong> 数据库安全组只允许<strong>来自后端服务安全组 ID</strong> 的入站流量。</p>
+<p>安全组就是贴在每台云服务器/数据库门口的 <strong>无情门卫</strong>：<strong>默认全拒，只放你明确写下的最小规则！</strong></p>
+<ul><li><strong>高压红线</strong>：<strong>永远禁止 <code>0.0.0.0/0</code> 放行 <code>22 (SSH) / 3389 (RDP) / 3306 (MySQL) / 5432 (PG) / 6379 (Redis) / 27017 (Mongo)</code>！</strong>（新开的裸公网机器开着 22/6379，平均 10 分钟内就会被全球僵尸扫端口爬虫轮番轰炸！）</li><li><strong>正确“安全组引用安全组”写法</strong>：不要在数据库入站填一堆会变的业务机 IP，而是直接填 <strong>“源 = <code>sg-backend-app</code>”</strong>——后端自动扩缩容加减 50 台机器都无需改防火墙！</li><li><strong>运维 SSH 正道</strong>：淘汰公网裸 SSH，改走 <strong>SSM Session Manager / 跳板机 + 临时短凭证 / WireGuard 内网 VPN</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 IAM 最小权限、Role 临时凭证与 AK/SK 泄漏止血"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> IAM 最小权限、Role 临时凭证与 AK/SK 泄漏止血</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>不要给云主机配永久 Access Key！给 EC2/ECS/Pod 绑定 <strong>IAM Role / IRSA</strong>（自动轮换短期 STS 凭证）。万一 AK/SK 误提交 GitHub：<strong>立刻在控制台禁用/删除 Key</strong>（删除 Git 历史没用，爬虫 10 秒内已盗走挖矿！）。</p>
+<p>云上最大规模破产事故，90% 不是黑客搞了 0-day 漏洞，而是<strong>程序员把带有 <code>AdministratorAccess</code> 权限的永久 AK/SK 提交到了 GitHub 或发进了公共群！</strong></p>
+<ul><li><strong>正确授权 3 铁律</strong>：① <strong>根账号开 MFA 并锁进保险柜</strong>，日常操作全走子 IAM 账号；② <strong>给服务器/K8s Pod 绑 <code>IAM Role / IRSA</code></strong>（自动轮换几小时失效的临时 STS 凭证，代码里<strong>零密钥</strong>！）；③ 只给业务开它真正需要的最小动作（如只读某个 OSS 桶的 <code>uploads/*</code> 前缀！）。</li><li><strong>AK/SK 不慎泄漏 60 秒止血顺序</strong>：① <strong>立刻在云控制台禁用/删除该 Key！</strong>（光 <code>git push -f</code> 删历史毫无意义，自动化爬虫 <strong>10 秒内</strong> 早已盗走开满 GPU 挖矿机！）；② 查 CloudTrail 审计日志看被盗期间创建了哪些异常实例/新子账号并全清！③ 轮换关联密码与配置！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 云上常见账单爆炸点预警（第 1 天必设预算告警！）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 云上常见账单爆炸点预警（第 1 天必设预算告警！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>① 公网出向流量费（Egress，尤其是对象存储被刷盗链！）；② NAT 网关按流量计费；③ 忘了删的测试 GPU 实例 / RDS / 闲置公网 IP；④ 日志采集无限保留。</p>
+<p>很多同学搭完 Demo 放着不管，月底收到 <strong>上万元天价云账单</strong> 整个人都傻了！新开云账号第 1 天必须把 <strong>4 个隐形吞金兽</strong> 盯死并配好 <strong>每月预算阈值告警（50% / 80% / 100% 短信+邮件通知！）</strong>：</p>
+<ol><li><strong>公网出向流量费（Egress）</strong>：对象存储设了公共读结果被刷爆盗链（<strong>1TB 流量常几百上千元！</strong>）；</li><li><strong>NAT 网关按 GB 计费</strong>：私有子网里的 Pod 如果每天疯狂通过 NAT 去公网拉取 Docker 大镜像或刷 OSS，流量费瞬间起飞 → <strong>内网配 <code>VPC Endpoint</code> 免费直连 S3/OSS！</strong>；</li><li><strong>忘了释放的测试资源</strong>：停机但没删的 GPU 实例硬盘、按量 RDS、闲置公网 EIP、未清理的历史旧快照；</li><li><strong>日志与监控无限留存</strong>：debug 全量刷进云日志服务不设 <code>30 天</code> 自动过期 TTL！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 托管服务（RDS / ElastiCache）vs 自建：小团队怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 托管服务（RDS / ElastiCache）vs 自建：小团队怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>核心法则</strong>：10 人以内初创团队，<strong>数据库尽量直接买托管 RDS/Cloud SQL</strong>（自动备份、主从故障切换、补丁升级省下一个全职 DBA 工资！）；只有高流量算清楚账再部分迁移自建。</p>
+<p>“买云托管 RDS 好像比自己买台 ECS 装 MySQL 贵一倍，是不是被云厂商割韭菜了？”——<strong>把全职 DBA 的工资、半夜 3 点宕机损失和备份脚本维护成本算进去，答案瞬间反转！</strong></p>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>云托管（RDS / ElastiCache / ACK）</th><th>ECS 上纯自建</th></tr></thead><tbody><tr><td><strong>自动备份/PITR 秒级恢复</strong></td><td>开箱即用</td><td>要自己写脚本+定时演练校验</td></tr><tr><td><strong>主从切换/小版本安全补丁</strong></td><td>一键/自动无感切换</td><td>半夜人肉盯屏操作极易翻车</td></tr><tr><td><strong>隐形成本</strong></td><td>显性月租较高</td><td><strong>极高人力与事故停机成本！</strong></td></tr></tbody></table></div>
+<ul><li><strong>务实选型法</strong>：<strong>10 人以内或业务高速成长期团队，核心数据库 100% 优先买托管服务！</strong> 等日流量和账单大到能算出“自建省下的钱 &gt; 2 个专职 SRE/DBA 年薪”时，再考虑部分稳态组件迁回自建。</li></ul>
 </div></article>
-<section class="stage-banner" id="stage-2"><h2>阶段二：DNS、CDN 与四层/七层负载均衡（第 7–11 课）</h2></section>
+<section class="stage-banner" id="stage-2"><h2>阶段二：入门 · DNS、CDN 与四层/七层负载均衡（第 7–11 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 DNS 记录实战（A / AAAA / CNAME / TXT / MX）与 TTL 切换坑"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> DNS 记录实战（<code>A / AAAA / CNAME / TXT / MX</code>）与 TTL 切换坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>要做机房/云切换前 <strong>24 小时</strong> 先把 DNS <strong><code>TTL</code> 从 3600s 降到 60s</strong>，否则切完 IP 老用户浏览器缓存 1 小时仍连旧死机！</p>
+<p>DNS 就是互联网的电话簿——配置解析记录先认清这 5 个高频字母：</p>
+<ul><li><strong><code>A / AAAA</code></strong>：域名直指 IPv4 / IPv6 地址；<strong><code>CNAME</code></strong>：域名指向另一个别名域名（接 CDN/OSS 必用！）；<strong><code>MX</code></strong>：管企业邮箱收信；<strong><code>TXT</code></strong>：验证域名归属权、SSL 续签及邮件防伪（SPF/DKIM）。</li><li><strong>切流保命坑——<code>TTL</code> 提前调小！</strong> 假设平时 TTL 是 <code>3600</code> 秒（1 小时），如果明天凌晨你要切换数据库/服务器 IP，<strong>务必提前 24 小时把 TTL 降到 <code>60</code> 秒！</strong> 等全网各级递归 DNS 旧缓存过期后，切换瞬间 1 分钟内全部老用户就能平滑落到新机器（切完稳定后再调回 <code>600–3600</code> 省查询！）。</li><li><strong>排障命令</strong>：<code>dig +trace example.com</code> / <code>nslookup example.com 8.8.8.8</code> 秒查是本地缓存脏了还是权威记录没生效！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 CDN 加速与回源雪崩防护"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> CDN 加速与回源雪崩防护</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>静态资源（JS/CSS/图/视频）靠边缘节点缓存命中（看响应头 <code>X-Cache: HIT</code>），极大省带宽并降源站压力。</p>
-<ul><li><strong>防回源风暴</strong>：用<strong>内容哈希文件名</strong>（<code>app.8f9c2.js</code>）实现永久强缓存 <code>max-age=31536000, immutable</code>；避免恶意随机 <code>?r=123</code> 参数绕过 CDN 击穿源站！</li></ul>
+<p>全球用户都直连你上海一台小服务器下载 5MB 图片，又慢又瞬间打满带宽！<strong>CDN</strong> 把静态内容缓存到离用户最近的边缘机房（查看响应头 <strong><code>X-Cache: HIT</code></strong> 就说明命中没打回源站！）。</p>
+<ul><li><strong>“内容哈希 + 永久强缓存”黄金组合</strong>：打包前端资源产出带指纹的名字（如 <code>app.8f9c2a.js</code>），配响应头 <strong><code>Cache-Control: public, max-age=31536000, immutable</code></strong>——用户一年内重复访问零请求直读本地！一旦发新版本文件名变了，自动拉新零缓存污染！</li><li><strong>防恶意回源雪崩（打穿源站！）</strong>：黑客疯狂请求 <code>logo.png?rand=123456</code> 换随机数绕过 CDN 缓存直捅源站 → ① CDN 开启 <strong>“忽略无关查询参数缓存”</strong>；② 配单 IP 限流与回源鉴权；③ 打开源站带宽保护/大流量封顶阈值！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 四层（L4）vs 七层（L7）负载均衡分工"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 四层（L4）vs 七层（L7）负载均衡分工</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>L4（TCP/UDP，如 LVS / AWS NLB）</strong>：只看 IP+端口转发，吞吐极高、超低延迟、保留真实源 IP；</li><li><strong>L7（HTTP/HTTPS，如 Nginx / HAProxy / Envoy / ALB）</strong>：懂域名、路径、Header、TLS 卸载、灰度权重与 WAF 防护。</li></ul>
-<p>常见大厂架构：<code>DNS/CDN → L4 NLB → L7 ALB/Envoy → K8s/业务后端</code>。</p>
+<p>当一台业务机器扛不住并发，必须在前面架负载均衡器（Load Balancer），分清两层接力：</p>
+<div class="table-wrap"><table><thead><tr><th>层级</th><th>工作在 OSI</th><th>代表产品</th><th>核心优势与典型用途</th></tr></thead><tbody><tr><td><strong>四层（L4）</strong></td><td>TCP / UDP</td><td>LVS、AWS NLB、Nginx Stream</td><td>只看 IP+端口极速转发、<strong>千万级吞吐、超低延迟、保留真实源 IP</strong></td></tr><tr><td><strong>七层（L7）</strong></td><td>HTTP / HTTPS</td><td>Nginx、HAProxy、Envoy、ALB</td><td>看懂域名/路径/Header，负责 <strong>TLS 证书卸载、灰度按比例分流、WAF 防护</strong></td></tr></tbody></table></div>
+<ul><li><strong>大厂标准分层流量链</strong>：<code>用户 → DNS / CDN → L4 NLB（抗海量连接） → L7 ALB/Envoy（路由/鉴权/灰度） → K8s / 业务集群</code>！</li><li><strong>排查小窍门</strong>：健康检查接口（如 <code>/healthz</code>）应只查进程存活与核心轻量状态，<strong>千万别在 <code>/healthz</code> 里写复杂 SQL 查询</strong>，避免数据库抖一下负载均衡就把全部应用节点全摘掉雪崩！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 WAF、DDoS 防护与真实客户端 IP 获取"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> WAF、DDoS 防护与真实客户端 IP 获取</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>经过 CDN/SLB 后，后端看到的 <code>remote_addr</code> 是网关 IP！必须从可信代理传递的 <code>X-Forwarded-For</code> / <code>CF-Connecting-IP</code> 提取真实 IP，并配置 <strong>可信代理 CIDR</strong> 防止用户伪造 Header 绕过限流！</p>
+<p>套上 CDN 和负载均衡后，后端代码里读到的 <code>remote_addr</code> 全变成了网关内网 IP！如果直接拿它做登录限流，<strong>一个攻击者就能把全站所有正常用户一起误封死！</strong></p>
+<ul><li><strong>正确提取真实 IP 原则</strong>：从网关透传的 <strong><code>X-Forwarded-For</code> / <code>CF-Connecting-IP</code> / <code>X-Real-IP</code></strong> 读取，<strong>但前提是必须显式配置“可信代理 CIDR 白名单”！</strong><ul><li><em>(安全坑：如果后端直读客户端自己乱填的 <code>X-Forwarded-For: 1.2.3.4</code>，攻击者每请求一次换一个假 IP，你的限流和风控瞬间形同虚设！)</em></li></ul></li><li><strong>分层防护</strong>：基础 DDoS（SYN/UDP Flood）靠云商清洗/Cloudflare 挡在边缘；OWASP SQL 注入/XSS/高频扫目录靠 <strong>WAF</strong>；业务层撞库与薅羊毛靠应用层 <strong>按用户+IP+设备指纹限流</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 互动估算器：SLA 可用性（几个 9）与 RPO/RTO 容灾等级"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 互动估算器：SLA 可用性（几个 9）与 RPO/RTO 容灾等级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>老板张嘴就要“咱们系统要做到 <strong>5 个 9（99.999%）</strong> 高可用！”——先拉他打开下面这个计算器亲眼看一眼：<strong>一年允许停机一共只有 <code>5.26 分钟</code>！</strong> 连人工醒来接电话都不够，必须全自动故障切换且成本暴涨 10 倍！先用真实数字谈清楚预算和 SLA 再设计架构。</p>
+<div class="table-wrap"><table><thead><tr><th>SLA 目标</th><th>年度允许停机上限</th><th>月度允许停机上限</th><th>常见业务匹配</th></tr></thead><tbody><tr><td><code>99%</code></td><td><code>3.65 天</code></td><td><code>7.3 小时</code></td><td>内部小工具、非核心报表</td></tr><tr><td><code>99.9%</code></td><td><code>8.76 小时</code></td><td><code>43.8 分钟</code></td><td><strong>绝大多数中小 SaaS 起步合理线</strong></td></tr><tr><td><code>99.99%</code></td><td><code>52.6 分钟</code></td><td><code>4.4 分钟</code></td><td>电商主站、支付网关核心链路</td></tr><tr><td><code>99.999%</code></td><td><code>5.26 分钟</code></td><td><code>26 秒</code></td><td>金融清算 / 电信骨干级（成本极高！）</td></tr></tbody></table></div>
 <div class="widget-embed" id="widget-ha_rpo_calc_lab"><style>#widget-ha_rpo_calc_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#ecfeff;color:#164e63}
 #widget-ha_rpo_calc_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #a5f3fc;border-radius:14px;padding:16px}
 #widget-ha_rpo_calc_lab h3{margin:0 0 6px;font-size:16px}
@@ -440,59 +185,116 @@ function r(){
 b.onclick=e=>{const t=e.target.closest("[data-x]"); if(t){cur=t.dataset.x; r();}}; r();
 </script></div>
 </div></article>
-<section class="stage-banner" id="stage-3"><h2>阶段三：基础设施即代码（Terraform / OpenTofu）（第 12–16 课）</h2></section>
+<section class="stage-banner" id="stage-3"><h2>阶段三：进阶 · 基础设施即代码（Terraform / OpenTofu）（第 12–16 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 为什么告别“点控制台点出生产环境”？"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 为什么告别“点控制台点出生产环境”？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>手点 3 个月后没人记得哪个安全组为什么开了 <code>8088</code>，也无法 10 分钟复制一套一模一样的压测/灾备环境！<strong>IaC（Infrastructure as Code）</strong> 让网络、DB、K8s、DNS 像代码一样可 Review、可追溯、可复用！</p>
+<p>纯靠人工在云控制台鼠标点点点 3 个月，必然沦为“<strong>神秘手工艺品</strong>”：没人记得安全组 8088 端口是哪位离职同事开的、为什么多挂了一块 500GB 磁盘、更别提花 10 分钟一模一样复制出一套压测/异地灾备环境！</p>
+<ul><li><strong>IaC（Infrastructure as Code）的 4 大威力</strong>：① 所有 VPC/子网/RDS/DNS 变更全部走 <strong>Git PR Code Review</strong>（多一双眼睛拦事故！）；② 随时回溯谁在几月几号改了哪条防火墙；③ <strong>10 分钟复制一模一样的 <code>dev / staging / prod</code> 多环境</strong>；④ 搭配 <code>Infracost</code> 在合并 PR 前直接算出“这行改动每月多花多少钱”！</li><li><strong>生态提醒</strong>：HashiCorp 修改协议后，开源社区推出了完全兼容的 <strong><code>OpenTofu</code></strong>——学懂一套 HCL 语法，两边通吃！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Terraform 核心四步：init → plan → apply → destroy"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Terraform 核心四步：<code>init → plan → apply → destroy</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>先把这 4 条命令刻进肌肉记忆：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">hcl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-hcl">resource &quot;aws_s3_bucket&quot; &quot;assets&quot; {
   bucket = &quot;my-app-assets-prod-2026&quot;
   tags   = { Env = &quot;prod&quot;, Owner = &quot;backend&quot; }
 }</code></pre></div>
-<p>养成铁律：<strong>先看 <code>terraform plan</code> 的 diff（尤其警惕红色 <code>-/+ destroy and recreate</code> 替换数据库！）再执行 <code>apply</code>！</strong></p>
+<ol><li><strong><code>terraform init</code></strong>：下载对应云厂商 Provider 插件、初始化远程状态后端；</li><li><strong><code>terraform plan</code></strong>：<strong>只读预演 diff（安全！）</strong>——养成生死铁律：睁大眼睛盯紧每一个 <strong><code>+ create</code>、<code>~ update</code>、<code>-/+ destroy and recreate</code></strong>！<strong>只要看见生产数据库出现红色 <code>-/+</code> 或 <code>- destroy</code>，立刻停手查原因！</strong></li><li><strong><code>terraform apply</code></strong>：审批确认后真正落地调用云 API 变更资源；</li><li><strong><code>terraform destroy</code></strong>：仅在用完的测试沙箱销毁全部资源防忘关扣费！（生产关键资源务必配 <strong><code>prevent_destroy = true</code></strong> 护身符！）</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 远程 State 文件、状态锁与防泄漏"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 远程 State 文件、状态锁与防泄漏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>terraform.tfstate</code> 可能包含明文密钥属性！<strong>绝不能提交 Git，也不能放个人笔记本</strong>——放加密私有 S3/OSS + 锁定机制（防止两人同时 <code>apply</code> 写坏状态）。</p>
+<p><code>terraform.tfstate</code> 是 Terraform 记录“线上到底建了哪些资源、各自 ID 是什么”的<strong>唯一账本</strong>——里面经常存有 <strong>初始密码、私钥或令牌等明文敏感字段！</strong></p>
+<ul><li><strong>两条绝不能犯的大忌</strong>：① <strong>严禁把 <code>tfstate</code> 提交进 Git 仓库</strong>（立刻进 <code>.gitignore</code>！）；② <strong>严禁只保存在你个人笔记本电脑上</strong>（电脑坏了或同事同时执行直接精神分裂！）。</li><li><strong>团队标准配置</strong>：存进开启 <strong>版本控制 + 服务端 KMS 加密 + 私有禁止公读</strong> 的远程对象存储（S3/OSS），并启用 <strong>状态锁（State Locking，如 S3 原生 lockfile / DynamoDB）</strong>，彻底杜绝两个人同一秒跑 <code>apply</code> 把状态文件写烂！若意外锁死，先确认无人正在执行再谨慎 <code>terraform force-unlock</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Module 复用、多环境隔离（dev / staging / prod）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Module 复用、多环境隔离（dev / staging / prod）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>按环境拆目录/独立 State，共享一套标准 VPC/RDS Module，把变更先跑过 <code>dev → staging</code> 再进 <code>prod</code>。</p>
+<p>千万不要把开发、测试、生产三套环境写在一个巨无霸 <code>main.tf</code> 文件里——<strong>改一行测试环境安全组结果把生产库顺手误删了！</strong></p>
+<ul><li><strong>标准目录分层思路</strong>：<ul><li><code>modules/vpc/</code>、<code>modules/rds/</code>：抽象出可复用的标准积木模板（把参数通过 <code>variables.tf</code> 暴露，输出通过 <code>outputs.tf</code> 传出）；</li><li><code>envs/dev/</code>、<code>envs/staging/</code>、<code>envs/prod/</code>：每套环境拥有 <strong>完全独立的目录与独立远程 State 文件</strong>！</li></ul></li><li><strong>发布铁律</strong>：任何基础设施改动必须严格走 <strong><code>dev 验证 → staging 预发 → 人工审批 → prod 执行</code></strong>，绝不跳过前两关直捅生产！同时记得锁定 Provider 版本号（<code>required_providers</code>），防半年后同事 <code>init</code> 拉到破坏性大版本升级！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Drift 检测（配置漂移）与 GitOps 流程"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> Drift 检测（配置漂移）与 GitOps 流程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>有人半夜急急忙忙手改了控制台？定期 <code>plan</code> 检测 Drift 并收敛回代码仓库，杜绝“代码一套、线上另一套”。</p>
+<p>周五晚上线上突发紧急故障，值班同学着急忙慌去云控制台手改了一条防火墙放行规则，周一回来谁都忘了——这就叫 <strong>配置漂移（Drift）</strong>！下次有人再跑 <code>terraform apply</code>，那条救急规则可能突然被覆盖掉引发二次故障！</p>
+<ul><li><strong>GitOps 收敛 3 步</strong>：① 在 CI 里设置每天凌晨定时跑只读 <strong><code>terraform plan -detailed-exitcode</code></strong>，一旦发现线上与代码不一致立刻飞书/钉钉告警；② 核查该临时改动该永久保留（<strong>补写回 Git 代码！</strong>）还是属于违规私改（<strong>回滚收敛！</strong>）；③ 成熟团队逐步收紧生产控制台“只读权限”，逼所有变更都规范走 PR！</li></ul>
 <details class="qa-box">
 <summary>自测：执行 terraform plan 时发现生产数据库行显示 “-/+ must be replaced”，为什么必须立刻停手？</summary><div class='qa-body'>
 <p>"-/+" 代表销毁旧实例并新建一个新实例！如果直接执行 apply，生产数据库及全部未备份数据会被瞬间删除重建！应排查引发重建的不可变参数改动，并先做好快照与无停机迁移方案。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-4"><h2>阶段四：备份、高可用与异地容灾（第 17–20 课）</h2></section>
-<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 黄金备份铁律：<strong>3-2-1 原则</strong> + <strong>没演练过的备份 = 假备份！</strong></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p><strong>3</strong> 份数据副本、<strong>2</strong> 种不同介质、<strong>1</strong> 份异地/离线不可变（防勒索与误删）。每季度至少做一次真实<strong>从备份恢复到新测试库并校验行数</strong>的演练！</p>
+<section class="stage-banner" id="stage-4"><h2>阶段四：深入 · 备份、高可用与异地容灾（第 17–20 课）</h2></section>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>多少公司被勒索病毒或实习生一条 <code>DROP DATABASE</code> 团灭后才哭着发现：“<strong>自动备份脚本早就默默报错停跑 4 个月了！</strong>”</p>
+<ul><li><strong>牢记 <code>3-2-1</code> 铁律</strong>：至少保留 <strong><code>3</code></strong> 份数据副本 → 存储在 <strong><code>2</code></strong> 种不同介质/服务上 → 其中至少 <strong><code>1</code></strong> 份放在 <strong>异地或离线不可变（WORM / Object Lock，哪怕主账号 AK 被盗也删不掉！）</strong> 位置！</li><li><strong>真备份唯一标准</strong>：<strong>每季度真实做一次“恢复演练”</strong>——把备份拉进一台全新隔离测试库，实测恢复总耗时（对照 RTO）并核验关键业务表行数与余额总和，记录演练截图归档！</li><li><strong>常见翻车</strong>：只把定时备份和生产库放同一个账号同一地域——一旦云主账号 AK 被盗或误删整组资源，<strong>生产和备份瞬间一起灰飞烟灭！</strong>（强推跨账号只写备份桶！）</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 RPO（最多丢多久数据）与 RTO（多久恢复业务）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> RPO（最多丢多久数据）与 RTO（多久恢复业务）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>冷备（成本最低）</strong>：RPO 小时级，RTO 数小时；</li><li><strong>温备/主从跨区</strong>：RPO 秒级，RTO 分钟级；</li><li><strong>双活/多活（最贵最复杂）</strong>：RPO ≈ 0，RTO 秒级。<strong>用业务真实损失算 ROI，别给内部管理后台硬上异地多活！</strong></li></ul>
+<p>写容灾方案绝不要喊“越快越好”，必须拿 <strong><code>RPO</code>（能接受丢几分钟数据）</strong> 与 <strong><code>RTO</code>（能接受停机几分钟）</strong> 跟老板算真金白银的 ROI 账：</p>
+<div class="table-wrap"><table><thead><tr><th>容灾级别</th><th>典型方案</th><th>RPO（数据丢失）</th><th>RTO（恢复耗时）</th><th>成本量级</th></tr></thead><tbody><tr><td><strong>冷备（Backup &amp; Restore）</strong></td><td>定时快照存异地 OSS，出事再拉新机</td><td>数小时～1 天</td><td>数小时</td><td>⭐ 最便宜</td></tr><tr><td><strong>温备 / 跨区主从</strong></td><td>常驻小规格热备集群 + 异步同步</td><td>秒级～分钟级</td><td>分钟级（5–30m）</td><td>⭐⭐⭐ 性价比高</td></tr><tr><td><strong>异地多活（Active-Active）</strong></td><td>多城市同时扛写流量、数据双向冲突治理</td><td>接近 0</td><td>秒级</td><td>⭐⭐⭐⭐⭐ 极贵极难</td></tr></tbody></table></div>
+<ul><li><strong>务实建议</strong>：给内部审批/OA 后台硬上“异地多活”就是纯粹烧钱自找复杂；<strong>把核心交易和普通边缘业务分级制定 RPO/RTO</strong>，才是成熟架构师！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 灰度发布、蓝绿部署与金丝雀回滚"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 灰度发布、蓝绿部署与金丝雀回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>蓝绿</strong>：两套环境瞬间切流量，回滚最快但双倍资源；</li><li><strong>金丝雀</strong>：1% → 5% → 25% → 100% 结合错误率自动回滚（Argo Rollouts / 网关权重）。</li></ul>
+<p>把新代码一把推给 100% 线上用户，就像闭着眼睛跳悬崖——云原生时代有 3 种更优雅的安全发布法：</p>
+<ul><li><strong>滚动更新（Rolling）</strong>：逐批替换旧实例，零额外资源，但新旧版本短期共存（<strong>数据库改动必须前后兼容！</strong>）；</li><li><strong>蓝绿部署（Blue-Green）</strong>：提前起一套全新“绿环境”验收好，网关一秒把流量从蓝切到绿；出事一秒切回蓝！<strong>代价是高峰期要双倍机器资源</strong>；</li><li><strong>金丝雀发布（Canary）</strong>：先只放 <strong><code>1% → 5% → 25% → 100%</code></strong> 流量进去，结合 Prometheus/错误率自动判定（如 <code>5xx &gt; 1%</code> 或 P99 飙升），异常无人值守秒级回滚（配合 Argo Rollouts / 网关权重）！</li><li><strong>数据库兼容底线</strong>：只要用滚动或金丝雀，<strong>禁止“一边发新代码一边删老字段”！</strong> 必须先加新字段兼容双跑，下个版本再清理旧列！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 密钥管理与合规基线（KMS / Vault / 审计）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 密钥管理与合规基线（KMS / Vault / 审计）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>用云 KMS / HashiCorp Vault 集中托管密钥并开启自动轮换，配合 CloudTrail / 操作审计记录每一次敏感资源变更。</p>
+<p>别把数据库密码、JWT 私钥、第三方支付证书当成纯文本丢在 Git、ConfigMap 或聊天记录里！</p>
+<ul><li><strong>统一密钥托管 3 件套</strong>：① 使用云原生 <strong>KMS / Secrets Manager</strong> 或自建 <strong>HashiCorp Vault</strong> 集中加密存储并控制谁有权解密；② 对高敏凭证开启 <strong>定期自动轮换</strong>（至少每 90 天或人员离职即刻轮换！）；③ <strong>全量开启操作审计（CloudTrail / 阿里云操作审计）</strong> 并把审计日志写进 <strong>独立只写安全账号的不可变桶</strong>——确保哪怕主力账号遭入侵，攻击者也没法抹掉犯罪脚印！</li><li><strong>零信任小贴士</strong>：PR 合并前在 CI 挂 <code>gitleaks</code> / <code>trufflehog</code> 扫密钥泄漏，拦在提交入口！</li></ul>
 </div></article>
-<section class="stage-banner" id="stage-5"><h2>阶段五：FinOps 云成本优化与多云理性观（第 21–24 课）</h2></section>
+<section class="stage-banner" id="stage-5"><h2>阶段五：精通 · FinOps、IaC 生产治理与年度容灾演练（第 21–32 课）</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 FinOps 四步降本（常常立省 30%–50%！）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> FinOps 四步降本（常常立省 30%–50%！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<ol><li><strong>看清账单</strong>：按 <code>Env / Team / Service</code> 打全 Tag 标签；</li><li><strong>砍掉浪费</strong>：关掉下班测试机、清理僵尸盘/快照/未挂载 EIP、调低低峰副本数；</li><li><strong>承诺折扣</strong>：稳定底座买 Reserved / Savings Plan，无状态容错批处理上 Spot 抢占实例；</li><li><strong>架构省钱</strong>：静态大流量切 Cloudflare R2/免出向费 CDN、用 ARM 实例（性价比常高 20%–40%）。</li></ol>
+<p>云账单不是财务月底叹气的死数字——<strong>FinOps</strong> 就是让研发、运维、财务坐在一起用工程手段把冤枉钱榨干：</p>
+<ol><li><strong>看清钱花在哪（Tag 归属率 100%）</strong>：强制所有资源打齐 <code>Env</code> / <code>Team</code> / <code>Service</code> / <code>Owner</code> 标签，揪出“没人认领的幽灵账单”；</li><li><strong>先砍明显浪费</strong>：开发/测试机夜间与周末定时自动关机（直接省 65%！）、清理未挂载云盘/孤立 EIP/过期快照、把低峰副本数缩下来；</li><li><strong>巧用承诺折扣</strong>：24 小时稳跑的核心底座买 <strong>Savings Plans / 预留实例（常省 30%–50%）</strong>，无状态离线算任务/CI Runner 抢 <strong>Spot 竞价实例（省 60%–80%！）</strong>；</li><li><strong>从架构根上省钱</strong>：大流量静态下载切免/低出向费 CDN（如 Cloudflare R2），无依赖后端镜像切 <strong>ARM 实例（Graviton / 倚天，性价比常高 20%–40%！）</strong>！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 多云战略的真相：别为伪需求买单"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 多云战略的真相：别为伪需求买单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>对于中小团队，“同时兼容 AWS + 阿里云 + GCP 所有底层服务”只会让你只用到三家的最低公约数并承担三倍复杂度！<strong>用开源标准协议（K8s/PG/Redis/S3 API/OTel）保持可迁移性</strong>，远比强上多云双活明智。</p>
+<p>很多老板看完大会一拍脑袋说：“为了不被 AWS/阿里云一家卡脖子，咱所有业务从第 1 天就要同时兼容三朵云！”——<strong>这对 95% 中小团队来说是自杀式复杂度！</strong></p>
+<ul><li><strong>残酷代价</strong>：为了“三云通用”，你被迫放弃每家好用的托管特性，只用最低公约数，同时背负 <strong>3 倍账单运维、3 套 IAM 权限、3 份 Terraform 模板以及高昂的跨云出向流量费！</strong></li><li><strong>聪明人的“可迁移替代法”</strong>：业务核心尽量依赖 <strong>开放工业标准协议（Kubernetes / PostgreSQL / Redis / S3 兼容 API / OpenTelemetry）</strong>——平时老老实实深耕 1 朵主云把人效拉满，把冷备和静态 CDN 适度异云兜底，真正兼顾效率与退路！</li><li><strong>3 分钟判断</strong>：什么阶段才真该上多云？只有当你有强监管要求、单云已占百万级以上月账单且拥有独立平台团队时！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 合规与数据驻留基础（跨境 / 隐私 / 等保入门）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 合规与数据驻留基础（跨境 / 隐私 / 等保入门）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>出海欧洲注意 GDPR 与数据驻留地；国内业务注意备案、等保三级基本要求（访问控制/日志留存 6 个月/传输加密/备份）。</p>
+<p>架构不仅要跑得快，更要 <strong>合法合规活得久</strong>：</p>
+<ul><li><strong>出海欧洲/海外</strong>：重点核查 <strong><code>GDPR</code> 数据最小化、用户删除权（右遗忘）与跨境数据驻留地</strong>（把欧盟用户数据落到法兰克福/爱尔兰 Region，绝不糊里糊涂跨洲乱传明文个人资料！）；</li><li><strong>国内生产上线</strong>：提前规划 <strong>ICP 域名备案、隐私政策明示同意与网络安全等级保护（等保二/三级）</strong> 常见底线——如双因素访问控制、TLS 1.2/1.3 传输加密、<strong>安全审计日志至少留存 6 个月</strong>、定期漏洞扫描与异地备份恢复机制！</li><li><strong>落地提醒</strong>：合规不是上线前一天突击补文档，而是在 VPC/IAM/日志架构画图第 1 天就把留存周期、加密与访问边界直接设计进去！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 云上生产架构评审总清单（20 条上线必过）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 云上生产架构评审总清单（20 条上线必过）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>包含：根账号 MFA、账单预算告警、私有子网隔离 DB、安全组最小放行、Multi-AZ、托管自动备份 + 恢复演练、CDN 哈希缓存、可信代理真实 IP、Terraform 远程锁定 State、零AK硬编码、Tag 成本归属与 RPO/RTO 明确定义。</p>
+<p>每次重大生产环境上线或新产品对外公测前，照这 <strong>20 条打勾放行</strong>（红字一票否决！）：</p>
+<ul><li><strong>安全与权限（1–7）</strong>：① 根账号开 MFA；② 零长期明文 AK/SK 入库；③ 零 <code>0.0.0.0/0</code> 开 <code>22/3306/5432/6379</code>；④ DB/缓存全进隔离私有子网；⑤ KMS/Secrets 集中管密钥；⑥ WAF/限流与可信代理真实 IP；⑦ CloudTrail 审计开启且日志防篡改。</li><li><strong>高可用与容灾（8–14）</strong>：⑧ 核心无状态 ≥ 2 副本跨 AZ；⑨ 主数据库开启 Multi-AZ；⑩ <code>/healthz</code> 轻量不打爆 DB；⑪ 写清 <code>RPO/RTO</code> 与 3-2-1 备份；⑫ 近 90 天实测过备份恢复演练；⑬ DNS TTL 切换预案；⑭ 支持蓝绿/金丝雀快速回滚。</li><li><strong>工程化与成本（15–20）</strong>：⑮ 全部基础设施 Terraform 纳管且远程锁 State；⑯ 开启 Drift 告警；⑰ <code>prevent_destroy</code> 护住核心库；⑱ CDN 带哈希强缓存防随机参数穿透；⑲ 第 1 天设好月度预算告警（50%/80%/100%）；⑳ 100% 资源打齐 <code>Env/Team/Owner</code> 成本标签！</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 Terraform/OpenTofu 远端 State 与锁：保护唯一真相"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> Terraform/OpenTofu 远端 State 与锁：保护唯一真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Terraform/OpenTofu 的 State 记录本地资源 ID、属性、依赖与敏感值，是计划与销毁判断的基础。生产 State 不应只在某个工程师笔记本或 Git 明文仓库；应使用支持版本、加密、访问控制和锁定的远端 backend（具体能力依后端），并按环境/账号拆分 State，避免一次 plan 加载全公司并意外跨环境改动。State 中可能含密码、Token、连接串和密钥，即使未显示在代码里也要按秘密保护。</p>
+<p>执行 plan/apply 前必须获取远端锁（支持的后端会自动锁），同一 State 不能两人或两条流水线并发写，否则会重复创建、覆盖状态或误判资源已删除。锁卡住先确认持锁任务、进程和 TTL，按官方安全方式处理，禁止直接删锁掩盖未知执行。State 版本要保留受控历史，恢复旧版本可能是高影响操作；代码回滚不等于 State 回滚，应分别审批。</p>
+<p><em>(配图占位 <code>P-264</code>：PR 提交→远端状态锁 plan 预览→人工审批→安全 apply 流水线图，见页面底部占位卡。)</em></p>
+<p>验收让两个测试任务同时修改同一环境，确认一个被锁拒绝且无资源变化；用受控角色读取 State 审计访问，模拟损坏后从版本恢复并核对。State 加密密钥、后端账号、锁权限和备份与业务环境隔离；只读计划角色和 apply 角色分离，避免任意开发者直接操作生产 State。不要把 State 输出拉进公开 CI 日志。</p>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 模块化与 plan/apply 审批流水线：可复用不等于黑盒"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 模块化与 plan/apply 审批流水线：可复用不等于黑盒</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>模块把网络、计算、数据库、监控等常用模式封装，输入变量、输出和版本是调用契约。模块应限制变量类型与校验，避免默认值隐藏危险网络/公开访问；版本固定并按 SemVer 管理破坏性变更，升级先在测试环境 plan。不要把整个生产环境做成一个巨型模块，也不要让业务团队直接覆盖内部资源标签导致策略失效；小而稳定的组合与清晰命名更易维护。</p>
+<p>流水线流程通常是格式化/lint/validate → 受控环境 plan → 保存计划制品与变更摘要 → 策略/Cost 检查 → 人工审批 → 用同一计划 apply → 验证 drift/输出。plan 与实际 apply 之间的 State 或代码变化会使计划过期，要求 apply 重新校验或重新计划，不能拿过期预览批准未知改动。计划文件可能含敏感值，保存和下载权限要最小并加密；PR 评论只展示脱敏摘要。</p>
+<p>生产 apply 使用最小权限角色、短时凭证、受控锁和审计，不让开发者用个人管理员密钥直接执行。人工审批关注删除/替换（<code>-/+</code>）、身份/网络/数据/KMS/日志资源、预计费用和依赖顺序，不能只看“Plan: 2 to add”。验收模拟并发修改、计划过期、策略拒绝与 apply 部分失败，确认流水线停止、State/锁恢复和补救步骤清楚。模块升级、State 迁移与 provider 大版本分别评审，避免一次变更混入过多变量。</p>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 漂移检测与存量资源导入：先解释差异，再决定收敛"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 漂移检测与存量资源导入：先解释差异，再决定收敛</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>漂移是真实云资源与 IaC 代码/State 期望不一致，原因可能是手工控制台修改、其他自动化、云厂商默认字段、资源版本或权限变化。定期无改动 plan 或专用 drift 检测能发现差异，但刷新失败和权限不足可能产生假差异；必须查看 API、变更审计和 provider 版本再判断。不要将所有差异自动 apply，有时人工变更正是紧急救命措施或外部系统必需。</p>
+<p>检测结果按风险分类：安全组/公共访问/IAM/KMS 优先，计算/副本/标签次之；每项写明谁改、为什么、是否保留、回写代码还是撤销。合法手工修复应合入 Git 后再消除漂移，禁止长期“代码写一套、线上另一套”。抑制/忽略字段只针对可确认 provider/默认化噪声，记录理由和复查，不因 plan 很吵就全部 ignore。</p>
+<p>存量资源导入使用 <code>import</code> 块或命令、目标地址与正确 provider 版本，先建立最小配置和 State 关联，再 plan 调整，避免先大规模 apply 重建。导入不验证业务语义，仍需核对网络、标签、依赖、密钥与计费；先备份 State，使用隔离环境确认。验收导入一个自有测试资源并完成“无变化 plan”，再故意手工改标签验证漂移告警。导入时禁止删除/重建有状态资源来让地址对齐；无法安全导入的，要记录例外和迁移计划。</p>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 不可变镜像 Packer：服务器不手工打补丁"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 不可变镜像 Packer：服务器不手工打补丁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Immutable Image 理念是把基础 OS、安全更新、运行时、代理和监控预构建成版本化镜像/机器镜像，实例启动时只注入必要配置与身份，不在生产主机上手工装包修改。Packer 可按云厂商构建器生成 AMI/镜像/CVM 镜像，但模板、provisioner、构建插件和基础镜像都要版本化、来源可信；构建与发布走 CI、扫描、签名/校验和和分阶段推广。镜像不可变不等于永不更新，而是更新通过新镜像号回滚。</p>
+<p>镜像内不放秘密、SSH 默认密钥、调试工具或整份应用配置；应用若用容器则结合不可变容器 digest。基础镜像漏洞补丁节奏、内核兼容、代理版本和证书 CA 需要构建流水线检测；运行实例通过自动更新编排/滚动替换到新镜像，先做健康检查和容量，失败回滚上一镜像。本地盘数据与临时日志不依赖实例保存，配置由元数据/配置管理短期注入，敏感值用角色动态获取。</p>
+<p>验收从一个干净模板构建测试镜像，记录软件包版本、SBOM/扫描、来源、签名和构建日志；启动实例做无手工修改验证。注入坏镜像或高漏洞镜像，发布流水线应阻止并保留上一可用版本；在隔离区域测试回滚和替换时间。不要将可变远端脚本每次启动直接拉取执行，也不要为了调试永久开放 SSH；必要紧急入口有审批、审计、到期与镜像修复流程。镜像成本优化和扫描结果要连接 FinOps/安全视图。</p>
+</div></article>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 FinOps 标签治理与 Right-sizing：账单可归属才可优化"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> FinOps 标签治理与 Right-sizing：账单可归属才可优化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<p>FinOps 从标签和账户结构开始。强制 Env/Team/Service/Owner/CostCenter 等有限标签，带默认值和未归属告警；标签键值规范、大小写、缺失和继承规则要与云厂商能力匹配。云标签成本可能延迟，不能要求当天精确；对未归属资源设负责人和清理期限。共享成本（网络、NAT、日志、平台）按使用量/预算分摊规则透明计算，避免某团队因为平台费用被误判。</p>
+<p>Right-sizing 依据长期 CPU/内存/IO/网络分位、峰值、突发、冷启动和 SLO，而不是平均利用率；先处理长期闲置、明显超配、孤立盘/IP、旧快照与不必要跨区流量，再评估规格变更。性能敏感数据库、GPU 和合规工作负载要专项测试，不盲目缩小。可用 Scheduled scaling、容量预留、按需/Spot 组合与自动关机，但任何优化必须验证可用性、数据、用户体验和运维复杂度。</p>
+<p>验收一次成本优化闭环：从账单/标签发现浪费，采集至少 14–30 天使用与业务峰值，提出 resize/计划/预留/架构四类方案，计算预计节省和风险，隔离环境验证后小批实施，最后复测费用与 SLO。记录未归属率、预算偏差、单位成本（每请求/每租户/每 GB）和行动项；不要引用固定的“节省 30%”当承诺，也不要用降低安全/备份/日志合规换取账单下降。每月由技术和财务共同复核，持续而不是月底救火。</p>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 预留实例与 Spot 中断：折扣和中断都要设计"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 预留实例与 Spot 中断：折扣和中断都要设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<p>预留实例/节省计划用承诺换折扣，适合稳定、可预测且持续运行的基线；购买前确认覆盖范围、区域、实例族/平台、期限、可转让/出售规则和利用率，不为波动峰值或未上线产品提前锁多年。Spot/抢占式实例适合作业可中断、无状态、可幂等重试和能从队列恢复的工作负载；HPA/自动扩缩要区分稳定基线和高弹层，避免核心数据库/单副本服务落在随时回收节点。</p>
+<p>Spot 设计包括中断通知监听、优雅退出时间、任务 checkpoint、幂等键、重试上限、跨实例族/AZ 容量和速率限制；进程被回收时不能继续对外承诺，队列需要按可见性和重复风险设计。预留覆盖和 Spot 使用率要有 FinOps 与可靠性双指标，不能为达到 100% 覆盖率买到浪费，也不能为省费用让订单任务重复扣款。</p>
+<p>验收用隔离作业模拟 Spot 中断：停止/回收实例，确认任务不会重复副作用、未完成工作可恢复，队列积压和恢复时间符合目标。评估回退按需时的费用上限与容量配额，写入 Runbook。预留购买在测试/预发不生效，生产提交前由 owner 审阅数量、历史利用率、续费与迁移，记录预算和退出计划；不引用过期折扣比例做决策。</p>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 僵尸资源清理与跨区域备份：防止暗漏与假备份"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 僵尸资源清理与跨区域备份：防止暗漏与假备份</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<p>僵尸资源包括未挂载云盘、未绑定 EIP、闲置负载均衡、旧快照、过期镜像、孤儿 NAT/日志/密钥、无人使用的测试实例和已下线服务角色。清理不能只按“7 天无流量”或低利用率判断，需结合资源标签、最后使用、依赖审计、备份、合同与 owner；先标记、通知、隔离/停用，再在双人复核后删除。云资源与 IaC State、DNS、证书、备份之间关系复杂，删除前核对引用和发现方式。</p>
+<p>跨区域备份要明确数据范围、复制方式与延迟、加密密钥跨区/跨账号、生命周期、保留锁、恢复账号与网络。对象版本/复制、数据库备份、快照、配置、容器镜像、密钥元数据和 DNS 都是恢复链的一部分；单复制不是备份，跨区复制也可能复制删除或勒索。定期对副本做校验和、增量链与可恢复性验证，清理僵尸资源时不能误删唯一副本。</p>
+<p>验收对测试环境做一次清理：从账单与资产 API 找出候选，保存历史与备份证明，停用两周观察依赖，再经审批删除并核对资源、State 和费用；模拟误删由备份恢复。对跨区备份记录 RPO/RTO 与恢复权限，检查未归属和跨区传输费用。最终报告区分已删除、待观察、受保护和未知，禁止只报“月省多少”而隐藏潜在数据/恢复风险。</p>
+</div></article>
+<article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 年度容灾演练验收：从计划变成可证明的恢复"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 年度容灾演练验收：从计划变成可证明的恢复</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<p>年度演练不是只看文档或点一次“测试切换”。先定义关键业务、数据、依赖、SLO、RPO/RTO、演练范围和停止条件，再由业务、架构、安全、网络、DBA 与值班共同评审。准备隔离/备用区域中最小基础设施、镜像、IAM、KMS、数据库副本、对象复制、网络入口、证书/DNS 和监控，确认配额与权限在事故前可用。演练数据要脱敏或使用合成数据，切换不会影响真实用户与合规边界。</p>
+<p>执行时按时间线记录告警、决策、DNS/入口切换、数据提升、服务健康、用户验证与回切。重点测试数据一致性、复制延迟、密钥、备份与配置缺失，不要只测网络 ping；应用要核对记录数、写冲突和幂等。若只能做桌面演练，明确哪些步骤未实测，不能宣称达到 RTO/RPO。回切前停止双写并核对数据，防止 DNS 回切覆盖新写入；失败要按停止条件中止并保留证据。</p>
+<p>验收报告列实际 RTO/RPO、用户影响、未覆盖服务、缺失资源、手工步骤和风险接受人。每项改进行动有 owner、期限和下一次复验方式；跨年度对比趋势。只有关键业务能在授权测试/备用环境中真正恢复、数据一致且回退可控，年度演练才算完成；否则应诚实报告部分达标和残余风险，不用“架构图画了多活”替代证据。</p>
 <details class="qa-box">
 <summary>自测：为什么很多后端工程师把业务服务器放在“私有子网”，但又想让它能调用外部支付 API，该加什么组件？</summary><div class='qa-body'>
 <p>在公有子网部署 NAT 网关（并在私有子网路由表将 0.0.0.0/0 指向该 NAT）。这样内网服务器可以主动向外发起出站请求，而公网黑客无法直接主动连入私有子网服务器。</p>
 </div></details>
+<p>年度验收要把“计划中的恢复”变成能够复核的证据包：保存演练授权与参与人、业务影响说明、基线架构和依赖图、基础设施与镜像版本、IAM/KMS 权限、数据快照校验、DNS 和证书配置、切换时间线、用户验证结果、数据一致性检查以及回切记录。每个时间点应能对应到命令输出、审计事件或监控图表，不能只在报告里写“已恢复”。对未实际验证的手工步骤、跨团队依赖和供应商承诺单独列出，标明风险接受者与下次验证时间。</p>
+<p>改进计划还要覆盖成本与日常能力：灾备区闲置资源是否按需启动、预置镜像和密钥能否在目标时限内可用、复制费用是否纳入预算、值班人员是否接受过同版本操作培训。演练结束后在隔离环境清理临时凭据和测试入口，保留加密证据与到期销毁计划。通过标准不是零问题，而是关键业务达到既定 RPO/RTO、回退步骤可控、残余缺口诚实可见，并能在下一次变更前持续验证。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：常见云上概念对照表（AWS ↔ 阿里云 ↔ 腾讯云）</h2></section>
 <div class="table-wrap"><table><thead><tr><th>概念</th><th>AWS</th><th>阿里云</th><th>腾讯云</th></tr></thead><tbody><tr><td><strong>云服务器</strong></td><td>EC2</td><td>ECS</td><td>CVM</td></tr><tr><td><strong>对象存储</strong></td><td>S3</td><td>OSS</td><td>COS</td></tr><tr><td><strong>托管关系库</strong></td><td>RDS</td><td>RDS</td><td>CDB</td></tr><tr><td><strong>托管 K8s</strong></td><td>EKS</td><td>ACK</td><td>TKE</td></tr><tr><td><strong>负载均衡</strong></td><td>ALB / NLB</td><td>SLB / ALB</td><td>CLB</td></tr></tbody></table></div>
@@ -500,7 +302,7 @@ b.onclick=e=>{const t=e.target.closest("[data-x]"); if(t){cur=t.dataset.x; r();}
 <ul><li>上游基础：<a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 运维》</a> · <a href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">《Docker 容器》</a> · <a href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">《Kubernetes 与 SRE》</a></li></ul>
 <section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>正文讲完 24 课概念，这一页给你 4 个能拿给面试官看的小产物。<strong>按阶梯一档一档做，做不出就停在当前级。</strong></p>
-<h3 id="sec-8-132" class="sub-h3">阶梯 1（零基础 → 入门）：用 20 行 Python 算清 SLA 与错误预算</h3>
+<h3 id="sec-8-279" class="sub-h3">阶梯 1（零基础 → 入门）：用 20 行 Python 算清 SLA 与错误预算</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># sla_budget.py — 只用标准库，直接 python sla_budget.py
 def error_budget(nines: str) -&gt; str:
     pct = float(nines)
@@ -510,7 +312,7 @@ def error_budget(nines: str) -&gt; str:
 for n in (&quot;99&quot;, &quot;99.9&quot;, &quot;99.99&quot;, &quot;99.999&quot;):
     print(error_budget(n))</code></pre></div>
 <p>预期输出（前两行）：<code>99% → 一年允许停 315360.0 秒 ≈ 5256.0 分钟 / 87.60 小时</code>；<code>99.9% → 一年允许停 31536.0 秒 ≈ 525.6 分钟 / 8.76 小时</code>。 <strong>验收</strong>：合上笔记说出「99.9% 一年能停 8.76 小时」；把 99.99 再跑一遍。</p>
-<h3 id="sec-8-148" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>ipaddress</code> 做一张 VPC 子网表</h3>
+<h3 id="sec-8-295" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>ipaddress</code> 做一张 VPC 子网表</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import ipaddress
 net = ipaddress.ip_network(&quot;10.20.0.0/16&quot;)
 subnets = list(net.subnets(new_prefix=24))
@@ -518,748 +320,116 @@ print(len(subnets), subnets[0], subnets[-1])          # 256 10.20.0.0/24 10.20.2
 h = list(ipaddress.ip_network(&quot;10.20.1.0/24&quot;).hosts())
 print(h[0], h[-1], len(h))                              # 10.20.1.1 10.20.1.254 254</code></pre></div>
 <p><strong>验收</strong>：在一张表里写出 1 个 VPC <code>/16</code>、3 个私有子网、2 个公有子网与可用主机数；说清为什么不是 256 个可用（网络地址/广播地址）。</p>
-<h3 id="sec-8-161" class="sub-h3">阶梯 3（进阶 → 深入）：写一份能开评审会的 VPC 上云设计单</h3>
+<h3 id="sec-8-308" class="sub-h3">阶梯 3（进阶 → 深入）：写一份能开评审会的 VPC 上云设计单</h3>
 <p>照下面 6 栏填自己的小项目（能说清每栏的取舍才算过）：</p>
 <ol><li>地域 + 可用区（为什么选它）；2. VPC CIDR 与子网划分（公有/私有/数据库层）；3. 路由表：Internet Gateway、NAT、VPC Peering 走哪条；4. 安全组：入站只开 443，SSH 只放管理 IP，数据库只信私网安全组；5. 出网与成本：NAT 按量 vs 自建 NAT；6. 失败时：一个 AZ 挂了流量怎么过去。</li></ol>
 <p><strong>验收</strong>：写出来源/假设/日期，任何一条「0.0.0.0/0 放 22 端口」直接判不通过。</p>
-<h3 id="sec-8-167" class="sub-h3">阶梯 4（深入 → 精通）：做一次「一个可用区挂了」的演练复盘</h3>
+<h3 id="sec-8-314" class="sub-h3">阶梯 4（深入 → 精通）：做一次「一个可用区挂了」的演练复盘</h3>
 <div class="table-wrap"><table><thead><tr><th>项</th><th>要写什么</th></tr></thead><tbody><tr><td>故障假设</td><td>单 AZ 部署的服务不可用；受影响范围</td></tr><tr><td>预案</td><td>多 AZ、健康检查、DNS 切换、数据副本的恢复时间</td></tr><tr><td>观测证据</td><td>切换前后 <code>curl -w &quot;%{http_code}&quot;</code> 的日志、RTO 实测秒数</td></tr><tr><td>复盘</td><td>哪一步失败、改哪条配置、谁的责任边界、哪些还没有证据</td></tr></tbody></table></div>
 <p><strong>验收</strong>：一页 500 字以内 + 至少 1 份命令输出。做不到就说「当前最高：进阶」，别自称精通。</p>
 <hr />
-<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-182" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-9"><h2>附录 E：8 份 IaC 与容灾验证工单</h2></section>
+<h3 id="sec-9-329" class="sub-h3">E1. 远端 State 与并发锁工单</h3>
+<p>在隔离测试环境配置支持加密、版本、访问控制和锁定的远端 backend，按 dev/prod 拆分 State，并让只读 plan 与 apply 使用不同角色。记录 backend 配置、密钥/凭据引用、版本保留、锁行为和审计日志，确认 State 中即使出现测试敏感值也不会打印到 CI 或公开 PR。此工单不以“本地 state 能跑”为完成，而要验证多人协作与故障恢复。</p>
+<p>同时启动两个测试 apply，仅允许一个取得锁；记录第二个任务的等待/失败行为和最终资源数量，确保没有重复创建或覆盖。模拟持锁进程异常，按官方方式确认锁信息与 TTL 后再安全解除，禁止直接删除后端锁文件。上传一版测试 State 后模拟损坏，从受控版本恢复并先做只读 plan；记录恢复耗人、差异和审计。最后测试无权主体不能读取 State/密钥、下载计划文件受过期与最小权限控制，并将应急 runbook、负责人和回退版本写入交付记录。</p>
+<h3 id="sec-9-334" class="sub-h3">E2. 模块与审批流水线工单</h3>
+<p>将网络、应用、数据库三部分拆成有输入/输出契约的测试模块，变量带类型与边界校验，provider/module 版本固定。故意传入危险 CIDR、公开桶、过少备份保留或缺失标签，要求 validate/策略在 plan 前失败并给出清晰信息；正常输入则生成稳定 plan。把 plan JSON 转为脱敏变更摘要，记录新增/修改/替换/删除、敏感属性隐藏、预计费用与依赖变化。人工审批只能批准一个不可变计划，State/代码在批准后变化时必须令计划过期并重新生成。</p>
+<p>模拟策略拒绝、人工拒绝、并发 State 修改与 apply 中途失败，确认服务器锁、错误、资源部分创建和补救命令都有记录。apply 成功后运行无变更 plan，并验证审计能追溯提交、审批者、执行角色与资源。模块升级按小步进行，避免同时改 provider、State 迁移和网络。工单验收重点是“计划所批即实际所行”，不接受 CI 重新本地 plan 后直接 apply 未知差异，也不接受把生产管理员密钥写进流水线变量。</p>
+<h3 id="sec-9-339" class="sub-h3">E3. 漂移与导入工单</h3>
+<p>先对测试环境手工修改安全组、标签、副本或资源属性，运行无变更 plan/专用检测，保存刷新结果与云审计证据。逐项判断是违规漂移、合法紧急修复、provider 默认化还是权限/刷新失败；对安全组和公开访问按高优先级先控制暴露，再决定回写代码还是撤销。只对确认的 provider 噪声字段设置窄范围 ignore，并给每项忽略写理由和复查日期，不把整套资源 ignore。</p>
+<p>创建一个未被 IaC 管理的测试资源，通过 import 块/命令绑定地址，补最小配置后做 plan，确认最终无差异；过程中保留 State 备份和云资源 ID，确保不是靠删除重建实现“对齐”。故意把代码与真实 ID/属性写错，应失败而不产生危险替换。验收要区分“已纳管”“只记录”“等待迁移”和“不可安全纳管”，报告导入后剩余计划和费用影响。导出资源清单、审计、最终 plan、忽略理由与负责人，证明团队能发现并解释漂移，而不是追求没有告警的虚假一致。</p>
+<h3 id="sec-9-344" class="sub-h3">E4. Immutable Image 供应链工单</h3>
+<p>用可信构建系统与固定版本插件从干净基础镜像构建测试镜像，安装最小软件、运行时、监控与更新，移除 SSH 默认密钥、构建缓存与秘密。保存基础镜像/软件包版本、SBOM、CVE 扫描、来源、签名或校验和与构建日志；证明部署实例启动后不需要手工 apt/yum 改包。构建失败/高危漏洞/来源不明必须阻止发布，临时豁免写清范围和期限。</p>
+<p>启动多个测试实例并滚动替换到新镜像，观察健康、容量、依赖与回滚；注入坏镜像确认上一可用版本保留且流水线阻止。模拟急修，不允许直接 SSH 到所有主机手工装包，应走受控重建镜像并记录原因。检查日志/临时数据不依赖实例本地盘，配置和秘密通过运行身份与短期凭证注入。验收记录替换耗时、回滚、验证命令、镜像成本和残余风险，并说明哪些应用镜像/容器 digest 使用同一供应链策略。</p>
+<h3 id="sec-9-349" class="sub-h3">E5. FinOps 组织与 Right-sizing 工单</h3>
+<p>从测试/预发账单导出资源、标签和用量，计算未归属率并按 Env/Team/Service/Owner 汇总。为未归属资源指定处理人，把共享网络/日志成本按透明规则分摊；标签不作为唯一真相，可与 IaC/资源 API 对账。选一个稳定超配和明显闲置资源，各采集至少 14 天 CPU/内存/IO/网络与业务峰值，区分慢泄漏和可预测基线。</p>
+<p>提出缩小规格、计划启停、架构优化与承诺折扣等候选，列出预计成本、SLO 风险、迁移步骤和回滚。先在非生产实施并压测验证，再小批生产观察；不要引用固定节省比例。报告优化前后账单、单位成本、延迟/错误和未归属率，明确未采取的方案与被拒绝原因。最后把负责人、预算、标签校验和结算节律写入 FinOps 运行记录，证明成本优化与可靠性责任共同承担，而不是研发甩给财务或运维偷偷关机。</p>
+<h3 id="sec-9-354" class="sub-h3">E6. Spot 中断与预留覆盖工单</h3>
+<p>用可中断批处理测试工作负载执行 Spot 中断演练：监听回收事件、停止接新任务、checkpoint、优雅退出、队列可见性/重试、幂等键与进度恢复。故意多次回收或重复投递，核对不会重复扣款、重复发信或覆盖结果；记录恢复时间、重试次数、积压和失败上限。将数据库主副本、单副本认证或不可中断长事务放在类似节点的负向方案应被拒绝，说明原因和替代架构。</p>
+<p>对稳定基线计算历史利用率与承诺折扣覆盖，检查区域/实例族/购买期限/续费与退出约束；不为未上线或波动峰值锁长期合约。模拟按需备用容量的费用上限与配额，确认中断时不会无限扩容。交付出清单位成本、覆盖/利用率、按需回退费用与 owner 审批，不能用过时折扣宣传数字；同步保留库存、版本升级和迁移计划。</p>
+<h3 id="sec-9-359" class="sub-h3">E7. 僵尸资源与跨区备份工单</h3>
+<p>通过云资产 API、账单、标签与 IaC State 汇总候选僵尸资源：未挂载盘、未绑定 IP、空闲 LB/NAT、旧快照/镜像、孤立日志桶与未知角色。对每个资源查最后使用、依赖、备份、密钥、保留义务与 owner，不只按“7 天空闲”删除。候选先标记并停用/隔离，观察依赖周期后双人审批清理；清理前保存配置、审计、账单和必要备份，清理后核对没有影响业务或删除唯一数据副本。</p>
+<p>对一个测试数据库/对象桶建立跨账号或跨区域的加密备份与恢复路径，记录复制延迟、版本/删除保护、密钥权限、保留和费用。模拟源端误删、密钥不可用与复制延迟，执行恢复并核对校验和/记录数/访问控制。恢复 RPO/RTO、未覆盖资源和人工步骤写入报告；跨区并不自动满足数据驻留，须先确认合规。工单要通过删除与恢复两端证明既能安全清漏，又不会把备份当僵尸资源误清。</p>
+<h3 id="sec-9-364" class="sub-h3">E8. 年度容灾演练毕业工单</h3>
+<p>选一个代表性核心链路，写清业务 owner、SLO、RPO/RTO、演练区域、数据范围、用户影响、停止条件、回切条件和审批。准备备用环境中的网络、计算、镜像、IAC State、IAM、KMS、数据库副本、对象数据、证书/DNS、监控与值班 Runbook，并在演练前验证配额、权限、容量和最新备份。所有测试使用自有脱敏或合成数据，不意外把生产写入带到不合规区域。</p>
+<p>按时间线模拟区域/主服务不可用：检测告警、宣布事件、停止向故障域写入、确认数据复制、恢复网络和身份、提升/切换数据、启动应用、验证关键用户路径与安全。记录每一步证据与耗时，测试 DNS/入口切换、客户端缓存、密钥可用、队列重复和回切冲突；不能只测一台机器 ping 或控制台变绿。若数据延迟或步骤缺失，按停止条件中止并诚实报告。</p>
+<p>演练结束输出实际 RTO/RPO、未覆盖服务、风险接受人、费用与行动项，指定 owner、期限和下一次复验。半年/下次抽查关键改进，比较趋势；只有关键业务真正恢复、数据一致且回切可控，才可声称该范围达标。对于未实测部分明确写“桌面推演”或“未验证”，不要把架构方案、供应商 SLA 或一次截图当成恢复能力，也不要为追求漂亮结果绕过安全、合规或备份保留要求。</p>
+<section class="stage-banner" id="stage-10"><h2>附录 F：8 类 IaC 与容灾事故第一响应</h2></section>
+<h3 id="sec-10-373" class="sub-h3">F1. State 锁卡住</h3>
+<p>先确认持锁的流水线、操作者、开始时间与 State 后端审计，查看是否有仍在运行的 apply。只在确认进程终止且锁确实过期后，按官方手段解除；不能删除锁文件、改锁表或让新 apply 绕过。解除前后做只读状态检查与计划，记录等待期间的并发变更。若是网络超时导致状态未知，先从云资源 API 与版本历史核对，避免重复创建；将僵尸锁、异常退出与恢复加入监控。</p>
+<h3 id="sec-10-376" class="sub-h3">F2. State 损坏或版本不一致</h3>
+<p>暂停所有人写入，保全当前 State、备份、版本号与错误日志；核对 backend 配置是否指向错误账号/前缀。使用受控版本恢复到隔离位置，先 <code>validate</code>/只读 plan，比较资源 ID、依赖和敏感输出，再决定是否切换。不能直接拿旧 State 覆盖并 apply 到新资源。恢复密钥、访问权限和审计；复盘为何缺少备份、锁或权限隔离，并演练再次恢复。</p>
+<h3 id="sec-10-379" class="sub-h3">F3. Plan 出现意外替换或删除</h3>
+<p>立即停止审批与 apply，优先看 <code>-/+</code>、destroy 目标、依赖图、provider 版本/刷新错误和资源是否被导入到错误地址。确认是代码故意变更还是漂移/默认字段。计算数据影响：数据库、KMS、网络、日志、对象存储通常不能被“重建”当日常操作；暂停、改最小配置和迁移路径。保留摘要和 State，必要时用只读 API/审计确认真实资源。未经审批禁止 <code>-target</code> 拼凑执行或把 <code>prevent_destroy</code> 临时删掉过线。</p>
+<h3 id="sec-10-382" class="sub-h3">F4. 手工改动与漂移</h3>
+<p>从探测结果和云审计找谁在何时改了什么，先判断是否正在救援或导致暴露。安全组、IAM、公共桶、KMS 先按风险止血，再决定回写代码或修复。合法修复通过后向 PR 纳入 Git，禁止只点控制台长期；不合法的恢复期望状态。不要同时自动 apply 所有漂移。将此次手工动作转成可控紧急流程和事后回写责任人，必要时放宽一个窄 ignore 并设到期复核。</p>
+<h3 id="sec-10-385" class="sub-h3">F5. 镜像或制品供应链异常</h3>
+<p>停止推广问题镜像/构建器，保全 digest、SBOM、签名、构建日志、基础镜像与扫描结果；若是凭据泄露立即轮换。确认受影响实例/区域和是否存在回滚镜像，先切回最近验证版本，再调查漏洞/投毒/来源。禁止用现场 SSH 临时打补丁让实例与镜像分叉。修复构建链、固定工具版本、限制权限并重新扫描；复盘安全门禁为何放行，以及回退容量与密钥。</p>
+<h3 id="sec-10-388" class="sub-h3">F6. 预留/Spot 或弹性费用异常</h3>
+<p>确认是容量、资源规格、自动扩缩、未释放实验还是承诺折扣误买；先从账单/标签/API定位，不要盲目删核心资源。Spot 中断先保护数据和队列幂等，再恢复容量；预留误购看是否可取消/交换/覆盖适用，按合同与成本 owner 决策，不能假称随时退款。设置预算和 autoscaling 上限，记录例外与批准。</p>
+<h3 id="sec-10-391" class="sub-h3">F7. 僵尸资源误删</h3>
+<p>立即暂停同批清理脚本，查明被删资源、备份/快照、依赖、凭据与审计；恢复入口或数据前先核对备份一致性与区域。使用受控变更而非继续批量脚本，把误删原因加入保护标签、禁止删除或审批规则。若误删了唯一密钥/日志，事件范围可能超出可用性；通知安全与合规，保留证据并评估个人数据/合同义务。</p>
+<h3 id="sec-10-394" class="sub-h3">F8. 容灾切换发现数据缺失</h3>
+<p>先停止扩大切换，确认主区域是否仍可写、复制延迟/目标和数据是否存在冲突；必要时保持只读或排队，别让两侧同时写。回退/修复必须基于数据校验、备份和权威来源，不以“服务已起”结束。记录缺失的时间段、对象、密钥与流程，声明真实 RPO/RTO；对外沟通按事实，不承诺未验证数据。之后补备份链、监控、演练和负责人，未达到的目标不能让口头风险接受变假。</p>
+<section class="stage-banner" id="stage-11"><h2>附录 G：FinOps 与容灾联合复核表</h2></section>
+<h3 id="sec-11-399" class="sub-h3">1. 每月成本与恢复价值</h3>
+<p>每月复核不从“省了多少钱”单独开始，而是把费用、可靠性和安全放在同一张表：服务、owner、Env/Team 标签、月费用、单位成本、预算偏差、SLO、RTO/RPO、备份状态和最近恢复演练日期。账面低成本但无备份、长期裸公网或单副本的服务应被标为总拥有风险，而不是被奖励。每项优化写清节省来源：资源缩减、计划启停、架构效率、承诺折扣或流量优化；不把删除安全日志、缩短备份保留或取消隔离区算作正常节省。技术和财务对资源归属、预计收益、实施成本与风险接受人共同签字，才能避免月底为数字牺牲生产。</p>
+<h3 id="sec-11-403" class="sub-h3">2. 资源生命周期</h3>
+<p>从需求/PR 创建资源开始，建立 owner、环境、标签、预算、备份与到期字段；测试资源可设置自动到期，生产资源需要续期理由。运行中持续看利用率、容量曲线和依赖，候选缩容/清理必须经过隔离、通知与复核。下线时撤销 DNS/证书、删除未使用公开入口、轮换凭据、保留必要日志/备份、关闭自动扩缩与计费资源，并核验 IaC State 无残留。每个阶段都有负责人和时间戳，避免“已经下线但公网、密钥、快照或账单还在”。</p>
+<h3 id="sec-11-407" class="sub-h3">3. 容灾覆盖矩阵</h3>
+<p>把服务分为核心交易、关键读路径、后台任务、内部工具与开发环境，逐项记录 RTO/RPO、区域/账号、数据复制、密码/KMS、入口/DNS、镜像/配置与恢复负责人。对“高可用但无跨区恢复”“有备份但权限不可用”“复制到另一区但数据驻留不允许”分别标注风险，不用一个全站平均值掩盖差异。关键核心链路要有最近实测证据，其他服务可以有较低等级方案，但必须明确业务接受与恢复步骤。</p>
+<h3 id="sec-11-411" class="sub-h3">4. 改进闭环</h3>
+<p>每次费用或容灾复核至少产生三类行动：立刻消除的高风险、季度内完成的工程改造和需要预算/合同审批的结构性变化。每项写明 baseline、目标、负责人、截止日期和如何验证，不写“优化资源”这类不可检查描述。下次复核先看关闭证据，再看新增风险；如果目标未完成，说明阻塞与是否接受延期，不偷偷改成“已达到”。对跨团队依赖（财务、采购、安全、供应商），明确谁决策、谁执行、谁提供证据。</p>
+<h3 id="sec-11-415" class="sub-h3">5. 预算止损与恢复触发边界</h3>
+<p>预算告警不等于马上删除所有高费用资源，容灾触发也不等于无限扩容。预先定义可接受的止损动作：限流、暂停非关键批处理、缩容测试、限制高费用服务、转只读或切换区域，并写清业务批准人、用户影响与恢复方式。发生异常时先保护核心交易与数据，防止攻击/泄漏/重复写入，再在成本或容量允许范围内调查。任何动作都要保留审计证据和后续回滚，不能为了压账单或抢恢复把密钥、日志和备份删掉。</p>
+<h3 id="sec-11-419" class="sub-h3">6. 最终交付结论</h3>
+<p>一份合格结论应区分已验证、部分验证和未验证：例如“生产测试环境已完成数据库跨区恢复并核对记录数”“仅桌面推演了 DNS 切换”“未在真实账户验证供应商配额”。每个“已达到”都要附时间、范围、证据与残余风险，每个“未达到”都要给整改计划或明确业务接受。不能把课堂 YAML、架构图、SLA 文档、供应商保证或曾经成功的一次切换替代当前验收。只有事实边界、费用与恢复责任都写清，课程加厚后的 IaC 与 FinOps 内容才可真正用于生产和年度评审。</p>
+<h3 id="sec-11-423" class="sub-h3">7. 年度复核后的行动示例</h3>
+<p>一个服务若月费用增长但单位成本稳定，先确认是业务增长而不是浪费，避免误删产能；若单位成本上升且资源利用率下降，则检查规格、跨区流量、日志、快照与网络路径。一个区域副本若显示同步但从未恢复，应把“有副本”标为未验证，安排隔离恢复并检查密钥、配额、网络、DNS 与数据一致性；在完成之前不能把它计入真实 RTO。一个测试环境若标签缺失，应先用账户与 IaC 清单补标并设未归属告警，再谈预算由谁承担。一个长期闲置资源若承载审计或备份，需要确认保留义务后才能进入待删除候选。一个看似便宜的架构若需要大量人工切换、单点知识和手工校验，也要把人员时间、事故风险与值班负担计入总成本。把这些判断形成书面决策，下一次复核才有连续证据可比较。</p>
+<p>每次复核还应对“已知但未修复”的风险指定业务接受人和到期日期，并写明触发升级的条件，例如容量达到多少、费用超过多少、密钥即将到期或备份连续失败。风险接受不是永久豁免，到期必须重新评估；供应商合同、云配额或合规口径变化也应触发复核。最后将本月最重要的三项改进发布给业务和值班人员，配清楚影响、操作窗口与验证方法。执行完成后由非执行者核对证据，确认是系统能力提升而不是多写了几页说明。只有费用、韧性、安全和日常运维共同形成可持续闭环，云架构与 IaC 项目才算真正达到可交付、可审计、可恢复的生产水平。</p>
+<p>复核记录还应保留本次数据的时间窗、账单延迟、汇率/税费口径、资源采样方法和未覆盖区域，让下一次比较不会因统计边界不同而得出错误结论。对跨团队责任，明确哪一个团队批准变更、哪一位 owner 验证结果、谁有权在异常时停止流水线；没有权限的人不能只在文档里承担责任。发现证据缺失时先修复监控或审计，再决定是否通过评审，不能用更激进的手工操作弥补看不清的系统。将重要指标趋势画成简图并定期回看，能在问题成为事故前识别容量、费用与备份可靠性的缓慢恶化。</p>
+<p>评审通过后把负责人、复核日期和下一次演练安排同步到团队日历与工单系统，避免只留在个人文档里。环境、供应商、预算或合规条件一旦变化，应主动重新评估原结论，不让过期证据继续支撑新的重大决策。</p>
+<section class="stage-banner" id="stage-12"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
+<h3 id="sec-12-435" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>云账号建好第 1 小时立刻干三件事：<strong>① 根账号开 MFA；② 配每月账单预算告警（防被刷盗链或忘关 GPU 破产！）；③ 安全组禁 <code>0.0.0.0/0</code> 放行 22/3306/5432/6379！</strong></li><li>做 DNS 切流前 <strong>24 小时</strong> 先把 TTL 从 <code>3600</code> 降到 <code>60</code>；跑 <code>terraform plan</code> 见到红色 <strong><code>-/+ must be replaced</code></strong> 作用于生产数据库时立刻停手！</li><li>没真实做过<strong>从备份恢复并核对数据行数</strong>的备份 = 假备份！云上 10 人小团队数据库优先用托管 RDS（省下一个全职 DBA 工资）。</li></ol>
-<h3 id="sec-9-187" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-12-440" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout callout-warning">⚠️ 翻车现场：控制台手动点点点改了安全组忘了记录，下周重建环境全挂；只做了“同机备份”被勒索病毒一锅端；测试 GPU 忘关月底账单惊爆。救火顺序：① 立刻给核心云资源挂预算告警与标签归属；② 核查安全组删掉 <code>0.0.0.0/0</code> 对 <code>22/3306/6379</code> 的放行；③ 真正做一次异地备份恢复演练。</blockquote>
-<h3 id="sec-9-190" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-12-443" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Terraform / OpenTofu（远程锁定 State 管理全部 VPC/RDS/IAM）</li><li>Infracost（在 PR 里直接算出本次改云配置每月多花多少钱！）</li><li>aws-vault / 云 IAM Role（淘汰长期明文 AK/SK）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：基础设施全走 Terraform（<code>plan</code> 评审后再 <code>apply</code>）→ 备份严守 <strong>3-2-1 原则</strong>且每月演练恢复 → FinOps 按周清理孤立盘、未绑 EIP 与闲置机。</blockquote>
-<h3 id="sec-9-197" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<ul><li><strong>通关动作</strong>：写出一段禁止对公网开放 3306/6379 且启用预算告警的最小安全检查清单，并在本地用 <code>terraform fmt/validate</code> 验通一份最小模板。</li></ul>
-  </main>
+  <!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
+<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
+  <div class="ztjh-illus-head">
+    <h2>本课图解速览（1 张）</h2>
+    <span>离线本地高清图 · 点击任意图片可放大查看</span>
+  </div>
+  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/cloud-arch-iac-finops-course/01-overview-concept.webp" data-ztjh-cap="云端多区域高可用负载均衡与容灾全景"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/cloud-arch-iac-finops-course/01-overview-concept.webp" alt="云端多区域高可用负载均衡与容灾全景" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>云端多区域高可用负载均衡与容灾全景</span></figcaption></figure></div>
+</section>
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js"></script>
+<!-- ZTJH_ILLUS_END -->
+<!-- ZTJH_PLACEHOLDER_START -->
+<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
+  <div class="ztjh-ph-head">
+    <h2>待补图解占位（1 张 · 可交由豆包生成）</h2>
+    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
+  </div>
+  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-264"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-264</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/cloud-arch-iac-finops-course/04-terraform-state-lock-pipeline.webp</span></div><figcaption class="ztjh-ph-cap">PR 提交、远端状态锁与 plan 预览、人工审批和安全 apply 流水线</figcaption></figure></div>
+</section>
+<!-- ZTJH_PLACEHOLDER_END --></main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>
-(function() {
-  const LS_DONE = "be_cloud_v1_done";
-  const LS_THEME = "be_cloud_v1_theme";
-  const LS_FONT = "be_cloud_v1_font";
-  const LS_LAST = "be_cloud_v1_last";
-  const TOTAL = 24;
-
-  let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-
-  const saveDone = () => localStorage.setItem(LS_DONE, JSON.stringify([...doneSet]));
-
-  // Theme
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(LS_THEME, t);
-  };
-  const savedTheme = localStorage.getItem(LS_THEME);
-  if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-  document.getElementById("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(cur);
-  });
-
-  // Font size
-  let fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10);
-  if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
-  const applyFont = () => {
-    document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    localStorage.setItem(LS_FONT, String(fontSize));
-  };
-  applyFont();
-  document.getElementById("fontDown").addEventListener("click", () => { fontSize = Math.max(13, fontSize - 1); applyFont(); });
-  document.getElementById("fontUp").addEventListener("click", () => { fontSize = Math.min(22, fontSize + 1); applyFont(); });
-
-  // Sidebar toggle
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    if (window.innerWidth <= 900) {
-      document.body.classList.toggle("sidebar-open-mobile");
-    } else {
-      document.body.classList.toggle("sidebar-collapsed");
-    }
-  });
-
-  // Progress render
-  const cards = [...document.querySelectorAll(".lesson-card")];
-  const updateProgress = () => {
-    const pct = TOTAL ? Math.round((doneSet.size / TOTAL) * 100) : 0;
-    document.getElementById("progPill").textContent = doneSet.size + " / " + TOTAL + " (" + pct + "%)";
-    document.getElementById("progFill").style.width = pct + "%";
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const done = doneSet.has(id);
-      card.classList.toggle("is-done", done);
-      const cb = card.querySelector("[data-done-check]");
-      if (cb) cb.checked = done;
-      const dot = document.querySelector('[data-dot="' + id + '"]');
-      if (dot) dot.classList.toggle("done", done);
-    });
-  };
-
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-done-check]");
-    if (!cb) return;
-    const id = cb.dataset.doneCheck;
-    if (cb.checked) doneSet.add(id); else doneSet.delete(id);
-    saveDone();
-    updateProgress();
-    applyFilter();
-  });
-
-  // Filter & Search
-  let curFilter = "all";
-  const searchInput = document.getElementById("searchInput");
-  const searchStatus = document.getElementById("searchStatus");
-
-  const applyFilter = () => {
-    const q = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    cards.forEach((card) => {
-      const id = card.dataset.lesson;
-      const tag = card.dataset.tag || "core";
-      const matchTag = curFilter === "all"
-        || (curFilter === "todo" && !doneSet.has(id))
-        || (curFilter === tag);
-      const matchText = !q || card.textContent.toLowerCase().includes(q);
-      const show = matchTag && matchText;
-      card.classList.toggle("hidden", !show);
-      const tocLi = document.querySelector('[data-toc-id="' + id + '"]');
-      if (tocLi) tocLi.classList.toggle("hidden", !show);
-      if (show) visible++;
-    });
-    searchStatus.textContent = q || curFilter !== "all"
-      ? "匹配到 " + visible + " / " + TOTAL + " 课"
-      : "共 " + TOTAL + " 节课程 / 附录";
-  };
-
-  document.getElementById("filterRow").addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-chip");
-    if (!btn) return;
-    curFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b === btn));
-    applyFilter();
-  });
-  searchInput.addEventListener("input", applyFilter);
-
-  // Copy code (with execCommand fallback for file:// / restricted contexts)
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    const code = btn.closest(".code-block")?.querySelector("pre code")?.textContent || "";
-    const ok = () => { btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1500); };
-    const fallback = () => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (copied) ok(); else { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-      } catch (_) { btn.textContent = "请手动复制"; setTimeout(() => btn.textContent = "复制", 1500); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(ok).catch(fallback);
-    } else fallback();
-  });
-
-  // Track last visited TOC link & jump crisply (avoids smooth-scroll blank frames inside iframes)
-  document.getElementById("tocNav").addEventListener("click", (e) => {
-    const a = e.target.closest(".toc-link");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    localStorage.setItem(LS_LAST, href);
-    document.querySelectorAll(".toc-link.active").forEach((el) => el.classList.remove("active"));
-    a.classList.add("active");
-    if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
-      if (target) {
-        e.preventDefault();
-        // Expand hidden ancestor if filtered
-        if (target.classList.contains("hidden")) {
-          curFilter = "all";
-          searchInput.value = "";
-          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-          applyFilter();
-        }
-        target.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }
-    if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
-  });
-
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const data = {
-      course: "be_cloud_v1",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "be_cloud_v1_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  });
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(String(reader.result || "{}"));
-        if (Array.isArray(obj.done)) {
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) { fontSize = obj.fontSize; applyFont(); }
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }
-      } catch (err) { alert("导入失败：JSON 格式无效"); }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  });
-
-  // Shortcuts & Back to top
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault(); searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      searchInput.value = ""; applyFilter(); searchInput.blur();
-    }
-  });
-  const backTopBtn = document.getElementById("backTop");
-  backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  const onScrollTopBtn = () => backTopBtn.classList.toggle("show", window.scrollY > 360);
-  window.addEventListener("scroll", onScrollTopBtn, { passive: true });
-  onScrollTopBtn();
-
-  updateProgress();
-})();
-</script>
+<script>window.ZTJH_COURSE = {"prefix": "be_cloud_v1", "total": 32};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
-<script>
-/* ZeroToJobHub offline code highlighter (zero dependency, inlined into every course page). */
-(function () {
-  if (window.__ZTJH_HL__) return;
-  window.__ZTJH_HL__ = true;
-
-  function W(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
-
-  var KW = W("abstract and as assert async await break case catch class const constexpr continue crate def default defer del delete do dyn elif else enum except explicit export extends extern final finally fn for foreach friend from func function go goto if impl implements import in inline instanceof interface internal is lambda let loop match mod module move mut namespace new noexcept nonlocal not of operator or override package pass private protected pub public raise readonly register return sealed self static struct super suspend switch template this throw throws trait try type typedef typeof typename union unsafe use using val var virtual void volatile when where while with yield fun companion lateinit init deinit guard protocol extension typealias convenience mutating inout fileprivate late factory mixin rethrow native transient synchronized record permits chan fallthrough range satisfies keyof declare abstract static_cast dynamic_cast reinterpret_cast const_cast");
-  var SH_KW = W("if then else elif fi for while until do done case esac in function return export local readonly unset shift break continue exit source alias time trap eval exec declare set");
-  var SQL_KW = W("select from where insert into values update delete create table drop alter add column index join left right inner outer full cross on group by order having limit offset as and or not is in like ilike between distinct union all exists primary key foreign references default case when then else end with recursive returning begin commit rollback transaction savepoint view materialized grant revoke count sum avg min max asc desc unique check constraint set over partition window rows preceding following current row explain analyze vacuum pragma if replace cascade truncate database schema use show describe int integer bigint smallint varchar char text boolean bool date time timestamp timestamptz numeric decimal float double real serial bigserial json jsonb uuid auto_increment engine charset collate lock unlock for share nowait skip locked do nothing conflict merge using matched fetch first next only top coalesce nullif cast extract interval rank dense_rank row_number lag lead filter within trigger procedure language returns declare loop raise exception strict");
-  var TYPES = W("int long short byte char float double boolean bool string void unsigned signed size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t auto number bigint symbol unknown never any u8 u16 u32 u64 u128 i8 i16 i32 i64 i128 usize isize f32 f64 str dict list tuple frozenset bytes");
-  var CONST = W("true false null None True False nil undefined NaN Infinity NULL nullptr TRUE FALSE");
-
-  var RE_HTML = /^(html|htm|xml|svg|xhtml|vue|wxml|axml|plist|xaml|jsp|ejs|erb|hbs|template)$/;
-  var RE_SQL = /^(sql|mysql|postgres|postgresql|psql|pgsql|plsql|sqlite|sqlite3|tsql|mssql|hive|hql|oracle|sparksql|clickhouse|cql)$/;
-  var RE_SH = /^(bash|sh|shell|zsh|fish|console|terminal|shell-session|shellsession|powershell|ps|ps1|pwsh|cmd|bat|batch|dos|cli|command)$/;
-  var RE_PY = /^(python|py|python3|ipython|pycon|gdscript)$/;
-  var RE_HASH = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|dockerfile|docker|containerfile|makefile|make|cmake|nginx|apache|r|ruby|rb|perl|pl|gitignore|editorconfig|hcl|terraform|tf|nix|julia|elixir|ex|coffee|graphql|gql|crontab|caddyfile|prometheus|promql|compose)$/;
-  var RE_YAML = /^(yaml|yml|toml|ini|cfg|conf|config|properties|env|dotenv|hcl|terraform|tf|prometheus|compose)$/;
-  var RE_SLASH = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|java|kotlin|kt|kts|js|javascript|jsx|mjs|cjs|ts|typescript|tsx|swift|dart|go|golang|rust|rs|cs|csharp|php|groovy|gradle|scala|solidity|sol|glsl|hlsl|shader|wgsl|metal|arkts|ets|objc|objective-c|m|mm|proto|protobuf|zig|qml|verilog|sv|less|scss|sass|css|stylus|jsonc|json5|ino|arduino|cuda|cu|triton)$/;
-  var RE_CSS = /^(css|less|scss|sass|stylus)$/;
-  var RE_BT = /^(js|javascript|jsx|mjs|cjs|ts|typescript|tsx|go|golang|arkts|ets|dart)$/;
-  var RE_CPRE = /^(c|h|cpp|cc|cxx|hpp|hh|c\+\+|cs|csharp|objc|objective-c|m|mm|ino|arduino|cuda|cu|glsl|hlsl|shader|metal)$/;
-
-  var FAM = Object.create(null);
-  function fam(l) {
-    if (FAM[l]) return FAM[l];
-    var f = { kw: null };
-    if (l === "diff" || l === "patch") f.diff = true;
-    else if (RE_HTML.test(l)) f.html = true;
-    else if (/^(json|geojson|jsonl|ndjson|har)$/.test(l)) f.json = true;
-    else if (RE_SQL.test(l)) { f.sql = true; f.dash = true; f.bc = true; f.kw = SQL_KW; f.ci = true; }
-    else if (RE_SH.test(l)) { f.sh = true; f.hc = true; f.kw = SH_KW; f.bt = true; }
-    else if (RE_PY.test(l)) { f.py = true; f.hc = true; f.kw = KW; f.types = true; f.deco = true; }
-    else if (RE_HASH.test(l)) { f.hc = true; f.kw = KW; f.yaml = RE_YAML.test(l); f.vars = true; }
-    else if (RE_SLASH.test(l)) {
-      f.css = RE_CSS.test(l);
-      f.bc = true;
-      f.lc = !f.css || /^(less|scss|sass)$/.test(l);
-      f.kw = f.css ? null : KW;
-      f.types = !f.css;
-      f.deco = !f.css;
-      f.bt = RE_BT.test(l);
-      f.cpre = RE_CPRE.test(l);
-    } else f.generic = true;
-    FAM[l] = f;
-    return f;
-  }
-
-  var SHELL_HINT = /^\s*(?:\$ |PS [^>]*> |>>> |sudo |npm |npx |pnpm |yarn |pip3? |python3? |node |git |cd |ls |mkdir |cp |mv |rm |cat |echo |curl |wget |docker |docker-compose |kubectl |helm |brew |apt(?:-get)? |yum |dnf |winget |choco |scoop |mvn |gradle |\.\/|java |javac |go |cargo |rustup |flutter |adb |ollama |vllm |conda |export |chmod |chown |systemctl |journalctl |ssh |scp |redis-cli |psql |sqlite3 |ffmpeg |terraform |ansible|uv |hdc |ohpm |xcrun |pod |nvm |sdk |tar |unzip |grep |find |sed |awk |ps |top |kill |netstat |ss |ip |ping |nc |openssl |certbot |make |cmake |gcc |g\+\+ |clang |pwsh |Get-|Set-|New-)/m;
-
-  function famOf(lang, src) {
-    var l = String(lang || "").toLowerCase().replace(/^(?:language-|lang-)/, "");
-    if (l && !/^(text|txt|plain|plaintext|output|log|out|md|markdown|none|nohighlight|ascii|tree|result|console-output)$/.test(l)) {
-      var f = fam(l);
-      if (!f.generic) return f;
-    }
-    if (SHELL_HINT.test(src)) return fam("bash");
-    if (/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH|DROP|EXPLAIN)\b/im.test(src) && /;\s*$/m.test(src)) return fam("sql");
-    if (/^\s*[{\[]/.test(src) && /"\s*:/.test(src)) return fam("json");
-    if (/^\s*<[!?A-Za-z]/.test(src) && /<\/?[A-Za-z][\w-]*[\s>]/.test(src)) return fam("html");
-    if (/^\s*(?:import|from|def|class|public|private|protected|const|let|var|function|package|#include|fun|val|func|fn|use|struct|interface|export|async|return|if|for|while)\b/m.test(src) && /[{(:;=]/.test(src)) {
-      if (/^\s*(?:def |from \S+ import |import [\w.]+\s*$|print\(|if __name__)/m.test(src)) return fam("python");
-      return fam("js");
-    }
-    if (/^[ \t]*(?:- )?[\w.-]+:\s*(?:\S.*)?$/m.test(src) && !/[{};]/.test(src) && /^[ \t]*[\w.-]+:\s*$|^[ \t]*-\s+\S/m.test(src)) return fam("yaml");
-    return fam("__generic");
-  }
-
-  var DQ = /"(?:\\[\s\S]|[^"\\\n])*"/.source;
-  var SQ = /'(?:\\[\s\S]|[^'\\\n])*'/.source;
-  var BT = /`(?:\\[\s\S]|[^`\\])*`/.source;
-
-  function buildRe(f) {
-    var parts = [], types = [];
-    function add(src, t) { parts.push("(" + src + ")"); types.push(t); }
-    if (f.html) {
-      add("<!" + "--[\\s\\S]*?--" + ">", "c");
-      add(/<\/?[A-Za-z][\w:.-]*/.source, "tg");
-      add(/\/?>/.source, "tg");
-      add(DQ, "s");
-      add(SQ, "s");
-      add(/[A-Za-z_:@][\w:.@-]*(?=\s*=)/.source, "at");
-      add(/&[#\w]+;/.source, "n");
-    } else {
-      if (f.yaml) add(/^[ \t]*(?:- )?[\w.\-]+(?=[ \t]*[:=](?:\s|$))/.source, "key");
-      if (f.css) add(/^[ \t]+[\w-]+(?=\s*:)/.source, "key");
-      if (f.py) add(/"""[\s\S]*?"""|'''[\s\S]*?'''/.source, "s");
-      if (f.bc) add(/\/\*[\s\S]*?\*\//.source, "c");
-      if (f.lc) add(/\/\/[^\n]*/.source, "c");
-      if (f.dash) add(/--[^\n]*/.source, "c");
-      if (f.cpre) add(/^[ \t]*#[ \t]*[A-Za-z]+[^\n]*/.source, "p");
-      if (f.sh || f.vars) add(/\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$]/.source, "v");
-      if (f.hc) add(/#[^\n]*/.source, "c");
-      if (f.generic) add(/^[ \t]*(?:#|\/\/)[^\n]*/.source, "c");
-      add(DQ, "s");
-      if (!f.generic) add(SQ, "s");
-      if (f.bt) add(BT, "s");
-      if (f.deco) add(/@[A-Za-z_][\w.]*/.source, "a");
-      add(/\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]{0,3})\b/.source, "n");
-      if (f.sh) add(/--?[A-Za-z][\w-]*/.source, "fl");
-      add(/[A-Za-z_][\w]*/.source, "w");
-      if (!f.generic) add(/=>|->|::|===|!==|==|!=|<=|>=|&&|\|\||\?\?|:=|\|>|\+\+|\|/.source, "o");
-    }
-    return { re: new RegExp(parts.join("|"), "gm"), types: types };
-  }
-
-  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"; }); }
-  function nextChar(src, i) { while (i < src.length && (src[i] === " " || src[i] === "\t")) i++; return src[i] || ""; }
-  function linePrefix(src, st) { return src.slice(src.lastIndexOf("\n", st - 1) + 1, st); }
-
-  function classify(t, tok, st, src, f) {
-    var end = st + tok.length;
-    if (t === "s") return (!f.sh && !f.sql && !f.generic && nextChar(src, end) === ":") ? "key" : "s";
-    if (t === "fl") return (st === 0 || /\s/.test(src[st - 1])) ? "fl" : "";
-    if (t !== "w") return t;
-    if (CONST[tok]) return "n";
-    if (f.kw && f.kw[f.ci ? tok.toLowerCase() : tok]) return "k";
-    if (f.sh) {
-      var pre = linePrefix(src, st);
-      if (/^\s*(?:(?:\$|>|PS[^>]*>)\s+)?(?:sudo\s+)?$/.test(pre) || /(?:\|\||&&|\||;|\$\(|`)\s*(?:sudo\s+)?$/.test(pre)) return "f";
-      return "";
-    }
-    if (f.generic || f.sql || f.json || f.css) return "";
-    if (nextChar(src, end) === "(") return "f";
-    if (f.types && TYPES[tok]) return "t";
-    if (f.types && /^[A-Z][A-Za-z0-9_]*$/.test(tok) && /[a-z]/.test(tok)) return "t";
-    if (/^[A-Z][A-Z0-9_]{2,}$/.test(tok)) return "n";
-    return "";
-  }
-
-  function tokenize(src, f) {
-    if (f.diff) {
-      return src.split("\n").map(function (ln) {
-        var c = /^\+(?!\+\+)/.test(ln) ? "add" : /^-(?!--)/.test(ln) ? "del" : /^@@/.test(ln) ? "k" : /^(?:diff |index |\+\+\+|---)/.test(ln) ? "c" : "";
-        return c ? '<span class="zh-' + c + '">' + esc(ln) + "</span>" : esc(ln);
-      }).join("\n");
-    }
-    var R = f._R || (f._R = buildRe(f));
-    var re = R.re, out = "", last = 0, m;
-    re.lastIndex = 0;
-    while ((m = re.exec(src))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      var idx = 1;
-      while (idx < m.length && m[idx] === undefined) idx++;
-      var tok = m[0], st = m.index;
-      out += esc(src.slice(last, st));
-      last = st + tok.length;
-      var cls = classify(R.types[idx - 1], tok, st, src, f);
-      out += cls ? '<span class="zh-' + cls + '">' + esc(tok) + "</span>" : esc(tok);
-    }
-    return out + esc(src.slice(last));
-  }
-
-  function langOf(pre, code) {
-    var els = [code, pre];
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (!el) continue;
-      var d = el.getAttribute("data-lang") || el.getAttribute("data-language");
-      if (d) return d;
-      var m = (el.getAttribute("class") || "").match(/(?:^|\s)lang(?:uage)?-([\w+#.-]+)/i);
-      if (m) return m[1];
-    }
-    var cands = [pre.previousElementSibling];
-    if (pre.parentElement && pre.parentElement.children.length <= 2) cands.push(pre.parentElement.previousElementSibling);
-    for (var j = 0; j < cands.length; j++) {
-      var c = cands[j];
-      if (!c) continue;
-      var lab = c.matches && c.matches(".code-lang,.code-label,.lang,.lang-tag") ? c : (c.querySelector && c.querySelector(".code-lang,.code-label,.lang,.lang-tag"));
-      if (lab) {
-        var tx = (lab.textContent || "").trim().split(/[\s·|/（(:：]/)[0];
-        if (tx && tx.length < 20) return tx;
-      }
-    }
-    return "";
-  }
-
-  var DONE = new WeakMap();
-  function ownOnly(el) {
-    for (var i = 0; i < el.children.length; i++) {
-      var ch = el.children[i];
-      if (ch.tagName !== "SPAN" || String(ch.className || "").indexOf("zh-") !== 0) return false;
-    }
-    return true;
-  }
-  function bgOf(el) {
-    while (el && el.nodeType === 1) {
-      var c = getComputedStyle(el).backgroundColor;
-      var m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > 0.35)) return [+m[1], +m[2], +m[3]];
-      el = el.parentElement;
-    }
-    return [255, 255, 255];
-  }
-  function tone(pre) {
-    var b = bgOf(pre);
-    pre.classList.toggle("zh-light", (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) / 255 > 0.55);
-  }
-  function processPre(pre) {
-    if (pre.isContentEditable || (pre.classList && pre.classList.contains("diagram-box")) || (pre.closest && pre.closest("[data-no-hl],.formula-box"))) return;
-    var el = (pre.children.length === 1 && pre.firstElementChild.tagName === "CODE") ? pre.firstElementChild : pre;
-    var txt = el.textContent;
-    if (!txt || txt.length > 80000 || DONE.get(el) === txt) return;
-    if (el.children.length && !ownOnly(el)) return;
-    try {
-      el.innerHTML = tokenize(txt, famOf(langOf(pre, el === pre ? null : el), txt));
-      DONE.set(el, el.textContent);
-      pre.classList.add("zh-pre");
-      tone(pre);
-    } catch (e) { /* keep original plain text on any failure */ }
-  }
-
-  var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#7f8b99;font-style:italic}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
-    "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
-    "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
-    "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +
-    "pre.zh-light .zh-t,pre.zh-light .zh-v{color:#953800}pre.zh-light .zh-tg,pre.zh-light .zh-add{color:#116329}pre.zh-light .zh-del{color:#82071e}";
-
-  var timer = null;
-  function scan() {
-    timer = null;
-    var list = document.querySelectorAll("pre");
-    for (var i = 0; i < list.length; i++) processPre(list[i]);
-  }
-  function retone() {
-    var list = document.querySelectorAll("pre.zh-pre");
-    for (var i = 0; i < list.length; i++) tone(list[i]);
-  }
-  function start() {
-    if (!document.getElementById("ztjh-hl-css")) {
-      var s = document.createElement("style");
-      s.id = "ztjh-hl-css";
-      s.textContent = CSS;
-      (document.head || document.documentElement).appendChild(s);
-    }
-    scan();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 80); })
-      .observe(document.body || document.documentElement, { childList: true, subtree: true });
-    var themeObs = new MutationObserver(function () { setTimeout(retone, 40); setTimeout(retone, 260); });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->
 <!-- ZTJH_ORDER_START -->
-<script>
-/* ZeroToJobHub offline lesson order badges (① ② ③ ... + stage flow, zero dependency). */
-(function () {
-  if (window.__ZTJH_ORDER__) return;
-  window.__ZTJH_ORDER__ = true;
-
-  var CIRCLED = [
-    "", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩",
-    "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"
-  ];
-
-  function fmt(n) {
-    return (n >= 1 && n <= 20) ? CIRCLED[n] : String(n);
-  }
-
-  function makeBadge(n, cls) {
-    var s = document.createElement("span");
-    var isCircled = (n >= 1 && n <= 20);
-    s.className = "ztjh-ord-num " + (cls || "") + (isCircled ? " ztjh-ord-glyph" : " ztjh-ord-pill");
-    s.textContent = fmt(n);
-    s.setAttribute("data-ord", String(n));
-    return s;
-  }
-
-  function makeTag(label, cls) {
-    var s = document.createElement("span");
-    s.className = "ztjh-ord-num ztjh-ord-tag " + (cls || "");
-    s.textContent = label;
-    return s;
-  }
-
-  function isAppendixText(txt) {
-    var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
-  }
-
-  function isLessonLikeText(txt) {
-    var t = (txt || "").trim();
-    if (!t || t.length < 2) return false;
-    if (/^(?:总览|首页|回总览|返回|学习概览|全部连读|搜索|筛选|目录|清空|导出|导入|重置|阶段)/.test(t)) return false;
-    if (isAppendixText(t)) return false;
-    return true;
-  }
-
-  var CSS =
-    ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#64748b);padding:3px 2px 1px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
-    ".ztjh-ord-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;font-variant-numeric:tabular-nums;line-height:1;user-select:none}" +
-    ".ztjh-ord-glyph{font-size:1.06em;font-weight:700;color:var(--accent,var(--primary,#2563eb));margin-right:5px}" +
-    ".ztjh-ord-pill{min-width:1.45em;height:1.45em;padding:0 4px;border-radius:999px;font-size:0.74em;font-weight:700;background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,var(--primary,#2563eb));border:1px solid rgba(100,116,139,.22);margin-right:5px}" +
-    ".ztjh-ord-tag{font-size:0.7em;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(100,116,139,.14);color:var(--muted,#64748b);margin-right:5px}" +
-    ".ztjh-stage-ord{font-size:0.95em;margin-right:6px;opacity:0.95}" +
-    ".lesson-card .lesson-title .ztjh-ord-glyph{font-size:1.02em;margin-right:6px}" +
-    ".lesson-card .lesson-title .ztjh-ord-pill{font-size:0.68em;min-width:1.7em;height:1.7em;margin-right:7px}" +
-    ".stage-banner h2 .ztjh-stage-ord{font-size:0.92em;margin-right:7px}";
-
-  function ensureCss() {
-    if (document.getElementById("ztjh-ord-css")) return;
-    var st = document.createElement("style");
-    st.id = "ztjh-ord-css";
-    st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function addHint(container) {
-    if (!container || container.querySelector(".ztjh-ord-hint")) return;
-    var h = document.createElement("div");
-    h.className = "ztjh-ord-hint";
-    h.textContent = "学习顺序：① → ② → ③ 依次学";
-    var controls = container.querySelector(".side-controls, .sidebar-controls, .sidebar-head");
-    if (controls && controls.parentNode === container) {
-      controls.insertAdjacentElement("afterend", h);
-    } else if (container.firstChild) {
-      container.insertBefore(h, container.firstChild);
-    } else {
-      container.appendChild(h);
-    }
-  }
-
-  var lessonOrderMap = Object.create(null);
-  var mirrorTitleToNum = Object.create(null);
-
-  function annotateNative() {
-    var tocNav = document.getElementById("tocNav");
-    if (!tocNav) return false;
-    var items = tocNav.querySelectorAll("li[data-toc-id]");
-    if (!items.length) return false;
-
-    var sidebar = document.getElementById("sidebar") || tocNav.parentElement;
-    if (sidebar) addHint(sidebar);
-
-    var stageIdx = 0;
-    tocNav.querySelectorAll(".toc-group > .toc-stage-head > span:first-child").forEach(function (sp) {
-      if (sp.querySelector(".ztjh-ord-num")) return;
-      var txt = (sp.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        sp.insertBefore(makeTag("附", "ztjh-stage-ord"), sp.firstChild);
-      } else {
-        stageIdx++;
-        sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
-      }
-    });
-
-    var seq = 0;
-    items.forEach(function (li) {
-      var id = li.getAttribute("data-toc-id") || "";
-      var txtEl = li.querySelector(".toc-text");
-      if (!txtEl) return;
-      var raw = (txtEl.textContent || "").trim();
-      var already = txtEl.querySelector(".ztjh-ord-num");
-      if (isAppendixText(raw) || raw.indexOf("附录") === 0) {
-        if (!already) txtEl.insertBefore(makeTag("附"), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { tag: "附" };
-      } else {
-        seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
-      }
-    });
-
-    var bStage = 0;
-    document.querySelectorAll(".stage-banner h2").forEach(function (h2) {
-      if (h2.querySelector(".ztjh-ord-num")) return;
-      var txt = (h2.textContent || "").trim();
-      if (isAppendixText(txt)) {
-        h2.insertBefore(makeTag("附", "ztjh-stage-ord"), h2.firstChild);
-      } else {
-        bStage++;
-        h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
-      }
-    });
-
-    document.querySelectorAll("article.lesson-card[id]").forEach(function (card) {
-      var title = card.querySelector(".lesson-title");
-      if (!title || title.querySelector(".ztjh-ord-num")) return;
-      var info = lessonOrderMap[card.id];
-      if (!info) return;
-      if (info.num) title.insertBefore(makeBadge(info.num), title.firstChild);
-      else if (info.tag) title.insertBefore(makeTag(info.tag), title.firstChild);
-    });
-    return true;
-  }
-
-  function annotateMirror() {
-    var sidebar = document.querySelector("#sidebar, aside.sidebar, .sidebar, nav.sidebar");
-    if (!sidebar) return;
-
-    // Pick best matching lesson item selector for each mirror course's DOM
-    var selectors = [
-      ".toc-item .toc-label",
-      ".toc-lesson .toc-title",
-      ".toc-lesson a",
-      ".toc-lesson",
-      ".nav-lesson .nav-text",
-      ".nav-lesson",
-      ".nav-item .nav-text",
-      ".nav-item .nav-label",
-      ".nav-item",
-      ".lesson-link .lesson-link-title",
-      ".lesson-link",
-      ".toc-link",
-      ".nav-link",
-      ".toc-scroll a",
-      ".toc a"
-    ];
-
-    var nodes = [];
-    for (var i = 0; i < selectors.length; i++) {
-      var found = sidebar.querySelectorAll(selectors[i]);
-      if (found.length >= 10) {
-        nodes = Array.prototype.slice.call(found);
-        break;
-      }
-    }
-    if (!nodes.length) return;
-
-    addHint(sidebar);
-
-    var seq = 0;
-    var titleToNum = mirrorTitleToNum;
-    nodes.forEach(function (el) {
-      // Avoid double-wrapping nested elements
-      var txt = (el.textContent || "").trim();
-      var already = el.querySelector(".ztjh-ord-num");
-      if (already) {
-        var existingOrd = parseInt(already.getAttribute("data-ord") || "0", 10);
-        if (existingOrd > 0) seq = Math.max(seq, existingOrd);
-        return;
-      }
-      if (isAppendixText(txt)) return;
-      if (!isLessonLikeText(txt)) return;
-      // Avoid tagging container rows that hold sub-lists
-      if (el.querySelector("ul, ol, .toc-children, .nav-children, .nav-items")) return;
-
-      seq++;
-      el.insertBefore(makeBadge(seq), el.firstChild);
-
-      // Map lesson identifier (e.g. "第 12 课" / "B03." / "03.") for dynamic main-card header
-      var clean = txt.replace(/^[①-⑳\d\s.、B]+/, "").trim();
-      if (clean) titleToNum[clean] = seq;
-      var mNum = txt.match(/(?:第\s*(B?\d+)\s*课|\b(B\d{1,2})\b)/);
-      if (mNum) titleToNum["K:" + (mNum[1] || mNum[2])] = seq;
-    });
-
-    // Sync ordinal badge to currently displayed mirror lesson card header
-    document.querySelectorAll(".lesson-card .lesson-title, article.lesson-card h1, article.lesson-card h2").forEach(function (h) {
-      if (h.querySelector(".ztjh-ord-num")) return;
-      var raw = (h.textContent || "").trim();
-      var ord = 0;
-      var m = raw.match(/第\s*(B?\d+)\s*课/);
-      if (m && titleToNum["K:" + m[1]]) ord = titleToNum["K:" + m[1]];
-      if (!ord) {
-        var stripped = raw.replace(/^第\s*B?\d+\s*课\s*[:：·\-]?\s*/, "").trim();
-        if (titleToNum[stripped]) ord = titleToNum[stripped];
-      }
-      if (ord > 0) h.insertBefore(makeBadge(ord), h.firstChild);
-    });
-  }
-
-  var timer = null;
-  var running = false;
-  function run() {
-    timer = null;
-    if (running) return;
-    running = true;
-    try {
-      ensureCss();
-      if (!annotateNative()) annotateMirror();
-    } catch (e) { /* never break course page */ }
-    running = false;
-  }
-
-  function start() {
-    run();
-    if (!window.MutationObserver) return;
-    new MutationObserver(function (muts) {
-      if (running || timer) return;
-      for (var i = 0; i < muts.length; i++) {
-        var nodes = muts[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint")))) {
-            timer = setTimeout(run, 90);
-            return;
-          }
-        }
-      }
-    }).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
 </body>
 </html>

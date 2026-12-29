@@ -345,6 +345,3 @@ export function TaskApp() {
 - Vitest + React Testing Library（按真实用户视角写稳健回归测试）
 
 > **组合用法口诀**：组件先按 `children` 组合拆分 → 派生值渲染期直算 → 远端数据交 Query、表单交 RHF+Zod → 慢组件先 Profiler 再精准优化。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：亲手写一个带「输入框 + 列表新增/删除」的组件，故意先用 `key={index}` 并往每行填字再删掉第 1 行亲眼看串行翻车，再改成稳定 `id` 证明彻底修复，并确保全组件 **0 个多余的派生 `useEffect`**。

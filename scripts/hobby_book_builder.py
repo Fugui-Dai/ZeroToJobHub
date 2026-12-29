@@ -16,17 +16,18 @@ from pathlib import Path
 
 
 HUB_SCRIPTS_DIR = Path(__file__).resolve().parent
+HUB_RUNTIME_DIR = HUB_SCRIPTS_DIR.parent / "assets" / "course-runtime"
 
 
 def _load_highlighter_js() -> str:
-    """Load the zero-dependency offline syntax highlighter to inline into every native course."""
-    hp = HUB_SCRIPTS_DIR / "code_highlight.js"
+    """Load the zero-dependency offline syntax highlighter (used by --standalone mode)."""
+    hp = HUB_RUNTIME_DIR / "code_highlight.js"
     return hp.read_text(encoding="utf-8").strip() if hp.exists() else ""
 
 
 def _load_order_js() -> str:
-    """Load the zero-dependency offline lesson-order badge script (① ② ③ ...)."""
-    op = HUB_SCRIPTS_DIR / "lesson_order_badges.js"
+    """Load the zero-dependency offline lesson-order badge script (used by --standalone mode)."""
+    op = HUB_RUNTIME_DIR / "lesson_order_badges.js"
     return op.read_text(encoding="utf-8").strip() if op.exists() else ""
 
 
@@ -667,7 +668,14 @@ def build_prereq_banner(slug: str) -> str:
     )
 
 
-def build_html_document(cfg: dict, body_html: str, toc_html: str, lesson_count: int, widget_buttons: list[tuple[str, str]]) -> str:
+def build_html_document(
+    cfg: dict,
+    body_html: str,
+    toc_html: str,
+    lesson_count: int,
+    widget_buttons: list[tuple[str, str]],
+    standalone: bool = False,
+) -> str:
     title = html.escape(cfg["title"])
     short_title = html.escape(cfg.get("short_title", cfg["title"]))
     subtitle = html.escape(cfg.get("subtitle", ""))
@@ -1244,7 +1252,7 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 24px 0; }}
 """
 
 
-def build_course(course_dir: Path) -> None:
+def build_course(course_dir: Path, standalone: bool = False, export_md: bool = False) -> None:
     cfg_path = course_dir / "course.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     chapters_dir = course_dir / "chapters"
@@ -1270,19 +1278,55 @@ def build_course(course_dir: Path) -> None:
         widgets_map[wid] = normalize_widget_html(wfile.read_text(encoding="utf-8"), wid)
         widget_buttons.append((wid, label))
 
-    # Write clean MD (replace widget comments with friendly note)
-    clean_md = re.sub(
-        r"<!--\s*WIDGET:([A-Za-z0-9_-]+)\s*-->",
-        r"> 💡 **交互工具提示**：请在离线 HTML 版本中直接体验内置交互工具 `\1`。",
-        merged_md,
-    )
+    # Write merged MD only for multi-chapter courses (or when --export-md is passed) to avoid duplicating single-chapter chapters/book.md
     out_md = course_dir / f"{cfg['output_basename']}.md"
-    out_md.write_text(clean_md, encoding="utf-8")
+    if len(cfg["chapters"]) > 1 or export_md:
+        clean_md = re.sub(
+            r"<!--\s*WIDGET:([A-Za-z0-9_-]+)\s*-->",
+            r"> 💡 **交互工具提示**：请在离线 HTML 版本中直接体验内置交互工具 `\1`。",
+            merged_md,
+        )
+        out_md.write_text(clean_md, encoding="utf-8")
+        md_info = f"md={out_md.stat().st_size/1024:.1f}KB"
+    else:
+        md_info = "md=chapters/book.md(ssot)"
 
     # Build HTML
     body_html, toc, lesson_count = parse_markdown(merged_md, widgets_map)
     toc_html = render_toc_html(toc)
-    html_doc = build_html_document(cfg, body_html, toc_html, lesson_count, widget_buttons)
+    html_doc = build_html_document(cfg, body_html, toc_html, lesson_count, widget_buttons, standalone=standalone)
+    if not standalone:
+        rt_rel = "../../assets/course-runtime"
+        html_doc = re.sub(
+            r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
+            f'<link rel="stylesheet" href="{rt_rel}/course.css" />\n'
+            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=2" />\n<!-- ZTJH_THEME_END -->',
+            html_doc,
+            count=1,
+            flags=re.S,
+        )
+        course_cfg = json.dumps({"prefix": cfg["storage_prefix"], "total": lesson_count}, ensure_ascii=False)
+        html_doc = re.sub(
+            r"<script>\s*\(function\(\)\s*\{\s*const LS_DONE\s*=.*?</script>",
+            f'<script>window.ZTJH_COURSE = {course_cfg};</script>\n<script src="{rt_rel}/course.js?v=2"></script>',
+            html_doc,
+            count=1,
+            flags=re.S,
+        )
+        html_doc = re.sub(
+            r"<!-- ZTJH_HL_START -->\s*<script>.*?</script>\s*<!-- ZTJH_HL_END -->",
+            f'<!-- ZTJH_HL_START -->\n<script src="{rt_rel}/code_highlight.js"></script>\n<!-- ZTJH_HL_END -->',
+            html_doc,
+            count=1,
+            flags=re.S,
+        )
+        html_doc = re.sub(
+            r"<!-- ZTJH_ORDER_START -->\s*<script>.*?</script>\s*<!-- ZTJH_ORDER_END -->",
+            f'<!-- ZTJH_ORDER_START -->\n<script src="{rt_rel}/lesson_order_badges.js"></script>\n<!-- ZTJH_ORDER_END -->',
+            html_doc,
+            count=1,
+            flags=re.S,
+        )
     out_html = course_dir / f"{cfg['output_basename']}.html"
     out_html.write_text(html_doc, encoding="utf-8")
 
@@ -1291,7 +1335,7 @@ def build_course(course_dir: Path) -> None:
     ext_scripts = re.findall(r'<script[^>]+src=["\'](https?://[^"\']+)["\']', html_doc, re.I)
     print(
         f"[OK] {cfg['slug']}: lessons={lesson_count}, stages={len(toc)}, "
-        f"md={out_md.stat().st_size/1024:.1f}KB, html={out_html.stat().st_size/1024:.1f}KB, "
+        f"{md_info}, html={out_html.stat().st_size/1024:.1f}KB, "
         f"ext_scripts={len(ext_scripts)}, ext_links={len(ext_assets)}"
     )
     if ext_scripts:
@@ -1299,8 +1343,11 @@ def build_course(course_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python hobby_book_builder.py <course_dir> [<course_dir2> ...]", file=sys.stderr)
+    args = [a for a in sys.argv[1:] if a not in ("--standalone", "--export-md")]
+    standalone_flag = "--standalone" in sys.argv[1:]
+    export_md_flag = "--export-md" in sys.argv[1:]
+    if not args:
+        print("Usage: python hobby_book_builder.py [--standalone] [--export-md] <course_dir> [<course_dir2> ...]", file=sys.stderr)
         sys.exit(1)
-    for arg in sys.argv[1:]:
-        build_course(Path(arg).resolve())
+    for arg in args:
+        build_course(Path(arg).resolve(), standalone=standalone_flag, export_md=export_md_flag)

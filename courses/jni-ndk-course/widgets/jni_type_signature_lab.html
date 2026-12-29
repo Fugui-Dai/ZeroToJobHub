@@ -1,72 +1,268 @@
-<div class="widget-box" id="jniSigWidget" style="border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:16px;background:var(--card,#f8fafc);margin:14px 0;">
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
-    <strong style="font-size:15px;">JNI 类型签名与方法描述符生成器（100% 离线）</strong>
-    <span style="font-size:12px;opacity:.75;">实时拼装 FindClass / RegisterNatives 签名</span>
+<style>
+:root{--jni_bg:#ffffff;--jni_fg:#172033;--jni_muted:#475569;--jni_card:#f8fafc;--jni_border:#cbd5e1;--jni_accent:#9f1239;--jni_accent_bg:#fff1f2;--jni_code_bg:#0f172a;--jni_code_fg:#f8fafc;--jni_ok:#166534;--jni_ok_bg:#dcfce7;--jni_warn:#92400e;--jni_warn_bg:#fef3c7;--jni_bad:#991b1b;--jni_bad_bg:#fee2e2;--jni_input:#ffffff}
+#jni_lab{box-sizing:border-box;margin:14px 0;padding:16px;border:1px solid var(--jni_border);border-radius:14px;background:var(--jni_bg);color:var(--jni_fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+#jni_lab *{box-sizing:border-box}
+html[data-theme="light"] #jni_lab{color-scheme:light;--jni_bg:#ffffff;--jni_fg:#172033;--jni_muted:#475569;--jni_card:#f8fafc;--jni_border:#cbd5e1;--jni_accent:#9f1239;--jni_accent_bg:#fff1f2;--jni_code_bg:#0f172a;--jni_code_fg:#f8fafc;--jni_ok:#166534;--jni_ok_bg:#dcfce7;--jni_warn:#92400e;--jni_warn_bg:#fef3c7;--jni_bad:#991b1b;--jni_bad_bg:#fee2e2;--jni_input:#ffffff}
+html[data-theme="dark"] #jni_lab{color-scheme:dark;--jni_bg:#0b1220;--jni_fg:#f1f5f9;--jni_muted:#cbd5e1;--jni_card:#111c2e;--jni_border:#475569;--jni_accent:#fda4af;--jni_accent_bg:#3b0d1c;--jni_code_bg:#020617;--jni_code_fg:#e2e8f0;--jni_ok:#86efac;--jni_ok_bg:#052e16;--jni_warn:#fde68a;--jni_warn_bg:#451a03;--jni_bad:#fecaca;--jni_bad_bg:#450a0a;--jni_input:#0f172a}
+@media (prefers-color-scheme: dark){html:not([data-theme]) #jni_lab{color-scheme:dark;--jni_bg:#0b1220;--jni_fg:#f1f5f9;--jni_muted:#cbd5e1;--jni_card:#111c2e;--jni_border:#475569;--jni_accent:#fda4af;--jni_accent_bg:#3b0d1c;--jni_code_bg:#020617;--jni_code_fg:#e2e8f0;--jni_ok:#86efac;--jni_ok_bg:#052e16;--jni_warn:#fde68a;--jni_warn_bg:#451a03;--jni_bad:#fecaca;--jni_bad_bg:#450a0a;--jni_input:#0f172a}}
+#jni_lab h3,#jni_lab h4{margin:0 0 8px}
+#jni_lab p{margin:4px 0 12px;color:var(--jni_muted)}
+#jni_lab .jni_tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+#jni_lab button,#jni_lab select,#jni_lab input{font:inherit}
+#jni_lab button{cursor:pointer;border:1px solid var(--jni_border);border-radius:9px;padding:8px 12px;background:var(--jni_card);color:var(--jni_fg)}
+#jni_lab button:hover{border-color:var(--jni_accent)}
+#jni_lab button[aria-selected="true"]{border-color:var(--jni_accent);background:var(--jni_accent_bg);color:var(--jni_accent);font-weight:700}
+#jni_lab select,#jni_lab input{width:100%;padding:8px;border:1px solid var(--jni_border);border-radius:8px;background:var(--jni_input);color:var(--jni_fg)}
+#jni_lab label{display:grid;gap:4px;color:var(--jni_muted);font-size:12.5px}
+#jni_lab .jni_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+#jni_lab .jni_rows{display:grid;gap:8px}
+#jni_lab .jni_row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#jni_lab .jni_row button{padding:7px 11px}
+#jni_lab .jni_out{margin:10px 0;padding:11px 12px;border:1px solid var(--jni_border);border-radius:10px;background:var(--jni_card);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--jni_fg)}
+#jni_lab .jni_code{background:var(--jni_code_bg);color:var(--jni_code_fg)}
+#jni_lab .jni_badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800;letter-spacing:.04em}
+#jni_lab .jni_ok{background:var(--jni_ok_bg);color:var(--jni_ok)}
+#jni_lab .jni_warn{background:var(--jni_warn_bg);color:var(--jni_warn)}
+#jni_lab .jni_bad{background:var(--jni_bad_bg);color:var(--jni_bad)}
+#jni_lab [hidden]{display:none!important}
+#jni_lab .jni_hint{font-size:12px;color:var(--jni_muted)}
+</style>
+<section id="jni_lab" aria-label="JNI 类型签名与 NDK 诊断实验室">
+  <h3>JNI / NDK 离线实验室</h3>
+  <p>纯离线、无外链；所有计算只发生在本页。切换系统主题或页面主题后仍保持高对比。</p>
+  <div class="jni_tabs" role="tablist" aria-label="实验工具切换">
+    <button type="button" id="jni_tab_sig" role="tab" aria-controls="jni_panel_sig" aria-selected="true">类型签名与 JNINativeMethod</button>
+    <button type="button" id="jni_tab_diag" role="tab" aria-controls="jni_panel_diag" aria-selected="false">16 KB / 引用 / 编译诊断</button>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;font-size:12.5px;">
-    <label>参数 1
-      <select id="jniP1" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
-        <option value="">（无）</option>
-        <option value="I" selected>int (I)</option>
-        <option value="J">long (J)</option>
-        <option value="Z">boolean (Z)</option>
-        <option value="D">double (D)</option>
-        <option value="F">float (F)</option>
-        <option value="B">byte (B)</option>
-        <option value="Ljava/lang/String;">String (Ljava/lang/String;)</option>
-        <option value="[B">byte[] ([B)</option>
-        <option value="[I">int[] ([I)</option>
-      </select>
-    </label>
-    <label>参数 2
-      <select id="jniP2" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
-        <option value="">（无）</option>
-        <option value="I">int (I)</option>
-        <option value="J">long (J)</option>
-        <option value="Z">boolean (Z)</option>
-        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
-        <option value="[B">byte[] ([B)</option>
-      </select>
-    </label>
-    <label>返回值
-      <select id="jniRet" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;box-sizing:border-box;">
-        <option value="V">void (V)</option>
-        <option value="I">int (I)</option>
-        <option value="J">long (J)</option>
-        <option value="Z">boolean (Z)</option>
-        <option value="D">double (D)</option>
-        <option value="Ljava/lang/String;" selected>String (Ljava/lang/String;)</option>
-        <option value="[B">byte[] ([B)</option>
-      </select>
-    </label>
+  <div id="jni_panel_sig" role="tabpanel" aria-labelledby="jni_tab_sig">
+    <div class="jni_grid">
+      <label for="jni_method">Java/Kotlin 方法名
+        <input id="jni_method" value="nativeIsPositive" autocomplete="off" spellcheck="false" />
+      </label>
+      <label for="jni_ret">返回类型
+        <select id="jni_ret">
+          <option value="V">void / Unit — V</option>
+          <option value="Z" selected>boolean / Boolean — Z</option>
+          <option value="I">int / Int — I</option>
+          <option value="J">long / Long — J</option>
+          <option value="F">float / Float — F</option>
+          <option value="D">double / Double — D</option>
+          <option value="B">byte / Byte — B</option>
+          <option value="C">char / Char — C</option>
+          <option value="S">short / Short — S</option>
+          <option value="Ljava/lang/String;">String — Ljava/lang/String;</option>
+          <option value="[B">byte[] — [B</option>
+          <option value="[I">int[] — [I</option>
+          <option value="Landroid/content/Context;">Context — Landroid/content/Context;</option>
+        </select>
+      </label>
+    </div>
+    <h4>参数列表</h4>
+    <div id="jni_params" class="jni_rows"></div>
+    <p><button type="button" id="jni_add">＋ 添加参数</button></p>
+    <div id="jni_sig_out" class="jni_out jni_code" aria-live="polite"></div>
+    <div id="jni_proto_out" class="jni_out" aria-live="polite"></div>
+    <div id="jni_row_out" class="jni_out" aria-live="polite"></div>
+    <p class="jni_hint">动态注册时方法名与签名必须和 Kotlin/Java 声明完全一致；对象描述符用斜杠并以分号结束。用 javap -s 对照编译产物。</p>
   </div>
-  <div id="jniSigOut" style="padding:12px;border-radius:10px;border:1px solid #be123c44;background:rgba(190,18,60,.05);font-family:monospace;font-size:13px;line-height:1.7;"></div>
-</div>
+  <div id="jni_panel_diag" role="tabpanel" aria-labelledby="jni_tab_diag" hidden>
+    <div class="jni_grid">
+      <label for="jni_align">ELF LOAD 的 p_align（llvm-readelf -lW）
+        <select id="jni_align">
+          <option value="0x1000">0x1000（4 KB）</option>
+          <option value="0x4000" selected>0x4000（16 KB）</option>
+        </select>
+      </label>
+      <label for="jni_stl">STL 与 .so 数量
+        <select id="jni_stl">
+          <option value="shared" selected>多 .so 使用 libc++_shared</option>
+          <option value="static">多 .so 使用 libc++_static</option>
+          <option value="single_static">单 .so 自包含 libc++_static</option>
+        </select>
+      </label>
+      <label for="jni_refs">循环创建 Local 引用时的策略
+        <select id="jni_refs">
+          <option value="delete" selected>每次 DeleteLocalRef</option>
+          <option value="frames">分批 PushLocalFrame / PopLocalFrame</option>
+          <option value="none">循环结束前不处理</option>
+        </select>
+      </label>
+      <label for="jni_strip">Strip 后符号保存习惯
+        <select id="jni_strip">
+          <option value="archive" selected>归档 unstripped .so + Build ID</option>
+          <option value="loose">保留未 strip 文件但无版本归档</option>
+          <option value="none">只保留 stripped 发布库</option>
+        </select>
+      </label>
+    </div>
+    <div id="jni_risk" class="jni_badge" aria-live="polite">LOW</div>
+    <div id="jni_diag_out" class="jni_out" aria-live="polite"></div>
+    <div id="jni_cmd_out" class="jni_out jni_code" aria-live="polite"></div>
+  </div>
+</section>
 <script>
 (function(){
-  const root = document.getElementById("jniSigWidget");
-  if (!root) return;
-  const cTypeMap = {
-    "V": "void", "I": "jint", "J": "jlong", "Z": "jboolean", "D": "jdouble",
-    "F": "jfloat", "B": "jbyte", "Ljava/lang/String;": "jstring", "[B": "jbyteArray", "[I": "jintArray"
+  'use strict';
+  var root=document.getElementById('jni_lab');
+  if(!root){return;}
+  var types={
+    'V':['void','void'],'Z':['boolean','jboolean'],'B':['byte','jbyte'],'C':['char','jchar'],
+    'S':['short','jshort'],'I':['int','jint'],'J':['long','jlong'],'F':['float','jfloat'],
+    'D':['double','jdouble'],'Ljava/lang/String;':['String','jstring'],'[B':['byte[]','jbyteArray'],
+    '[I':['int[]','jintArray'],'Landroid/content/Context;':['Context','jobject']
   };
-  function upd(){
-    const p1 = document.getElementById("jniP1").value;
-    const p2 = document.getElementById("jniP2").value;
-    const ret = document.getElementById("jniRet").value;
-    const sig = "(" + p1 + p2 + ")" + ret;
-    const params = ["JNIEnv* env", "jobject thiz"];
-    if (p1) params.push((cTypeMap[p1] || "jobject") + " a1");
-    if (p2) params.push((cTypeMap[p2] || "jobject") + " a2");
-    const cRet = cTypeMap[ret] || "jobject";
-    const warn = (p1.startsWith("L") || p2.startsWith("L") || ret.startsWith("L"))
-      ? `<div style="font-family:sans-serif;font-size:12px;margin-top:6px;opacity:.85;">提醒：对象类型签名必须以 <b>L</b> 开头、用 <b>/</b> 分隔包名、且末尾<b>带分号 ;</b>！</div>`
-      : "";
-    document.getElementById("jniSigOut").innerHTML =
-      `JNI 方法签名：<b>"${sig}"</b><br>` +
-      `C/C++ 原型：<b>JNIEXPORT ${cRet} JNICALL nativeFunc(${params.join(", ")});</b>` + warn;
+  var order=['V','Z','B','C','S','I','J','F','D','Ljava/lang/String;','[B','[I','Landroid/content/Context;'];
+  var paramSeq=0;
+  function get(id){return document.getElementById(id);}
+  function make(tag,cls,text){
+    var node=document.createElement(tag);
+    if(cls){node.className=cls;}
+    if(text!==undefined){node.textContent=text;}
+    return node;
   }
-  ["jniP1","jniP2","jniRet"].forEach(id => document.getElementById(id).addEventListener("change", upd));
-  upd();
+  function addRow(value){
+    var row=make('div','jni_row');
+    var select=make('select');
+    select.id='jni_param_'+(paramSeq++);
+    select.setAttribute('aria-label','JNI parameter');
+    var empty=make('option',null,'（无参数）');
+    empty.value='';
+    select.appendChild(empty);
+    for(var i=0;i<order.length;i++){
+      var key=order[i], opt=make('option',null,types[key][0]+' — '+key);
+      opt.value=key;
+      if(key===value){opt.selected=true;}
+      select.appendChild(opt);
+    }
+    var del=make('button',null,'删除');
+    del.type='button';
+    del.setAttribute('aria-label','删除此参数');
+    del.addEventListener('click',function(){row.remove();refresh();});
+    row.appendChild(select);
+    row.appendChild(del);
+    get('jni_params').appendChild(row);
+  }
+  function refresh(){
+    var inputs=get('jni_params').querySelectorAll('select');
+    var sig='(',proto=['JNIEnv* env','jobject thiz'],count=0;
+    for(var i=0;i<inputs.length;i++){
+      var value=inputs[i].value;
+      if(!value){continue;}
+      count++;
+      sig+=value;
+      proto.push(types[value][1]+' a'+count);
+    }
+    var ret=get('jni_ret').value;
+    var shortRet=types[ret][1];
+    sig+=')'+ret;
+    var method=(get('jni_method').value||'').trim();
+    var valid=/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(method);
+    var warn='';
+    if(!valid){
+      warn='\n[WARNING] 方法名需为简单 Java 标识符；注册字符串应按实际 Kotlin/Java 名称填写。';
+      method=method||'nativeMethod';
+    }
+    var impl=(valid?method:'jni_impl')+'_impl';
+    get('jni_sig_out').textContent='JVM descriptor:  '+sig+'\nJNINativeMethod signature: "'+sig+'"'+warn;
+    get('jni_proto_out').textContent='C/C++ implementation prototype:\n'+shortRet+' JNICALL '+impl+'('+proto.join(', ')+');';
+    get('jni_row_out').textContent='JNINativeMethod row:\n{const_cast<char*>("'+method+'"), const_cast<char*>("'+sig+'"),\n reinterpret_cast<void*>(&'+impl+')}';
+  }
+  get('jni_method').addEventListener('input',refresh);
+  get('jni_ret').addEventListener('change',refresh);
+  get('jni_add').addEventListener('click',function(){addRow('I');refresh();});
+  addRow('I');
+  addRow('Ljava/lang/String;');
+  refresh();
+  function switchTab(sig){
+    var panels=[get('jni_panel_sig'),get('jni_panel_diag')];
+    var tabs=[get('jni_tab_sig'),get('jni_tab_diag')];
+    panels[0].hidden=!sig;
+    panels[1].hidden=sig;
+    tabs[0].setAttribute('aria-selected',String(sig));
+    tabs[1].setAttribute('aria-selected',String(!sig));
+  }
+  get('jni_tab_sig').addEventListener('click',function(){switchTab(true);});
+  get('jni_tab_diag').addEventListener('click',function(){switchTab(false);});
+  function diagnose(){
+    var issues=[],fixes=[],top=0;
+    function add(level,title,symptom,fix){
+      var rank={ok:0,warn:1,bad:2};
+      if(rank[level]>top){top=rank[level];}
+      issues.push('['+level.toUpperCase()+'] '+title+'\n  Symptom: '+symptom+'\n  Action: '+fix);
+      if(fix){fixes.push(fix);}
+    }
+    if(get('jni_align').value==='0x1000'){
+      add('bad','16 KB page alignment','Android 15/16 devices on 16 KB kernels may reject or crash while loading the library.','Rebuild with -Wl,-z,max-page-size=16384; re-check every LOAD row with llvm-readelf -lW.');
+    }else{
+      add('ok','16 KB page alignment','LOAD p_align is at least 0x4000.','');
+    }
+    var stl=get('jni_stl').value;
+    if(stl==='static'){
+      add('bad','STL ownership across multiple .so','libc++_static can duplicate new/delete, RTTI and exception state; cross-library objects may crash or corrupt the heap.','Set ANDROID_STL=c++_shared and package exactly one matching libc++_shared.so.');
+    }else if(stl==='single_static'){
+      add('warn','Self-contained single .so','Static STL is workable for one isolated library, but binary size grows and C++ objects must not cross an STL boundary.','Keep all C++ ownership inside this one .so; expose a narrow C ABI if another library is added.');
+    }else{
+      add('ok','Shared STL ownership','All native libraries share one libc++ runtime.','');
+    }
+    var refs=get('jni_refs').value;
+    if(refs==='none'){
+      add('bad','Local reference growth','Long loops can overflow the local reference table and abort with a JNI reference-table failure.','Call DeleteLocalRef per item, or PushLocalFrame(32)/PopLocalFrame on every return path.');
+    }else if(refs==='frames'){
+      add('warn','Batched local frames','Frames reduce table pressure, but a frame still has a limit and every early return must pop it correctly.','Keep batches small, PopLocalFrame before throwing/returning, and test the largest input with CheckJNI.');
+    }else{
+      add('ok','Per-item local cleanup','DeleteLocalRef keeps the local table bounded.','');
+    }
+    var strip=get('jni_strip').value;
+    if(strip==='none'){
+      add('bad','Release symbols missing','A tombstone address cannot be mapped to a reliable function and line after the stripped library ships.','Archive the unstripped .so with ABI, Build ID, version and SHA-256; symbolize with llvm-symbolizer or ndk-stack.');
+    }else if(strip==='loose'){
+      add('warn','Unversioned debug symbols','The file can be overwritten or mixed with another build, causing wrong symbolization.','Move unstripped .so into a versioned symbol store keyed by Build ID and Git commit.');
+    }else{
+      add('ok','Symbol archive policy','An unstripped library is retained with traceable release metadata.','');
+    }
+    var label=top===2?'HIGH':(top===1?'MEDIUM':'LOW');
+    var badge=get('jni_risk');
+    badge.textContent=label+' RISK';
+    badge.className='jni_badge '+(top===2?'jni_bad':(top===1?'jni_warn':'jni_ok'));
+    get('jni_diag_out').textContent=issues.join('\n\n');
+    get('jni_cmd_out').textContent='Fix / verify commands:\n'+(fixes.length?fixes.join('\n'):
+      '${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf -lW path/to/lib.so\nawk \'$1=="LOAD" {print $NF}\'');
+  }
+  ['jni_align','jni_stl','jni_refs','jni_strip'].forEach(function(id){get(id).addEventListener('change',diagnose);});
+  diagnose();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_jni_type_signature_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
 })();
 </script>

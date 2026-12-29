@@ -202,7 +202,7 @@ Service 业务逻辑层（因为一个业务可能包含多次跨表 DAO 操作�
 </details>
 ### 第 22 课：无缝衔接路线：接下来直通哪 3 门课？`【求职考证】`
 1. 还没写完 Java 基础 & MyBatis → 回去啃 **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)**；
-2. 补构建协作 → **[Git / Maven / Gradle（22 课）](../git-maven-gradle-course/Git_Maven_Gradle_零基础到协作教程.html)**；
+2. 补构建协作 → **[Git / Maven / Gradle（22 课）](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html)**；
 3. 直奔企业级项目求职 → **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** + **[MySQL](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)** + **[Redis](../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html)**！
 
 **5 分钟练习**：对照你的目标岗位，在 3 门后续课里勾出本周主攻的第 1 门。
@@ -270,6 +270,3 @@ public class EncodingAndTraceFilter implements Filter {
 - IntelliJ IDEA（单步跟踪 `DispatcherServlet` → Filter 调用栈）
 
 > **组合用法口诀**：调试 HTTP 请求先开浏览器 Network 看原报文 → 查 Tomcat `catalina.out` 异常首行 → 用 `curl -v` 脱离页面单独验接口与 Cookie/Header。
-
-### 四、「一招验真」带徒弟自检
-- **通关动作**：画出一次请求从浏览器出发经过 `Filter → DispatcherServlet → Controller → Filter` 的完整进出顺序，并解释为何不能在 Servlet 实例变量里存登录用户 ID。
