@@ -1,15 +1,12 @@
 # Java SE 核心语言零基础到进阶（JDK 21 LTS）（24 课 + 2 附录）
 
-> **官方下载与权威文档直链**（适配基线：`JDK 21 LTS` · 核验 `2026-12`）：[Adoptium Temurin JDK 21](https://adoptium.net/) · [Oracle Java 21 文档](https://docs.oracle.com/en/java/javase/21/) · [IntelliJ IDEA 官网](https://www.jetbrains.com/idea/)
-> *安全提示：一律从上方 `https://` 官网下载 JDK 与 IDEA，拒绝激活破解工具；安装路径避免中文与空格。*
-
 > **课程拆分说明**：本课**只讲纯净的 Java SE 语言核心**（不含 MyBatis/Spring）。想学数据库持久层请接 [《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)；想看 100 课一站式老合集请看 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html)。
 
 ## 阶段一：三端环境与基础语法（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` JDK、JRE、JVM 与一次编译到处运行
 
-很多人刚学 Java 就被 JDK、JRE、JVM 三个缩写劝退。其实打个生活比方就秒懂：**JVM（Java 虚拟机）就像各地通用的“同声传译员”**，Windows、macOS、Linux 三国语言不通，但你写好的 `.java` 源码先经 `javac` 翻译成统一的“国际标准乐谱”——`.class` 字节码，只要电脑上装了对应系统的 JVM，它就能把同一份 `.class` 现场演奏出来，这就是“一次编译，到处运行”。而 **JRE** 是“传译员 + 基础词典（运行时类库）”，**JDK** 则是开发者的全套工具箱（包含 JRE 以及 `javac` 编译器、调试器等），写代码装 JDK 就够了。
+很多人刚学 Java 就被 JDK、JRE、JVM 三个缩写劝退。用生活类比说明：**JVM（Java 虚拟机）就像各地通用的“同声传译员”**，Windows、macOS、Linux 三国语言不通，但你写好的 `.java` 源码先经 `javac` 翻译成统一的“国际标准乐谱”——`.class` 字节码，只要电脑上装了对应系统的 JVM，它就能把同一份 `.class` 现场演奏出来，这就是“一次编译，到处运行”。而 **JRE** 是“传译员 + 基础词典（运行时类库）”，**JDK** 则是开发者的全套工具箱（包含 JRE 以及 `javac` 编译器、调试器等），写代码装 JDK 就够了。
 
 ```java
 // 保存为 Hello.java，终端执行：javac Hello.java && java Hello
@@ -21,6 +18,39 @@ public class Hello {
 ```
 
 **新手最容易踩的坑**：文件名和 `public class` 类名大小写不一致（例如文件叫 `hello.java` 但类写 `public class Hello`），或者运行 `java Hello.class` 多加了 `.class` 后缀，都会立刻报 `ClassNotFoundException` 或编译失败；记住编译带 `.java`，运行只写类名 `java Hello`。
+
+#### JDK 版本演进与标准 Java 工程目录结构
+
+| 版本 | 类型 | 核心特征 |
+| --- | --- | --- |
+| JDK 8 | 历史 LTS | Lambda、Stream API、Optional、`java.time` |
+| JDK 11 | LTS | `var`（10）、标准 `HttpClient`、移除 JavaFX/EE 模块 |
+| JDK 17 | LTS | `record`、`sealed` 类、文本块、Switch 模式匹配预览 |
+| JDK 21 | 主流 LTS | **虚拟线程（Virtual Threads）**、记录模式、序列化集合 |
+| JDK 25 | 新一代 LTS | 持续演进，生产采用前核查 Spring/中间件官方支持矩阵 |
+
+```text
+my-java-app/
+├── pom.xml (或 build.gradle.kts)  # 构建与依赖管理
+└── src/
+    ├── main/java/com/example/     # 业务源码（包名对应目录层级）
+    ├── main/resources/            # 配置文件（application.yml 等）
+    └── test/java/com/example/     # 单元测试源码
+```
+
+
+#### Java 平台三层体系与基础名词对照
+
+```text
+JDK (开发工具包: javac / jdb / jar)
+ └── JRE (运行环境: 核心类库 java.lang / java.util / java.io)
+      └── JVM (虚拟机: 类加载 ClassLoader → 字节码执行/JIT → GC 垃圾回收)
+```
+
+- **核心术语速查**：**字节码（`.class`）** = `javac` 编译出的跨平台中间指令；**`Classpath`** = JVM 查找类的路径；**对象（堆 Heap）vs 局部变量（栈 Stack）**；**值传递铁律** = Java 所有参数均为值传递（对象传递的是引用地址的拷贝）。
+
+
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 三端安装 JDK 21 LTS（Win / macOS / Linux）
 
@@ -64,7 +94,7 @@ public class MoneyDemo {
 
 ### 第 4 课 `【零基础必修】` `String` 不可变、`equals()` vs `==` 与 `StringBuilder`
 
-在 Java 里，`String` 是一张“过塑封死的纸条”——一旦创建内容就不能原地修改，你写 `s = s + "a"` 其实是在内存里印了一张新纸条再把标签贴过去。如果你在 `for` 循环里拼一万次字符串，就会造出一万张废纸把内存拖慢，此时必须换用“可反复擦写的白板” **`StringBuilder`**。另一个头号考题是比相等：`==` 比较的是“两张纸条是不是同一张物理纸（内存地址）”，而 `equals()` 才是“逐字核对上面写的内容一不一样”。
+在 Java 里，`String` 是一张“过塑封死的纸条”——一旦创建内容就不能原地修改，执行 `s = s + "a"` 时会在内存中创建新字符串对象再切换引用。如果你在 `for` 循环里拼一万次字符串，就会造出一万张废纸把内存拖慢，此时必须换用“可反复擦写的白板” **`StringBuilder`**。另一个头号考题是比相等：`==` 比较的是“两张纸条是不是同一张物理纸（内存地址）”，而 `equals()` 才是“逐字核对上面写的内容一不一样”。
 
 ```java
 import java.util.Objects;
@@ -129,11 +159,6 @@ public class PassByValueDemo {
 
 **新手最容易踩的坑**：误以为在方法里写 `user = new User("新名字")` 能把调用方的变量换掉，结果外部变量还是原来的旧对象。想要“换新对象”给外部，老老实实通过 `return` 返回新对象让调用方接收。
 
-<details>
-<summary>自测：为什么比较两个用户输入字符串相等时必须用 Objects.equals(a, b) 而不能用 a == b？</summary>
-== 比较的是内存地址是否同一对象，从网络或输入读取的字符串往往是不同对象实例；Objects.equals() 比较真实字符内容且天然防止空指针。
-</details>
-
 ## 阶段二：面向对象与现代 Java 建模（第 7–11 课）
 
 ### 第 7 课 `【核心必学】` 类、对象、封装、构造方法与 `static`
@@ -189,7 +214,7 @@ public class PolyDemo {
 
 **新手最容易踩的坑**：为了少写两行复用代码，强行让毫不相干的类去 `extends` 父类（比如让 `OrderService` 继承 `DateUtils`），导致父类一改全线炸裂；记住：**只有真正满足“A 是 B 的一种（is-a）”时才用继承，工具复用一律靠组合或静态方法**。
 
-### 第 9 课 `【核心必学】` 现代 Java 神器：`record` 与 `sealed` 类
+### 第 9 课 `【核心必学】` 现代 Java 特性：`record` 与 `sealed` 类
 
 老派 Java 最被人吐槽的就是“写个只存 3 个字段的数据包，要写 60 行 `private` 字段、构造方法、`getter`、`equals`、`hashCode` 和 `toString`”。JDK 17/21 的 **`record`（记录类）**彻底终结了这种体力活——它就像一张不可篡改的“快递电子面单”，一行代码编译器自动帮你生成全套方法且天生不可变。再配合 **`sealed`（密封类/接口）**，相当于在公司门口贴告示：“本公司只承认 `Alipay` 和 `WechatPay` 两种支付方式，闲人免进”，以后写 `switch` 时编译器就能帮你盯紧有没有漏掉某个分支！
 
@@ -263,11 +288,6 @@ public class TryResourceDemo {
 
 **新手最容易踩的坑**：为了消除红色波浪线，顺手写下 `catch (Exception e) {}`（空块把报错生吞了），或者只写 `e.printStackTrace()` 后继续往下执行，结果程序表面没崩、数据全错，半夜排查日志一条线索都没有！记住：**抓到异常要么记录完整堆栈并做降级，要么包装成业务异常往上抛**。
 
-<details>
-<summary>自测：为什么用 record 定义的对象放进 HashMap 当 Key，几乎不会踩“找不到对象”和“内存泄漏”的坑？</summary>
-因为编译器会为 record 自动成对生成一致的 equals() 与 hashCode()，且所有组件字段默认都是 final 不可变的，放进 HashMap 后哈希值永远不会中途改变。
-</details>
-
 ## 阶段三：集合、泛型、函数式与 IO（第 12–17 课）
 
 ### 第 12 课 `【核心必学】` `List` 选型：`ArrayList` vs `LinkedList`
@@ -291,7 +311,7 @@ public class ListDemo {
 
 ### 第 13 课 `【核心必学】` `HashMap` 底层原理与并发坑
 
-`HashMap` 是 Java 程序员每天敲得最多的字典神器，你可以把它想象成“一排带编号的储物柜（数组）”。存一对 `key -> value` 时，先算 `key` 的哈希值决定放几号柜；如果不同 key 撞到了同一个柜子（哈希冲突），就在柜子里挂成一串**链表**；JDK 8+ 很聪明，当同一柜子里挂超过 8 个元素且总柜子数达到 64 时，会自动把链表升级成**红黑树**，防止查找退化成慢吞吞的逐个翻找。**但务必记住：普通 `HashMap` 完全不是线程安全的！**多线程同时往里塞数据，轻则数据被默默覆盖丢失，重则触发诡异异常。
+`HashMap` 是 Java 程序员最常用的键值集合，你可以把它想象成“一排带编号的储物柜（数组）”。存一对 `key -> value` 时，先算 `key` 的哈希值决定放几号柜；如果不同 key 撞到了同一个柜子（哈希冲突），就在柜子里挂成一串**链表**；JDK 8+ 很聪明，当同一柜子里挂超过 8 个元素且总柜子数达到 64 时，会自动把链表升级成**红黑树**，防止查找退化成慢吞吞的逐个翻找。**但务必记住：普通 `HashMap` 完全不是线程安全的！**多线程同时往里塞数据，轻则数据被默默覆盖丢失，重则触发诡异异常。
 
 ```java
 import java.util.concurrent.ConcurrentHashMap;
@@ -400,16 +420,11 @@ public class FileDemo {
 
 **新手最容易踩的坑**：一是用 `Files.lines()` 没包在 `try-with-resources` 里，底层文件句柄一直占着，Windows 下后面删文件直接报错被占用；二是硬拼 `"C:\\dir\\" + name` 路径且不传 UTF-8，换台电脑中文全变“锟斤拷”，用 `Path.of("dir", name)` + `StandardCharsets.UTF_8` 彻底免疫。
 
-<details>
-<summary>自测：为什么在多线程环境里绝不能拿 SimpleDateFormat 或普通 HashMap 当全局共享变量？</summary>
-两者都不是线程安全的，并发调用会出现日期错乱、异常甚至数据覆盖丢失。应分别改用 DateTimeFormatter 和 ConcurrentHashMap。
-</details>
-
 ## 阶段四：并发编程、JVM 与工程进阶（第 18–24 课）
 
 ### 第 18 课 `【进阶精通】` 线程安全三要素、原子类、`synchronized` 与 `ReentrantLock`
 
-多线程就像多个厨师共用同一口锅和同一张账本：如果不定规矩，就会撞出**三大并发顽疾**——**原子性**（`count++` 其实是读、加、写三步，两个人同时读到 10 都写回 11，少算一次）、**可见性**（A 改了数据还在自己 CPU 缓存里，B 根本看不见）、**有序性**（指令重排）。解决工具按轻重排个队：简单计数直接上无锁的 **`AtomicInteger`**（底层靠硬件 CAS 一次搞定）；代码块互斥用 **`synchronized`**（JVM 自动加锁解锁，省心）；需要可中断、超时等锁或公平锁时，再请出 **`ReentrantLock`**。
+多线程就像多个厨师共用同一口锅和同一张账本：如果不定规矩，就会撞出**三大并发顽疾**——**原子性**（`count++` 包含读、加、写三步，两个人同时读到 10 都写回 11，少算一次）、**可见性**（A 改了数据还在自己 CPU 缓存里，B 根本看不见）、**有序性**（指令重排）。解决工具按轻重排个队：简单计数直接上无锁的 **`AtomicInteger`**（底层靠硬件 CAS 一次搞定）；代码块互斥用 **`synchronized`**（JVM 自动加锁解锁，省心）；需要可中断、超时等锁或公平锁时，再请出 **`ReentrantLock`**。
 
 ```java
 import java.util.concurrent.atomic.AtomicInteger;
@@ -581,11 +596,6 @@ public class LedgerCli {
 
 **新手最容易踩的坑**：记账备注里用户一旦输入英文逗号 `,`（例如 `"午餐,加鸡腿"`），直接 `split(",")` 会把整行 CSV 切错位！进阶练习时要学会校验输入或改用 JSON/转义处理，并且为 `args.length < 3` 与非数字金额做好友好提示，别让用户看到一屏红色堆栈。
 
-<details>
-<summary>自测：为什么 JDK 21 的虚拟线程非常适合高并发 HTTP/数据库 IO，却不能让单个纯 CPU 死循环变快？</summary>
-虚拟线程在遇到阻塞 IO 时会自动让出载体平台线程给其他虚拟线程跑，大幅提升并发吞吐；但纯 CPU 密集计算依然受物理核心数限制。
-</details>
-
 ## 附录
 ### 附录 A 现代 Java 21 核心速查
 - **`record`** 不可变数据类；**`BigDecimal("1.0")`** 精确金额；**`java.time`** 线程安全时间；**`ConcurrentHashMap`** 线程安全映射；**`Virtual Threads`** 高并发 IO 轻量线程。
@@ -657,6 +667,6 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 ### 三、随身工具箱与老手组合口诀
 - IntelliJ IDEA（Ctrl+Alt+V 提取变量、Stream Trace 可视化看流步骤！）
 - JShell（JDK 自带交互式验证小语法，不用建项目建 `main`！）
-- JMH（Java 官方微基准压测神器，别用 `currentTimeMillis` 瞎测性能）
+- JMH（Java 官方微基准压测工具，避免仅用 `currentTimeMillis` 估算性能）
 
 > **组合用法口诀**：JDK 21 LTS 编写 → 优先 `record` / `List.of` 减少可变状态 → `IDE 警告清零 + JUnit 5` 覆盖空值、负数、并发边界。

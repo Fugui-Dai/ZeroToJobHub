@@ -5,7 +5,7 @@
 ## 阶段一：Android App 内部结构全透视（第 1–6 课）
 
 ### 第 1 课 APK 与 AAB 到底是什么？拆开一个你自己编译的 Android 安装包 `【核心必学】`
-- **大白话类比**：很多人以为 `.apk` 是什么神秘加密黑盒，其实把它后缀改成 `.zip` 解压，它就是一个标准 ZIP 快递箱！里面整整齐齐装着 5 样核心物件：
+- **大白话类比**：`.apk` 本质是标准 ZIP 压缩包，修改后缀解压后它就是一个标准 ZIP 快递箱！里面整整齐齐装着 5 样核心物件：
   1. **`AndroidManifest.xml`**：App 的“营业执照与消防清单”——写着包名、版本号、申请的权限以及对外暴露的页面和服务。
   2. **`classes.dex`（可能有多个 `classes2.dex`）**：你写的 Java / Kotlin 代码编译后的 Dalvik/ART 字节码。
   3. **`lib/arm64-v8a/*.so`**：C/C++ 通过 NDK 编译生成的原生 ARM64 ELF 动态库。
@@ -27,7 +27,7 @@ aapt2 dump permissions app-release.apk
   2. `android:allowBackup` 若含敏感数据应设为 **`false`** 或配置严格 `dataExtractionRules`；
   3. `android:usesCleartextTraffic` 设为 **`false`**，杜绝意外明文 HTTP；
   4. 检查每一个 `Activity` / `Service` / `BroadcastReceiver` / `ContentProvider`：除了桌面启动入口和确需外部拉起的 Deep Link，其余一律设 **`android:exported="false"`**！
-- **老师傅避坑**：从 Android 12（API 31）起，凡含 `<intent-filter>` 的组件必须显式写明 `android:exported`，千万别图省事给内部页面顺手填成 `true` 导致任意第三方 App 越权拉起！
+- **老师傅避坑**：从 Android 12（API 31）起，凡含 `<intent-filter>` 的组件必须显式写明 `android:exported`，不要随意给内部组件设为 `true` 导致任意第三方 App 越权拉起！
 
 ### 第 3 课 Dalvik、ART 与 DEX 字节码（Smali 概念零基础扫盲） `【核心必学】`
 - **大白话类比**：电脑上的 Java 跑在 JVM 上，吃的是 `.class` 字节码；手机电量与内存宝贵，Android 专门造了一套更紧凑的字节码叫 **DEX（Dalvik Executable）**，把成百上千个类的字符串和常量去重打包进一个共享池里，交给现代 Android 的 **ART（Android Runtime）** 通过 AOT（安装/闲时提前编译成机器码）+ JIT（运行时即时优化）高效执行。
@@ -226,7 +226,7 @@ buildTypes {
 - **必须死守的法律与职业红线**：
   - **绝对禁止**把 Frida 用于任何非自有、未获书面授权的第三方商业 App 或游戏——包括但不限于：绕过他人证书校验（SSL Pinning）、绕过 Root/越狱或防作弊检测、修改会员/付费/积分返回值、或窃取他人商业算法！
   - **正当合法用途**：① 排查你自己编写的程序/App 疑难 Bug 与性能瓶颈；② 审核自家 Debug 包中第三方 SDK 是否在用户同意隐私政策前违规调用敏感系统 API；③ 蓝队在断网隔离沙箱中观察恶意样本的动态行为。
-- **老师傅避坑**：面试官问“你了解 Frida 吗？”，千万别只背网上的破解野路子！把 **DBI 底层原理 + `frida-gadget` 合规 QA 自检 + 正向架构如何防客户端被插桩篡改** 三点讲透，专业度瞬间拉满！
+- **老师傅避坑**：面试官问“你了解 Frida 吗？”，不要停留在非授权破解视角。把 **DBI 底层原理 + `frida-gadget` 合规 QA 自检 + 正向架构如何防客户端被插桩篡改** 三点讲透，更符合企业工程视角。
 
 ### 第 24 课 Frida 正当工程实践与“防插桩篡改”正向架构设计 `【进阶精通】`
 - **大白话类比**：就像车厂安全测试员用专业传感器测自家样车碰撞表现，再用测试结果把车身大梁焊得更结实——懂 DBI 的终极目的，是**自检自家产品合规性**与**把业务安全架构做到不怕客户端被观测**！
@@ -271,21 +271,6 @@ frida-trace -i "add_bonus" -f ./hello_debug
 - Frida 官方文档（开源动态插桩 DBI 框架，仅限自有/授权测试与防御研究）：`https://frida.re/docs/home/`
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：为什么在 Android 正式版里开启了 R8 混淆，依然不能把支付金额校验或私有云密钥放进客户端？</summary>
-R8 混淆只会把类名和方法名变短（如 `a.b()`），提高静态阅读成本并减小包体，但程序指令与常量依然运行在用户可控的设备上，无法提供密码学级别的保密性或防篡改性；核心密钥与权限/金额校验必须留在受控后端服务端。
-</details>
-
-<details><summary>自测 2：为什么发版前必须检查 APK Analyzer 里的“合并后 AndroidManifest.xml”，而不只是看自己写的 `AndroidManifest.xml`？</summary>
-因为 Gradle 在打包时会自动合并所有第三方 SDK 携带的清单文件，某些 SDK 可能悄悄注入了多余的敏感权限或 `android:exported="true"` 组件，只有审查最终合并产物才能彻底揪出隐患。
-</details>
-
-<details><summary>自测 3：线上收到混淆后的 Android 或 iOS 崩溃日志，分别需要什么文件和官方命令行工具来还原真实源码行号？</summary>
-Android Java/Kotlin 层需要同次构建归档的 `mapping.txt` + `retrace`；Android Native `.so` 需要未剥离符号的 `.so` + `ndk-stack`；iOS 需要对应 UUID 的 `.dSYM` 符号包 + `atos`。
-</details>
-
-<details><summary>自测 4：在移动 App 安全架构中，面对运行时动态插桩（DBI / Frida）风险，为什么不能只依赖客户端本地检测？正确的治本防线是什么？</summary>
-客户端运行在用户完全掌控的物理设备上，纯本地检测容易演变成无休止的猫鼠游戏且可能误伤正常用户；真正的治本防线是坚持“客户端永不可信”，将核心权限、金额、业务校验与防重放 100% 落在受控服务端，并辅以 Play Integrity / Apple App Attest 硬件背书与服务端风控。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

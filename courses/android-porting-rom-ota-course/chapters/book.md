@@ -1,7 +1,5 @@
 # Android / Linux 系统移植与 ROM 定制实战：Bring-up / 裁剪 / 签名与 OTA（40 课 + 3 附录）
 
-> **课程定位**：系统移植不是“把源码编过”，而是让一块新板从供电、启动链、内核、根文件系统、外设、Android 产品配置一直走到可签名、可升级、可回滚、可量产的固件。ROM 定制也不是删几个 APK，而是在兼容性、安全、体验与维护成本之间做可验证的工程取舍。
-
 > **安全与合法边界**：所有刷写、分区、签名、恢复出厂与安全配置都只能在自有开发板或明确授权的设备上进行。OTA 固件必须使用 `HTTPS`、数字签名与 `SHA256` 校验，并按产品威胁模型启用防回滚；严禁在固件中硬编码私钥、后门账号或调试口令，严禁绕过 `FRP` 或破解他人设备。`efuse`、防回滚索引和安全启动密钥可能不可逆，执行前必须确认板卡版本、备份与回退方案。
 
 > **先修与衔接**：AOSP 编译刷机可先读 [《AOSP 编译与 RK/全志 BSP》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)，内核与设备树可读 [《Linux 内核与 Android 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)，系统服务可读 [《Android Framework》](../android-framework-course/android_framework_course.html)，车载座舱可读 [《Android Automotive OS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。平台接口、分区格式、签名工具和认证规则会随版本变化，正式量产须以目标 Android/Linux BSP 与官方最新文档为准。
@@ -25,6 +23,9 @@
 移植工作应围绕输入、产物和证据组织：输入包括原理图、芯片手册、参考 BSP、目标 Android/Linux 版本、法规与认证要求；产物包括签名镜像、分区表、升级包、恢复工具和发布清单；证据包括启动日志、接口测试、VTS/CTS 或 Linux 功能测试、断电恢复和出厂验收记录。每个改动都应说明影响的镜像与升级路径，而不是只提交一条本地编译命令。
 
 新团队先建立“问题属于哪一层”的判断表。串口没有早期输出，优先查供电、时钟、启动介质和 Bootloader；内核已起但屏幕黑，查显示驱动、设备树和背光；Android 到开机动画后卡住，查 `init`、`logcat`、权限和系统服务；只有 OTA 失败，则查分区、payload、签名、槽位与防回滚。把层次分清，能避免用重刷或盲目改配置掩盖根因。
+
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio + CLion / VS Code**（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 新板 Bring-up 标准 7 步点火路线
 

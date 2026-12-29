@@ -1,8 +1,5 @@
 # HTML5 语义化与浏览器基础：文档结构 / 表单 / 无障碍 / DevTools 与 SEO（18 课 + 2 附录）
 
-> **官方下载、环境安装与权威文档直链**（适配基线：`HTML5 Living Standard` · 核验 `2026-12`）：[MDN HTML 参考](https://developer.mozilla.org/zh-CN/docs/Web/HTML) · [VS Code 官网](https://code.visualstudio.com/download) · [WHATWG HTML 规范](https://html.spec.whatwg.org/)  
-> *安全提示：一律从上方 `https://` 官网下载工具；安装路径避免中文与空格，属性与兼容性以 MDN / Can I Use 最新文档为准。*
-
 > **大厂零冗余三课分工（方案 B · 零重复）**：本课只专心讲透 **① HTML5 语义化骨架、表单、无障碍、SEO 与浏览器解析**。  
 > - **CSS 盒模型、Flexbox / Grid、响应式与 60fps 动效** → 前往 [② CSS 现代布局精通](../css-modern-layout-course/CSS现代布局零基础到Flex_Grid响应式与动效精通教程.html)  
 > - **JavaScript 语法、闭包、异步 `async/await`、DOM 与防抖节流** → 前往 [③ JavaScript 核心编程](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)
@@ -32,10 +29,14 @@
 
 为什么装 Live Server 插件？因为保存后浏览器自动刷新，反馈闭环缩短到 0.5 秒。**5 分钟练习**：创建一个含 `<h1>`、`<h2>` 和两段 `<p>` 的页面，删掉 `<meta charset="utf-8">` 看中文是否出现乱码，再加回来。
 
-<details>
-<summary>自测：<code>&lt;meta name="viewport" ...&gt;</code> 忘了写，在手机上会怎样？</summary>
-手机浏览器会假装自己是一台 980px 宽的电脑屏幕，把整个网页缩成极小的蚂蚁字，必须双指放大才能看清。
-</details>
+
+#### 网页运行全景架构（HTML / CSS / JS 三层分工）
+
+```text
+用户输入 URL ──► 浏览器下载 HTML ──► 解析构建 DOM 树
+                                ├──► 解析 CSS 构建 CSSOM 树 ──► Render Tree 布局绘制
+                                └──► 加载/执行 JS (defer) 操作 DOM 与请求接口
+```
 
 ### 第 2 课 `【零基础必修】` 语义化标签（告别满屏全写 `<div>`）
 
@@ -53,26 +54,16 @@
 
 **黄金口诀**：先想“它是什么角色”，找不到合适语义标签时，**才退回 `<div>`（块级容器）和 `<span>`（行内容器）**。跳页面用 `<a href="...">`，执行动作（提交、弹窗、切换）用 `<button type="button">`。
 
-<details>
-<summary>自测：<code>&lt;div onclick="..."&gt;</code> 当按钮用，会丢掉哪些原生能力？</summary>
-丢掉 Tab 键盘聚焦、Enter/Space 自动触发、<code>disabled</code> 禁用态和读屏器“按钮”角色播报。
-</details>
-
 ### 第 3 课 `【零基础必修】` 标题层级、文本语义、列表与引用
 
 标题 `<h1>`–`<h6>` 不是用来调字号大小的（字号归 ② CSS 管！），而是**整篇文章的大纲目录**：一个页面通常只有 1 个 `<h1>`，往下按 `h2 → h3 → h4` 逐级嵌套，不要从 `h1` 直接跳到 `h4`。常用正文语义标签：
 
 - **强调与提醒**：`<strong>`（重要内容，读屏器会加重语气）、`<em>`（语义强调）、`<mark>`（检索高亮关键词）。
 - **代码与时间**：`<code>`（行内代码）、`<pre><code>`（保留缩进的代码块）、`<kbd>`（快捷键如 `<kbd>Ctrl</kbd>+<kbd>S</kbd>`）、`<time datetime="2026-12-28">2026 年 12 月 28 日</time>`（机器可读时间）。
-- **列表三兄弟**：无序列表 `<ul>`（菜单、要点）、有序列表 `<ol>`（步骤顺序）、定义列表 `<dl><dt><dd>`（术语解释、键值详情）。
+- **3 类常用列表**：无序列表 `<ul>`（菜单、要点）、有序列表 `<ol>`（步骤顺序）、定义列表 `<dl><dt><dd>`（术语解释、键值详情）。
 - **引用与配图**：`<blockquote>`（大段引用，可配 `cite`）、`<figure>` + `<figcaption>`（图表与图注打包绑定）。
 
 **5 分钟练习**：把一份菜谱改成语义结构：标题 `<h1>`、食材用 `<ul>`、做法步骤用 `<ol>`、烹饪时间用 `<time>`。
-
-<details>
-<summary>自测：想让一段普通文字变粗但没有“非常重要”的语义，应该用什么？</summary>
-在 HTML 里保留普通 <code>&lt;p&gt;</code> 或 <code>&lt;span&gt;</code>，去 CSS 里设 <code>font-weight: 700</code>；不要滥用 <code>&lt;h3&gt;</code> 或 <code>&lt;strong&gt;</code> 凑视觉大小。
-</details>
 
 ### 第 4 课 `【零基础必修】` 超链接、锚点与路径铁律
 
@@ -84,11 +75,6 @@
 - **外链安全红线**：凡用 `target="_blank"` 新开标签页，养成习惯补齐 `rel="noopener noreferrer"`，防止旧环境下新页反控原窗口并减少来源泄漏。
 
 **5 分钟练习**：假设目录为 `site/docs/guide.html`，要引用 `site/images/cat.webp` 和回到 `site/index.html`，写出正确的两条相对路径（`../images/cat.webp`、`../index.html`）。
-
-<details>
-<summary>自测：根绝对路径 <code>/assets/a.css</code> 在直接双击打开本地 <code>file://</code> 时为什么容易失效？</summary>
-<code>/</code> 在 <code>file://</code> 下会指向磁盘根目录（如 <code>C:/assets/a.css</code>）而不是项目根目录；本地离线站点优先使用相对路径。
-</details>
 
 ### 第 5 课 `【核心必学】` 图片、音视频与原生懒加载
 
@@ -109,11 +95,6 @@
 - **预留尺寸 `width`/`height`**：浏览器在图片下载完成前就知道宽高比，提前占好坑位，页面不会突然往下跳。
 - **懒加载 `loading="lazy"`**：首屏**关键大图（LCP）不要加**（反而变慢！）；折叠线以下的长列表图再加 `loading="lazy"`。
 - **响应式换图 `<picture>`**：按屏幕宽度或格式支持优先提供 WebP/AVIF，兜底 JPG；音视频 `<video controls preload="metadata" poster="...">` 避免一打开页面就偷跑几百 MB 流量。
-
-<details>
-<summary>自测：首屏正中央最重要的 Banner 大图，应该加 <code>loading="lazy"</code> 吗？</summary>
-不应该！反而应该保持默认立即加载（必要时 <code>fetchpriority="high"</code>），避免推迟首屏主图渲染。
-</details>
 
 ## 阶段二：表格、表单与原生交互控件（第 6–10 课）
 
@@ -143,11 +124,6 @@
 
 `scope="col"` 标明列头、`scope="row"` 标明行头，`<caption>` 给表格一个正式标题。遇到跨列/跨行合并单元格用 `colspan`/`rowspan`，但记住：**如果是准备导入 Excel 或做筛选排序的数据表，尽量保持规整二维结构，不要滥用合并单元格。**
 
-<details>
-<summary>自测：在读屏器里，正确标注 <code>&lt;th scope="col"&gt;</code> 有什么实际好处？</summary>
-读屏器移动到某个单元格时，会自动先播报对应的列名和行名，盲人用户不会迷失在数字海洋里。
-</details>
-
 ### 第 7 课 `【核心必学】` 表单骨架、`<label>` 绑定与 `<fieldset>` 分组
 
 表单是网站收集用户输入的核心通道。三条铁律：
@@ -168,11 +144,6 @@
 
 **易踩坑**：`<form>` 里的普通辅助按钮（如“清空”或“发送验证码”）必须显式写 **`type="button"`**，否则默认是 `type="submit"`，一点就把整张表单交出去！
 
-<details>
-<summary>自测：用户点了 <code>&lt;label&gt;电子邮箱&lt;/label&gt;</code>，为什么光标没跳进输入框？</summary>
-多半是 <code>for</code> 的值和 <code>input</code> 的 <code>id</code> 没对上（或写成了 <code>name</code>）。
-</details>
-
 ### 第 8 课 `【核心必学】` 现代输入控件全览与手机键盘优化
 
 别把所有输入框都偷懒写成 `type="text"`！选对 `type` 和 `inputmode`，免费获得更好的体验和原生校验：
@@ -186,12 +157,7 @@
 | 日期/文件 | `type="date"` / `type="file" accept="image/*"` | 原生日期选择器 / 过滤文件类型 |
 | 可选建议 | `<input list="cities">` + `<datalist id="cities">` | 既能手输也能下拉选提示项 |
 
-**老师傅提醒**：做短信验证码或身份证号时**千万别用 `type="number"`**——它不仅会在前导 `0` 和超长数字精度上坑你，鼠标滚轮一滑还会把金额改掉！改用 `type="text" inputmode="numeric"`。
-
-<details>
-<summary>自测：为什么银行卡号、邮政编码推荐用 <code>type="text" inputmode="numeric"</code>？</summary>
-它们本质上是“数字字符组成的编号”，不是用来做加减乘除的数值；这样既保留手机数字键盘，又避免滚轮误改和去掉前导 0。
-</details>
+**老师傅提醒**：短信验证码、身份证号等**不要使用 `type="number"`**——它不仅会在前导 `0` 和超长数字精度上坑你，鼠标滚轮一滑还会把金额改掉！改用 `type="text" inputmode="numeric"`。
 
 ### 第 9 课 `【进阶精通】` 原生表单校验与安全底线
 
@@ -199,11 +165,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 
 - **何时用 `novalidate`**：当你打算用自定义 JS 提示样式统一展示错误时，可以在 `<form novalidate>` 关闭默认气泡——但必须确保自定义提示依然可达且清晰（涉及 JS 部分请转 ③ JavaScript）。
 - **不可妥协的安全红线**：**前端 HTML5 校验只负责改善用户体验，永远不能当安全防线！** 任何人按 F12 就能删掉 `required` 和 `maxlength` 直接伪造请求，**服务端必须对每一字段做完整二次校验**。
-
-<details>
-<summary>自测：把 <code>&lt;input type="file" accept=".png,.jpg"&gt;</code> 加上后，后端就可以放心不检查文件类型了吗？</summary>
-绝对不行！<code>accept</code> 只是打开选框时的默认过滤，用户随时可以切到“所有文件”或绕过浏览器直接上传恶意脚本。
-</details>
 
 ### 第 10 课 `【进阶精通】` 零 JS 原生交互标签：`<details>`、`<dialog>` 与 `<progress>`
 
@@ -213,11 +174,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 - **`<dialog>`**：原生模态弹窗（配合 JS `showModal()` 开启，自动带背景遮罩 `::backdrop`、聚焦锁与按 `Esc` 关闭）。
 - **`<progress value="65" max="100">`** 与 **`<meter value="0.7">`** ：前者表示**任务进度**（下载 65%），后者表示**已知区间的度量**（磁盘已用 70%）。
 - **新标准 `popover` 属性**：无 JS 一键做轻量气泡提示菜单（老旧浏览器使用前先查 Can I Use）。
-
-<details>
-<summary>自测：用 <code>&lt;details&gt;</code> 做 FAQ 折叠面板，相比纯 JS 控制 <code>display: none</code> 有什么隐藏优势？</summary>
-浏览器原生支持键盘操作与页面内查找自动展开，且在 JS 报错或被禁用时内容依然正常可读。
-</details>
 
 ## 阶段三：浏览器底层、无障碍与 SEO 元信息（第 11–15 课）
 
@@ -240,22 +196,12 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 - **`<link rel="canonical">`**：避免带参数的不同 URL（如 `?from=wechat`）分散搜索权重。
 - **离线注意**：纯本地项目千万不要在 `<head>` 里塞外网字体、CDN 脚本或统计探针，断网直接卡白屏。
 
-<details>
-<summary>自测：全站 100 个页面把 <code>&lt;title&gt;</code> 全写成“我的网站”，最大问题是什么？</summary>
-浏览器开多个标签分不清哪页是哪页，搜索引擎也无法判断每页的主题相关性。
-</details>
-
 ### 第 12 课 `【进阶精通】` 无障碍（A11y）必修：键盘、对比度与 ARIA 最小原则
 
 无障碍不只是帮助视障或行动不便人群，也在帮助**阳光下的手机用户、单手抱娃的用户、只用键盘的高效率工程师**。牢记三条底线：
 1. **ARIA 第一法则**：**能用原生 HTML 标签解决，就绝不用 ARIA 硬拼！** `<button>` 永远比 `<div role="button" tabindex="0">` 靠谱十倍。
 2. **键盘全通路**：所有可点击控件都能被 `Tab` 走到、能看出明显焦点框（别全局粗暴写 `outline: none`！）、弹窗支持 `Esc` 关闭。
 3. **非颜色唯一提示**：报错不能只把边框变红，还要配文字或图标（色觉障碍者分不清红绿）。动态区域（如搜索结果计数）可加 `aria-live="polite"` 温柔播报。
-
-<details>
-<summary>自测：纯图标按钮（如顶栏 <code>◐</code> 或 <code>×</code>）没有可见文字，读屏器会怎么办？必须补什么属性？</summary>
-不补说明读屏器只会念“按钮”或奇怪符号；必须补 <code>aria-label="切换深浅主题"</code> / <code>aria-label="关闭"</code>。
-</details>
 
 ### 第 13 课 `【核心必学】` 浏览器 DevTools（F12）必会 4 个面板
 
@@ -266,11 +212,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 4. **Lighthouse**：一键跑“性能 / 无障碍 / 最佳实践 / SEO”体检报告，按红色建议逐条修复。
 
 **5 分钟练习**：打开任意网页按 `F12` → 点手机图标切 `390×844` 窄屏 → 切 `Network` 刷新一次，找到体积最大的前 3 个资源。
-
-<details>
-<summary>自测：为什么调试更新了 CSS/JS 却看不到变化，先查哪个开关？</summary>
-检查 Network 面板是否命中了浏览器强缓存（可勾选 Disable cache 或强刷 <code>Ctrl+Shift+R</code>）。
-</details>
 
 ### 第 14 课 `【进阶精通】` HTML 安全与资源加载策略（`defer` / `async` / `sandbox`）
 
@@ -283,11 +224,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 | `<script async src>` | 并行下载，**不阻塞解析** | 谁先下完谁立刻执行（不保顺序） | 彼此完全独立的统计/插件 |
 
 安全底线：**永远别把用户输入原样拼进 HTML 字符串**（反射/存储型 XSS，详细防御见 ③ JS）；嵌入不可信第三方网页用 `<iframe sandbox="allow-scripts">` 做沙箱隔离，并了解 HTTP 响应头 `CSP`（内容安全策略）能限制外域脚本偷跑。
-
-<details>
-<summary>自测：<code>a.js</code>（工具库）和 <code>b.js</code>（依赖 <code>a.js</code> 的主程序），应该用 <code>async</code> 还是 <code>defer</code>？</summary>
-必须用 <code>defer</code>（或 ES Module）！<code>async</code> 不保证执行顺序，<code>b.js</code> 可能比 <code>a.js</code> 先跑导致报未定义错。
-</details>
 
 ### 第 15 课 `【进阶精通】` 从输入 URL 到 DOM 树构建（浏览器渲染起点）
 
@@ -305,11 +241,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 ```
 
 **为什么要懂这一条？** 理解了它你就明白：① `<meta charset="utf-8">` 为啥必须写在最前面；② 为啥大 `<script>` 要加 `defer` 或放 `</body>` 前；③ 为啥把 HTML 里写歪的标签忘闭合时，浏览器会尽力“容错修复”，却经常把相邻区块吞进去造成诡异错位！
-
-<details>
-<summary>自测：<code>DOMContentLoaded</code> 和 <code>load</code> 两个事件有什么区别？</summary>
-<code>DOMContentLoaded</code> 在 HTML 解析成 DOM 树后立即触发（不等图片下完）；<code>load</code> 要等全部图片、样式表等外部资源都加载完成才触发。
-</details>
 
 ## 阶段四：互动工具与纯 HTML5 通关实战（第 16–18 课）
 
@@ -342,11 +273,6 @@ HTML5 自带一套零 JS 校验属性：`required`（必填）、`minlength` / `
 1. **给骨架穿上现代排版与响应式皮肤** → 前往 **[② CSS 现代布局精通（24 课）](../css-modern-layout-course/CSS现代布局零基础到Flex_Grid响应式与动效精通教程.html)**（盒模型、选择器权重、Flexbox、Grid、Bento、`clamp()`、`@container`、60fps 动效与渲染管线）。
 2. **给房子装上交互逻辑与数据通信** → 前往 **[③ JavaScript 核心编程（24 课）](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)**（ES6+、作用域/闭包、`Event Loop`、`Promise/async-await`、`fetch`、XSS 安全 DOM 与防抖搜索实战）。
 3. **再往上直通工程化框架与全栈** → [TypeScript + Vue 3](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html) / [Node.js 全栈](../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html)。
-
-<details>
-<summary>自测：为什么 React / Vue / 小程序最终都要求你先懂原生 HTML5 语义化？</summary>
-因为框架模板最终都会编译成浏览器的 DOM 节点；不懂语义、表单和无障碍，写出来的框架组件一样会出现 SEO 差、键盘不能用、手机弹错键盘的问题。
-</details>
 
 ## 附录
 

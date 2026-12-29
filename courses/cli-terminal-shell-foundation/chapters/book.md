@@ -1,9 +1,6 @@
 # 命令行终端与开发环境通用基础：Win / macOS / Linux（24 课 + 2 附录）
 
-> **官方下载、环境安装与权威文档直链**（适配基线：`PowerShell 5.1/7 · zsh · bash · OpenSSH` · 核验 `2026-12`）：[Microsoft Learn PowerShell](https://learn.microsoft.com/en-us/powershell/) · [Windows Terminal 官方页](https://learn.microsoft.com/en-us/windows/terminal/) · [Homebrew 官网](https://brew.sh/) · [GNU Bash 手册](https://www.gnu.org/software/bash/manual/) · [OpenSSH 官网](https://www.openssh.com/) · [Git 官网](https://git-scm.com/)
-> *安全提示：一律从上方 `https://` 官网或系统自带包管理器安装，拒绝陌生“一键环境包”与破解脚本；任何涉及删除文件、改权限或改注册表的命令，**先看懂路径再回车！***
-
-> **前置知识与本课定位**：学完 [《彻底零基础第一公里》](../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html) 即可开读。无论你以后学 Python、Go、Java、前端、Docker、Linux、嵌入式，还是用 Claude Code / Codex / Antigravity CLI，**80% 的零基础入门卡顿其实不是代码太难，而是终端路径、`PATH`、权限、编码、端口和包管理器没搞明白！** 这 24 课专门把这座桥铺平。
+> **前置知识**：建议先完成 [《电脑硬件与基础操作》](../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html)。无论你以后学 Python、Go、Java、前端、Docker、Linux、嵌入式，还是用 Claude Code / Codex / Antigravity CLI，**80% 的零基础入门卡顿其实不是代码太难，而是终端路径、`PATH`、权限、编码、端口和包管理器没搞明白！** 这 24 课专门把这座桥铺平。
 
 ## 阶段一：破除黑框恐惧，建立终端空间感（第 1–5 课）
 
@@ -23,10 +20,12 @@
 - macOS：`Cmd + Space` 输入 `Terminal` 打开，输入 `echo hello` 回车；
 - Linux：`Ctrl + Alt + T` 打开，输入 `echo hello` 回车。
 
-<details>
-<summary>自测：为什么很多教程让你打开终端而不是一直用鼠标点？</summary>
-1) 一条命令能精确完成鼠标点 50 次的操作；2) 报错信息清晰可复制给文档或 AI 排查；3) 程序员与服务器绝大多数场景（Docker、SSH、CI/CD、AI CLI）只有命令行界面。
-</details>
+
+#### 终端、Shell 与操作系统关系全景
+
+```text
+你输入的命令 ──► 终端模拟器 (Windows Terminal / iTerm2) ──► Shell 解释器 (PowerShell / Bash / Zsh) ──► 操作系统内核与可执行文件 (按 PATH 查找)
+```
 
 ### 第 2 课 `【零基础必修】` 读懂命令行的“语法公式”
 
@@ -87,11 +86,6 @@ cd "C:\Users\Demo\My Project"
 3. 严禁对 `/`、`~`、`C:\`、`*` 执行递归强删；
 4. 让 AI 代理执行删除前，**必须逐字检查完整目标路径**。
 
-<details>
-<summary>自测：为什么刚新建了文件却报错 No such file or directory？</summary>
-90% 是当前工作目录不对（你以为在项目文件夹里，其实还在主目录）。先用 pwd 查看当前位置，再用 ls 确认文件名大小写与扩展名（Windows 默认有时会隐藏 .txt 后缀！）。
-</details>
-
 ## 阶段二：彻底吃透环境变量、`PATH` 与权限（第 6–10 课）
 
 ### 第 6 课 `【零基础必修】` 为什么装完 Python/Node/Git 还提示“不是命令”？
@@ -130,7 +124,7 @@ echo "$APP_PORT"
 - **Windows**：平时用普通终端即可；只有安装系统级驱动/工具时才右键“以管理员身份运行”。
 - **macOS / Linux**：用 `ls -l` 查看权限（如 `-rwxr-xr-x`，依次表示 **拥有者 / 用户组 / 其他人** 的读 `r`、写 `w`、执行 `x`）。给自己的脚本加执行权限用 `chmod +x run.sh`。
 
-**严重误区纠偏**：遇到 `Permission denied` 时，**千万别学网上瞎贴 `chmod -R 777` 或全程用 `root/sudo` 跑项目！** 正确顺序是：先看是谁的文件（`ls -l`）→ 是不是该放到自己的 `~` 用户目录而不是系统目录 `/usr` → 只给最小必要权限。
+**注意**：遇到 `Permission denied` 时，**禁止盲目执行 `chmod -R 777` 或全程使用 `root/sudo` 运行项目。** 正确顺序是：先看是谁的文件（`ls -l`）→ 是不是该放到自己的 `~` 用户目录而不是系统目录 `/usr` → 只给最小必要权限。
 
 ### 第 9 课 `【核心必学】` UTF-8 编码与换行符 `CRLF` vs `LF`
 
@@ -202,11 +196,6 @@ Get-ChildItem -File | Sort-Object Length -Descending | Select-Object -First 5
 - Node.js：`nvm` / `fnm` 管理 Node 版本，依赖装在项目自己的 `node_modules` 里；
 - Go / Rust / Java：也都有各自的项目依赖清单（`go.mod` / `Cargo.toml` / `pom.xml`）。
 
-<details>
-<summary>自测：为什么绝不应该把所有 Python 包都装进系统全局环境？</summary>
-不同项目常依赖互相冲突的库版本。给每个项目建独立虚拟环境 .venv，删掉重建只要几秒，绝不会污染系统或其他项目。
-</details>
-
 ## 阶段四：网络、端口、进程、SSH 与镜像排错（第 16–20 课）
 
 ### 第 16 课 `【核心必学】` `localhost`、`127.0.0.1`、`0.0.0.0` 与端口
@@ -270,11 +259,6 @@ Get-ChildItem -File | Sort-Object Length -Descending | Select-Object -First 5
 5. 检查 `git --version`、`python --version`（或 `python3 --version`）及对应 `PATH` 位置；
 6. 最后确认你站在 `workspace/` 目录，用交互检查确认无误后删掉临时练习文件夹 `cli-check`。
 
-<details>
-<summary>自测：拿到一条 AI 给你的命令，按下回车前必查哪 3 件事？</summary>
-1) 这条命令是只读查询，还是会删除/覆盖/联网上传？2) 目标路径是不是我当前项目的正确路径（没有误指系统盘或主目录）？3) 有没有需要 sudo、关闭 SSL 校验或泄露密钥的可疑参数？
-</details>
-
 ## 附录
 
 ### 附录 A 命令行高频符号与名词速查表
@@ -314,7 +298,7 @@ Get-ChildItem -File | Sort-Object Length -Descending | Select-Object -First 5
 
 ### 三、随身工具箱与老手组合口诀
 - ripgrep (`rg`)（比老 grep 快十倍，默认忽略 `.git`/`node_modules`）
-- fzf（模糊搜索历史命令、文件、Git 分支神器）
+- fzf（命令行模糊搜索历史命令、文件与 Git 分支）
 - tmux / Windows Terminal（分屏常驻会话，SSH 断网不杀任务）
 
 > **组合用法口诀**：先 `pwd` + `ls` 确认位置 → `rg` 搜内容、`find` 找文件 → 复杂命令用 `| Out-Host` 或 `| less` 预览，确认无误再落盘执行。

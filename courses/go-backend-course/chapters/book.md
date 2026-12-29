@@ -23,6 +23,25 @@ Go 的“简单”不等于“容易精通”。垃圾回收减少手动内存�
 
 **本课验收**：用三句话说明 Go 适合与不适合的场景；写出一个静态编译二进制的优点和代价（镜像/调试/GC）。口诀：**少语法，不少语义；轻协程，要管生命周期。**
 
+#### Go Modules（`go.mod` / `go.sum`）与标准项目目录结构
+
+- **`Go Modules`**（Go 1.11+ 标准，替代早期 `GOPATH`）：根目录 `go.mod` 记录模块路径、Go 版本与依赖清单，`go.sum` 锁定哈希校验值确保可复现构建。
+
+```text
+my-go-app/
+├── go.mod               # 模块定义与依赖版本
+├── go.sum               # 依赖校验哈希（必须提交 Git）
+├── cmd/server/main.go   # 程序入口（可放多个可执行程序）
+├── internal/            # 私有业务代码（编译器强制禁止外部模块引用）
+│   ├── handler/         # HTTP/gRPC 接口层
+│   ├── service/         # 业务逻辑层
+│   └── repo/            # 数据库访问层
+└── pkg/                 # 可被外部复用的公共库（按需创建）
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **GoLand** 或 **VS Code（Go 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课 `【零基础必修】` 三端安装、`go env` 与 `go mod`：环境先可复现
 
 Windows/macOS/Linux 都从官方下载渠道安装 Go，安装后确认 `go version`、`go env GOPATH GOMODCACHE GOOS GOARCH`。`GOPATH` 是旧工作区与模块缓存相关目录，现代项目通常在自己的目录创建 `go.mod`，不要求把源码放进固定 GOPATH；`GOMODCACHE` 保存模块缓存，CI 可缓存它但不能缓存不可信构建产物。`GOBIN`/工具版本可用 `go install` 管理，生产构建记录版本号。

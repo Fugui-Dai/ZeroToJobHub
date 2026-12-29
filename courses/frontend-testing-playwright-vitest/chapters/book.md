@@ -23,6 +23,9 @@
 
 <!-- WIDGET:a11y_i18n_lab -->
 
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课：AAA、测试替身与隔离原则`【零基础必修】`
 Arrange 准备输入与环境，Act 执行用户动作，Assert 验证可观察结果；测试替身分 stub、spy、mock、fake 等，目标是隔离外部不稳定依赖而不是替代被测核心。每个测试有独立状态、固定时钟、随机数与网络，不依赖执行顺序；失败信息要直接说明期望和实际。
 
@@ -73,7 +76,7 @@ vi.useFakeTimers 可控制 setTimeout、Date 与定时调度，但 Promise 微�
 ### 第 7 课：查询优先级与可访问名称`【核心必学】`
 getByRole 表达语义与名称，getByLabelText 保护表单关联，getByText 适合稳定用户文案；getByTestId 只在无语义或视觉测试需要时兜底。query 用于期望不存在，find 用于异步出现，get 用于同步必须存在。可访问名称可能来自 aria-label、aria-labelledby、label 或内容，测试应验证最终名称而不是猜测属性。
 
-**自测与复盘**：为搜索框、图标按钮、复选框分别选择查询方式，并判断哪一个其实应补 role 或 label。
+**自测与复盘**：为搜索框、图标按钮、复选框分别选择查询方式，并判断哪一个应补充 `role` 或 `label`。
 <details>
 <summary>参考要点</summary>
 优先角色+名称、标签和用户文本；testid 是最后手段，selector 查不到优先补语义，而不是拉长 CSS 层级。

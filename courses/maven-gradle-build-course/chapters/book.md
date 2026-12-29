@@ -1,8 +1,5 @@
 # Maven 与 Gradle 构建工具实战（Java / Kotlin 专属）（20 课 + 3 附录 + 模板速查）
 
-> **官方下载与权威文档直链**（适配基线：`Maven 3.9 · Gradle 8.x Kotlin DSL` · 核验 `2026-12`）：[Apache Maven 官网](https://maven.apache.org/) · [Gradle 官方文档](https://docs.gradle.org/) · [Maven Central 搜索](https://central.sonatype.com/)
-> *安全提示：所有依赖坐标与仓库镜像仅认准官方 `https://` Maven Central 或可信高校/云厂商 HTTPS 镜像，切勿使用不明来历私服！*
-
 > **课程拆分说明**：因为 **Git 是全语言通用技能**，而 Maven / Gradle 主要服务 **Java / Kotlin / Android** 生态，现已拆分为独立课程！通用 Git 请看 [《Git 版本控制实战》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html)。
 
 ## 阶段一：构建工具与 Maven 核心（第 1–10 课）
@@ -20,6 +17,9 @@ mvn -v   # 预期输出 Apache Maven 3.9.x 与当前绑定的 JDK 21 路径
 ```
 
 **新手最容易踩的坑**：把下载下来的 `.jar` 包手工硬塞进 Git 仓库提交，导致仓库体积暴涨几百 MB 还跟 `pom.xml` 版本打架；正确做法永远是在 `pom.xml` 或 `build.gradle.kts` 里声明依赖，并把 `target/`、`build/` 放进 `.gitignore`。
+
+
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【核心必学】` 依赖坐标三要素：`groupId : artifactId : version`
 
@@ -197,11 +197,6 @@ mvn clean deploy
 ```
 
 **新手最容易踩的坑**：上线前把带着 `-SNAPSHOT` 的依赖直接带进了生产环境！万一明天同事顺手推了个不兼容的新快照，下次紧急热修复重新打包时直接把线上炸穿。铁律：**任何发往生产的分支，严禁残留 `SNAPSHOT` 依赖**（可用 `maven-enforcer-plugin` 在 CI 自动拦截）。
-
-<details>
-<summary>自测：项目启动突然报 NoSuchMethodError（但本地编译明明没报错），最先应该敲什么 Maven 命令？</summary>
-mvn dependency:tree，排查是否因为间接传递依赖混入了旧版本 jar 覆盖了新版类方法签名。
-</details>
 
 ## 阶段二：Gradle Kotlin DSL 与排错实战（第 11–20 课）
 
@@ -407,11 +402,6 @@ jobs:
 
 **新手最容易踩的坑**：只跑了 `./gradlew assemble`（只打产物、**不跑任何测试和静态检查**）就宣布构建通过！记住 Gradle 里的验收黄金命令永远是 **`./gradlew check`** 或 **`./gradlew build`**，Maven 里则是 **`mvn clean verify`**。
 
-<details>
-<summary>自测：在克隆别人的 Gradle/Android 开源项目时，为什么应该用 ./gradlew 而不是全局 gradle 命令？</summary>
-项目可能依赖特定 Gradle 版本特性，使用自带 Wrapper 能确保所有人与 CI 环境运行完全一致的构建版本，避免神秘兼容报错。
-</details>
-
 ## 附录
 ### 附录 A Maven vs Gradle 常用命令对照
 | 动作 | Maven | Gradle |
@@ -427,7 +417,6 @@ jobs:
 3. 多版本 JDK 混装，`JAVA_HOME` 指向错误版本。
 4. 依赖冲突触发运行时 `NoSuchMethodError`。
 5. 把下载残缺的 `.lastUpdated` 缓存留着不清理重试。
-
 
 ### 附录 C Groovy DSL 与 Kotlin DSL 逐块对照（`build.gradle` ↔ `build.gradle.kts`）
 
@@ -680,12 +669,6 @@ application { mainClass = 'com.example.Main' }
 ```
 
 和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 `=`。**Android 项目里 `app` 模块的完整双版本（含签名、多渠道、packaging）**见 [《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 的**附录 D**。
-
-<details>
-<summary>自测：团队项目里为什么强烈推荐用 ./gradlew 或 ./mvnw Wrapper 脚本，而不是让每人本机自己装全局 Gradle/Maven？</summary>
-Wrapper 会把项目精确锁定的构建工具版本记录在配置文件中并自动下载一致版本，彻底消除“我电脑能打包、同事电脑报错版本不兼容”的经典环境事故。
-</details>
-
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

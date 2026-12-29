@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dbc_cdc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">DDL 锁与 Expand-and-Contract → 回填/双写/CDC → Debezium/幂等/异构迁移 → PITR/快照/恢复演练 → RPO/RTO 与跨区容灾</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握 SQL、MySQL 或 PostgreSQL 基础与 Linux 命令 · 数据库零停机迁移、CDC 同步与备份容灾</span></div><div class="pr-links"><a class="pr-link" href="../sql-zero-to-pro/SQL数据库查询零基础到复杂报表与窗口函数精通教程.html">先学：SQL 数据库基础 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">业务扩容与异构迁移要求在不中断写入的情况下同步历史数据和增量变化，数据库日志解析、在线 schema 变更、备份恢复与时间点恢复逐步形成独立的工程体系。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">企业级备份恢复与数据库复制工具逐步普及</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">MySQL binlog 与 PostgreSQL WAL 成为增量复制和恢复基础</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Debezium、在线 DDL 工具推动 CDC 与零停机迁移实践</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">云原生 PITR、跨云容灾与恢复演练成为常态</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>把锁表风险、双写回填、CDC 幂等、PITR 与恢复演练串成闭环，才能真正做到可回滚的零停机。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-dbc_db_migration_lab">🛠 DDL 风险、RPO/RTO 与双写核验三标签实验室</a></div>
     <h1 id="top" class="book-title">数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://debezium.io/documentation/" target="_blank" rel="noopener noreferrer">Debezium</a> · <a href="https://www.postgresql.org/docs/current/continuous-archiving.html" target="_blank" rel="noopener noreferrer">PostgreSQL Backup/PITR</a> · <a href="https://pgbackrest.org/" target="_blank" rel="noopener noreferrer">pgBackRest</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/backup-and-recovery.html" target="_blank" rel="noopener noreferrer">MySQL Backup &amp; Recovery</a> · <a href="https://docs.percona.com/percona-xtrabackup/8.4/" target="_blank" rel="noopener noreferrer">Percona XtraBackup</a></blockquote>
@@ -196,6 +186,11 @@ html[data-theme="dark"] .dbc_btn { color:#06130c; }
 <ol><li>写一张迁移目标卡：业务、流量、数据规模、允许窗口、RPO/RTO、回滚时限与不可失败操作。</li><li>画出旧库→同步/双写→新库→下游的链路，标出异步和一致性边界。</li><li>与管理/业务确认‘完成’需要哪些指标和证据，不靠口头通知。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要用‘凌晨流量少’默认可以停机；订单支付、心跳、审计与跨时区业务可能永不停，先查真实流量和 SLA。</blockquote>
 <p><strong>验收证据：</strong> 能明确迁移目标、边界、指标与回滚条件，形成可评审的一页计划。 提交目标卡、链路图、SLA 和停止/回滚演练门槛。</p>
+<h4 class="sub-h4">数据库迁移与 CDC 容灾架构全景</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">源库 (OLTP) ──► 全量快照 + Binlog/WAL CDC 实时流 ──► 校验对账 ──► 目标库 ──► 灰度切流与可回滚
+                                    │
+                                    └──► 定时全备 + 增量日志归档 (支撑 PITR 时间点恢复)</code></pre></div>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，<strong>勿用系统记事本编写 SQL 与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 资产盘点：Schema、数据量、热区、依赖与权限"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 资产盘点：Schema、数据量、热区、依赖与权限</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>迁移前的盘点比迁移工具更重要。需要知道每张表行数/字节、主键/唯一键、索引、外键/触发器/存储过程、定时任务、CDC/ETL、报表、缓存与跨团队依赖；漏一个使用者，切流后就会出现暗雷。</p>
@@ -540,11 +535,11 @@ html[data-theme="dark"] .dbc_btn { color:#06130c; }
 <ol><li class="task-item"><label><input type="checkbox" /> <span>是否盘点对象、数据量、依赖 owner、权限与不可转换字段？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>迁移脚本从空库重建通过，历史脚本未被篡改？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>DDL 的锁/重写行为、lock_timeout、备份与取消路径已演练？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Expand-and-Contract 各阶段兼容滚动发布并保留回滚？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>回填有批次、断点、幂等、限速与压力告警？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>双写/Outbox 的失败窗口、幂等与顺序已注入测试？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>CDC 快照/位点/复制槽/消费 DLQ/重复顺序已演练？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>影子读/灰度/切读有 Go/No-Go、业务指标与回滚条件？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>全量/增量/WAL/binlog 备份链和加密/异地/权限已核对？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>空环境恢复、真实 PITR、权限/扩展/业务冒烟通过？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>跨区 failover 有仲裁/fencing、回切和防脑裂演练？</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>超时/差异/告警的停止、沟通、升级和证据归档明确？</span></label></li></ol>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-775" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-787" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，任何 DDL 先问锁与重写，任何回填先问断点与限速，任何切读先问兼容版本与回滚。第二，双写/CDC 不用幻想 exactly-once：业务唯一键、Outbox、版本、去重、DLQ 和持续对账是基本功。第三，备份要独立、加密、异地、可恢复；PITR 必须有连续日志和目标时间线，空环境演练过才算备份。第四，RPO/RTO 是按业务分级并实测的承诺，不是备份脚本参数。</p>
-<h3 id="sec-7-779" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<h3 id="sec-7-791" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
 <p>常见翻车：长事务持 MDL 让一个 ALTER 拖垮全站；gh-ost 双倍磁盘写满/复制延迟失控；回填旧快照覆盖新值；双写一边成功另一边超时反复；CDC 复制槽把源库磁盘写满；消费者先提交 offset 再崩溃；全量备份与 WAL 断开导致 PITR 缺口；切流后回滚发现新库写入无法回旧库。救火先停止扩大写/切流，保持旧新库、日志、位点与配置不动，确认影响窗口和单一操作者；按数据一致性优先处理：暂停同步/写入→核对日志/水位→选择回滚/恢复→业务冒烟→对账→复盘补门禁。</p>
-<h3 id="sec-7-783" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-795" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：迁移版本工具与历史表、官方 MySQL/PostgreSQL DDL 文档、pt-osc/gh-ost/CONCURRENTLY、备份工具（XtraBackup/pgBackRest/云原生）、binlog/WAL 归档与 PITR、Debezium/Schema Registry、对账/哈希/差分脚本、值班 runbook、监控/告警与回滚练习。口诀：先盘点再动手，先兼容后删除；锁超时要短，回填要断点；双写要幂等，CDC 要水位；备份要独立，恢复要空机；切换要灰度，回滚要带数据；宁停不脑裂，证据再放量。</p>
 <p>完成标准：变更可兼容，回填可续跑，CDC 可去重，切流可回滚，备份可空机恢复，RPO/RTO 可实测。</p>
   <!-- ZTJH_PLACEHOLDER_START -->

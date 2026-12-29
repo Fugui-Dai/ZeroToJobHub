@@ -1,13 +1,13 @@
 # SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm
 
 > **官方直链**（适配基线：`SQLite 3.45+ · WAL · FTS5 · Strict Tables` · 核验 `2026-12`）：[SQLite 官网](https://www.sqlite.org/) · [WAL 模式详解](https://www.sqlite.org/wal.html) · [Litestream 实时 S3 备份](https://litestream.io/)
-> *定位：独立开发者、桌面/App 嵌入式客户端、中小单机 SaaS 的**零运维神器**——零独立进程、一个文件搞定全部！*
+> *定位：独立开发者、桌面/App 嵌入式客户端、中小单机 SaaS 的**免运维数据库**——零独立进程、一个文件搞定全部！*
 
 ## 阶段一：破除偏见与起手必开 PRAGMA（第 1–8 课）
 
-### 第 1 课 `【核心必学】` 破除迷信：SQLite 不只是玩具！读 QPS 上万的单机神器
+### 第 1 课 `【核心必学】` SQLite 定位：高并发读性能解析
 
-很多人把 SQLite 当成“课设小玩具”，一听上线就非要装 MySQL。其实把 MySQL 比作**需要专门雇厨师和传菜员的大酒店厨房**（要走 TCP 网络、建连接池、做序列化），SQLite 则是**就在你手边的便携电磁炉**——它以动态库形式直接嵌在你的进程内存里，查数据就是一次本地函数调用加磁盘页缓存读取，**零网络往返延迟（RTT）**。在普通 NVMe SSD 上，开启 WAL 后单机每秒轻松扛住数万次点查、数千次写入。你的手机微信聊天记录、Chrome 浏览器历史、macOS 相册索引，底层全是 SQLite。
+很多人把 SQLite 当成“课设小玩具”，一听上线就非要装 MySQL。把 MySQL 比作**需要专门雇厨师和传菜员的大酒店厨房**（要走 TCP 网络、建连接池、做序列化），SQLite 则是**就在你手边的便携电磁炉**——它以动态库形式直接嵌在你的进程内存里，查数据就是一次本地函数调用加磁盘页缓存读取，**零网络往返延迟（RTT）**。在普通 NVMe SSD 上，开启 WAL 后单机每秒轻松扛住数万次点查、数千次写入。你的手机微信聊天记录、Chrome 浏览器历史、macOS 相册索引，底层全是 SQLite。
 
 ```bash
 # 查看本机 SQLite 版本与编译期自带的特性（如 FTS5、JSON1）
@@ -16,6 +16,14 @@ sqlite3 :memory: "PRAGMA compile_options;" | grep -E "FTS5|JSON|WAL"
 ```
 
 > **生产避坑**：别用默认零配置压测 SQLite 后就下结论“性能差”。默认关闭 WAL、每条 INSERT 单独刷盘（fsync）会让吞吐暴跌几十倍；调好 PRAGMA 后再谈基准测试。
+
+
+#### SQLite 嵌入式存储核心术语
+
+- **单文件数据库**（无独立服务端进程，直接读写本地 `.db` 文件）；**`WAL`（预写日志）** 支持读写并发；**`PRAGMA`** 配置检查与调优；**`FTS5`** 内置全文检索虚拟表；**`Local-First`** 优先本地读写、联网后后台同步。
+
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
 ### 第 2 课 `【核心必学】` 什么时候选 SQLite vs 什么时候切 PostgreSQL / MySQL？
 
@@ -49,7 +57,7 @@ PRAGMA temp_store = MEMORY;         -- 临时表/排序放内存提速
 PRAGMA cache_size = -64000;         -- 负值表示 KB，分配 64MB 页缓存
 ```
 
-> **生产避坑**：如果你用了连接池（如 SQLAlchemy / Go `database/sql`），务必把连接级 PRAGMA 写进连接池的 `on_connect` 钩子或 DSN 参数里，千万别只在程序启动时跑一次。
+> **生产避坑**：如果你用了连接池（如 SQLAlchemy / Go `database/sql`），务必把连接级 PRAGMA 写进连接池的 `on_connect` 钩子或 DSN 参数里，不要只在程序启动时跑一次。
 
 ### 第 4 课 `【核心必学】` 默认巨坑 #1：外键默认居然是关闭的！（每次连接必执行 `PRAGMA foreign_keys = ON;`）
 
@@ -84,7 +92,7 @@ PRAGMA synchronous = NORMAL;
 PRAGMA wal_autocheckpoint;
 ```
 
-> **生产避坑**：开启 WAL 后，目录里会出现 `app.db-wal` 和 `app.db-shm` 两个伴生文件，**千万别手痒删除它们**！它们保存着尚未合并进主库的最新提交数据，删掉等于直接删库。
+> **生产避坑**：开启 WAL 后，目录里会出现 `app.db-wal` 和 `app.db-shm` 两个伴生文件，**不要手动删除它们**！它们保存着尚未合并进主库的最新提交数据，删掉等于直接删库。
 
 ### 第 6 课 `【核心必学】` 默认巨坑 #3：动态类型太宽松（数字列能塞字符串！）——新表一律加 `STRICT`！
 
@@ -132,11 +140,6 @@ sqlite3 /var/lib/myapp/app.db "PRAGMA quick_check;"
 ```
 
 > **生产避坑**：在 Docker/K8s 中，SQLite 必须挂载**本地 SSD 卷或单节点独占云盘（EBS/云硬盘 + ReadWriteOnce）**，且副本数严格锁定 `replicas: 1`。需要多副本共享读写请老老实实换 PostgreSQL。
-
-<details>
-<summary>自测：为什么建表时明明写了 FOREIGN KEY，插入不存在的外键 ID 却依然成功了？如何根治？</summary>
-因为 SQLite 出于历史兼容性考量，每个数据库连接默认关闭外键约束检查；必须在每次建立连接后、开启事务前执行 PRAGMA foreign_keys = ON;（在事务内部设置无效）。
-</details>
 
 ## 阶段二：进阶功能与 Python 实操（第 9–15 课）
 
@@ -235,7 +238,7 @@ SELECT id, status FROM orders WHERE user_id = 42 AND status = 'PAID';
 
 ### 第 13 课 `【核心必学】` 批量写提速 100 倍：包进同一个事务！
 
-很多新人跑 Python 循环插入 1 万条记录，发现足足跑了 2 分钟，骂 SQLite 太慢。其实错不在 SQLite：在默认自动提交模式下，**每一条 `INSERT` 都是一个独立事务**，都要触发一次磁盘同步确认。这就好比你网购 1 万颗螺丝，每颗螺丝单下 1 个订单让快递员跑 1 万趟！只要把这 1 万条塞进**同一个 `BEGIN ... COMMIT` 事务**里（打包成一个大箱子一次发货），耗时直接从 120 秒骤降到 **0.05 秒**，轻松暴涨上百倍。
+很多新人跑 Python 循环插入 1 万条记录，发现足足跑了 2 分钟，骂 SQLite 太慢。错不在 SQLite：在默认自动提交模式下，**每一条 `INSERT` 都是一个独立事务**，都要触发一次磁盘同步确认。这就好比你网购 1 万颗螺丝，每颗螺丝单下 1 个订单让快递员跑 1 万趟！只要把这 1 万条塞进**同一个 `BEGIN ... COMMIT` 事务**里（打包成一个大箱子一次发货），耗时直接从 120 秒骤降到 **0.05 秒**，轻松暴涨上百倍。
 
 ```python
 import sqlite3, time
@@ -291,11 +294,6 @@ VACUUM;
 
 > **生产避坑**：执行 `VACUUM` 时需要**原库同等大小的额外剩余磁盘空间**且会锁库阻塞写入！生产环境磁盘快满时贸然跑 `VACUUM` 会直接写爆盘；大库优先在初始化建表前就设好 `PRAGMA auto_vacuum = INCREMENTAL;`。
 
-<details>
-<summary>自测：为什么在并发环境下，明明设置了 busy_timeout=5000，使用默认 BEGIN DEFERRED 的“先查后改”事务还是可能立刻抛出 database is locked？</summary>
-当两个事务都以 DEFERRED 模式先读后写时，两者同时尝试将读锁升级为写锁会形成死锁；此时等待毫无意义，SQLite 会直接忽略 busy_timeout 立即向其中一个事务返回 SQLITE_BUSY。改用 BEGIN IMMEDIATE 在事务伊始就排号获取写锁即可根治。
-</details>
-
 ## 阶段三：备份、Local-First 与浏览器 Wasm（第 16–22 课）
 
 ### 第 16 课 `【核心必学】` 危险操作：运行中直接 `cp app.db` 可能损坏！（须用 `.backup` 或 `VACUUM INTO`！）
@@ -317,7 +315,7 @@ sqlite3 /backup/app-clean.db "PRAGMA integrity_check;"
 
 ### 第 17 课 `【核心必学】` `Litestream`：把单机 SQLite WAL 秒级异步备份到 S3/OSS/R2！
 
-单机跑 SQLite 最大的心理阴影是：“万一这台云服务器硬盘彻底挂了怎么办？”开源神器 **Litestream** 完美消除了这块心病。它作为一个极轻量的旁路守护进程，默默盯着 SQLite 的 WAL 日志文件：只要有新页写入，Litestream 就在**秒级异步流式推送到 S3 / Cloudflare R2 / 阿里云 OSS**。它几乎不干扰主程序写入性能，服务器炸了只需要在新机器跑一条 `litestream restore`，几秒就能把数据库还原到宕机前一秒的状态，让单机 SQLite 拥有了媲美云数据库的容灾底气。
+单机跑 SQLite 最大的心理阴影是：“万一这台云服务器硬盘彻底挂了怎么办？”开源工具 **Litestream** 完美消除了这块心病。它作为一个极轻量的旁路守护进程，默默盯着 SQLite 的 WAL 日志文件：只要有新页写入，Litestream 就在**秒级异步流式推送到 S3 / Cloudflare R2 / 阿里云 OSS**。它几乎不干扰主程序写入性能，服务器炸了只需要在新机器跑一条 `litestream restore`，几秒就能把数据库还原到宕机前一秒的状态，让单机 SQLite 拥有了媲美云数据库的容灾底气。
 
 ```yaml
 # /etc/litestream.yml 最小容灾配置示例
@@ -374,7 +372,7 @@ CREATE TABLE docs (
 ) STRICT;
 ```
 
-> **生产避坑**：千万别在离线多端同步里用 `AUTOINCREMENT` 自增整数当主键，手机和电脑断网各建一条 `id=5` 的笔记一同步直接撞车！一律用 **UUIDv7 / ULID**，既全局唯一又能按时间大致有序。
+> **生产避坑**：不要在离线多端同步里用 `AUTOINCREMENT` 自增整数当主键，手机和电脑断网各建一条 `id=5` 的笔记一同步直接撞车！一律用 **UUIDv7 / ULID**，既全局唯一又能按时间大致有序。
 
 ### 第 20 课 `【核心必学】` 嵌入式敏感数据加密（SQLCipher 概念）
 
@@ -387,7 +385,7 @@ PRAGMA key = "x'2DD29CA851E7B56E4697B0E1F08507293D761A05CE4D1B628663F411A8086D99
 SELECT count(*) FROM sqlite_master;
 ```
 
-> **生产避坑**：千万别把加密密钥写死在客户端源码里（反编译 3 分钟就能扒出来），应结合操作系统的 **Keychain / DPAPI / Android Keystore** 或用户主密码派生（PBKDF2/Argon2）动态获取；同时注意加密库无法直接用普通 `sqlite3` CLI 打开。
+> **生产避坑**：不要把加密密钥写死在客户端源码里（反编译 3 分钟就能扒出来），应结合操作系统的 **Keychain / DPAPI / Android Keystore** 或用户主密码派生（PBKDF2/Argon2）动态获取；同时注意加密库无法直接用普通 `sqlite3` CLI 打开。
 
 ### 第 21 课 `【核心必学】` 数据库版本迁移（`PRAGMA user_version` 轻量管理！）
 
@@ -450,16 +448,6 @@ print([dict(r) for r in hits])
 
 > **生产避坑**：上面演示了 `AFTER INSERT` 触发器；完整生产表请务必补齐 **`AFTER DELETE` 与 `AFTER UPDATE`** 触发器同步清理 FTS5 索引（外部内容表需按官方规范写入 `'delete'` 特殊命令），避免删除主表后搜出“幽灵笔记”。
 
-<details>
-<summary>自测：为什么在 SQLite 运行写入期间，直接用 Linux cp app.db backup.db 复制数据库文件是不安全的？</summary>
-直接 cp 可能只拷到事务写了一半的中间状态，或漏掉尚未合并进主文件的 -wal/-shm 日志文件，导致备份文件损坏或丢数据；正确姿势是使用在线备份 API、sqlite3 .backup 命令或 VACUUM INTO。
-</details>
-
-<details>
-<summary>自测：为什么每次新建 SQLite 连接时都建议显式执行 PRAGMA foreign_keys = ON; 和 busy_timeout？</summary>
-SQLite 出于历史兼容性考量，默认关闭外键约束检查且并发遇锁立即报错返回 SQLITE_BUSY；这两个连接级配置必须每次打开连接时重新设置才生效。
-</details>
-
 ## 附录 A：避坑速查
 - 记得**连接级**设置每次都要跑：`foreign_keys`、`busy_timeout`、`synchronous`、`cache_size`。
 - 新表一律加 `STRICT`；写事务显式用 `BEGIN IMMEDIATE`；在线备份用 `.backup` 或 `VACUUM INTO`；绝不放 NFS/SMB 网络盘。
@@ -478,7 +466,7 @@ SQLite 出于历史兼容性考量，默认关闭外键约束检查且并发遇�
 > ⚠️ 翻车现场：并发读写没开 `WAL` 模式满屏报 `database is locked`、忘了开 `PRAGMA foreign_keys = ON` 导致孤儿记录横行、直接 `cp` 正在写入的 `.db` 文件备份出坏库。救火顺序：① 连接初始化立刻执行 `PRAGMA journal_mode=WAL; busy_timeout=5000; foreign_keys=ON;`；② 备份改用 `.backup` 或 `VACUUM INTO`；③ 定期 `PRAGMA integrity_check;`。
 
 ### 三、随身工具箱与老手组合口诀
-- Litestream（单机 SQLite 秒级异步容灾备份至对象存储神器）
+- Litestream（单机 SQLite 秒级异步容灾备份至对象存储工具）
 - DB Browser for SQLite / Datasette（可视化浏览、查询与一键发数据看板）
 - sqlite3 CLI（自带 `.schema` / `.backup` / `EXPLAIN QUERY PLAN`）
 

@@ -3,8 +3,6 @@
 > **权威参考与工具**：[MDN 正则表达式指南](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions) · [Crafting Interpreters（免费神书）](https://craftinginterpreters.com/) · [Tree-sitter 官网](https://tree-sitter.github.io/tree-sitter/)
 > *安全提示：**永远警惕 ReDoS 正则灾难回溯漏洞！** 绝不要把用户随便提交的不受控复杂正则放进服务端回溯引擎直接跑！*
 
-> **前置知识与本课定位**：学正则零基础可上手；编译/AST 阶段建议懂任一编程语言基础（Python / JS / Go / Rust）。理解 **正则 + Lexer + Parser + AST**，你就能看懂代码格式化器、SQL 解析、Linter 与 AI 代码分析工具是怎么工作的！
-
 ## 阶段一：正则表达式不再靠死背（第 1–9 课）
 ### 第 1 课 `【零基础必修】` 实时离线正则测试器
 学正则最怕光看书不动手！直接在下方离线实验台输入正则与测试文本，实时看到每一个高亮命中结果与分组提取效果：
@@ -54,11 +52,6 @@
 ### 第 9 课 `【核心必学】` 预编译正则与跨语言差异
 - **性能习惯**：循环十万次里千万别反复 `re.search(r"...", line)`，提前在循环外 **`PAT = re.compile(r"...")`** 编译好复用；
 - **跨语言避坑**：Python 命名组写 `(?P<id>...)` 而 JS 写 `(?<id>...)`；Go / Rust `regex` 为了保证绝对不发生 ReDoS，**刻意不支持反向引用 `\1` 和 Lookaround 断言**，跨语言照抄正则前务必先跑单测！
-
-<details>
-<summary>自测：为什么绝不应该用正则表达式去解析任意嵌套的 HTML 标签或算术括号表达式？</summary>
-标准正则等价于有限自动机，无法可靠记住任意深度的递归嵌套状态（如 <div><div>...</div></div>）。必须使用栈或递归下降 Parser 解析成 AST。
-</details>
 
 ## 阶段二：编译原理直觉与 AST 实战（第 10–18 课）
 ### 第 10 课 `【核心必学】` 编译器/解释器流水线全景
@@ -125,11 +118,6 @@ factor -> NUMBER | '(' expr ')'           # 括号最紧（最先算，且递归
 1. 调用 `ast.parse(expr, mode="eval")` 解析用户字符串；
 2. 白名单仅放行 `ast.Constant(int/float)`、四则运算 `Add/Sub/Mult/Div` 与一元负号 `USub`（额外防除零与超大指数如 `9**9**9` 拒绝运算炸弹！）；
 3. 分别传入 `"(10 + 20) * 3"`（应返回 `90`）与 `"__import__('os').system('echo hack')"`（应立刻拦截抛 `ValueError`），验收通关！
-
-<details>
-<summary>自测：服务端需要计算用户自己输入的数学公式（如 (price * 0.8) + 10），可以直接调 eval() 吗？</summary>
-绝对禁止！eval() 可执行任意代码导致远程代码执行（RCE）被接管服务器。正确做法是用轻量递归下降 Parser 或 AST 白名单节点安全求值。
-</details>
 
 ## 附录
 ### 附录 A 正则高频速记

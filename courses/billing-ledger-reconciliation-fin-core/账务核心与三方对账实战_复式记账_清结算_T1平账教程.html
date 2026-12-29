@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>账务核心与三方对账全链路：复式记账、清结算、资金分摊与 T+1 平账（30 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("blr_fin_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -52,17 +53,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">支付/账务/清结算分层 → 复式记账与不可变凭证 → 冻结和热点并发 → 混合分摊与提现 → T+1 对账、合规与灾备</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握 SQL 事务、后端接口与订单状态机；具体会计、税务和资金牌照判断须由持证专业人士复核。 · 复式记账 · ISO 4217 · IFRS 15 · PostgreSQL 事务</span></div><div class="pr-links"><a class="pr-link" href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">先学：业务后端核心实战 →</a><a class="pr-link" href="../sql-zero-to-pro/SQL数据库查询零基础到复杂报表与窗口函数精通教程.html">先学：SQL 数据库实战 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">15世纪–实时清算时代</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">复式记账让每笔交易同时进入借方和贷方，使账本可以用试算平衡自证；银行票据交换、计算机批处理和开放支付接口又让交易、账务、结算与多源对账成为独立但可核验的工程层。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">15世纪</span><span class="ztjh-origin-ev">复式记账法逐步系统化，借贷平衡成为商业账本的核心不变量</span></li><li><span class="ztjh-origin-yr">19–20世纪</span><span class="ztjh-origin-ev">银行票据交换所与清算批次扩大，跨机构逐笔勾兑成为日常运营</span></li><li><span class="ztjh-origin-yr">20世纪中后期</span><span class="ztjh-origin-ev">大型机与 ERP 推动总账、批处理、试算平衡和差错挂账自动化</span></li><li><span class="ztjh-origin-yr">21世纪</span><span class="ztjh-origin-ev">实时支付、开放银行与自动化对账推动账务系统持续可审计和秒级核验</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>理解借贷不变量、状态边界和对账方法，才能让钱、订单与凭证始终对得上，并在差错发生时及时止血和留证。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-double_entry_lab">🛠 复式记账、三方对账差异与余额并发控制实验室</a></div>
     <h1 id="top" class="book-title">账务核心与三方对账全链路：复式记账、清结算、资金分摊与 T+1 平账</h1>
 <p>本课面向支付、钱包、电商平台与 SaaS 的资金系统开发者，先拆开支付、账务、清结算三层，再用复式记账、不可变凭证、冻结余额、混合支付分摊、提现状态机、T+1 三方对账和审计证据建立可用系统。全程强调合规资金流与每一分钱可解释。</p>
@@ -342,6 +332,16 @@ html[data-theme='dark'] #widget-double_entry_lab th{background:#0f172a!important
 <ol><li>为一次扣款设计交易主表、分录与余额约束，验证重复请求不会再次扣减。</li></ol>
 <ol><li>要求任何余额变化都能反查到唯一业务事件、外部支付或人工审批。</li></ol>
 <p>官方资料：<a href="https://www.postgresql.org/docs/current/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL 事务隔离</a>；<a href="https://www.iso.org/iso-4217-currency-codes.html" target="_blank" rel="noopener noreferrer">ISO 4217</a>。</p>
+<h4 class="sub-h4">账务核心三层架构与对账闭环</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">支付渠道 (微信/支付宝/银行) ──► 支付网关层 (收单/退款/通知回调)
+                                    │
+                                    ▼
+                             账务核心层 (复式记账: 借贷必相等, 账户余额变更)
+                                    │
+                                    ▼
+                             清结算与对账层 (T+1 渠道账单解析 → 三方核对 → 差异挂账/平账)</code></pre></div>
+<ul><li><strong>基础目录/模块分工</strong>：<code>account/</code>（科目与账户余额表）、<code>journal/</code>（只增不改的会计分录流水）、<code>settlement/</code>（手续费/分账/打款批次）、<code>reconcile/</code>（账单拉取、比对与差异工单）。</li></ul>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 支付、账务、清结算三层拆开：每层只回答一种真相"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 支付、账务、清结算三层拆开：每层只回答一种真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>支付层回答渠道是否收付成功，账务层回答内部谁欠谁多少，清结算层回答渠道外账单与内部记录是否一致。混在一张订单表里，遇到退款、手续费、分账和跨日结算时就会出现多个互相打架的“已结算”。</p>
@@ -910,13 +910,13 @@ html[data-theme='dark'] #widget-double_entry_lab th{background:#0f172a!important
 <section class="stage-banner" id="stage-8"><h2>附录 C：资金零差错上线红线 12 条</h2></section>
 <ol><li>所有金额使用币种加整数最小单位，禁止 float 参与任何金额计算。</li><li>已过账凭证与分录不可物理改删，只能追加冲正或调整凭证。</li><li>每张凭证借贷相等、分币种平衡，科目方向和余额约束通过数据库校验。</li><li>支付、退款、分账和提现使用稳定幂等键及唯一约束，重放不新增副作用。</li><li>余额热点采用条件更新或受控串行化，外部网络永不放在锁内。</li><li>提现与外部打款未知结果只查询不换单，成功/失败/退票都有独立状态。</li><li>混合支付与退款读取原始分摊快照，累计退款不超过原实付且尾差可解释。</li><li>渠道异常、重复到账与未知收款先挂账保护，禁止自动发货或直接改余额。</li><li>T+1 对账逐笔匹配订单、账务与渠道账单，净额相同不能掩盖一正一负错单。</li><li>平台不无牌沉淀或挪用商户资金，分账资金流经法律与持牌机构确认。</li><li>账本有哈希与独立备份，权限分离，日终试算和余额重建差异为 0。</li><li>灾备必须演练可重放恢复、重复拦截、零差错补偿和事故证据保全。</li></ol>
 <section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-1129" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-9-1147" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>余额是索引不是真相：所有扣减先落不可变凭证与分录，余额条件更新只是约束执行器，任何修复都用冲正而不是改旧行。</li></ol>
 <ol><li>混合支付、退款、分账、提现都要围绕原分摊快照和显式状态机；累计额、幂等键和条件更新共同防止多退、多扣和重复出款。</li></ol>
 <ol><li>T+1 对账必须逐笔连接订单、账务与渠道账单；总额相等不能放过一正一负，未知资金先进入受控挂账而非自动履约。</li></ol>
-<h3 id="sec-9-1137" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-1155" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <p>翻车现场：直接 UPDATE 余额修数、删除错误流水、把用户余额当收入、每个服务各自四舍五入、退款按原价重算、提现超时换单重复打款、只看银行净额对账、平台长期沉淀商户资金。救火顺序：立即冻结受影响账户与自动出款并保全原始库、账单和日志；用分录、渠道流水和业务单逐笔重建真实敞口；只通过标准冲正与补偿命令修复；完成全量对账、客户沟通、权限整改和灾备演练后再恢复。</p>
-<h3 id="sec-9-1141" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-1159" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>PostgreSQL 事务与约束：条件更新、唯一幂等键、借贷平衡检查和服务账号最小权限。</li></ul>
 <ul><li>Kafka/outbox 与可重放 projector：从不可变分录重建余额并监控位点差异。</li></ul>
 <ul><li>Temporal 或成熟工作流引擎：编排支付、退款、提现、对账和人工复核的长流程补偿。</li></ul>

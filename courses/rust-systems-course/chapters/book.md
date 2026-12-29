@@ -1,8 +1,5 @@
 # Rust 与内存安全系统开发实战（24 课 + 2 附录）
 
-> **官方下载与权威文档直链**（适配基线：`Rust 1.8x · Cargo · Tokio` · 核验 `2026-12`）：[Rust 官网](https://www.rust-lang.org/) · [Rustup 安装工具](https://rustup.rs/) · [The Rust Book 官方书](https://doc.rust-lang.org/book/) · [crates.io 官方包仓库](https://crates.io/) · [Tokio 异步文档](https://tokio.rs/)
-> *安全提示：一律从上方官网安装，Windows 需按提示勾选 Visual Studio C++ Build Tools（MSVC 工具链），路径避免中文空格。*
-
 > **前置知识与本课定位**：建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html)，懂基础 [《C 语言》](../c-zero-to-job/index.html) 或 [《Python》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 更顺手。Rust 不是用来抢普通小表单脚本饭碗的，而是用来写 **高性能、无 GC 停顿、内存绝对安全** 的系统工具、AI 基础设施、WebAssembly、网络代理、数据库与嵌入式固件！
 
 ## 阶段一：全景与三端环境搭建（第 1–4 课）
@@ -33,7 +30,7 @@
 
 ### 第 6 课 `【核心必学】` 引用与借用：`&T` 与 `&mut T`
 > **大白话口诀**（共享读写锁直觉）：**同一作用域内，要么允许任意多个只读借用（`&T`），要么只允许恰好 1 个独占可变借用（`&mut T`），绝不能同时一边有人读、一边有人改！**
-- **为什么这样救命**：如果一边拿着 `Vec` 元素的只读引用，一边往 `Vec` 里 `push` 触发扩容搬家，旧指针就成了指向废内存的悬空指针！Rust 编译期直接毙掉这类隐蔽炸弹。
+- **核心价值**：如果一边拿着 `Vec` 元素的只读引用，一边往 `Vec` 里 `push` 触发扩容搬家，旧指针就成了指向废内存的悬空指针！Rust 在编译期即可拦截此类悬空引用风险。
 
 ### 第 7 课 `【核心必学】` 切片（`&str` vs `String`、`&[T]` vs `Vec<T>`）
 - **核心区别**：`String` / `Vec<T>` 是**在堆上拥有所有权的可增长容器**；`&str` / `&[T]` 是**不拥有所有权的只读视图（指针 + 长度）**。
@@ -52,11 +49,6 @@
 | `Arc<T>` | **多线程**跨线程安全共享（原子引用计数 Atomic Rc） | ✅ 跨线程 |
 | `RefCell<T>` | 单线程“内部可变性”（运行期检查借用规则） | ❌ 仅单线程 |
 | `Mutex<T>` / `RwLock<T>` | 多线程互斥/读写锁，常与 `Arc` 组合成 **`Arc<Mutex<T>>`** | ✅ 跨线程 |
-
-<details>
-<summary>自测：为什么 Rust 编译器不让你同时持有同一个变量的 &s 和 &mut s？</summary>
-因为如果可变借用触发了 Vec/String 扩容搬家，只读借用就会变成指向已释放内存的悬空指针，或在多线程下引发数据竞争。
-</details>
 
 ## 阶段三：结构体、枚举与无崩溃错误处理（第 10–14 课）
 ### 第 10 课 `【核心必学】` `struct`、`impl` 与方法
@@ -95,7 +87,7 @@
 - **两大必避坑**：1) 异步函数内部**严禁调用阻塞线程的同步操作**（如 `std::thread::sleep` 或重 CPU 计算，应改用 `tokio::time::sleep` 或 `tokio::task::spawn_blocking`）；2) **切勿把 `std::sync::Mutex` 锁跨过 `.await` 点**，否则极易死锁！
 
 ### 第 18 课 `【进阶精通】` 用 `axum` + `serde` 写现代高性能 Web API
-- **`serde`**：Rust 生态头号神器，结构体头顶加一行 `#[derive(Serialize, Deserialize)]`，JSON/YAML/TOML 序列化类型安全又飞快；
+- **`serde`**：Rust 生态常用的序列化库，结构体头顶加一行 `#[derive(Serialize, Deserialize)]`，JSON/YAML/TOML 序列化类型安全又飞快；
 - **`axum`**（Tokio 官方团队维护）：基于 `tower` 中间件生态，路由提取器（`Json<Payload>`、`State<AppState>`）在编译期就能查出参数类型错误，内存占用常只有同功能 Java 服务的十分之一！
 
 ### 第 19 课 `【进阶精通】` `unsafe` 的正确打开方式
@@ -120,7 +112,7 @@
 
 ### 第 23 课 `【求职考证】` Rust 面试高频题与学习避坑
 - **面试必问清单**：所有权与移动语义、借用规则、`String` vs `&str`、生命周期省略、`Option/Result` 与 `?`、`Rc/Arc/RefCell/Mutex` 区别、`Send/Sync`、`async` 中不能跨 `.await` 持同步锁。
-- **新手破局第一铁律**：刚开始学遇到借用报错卡住超过 15 分钟，**先大大方方用 `.clone()` 或拥有所有权的类型把业务和测试跑通**，等整体设计清晰后再听 `cargo clippy` 建议改成零拷贝借用——千万别一上来就和生命周期死磕到劝退！
+- **排查建议**：初学阶段遇到借用报错超过 15 分钟，**先大大方方用 `.clone()` 或拥有所有权的类型把业务和测试跑通**，等整体设计清晰后再听 `cargo clippy` 建议改成零拷贝借用——千万别一上来就和生命周期死磕到劝退！
 
 ### 第 24 课 `【进阶精通】` 毕业小项目：并发日志关键词检索器（`minigrep` 进阶版）
 亲手交付一个真正能在工作中派上用场的极速命令行工具：
@@ -128,11 +120,6 @@
 2. 用 **`walkdir` + `rayon`** 多核并发遍历目录下所有日志文件并逐行匹配高亮输出；
 3. 全程用 **`Result` + `?`** 优雅处理文件无权限/非 UTF-8 编码错误（零 `.unwrap()` 崩溃）；
 4. 编写至少 **5 条单元测试** + 通过 `cargo clippy -- -D warnings` 零警告验收！
-
-<details>
-<summary>自测：刚学 Rust 写业务卡在借用检查器里 2 小时，最务实的破局办法是什么？</summary>
-先把结构理顺：优先传值或小范围 .clone() 让逻辑与测试跑通，再借助编译器提示与 clippy 逐步改成借用/切片优化，别在一开始陷入完美零拷贝死胡同。
-</details>
 
 ## 附录
 ### 附录 A Rust 核心类型与工具速查表

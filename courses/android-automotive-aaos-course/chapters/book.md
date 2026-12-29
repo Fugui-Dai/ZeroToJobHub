@@ -1,7 +1,5 @@
 # Android Automotive OS（AAOS）车载座舱系统开发实战（40 课 + 3 附录）
 
-> **课程定位**：车载座舱不是把手机界面横过来放大。它同时受多屏、多音区、多用户、车辆属性、电源状态、启动时延、功能安全和网络安全约束。本课从零硬件仿真开始，沿着 `VHAL → CarService → Car API → 座舱应用` 逐层深入，再扩展到总线、以太网、虚拟化、法规与量产架构。
-
 > **行车安全红线**：本课所有 VHAL 注入、CAN 解析与性能实验只允许在 `automotive_emulator`、`emulated` 台架、Cuttlefish 或明确授权的开发板/隔离 HIL 环境进行。严禁在真实道路车辆上绕过 `CarUxRestrictions`、解除行驶中视频或输入限制、向实车 CAN 注入报文、篡改制动/转向/动力网关。实际实现必须以目标 Android Automotive 版本、车厂规范和供应商文档为准。软件架构可先衔接 [《Android Framework》](../android-framework-course/android_framework_course.html)、[《AOSP/BSP》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)、[《Linux 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)、[《车载投屏》](../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html) 与 [《QNX/Hypervisor》](../autosar-qnx-hypervisor-course/车载QNX_Hypervisor与AUTOSAR_CP_AP架构实战教程.html)。
 
 ## 阶段一：零基础破冰——智能座舱全景与零硬件仿真起步（第 1–6 课）

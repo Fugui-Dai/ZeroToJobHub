@@ -28,6 +28,19 @@ KMP 把 Kotlin 编译到 JVM、Native 和 JavaScript 等目标，通过公共源
 
 > 图解占位 `P-311`：共享 Kotlin 业务、网络与数据库层，上方分别接入 Jetpack Compose 与 SwiftUI。目标文件 `assets/illustrations/kotlin-multiplatform-kmp-compose/01-kmp-shared-logic-native-ui.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
+
+#### KMP 与 Compose Multiplatform 分层架构
+
+```text
+shared/commonMain (Kotlin 业务逻辑 / 网络 / DB / Compose UI)
+   ├──► androidMain (Android 实现 · expect/actual)
+   ├──► iosMain     (iOS Framework · Swift 调用)
+   └──► desktopMain / wasmJsMain
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio / IntelliJ IDEA**（官方推荐 Kotlin 开发环境），**勿用系统记事本编写代码**。
+
 ### 第 2 课：跨平台 Kotlin 必会：类型、集合与协程基础 `【零基础必修】`
 
 #### 场景与目标

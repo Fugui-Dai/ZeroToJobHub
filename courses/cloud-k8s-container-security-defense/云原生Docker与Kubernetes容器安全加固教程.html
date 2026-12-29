@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>云原生、Docker 与 Kubernetes 容器安全加固（28 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("cks_sec_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">共享内核边界 → 镜像与供应链 → 最小权限容器 → Pod Security 与 NetworkPolicy → 云元数据防 SSRF → 运行时检测、审计与事故响应</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先理解 Docker 镜像、容器、Kubernetes Pod/Service/RBAC 基础与云网络概念。 · Kubernetes Security / Pod Security Standards / Docker Security / CIS Benchmarks（2026）</span></div><div class="pr-links"><a class="pr-link" href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">先学：Docker 容器实战 →</a><a class="pr-link" href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">先学：Kubernetes 与 SRE →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2013–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">容器把应用与依赖封装进可移植镜像，Kubernetes 又把调度、身份、网络和准入抽象成集群控制面。共享宿主机内核、镜像供应链、过度权限、网络横向移动和云元数据凭证，构成云原生安全的核心边界。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2013</span><span class="ztjh-origin-ev">Docker 开源，容器镜像与运行时进入主流开发流程</span></li><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">Google 开源 Kubernetes，容器编排快速标准化</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">云原生计算基金会 CNCF 成立，生态与标准加速形成</span></li><li><span class="ztjh-origin-yr">2022</span><span class="ztjh-origin-ev">Kubernetes Pod Security Admission 稳定，旧 PodSecurityPolicy 被移除</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>容器不是轻量虚拟机，安全必须覆盖镜像签名、最小权限运行、身份与准入、网络策略、元数据保护和运行时审计；任何单层配置都不能替代纵深防御。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-k8s_hardening_lab">🛠 容器配置打分、CVE 优先级与 IMDS 防护实验台</a></div>
     <h1 id="top" class="book-title">云原生、Docker 与 Kubernetes 容器安全加固</h1>
 <p>本课面向自有镜像、授权集群和本地靶场，重点是加固、检测与事故响应，不提供逃逸载荷、未授权集群探测或凭据窃取步骤。容器共享宿主机内核，编排平台又连接身份、网络、镜像与云资源，因此“能启动 Pod”不等于“安全”。所有实践都使用本地 KinD/minikube 或明确授权测试命名空间，并先设定配额、网络隔离和回滚方案。</p>
@@ -68,6 +58,9 @@
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 容器不是轻量虚拟机：共享内核意味着什么"><div class="lesson-head"><h3 class="lesson-title">第 1 课 容器不是轻量虚拟机：共享内核意味着什么 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>大白话类比</strong>：虚拟机像每户有独立地基和承重墙的住宅，容器更像同一栋楼里用隔断分出的房间；隔离靠 Linux namespace、cgroup、能力与 Mandatory Access Control 等机制共同完成，不是硬件级边界。</li><li><strong>隔离维度</strong>：namespace 决定进程、网络、挂载、用户等视图；cgroup 管资源与统计；capabilities 划分特权；seccomp、AppArmor/SELinux 限制系统调用和对象访问；只读挂载与文件权限限制写入。</li><li><strong>课堂配图</strong>：后续新增豆包占位图 <code>P-298</code> 对应“镜像签名 → 最小权限容器 → 只读根文件系统与 seccomp → 网络策略 → 宿主机内核”的纵深防御层，见页面底部占位卡。</li><li><strong>风险推论</strong>：容器以 root 运行、拥有宽泛 capabilities、挂载宿主路径或共享主机命名空间会放大内核和运行时的攻击面；只依赖镜像扫描不能防止已运行配置的越权。</li><li><strong>安全目标</strong>：默认不可信，镜像最小、身份最小、系统调用最小、网络最小、资源有上限、日志可追踪。安全加固不是让应用功能变少，而是把不需要的能力明确删掉。</li><li><strong>授权边界</strong>：本地实验也只对自己的 Docker/K8s 和自建镜像操作；不给容器挂载宿主 Docker 套接字，不尝试访问真实云元数据、其他租户或宿主敏感目录。</li><li><strong>自检</strong>：说明为什么“普通用户启动容器”仍可能危险，以及哪三类配置会把风险扩大到宿主机。</li></ul>
 <p>落地检查要落到“谁拥有、谁能改、失败怎么办”三列：构建镜像的流水线只能推送批准仓库，运行节点只能拉取签名制品，API 写权限按命名空间和资源收窄，云角色绑定到具体工作负载身份。每一项假设都必须有日志或测试证明，例如检查运行器凭据、Registry 不可变设置、准入拒绝记录与节点运行时版本。对于历史例外，列出负责人、到期时间和补偿措施；无法解释来源的镜像不要为了省事继续使用，应隔离并从可信源重建。这样后续发现漏洞或事件时，才能从 Pod 追到镜像摘要、构建记录、人员与云资源，而不是在多个平台之间靠截图猜测。</p>
+<h4 class="sub-h4">容器与 Kubernetes 纵深防御架构（4C 模型）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Cloud (云 IAM/网络边界) ──► Cluster (API Server RBAC/审计/etcd 加密)
+                                ──► Container (最小镜像/非 root/seccomp) ──► Code (依赖漏洞/密钥不入仓)</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 云原生攻击面地图：构建、镜像、仓库、集群与运行时"><div class="lesson-head"><h3 class="lesson-title">第 2 课 云原生攻击面地图：构建、镜像、仓库、集群与运行时 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>构建端</strong>：Dockerfile、基础镜像、软件包、构建参数、CI Runner、缓存和签名凭据。构建机常持有推送权限，被污染的依赖或脚本可能产出看似正常的镜像。</li><li><strong>制品端</strong>：镜像标签、摘要、Registry 权限、漏洞、SBOM、签名与证明。可写仓库或可变标签会让“已审核版本”被替换。</li><li><strong>集群端</strong>：API Server、etcd、kubelet、调度器、控制器、准入控制、RBAC、ServiceAccount、Secret 和节点。能创建带任意 Pod 配置的工作负载，往往能影响整个节点。</li><li><strong>云端</strong>：云 IAM、节点实例角色、元数据服务、对象存储、密钥系统和审计日志。工作负载身份若过宽，容器内应用就可能访问无关云资源。</li><li><strong>运行时</strong>：进程、文件系统、网络、内核调用和挂载。异常执行、横向连接和敏感文件读取需要与镜像/身份基线关联。</li><li><strong>自检</strong>：为一次镜像发布画出“源代码→构建→仓库→部署→运行→云资源”的资产链，并标出三个最小权限控制。</li></ul>
@@ -444,69 +437,13 @@ html:not([data-theme]) .cks-card{background:#f8fafc;border-color:#e2e8f0}
 <p>官方入口：Kubernetes 安全文档 <code>https://kubernetes.io/docs/concepts/security/</code>、Pod Security Standards <code>https://kubernetes.io/docs/concepts/security/pod-security-standards/</code>、Network Policies <code>https://kubernetes.io/docs/concepts/services-networking/network-policies/</code>、Docker Security <code>https://docs.docker.com/engine/security/</code>、CNCF 软件供应链安全资源 <code>https://github.com/cncf/tag-security</code>、CIS Benchmarks <code>https://www.cisecurity.org/cis-benchmarks</code>。云厂商元数据与会话令牌细节以当前官方文档为准。</p>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="附录 B：14 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：14 道折叠自测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
-<details class="qa-box">
-<summary>自测 1：容器与虚拟机最重要的安全差异是什么？</summary><div class='qa-body'>
-<p>容器共享宿主机内核，隔离依赖 namespace、cgroup、capabilities、seccomp 与 MAC 等；内核漏洞和特权配置可能跨边界。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 2：为什么 <code>privileged</code> 是红线？</summary><div class='qa-body'>
-<p>它放宽大量能力、设备和安全限制，使工作负载接近宿主控制，应只交给严格隔离的可信节点组件。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 3：镜像 tag 与 digest 有什么差别？</summary><div class='qa-body'>
-<p>tag 可改指，digest 绑定内容；生产应使用并验证固定摘要及签名/来源。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 4：SBOM 能直接判断漏洞严重吗？</summary><div class='qa-body'>
-<p>不能；它提供组件清单，还要结合版本、CVE、可达性、运行环境、暴露面和修复情况。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 5：Kubernetes Secret 自动安全吗？</summary><div class='qa-body'>
-<p>不；需 etcd 加密、RBAC、节点/挂载控制、最小读取、轮换和审计，高敏密钥优先外部系统。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 6：创建 Pod 权限为什么高危？</summary><div class='qa-body'>
-<p>可指定 ServiceAccount、卷、宿主网络和工作负载，间接接触节点与云身份。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 7：PSA 与策略引擎谁替代谁？</summary><div class='qa-body'>
-<p>不互相替代；PSA 提供标准命名空间基线，策略引擎做更细和自定义准入，二者都需测试与治理。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 8：NetworkPolicy 写了就一定生效吗？</summary><div class='qa-body'>
-<p>不；CNI 必须支持，标签、命名空间、Egress/DNS 需匹配并可验证。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 9：IMDSv2 能单独解决 SSRF 吗？</summary><div class='qa-body'>
-<p>不能；它是重要纵深控制，应用仍要校验最终解析地址、重定向、协议、出口和最小 IAM。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 10：审计日志为何不能默认记录完整 Secret？</summary><div class='qa-body'>
-<p>会把敏感值复制到更多系统和长期存储，扩大访问面；记录元数据与资源引用更安全。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 11：节点 RBAC 很严还需要加固 kubelet 吗？</summary><div class='qa-body'>
-<p>需要；kubelet API 是独立入口，匿名/弱认证可能绕过 API Server 授权到达节点工作负载。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 12：命名空间足够多租户吗？</summary><div class='qa-body'>
-<p>通常不够；共享节点、CNI、控制面和集群级资源仍需边界与权限设计。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 13：发现可疑 Pod 只删除 Pod 有何不足？</summary><div class='qa-body'>
-<p>控制器可能重建，泄露的 token/云凭据还可使用，证据也会消失；需隔离、保全、撤销、排查和重建。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 14：策略控制器不可用时应该怎样？</summary><div class='qa-body'>
-<p>在运行手册预先定义故障模式与补偿控制，关键准入宁可拒绝高风险变更，不让安全默认值悄悄失效。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-440" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-7-392" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li><strong>先看“能碰谁”，再看“代码有没有洞”</strong>：同一漏洞在无权限、只读、无网络和默认拒绝的 Pod 里影响不同；能力、宿主挂载和身份先收紧。</li><li><strong>拒绝必须可测试</strong>：准入、RBAC、NetworkPolicy 和签名策略都要有合规正例与违规反例，只在文档里写“已启用”不算。</li><li><strong>从运行 Pod 反查供应链</strong>：对任何告警记录镜像摘要、构建 ID、SBOM、签名主体、ServiceAccount、节点和云角色，才能判断是否横向或供应链级影响。</li></ol>
-<h3 id="sec-7-446" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-7-398" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">翻车现场：为让应用快速启动把所有 Pod 设成 <code>privileged</code>、挂载节点根目录和 docker.sock，ServiceAccount 还给集群管理员；CI 用可变 <code>latest</code> 标签，扫描通过后标签被替换。标准顺序：外部隔离可疑工作负载与节点 → 保全审计、镜像摘要和运行时证据 → 撤销 ServiceAccount/云角色并轮换 Secret → 查同制品与同身份范围 → 修正身份、能力、网络、镜像准入与签名 → 从可信构建重建并逐级恢复。</blockquote>
-<h3 id="sec-7-450" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-402" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>静态：Dockerfile 审查、固定镜像摘要、Trivy/SBOM、Cosign/Sigstore 签名与证明。</li><li>集群：RBAC 有效权限、Pod Security、OPA/Gatekeeper/Kyverno 策略、NetworkPolicy、ResourceQuota。</li><li>云身份：工作负载身份、最小 IAM、IMDSv2、云审计与出口控制。</li><li>运行时：Falco/eBPF 遥测、Kubernetes 审计、节点/kubelet/运行时日志。</li><li>事故：网络隔离、证据保全、凭据撤销、范围排查、可信重建和策略回归。</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：镜像固定先验签 → 容器非根丢能力 → 宿主隔离不越界 → 身份网络都最小 → 准入策略能验证 → 运行时审计全关联 → 出事撤销再重建。</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

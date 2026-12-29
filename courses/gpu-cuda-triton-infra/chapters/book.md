@@ -1,14 +1,14 @@
 # GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra（20 课 + 2 附录）
 
-> **官方权威文档直链**：[NVIDIA CUDA 文档](https://docs.nvidia.com/cuda/) · [OpenAI Triton 文档](https://triton-lang.org/main/index.html) · [PyTorch Distributed](https://pytorch.org/docs/stable/distributed.html) · [DeepSpeed 文档](https://www.deepspeed.ai/)
-> *定位说明：本课帮你打通 **“大模型为什么这么吃显存和带宽？算子优化和分布式训练到底在干嘛？”** 的硬核底层视角（无独显也能完全读懂核心工程直觉！）。*
-
 > **前置知识与本课定位**：请先具备 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《C 语言》](../c-zero-to-job/index.html)（概念）与 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html)。
 
-## 阶段一：GPU 硬件直觉与性能天花板（第 1–6 课）
+## 阶段一：GPU 硬件架构与性能瓶颈（第 1–6 课）
 ### 第 1 课 `【核心必学】` CPU（几名院士）vs GPU（几千名小学生）
 > **大白话类比**：**CPU** 像 8 位顶级数学院士，配着超大缓存和分支预测器，解复杂逻辑题单步飞快；**GPU** 则把芯片大部分面积省下来塞进**几千个简单算术小核心（加上专攻矩阵乘的 Tensor Core）**，解复杂 `if/else` 笨手笨脚，但同时算 100 万次加法乘法能把 CPU 按在地上摩擦！
 - **编程思维转变**：写 GPU 代码不是优化“单线程跑多快”，而是把大任务拆成上万个互不依赖的小块，让所有核心同时开工！
+
+
+> **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【核心必学】` 显存层级：`HBM`（大仓库） vs `SRAM`（手边草稿纸）
 > **大白话类比**：显卡上 80GB 的 **`HBM` 主显存** 像城郊大仓库（容量大、但开车去拿一趟要几百个时钟周期）；计算核心旁只有几十 MB 的 **`SRAM / Shared Memory`** 像手边草稿纸（速度比 HBM 快 **10–20 倍**！）。
@@ -23,7 +23,7 @@
 
 ### 第 4 课 `【核心必学】` 为什么“算子融合（Kernel Fusion）”提速巨猛？
 - **未融合的蠢搬运**：连续执行 `x = a + b` → `y = rms_norm(x)` → `z = silu(y)` 三个独立 PyTorch 算子，GPU 要来回读写 HBM 显存 **6 趟**，95% 时间全花在等搬数据！
-- **算子融合（Kernel Fusion）**：把三步合成 **1 个 CUDA/Triton Kernel**，数据只从 HBM 读进片上 SRAM 一次，一口气算完加、归一化、激活后再写回 HBM，吞吐立涨 **2–4 倍**！大名鼎鼎的 **`FlashAttention`** 核心秘诀也是分块放进 SRAM 避免写出巨型注意力矩阵！
+- **算子融合（Kernel Fusion）**：把三步合成 **1 个 CUDA/Triton Kernel**，数据只从 HBM 读进片上 SRAM 一次，一口气算完加、归一化、激活后再写回 HBM，吞吐立涨 **2–4 倍**！大名鼎鼎的 **`FlashAttention`** 核心原理同样是分块放入 SRAM 避免写出巨型注意力矩阵！
 
 ### 第 5 课 `【核心必学】` 混合精度：`FP32` / `FP16` / `BF16` / `FP8`
 - **为什么训练告别老式 `FP16` 全面转向 `BF16`**：`FP16` 指数位太短，最大值仅 `65504`，训练大模型动不动梯度上溢变 `NaN` 还得配繁琐的 Loss Scaling；**`BF16`（Brain Float 16）**保留了和 `FP32` 一样宽的指数动态范围，显存减半、速度翻倍、几乎从不溢出！
@@ -32,11 +32,6 @@
 ### 第 6 课 `【核心必学】` 显卡体检：`nvidia-smi`、`nvtop` 与真利用假利用
 - **经典假象陷阱**：盯着 `nvidia-smi` 看到 `GPU-Util: 100%` 就以为显卡吃满了？大错特错！`GPU-Util` 只统计“过去一秒内有没有任意一个极小的 Kernel 在跑”，哪怕只有一个线程在空等通信或刷小算子它都报 100%！
 - **看真指标**：用 `nvtop` 看功耗是否逼近 TDP 上限，用真实 **MFU（Model FLOPS Utilization，模型有效算力利用率）** 与 Profiler 轨迹抓出 CPU `DataLoader` 喂饭慢和通信空洞！
-
-<details>
-<summary>自测：为什么大模型在单用户逐字输出（Decode）阶段，提高显卡“核心算力”往往不如提高“显存带宽”提速明显？</summary>
-Decode 阶段每吐 1 个字都要从显存完整读取一遍模型权重，计算量相对很小，属于典型的 Memory-Bound（显存带宽受限）任务。
-</details>
 
 ## 阶段二：CUDA 与 Triton 算子直觉（第 7–11 课）
 ### 第 7 课 `【核心必学】` `CUDA` 执行模型：`Grid → Block → Thread → Warp (32)`
@@ -48,10 +43,10 @@ Decode 阶段每吐 1 个字都要从显存完整读取一遍模型权重，计�
 - **Shared Memory 分块复用**：做矩阵乘法时，先把小块 `A/B` 搬进 Block 内 Shared Memory，让连队里所有线程反复读取几十次，大幅减少去 HBM 大仓库跑腿的次数！
 
 ### 第 9 课 `【核心必学】` `Triton`：用类 Python 写出接近手写 CUDA 的高性能算子
-- **为什么现代 AI Infra 工程师狂爱 `Triton`**：手写原生 CUDA C++ 需要亲自操心线程级同步、Bank Conflict 和寄存器分配，动辄写 300 行极易踩内存越界；**OpenAI Triton** 让你直接用 Python 语法按 **Block 分块（Tiling）** 思考，编译器自动帮你搞定合并访存与 Shared Memory 调度——30 行代码就能跑出接近手写 CUDA 的融合算子性能！
+- **为什么现代 AI Infra 工程师狂爱 `Triton`**：手写原生 CUDA C++ 需要亲自操心线程级同步、Bank Conflict 和寄存器分配，动辄写 300 行极易踩内存越界；**OpenAI Triton** 让你直接用 Python 语法按 **Block 分块（Tiling）** 思考，编译器自动处理合并访存与 Shared Memory 调度——30 行代码就能跑出接近手写 CUDA 的融合算子性能！
 
 ### 第 10 课 `【核心必学】` `torch.compile()` 免费提速按钮
-- PyTorch 2.x 的杀手锏：在模型前加一行 `model = torch.compile(model)`，底层 `TorchDynamo + TorchInductor` 会把整段 Python 动态图捕获并自动生成融合后的 **Triton 算子代码**，省去海量 Python 解释器发射开销，常见模型几乎零改代码即可白嫖 **15%–40%** 提速（注意首次运行有编译预热耗时，且避免在 `forward` 里插入导致 Graph Break 的动态 Python 打印）。
+- PyTorch 2.x 核心特性：在模型前加一行 `model = torch.compile(model)`，底层 `TorchDynamo + TorchInductor` 会把整段 Python 动态图捕获并自动生成融合后的 **Triton 算子代码**，省去海量 Python 解释器发射开销，常见模型几乎零改代码即可白嫖 **15%–40%** 提速（注意首次运行有编译预热耗时，且避免在 `forward` 里插入导致 Graph Break 的动态 Python 打印）。
 
 ### 第 11 课 `【核心必学】` 性能剖析：`PyTorch Profiler` 与 `Nsight Systems`
 - **优化界第一铁律：先量再改（Measure, Don't Guess）！**
@@ -111,11 +106,6 @@ Decode 阶段每吐 1 个字都要从显存完整读取一遍模型权重，计�
 2. **全参数 AdamW 微调**：权重 `14 GB` + 梯度 `14 GB` + 优化器状态 `84 GB` + 激活值 `10–30 GB` ≈ **`120–140 GB+`**（单张 80GB 显卡都装不下，必须多卡 FSDP/ZeRO！）；
 3. **QLoRA（4-bit 基座 + BF16 LoRA 旁路）**：基座仅 `~4 GB` + 微小 LoRA 梯度/优化器 `< 1 GB` + 激活值（配梯度检查点）≈ **`8–14 GB`**，单张 16GB/24GB 显卡稳稳拿下！
 
-<details>
-<summary>自测：为什么单卡 24GB 显存跑 7B 模型推理很轻松，但做“7B 全参数 AdamW 训练”却立刻爆显存 OOM？</summary>
-训练除了模型参数外，还必须同时保存 FP32 主权重备份、梯度、AdamW 优化器一阶/二阶状态以及前向激活值，总显存往往是纯推理权重的数倍以上。
-</details>
-
 ## 附录
 ### 附录 A AI Infra 核心缩写速查
 - **`HBM / SRAM`**：高带宽主显存 / 极快片上缓存；**`MFU`**：模型算力利用率；**`DDP / FSDP`**：数据并行 / 全分片数据并行；**`TP / PP`**：张量并行 / 流水线并行；**`NCCL`**：NVIDIA 多卡通信库。
@@ -157,19 +147,19 @@ def add_kernel(x_ptr, y_ptr, out_ptr, n, BLOCK: tl.constexpr):
 ```
 > **⚠️ 诊断铁律**：如果 `nvidia-smi` 利用率长期低于 30%，先怀疑 **DataLoader CPU 解码阻塞 / 小 Batch 发射开销**，而非立刻花钱买更大显卡！
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招
 1. 在 PyTorch 里测 GPU 时间**绝不能忘加 `torch.cuda.synchronize()` 且先 Warmup 预热**，否则测到的只是 CPU 扔指令的假耗时（差 100 倍！）。
-2. 先用 `Nsight` / `PyTorch Profiler` 看清自己是 **算力瓶颈（Compute-bound）还是显存带宽瓶颈（Memory-bound）**——80% 小算子全慢在带宽来回搬数据，靠 **算子融合（Triton）** 立竿见影！
+2. 先用 `Nsight` / `PyTorch Profiler` 看清自己是 **算力瓶颈（Compute-bound）还是显存带宽瓶颈（Memory-bound）**——80% 小算子全慢在带宽来回搬数据，靠 **算子融合（Triton）** 效果明显。
 3. 多卡分布式训练卡死无报错？先设 `NCCL_DEBUG=INFO` 与检查防火墙/共享内存 `/dev/shm`（Docker 默认 64MB 必爆！启动加 `--shm-size=16g`！）。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：GPU 利用率 100% 却全卡在主机 CPU 数据搬运（DataLoader 瓶颈）或小核启动开销、Triton/CUDA 忘记边界掩码 `mask` 越界静默踩坏显存、多卡通信卡死 NCCL。救火顺序：① 立刻用 `nvidia-smi` + Nsight Systems / PyTorch Profiler 分清是算力受限、带宽受限还是 CPU 饿死 GPU；② 核验线程块边界 mask；③ 多卡设 `NCCL_DEBUG=INFO` 抓阻塞rank。
+### 二、常见事故复盘与排查顺序
+> ⚠️ 典型事故：GPU 利用率 100% 却全卡在主机 CPU 数据搬运（DataLoader 瓶颈）或小核启动开销、Triton/CUDA 忘记边界掩码 `mask` 越界静默踩坏显存、多卡通信卡死 NCCL。排查顺序：① 立刻用 `nvidia-smi` + Nsight Systems / PyTorch Profiler 分清是算力受限、带宽受限还是 CPU 饿死 GPU；② 核验线程块边界 mask；③ 多卡设 `NCCL_DEBUG=INFO` 抓阻塞rank。
 
 ### 三、随身工具箱与老手组合口诀
 - NVIDIA Nsight Systems / Compute（透视 Kernel 启动空洞与带宽利用）
 - nvtop / nvidia-smi dmon（终端实时监控多卡算力/显存/功耗）
-- Triton（用 Python 快速写融合 GPU Kernel，效率吊打新手手撸 CUDA）
+- Triton（用 Python 快速写融合 GPU Kernel，开发效率显著高于手写原生 CUDA）
 
 > **组合用法口诀**：优化铁律：先 Profiling 算清算术强度（Roofline），再决定融合算子或调精度 → Kernel 开发先用小尺寸跟 FP32 参考结果比对最大误差 → 监控 PCIe/NVLink 与显存碎片。

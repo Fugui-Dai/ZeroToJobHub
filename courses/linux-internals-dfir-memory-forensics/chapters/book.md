@@ -15,6 +15,16 @@
 
 把本课结论落到记录字段时，至少写明事件是谁报告、报告时间、批准人、主机归属、当前业务影响、可接受的停机和断网窗口，以及谁有权决定进入下一步。若现场正在持续外传数据，先用主机外部的安全组或网络设备止血，再在被隔离环境中保全；若只是告警误报，也保留“为何降低等级”的反证记录。不要用“我看着可疑”代替范围、证据和控制决定，这样才能在随后交接给同事或管理者时保持同一事实口径。
 
+
+#### Linux 入侵应急取证分层架构
+
+```text
+易失证据优先: 内存镜像/网络连接/进程树 ──► 持久化排查 (systemd/cron/SSH/LD_PRELOAD) ──► 日志时间线 (journalctl/auth.log/auditd)
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code** 配合 **Ghidra / x64dbg / Wireshark / Burp Suite**（合法授权环境），**勿用系统记事本编写脚本或规则**。
+
 ### 第 2 课 易失性顺序：寄存器、内存、网络到磁盘怎么排 `【零基础必修】`
 
 - **核心原则**：RFC 3227 给出的核心思路是按“最容易消失且价值高”的顺序采集。寄存器与 CPU 缓存通常需要专业休眠/转储能力；内核内存、进程表和套接字随后；再是临时文件、网络状态、运行队列；普通磁盘文件、归档日志和备份最后。
@@ -367,62 +377,6 @@
 官方与标准入口：RFC 3227 证据采集指南 `https://www.rfc-editor.org/rfc/rfc3227`、Linux 内核文档 `https://docs.kernel.org/`、Linux Audit 用户空间项目 `https://github.com/linux-audit/audit-userspace`、Volatility 3 官方仓库 `https://github.com/volatilityfoundation/volatility3`、NIST SP 800-61 事件响应指南入口 `https://csrc.nist.gov/pubs/sp/800/61/r3/final`。工具版本、发行版日志字段与云转储能力可能变化，执行前以组织批准版本和官方最新文档为准。
 
 ### 附录 B：14 道折叠自测 `【核心必学】`
-
-<details><summary>自测 1：为什么不能先杀可疑进程？</summary>
-进程、内存映射、套接字和已删除文件会随退出消失，先采集可保全更多证据。
-</details>
-
-<details><summary>自测 2：隔离网络与关机，谁优先？</summary>
-先按风险阻止横向与数据外传，通常用外部 ACL 隔离；关机往往只在前两者得到控制且内存不再采集时考虑。
-</details>
-
-<details><summary>自测 3：SHA-256 能证明什么？</summary>
-能证明当前文件与某次计算时一致；还需可信采集过程、时间和保管链才能支撑更强结论。
-</details>
-
-<details><summary>自测 4：journald 与 auditd 有何区别？</summary>
-journald 偏服务和系统日志，auditd 偏内核审计事件；两者要与集中日志和时间源关联。
-</details>
-
-<details><summary>自测 5：auth.log 只有大量失败意味着什么？</summary>
-说明认证入口受到尝试，但尚不能证明成功；要找成功登录、后续行为和其他证据。
-</details>
-
-<details><summary>自测 6：如何判断进程在容器还是宿主机？</summary>
-结合 cgroup、namespace inode、挂载视图、PID 命名空间和容器运行时/云审计映射。
-</details>
-
-<details><summary>自测 7：为什么进程名不可信？</summary>
-名称可由程序声明；应核对真实可执行文件、哈希、父进程、启动时间与行为。
-</details>
-
-<details><summary>自测 8：mtime、ctime 哪个更可靠？</summary>
-二者语义不同且都可受操作影响；要结合文件系统、快照、日志和集中审计。
-</details>
-
-<details><summary>自测 9：发现陌生 LD_PRELOAD 配置后做什么？</summary>
-保全配置和链接目标，核对包所有权/哈希和运行时映射，隔离后离线分析。
-</details>
-
-<details><summary>自测 10：为什么只删 WebShell 不够？</summary>
-可能同时存在新账号、密钥、定时任务、凭据泄露和应用漏洞，必须排查并可信重建。
-</details>
-
-<details><summary>自测 11：内存镜像与磁盘分别回答什么？</summary>
-内存偏运行时对象、连接与瞬态行为；磁盘偏持久文件、配置和历史记录。
-</details>
-
-<details><summary>自测 12：Volatility 插件没有结果就能排除吗？</summary>
-不能；检查镜像、符号、内核版本、插件支持、采集完整性及覆盖范围。
-</details>
-
-<details><summary>自测 13：检测规则如何避免高误报？</summary>
-用多字段行为组合、正常基线、签名/哈希范围、观察模式和正反例回归。
-</details>
-
-<details><summary>自测 14：何时可以恢复业务？</summary>
-入口关闭、凭据轮换、持久化清除、横向排查完成、干净重建并通过身份与网络验证。
-</details>
 
 ### 附录 C：证据链保真 10 条清单 `【核心必学】`
 

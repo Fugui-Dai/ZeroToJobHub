@@ -1,4 +1,4 @@
-# GitHub 开源神器、搜索协作、供应链安全与开源贡献实战
+# GitHub 工具、搜索协作、供应链安全与开源贡献
 
 从 GitHub 仓库页面、安全下载、许可证、Issue 与 Watch 起步，掌握高级搜索、Discussions、Projects、Wiki、CC Switch、Magpie 与 Orca 等效率工具；再深入 Releases、GPG/SSH 签名、Packages、Pages、gh CLI、Dependabot、Secret Scanning、CodeQL、Rulesets 与开源贡献礼仪。重点是用证据判断项目可信度，而不是看到 Star 多就下载。
 
@@ -19,6 +19,18 @@
 本课最容易出问题的地方是：只看 Star 数或漂亮首页就判断可靠，忽略长期不维护、单人作者和默认分支以外的可疑内容。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。
 
 #### 验收与迁移
+
+
+#### GitHub 研发协作全景架构
+
+```text
+本地 Git 仓库 ──► GitHub Remote (分支保护 / PR 评审 / Issues / Projects)
+                     ├──► Actions (CI/CD 自动化)
+                     └──► 供应链安全 (Dependabot / Secret Scanning / CodeQL)
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课：安全下载防李鬼五步铁律：官方仓库、发布页、校验与权限 【零基础必修】
 
@@ -411,76 +423,6 @@
 GitHub 官方功能可这样分工：Issue 记录待解决工作，Pull Request 承载变更与评审，Actions 执行构建和检查，Releases 发布固定制品与说明，Packages 管理包，Pages 发布静态内容，Discussions 进行社区交流，Projects 组织状态，Wiki 承载可持续维护的说明，Security 页面集中展示依赖、秘密和代码扫描。知识不要复制到四处；让每种信息只有一个主入口，其余位置只链接。官方文档应作为命令和行为的第一依据，博客、视频和模型摘要用于建立问题地图，不能代替版本化文档。
 
 ### 附录 B：14 道折叠自测
-
-<details>
-<summary>自测 1：Star 多为什么不能证明工具安全？</summary>
-参考答案：关注度不等于当前审计、维护和发布完整性；作者身份、源码、依赖、附件校验与运行权限都需要独立验证。
-</details>
-
-<details>
-<summary>自测 2：安全下载五步铁律的核心是什么？</summary>
-参考答案：确认官方身份与仓库、核对发布来源与版本、验证签名或哈希、审查构建与权限、在隔离和可回滚环境试用。
-</details>
-
-<details>
-<summary>自测 3：公开仓库没有 LICENSE 时可以随意复制吗？</summary>
-参考答案：默认不能。没有许可证通常意味着保留全部权利，使用、修改和分发前应取得明确授权。
-</details>
-
-<details>
-<summary>自测 4：Issue 模板为什么要求环境和最小复现？</summary>
-参考答案：维护者需要区分版本、配置和输入差异，最小复现能减少来回询问，也让修复后的验证可比较。
-</details>
-
-<details>
-<summary>自测 5：高级搜索为什么要加时间和许可证条件？</summary>
-参考答案：旧代码可能已失效或存在不兼容许可；限定最近更新、语言、归档状态和许可证能提高结果可用性。
-</details>
-
-<details>
-<summary>自测 6：Discussions 与 Issue 的常见边界是什么？</summary>
-参考答案：Issue 更适合可验证、待关闭的问题和任务；Discussions 更适合开放经验、问答和社区讨论，但结论应沉淀到文档。
-</details>
-
-<details>
-<summary>自测 7：Projects 看板自动关闭卡片就能算交付完成吗？</summary>
-参考答案：不能。交付需要验收证据、可运行制品和风险确认，自动化状态只表示流程节点。
-</details>
-
-<details>
-<summary>自测 8：使用 CC Switch 时最需要保护什么？</summary>
-参考答案：各供应商 API Key、本地配置备份、来源可信的版本和端点信息；切换前备份，切换后验证，避免提交密钥。
-</details>
-
-<details>
-<summary>自测 9：GPG 或 SSH 签名证明什么？</summary>
-参考答案：证明某个受控密钥签过该提交或标签；不自动证明代码正确、安全或经过合适评审。
-</details>
-
-<details>
-<summary>自测 10：Dependabot 自动 PR 可以通过就直接合并吗？</summary>
-参考答案：不应默认直接合并。需要检查主版本变化、锁文件、构建测试、兼容性和运行时行为，按风险分级人工批准。
-</details>
-
-<details>
-<summary>自测 11：发现密钥推送后为什么不能只删除文件？</summary>
-参考答案：提交历史、缓存和克隆副本仍保留秘密，已暴露凭据可能已被使用；必须立即吊销轮换，再清理历史和审计。
-</details>
-
-<details>
-<summary>自测 12：CodeQL 零告警等于没有漏洞吗？</summary>
-参考答案：不等于。查询覆盖、构建模式、配置和未知业务逻辑都有边界，它不是渗透测试或形式化证明。
-</details>
-
-<details>
-<summary>自测 13：读懂陌生项目应先追什么？</summary>
-参考答案：先读入口和构建方式，再选一条真实用户路径追数据与控制流，结合测试与近期提交验证理解。
-</details>
-
-<details>
-<summary>自测 14：提交开源 PR 前最重要的社区动作是什么？</summary>
-参考答案：确认问题和贡献指南，尊重已有讨论与设计，保持改动小且可验证，响应评审并及时更新说明。
-</details>
 
 ### 附录 C：开源工具试用安全清单
 

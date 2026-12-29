@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("vdb_rag_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">Embedding 与距离 → Flat/ANN/HNSW/IVF/PQ → pgvector 同库事务 → Qdrant/Milvus → BM25+向量+RRF → 量化、删除同步与容灾</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需向量数据库基础；会 Python/JSON 与基本数据库概念更顺 · AI 时代向量数据库与混合检索实战</span></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2010s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">深度学习让文本、图片和行为被表示为高维向量，传统关键词索引难以高效完成语义近邻检索；pgvector、Qdrant、Milvus 等分别从数据库扩展、专用引擎和分布式平台路线发展。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">word2vec 与深度学习推动向量表示普及</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">HNSW、IVF、PQ 等 ANN 索引进入工程实践</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">RAG 与大模型应用带动向量数据库和混合检索需求</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">pgvector、Qdrant、Milvus 等生态分化，成本与过滤成为选型关键</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>学会距离度量、ANN 索引、过滤、量化、删除同步与成本核算，才能让 RAG 检索既准又不泄密。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-vdb_vector_mem_lab">🛠 向量内存、距离归一化与混合检索 RRF 三标签实验室</a></div>
     <h1 id="top" class="book-title">AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener noreferrer">pgvector</a> · <a href="https://qdrant.tech/documentation/" target="_blank" rel="noopener noreferrer">Qdrant Docs</a> · <a href="https://milvus.io/docs" target="_blank" rel="noopener noreferrer">Milvus Docs</a> · <a href="https://www.postgresql.org/docs/" target="_blank" rel="noopener noreferrer">PostgreSQL</a></blockquote>
@@ -216,6 +206,7 @@ html[data-theme="dark"] .vdb_btn { color:#06130c; }
 <ol><li>用 10 条短文本生成小样本向量，观察同义句、无关句与否定句的近邻差异。</li><li>记录模型名、版本、维度、归一化和最大输入长度，禁止在索引里悄悄切换。</li><li>设计 20 个带标签查询，测 Recall@k 而不是只凭肉眼觉得‘搜得准’。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把向量相似度当事实真实性或权限凭证；模型可能把错误内容、过期文档或另一个租户的内容排到前面，必须用业务过滤与来源校验兜底。</blockquote>
 <p><strong>验收证据：</strong> 能解释 embedding 的不确定性和版本依赖，并建立最基本的检索评估集。 提交模型版本、维度、样本向量/近邻、评估指标与至少两个失败案例。</p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，<strong>勿用系统记事本编写 SQL 与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 距离度量：Cosine、Inner Product 与 L2 的坑"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 距离度量：Cosine、Inner Product 与 L2 的坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Cosine 看夹角，Inner Product 看方向与模长，L2 看直线距离。归一化后 Cosine 与 Inner Product 有固定关系，但量纲和向量范数变化会让三者排序不同；索引与模型必须使用同一距离。</p>
@@ -534,11 +525,11 @@ html[data-theme="dark"] .vdb_btn { color:#06130c; }
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-711" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-714" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先用 Flat 建 Recall 基线，再调 ANN；没有真实相关文档标注，任何参数都只是猜。第二，所有检索在进入向量计算前落实 tenant/ACL/删除状态，过滤条件缺失应报错而非默认查全库。第三，内存按向量+图+payload+副本+构建+OS 余量算峰值，不能只按 N×D×4。第四，更新模型/索引走新 collection/版本和 alias，保留原始向量与重排路径，禁止原地糊改。</p>
-<h3 id="sec-7-715" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<h3 id="sec-7-718" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
 <p>常见翻车：用户提交的对象直接进过滤条件；高选择性过滤后 ANN 返回全被滤掉；模型升级混用维度；HNSW 删除后召回下降却无真空/重建；混合检索把跨租户候选交给 rerank；已删除文档仍在缓存或 Prompt；备份只存向量不存 ACL。救火先暂停相关检索/答案生成并保留 query/source/version，核对源真相与 ACL，清索引/缓存/下游，恢复服务后跑删除与越权回归，最后补固定评估和安全门禁。</p>
-<h3 id="sec-7-719" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-722" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：pgvector 的 <code>EXPLAIN (ANALYZE, BUFFERS)</code>、Qdrant/ Milvus 的搜索调试与状态 API、Recall@k 脚本、向量/索引大小统计、snapshot/restore、alias 切换、删除/权限对账、rrf/rerank 日志与离线评估集。口诀：先归一，再检索；先过滤，再近邻；先基线，再 ANN；新模型，新索引；新版本，可回滚；删不动，不算删。带徒弟验真时让他故意把 ACL 过滤去掉，系统必须拒绝或返回空，而不是靠口头保证‘Prompt 会注意’。</p>
 <p>完成标准：有 Flat 基线，有真实评估，有强制过滤，有内存预算，有版本回滚，有删除回执，有恢复演练。</p>
   <!-- ZTJH_PLACEHOLDER_START -->

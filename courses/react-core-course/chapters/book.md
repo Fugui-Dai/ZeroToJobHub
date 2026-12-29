@@ -10,6 +10,15 @@
 - **核心心智转变**：不再思考“点完按钮要把哪 5 个 DOM 节点藏起来、改哪个红点数字”，而是思考“界面由哪几个最小核心状态（State）决定，点完按钮怎么更新 State”。
 - **老师傅避坑**：刚从 jQuery/原生 JS 转 React 的同学，最容易手痒混写 `document.querySelector(...).innerText = ...` 去偷偷改 React 管理的 DOM——那样会让真实 DOM 与 React 虚拟树彻底脱节，引发诡异错乱！
 
+#### React 渲染原理速览：虚拟 DOM、Fiber 与受控组件
+
+- **虚拟 DOM（Virtual DOM）**：React 用轻量 JS 对象树描述界面，状态变化时先对比新旧树（Diff），只把真实变化提交给浏览器 DOM，减少重排重绘。
+- **Fiber 架构**：React 16+ 的增量调和引擎，将大任务拆成可中断的工作单元，让高优先级交互（输入、点击）不被大列表渲染阻塞。
+- **受控组件（Controlled Component）**：表单值（如 `<input value={text} onChange={e => setText(e.target.value)} />`）完全由 React `state` 驱动，是表单校验与状态同步的标准写法。
+
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课 环境准备：用 Vite 10 秒创建 React 19 + TS 工程 `【零基础必修】`
 - **大白话类比**：以前用老旧 `create-react-app` 起步就像开老式蒸汽火车，启动等半分钟、改一行代码热更新卡半天；现代官方推荐的 **Vite** 则是磁悬浮，基于原生 ES Module 秒级冷启动，敲完代码毫秒级热更新！
 - **核心脚手架命令**：
@@ -21,10 +30,26 @@ npm install
 npm run dev
 ```
   - 重点认识 `src/main.tsx`（挂载入口与 `<StrictMode>`）和 `src/App.tsx`（根组件）。
-- **老师傅避坑**：**千万别再按旧教程用早已废弃停更的 `create-react-app`！** 同样避免把项目建在带中文或特殊空格的深层目录里；项目一启动就用 TypeScript（`react-ts`），编译期就能帮你提前挡掉一半拼写和空值低级错。
+- **老师傅避坑**：**不要再使用已停止维护的 `create-react-app`。** 同样避免把项目建在带中文或特殊空格的深层目录里；项目一启动就用 TypeScript（`react-ts`），编译期就能帮你提前挡掉一半拼写和空值低级错。
+
+#### 标准 Vite + React 工程目录结构与 `package.json`
+
+```text
+my-react-app/
+├── package.json         # 项目名称、scripts（dev/build）、dependencies 与 devDependencies
+├── index.html           # 单页唯一 HTML 入口，含 <div id="root"></div>
+├── vite.config.ts       # Vite 构建、代理与插件配置
+├── tsconfig.json        # TypeScript 编译选项
+└── src/
+    ├── main.tsx         # 挂载根组件 createRoot(document.getElementById('root')!)
+    ├── App.tsx          # 根组件
+    ├── components/      # 通用 UI 组件
+    ├── pages/           # 路由页面
+    └── hooks/           # 自定义 Hook
+```
 
 ### 第 3 课 JSX 语法本质：它不是 HTML 字符串！ `【零基础必修】`
-- **大白话类比**：JSX 看着像把 HTML 塞进了 JS 里，其实它只是“语法糖”——构建工具在编译期会把 `<Button type="primary">提交</Button>` 翻译成普通的 `jsx(Button, { type: "primary", children: "提交" })` 函数调用，返回一张极轻的 JS 描述对象（React Element）。
+- **本质**：JSX 是语法糖——构建工具在编译期会把 `<Button type="primary">提交</Button>` 翻译成普通的 `jsx(Button, { type: "primary", children: "提交" })` 函数调用，返回一张极轻的 JS 描述对象（React Element）。
 - **核心 4 条语法铁律**：
   1. 避开 JS 保留字：`class` 改写 `className`，`<label for>` 改写 `htmlFor`，内联样式传对象 `style={{ fontSize: 16 }}`。
   2. `{表达式}` 内只能写有返回值的表达式（三元、变量、`map`），不能直接写 `if / for` 语句。
@@ -97,7 +122,7 @@ setCount((c) => c + 1); setCount((c) => c + 1); setCount((c) => c + 1);
 - **大白话类比**：React 19 的 Hook 工具箱越来越丰富，新人最容易拿着锤子看啥都像钉子（比如不管啥需求全塞进 `useState + useEffect`）。按场景选对趁手工具，代码量直接砍半、Bug 率直线下降！
 - **动手提示**：在下方互动实验室里选择你遇到的真实业务场景（派生计算、DOM 句柄、表单提交、乐观点赞、远端数据等），即刻定位最恰当的 React 19 Hook 与渲染行为对比。
 <!-- WIDGET:react_hooks_render_lab -->
-- **老师傅避坑**：千万别一遇到异步请求就习惯性手敲 `useState(loading) + useState(data) + useEffect(fetch)`——简单表单提交看 React 19 `useActionState`，远端列表查询缓存直接上 TanStack Query，省掉无数竞态与缓存 Bug！
+- **老师傅避坑**：不要所有异步请求都默认手敲 `useState(loading) + useState(data) + useEffect(fetch)`——简单表单提交看 React 19 `useActionState`，远端列表查询缓存直接上 TanStack Query，省掉无数竞态与缓存 Bug！
 
 ### 第 12 课 阶段实战：完整 CRUD 待办清单（增删改查 + 筛选 + `localStorage`） `【核心必学】`
 - **大白话类比**：学完前两阶段所有基石概念，不做一个五脏俱全的待办清单就像学开车只摸方向盘不上路。这个小项目虽只有 80 行代码，却精准覆盖了列表 Key、不可变更新、受控表单、派生计算与本地持久化五大真功夫！
@@ -131,7 +156,7 @@ useEffect(() => {
   return () => controller.abort(); // 依赖变更或卸载时立刻取消过期旧请求！
 }, [query]);
 ```
-- **老师傅避坑**：千万别为了眼不见心不烦就去 `main.tsx` 里把 `<StrictMode>` 删掉！`StrictMode` 只在本地开发模式生效、打包生产零开销，它是帮你提前拦下内存泄漏和定时器的免费质检员！
+- **老师傅避坑**：不要删除 `main.tsx` 中的 `<StrictMode>`；`StrictMode` 只在本地开发模式生效、打包生产零开销，它是帮你提前拦下内存泄漏和定时器的免费质检员！
 
 ### 第 15 课 `useRef`：不触发重渲染的“储物盒”与 DOM 句柄 `【核心必学】`
 - **大白话类比**：`useState` 像挂在墙上的电子公告屏，一改数字全屋人都得抬头重新看一遍（触发重渲染）；`useRef` 像你揣在兜里的私密小纸条（`{ current: value }`），跨渲染持久保留值，随时改里面的 `.current` 但**绝不惊动页面重渲染**！
@@ -188,7 +213,7 @@ useEffect(() => {
 - **老师傅避坑**：使用 TanStack Query 时，**查询键 `queryKey` 必须完整包含影响结果的所有参数**（如 `["orders", { status, page }]`），且绝对不要再把 `useQuery` 返回的 `data` 复制一份塞进本地 `useState` 里破坏自动刷新！
 
 ### 第 22 课 客户端全局状态：Zustand vs Redux Toolkit 怎么选？ `【核心必学】`
-- **大白话类比**：把 80% 服务端数据剥离给 TanStack Query 后，真正剩下需要全局共享的纯客户端状态其实很少！这时候选 **Zustand** 就像开轻巧灵动的电车——10 行代码零 Provider 嵌套直接上路；超大型几十人协作、需要强规范中间件与完整时间旅行审计追踪的企业级应用，则选现代 **Redux Toolkit（RTK）**。
+- 把服务端缓存交给 TanStack Query 后，需要全局共享的客户端状态通常较少，选 **Zustand** 就像开轻巧灵动的电车——10 行代码零 Provider 嵌套直接上路；超大型几十人协作、需要强规范中间件与完整时间旅行审计追踪的企业级应用，则选现代 **Redux Toolkit（RTK）**。
 - **核心 Zustand 精确订阅写法**：
 ```tsx
 // ✅ 精确 selector：只有 count 变化才触发本组件重渲染！
@@ -248,17 +273,6 @@ type AsyncState<T> =
 | 定时器里的计数永远停在 `1` | 闭包捕获旧快照 `count=0` | 改为函数式更新 `setCount(c => c + 1)` |
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：为什么官方反复强调“能直接在渲染期算出来的值，不要放进 `useState + useEffect`”？</summary>
-因为那会导致每次父状态变化先用旧派生值渲染一次，再触发 Effect 执行 `setState` 强行再渲染第二次——既慢又容易出现一帧闪烁和状态不同步。直接 `const filtered = items.filter(...)` 更简单、永远同步。
-</details>
-
-<details><summary>自测 2：为什么 StrictMode 下我的 `useEffect` 在开发模式跑了两遍？是 React 的 Bug 吗？</summary>
-不是 Bug，只在开发模式触发！React 故意模拟“挂载 → 卸载 → 再挂载”，帮你提前抓出没写清理函数（`clearInterval`、`removeEventListener`、`abort`）的隐形内存泄漏和竞态问题，生产构建只跑一次。
-</details>
-
-<details><summary>自测 3：在点击事件里连写三遍 `setCount(count + 1)` 为什么结果只加了 1，而不是加 3？</summary>
-因为每次渲染的 `count` 都是当次渲染的不可变快照（Snapshot），三行读到的都是同一个旧值 `count`；若要基于最新排队值连续累加，必须改用函数式更新 `setCount(c => c + 1)`。
-</details>
 
 ### 附录 C：React 19 完整可跑核心实验室（不可变更新 + 派生状态 + AbortController）
 

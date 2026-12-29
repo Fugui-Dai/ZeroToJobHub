@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>DNS、CDN、TLS 与边缘网络安全：从域名解析到 HTTPS 全链路实战（28 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dct_tls_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -53,17 +54,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">递归解析与记录选型 → ACME 自动续签与证书链排障 → CDN 缓存键与回源治理 → 防火墙、WireGuard、DDoS 防护与多云切流</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>可从域名和浏览器访问现象学起；会 Linux 基本命令有助于完成 dig、openssl 与防火墙实验。 · DNS · TLS 1.3 · ACME · HTTP/3 · WireGuard</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">顺手看：Linux 基础 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1980s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">互联网先把域名解析从本机 hosts 表发展为分层、分布式的 DNS，再在请求入口叠加 CDN 边缘缓存、TLS 加密、ACME 自动证书与多层防火墙。入口链路因此同时承担可发现、可信任、可缓存、可回源和可止损五种责任。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1983</span><span class="ztjh-origin-ev">RFC 882 与 RFC 883 提出分层域名系统和分布式权威解析架构</span></li><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">商业 CDN 把缓存节点推到用户附近，回源、缓存键和边缘治理逐渐成为独立工程面</span></li><li><span class="ztjh-origin-yr">1999</span><span class="ztjh-origin-ev">TLS 1.0 随 RFC 2246 发布，安全传输从厂商 SSL 走向标准化协议</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">Let&#x27;s Encrypt 进入公开测试，自动签发与续签推动 ACME 证书生命周期普及</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>域名、证书、缓存与边界规则任何一层配置错误都可能让整站不可达或暴露源站；只有能把 DNS、TLS、CDN、防火墙和回滚证据连成一条链，才算真正掌握互联网入口。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-dns_tls_lab">🛠 DNS 记录校验 / TLS 排障 / CDN 缓存策略三合一实验室</a></div>
     <h1 id="top" class="book-title">DNS、CDN、TLS 与边缘网络安全：从域名解析到 HTTPS 全链路实战</h1>
 <blockquote class="callout">本课把“域名为什么打不开、HTTPS 为什么报警、缓存为什么返回旧内容、源站为什么被绕过”拆成可观测、可验证、可回滚的工程链路。所有实验只在自己的域名、云账号或隔离测试环境进行；生产变更必须有变更单、观察指标和回滚路径。</blockquote>
@@ -74,6 +64,7 @@
 <blockquote class="callout callout-warning">红线：变更前记录当前记录值、TTL、观察窗口与回滚命令；先降 TTL 并等待至少一个旧 TTL 周期，再做迁移。禁止用未授权的公共域名做破坏性实验。</blockquote>
 <p>把一次真实请求写成时间线：客户端何时查询、递归命中还是回源、权威返回哪些记录、连接落到哪个边缘 IP、回源看到的主机和证书是什么。只要时间线中有一段没有证据，就把它标成“待验证”，不要凭经验跳过。验收时分别清空客户端缓存和换一个递归解析器，证明你理解不同缓存层互相独立，并说明 TTL 变化为什么不能立即改变已经在途的连接。</p>
 <p><em>(配图占位 <code>P-250</code>：用户→递归 DNS→权威 DNS→CDN 边缘节点→源站完整解析与回源图，见页面底部占位卡。)</em></p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 A、AAAA、NS 与 CNAME：地址、授权和别名怎么选"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> A、AAAA、NS 与 CNAME：地址、授权和别名怎么选</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>A 把主机名映射到 IPv4，AAAA 映射到 IPv6，NS 指明某个区域由哪些权威服务器负责，CNAME 表示“这个名字是另一个规范域名的别名”。多台业务主机适合 A/AAAA，CNAME 常见于把 <code>www.example.com</code> 指向 CDN 或 PaaS 提供的目标名；NS 属于区域委派，不是普通业务记录。</p>
@@ -328,11 +319,11 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com &lt;
 <p>把整个演练压缩成一张常态值班卡：入口域名与证书由谁续签，权威 DNS 与 CDN 谁有权修改，最近一次缓存策略和防火墙变更在哪里，出现错误时按什么顺序取证与升级。每周抽查一张卡，确认关键联系人和外部服务租约没有过期；每次真正变更后更新卡片并做一次好友互检。这样知识不会只留在执行者记忆里，临时代班也能沿同一证据链完成任务。</p>
 <p>值班日志同时记录“未验证假设”和真正结论，两者不能混写，后续必须用证据关闭。</p>
 <section class="stage-banner" id="stage-10"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-10-404" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-10-407" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>切 DNS 前只问三句：旧 TTL 还有多久？权威应答是什么？谁能在两分钟内回滚？答不清就不要切。</li><li>证书问题永远区分“本地文件有效、CA 续签有效、线上实例加载有效”，三层都验证才算完成。</li><li>CDN 先设计缓存键再谈 TTL；涉及 Cookie、UID、租户鉴权的响应默认 <code>no-store</code>，命中率再高也不能越过授权。</li></ol>
-<h3 id="sec-10-409" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-10-412" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">翻车现场：凌晨证书已续签成功，但只有一台负载均衡加载了新文件；入口其余节点继续发旧证书，用户报警时值班只看 certbot 日志，误以为已恢复。救火顺序：① 从真实入口用 <code>openssl s_client</code> 取证并暂停全量变更；② 核验证书指纹、链、SNI 与每个实例；③ 回滚或平滑加载可用证书，恢复监控和续签，随后补齐所有入口一致的探测。</blockquote>
-<h3 id="sec-10-412" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-10-415" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><code>dig +trace</code>、权威直查、多地拨测：分开验证递归、权威与传播。</li><li><code>openssl s_client</code>、<code>curl -vI</code>、证书透明查询：验证线上 TLS 与服务响应。</li><li><code>nft</code>/<code>ufw</code>、<code>ss</code>、堡垒审计、Wi‑Fi/VPN 资产台账：把边界和可达路径画清。</li></ul>
 <blockquote class="callout">组合用法口诀：先画链路、再留证据、最小改动、始终可回滚；DNS 看权威、TLS 看线上、CDN 看键与源、边界看最小授权。</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

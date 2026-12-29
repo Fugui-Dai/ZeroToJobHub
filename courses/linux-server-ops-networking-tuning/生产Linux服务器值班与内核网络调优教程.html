@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>生产 Linux 服务器运维与内核网络调优：systemd、磁盘、性能排障和值守（28 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("lso_net_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -54,17 +55,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">SSH 与 systemd/cgroup 托管 → CPU/内存/磁盘/inode/IO/网络 60 秒排障 → sysctl、LVM、journald、Cron 防重入与事故取证边界</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先会登录 Linux、读写文件与查看基本进程和网络状态，再进入生产变更与性能排障。 · systemd/cgroup v2 · Linux networking · sysctl · journald</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1991–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">Linux 从个人操作系统成长为服务器主力后，进程托管从 init 脚本演进到 systemd 与 cgroup 资源隔离，性能分析也从系统计数器扩展到 eBPF。值班工作始终围绕 CPU、内存、磁盘、IO、网络和可回滚变更建立证据链。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1991</span><span class="ztjh-origin-ev">Linus Torvalds 公开发布 Linux 内核，开放协作的内核开发模式由此起步</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">systemd 首次发布，用单元、依赖和统一日志重构 Linux 服务托管</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">cgroup v2 进入主线内核，为层级化 CPU、内存和 IO 资源控制建立统一模型</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">cgroup v2 与现代发行版普及，eBPF 观测工具进一步降低内核态性能分析门槛</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>生产排障最贵的不是背命令，而是在压力下区分症状与根因、先止血又不毁现场、调参前知道边界、改内核或 fstab 前确保还能登录；系统化方法比零散技巧更能避免二次事故。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-linux_triage_lab">🛠 Linux 症状排查路线 / sysctl 参数 / Cron-flock 三合一实验室</a></div>
     <h1 id="top" class="book-title">生产 Linux 服务器运维与内核网络调优</h1>
 <blockquote class="callout">本课面向已能登录 Linux 的生产值班与排障，不重复入门命令教学。只在自己的服务器、实验机或明确授权环境操作；修改 SSH、防火墙、fstab、内核参数、LVM 或进程前必须保留第二条受控登录路径、旧值和回滚步骤，禁止用生产环境试未知命令。</blockquote>
@@ -73,6 +63,12 @@
 <p>登录生产后先确认主机名、环境、当前用户、时间与所属业务，防止在错误机器执行命令。任何高风险操作前记录当前状态、配置文件哈希、服务版本、挂载与网络路径，并验证带外控制台或第二个受控 SSH 入口可用。不要用 <code>rm -rf</code>、通配符清理、直接覆盖配置或未经验证的内核调优“快速试试”。</p>
 <p>故障处理区分止血与根因：先摘流、限流、回滚或扩容恢复可用性，再保留日志、核心转储、连接状态和变更记录。重启会清空大量现场，不能在未取证前成为条件反射。对未知登录、异常进程或可疑外联，先按组织事件流程联系负责人并隔离边界，不擅自反制或攻击来源。</p>
 <p>验收准备一张主机卡：环境、业务 owner、用途、关键进程、端口、挂载、备份和回退登录。每周抽查卡片与真实状态，发现未知服务或过期配置先登记，不直接删除。只有随时能说明“这台机器负责什么、坏了影响谁、谁能恢复”，才有资格做生产调优。</p>
+<h4 class="sub-h4">生产 Linux 服务器分层架构全景</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">应用服务 (Nginx/Java/Go/DB) ──► systemd 服务管理与 cgroup 资源限额
+                                    │
+                                    ▼
+Linux 内核 (进程调度 / VFS 文件系统 / Page Cache / TCP-IP 网络协议栈 / eBPF) ──► 硬件 (CPU/内存/NVMe/网卡)</code></pre></div>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 SSH 加固：密钥、最小入口与 Fail2ban 的边界"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> SSH 加固：密钥、最小入口与 Fail2ban 的边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>生产 SSH 优先使用受控密钥、证书或硬件身份，禁用密码与 root 直接登录，限制用户、来源和转发；改端口只能减少普通扫描噪声，不是安全认证，不能替代防火墙、账户与密钥治理。<code>AllowUsers</code>/<code>AllowGroups</code>、<code>PermitRootLogin no</code>、<code>PasswordAuthentication no</code>、<code>MaxAuthTries</code> 等要按发行版和 OpenSSH 版本验证。变更前先用 <code>sshd -t</code> 校验语法。</p>
@@ -297,31 +293,31 @@ sudo diff -u /etc/example.conf.bak.* /etc/example.conf</code></pre></div>
 <section class="stage-banner" id="stage-8"><h2>附录 C：28 个生产排障演练与核对题</h2></section>
 <ol><li><strong>带外入口演练</strong>：在隔离测试机验证云控制台或第二 SSH 路径可用，再故意让当前连接断开。记录谁能恢复、需要多久、是否依赖同一网络；唯一入口未验证前禁止做防火墙或 SSH 加固。</li><li><strong>SSH 负向测试</strong>：用键盘交互密码、禁用的普通用户、非允许来源和旧密钥尝试登录，确认拒绝；再用合法钥匙验证。检查日志与 Fail2ban 白名单不会误封管理出口，保留 reload 回退。</li><li><strong>systemd 崩溃循环</strong>：让测试服务启动后反复退出，观察 RestartSec、重启限制、日志和告警；确认不会无限抢占 CPU。修复配置后再启动，不用 <code>kill -9</code> 掩盖错误。</li><li><strong>cgroup OOM</strong>：限制测试服务 MemoryMax 并制造超限，核对退出码、systemd 事件和日志；将限额调回经测试的安全值，区分应用泄漏与限额过小。</li><li><strong>journal 与轮转</strong>：让测试日志短时暴涨，验证 journal 上限、应用 logrotate、磁盘告警和查询；确认轮转后进程写新文件，不删除仍被打开的旧文件。</li><li><strong>fstab 故障</strong>：在隔离虚机填错 UUID 或移除测试盘，核对 <code>findmnt --verify</code>、nofail/_netdev 与紧急模式；保留控制台恢复，生产不得首次重启才测试。</li><li><strong>60 秒基线</strong>：在一次测试故障中只执行只读命令，写清 CPU、内存、磁盘、inode、IO、socket 与进程归属；禁止看到指标就立即重启，先确认瓶颈与用户影响。</li><li><strong>CPU 与 IO wait</strong>：制造单核繁忙和磁盘等待，分别用 mpstat、vmstat、pidstat 解释 load；确认容器 quota/steal 与宿主视角差异，不用总 CPU 平均值误判。</li><li><strong>内存与 swap 抖动</strong>：在隔离机触发持续 swap，记录 si/so、pressure 与延迟；对比应用泄漏、缓存增长和限额错误，决定回滚、降流或扩容。</li><li><strong>deleted 句柄</strong>：在测试盘删除一个仍打开的大文件，观察 df 与 du 分离，用 <code>/proc</code>/lsof 找进程；安全释放句柄并复测，不直接杀核心数据库。</li><li><strong>inode 耗尽</strong>：制造大量空文件耗尽 inode，确认空间仍充足但创建失败；限速清理并修复业务生成小文件逻辑，验证 df -i 与业务恢复。</li><li><strong>FD 泄漏</strong>：让测试服务持续打开文件不关闭，检查 <code>/proc/PID/fd</code>、LimitNOFILE 与 systemd；修复泄漏后再评估合理上限，不靠无穷大掩盖。</li><li><strong>socket 状态</strong>：制造 CLOSE_WAIT、SYN_RECV 与短连接 TIME_WAIT，分别用 ss 和日志判断应用/网络/负载；修复连接管理后再评估 backlog 与端口。</li><li><strong>MTU 黑洞</strong>：在允许的测试路径让大包失败而小请求成功，记录 ping/curl 与路径 MTU；修复隧道/网络配置，不用降低 TLS 校验或无限重试。</li><li><strong>端口耗尽</strong>：模拟代理大量短连，观察本地端口范围、TIME_WAIT 与 NAT 并发；优先长连接池和连接复用，调范围时避开监听与防火墙端口。</li><li><strong>backlog 与 accept</strong>：让测试应用处理变慢，观察 listen/accept 队列与 SYN 重传；优化应用并发或限流，不靠无限增大 somaxconn。</li><li><strong>内核事件定位</strong>：回放 OOM、diskd timeout 或 hung task 日志，结合时间线找资源/进程/云宿；在隔离环境验证，不凭一条日志更换内核。</li><li><strong>strace 成本</strong>：对测试服务短时跟踪阻塞调用，同时记录延迟与 CPU；证明追踪会影响性能，限定时长与过滤，退出后清理敏感输出。</li><li><strong>在线扩容</strong>：在隔离 LVM 虚机逐层扩云盘、PV、LV 与文件系统，记录层级与命令；确认业务写入和挂载，先备份并准备失败恢复。</li><li><strong>Cron 叠跑</strong>：让任务睡过周期，确认 <code>flock -n</code> 后续实例退出并告警；释放锁后恢复，检查脚本 PATH、时区、超时、日志与幂等。</li><li><strong>配置回滚</strong>：改测试服务配置并灰度验证，再恢复备份并 reload；证明端口、日志、错误与业务回到基线，备份权限和敏感内容受控。</li><li><strong>摘流止血</strong>：模拟负载均衡中一个坏实例，先摘流保留现场再诊断；验证其他实例不被打满，恢复后重新纳入并观察。</li><li><strong>入侵保全桌面演练</strong>：在自有隔离靶场发现异常外联，按授权流程断网、保存进程/连接/日志/哈希、通知安全 owner；不自行反制或分析非授权样本。</li><li><strong>容量趋势</strong>：收集一周磁盘、inode、FD、连接与内存曲线，估算触线时间和单 AZ 故障余量；把扩容预计费用与降级方案写清。</li><li><strong>单变量调优</strong>：为 backlog 或端口范围做前后压测，只改一个变量并记录延迟、错误、CPU、内存；无收益或副作用就回滚。</li><li><strong>内核升级回滚</strong>：在测试机升级内核/关键包，验证启动、挂载、网络、服务与回滚旧内核；记录维护时长和需要排空的数据/队列。</li><li><strong>综合日志风暴</strong>：让日志暴涨并保持删除句柄，按磁盘/inode→lsof→限流→轮转顺序处理；验证应用无数据丢失、监控恢复并补容量告警。</li><li><strong>毕业交接</strong>：同伴只读主机卡与 Runbook 辨认关键服务、回退入口、磁盘/inode 检查、cgroup 限制与升级步骤，再完成一次桌面排障。无法复现的地方补负责人和验证日期。</li></ol>
 <section class="stage-banner" id="stage-9"><h2>附录 D：生产变更与事故记录模板</h2></section>
-<h3 id="sec-9-359" class="sub-h3">1. 变更前必须回答的六个问题</h3>
+<h3 id="sec-9-372" class="sub-h3">1. 变更前必须回答的六个问题</h3>
 <p>第一，目标主机、环境、服务和业务 owner 是否明确；第二，为什么现在必须改、用户现象和证据是什么；第三，涉及哪些文件、内核参数、进程、挂载与网络，最小改法是什么；第四，旧值、备份、第二登录路径和回退是否已验证；第五，变更窗口、影响范围、观察指标和停止阈值是什么；第六，谁执行、谁复核、谁在失败后决策。六项不能口头带过，尤其是“改完如果 SSH 不通怎么办”和“如果服务起不来谁恢复”。任何一项缺失，应先补证据或缩小方案，不用“应该不会出事”推进。</p>
 <p>执行时逐条记录时间与命令，破坏性步骤不要用 shell 通配符和管道拼接，不让未审查脚本以 root 直接运行。远程连接中断时停止继续输入，按有带外的人判断；同一时间不要改多个互相关联的子系统。变更后不仅看进程活着，还要验证端口、日志、关键接口、权限、磁盘/内存趋势和上下游错误，让观察窗覆盖应用启动、流量波动和缓存刷新。</p>
-<h3 id="sec-9-365" class="sub-h3">2. 只读取证包</h3>
+<h3 id="sec-9-378" class="sub-h3">2. 只读取证包</h3>
 <p>取证包先写 metadata：主机名、环境、内核/发行版、时间与时区、操作者、业务影响和最近变更。然后保存 <code>uptime</code>、<code>free -h</code>、<code>df -hT</code>、<code>df -i</code>、<code>findmnt</code>、<code>vmstat</code> 短时、<code>ps</code> 线程、cgroup 限制/当前值、<code>ss</code> 状态、<code>ip</code> 地址与路由、相关 <code>journalctl</code>/应用日志尾部、OOM/dmesg 事件与 systemd 状态。输出先落受控本地文件或只读终端，文件权限最小并评估是否包含 Token、手机号或私钥。若需 strace/perf/tcpdump，说明目的、过滤、时长和预期开销，经授权后短时采集。</p>
 <p>证据不要只留一张截图：截图缺少完整上下文、列和时间，复制到聊天还可能泄露。文本输出保留命令本身、退出码与时间，必要时计算 SHA256。涉及疑似入侵时不要把日志写到攻击者可能修改的位置，使用独立介质与可信工具。分析时区分“观察到的高 CPU”“假设是 GC”“已用线程/GC 证据证明”三种层级，不把诊断建议写成已确认根因。</p>
-<h3 id="sec-9-371" class="sub-h3">3. 止血选项与禁止动作</h3>
+<h3 id="sec-9-384" class="sub-h3">3. 止血选项与禁止动作</h3>
 <p>可选止血包括负载均衡摘流、限制请求、开启降级、暂停批任务、回滚刚发布版本、扩容实例或云盘、切只读、清可重建缓存、轮换泄露密钥。每个动作都要有预期效果、风险与验证：摘流可能让剩余节点过载，重启可能丢现场，清缓存可能触发回源雪崩，扩盘可能只是延后 inode 或句柄泄漏。先把“可能有效”与“已验证有效”分开，选择一个低风险动作后观察错误率和资源，不行再升级。</p>
 <p>常见禁止动作包括 <code>rm -rf</code> 通配、直接清空 <code>/var/log</code>、kill 所有 Java/数据库进程、<code>chmod -R 777</code>、关闭 SELinux/防火墙、<code>sysctl</code> 一次粘贴几十项、无备份重建分区、直接重启未知生产机、用 <code>-k</code> 跳过 TLS、阻断整个网段、删除证据或绕过审计。若业务要求必须执行高风险动作，应由有权限的指挥者批准、记录理由、隔离范围并准备恢复；不能由单人临场“赌一把”。</p>
-<h3 id="sec-9-377" class="sub-h3">4. 恢复验证与复盘</h3>
+<h3 id="sec-9-390" class="sub-h3">4. 恢复验证与复盘</h3>
 <p>恢复不是“监控变绿”一项。应验证用户关键路径、错误率与尾延迟回到基线，进程/端口/挂载稳定，磁盘/inode/FD/连接和 cgroup 无继续增长，告警真实恢复而不是无数据，备份/队列/定时任务/证书仍正常。对被隔离实例重新纳入前确认根因已修复、文件/权限一致、时间同步、日志采集和监控标签正确。若有数据写入或迁移，核对行数、校验和、复制延迟与幂等结果。</p>
 <p>复盘聚焦事实和系统原因：最早信号是什么，为什么检测慢，哪条命令造成恢复，什么保护阻止或加剧了影响，哪些内容仍未知。每个改进项写负责人、期限和验证方式，例如补一条磁盘/inode/LVM/FD 告警、给 systemd 加 MemoryMax、增加日志轮转验证、修正 Cron 锁、增加带外演练。不要把改进写成“加强意识”；把下一次演练中如何观察变化写清。复盘记录访问受控，敏感值已脱敏，按保留期限保存。</p>
-<h3 id="sec-9-383" class="sub-h3">5. 主机运行卡最小字段</h3>
+<h3 id="sec-9-396" class="sub-h3">5. 主机运行卡最小字段</h3>
 <p>主机卡至少包含：环境、云账号/项目、业务 owner 与值班联系人；主机名/IP、内核/发行版、CPU/内存/磁盘/inode/IO 基线；关键服务、systemd Unit、cgroup 限额、端口、依赖与数据目录；SSH/堡垒/带外入口和恢复方式；日志位置/轮转/保留、监控看板与告警；Cron/flock 任务、备份与恢复验证；内核/证书/磁盘到期、容量趋势和近期变更。每项注明最近验证日期，避免运行卡年久失真。</p>
 <p>运行卡只写受控入口和标识，不写明文密码和私钥。目标不是写一份大文档，而是让值班者能在五分钟内找到关键服务、第二入口、只读排查命令和回退说明。每季度由一个不同的人按卡片做一次只读演练，发现字段缺失、命令失效或权限过期就修正。这样主机知识不会依附于某位老员工，生产调优也才能在人员变动和复杂故障中保持可恢复、可审计、可交接。</p>
 <section class="stage-banner" id="stage-10"><h2>附录 E：值班交接与升级清单</h2></section>
-<h3 id="sec-10-391" class="sub-h3">1. 接班前确认</h3>
+<h3 id="sec-10-404" class="sub-h3">1. 接班前确认</h3>
 <p>接班者先确认自己拥有监控、日志、主机只读、工单和沟通渠道的权限，再查看未关闭事故、正在观察的变更、暂停告警、维护窗口、受控隔离节点与最近失败定时任务。对每个事项确认影响用户、开始时间、已执行动作、当前指标、下一次更新和升级人。若上一班使用了临时管理员、放宽安全组或改内核参数，必须看到回退状态、到期时间和批准记录，不能接受“先用着以后再说”。交接不是复述聊天记录，而是用主机卡、Runbook 和可查询证据验证当前状态。</p>
-<h3 id="sec-10-395" class="sub-h3">2. 未取消的观察项</h3>
+<h3 id="sec-10-408" class="sub-h3">2. 未取消的观察项</h3>
 <p>观察项要写具体触发条件，例如“磁盘使用超过 85% 或两小时内增长 5% 就升级”“在 02:00 任务结束后确认 deleted 句柄归零”“重启单实例后十分钟错误率低于基线”。没有量化和复核时间的观察只是一句担心，无法交接。接班者确认监控阈值与通知路由真实生效，必要时用测试数据或低风险告警验证；不得用静默掩盖未知。观察项到期后由负责人给结论：恢复、升级或转为行动项，不能无限挂着。</p>
-<h3 id="sec-10-399" class="sub-h3">3. 升级与沟通</h3>
+<h3 id="sec-10-412" class="sub-h3">3. 升级与沟通</h3>
 <p>事故升级条件包括核心业务持续不可用、数据完整性受威胁、密钥/权限疑似泄露、隔离失败、恢复时间超过目标、值班者无法在期限内控制影响。升级时一次性给出时间线、用户影响、已做动作、证据链接、需要谁决策与下一次更新时间，不反复发无新增信息。指挥者负责决策，操作者按授权执行，证据负责人留现场，沟通者对外更新；人手少时可兼任，但要明确角色切换并写日志。不要因面子延迟升级，也不要在群聊中泄露密钥、未脱敏日志或攻击细节。</p>
-<h3 id="sec-10-403" class="sub-h3">4. 交班复盘</h3>
+<h3 id="sec-10-416" class="sub-h3">4. 交班复盘</h3>
 <p>交班结束前两人核对未完成行动项、负责人和截止时间；发现同类问题跨班重复，应升级为根因项目，重查监控、容量、配置、自动化或供应链。把本轮新增的只读命令、限制与判断补进 Runbook，移除无效或危险步骤；若某条 Runbook 依赖特定版本、路径或云平台，写明适用范围和验证日期。下一次演练至少抽查一项新增改进是否真的生效。值班的目标不是“谁都没打扰我”，而是影响可控、证据完整、下一班能安全接手并持续减少重复救火。</p>
-<h3 id="sec-10-407" class="sub-h3">5. 结束班次前的五分钟</h3>
+<h3 id="sec-10-420" class="sub-h3">5. 结束班次前的五分钟</h3>
 <p>结束班次前再看一遍磁盘/inode、内存压力、systemd failed 单元、OOM/内核事件、socket 状态、待处理告警和定时任务结果，确认没有因为主症状消失而遗漏次级风险。检查当天所有临时改动的回退或保留理由、证书/密钥到期、备份完成、隔离节点状态和工单下一步。把仍需观察的事项写成可量化条件交给下一班，而不是留在自己的浏览器标签里。值班日志只记录必要的技术事实并脱敏，不复制完整请求、用户隐私或凭据；访问权限和保留期限按组织要求执行。</p>
 <p>最后确认通信渠道与升级轮值可用，关键联系人没有过期；如果无人能接手，必须提前升级而不是交班时才发现。每次真实故障或演练后，更新主机卡、Runbook 和容量/告警配置，并邀请不同角色复核，以免只由原操作者理解新流程。持续做到这一点，团队才能从“靠老师傅巡机器”升级为可复制、可审计、能在深夜安全恢复的生产运维体系，也能把每一次事故真正转化为更少的重复事故。</p>
 <p>如果当班没有发生事故，也不要省略交接：容量曲线是否接近阈值、备份是否成功、证书与密钥是否将要轮换、内核/安全更新是否待审批、自动化任务是否连续失败，同样会决定下一班是否安稳。把“今天正常”拆成具体检查结果和剩余风险，接班者才能判断是继续观察还是主动处理。对于已知慢泄漏或磁盘增长，不要等它再次写满才触发事故；在低峰安排受控修复与验证，通常比凌晨被叫醒风险更低。临时降低日志等级、关闭采样或跳过备份必须带到期时间与恢复责任，绝不能用“先熬过这周”变成长期配置。只有把这些维护性工作纳入值班节奏，生产系统才能从被动救火转向可预测、可治理的稳定运行。</p>
@@ -330,11 +326,11 @@ sudo diff -u /etc/example.conf.bak.* /etc/example.conf</code></pre></div>
 <p>每份记录都标明复核日期和适用范围，过期内容先标为待验证，再通过只读演练确认；这能避免多年以前的安全参数被误用于新内核与新业务，也方便下一次审计和交接快速找到完整证据。</p>
 <p>未复核的参数不得直接在生产批量应用，必须先记录基线与回退。</p>
 <section class="stage-banner" id="stage-11"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-11-425" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-11-438" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>生产改任何入口/启动/存储配置前，先验第二登录与带外控制台；没有回退入口不谈操作。</li><li>磁盘满先 <code>df -hT</code> + <code>df -i</code>，再看 <code>lsof +L1</code>；inode 与打开删除文件是两大经典假象。</li><li>性能调优只改一个变量、留基线、测副作用；网上参数包不是你的业务证据，cgroup 里看全组进程。</li></ol>
-<h3 id="sec-11-430" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-11-443" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout callout-warning">翻车现场：日志暴涨把盘写满，值班者直接清空日志目录后又因 <code>du</code> 仍小、<code>df</code> 仍满而重启服务；同时改 SSH 端口和防火墙，重启后失去登录。救火顺序：① 先确认影响并用带外/第二入口保全可登录；② df/inode、lsof deleted、journal/日志量与 cgroup 分层取证；③ 安全轮转/释放句柄并限流错误重试，改 SSH/防火墙仅在可回退窗口小步验证，复盘并补容量和告警。</blockquote>
-<h3 id="sec-11-433" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-11-446" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><code>systemd-analyze</code>、<code>systemctl</code>、<code>journalctl</code>、<code>findmnt</code>：服务、启动、挂载与日志。</li><li><code>vmstat</code>、<code>mpstat</code>、<code>pidstat</code>、<code>iostat</code>、<code>ss</code>、<code>sshd -t</code>：分层观测与入口校验。</li><li>LVM/文件系统工具、<code>lsof</code>、<code>flock</code>、<code>strace/perf</code>：变更与证据，使用前确认权限、范围和回退。</li></ul>
 <blockquote class="callout">组合用法口诀：先影响、后证据，先止血、后根因；CPU 看每核/steal，内存看 pressure/cgroup，磁盘看空间/inode/句柄，网络看监听/状态/路径，调优必须基线—单变量—回滚—复测。</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

@@ -1,8 +1,5 @@
 # TypeScript 零基础到类型体操与工程实战（22 课 + 2 附录）
 
-> **官方权威文档直链**（适配基线：`TypeScript 5.x` · 核验 `2026-12`）：[TypeScript 官网](https://www.typescriptlang.org/) · [TypeScript 手册](https://www.typescriptlang.org/docs/handbook/intro.html) · [TypeScript Playground](https://www.typescriptlang.org/play)
-> *定位说明：TypeScript **不是只能配 Vue！** 它是 **React、Next.js、Vue 3、Node.js、Cocos Creator 与 HarmonyOS ArkTS** 共同的编程语言底座！*
-
 > **前置知识与本课定位**：请先掌握 [《现代 JavaScript 核心》](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)。独立学通 TS，后面切 React / Vue / Node / 小程序 / Cocos 一通百通！
 
 ## 阶段一：理解 TS 本质与基础类型（第 1–6 课）
@@ -21,6 +18,13 @@ console.log(greet("alice")); // 预期输出：你好，ALICE
 ```
 
 **新手最容易踩的坑**：以为给 `fetch` 返回值写了个 `: User` 类型，上线后后端把 `age` 偷偷改成了 `null` 时 TS 会帮自己拦截。错！类型在运行前就已经消失了，外部接口和用户输入必须在边界做运行时校验。
+
+
+#### TypeScript 编译架构与运行时关系
+
+```text
+源码 (.ts / .tsx) ──► tsc 类型检查 (编译期拦截错误) ──► 擦除类型输出纯 JS (.js) ──► 浏览器 / Node.js 运行
+```
 
 ### 第 2 课 `【核心必学】` 必开 `strict: true` 与 `tsconfig.json`
 
@@ -119,11 +123,6 @@ function bindSubmit(el: Element | null) {
 
 **新手最容易踩的坑**：遇到类型完全不兼容时，有人甚至祭出双重强转 `x as unknown as TargetType` 硬塞过去——这是工程里最危险的红色警报之一，除非在极少数底层桥接代码并附详细注释，否则业务层严禁使用。
 
-<details>
-<summary>自测：后端返回了一个 JSON 对象，你在 fetch 后写了 const user = (await res.json()) as User;，这能保证 user.age 一定是数字吗？</summary>
-不能！TypeScript 类型会在编译后被完全擦除。边界处的外部数据必须用运行时校验库（如 Zod / Valibot）或手写类型守卫验证！
-</details>
-
 ## 阶段二：函数、泛型与类型收窄（第 7–13 课）
 
 ### 第 7 课 `【核心必学】` 函数签名、可选参数、默认值与 `void` / `never`
@@ -184,7 +183,7 @@ const s = firstItem(["ts", "js"]);       // 自动推导为 string | undefined
 console.log(n, s?.toUpperCase());        // 预期：10 TS
 ```
 
-**新手最容易踩的坑**：每次调用泛型函数都画蛇添足手动写 `firstItem<string>(["a"])`！其实绝大多数情况下 TS 都能从入参自动完美推导 `<T>`，只有空数组 `firstItem<string>([])` 等编译器猜不出时才需要显式指定。
+**新手最容易踩的坑**：每次调用泛型函数都多余地手动写 `firstItem<string>(["a"])`！绝大多数情况下 TS 都能从入参自动完美推导 `<T>`，只有空数组 `firstItem<string>([])` 等编译器猜不出时才需要显式指定。
 
 ### 第 10 课 `【核心必学】` 泛型约束 `extends` 与 `keyof`
 
@@ -204,7 +203,7 @@ console.log(pages + 10); // 预期：330
 
 ### 第 11 课 `【核心必学】` 必背内置工具类型 8 剑客
 
-业务开发里经常要从同一个 `User` 模型派生出各种变体：创建用户不需要 `id`、修改资料所有字段都可选、响应 DTO 要删掉 `password`。千万别复制粘贴出 5 份 `interface`（将来加个字段改漏一处就出 Bug）！TS 官方自带 8 个高频“类型加工模具”，**源头改一处，全项目自动联动同步**：
+业务开发里经常要从同一个 `User` 模型派生出各种变体：创建用户不需要 `id`、修改资料所有字段都可选、响应 DTO 要删掉 `password`。不要复制粘贴维护 5 份 `interface`（将来加个字段改漏一处就出 Bug）！TS 官方自带 8 个高频“类型加工模具”，**源头改一处，全项目自动联动同步**：
 - `Partial<T>`（全变可选）· `Required<T>`（全变必填）· `Readonly<T>`（全变只读）
 - `Pick<T, K>`（只挑几个字段）· `Omit<T, K>`（剔除敏感/多余字段）
 - `Record<K, V>`（快速造字典）· `ReturnType<F>`（提取函数返回值类型）· `Awaited<T>`（拆开 Promise 拿到里层类型）。
@@ -267,16 +266,11 @@ if (parsed.success) {
 
 **新手最容易踩的坑**：直接用 `Schema.parse(raw)` 而没套 `try/catch`，一旦用户输入格式不对就会直接抛出未捕获异常；在接口和表单验证场景，推荐优先用 **`safeParse()`**，它返回 `{ success: true, data }` 或 `{ success: false, error }`，天然契合可辨识联合！
 
-<details>
-<summary>自测：为什么在 switch 处理联合类型时，在 default 分支写上 const _x: never = state; 能大幅降低后期改需求的 Bug 率？</summary>
-当所有合法分支都被 case 覆盖时，default 里的 state 类型会被收窄成 never，编译顺利通过；一旦将来联合类型新增了新状态却忘了补充 case，state 就不再是 never，编译器会立刻报红线提醒你补全漏网分支。
-</details>
-
 ## 阶段三：工程化与实战进阶（第 14–22 课）
 
 ### 第 14 课 `【进阶精通】` 条件类型、映射类型与 `infer`（点到为止！）
 
-写基础库或组件库时，有时需要根据输入类型动态“算”出输出类型，这就是大家常听说的**类型体操**三板斧：**条件类型**像类型里的三元运算符 `T extends U ? X : Y`；**映射类型**像类型的 `for` 循环，批量遍历 `keyof T` 改属性修饰符；**`infer`** 则是“占位挖矿机”，从 `Promise<User>` 或函数返回值里把内部类型抠出来。但作为 20 年老师傅必须泼盆冷水：**日常业务代码以“队友 3 秒能看懂”为最高美德，千万别把普通 CRUD 写成 30 行嵌套递归炫技类型！**
+写基础库或组件库时，有时需要根据输入类型动态“算”出输出类型，这是常见的 3 种类型转换工具：**条件类型**像类型里的三元运算符 `T extends U ? X : Y`；**映射类型**像类型的 `for` 循环，批量遍历 `keyof T` 改属性修饰符；**`infer`** 则是“占位挖矿机”，从 `Promise<User>` 或函数返回值里把内部类型抠出来。但作为 20 年老师傅必须泼盆冷水：**日常业务代码以“队友 3 秒能看懂”为最高美德，千万别把普通 CRUD 写成 30 行嵌套递归炫技类型！**
 
 ```ts
 // 实用小例子：手写简化版 Unwrap<T>，剥掉一层 Promise 外壳
@@ -332,7 +326,7 @@ console.log(formatUser(demo));
 
 ### 第 17 课 `【核心必学】` 严格空值检查下的优雅写法（`?.`、`??`）
 
-打开 `strictNullChecks` 后，新手最常发愁：“到处都在提醒 `Object is possibly 'undefined'`，难道我要写一百层嵌套 `if` 吗？”其实学会 3 招优雅套路，代码反而比纯 JS 更短更干净：**第一招「卫语句早返回（Early Return）」**，函数开头先把空值挡掉，后面全是平坦直路；**第二招「可选链 `?.` + 空值合并 `??`」**安全读取深层属性；**第三招「过滤空值类型守卫」**，把 `(string | null)[]` 干净缩成 `string[]`（TS 5.5+ 甚至已能自动推导 `arr.filter(Boolean)` 的大部分简单谓词！）。
+打开 `strictNullChecks` 后，新手最常发愁：“到处都在提醒 `Object is possibly 'undefined'`，难道我要写一百层嵌套 `if` 吗？”掌握以下 3 种写法即可保持代码简洁：**第一招「卫语句早返回（Early Return）」**，函数开头先把空值挡掉，后面全是平坦直路；**第二招「可选链 `?.` + 空值合并 `??`」**安全读取深层属性；**第三招「过滤空值类型守卫」**，把 `(string | null)[]` 干净缩成 `string[]`（TS 5.5+ 甚至已能自动推导 `arr.filter(Boolean)` 的大部分简单谓词！）。
 
 ```ts
 interface Profile { nick?: string | null; tags?: string[] }
@@ -350,7 +344,7 @@ console.log(getDisplayNick(null), cleanList); // 预期：未登录用户 ['TS',
 
 ### 第 18 课 `【核心必学】` 老 JS 项目渐进迁移 TS 策略
 
-公司里有一个跑了 3 年、几万行纯 JS 的老项目，想升级 TS 千万别搞“全员停工一个月一口气全重写”——99% 会烂尾！老师傅久经沙场的稳妥迁移路线是**渐进式四步走**：① 在 `tsconfig.json` 打开 **`"allowJs": true`**，允许 `.js` 和 `.ts` 和平共处；② 新写的功能和工具函数全部写 `.ts`；③ 优先把核心**数据模型、公共 `utils` 和 API 请求层**迁成 `.ts`，让全团队立刻享受自动补全红利；④ 旧文件每改一个模块就顺手改后缀加类型，最后再把 `strict: true` 彻底拧紧！
+公司里有一个跑了 3 年、几万行纯 JS 的老项目，升级 TS 不要采用“全员停工一个月一口气全重写”——99% 会烂尾！老师傅久经沙场的稳妥迁移路线是**渐进式四步走**：① 在 `tsconfig.json` 打开 **`"allowJs": true`**，允许 `.js` 和 `.ts` 和平共处；② 新写的功能和工具函数全部写 `.ts`；③ 优先把核心**数据模型、公共 `utils` 和 API 请求层**迁成 `.ts`，让全团队立刻享受自动补全红利；④ 旧文件每改一个模块就顺手改后缀加类型，最后再把 `strict: true` 彻底拧紧！
 
 ```json
 {
@@ -391,11 +385,11 @@ const defaultProps: Required<Pick<SearchProps, "placeholder">> = {
 console.log(defaultProps.placeholder); // 预期：输入关键词...
 ```
 
-**新手最容易踩的坑**：以为 React 或 Vue 的事件对象类型要死记硬背。其实把鼠标悬停在 `<input onChange={(e) => ...} />` 的 `e` 上，IDE 会直接把精确类型贴脸告诉你，需要抽成独立函数时复制过去即可！
+**新手最容易踩的坑**：以为 React 或 Vue 的事件对象类型要死记硬背。直接把鼠标悬停在 `<input onChange={(e) => ...} />` 的 `e` 上，IDE 会直接显示精确类型，需要抽成独立函数时复制过去即可！
 
 ### 第 20 课 `【核心必学】` 常见 TS 编译报错 5 秒翻译
 
-TS 报错有时长得吓人，其实 80% 就那几句“黑话”，学会“从最后一行往上看”5 秒就能翻译成人话：
+常见 TS 报错主要集中在几类提示，学会“从最后一行往上看”5 秒就能翻译成人话：
 1. `Type 'string | undefined' is not assignable to type 'string'` → **你忘了处理空值！**补一个 `?? ""` 或 `if (!x) return`；
 2. `Property 'x' does not exist on type '{}'` → **初始化空对象没给类型**（如 `const map = {}`），改写 `const map: Record<string, number> = {}`；
 3. `Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'User'` → **拿普通 `string` 去查固定对象**，把 key 类型收窄为 `keyof User`；
@@ -470,12 +464,7 @@ const isTodo = (v: unknown): v is Todo => {
 // const result = await requestJson("https://jsonplaceholder.typicode.com/todos/1", isTodo);
 ```
 
-**新手最容易踩的坑**：封装请求函数时为了偷懒写成 `async function request<T>(url: string): Promise<T>` 然后直接 `return res.json() as T`——这其实是“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 `validate` 守卫（或 Zod Schema）接进边界里！（注意 `isTodo` 必须同时验 `id` 与 `title`，只验 `id` 的写法会被 `{id:123}` 骗过。）
-
-<details>
-<summary>自测：any 和 unknown 的核心区别是什么？</summary>
-any 会彻底关闭类型检查让你对它做任何操作；unknown 保留类型安全，必须先经过 typeof / instanceof / 自定义守卫收窄后才能安全使用。
-</details>
+**新手最容易踩的坑**：封装请求函数时为了偷懒写成 `async function request<T>(url: string): Promise<T>` 然后直接 `return res.json() as T`——这属于“伪类型安全”，一旦接口返回错误结构前端依然白屏；真正靠谱的客户端必须像上面一样把 `validate` 守卫（或 Zod Schema）接进边界里！（注意 `isTodo` 必须同时验 `id` 与 `title`，只验 `id` 的写法会被 `{id:123}` 骗过。）
 
 ## 附录
 ### 附录 A 8 大内置工具类型速查

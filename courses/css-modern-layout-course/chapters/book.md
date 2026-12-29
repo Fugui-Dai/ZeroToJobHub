@@ -67,11 +67,28 @@
 在 `box-sizing: border-box` 下，内容区宽度 = `300 - 16*2 - 2*2 = 264px`。你可以在 Chrome DevTools 的 Computed 盒模型图中间蓝色区域直接验证数字 `264`。
 </details>
 
+
+#### CSS 渲染管线与样式文件组织结构
+
+```text
+HTML + CSS ──► DOM + CSSOM ──► Render Tree ──► Layout (几何计算) ──► Paint (绘制) ──► Composite (合成)
+```
+
+- **三大基础规则**：**层叠（Cascade）** 决定同属性冲突谁赢；**优先级（Specificity）** `!important > 内联 > #id > .class/属性/伪类 > 元素`；**盒模型** 全局统一 `*, *::before, *::after { box-sizing: border-box; }`。
+
+```text
+styles/
+├── tokens.css           # CSS 变量：颜色、间距、字号、圆角、暗色主题
+├── reset.css            # 最小化重置默认边距与 box-sizing
+├── layout.css           # 页面级 Grid / Flex 骨架
+└── components.css       # 按钮、卡片、表单组件样式
+```
+
 ### 第 2 课 `【零基础必修】` 行内 vs 块级 vs 行内块：为什么 `<span>` 设宽高没反应？
 
 > **大白话类比**：`block` 像**大卡车**，一条车道独占一整行；`inline` 像**排队过桥的行人**，顺着文字一个个挨着走，你强行给行人塞个“固定占地 2 米宽”的牌子他根本不听；`inline-block` 则是**可停靠的小板凳**，既能并排坐，又能自定义长宽。
 
-很多新手给 `<a>` 链接或 `<span>` 标签写了 `width: 120px; height: 40px; margin-top: 20px;`，刷新页面纹丝不动，误以为浏览器坏了。其实这是 `display` 默认值在起作用：
+很多新手给 `<a>` 链接或 `<span>` 标签写了 `width: 120px; height: 40px; margin-top: 20px;`，刷新页面纹丝不动，误以为浏览器坏了。原因是 `display` 默认值不同：
 
 | `display` 类型 | 代表标签 | 能否并排 | `width / height` | 上下 `margin` | 典型场景 |
 | --- | --- | --- | --- | --- | --- |
@@ -450,16 +467,16 @@ body {
 </html>
 ```
 
-> **避坑提醒**：当你写了 `flex-direction: column` 后还想让内部按钮“靠右”或“别被拉伸”，**千万别调 `justify-content`**——此时主轴已经变成竖直方向，水平对齐得改 **`align-items: flex-end`**，或者只给那个子项写 **`align-self: flex-end`**！另外，`align-items: baseline` 非常实用，能让不同字号的标题和价格数字底线完美平齐。
+> **避坑提醒**：当你写了 `flex-direction: column` 后还想让内部按钮“靠右”或“别被拉伸”，**不要调 `justify-content`**——此时主轴已经变成竖直方向，水平对齐得改 **`align-items: flex-end`**，或者只给那个子项写 **`align-self: flex-end`**！另外，`align-items: baseline` 非常实用，能让不同字号的标题和价格数字底线完美平齐。
 
 <details>
 <summary>小练习：为什么 `align-items: center` 有时候看起来“没生效”？</summary>
 先检查父容器有没有多余的交叉轴高度！如果父容器高度刚好等于文字行高，子元素就已经占满高度了，自然看不出“居中”效果。在 DevTools 点击元素旁的 `flex` 小徽章就能一眼看到容器边界。
 </details>
 
-### 第 7 课 `【核心必学】` `gap` 间距神器与 `flex-wrap` 自动换行
+### 第 7 课 `【核心必学】` `gap` 间距与 `flex-wrap` 自动换行
 
-过去写一排标签云或商品列表，大家不得不写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 然后再写 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素与元素之间留空，首尾干干净净**！
+早期写标签栏或商品列表时，通常要写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 然后再写 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素与元素之间留空，首尾干干净净**！
 
 ```html
 <!doctype html>
@@ -562,7 +579,7 @@ body {
 
   .main {
     flex: 1;                      /* 自动吃满剩余宽度 */
-    min-width: 0;                 /* ★ 救命一行：解除默认 min-width: auto 限制 */
+    min-width: 0;                 /* 解除默认 min-width: auto 限制，防止内容撑破 */
   }
 
   .ellipsis-title {
@@ -603,7 +620,7 @@ body {
 
 > **大白话类比**：在 Flex 容器里，`margin: auto` 像一块**贪吃海绵**，会把那个方向上所有剩余的空白一口气吸干，从而把元素精准顶到另一端！
 
-以前做顶栏“左侧 Logo + 中间 3 个菜单 + 右侧登录/主题按钮”，初学者常常多包好几层 `<div>` 再用 `justify-content: space-between`。其实根本不用！只要给“想开始靠右的那个元素”加一句 **`margin-left: auto;`**（逻辑属性写法 **`margin-inline-start: auto;`**），代码瞬间少一半嵌套。
+以前做顶栏“左侧 Logo + 中间 3 个菜单 + 右侧登录/主题按钮”，初学者常常多包好几层 `<div>` 再用 `justify-content: space-between`。无需多层嵌套，直接给“想开始靠右的那个元素”加一句 **`margin-left: auto;`**（逻辑属性写法 **`margin-inline-start: auto;`**），代码瞬间少一半嵌套。
 
 ```html
 <!doctype html>
@@ -705,7 +722,7 @@ body {
 
 > **大白话类比**：**Flexbox 是“内容推着排”的一维糖葫芦串**，元素宽多少就占多少；**CSS Grid 是“先画好格子再摆货”的二维棋盘**，横纵两条线同时锁死对齐！
 
-新手常犯的错误是学了 Grid 就想把全站每个按钮都写成 Grid，或者学了 Flex 死活不肯碰 Grid。其实真正的高手永远是**“宏观骨架用 Grid，微观组件用 Flex”**——两者是黄金搭档，不是二选一！
+新手常犯的错误是学了 Grid 就想把全站每个按钮都写成 Grid，或者学了 Flex 死活不肯碰 Grid。推荐做法是 **“页面大骨架用 Grid，局部组件用 Flex”**，按场景组合使用。
 
 | 对比维度 | Flexbox（一维） | CSS Grid（二维） |
 | --- | --- | --- |
@@ -767,7 +784,7 @@ body {
 
 <details>
 <summary>小练习：为什么给 `main` 也写上 `min-width: 0`？</summary>
-CSS Grid 的 `1fr` 其实等价于 `minmax(auto, 1fr)`，如果里面放了超长 `<pre>` 代码块同样会把轨道撑宽。加上 `min-width: 0`（或把轨道写成 `minmax(0, 1fr)`）就能彻底封死横向溢出！
+CSS Grid 的 `1fr` 等价于 `minmax(auto, 1fr)`，如果里面放了超长 `<pre>` 代码块同样会把轨道撑宽。加上 `min-width: 0`（或把轨道写成 `minmax(0, 1fr)`）就能彻底封死横向溢出！
 </details>
 
 ### 第 12 课 `【核心必学】` 1 行代码实现零媒体查询响应式卡片墙！
@@ -839,7 +856,7 @@ CSS Grid 的 `1fr` 其实等价于 `minmax(auto, 1fr)`，如果里面放了超�
 
 ### 第 13 课 `【核心必学】` 跨行跨列（`grid-column: span 2`）与 Bento 便当盒布局
 
-> **大白话类比**：苹果发布会和高级 SaaS 官网最爱的 **Bento（便当盒）布局**，其实就是把一张规整的格子纸里某几格**合并单元格**——重点数据卡横跨两列（`span 2`），竖向时间轴纵跨两行（`grid-row: span 2`），主次一眼分明！
+> **大白话类比**：苹果发布会和高级 SaaS 官网最爱的 **Bento（便当盒）布局**，就是把规则网格中的部分单元格**合并单元格**——重点数据卡横跨两列（`span 2`），竖向时间轴纵跨两行（`grid-row: span 2`），主次一眼分明！
 
 CSS Grid 提供两种画图方式：
 1. **`grid-template-areas`**：像画 ASCII 字符地图一样直观，特别适合整页宏观骨架；
@@ -916,7 +933,7 @@ CSS Grid 提供两种画图方式：
 .portal > footer { grid-area: foot; }
 ```
 
-> **避坑提醒**：`grid-template-areas` 每一行的名称数量必须完全相等，且每个同名区域只能拼成**完整矩形**（不能拼成 L 形），写空位用英文句点 `.` 表示。另外，千万别忘了手机窄屏要取消 `grid-column: span 2`，否则在 1 列网格里硬写 `span 2` 会强行多造出一条隐式窄列把画面挤歪！
+> **避坑提醒**：`grid-template-areas` 每一行的名称数量必须完全相等，且每个同名区域只能拼成**完整矩形**（不能拼成 L 形），写空位用英文句点 `.` 表示。此外，手机窄屏下需要取消 `grid-column: span 2`，否则在 1 列网格里硬写 `span 2` 会强行多造出一条隐式窄列把画面挤歪！
 
 <details>
 <summary>小练习：如果一个 Bento 网格里某个 `span 2` 卡片导致上一行右侧留出了一块白洞，有什么属性可以自动填洞？</summary>
@@ -1216,7 +1233,7 @@ CSS Grid 提供两种画图方式：
 </html>
 ```
 
-> **避坑提醒**：命名变量一定要用**语义名**（`--surface`、`--text-muted`、`--danger`），千万别叫 `--white` 或 `--black`——否则切到暗色模式时你会出现 `--white: #1e293b;` 这种令人崩溃的代码！另外，若想默认跟随用户系统设置，可再补一段 `@media (prefers-color-scheme: dark)`。
+> **避坑提醒**：命名变量一定要用**语义名**（`--surface`、`--text-muted`、`--danger`），不要命名为 `--white` 或 `--black`——否则切到暗色模式时你会出现 `--white: #1e293b;` 这种令人崩溃的代码！另外，若想默认跟随用户系统设置，可再补一段 `@media (prefers-color-scheme: dark)`。
 
 <details>
 <summary>小练习：为什么 `html[data-theme="dark"]` 比 `.dark` 好维护，以及忘记写 `color-scheme: dark` 会发生什么？</summary>
@@ -1305,9 +1322,9 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 | `margin-left` + `margin-right` | **`margin-inline`** | 左右外边距（如 `margin-inline: auto;` 水平居中） |
 | `padding-top` + `padding-bottom` | **`padding-block`** | 上下内边距（如 `padding-block: 16px;`） |
 | `margin-left` | `margin-inline-start` | 行首外边距（RTL 自动变右侧） |
-| `top / right / bottom / left: 0` | **`inset: 0`** | 四边同时归零（全屏遮罩神器！） |
+| `top / right / bottom / left: 0` | **`inset: 0`** | 四边同时归零（常用于全屏遮罩） |
 
-#### 2. 现代三大选择器神器：`:is()` / `:where()` / `:has()`
+#### 2. 3 个常用现代选择器：`:is()` / `:where()` / `:has()`
 
 - **`:is(h1, h2, h3) a`**：批量合并重复前缀，权重取括号内**最高**的一项；
 - **`:where(h1, h2, h3) a`**：和 `:is()` 语法完全一样，但**权重恒为 `0`**！写重置样式时极度好用，后续随便一个类名就能覆盖；
@@ -1427,7 +1444,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 </html>
 ```
 
-> **避坑提醒**：千万别一听“GPU 加速”就给页面上 500 个元素全部加上 `will-change: transform;`！它会把每个元素强行提升成独立显存纹理，在低端手机上反而引发显存暴涨和页面闪白。只在确实马上要执行高频动画的那 1~2 个元素上临时使用。
+> **避坑提醒**：不要为了追求性能给大量元素统一添加 `will-change: transform;`！它会把每个元素强行提升成独立显存纹理，在低端手机上反而引发显存暴涨和页面闪白。只在确实马上要执行高频动画的那 1~2 个元素上临时使用。
 
 <details>
 <summary>小练习：为什么 `transition: all 0.3s;` 在专业团队里通常不被推荐？</summary>

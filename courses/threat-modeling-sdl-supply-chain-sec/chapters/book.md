@@ -15,6 +15,9 @@
 
 把“左移”落成可操作会议：会前发出范围、业务目标和上一版 DFD，要求参与者用具体数据流而不是“可能被黑”发言；会中按资产—边界—威胁—控制—证据五列记录，未决问题立即分配负责人和复核日期；会后把确认的威胁转成需求或任务，并要求提交包含本地负例测试的改动。安全人员不替团队包办所有决策，而是提供问题和取舍；产品负责人说明业务影响，开发说明实现限制，测试给出可自动验证的断言。下次架构变更只需更新受影响路径和风险，而非重做整份模型。衡量效果应看高风险问题是否在编码前被发现、控制是否通过测试、例外是否到期，而不是会议开得多不多、文档写得多厚。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code** 配合 **Ghidra / x64dbg / Wireshark / Burp Suite**（合法授权环境），**勿用系统记事本编写脚本或规则**。
+
 ### 第 2 课 数据流图、信任边界与系统上下文 `【零基础必修】`
 
 - **元素**：外部实体（用户、第三方服务）、进程/服务、数据存储、数据流和信任边界。边界画在控制权、身份域、网络、权限或供应商发生变化的线上，而不是随便围一圈。
@@ -330,54 +333,6 @@ CVSS 基础分衡量漏洞固有属性，不等于你系统里的优先级；实
 官方入口：OWASP Threat Modeling Cheat Sheet `https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html`、OWASP SAMM `https://owaspsamm.org/`、NIST SSDF `https://csrc.nist.gov/projects/ssdf`、FIRST CVSS `https://www.first.org/cvss/`、SLSA `https://slsa.dev/`、CycloneDX `https://cyclonedx.org/`、CISA SBOM `https://www.cisa.gov/sbom`。标准版本和等级以官方当前文档为准。
 
 ### 附录 B：12 道折叠自测 `【核心必学】`
-
-<details><summary>自测 1：为什么在设计阶段修越权更便宜？</summary>
-可以调整身份、资源模型、查询和接口契约，避免上线后迁移数据、兼容接口、通知和应急。
-</details>
-
-<details><summary>自测 2：信任边界画在哪里？</summary>
-控制权、身份、网络、权限、供应商或数据敏感级别改变之处，不是按云框随意划。
-</details>
-
-<details><summary>自测 3：STRIDE 能直接给风险分吗？</summary>
-不能；它帮助覆盖威胁类型，优先级还要结合资产、暴露、可达、控制和业务影响。
-</details>
-
-<details><summary>自测 4：攻击树适合写攻击载荷吗？</summary>
-不适合；用于授权设计中分析高层影响和防御依赖，不提供真实目标的利用步骤。
-</details>
-
-<details><summary>自测 5：威胁模型写一次就够吗？</summary>
-不够；新入口、第三方、权限、模型、依赖和架构变化会改变边界，应版本化和触发更新。
-</details>
-
-<details><summary>自测 6：风险接受和漏洞忽略有什么区别？</summary>
-接受需有权限的人基于剩余风险作决定，写补偿、监测、负责人和到期；无记录忽略只是遗漏。
-</details>
-
-<details><summary>自测 7：SAST 与 DAST 为什么不能互相替代？</summary>
-SAST 看代码数据流，DAST 看运行外部行为；覆盖面和盲区不同，需与 SCA、测试和人工审查互补。
-</details>
-
-<details><summary>自测 8：锁文件解决什么问题？</summary>
-固定传递依赖版本/哈希和来源，降低漂移和来源混淆；仍需漏洞复扫、更新和恶意脚本治理。
-</details>
-
-<details><summary>自测 9：SBOM 与签名分别是什么？</summary>
-SBOM 是组件清单，签名绑定制品/来源身份；清单不证明可信，签名也要验证身份与内容。
-</details>
-
-<details><summary>自测 10：Runner 日志掩码够安全吗？</summary>
-不够；应限制凭据、隔离 Runner/网络/缓存，不让敏感值进入进程环境或持久化文件。
-</details>
-
-<details><summary>自测 11：为什么不能公开未修复漏洞细节？</summary>
-会给未升级用户增加风险；应按负责任披露流程协调修复、公告和必要限制。
-</details>
-
-<details><summary>自测 12：好指标为什么不能只看扫描数量？</summary>
-数量可被噪声和重复刷高，不反映修复、可达性或剩余风险；要看结果、时限、例外和测试证据。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

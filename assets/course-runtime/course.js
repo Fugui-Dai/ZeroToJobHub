@@ -13,6 +13,7 @@
   const LS_LAST = _pfx + "_last";
   const LS_NOTES = "hub_notes_v1";
   const LS_ANCHORS = "hub_last_anchor_v1";
+  const LS_JK_LANG = "hub_android_lang_v1";
   const TOTAL = Number(_cfg.total || 0);
 
   const COURSE_SLUG = (() => {
@@ -125,20 +126,7 @@
   };
   cards.forEach((card) => {
     const id = card.dataset.lesson || card.id;
-    const mins = estimateMins(card);
-    lessonMins.set(id, mins);
-    const head = card.querySelector(".lesson-head");
-    const toggle = head && head.querySelector(".done-toggle");
-    if (head && toggle && !head.querySelector(".lesson-head-meta")) {
-      const meta = document.createElement("div");
-      meta.className = "lesson-head-meta";
-      head.insertBefore(meta, toggle);
-      meta.appendChild(toggle);
-      const rt = document.createElement("span");
-      rt.className = "lesson-read-time";
-      rt.textContent = `约 ${mins} 分钟`;
-      meta.appendChild(rt);
-    }
+    lessonMins.set(id, estimateMins(card));
   });
 
   // Topbar remaining ETA pill
@@ -297,6 +285,130 @@
     });
   };
   upgradeCodeBlocks();
+
+  // Java <-> Kotlin dual-language switcher (auto-pairs adjacent java/kotlin code blocks)
+  const upgradeDualLangBlocks = () => {
+    const normLang = (blk) => {
+      const code = blk && blk.querySelector("pre > code");
+      if (!code) return "";
+      const cls = ((code.className || "") + " " + (code.parentElement?.className || "")).match(/(?:language-|lang-)(java|kotlin|kt)\b/i);
+      const raw = cls ? cls[1].toLowerCase() : (code.getAttribute("data-lang") || blk.querySelector(".code-lang-badge")?.childNodes[0]?.textContent || "").trim().toLowerCase();
+      if (raw === "kt" || raw === "kotlin") return "kotlin";
+      if (raw === "java") return "java";
+      return "";
+    };
+
+    const pairs = [];
+    const blocks = [...document.querySelectorAll(".code-block")];
+    const used = new Set();
+    for (let i = 0; i < blocks.length; i++) {
+      const a = blocks[i];
+      if (used.has(a) || a.closest(".code-lang-pair")) continue;
+      const b = a.nextElementSibling;
+      if (!b || !b.classList.contains("code-block") || used.has(b)) continue;
+      const la = normLang(a);
+      const lb = normLang(b);
+      if (!la || !lb || la === lb) continue;
+      if (!((la === "java" && lb === "kotlin") || (la === "kotlin" && lb === "java"))) continue;
+
+      used.add(a);
+      used.add(b);
+      a.dataset.jkLang = la;
+      b.dataset.jkLang = lb;
+
+      const wrap = document.createElement("div");
+      wrap.className = "code-lang-pair";
+      wrap.dataset.langPair = "java-kotlin";
+
+      const bar = document.createElement("div");
+      bar.className = "code-lang-pair-bar";
+
+      const seg = document.createElement("div");
+      seg.className = "code-lang-seg";
+      seg.setAttribute("role", "tablist");
+      seg.setAttribute("aria-label", "切换 Kotlin / Java 代码");
+
+      const mkBtn = (lang, label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "code-lang-btn";
+        btn.dataset.setLang = lang;
+        btn.setAttribute("role", "tab");
+        btn.textContent = label;
+        return btn;
+      };
+      seg.appendChild(mkBtn("kotlin", "Kotlin"));
+      seg.appendChild(mkBtn("java", "Java"));
+
+      const cmpBtn = document.createElement("button");
+      cmpBtn.type = "button";
+      cmpBtn.className = "code-lang-compare-btn";
+      cmpBtn.dataset.toggleCompare = "1";
+      cmpBtn.setAttribute("aria-pressed", "false");
+      cmpBtn.textContent = "同时对照";
+
+      bar.appendChild(seg);
+      bar.appendChild(cmpBtn);
+
+      a.parentNode.insertBefore(wrap, a);
+      wrap.appendChild(bar);
+      wrap.appendChild(la === "kotlin" ? a : b);
+      wrap.appendChild(la === "java" ? a : b);
+      pairs.push(wrap);
+    }
+
+    if (!pairs.length) return;
+
+    let activeLang = "kotlin";
+    try {
+      const saved = localStorage.getItem(LS_JK_LANG);
+      if (saved === "java" || saved === "kotlin") activeLang = saved;
+    } catch (_) {}
+
+    const syncPairs = (lang) => {
+      activeLang = lang === "java" ? "java" : "kotlin";
+      pairs.forEach((wrap) => {
+        const comparing = wrap.classList.contains("is-comparing");
+        wrap.dataset.activeLang = activeLang;
+        wrap.querySelectorAll(".code-lang-btn").forEach((btn) => {
+          const on = !comparing && btn.dataset.setLang === activeLang;
+          btn.classList.toggle("is-active", on);
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        wrap.querySelectorAll(".code-block[data-jk-lang]").forEach((blk) => {
+          const show = comparing || blk.dataset.jkLang === activeLang;
+          blk.classList.toggle("is-lang-hidden", !show);
+        });
+      });
+    };
+
+    document.addEventListener("click", (e) => {
+      const langBtn = e.target.closest(".code-lang-btn[data-set-lang]");
+      if (langBtn) {
+        const next = langBtn.dataset.setLang;
+        try { localStorage.setItem(LS_JK_LANG, next); } catch (_) {}
+        pairs.forEach((w) => {
+          w.classList.remove("is-comparing");
+          const cb = w.querySelector(".code-lang-compare-btn");
+          if (cb) { cb.setAttribute("aria-pressed", "false"); cb.textContent = "同时对照"; }
+        });
+        syncPairs(next);
+        return;
+      }
+      const cmpBtn = e.target.closest(".code-lang-compare-btn[data-toggle-compare]");
+      if (cmpBtn) {
+        const wrap = cmpBtn.closest(".code-lang-pair");
+        if (!wrap) return;
+        const on = wrap.classList.toggle("is-comparing");
+        cmpBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        cmpBtn.textContent = on ? "收起对照" : "同时对照";
+        syncPairs(activeLang);
+      }
+    });
+
+    syncPairs(activeLang);
+  };
+  upgradeDualLangBlocks();
 
   // Copy code (with ✓ animation + execCommand fallback for file://)
   document.addEventListener("click", (e) => {

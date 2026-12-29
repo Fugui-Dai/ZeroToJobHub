@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ckh_olp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">行存 vs 列存 → MergeTree 排序与分区 → 批量写入防 Parts 爆炸 → 物化视图/Kafka/CDC → 副本分片、性能、安全与恢复</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">入门</span><span class="pr-text"><strong>前置：</strong>会 SQL 基础即可；建议了解 Linux、Docker 与基本数据分析概念 · ClickHouse 列式存储与实时 OLAP 实战</span></div><div class="pr-links"><a class="pr-link" href="../sql-zero-to-pro/SQL数据库查询零基础到复杂报表与窗口函数精通教程.html">先学：SQL 数据库基础 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2000s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">Yandex 为海量网站分析探索列式实时分析引擎，把列裁剪、向量化执行与 MergeTree 合并思想结合起来，解决传统 OLTP 数据库难以承受的宽表聚合。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">Yandex 为海量分析场景开始自研列式引擎</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">ClickHouse 开源发布，实时 OLAP 进入更多团队视野</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">MergeTree、物化视图与 SQL 分析生态持续成熟</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">云服务、商业支持与实时分析生态扩展</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>理解列存、排序键、Parts、物化视图与副本恢复，才能把亿级聚合做得快且可运维。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-ckh_clickhouse_engine_lab">🛠 MergeTree 家族、Parts 批量写入与列裁剪压缩三标签实验室</a></div>
     <h1 id="top" class="book-title">ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://clickhouse.com/docs" target="_blank" rel="noopener noreferrer">ClickHouse Docs</a> · <a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree" target="_blank" rel="noopener noreferrer">MergeTree</a> · <a href="https://clickhouse.com/docs/sql-reference/statements/create/view" target="_blank" rel="noopener noreferrer">Materialized View</a> · <a href="https://clickhouse.com/docs/operations/system-tables" target="_blank" rel="noopener noreferrer">System Tables</a></blockquote>
@@ -207,6 +197,9 @@ html[data-theme="dark"] .ckh_btn { color:#06130c; }
 <ol><li>拿一张 80 列、10 亿行的点击表，分别估算读全行与只读 5 列的数据量。</li><li>在 ClickHouse 建一张小宽表，用 <code>EXPLAIN indexes=1</code> 或系统查询日志观察列与 granule 裁剪。</li><li>写清业务属于点查事务、实时分析还是二者都要，决定是否应保留 OLTP 主库并异步同步。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要因为列存聚合快就把 ClickHouse 当订单主库；需要高频单行 UPDATE/DELETE、唯一约束与外键账本时，应使用 OLTP 数据库承载写入真相。</blockquote>
 <p><strong>验收证据：</strong> 能用自己的话解释行/列布局与向量化，并说明 ClickHouse 的适用/不适用边界。 证据包含一次列裁剪估算和一份业务读写模式分类。</p>
+<h4 class="sub-h4">ClickHouse 列式 OLAP 架构全景</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">数据批量写入 ──► MergeTree 存储引擎 (按列压缩 + 稀疏主键索引) ──► 后台 Part 合并 ──► 向量化 SIMD 并行扫描聚合</code></pre></div>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PyCharm</strong> 或 <strong>VS Code（Python / Jupyter 扩展）</strong>，<strong>勿用系统记事本编写代码</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 ClickHouse 的由来、OLAP 边界与本地环境"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> ClickHouse 的由来、OLAP 边界与本地环境</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>ClickHouse 源于 Yandex 对海量网站分析与实时报表的需求，后来开源并发展出 MergeTree、分布式查询和丰富聚合生态。它擅长大规模 append-only 数据的低延迟统计，但并发事务、频繁小改、复杂多表事务并不在其强项。</p>
@@ -547,11 +540,11 @@ html[data-theme="dark"] .ckh_btn { color:#06130c; }
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-761" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-771" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先问“查询要读哪些列、哪些分区、哪些 granule”，再选排序键与分区；不要先建表再靠调参救火。第二，写入必须批量、可背压、可幂等重放，<code>system.parts</code>/<code>system.merges</code> 是比“没有报错”更早的报警。第三，实时正确性靠版本、watermark、物化视图对账与迟到处理，不靠 FINAL 包治百病。第四，Keeper、副本、独立备份分层治理，恢复演练通过前不要说系统可容灾。</p>
-<h3 id="sec-7-765" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<h3 id="sec-7-775" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
 <p>常见翻车：单条 INSERT 打爆 Part；按 user_id 分 1 万个区；用 ORDER BY 展示排序；把所有列都加 Zstd 导致 CPU 饱和；Kafka→ClickHouse 重放产生重复；物化视图改 SQL 后历史仍错；Keeper 掉线造成副本只读；误把副本当备份。救火先查 <code>system.query_log</code>/<code>system.parts</code>/<code>system.merges</code>/<code>system.replicas</code> 与磁盘/Keeper 指标，按“确认影响窗口→暂停写入/调整批次→保留坏 Part 与日志→修复结构与口径→全量对账→恢复流量”的顺序处理。</p>
-<h3 id="sec-7-769" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-779" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱用 <code>clickhouse-client</code>、<code>EXPLAIN indexes=1</code>、<code>system.query_log</code>、<code>system.parts</code>、<code>system.merges</code>、<code>system.replicas</code>、<code>system.clusters</code>、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。</p>
 <p>完成标准：按列扫描有证据，写入有界且可背压，聚合有水位和对账，副本有队列，备份能恢复，发布有回滚。</p>
   <!-- ZTJH_PLACEHOLDER_START -->

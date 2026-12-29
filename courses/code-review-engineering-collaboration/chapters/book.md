@@ -20,6 +20,9 @@
 
 #### 验收与迁移
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课：小批量 PR：四百行不是硬法律，而是注意力预算 【零基础必修】
 
 #### 场景与目标
@@ -361,66 +364,6 @@
 Conventional Commits 常用形式为 `type(scope): description`。常见 type 包括 `feat`、`fix`、`docs`、`test`、`refactor`、`perf`、`build`、`ci`、`chore`、`revert`；scope 表示模块，description 用祈使语气说明变更。正文解释为什么和做了什么，footer 关联 Issue、评审或破坏性变更。破坏性变更可在 type 后加感叹号，也可在 footer 用 `BREAKING CHANGE:` 描述迁移。提交规范只有进入自动版本、Changelog 或检索流程才有价值，否则只是另一层装饰；一旦进入工具链，就必须防止作者为了触发某个版本而错标类型。
 
 ### 附录 B：12 道折叠自测
-
-<details>
-<summary>自测 1：好的 Code Review 首先保护什么？</summary>
-参考答案：保护正确性、边界、安全、兼容性和长期可维护性，同时共享上下文；个人风格远低于这些目标。
-</details>
-
-<details>
-<summary>自测 2：为什么大 PR 的评审质量会下降？</summary>
-参考答案：评审者难以保持完整上下文，容易只扫表面并在低价值细节耗尽注意力；问题发现率和响应时间都会变差。
-</details>
-
-<details>
-<summary>自测 3：评语中“影响”与“建议”为什么必须写清？</summary>
-参考答案：说明触发场景、风险证据和最小行动，作者才能判断优先级并采取行动；只有结论会引发猜测和争论。
-</details>
-
-<details>
-<summary>自测 4：什么情况应视为破坏性变更？</summary>
-参考答案：既有消费者必须修改代码、配置或数据才能继续工作，或既有语义、权限与兼容承诺被移除和改变。
-</details>
-
-<details>
-<summary>自测 5：SemVer 中次版本和修订版本分别承诺什么？</summary>
-参考答案：次版本表示向后兼容的新增，修订表示向后兼容的修复；破坏性变化进入主版本，预发布另有稳定性边界。
-</details>
-
-<details>
-<summary>自测 6：Trunk-Based 为什么需要 Feature Flag？</summary>
-参考答案：小步合并允许未完成代码进入主干，但功能开关可让危险或未完成行为不对用户生效，并支持快速关闭。
-</details>
-
-<details>
-<summary>自测 7：GitFlow 的主要成本是什么？</summary>
-参考答案：多分支和双向合并增加冲突、重复验证与等待，持续部署团队可能承担比收益更高的流程成本。
-</details>
-
-<details>
-<summary>自测 8：RFC 与 ADR 的区别是什么？</summary>
-参考答案：RFC 用于实现前收集意见并推动决策，ADR 记录已经作出的架构选择、备选与后果，二者可相互链接。
-</details>
-
-<details>
-<summary>自测 9：技术债为什么不能只用“代码丑”描述？</summary>
-参考答案：技术债应绑定可量化或可观察的影响、触发条件、利息、修复成本与负责人，才能与功能工作公平排序。
-</details>
-
-<details>
-<summary>自测 10：无指责复盘是否意味着不追责任？</summary>
-参考答案：不是。它先理解个人为何做出当时合理的决定，再修复让错误容易发生且难发现的系统，同时保留明确责任。
-</details>
-
-<details>
-<summary>自测 11：为什么不能用评审评语数考核工程师？</summary>
-参考答案：数量会鼓励碎评、重复表达和形式化活动，不衡量发现风险或帮助作者交付的质量，还会伤害协作。
-</details>
-
-<details>
-<summary>自测 12：一个可直接行动的交接包至少有什么？</summary>
-参考答案：架构和接口、运行方式、配置与权限、监控告警、常见故障、回滚步骤、所有者与升级路径，并经过新人试跑。
-</details>
 
 ### 附录 C：分支策略决策卡
 

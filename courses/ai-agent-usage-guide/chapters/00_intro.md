@@ -1,8 +1,5 @@
 # 写在前面：从零学会“驾驭 AI Agent 工具”
 
-> **官方下载、环境安装与权威文档直链**（适配基线：`2026 工具版（按官网核实）` · 核验 `2026-12`）：[Antigravity 官方下载](https://antigravity.google/download) · [Claude Code 官方文档](https://docs.anthropic.com/en/docs/claude-code/) · [Codex CLI 官方文档](https://learn.chatgpt.com/docs/codex/cli) · [Cursor 官网下载](https://cursor.com) · [DeepSeek Harness (GitHub)](https://github.com/deepseek-ai/deepseek-harness) · [Hermes Agent (GitHub)](https://github.com/NousResearch/hermes-agent) · [Grok Build (GitHub)](https://github.com/xai-org/grok-build)  
-> *安全提示：一律从上方 `https://` 官网或官方 GitHub Releases 下载，拒绝第三方高速下载站与破解包；安装路径避免中文与空格，版本参数以官方最新文档为准。*
-
 你以前可能只把 AI 当成一个**网页聊天框**——问它一句、它答一段，然后你自己累得半死去复制、粘贴、改错、重问。  
 而这门课要带你跨过那道门槛：学会真正使用现代 **AI Agent（智能体）与编程工作台**——无论是 **Claude Code、OpenAI Codex、Google Antigravity、Cursor**，还是开源可扩展的 **DeepSeek Harness（`dsh`）、Hermes Agent、Grok Build**——包括它们的 **CLI（命令行终端版）** 和 **桌面端 / IDE 版**。
 

@@ -44,6 +44,9 @@
 
 官方资料：[Envoy Docs](https://www.envoyproxy.io/docs/envoy/latest/)；[OWASP](https://owasp.org/)。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【零基础必修】` L4 与 L7 负载均衡：TCP 连接复用、HTTP 路由与代理协议
 
 L4 只看连接和地址端口，适合四层转发与高性能入口；L7 能解析 HTTP/gRPC 主机、路径、方法、头和消息，才能做鉴权、限流与灰度。理解二者边界，才能正确放置健康检查、TLS 终止和会话保持。

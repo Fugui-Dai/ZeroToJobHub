@@ -33,6 +33,9 @@
 
 **验收证据：** 能用自己的话区分时序与交易负载，并写出写入/查询/保留三条主线。 提交样本、查询清单和初版保留/降采样策略。
 
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+
 ### 第 2 课 `【零基础必修】` Metric、Sample、Series 与 Label：先认清模型
 
 监控与 TSDB 通常用 metric name、label set、timestamp、value 描述样本；同一 metric 与同一完整标签集合构成 series，时间上不断追加样本。Prometheus、VictoriaMetrics 等概念相近，但有各自存储/索引和限制。

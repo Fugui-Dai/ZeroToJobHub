@@ -1,8 +1,5 @@
 # Kubernetes、CI/CD 与 SRE 可观测性实战（24 课 + 2 附录）
 
-> **官方下载与权威文档直链**（适配基线：`Kubernetes 1.3x · Helm · GitHub Actions · OpenTelemetry` · 核验 `2026-12`）：[Kubernetes 官方文档](https://kubernetes.io/docs/) · [kind 本地集群](https://kind.sigs.k8s.io/) · [Helm 官网](https://helm.sh/) · [Prometheus 官网](https://prometheus.io/) · [Grafana 官网](https://grafana.com/) · [OpenTelemetry 官网](https://opentelemetry.io/)
-> *安全提示：本地学习优先使用 `kind` 或 `minikube` 在自己电脑隔离实验；**绝不在公网裸露未鉴权的 Kubernetes API Server（6443）或 Dashboard！***
-
 > **前置知识与本课定位**：请先完成 [《Docker 与云原生运维》](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html) 与 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。如果说 Docker 是“单个集装箱”，**Kubernetes (K8s)** 就是“全自动调度的超级港口”，**SRE 可观测性** 则是港口 24 小时不眠的雷达监控与应急指挥中心。
 
 ## 阶段一：零基础 · K8s 全景与本地实验集群（第 1–4 课）
@@ -91,11 +88,6 @@ helm rollback order-api 1
 ### 第 14 课 `【进阶精通】` Pod 安全上下文（非 root 运行与只读根文件系统）
 容器里默认用 `root` 跑进程一旦被应用漏洞突破危害极大！在 `securityContext` 养成 3 条加固习惯：`runAsNonRoot: true`、`allowPrivilegeEscalation: false`、`capabilities: { drop: ["ALL"] }`，配合 `readOnlyRootFilesystem: true`（仅给 `/tmp` 挂 `emptyDir`），让恶意写入木马无处落脚！
 
-<details>
-<summary>自测：K8s 里 Secret 默认安全吗？为什么绝不能直接把 Secret YAML 推上公开 Git 仓库？</summary>
-K8s 原生 Secret 只是 Base64 编码，任何人一秒就能解码还原明文！真实密钥应走外部密钥管理系统（External Secrets + KMS/Vault）、Sealed Secrets 或 CI 加密流水线注入，绝不以明文或 Base64 形式提交到 Git。
-</details>
-
 ## 阶段四：深入 · CI/CD、GitOps 与 Terraform IaC（第 15–19 课）
 
 ### 第 15 课 `【核心必学】` GitHub Actions 自动化 CI/CD 流水线闭环
@@ -133,7 +125,7 @@ K8s 原生 Secret 只是 Base64 编码，任何人一秒就能解码还原明文
 
 ### 第 23 课 `【核心必学】` 线上 P0 应急指挥与无指责复盘（Blameless Postmortem）
 - **止血永远第一，找根因排第二！** 刚发版 5xx 飙升，**先 10 秒 `rollout undo` 回滚恢复用户业务**，千万别让几十万用户挂在页面上等你慢慢翻源码查原因！
-- **无指责复盘**：把问题归因到“系统缺少自动校验/缺少回滚护栏/文档过时”，而不是批斗“小王太粗心”（惩罚人只会让大家下次不敢报事故！），每份复盘必须产出带截止日期和责任人的防再犯工程改造项！
+- **无指责复盘**：把问题归因到“系统缺少自动校验/缺少回滚护栏/文档过时”，而不是批斗“小王太粗心”（惩罚个人会导致后续隐瞒故障风险），每份复盘必须产出带截止日期和责任人的防再犯工程改造项！
 
 ### 第 24 课 `【求职考证】` 在 `kind` 上跑通“Web + 探针 + 零丢包滚动回滚”闭环
 套用附录 C 的生产级 YAML 模板，在本地 `kind` 集群完成 4 步实操：① `kubectl apply` 部署 2 副本服务与 PDB；② 验证 `readinessProbe` 就绪后流转正常；③ 故意把镜像 Tag 改成一个不存在的错误版本号模拟发布失败，观察旧副本依然稳稳提供服务零宕机；④ 用 `kubectl describe pod` 定位 `ImagePullBackOff` 并用一条 `kubectl rollout undo` 秒级回滚恢复健康！
@@ -225,11 +217,6 @@ Pending 先看 scheduler Events：requests 是否超过节点余量、污点/容
 依次注入五种故障：坏镜像、探针误配、CPU limit 导致节流、PVC 不可绑定、非授权 Pod 网络访问。对每个故障记录现象、事件、日志、指标、止血动作、回滚与恢复证据，证明坏版本不会接流量、PDB 不被破坏、跨 namespace 访问被拒绝。最后模拟一次发布事故：先回滚，再沿探针/QoS/存储/网络/RBAC 证据定位根因，输出无指责复盘与行动项。
 
 最终自检回答：为什么 liveness 不能依赖数据库？为什么 CPU 超 limit 表现为变慢而非必杀？requests 与 QoS/调度/驱逐有何关系？Gateway API 和 Ingress 的角色差异是什么？PVC 删除和 StatefulSet 高可用边界是什么？NetworkPolicy 与 RBAC 分别控制什么？只有能用测试输出和事故 Runbook 回答，而不是只说术语，才算达到可上岗与交接程度。
-
-<details>
-<summary>自测：线上刚发完新版本 5xx 报错突然飙升，SRE 第一优先级动作是什么？</summary>
-先止血（立即 `kubectl rollout undo` 回滚到上一个稳定版本或网关切走流量），第一时间恢复用户服务之后，再保留崩溃 Pod 日志与指标快照从容排查根因。
-</details>
 
 最后把演练整理成可交接的岗位证据，而不是只留下几张命令截图：列出集群版本与节点条件、每个 Deployment 的镜像 digest、探针参数、requests/limits、QoS、PDB、HPA 目标、入口类型、存储拓扑和 NetworkPolicy 选择器，说明每项为什么与业务风险匹配。对每类故障写清第一个只读命令、需要保存的 Events 与日志、止血阈值、回滚命令以及恢复后的验证项；把无权限操作、依赖团队和高风险步骤标为升级点，避免交接者临场猜测。
 
@@ -464,7 +451,7 @@ Pod Security Standards 与非 root、禁止提权、capabilities drop、只读�
 > ⚠️ 翻车现场：Pod 没配 `requests/limits` 和 `readinessProbe`，上线发版时流量全打进未启动容器报 502 或一节点 OOM 拖垮整机。救火顺序：① `kubectl describe pod` 看 `Events` 定位 Pending/CrashLoop/OOMKilled；② `kubectl logs --previous` 抓上一次崩溃栈；③ 回滚用 `kubectl rollout undo` 先止血再查。
 
 ### 三、随身工具箱与老手组合口诀
-- k9s（终端交互式 K8s 管理神器，比敲长 kubectl 快 10 倍）
+- k9s（终端交互式 K8s 管理工具，比敲长 kubectl 快 10 倍）
 - kubectx / kubens（秒切集群与命名空间，防误删错集群！）
 - Helm + ArgoCD（标准化打包与 GitOps 声明式回滚）
 

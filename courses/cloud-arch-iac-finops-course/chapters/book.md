@@ -1,8 +1,5 @@
 # 云架构、网络基础设施与容灾实战：DNS / CDN / LB / VPC / Terraform / 灾备 / FinOps
 
-> **官方权威文档直链**（适配基线：`AWS / 阿里云 / Cloudflare · Terraform / OpenTofu · Well-Architected` · 核验 `2026-12`）：[AWS 架构完善框架](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) · [Terraform 官方文档](https://developer.hashicorp.com/terraform/docs) · [OpenTofu 开源替代](https://opentofu.org/docs/) · [Cloudflare Learning CDN/DNS](https://www.cloudflare.com/learning/) · [FinOps 基金会框架](https://www.finops.org/framework/)
-> *安全提示：云账号**第 1 天务必开启根账号 MFA 与账单预算告警**！严禁把拥有 `AdministratorAccess` 的 AK/SK 写进代码或发给前端/AI 聊天框！*
-
 > **前置知识与本课定位**：请先掌握 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html) 与 [《Docker 容器与云原生》](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html)。很多后端会写容器却说不清 **VPC 私有子网、NAT 网关、CDN 回源、L4/L7 负载均衡、Terraform、RPO/RTO**——本课把云上生产底座一次性补齐！
 
 ## 阶段一：零基础 · 公有云网络与 IAM 安全基石（第 1–6 课）
@@ -131,11 +128,6 @@ resource "aws_s3_bucket" "assets" {
 周五晚上线上突发紧急故障，值班同学着急忙慌去云控制台手改了一条防火墙放行规则，周一回来谁都忘了——这就叫 **配置漂移（Drift）**！下次有人再跑 `terraform apply`，那条救急规则可能突然被覆盖掉引发二次故障！
 - **GitOps 收敛 3 步**：① 在 CI 里设置每天凌晨定时跑只读 **`terraform plan -detailed-exitcode`**，一旦发现线上与代码不一致立刻飞书/钉钉告警；② 核查该临时改动该永久保留（**补写回 Git 代码！**）还是属于违规私改（**回滚收敛！**）；③ 成熟团队逐步收紧生产控制台“只读权限”，逼所有变更都规范走 PR！
 
-<details>
-<summary>自测：执行 terraform plan 时发现生产数据库行显示 “-/+ must be replaced”，为什么必须立刻停手？</summary>
-"-/+" 代表销毁旧实例并新建一个新实例！如果直接执行 apply，生产数据库及全部未备份数据会被瞬间删除重建！应排查引发重建的不可变参数改动，并先做好快照与无停机迁移方案。
-</details>
-
 ## 阶段四：深入 · 备份、高可用与异地容灾（第 17–20 课）
 
 ### 第 17 课 `【核心必学】` 黄金备份铁律：3-2-1 原则 + 没演练过的备份 = 假备份！
@@ -251,11 +243,6 @@ Spot 设计包括中断通知监听、优雅退出时间、任务 checkpoint、�
 执行时按时间线记录告警、决策、DNS/入口切换、数据提升、服务健康、用户验证与回切。重点测试数据一致性、复制延迟、密钥、备份与配置缺失，不要只测网络 ping；应用要核对记录数、写冲突和幂等。若只能做桌面演练，明确哪些步骤未实测，不能宣称达到 RTO/RPO。回切前停止双写并核对数据，防止 DNS 回切覆盖新写入；失败要按停止条件中止并保留证据。
 
 验收报告列实际 RTO/RPO、用户影响、未覆盖服务、缺失资源、手工步骤和风险接受人。每项改进行动有 owner、期限和下一次复验方式；跨年度对比趋势。只有关键业务能在授权测试/备用环境中真正恢复、数据一致且回退可控，年度演练才算完成；否则应诚实报告部分达标和残余风险，不用“架构图画了多活”替代证据。
-
-<details>
-<summary>自测：为什么很多后端工程师把业务服务器放在“私有子网”，但又想让它能调用外部支付 API，该加什么组件？</summary>
-在公有子网部署 NAT 网关（并在私有子网路由表将 0.0.0.0/0 指向该 NAT）。这样内网服务器可以主动向外发起出站请求，而公网黑客无法直接主动连入私有子网服务器。
-</details>
 
 年度验收要把“计划中的恢复”变成能够复核的证据包：保存演练授权与参与人、业务影响说明、基线架构和依赖图、基础设施与镜像版本、IAM/KMS 权限、数据快照校验、DNS 和证书配置、切换时间线、用户验证结果、数据一致性检查以及回切记录。每个时间点应能对应到命令输出、审计事件或监控图表，不能只在报告里写“已恢复”。对未实际验证的手工步骤、跨团队依赖和供应商承诺单独列出，标明风险接受者与下次验证时间。
 

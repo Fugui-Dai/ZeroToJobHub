@@ -15,7 +15,7 @@
   - 早期集中式工具（如 SVN）离开公司内网服务器就几乎没法提交历史；
   - Git 是**分布式**的：你电脑里隐藏的 `.git` 文件夹就保存着**完整历史档案**，坐飞机断网也能随时新建分支、提交存档、查看变更；等有网了再把新存档同步到 GitHub / GitLab / Gitee（远程仓库）。
 - **哪些人最值得学 Git？**
-  - 不只是程序员！科研写 LaTeX 论文、产品写需求文档、作家改长篇小说、运维管配置文件、甚至设计师管轻量化文本脚本，只要是以**文本文件为主**的创作，Git 都是防丢神器（大视频/PSD 则须配合 `.gitignore` 或 Git LFS，第 21 课详讲）。
+  - 不只是程序员！科研写 LaTeX 论文、产品写需求文档、作家改长篇小说、运维管配置文件、甚至设计师管轻量化文本脚本，只要是以**文本文件为主**的创作，Git 都适合做版本管理与防丢失（大视频/PSD 则须配合 `.gitignore` 或 Git LFS，第 21 课详讲）。
 - **新手常见误区**：很多人把 **Git**（你本机装的版本控制工具）和 **GitHub**（微软旗下的在线代码托管网站）混为一谈。一句话记住：**Git 像照相机，GitHub 像放照片的云相册**；就算不用 GitHub，你依然可以用 Git！
 - **3 分钟动手小练**：打开你电脑里任意一个旧课程或工作文件夹，数一下有没有名字里带 `backup`、`最终`、`改` 的重复文件。想一想：如果下周三把某段代码改崩了，你现在能 5 秒定位到上周五那版吗？
 
@@ -87,9 +87,6 @@ git log --oneline --graph --decorate           # 5. 一眼看清简洁时间线�
 - **好 commit 信息怎么写？** 别再写 `update`、`111`、`fix`！哪怕给自己看也写成 **`动宾短句：说明改了什么 + 为什么`**（例：`feat: 新增手机号登录校验`）。
 - **常见翻车**：修改完文件忘了 `git add` 直接敲 `git commit -m "..."`，Git 会提示 `no changes added to commit`——立刻敲 `git status` 检查是不是漏了放购物车！
 - **5 分钟练习**：修改 `README.md` 加一行文字，分别在 `git add` 之前和之后执行 `git status --short`，亲眼观察 ` M` 变成 `M `。
-<details><summary>自测：为什么老师傅反复强调“提交前先敲一遍 git status 和 git diff”？</summary>
-可以提前揪出误删的文件、调试用的临时日志，以及最危险的 `.env` 密码文件或几百 MB 的压缩包，避免把垃圾和密钥送进历史记录！
-</details>
 
 ### 第 5 课 `【零基础必修】` `.gitignore` 忽略清单与 `git diff` 差异对比
 
@@ -142,7 +139,7 @@ git branch -D feat/trash         # 确定彻底放弃该分支未合并改动时
 ```
 
 - **常见翻车**：人在 `main` 上吭哧吭哧写了一下午新功能才发现忘建分支了！怎么救？**只要还没 commit**，直接运行 `git switch -c feat/my-work`，所有未提交改动会原封不动跟你带进新分支！
-- **3 分钟动手小练**：在实验仓敲 `git switch -c feat/hello`，改一行文字提交后再敲 `git switch main`，打开文件看看刚刚那行字是不是瞬间“消失”了（其实安稳躺在另一个平行宇宙里！）。
+- **3 分钟动手小练**：在实验仓敲 `git switch -c feat/hello`，改一行文字提交后再敲 `git switch main`，打开文件看看刚刚那行字是不是瞬间“消失”了（它仍保存在原分支的提交记录中）。
 
 ### 第 7 课 `【核心必学】` 合并分支：`Fast-Forward` 快进 vs 三方合并（3-Way Merge）
 
@@ -186,7 +183,7 @@ timeout = 60              # 这一段是【正在合并进来分支】写的内�
 
 ### 第 9 课 `【核心必学】` `git stash` 临时抽屉：代码写一半被叫去修紧急 Bug
 
-真实职场天天上演这一幕：你正在 `feat/pay` 分支里改了 6 个文件，代码还满屏红波浪线跑不通；突然群里炸了：“线上首页白屏了！立刻修一下！”——**千万别为了切分支硬着头皮提交半成品垃圾 commit！** 把半成品暂时塞进 Git 的 **临时抽屉 `stash`** 就行：
+真实职场天天上演这一幕：你正在 `feat/pay` 分支里改了 6 个文件，代码还满屏红波浪线跑不通；突然需要切去修复线上紧急故障时，**不要为了切分支而提交未完成的临时 commit。** 把半成品暂时塞进 Git 的 **临时抽屉 `stash`** 就行：
 
 ```bash
 git stash push -u -m "支付表单写到一半"    # -u 极其重要！连同【新建未跟踪文件】一起收进抽屉！
@@ -246,7 +243,7 @@ fixup m0n1o2p style: 调整缩进
 ```
 
 - **高频指令速记**：`pick`（保留不动）、`reword`（只改提交说明）、`squash`（合并进上一条并编辑说明）、`fixup`（默默并入上一条）、`drop`（删除整条提交，慎用！）。
-- **常见翻车**：如果 `rebase -i` 中途把顺序挪乱引发大面积冲突，别慌——**随时敲 `git rebase --abort` 原地满血撤回**，重来即可！
+- **常见翻车**：如果 `rebase -i` 中途把顺序挪乱引发大面积冲突，直接执行 **`git rebase --abort` 完整取消并回到变基前状态**，重来即可！
 - **3 分钟动手小练**：在个人测试分支连做 3 条 `echo >> README.md` 小提交，跑 `git rebase -i HEAD~3` 把后 2 条改成 `fixup`，用 `git log --oneline` 验收是不是只剩干净的 1 条！
 
 ## 阶段三：远程仓库、GitHub 团队协作与规范（第 12–16 课）
@@ -288,7 +285,7 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
   git log --oneline HEAD..origin/main # 偷看一眼队友刚合了哪几条提交！
   git pull                            # 安心合并到本地
   ```
-- **为什么 `git push` 被拒绝报 `rejected (non-fast-forward)`？** 因为队友在你推之前先一步推了新代码到同一个分支！**别慌也别乱敲 `--force`！** 先执行 `git pull` 把队友改动整合下来（如有冲突解决之），确认无误后再 `git push`！
+- **为什么 `git push` 被拒绝报 `rejected (non-fast-forward)`？** 因为队友在你推之前先一步推了新代码到同一个分支！**不要盲目执行 `--force`。** 先执行 `git pull` 把队友改动整合下来（如有冲突解决之），确认无误后再 `git push`！
 - **3 分钟动手小练**：对照上表用一句话向自己复述：`fetch` 和 `pull` 最核心的区别是什么？
 
 ### 第 14 课 `【核心必学】` Pull Request（PR / MR）与 Code Review 实战流程
@@ -418,7 +415,7 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
    git bisect bad                  # 如果依然复现 Bug，就敲 bad
    # 或 git bisect good            # 如果正常通过，就敲 good
    # 重复 6–7 次，Git 直接打印出精确元凶提交哈希！
-   git bisect reset                # 抓完虫【千万别忘！】复位回原本分支！
+   git bisect reset                # 定位完成后务必复位回原分支
    ```
 
 - **高阶加分**：如果你的 Bug 能用一条命令判定（退出码 0 正常 / 非 0 失败），甚至可以运行 **`git bisect run python check_bug.py`** 全自动挂机抓虫！
@@ -455,7 +452,7 @@ git ls-tree HEAD          # 查看根 Tree 里记录了哪些文件与 Blob 哈�
 ```
 
 - **为什么改了半年前一条旧提交，后面所有提交哈希全变了？**
-  - 因为每个 Commit 的哈希由它的内容**包含父 Commit 哈希**一起计算得出！只要改了祖先任意一字节，祖先哈希变了，它所有子孙的 `parent` 字段跟着全变——这也从数学上解释了**为什么千万别对共享公共分支 `rebase`！**
+  - 因为每个 Commit 的哈希由它的内容**包含父 Commit 哈希**一起计算得出！只要改了祖先任意一字节，祖先哈希变了，它所有子孙的 `parent` 字段跟着全变——这也从数学上解释了**为什么不要对共享公共分支执行 `rebase`。**
 - **3 分钟动手小练**：在实验仓执行 `git cat-file -p HEAD`，亲眼看看 `tree` 和 `parent` 这两行真实输出！
 
 ### 第 23 课 `【进阶精通】` Git Hooks 自动化防线：提交前自动拦密钥与低级错
@@ -553,7 +550,7 @@ Get-Content README.md                   # 看冲突标记
 **预期输出（实跑）**：`Auto-merging README.md`、`CONFLICT (content): Merge conflict in README.md`、`Automatic merge failed; fix conflicts and then commit the result.`；`git status --short` 显示 `UU README.md`；文件里 `<<<<<<< HEAD`（你的当前分支）→`=======`→`>>>>>>> feature`（对方）。解决后 `git log --oneline --graph --all` 出现菱形 merge 行。
 **失败路径**：只看冲突慌/直接 `git merge --abort` 放弃 → 先打开文件找三行标记；**必须删掉标记行**、留下合并后内容 → `git add` → commit；漏删 `=======` 会留在源码里。
 
-**实验 3：三类救命撤销对照——未 add `restore`；已 add `restore --staged`；已 commit `revert` vs `reset`**
+**实验 3：三类常见撤销对照——未 add `restore`；已 add `restore --staged`；已 commit `revert` vs `reset`**
 
 | 场景 | 命令（在 temp 实跑） | 差异 / 红线 |
 |---|---|---|
@@ -616,10 +613,10 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 ### 一、一线老师傅 3 条保命 / 提效绝招
 1. 每次 `git commit` 前养成肌肉记忆先敲 `git status` 和 `git diff --staged`，肉眼扫描 5 秒就能把误提交的 `.env` 密码、临时日志和大压缩包死死拦在本地。
 2. 公共分支（`main` / `dev`）已经推送的提交出 Bug，**永远用 `git revert`** 生成反向提交回滚；严禁在公共分支做 `rebase` 或 `push --force` 改写历史。
-3. 遇到 `git reset --hard` 误删提交别慌也别乱删 `.git` 目录——只要之前 `commit` 过，立刻 `git reflog` 找到事故前哈希，`git switch -c rescue <hash>` 10 秒完整救回！
+3. 遇到 `git reset --hard` 误删提交时，不要删除 `.git` 目录；只要之前 `commit` 过，立刻 `git reflog` 找到事故前哈希，`git switch -c rescue <hash>` 10 秒完整救回！
 
 ### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 最惨翻车现场：把含生产 API Key 的 `.env` 直接 `git add .` 推上了 GitHub 公开仓库，以为删掉文件再 commit 一次就没事了（其实历史提交里明文永久可见，3 分钟内就会被扫库脚本盗刷账单！）。救火顺序：① 立刻去云平台吊销并重签该 Key；② 加入 `.gitignore` + `git rm --cached`；③ 用 `git filter-repo` 清洗历史。
+> ⚠️ 最惨翻车现场：把含生产 API Key 的 `.env` 直接 `git add .` 推上了 GitHub 公开仓库，以为删掉文件再 commit 一次就没事了（历史提交仍保留明文，公开后极易被自动脚本扫描盗用）。救火顺序：① 立刻去云平台吊销并重签该 Key；② 加入 `.gitignore` + `git rm --cached`；③ 用 `git filter-repo` 清洗历史。
 
 ### 三、随身工具箱与老手组合口诀
 - Git 官方 CLI（配别名 `git lg` 彩色分支图）

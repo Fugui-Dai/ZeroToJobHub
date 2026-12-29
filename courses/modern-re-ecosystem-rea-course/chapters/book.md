@@ -5,7 +5,7 @@
 ## 阶段一：现代主流托管与跨端打包软件分析（第 1–6 课）
 
 ### 第 1 课 市场全景：为什么现实中 70% 的桌面与企业软件不是纯 C/C++？ `【核心必学】`
-- **大白话类比**：很多新手以为电脑软件全都是 C/C++ 编译的“硬核汇编”，其实推开真实企业的门一看：企业内部办公软件大量是 **C# (.NET)** 或 **Java**，现代跨平台桌面软件（如编辑器、聊天软件、客户端工具）大量是 **Electron（套壳 Chromium + Node.js）**，数据/AI 工具大量用 **Python（PyInstaller）** 打包，浏览器重计算模块则用 **WebAssembly（`.wasm`）**！
+- **大白话类比**：除 C/C++ 原生程序外，企业常见桌面软件还包括：企业内部办公软件大量是 **C# (.NET)** 或 **Java**，现代跨平台桌面软件（如编辑器、聊天软件、客户端工具）大量是 **Electron（套壳 Chromium + Node.js）**，数据/AI 工具大量用 **Python（PyInstaller）** 打包，浏览器重计算模块则用 **WebAssembly（`.wasm`）**！
 - **学完本阶段的最大职场红利**：不同软件形态对应的工具完全不同——拿反汇编器去硬啃一个 `.NET` 程序或 `Electron` 安装包等于拿铁锤绣花！先精准认清目标形态，分析与自检效率能直接提升十倍。
 - **老师傅避坑**：看任何桌面软件的第一步，永远先看它目录里躺着哪些核心运行库——看到 `electron.asar` / `resources/app.asar` 就是 Electron；看到 `System.Private.CoreLib.dll` / `.NET` 元数据就是托管程序集；看到 `python3xx.dll` / `PYZ` 就是 Python 打包产物。
 
@@ -54,7 +54,7 @@ javap -c -p -v com/example/OrderService.class | head -n 45
 ## 阶段二：嵌入式/IoT 固件审计与跨架构模拟（第 7–12 课）
 
 ### 第 7 课 嵌入式与 IoT 固件镜像全景：路由器/摄像头/车机里面装了什么？ `【核心必学】`
-- **大白话类比**：一台智能摄像头、家用路由器或工业网关的固件升级包（`.bin` / `.img`），其实就像一个把整台迷你电脑的硬盘打包在一起的三明治：
+- **大白话类比**：一台智能摄像头、家用路由器或工业网关的固件升级包（`.bin` / `.img`），本质上是将多个分区镜像打包在一起的文件：
   1. **Bootloader（如 U-Boot）**：开机点火器，负责初始化芯片并启动内核；
   2. **Linux 内核（zImage / uImage）**：迷你操作系统大脑；
   3. **只读根文件系统（常见 SquashFS / JFFS2 / UBIFS）**：装满了 `/etc/` 配置、Web 管理后台代码、BusyBox 工具集和业务守护进程！
@@ -124,7 +124,7 @@ qemu-aarch64-static ./hello_arm64
 - **两大核心概念听懂不懵圈**：
   - **污点分析（Taint Analysis）**：给来自外部不可信入口（如 HTTP 参数、上传文件）的数据贴上红色“污点标签”，追踪它流经几十个函数后有没有未经消毒直接流进危险汇聚点（如 SQL 执行、系统命令）——现代企业高端 SAST/IAST 代码安全扫描器的底层灵魂就是污点分析！
   - **主流学术/开源研究框架认知**：`angr`、`Triton`、`Z3`（常用于形式化验证、编译器优化校验与自动化代码路径分析，计算复杂度受“路径爆炸”限制，工程中多与静态/动态方法混合使用）。
-- **老师傅避坑**：新手千万别一上来就盲目啃复杂符号执行框架！先听懂概念、知道它是“代数求解 + 数据流追踪”，面试聊前沿技术视野就能稳稳接住。
+- **老师傅避坑**：初学阶段不要直接硬啃复杂符号执行框架，先听懂概念、知道它是“代数求解 + 数据流追踪”，面试聊前沿技术视野就能稳稳接住。
 
 ### 第 16 课 模糊测试防御左移（Fuzzing：libFuzzer / AFL++ 给自家解析器做压力体检） `【进阶精通】`
 - **大白话类比**：你自己写了一个解析图片、JSON 或自定义二进制协议的 C/C++/Rust 模块，手工写 10 条单元测试很难想到畸形越界输入。**覆盖率引导模糊测试（Coverage-Guided Fuzzing）** 就像雇了 10,000 只不知疲倦的测试猴，每秒往**你自己的解析函数**里自动喂几万种变异输入，并盯紧代码覆盖率指标，专挑还没走过的冷门分支猛测，配合 **AddressSanitizer（ASan）** 提前把空指针崩溃和缓冲区越界消灭在上线之前！
@@ -229,17 +229,6 @@ npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-o
 - WABT（WebAssembly 官方二进制工具链 `wasm2wat`）：`https://github.com/WebAssembly/wabt`
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：为什么用 `PyInstaller` 把 Python 脚本打包成 `.exe`、或把前端核心算法编译成 `.wasm`，都不能用来藏匿私有 API Key？</summary>
-`PyInstaller` 只是把解释器与 `.pyc` 字节码打包自解压，并非加密；`.wasm` 可通过 `wasm2wat` 直接转回可读文本格式。凡是分发到用户本地设备的客户端文件在安全模型上都不可信，私有密钥与核心业务校验必须留在后端服务器。
-</details>
-
-<details><summary>自测 2：在 Electron 桌面应用安全审计中，哪三个核心 `webPreferences` 开关最为关键？</summary>
-必须同时保证：`nodeIntegration: false`（禁止渲染页直调 Node 能力）、`contextIsolation: true`（隔离网页与预加载脚本上下文）、`sandbox: true`（开启 Chromium 进程沙箱），并对主进程 IPC 参数做严格校验。
-</details>
-
-<details><summary>自测 3：为什么使用 REA（`morluto/rea`）这类 AI 辅助工具时，坚持先跑 `doctor` 与 `--dry-run`，且报告必须区分“直接观察 / 推论 / 未知”？</summary>
-先跑只读 `doctor` 和 `--dry-run` 能在改动本机配置前看清路径与依赖缺口，避免误改配置或盲目重装环境；区分“直接观察 / 推论 / 未知”并绑定 Evidence ID，能彻底防止 AI 产生幻觉、把未经证实的静态猜测当成运行时结论写入正式报告。
-</details>
 
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 

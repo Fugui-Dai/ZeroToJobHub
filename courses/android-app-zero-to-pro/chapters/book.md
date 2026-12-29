@@ -72,6 +72,105 @@ adb logcat *:E
 </manifest>
 ```
 
+#### Android 五层系统架构全景（先看全局再写代码）
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│ 5. 系统应用层 (System Apps)   电话 / 短信 / 桌面 / 你的 App │
+├──────────────────────────────────────────────────────────┤
+│ 4. Java/Kotlin API 框架层 (Framework)                     │
+│    ActivityManager / WindowManager / PackageManager /     │
+│    ContentProvider / View / NotificationManager / Resource│
+├──────────────────────────────────────────────────────────┤
+│ 3. 原生库与运行时层 (Native C/C++ + ART & Zygote)          │
+│    ART 虚拟机 (AOT/JIT) · Zygote 孵化进程 · OpenGL/Vulkan │
+│    SQLite · WebKit · SSL · Media (NDK 可直接调用)          │
+├──────────────────────────────────────────────────────────┤
+│ 2. 硬件抽象层 (HAL / AIDL HIDL)                            │
+│    Camera / Audio / Bluetooth / Sensor 标准硬件接口        │
+├──────────────────────────────────────────────────────────┤
+│ 1. Linux 内核层 (Linux Kernel)                             │
+│    进程调度 / 内存管理 / Binder IPC / 安全沙箱 / 驱动       │
+└──────────────────────────────────────────────────────────┘
+```
+
+- **App 启动简链路**：点击桌面图标 → Launcher 通过 Binder 通知 `ActivityManagerService` → `Zygote` fork 新进程 → 启动 **ART 运行时** → 创建 `Application` → 回调 `MainActivity.onCreate()`。
+
+#### Android 版本演进与 API Level 对照表（核心行为变更）
+
+| 系统版本 | API Level | 开发必须记住的关键变化 |
+| --- | --- | --- |
+| Android 5.0 | API 21 | **ART** 全面取代 Dalvik；Material Design |
+| Android 6.0 | API 23 | **运行时权限**（危险权限不能只写 Manifest，必须弹窗申请） |
+| Android 7.0 | API 24 | 多窗口分屏；**`FileProvider`** 取代裸 `file://` URI |
+| Android 8.0 | API 26 | **通知渠道 `NotificationChannel`** 必填；后台服务受限 |
+| Android 10–11 | API 29–30 | **分区存储 `Scoped Storage`**；包可见性 `<queries>` |
+| Android 12 | API 31 | 含 `intent-filter` 的组件必须显式写 **`android:exported`** |
+| Android 13 | API 33 | 通知改为危险权限 **`POST_NOTIFICATIONS`**；细化媒体权限 |
+| Android 14 | API 34 | **前台服务**必须声明 `foregroundServiceType` |
+| Android 15 | API 35 | **强制 Edge-to-Edge** 边到边沉浸显示；开始支持 **`16 KB` 页大小** |
+| Android 16 | API 36 | `16 KB` 页对齐进一步收紧；大屏自适应窗口限制放开（以官方最新文档为准） |
+
+#### AndroidX 与旧版 Support Library 对照（老项目迁移必看）
+
+早年 Google 用 **`android.support.*`（Support Library）** 解决低版本兼容，但版本号混乱（`v4`、`v7`、`v13`、`28.0.0`）。从 2018 年起官方全面切换为 **`AndroidX`**（所有 Jetpack 组件统一迁入 `androidx.*` 包名，**新项目一律只用 AndroidX**）：
+
+| 旧版 Support Library（已停止维护） | 现代 AndroidX（现行标准） |
+| --- | --- |
+| `android.support.v7.app.AppCompatActivity` | `androidx.appcompat.app.AppCompatActivity` |
+| `android.support.v4.app.Fragment` | `androidx.fragment.app.Fragment` |
+| `android.support.v7.widget.RecyclerView` | `androidx.recyclerview.widget.RecyclerView` |
+| `android.support.constraint.ConstraintLayout` | `androidx.constraintlayout.widget.ConstraintLayout` |
+| `android.support.design.widget.*` | `com.google.android.material.*` |
+
+#### 完整工程目录树、`res/` 资源与分辨率密度桶
+
+```text
+MyAndroidApp/
+├── settings.gradle.kts        # 声明工程名、仓库源、包含哪些模块（:app / :core）
+├── build.gradle.kts           # 根目录构建脚本（统一管理插件版本，不直接写业务依赖）
+├── gradle.properties          # JVM 内存、开启 AndroidX、非传递 R 类等开关
+├── gradle/libs.versions.toml  # Version Catalog：集中管理依赖版本号
+├── local.properties           # 本机 sdk.dir 路径（严禁提交 Git）
+└── app/
+    ├── build.gradle.kts       # 模块构建脚本（minSdk / targetSdk / 依赖 / 签名）
+    ├── proguard-rules.pro     # R8/ProGuard 代码混淆保留规则
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/com/example/app/     # Kotlin / Java 源码
+        ├── assets/                   # 原样打包的任意文件（JSON/字体/网页，无 R.id）
+        └── res/                      # 资源目录（自动生成 R 类 ID）
+            ├── drawable/             # 矢量图标 XML、形状 shape、selector
+            ├── drawable-mdpi/        # 1x 基准密度（160 dpi）
+            ├── drawable-hdpi/        # 1.5x（240 dpi）
+            ├── drawable-xhdpi/       # 2x（320 dpi）
+            ├── drawable-xxhdpi/      # 3x（480 dpi）
+            ├── drawable-xxxhdpi/     # 4x（640 dpi）
+            ├── mipmap-*/             # 桌面启动图标（按密度匹配，不随 locale 裁剪）
+            ├── layout/               # 传统 XML 布局文件（Compose 项目可不用）
+            ├── values/               # strings.xml / colors.xml / themes.xml
+            ├── values-night/         # 深色模式覆盖资源
+            ├── values-zh-rCN/        # 多语言覆盖资源
+            ├── xml/                  # FileProvider 路径、网络安全配置
+            └── raw/                  # 原生音频/视频/证书文件（有 R.raw.* ID）
+```
+
+- **单位速记**：**`px`** = 物理像素；**`dp`** = 密度无关像素（`1 dp ≈ 1 px @ 160 dpi`，`xxhdpi` 下 `1 dp = 3 px`）；**`sp`** = 字体专用缩放像素（跟随系统字体大小）。
+
+#### 零基础核心能力导航地图（按本课顺序直达）
+
+| 基础主题 | 对应章节 | 关键概念 |
+| --- | --- | --- |
+| 四大组件 ①：`Activity` | 第 3、65 课 | 生命周期、状态保存、`LaunchMode` |
+| **`Intent` 与传参** | 第 4 课 | 显式 / 隐式 Intent、`Bundle`、`Parcelable`、深链 |
+| 四大组件 ②：`Service` | 第 5 课 | 启动式（Started）、**绑定式（Bound Service）**、前台服务（Foreground） |
+| 四大组件 ③：`BroadcastReceiver` | 第 6 课 | 动态 / 静态注册、有序广播与防伪 |
+| 四大组件 ④：`ContentProvider` | 第 7、9 课 | 跨进程数据共享、`ContentResolver`、`MediaStore` |
+| 存储与权限 | 第 8–10 课 | 分区存储、运行时权限、`FileProvider` |
+| 布局控件 / `RecyclerView` / `Fragment` | 第 12–14 课 | `LinearLayout` / `ConstraintLayout`、`ViewHolder`、`DiffUtil`、`FragmentManager` |
+| Jetpack Compose | 第 15–21 课 | 声明式 UI、`State`、`LazyColumn`、Navigation |
+| 网络与通知 | 第 23、28、74 课 | `OkHttp` / `Retrofit` / HTTPS、`NotificationChannel`、`WorkManager` |
+
 ### 第 3 课 `【核心必学】` Activity 生命周期深度直觉（附互动模拟器）
 > **大白话类比**：手机内存像一间小公寓，系统随时可能为了腾地方给前台新客人，把你后台休眠的页面直接“清退重建”（包括**旋转横竖屏、切系统语言、切换暗色模式**）。
 
@@ -133,7 +232,7 @@ try {
 - **深链（Deep Link / App Links）**：在 `<activity>` 的 `<intent-filter>` 配 `<data android:scheme="https" android:host="app.example.com" android:pathPrefix="/order" />`，加上 `android:autoVerify="true"` 和服务端 `/.well-known/assetlinks.json`，用户点网页链接就能直接跳进你 App 对应订单页（避免“选择打开方式”弹窗）。
 
 ### 第 5 课 `【核心必学】` `Service` 服务专项精通（启动式 / 绑定式 / 前台服务与后台限制）
-很多新手把 `Service` 当成“会自动开子线程的后台神器”——**大错特错！`Service` 默认依然运行在主线程（UI 线程）！** 在里面直接写 `Thread.sleep(6000)` 一样秒弹 **ANR**！
+`Service` 不会自动创建子线程，**默认仍运行在主线程（UI 线程）**；在其中执行 `Thread.sleep(6000)` 等阻塞操作同样会触发 **ANR**。
 
 - **两套启动模式与完整生命周期**：
   1. **启动式 `startService()` / `startForegroundService()`**：`onCreate() → onStartCommand() → (持续运行直到 stopSelf()/stopService()) → onDestroy()`。重点返回值：`START_STICKY`（系统内存吃紧杀掉后会尝试重建但 `intent=null`，适合音乐/监听服务）、`START_NOT_STICKY`（被杀不再自动重启，最省电安全！）、`START_REDELIVER_INTENT`（重传最后一次 Intent，适合可靠下载）。
@@ -385,7 +484,7 @@ class ArticleViewModel(private val repo: ArticleRepo) : ViewModel() {
 </androidx.constraintlayout.widget.ConstraintLayout>
 ```
 
-### 第 13 课 `【核心必学】` 长列表神器：`RecyclerView`、`Adapter` 与 `DiffUtil / ListAdapter`
+### 第 13 课 `【核心必学】` 长列表：`RecyclerView`、`Adapter` 与 `DiffUtil / ListAdapter`
 - **核心原理（回收复用）**：1,000 条数据屏幕一次只放得下 10 行，滑出顶部的 `ViewHolder` 会放进回收池，直接换个数据从底部进来——省内存、极顺滑。
 - **别再盲敲 `notifyDataSetChanged()`！** 它会强制刷新全屏所有可见行、丢掉插入删除动画。现代传统列表一律继承 **`ListAdapter<T, VH>(diffCallback)`**，底层用 **`DiffUtil`** 自动算出最小差异局部刷新！
 
@@ -522,7 +621,7 @@ fun SearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier
 }
 ```
 
-### 第 18 课 `【核心必学】` 长列表不卡顿神器：`LazyColumn`、`LazyRow` 与稳定 `key`
+### 第 18 课 `【核心必学】` Compose 长列表：`LazyColumn`、`LazyRow` 与稳定 `key`
 1,000 条列表绝不能用 `Column + verticalScroll`（一次创建 1,000 个节点直接卡死/爆内存）。用 **`LazyColumn`** 按需只渲染屏幕可见项，并传入唯一且稳定的 **`key`** 与 **`contentType`**（多种卡片混排时大幅提升复用效率）：
 
 ```kotlin
@@ -710,15 +809,10 @@ AsyncImage(
   - **动图与 SVG**：GIF/动画 WebP、SVG 需分别引入对应 Decoder 扩展模块，不要误以为开箱即全部支持；注意 `Coil 3` 默认不带网络引擎，需按需接入 `coil-network-okhttp`。
   - **OOM 排查口诀**：先看原图尺寸是否未降采样 → 再看是否关闭了缓存键导致 URL 带变动签名参数（每次都重下重解码！）→ 最后查是否在列表里持有巨大 `Bitmap` 引用。
 
-<details>
-<summary>自测：服务端图片 URL 每次请求都带一个变化的 `?timestamp=` 临时签名参数，会给 Coil 带来什么问题？</summary>
-默认缓存键就是完整 URL，参数每次变化会导致内存缓存和磁盘缓存 100% 未命中，引发重复下载、闪烁和流量浪费。应通过 `.memoryCacheKey(stableId)` 和 `.diskCacheKey(stableId)` 把缓存键固定为不含签名参数的稳定路径或文件哈希。
-</details>
-
 ### 第 25 课 `【核心必学】` 本地存储：`Preferences DataStore` 与 `Room`（含数据库迁移）
 - **轻量配置（深浅色、开关、引导页已读）**：用基于协程/Flow 的 **`Preferences DataStore`**，彻底告别易卡主线程且可能丢数据的 `SharedPreferences`。
 - **结构化业务数据**：用 **`Room`**（编译期校验 SQL 语法！DAO 直接返回 `Flow<List<TaskEntity>>`，数据库一改 UI 自动刷新！）。
-- **保命警告——上线后改表结构必须写 `Migration`！** 千万别在正式版图省事打开 `fallbackToDestructiveMigration()`——否则用户一升级 App，本地所有记账/笔记数据瞬间被清空！
+- **重要警告**：上线后修改表结构必须编写 `Migration`。**不要在正式版启用 `fallbackToDestructiveMigration()`**，否则用户升级后本地数据会被清空。
 
 ```kotlin
 @Entity(tableName = "tasks")
@@ -812,7 +906,7 @@ class TaskRepository(
 }
 ```
 
-- **头号大坑**：全量刷新接口返回后千万别直接 `DELETE FROM tasks` 再 `INSERT ALL`！如果用户还有 `PENDING` 未上传数据，会被瞬间清空——务必用事务只更新已同步记录，或保留 `syncStatus != 'SYNCED'` 的本地脏行。
+- **头号大坑**：全量刷新接口返回后，不要直接 `DELETE FROM tasks` 再 `INSERT ALL`；如果用户还有 `PENDING` 未上传数据，会被瞬间清空——务必用事务只更新已同步记录，或保留 `syncStatus != 'SYNCED'` 的本地脏行。
 
 ### 第 28 课 `【进阶精通】` 通知渠道（`NotificationChannel`）与后台任务 `WorkManager`
 1. **通知渠道（Android 8.0+ 必建！）**：不先建 Channel 直接发通知会静默失败、啥也不弹！Android 13+ 还要先申请 `POST_NOTIFICATIONS` 运行时权限。
@@ -863,7 +957,7 @@ class MainViewModel @Inject constructor(private val repo: TaskRepository) : View
 ## 阶段五：性能排障、测试、安全、CI 与上架发布（第 30–37 课）
 
 ### 第 30 课 `【进阶精通】` 性能与崩溃排障：`ANR`、`OOM`、`Profiler`、`LeakCanary`、`StrictMode`
-| 排查神器 | 专治什么病 | 现场怎么用 |
+| 排查工具 | 适用问题 | 用法 |
 | --- | --- | --- |
 | **`LeakCanary`** | Activity / Fragment 内存泄漏 | 只需 `debugImplementation(...)` 一行依赖，零代码自动弹泄漏引用链！（头号元凶：把短命 `Activity Context` 塞进单例/长协程，应改用 `applicationContext`） |
 | **`StrictMode`** | 开发期悄悄在主线程读写磁盘/网络 | 在 Debug 版 `Application.onCreate()` 开启 `detectAll().penaltyLog()`，一踩线立刻在 Logcat 告警 |
@@ -1007,7 +1101,7 @@ jobs:
 ## 阶段七：自定义 View 分类与三大核心流程（第 39–45 课）
 
 ### 第 39 课 `【核心必学】` 4 种自定义路线怎么选？
-接到产品经理的新奇 UI 需求，千万别一上来就裸写 `class MyView : View()` 从零造轮子——就像“想在房间里多加个衣柜，没必要从砍树打木板开始”。Android 传统 View 体系有 4 条难度递进的路线，**能用前两种解决的绝不硬写后两种**：
+遇到自定义 UI 需求时，不要默认直接继承 `View` 从零绘制。Android 传统 View 体系有 4 条难度递进的路线，**能用前两种解决的绝不硬写后两种**：
 1. **继承现有控件**：在现成控件上微调增强（如继承 `AppCompatEditText` 顺手在右侧加一键清空图标，自带输入法、光标、剪贴板全部能力！）；
 2. **组合控件**：继承 `ConstraintLayout` / `FrameLayout`，用 XML 或代码拼装一个可复用顶栏/商品卡片，只需对外暴露少量业务属性；
 3. **自绘控件**：继承 `View`，亲手重写 `onMeasure()` + `onDraw()`，适合系统完全没有的图形（仪表盘、股票 K 线、声波条、手写签名板）；
@@ -1030,7 +1124,7 @@ val availW = width - paddingLeft - paddingRight
 val availH = height - paddingTop - paddingBottom
 ```
 - **区分四个边界**：`left/top/right/bottom` 是相对父容器的静态位置；做属性动画平移后，`x = left + translationX` 才是视觉真实坐标。
-- **新手踩坑点**：① 直接把 `16` 当成 `16dp` 传进 `canvas.drawCircle(..., 16f)`，其实 Canvas 全部参数单位都是**物理像素 `px`**，在 480dpi 高分屏上小得像芝麻！② 适配阿拉伯语等 RTL 布局时硬读 `paddingLeft` 而不考虑 `paddingStart`。
+- **新手踩坑点**：① 直接把 `16` 当成 `16dp` 传进 `canvas.drawCircle(..., 16f)`，但 Canvas 全部参数单位均为**物理像素 `px`**，在 480dpi 高分屏上小得像芝麻！② 适配阿拉伯语等 RTL 布局时硬读 `paddingLeft` 而不考虑 `paddingStart`。
 
 ### 第 41 课 `【核心必学】` 彻底吃透 `MeasureSpec`（高 2 位 Mode + 低 30 位 Size）
 父容器和子 View 怎么商量“你到底该占多大地方”？为了极致省内存（不每次测量都 `new` 一个对象），Android 工程师玩了个极客位运算花招——把**测量模式（2 bit）**和**参考尺寸（30 bit）**压缩塞进了一个普通的 `Int` 里，这就是 **`MeasureSpec`**！
@@ -1040,7 +1134,7 @@ val availH = height - paddingTop - paddingBottom
 
 **解包标准 API**：
 ```kotlin
-val mode = MeasureSpec.getMode(widthMeasureSpec) // 千万别自己手写位掩码！
+val mode = MeasureSpec.getMode(widthMeasureSpec) // 不要手写位掩码
 val size = MeasureSpec.getSize(widthMeasureSpec)
 ```
 - **生活类比**：`EXACTLY` 像“家长直接给你发一张固定 1.2 米书桌”；`AT_MOST` 像“给你 1.2 米空地，桌子买多大你自己定但别超宽”；`UNSPECIFIED` 像“无限大操场随便摆”。
@@ -1060,7 +1154,7 @@ val size = MeasureSpec.getSize(widthMeasureSpec)
 ### 第 43 课 `【核心必学】` 头号经典坑：`wrap_content` 居然表现得像 `match_parent`！
 每个 Android 新手写完第一个裸继承 `View` 的自绘控件，满心欢喜在 XML 里写上 `android:layout_width="wrap_content"`，一运行却傻眼了——它竟然霸道地把整块屏幕撑满，活脱脱一个 `match_parent`！翻开 `View.java` 源码真相大白：系统默认 `getDefaultSize()` 对 `AT_MOST` 和 `EXACTLY` 一视同仁全直接返回了上限 **`specSize`**！
 
-**一行救命标准写法（永远用 `resolveSize`！）**：
+**标准写法（使用 `resolveSize`）**：
 ```kotlin
 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     // 1. 算出“内容真实所需尺寸 + 四周 padding”
@@ -1136,11 +1230,6 @@ class RingProgressView @JvmOverloads constructor(
 }
 ```
 - **新手踩坑点**：① 继承 `AppCompatEditText` / `AppCompatButton` 等带默认主题样式的控件时，盲目使用 `@JvmOverloads` 且把 `defStyleAttr` 默认填 `0`，会直接把系统默认点击边框、光标和背景主题全干没（应传 `androidx.appcompat.R.attr.editTextStyle` 或分别手写构造器！）；② 忘记 `recycle()` 释放 `TypedArray` 对象池。
-
-<details>
-<summary>自测：为什么在自定义 ViewGroup 的 onLayout() 方法里摆放子控件时，应该读取 child.measuredWidth 而不是 child.width？</summary>
-child.width 的源码实现是 right - left，只有在对子控件执行完 child.layout(l, t, r, b) 之后它才会有正确的最新值；在布局阶段开始前，刚在 onMeasure 阶段算好的测量尺寸保存在 child.measuredWidth 和 child.measuredHeight 中，因此摆放坐标必须读取 measuredWidth / measuredHeight。
-</details>
 
 ## 阶段八：Canvas、Paint、Path 与文字基线精绘（第 46–52 课）
 
@@ -1258,15 +1347,10 @@ var progress: Float = 0f
 ```
 - **新手踩坑点**：① 在子线程直接调 `invalidate()` 抛出经典的 `CalledFromWrongThreadException` 崩溃；② 只改了文字颜色却顺手调了 `requestLayout()`，触发整棵父容器链重新测量布局引发明显掉帧！
 
-<details>
-<summary>自测：为什么在自定义 View 的 onDraw() 方法里绝对不要写 val paint = Paint()？</summary>
-onDraw() 在滑动或动画期间每秒可能执行 60–120 次；频繁创建对象会产生大量短命内存垃圾，触发 GC 停顿导致明显掉帧卡顿。Paint、Path、RectF、Shader 等应作为成员变量在初始化或 onSizeChanged() 中预先分配并复用。
-</details>
-
 ## 阶段九：触摸事件分发与滑动冲突终极解法（第 53–57 课）
 
 ### 第 53 课 `【核心必学】` 牢记 U 型责任链：`dispatch → onIntercept → onTouchEvent`
-Android 触摸事件分发是面试官百问不厌的皇冠题，其实把它想成**“公司派发任务单（老板 → 部门经理 → 一线员工）”**一秒全懂：
+Android 触摸事件分发是高频核心考点，可类比为 **“任务单逐级派发（父容器 → 子容器 → 目标 View）”**：
 1. **向下传递（`dispatchTouchEvent`）**：手指刚按下（`ACTION_DOWN`），任务单从 `Activity → PhoneWindow → DecorView → ViewGroup → 子 View` 逐级往下派；
 2. **中层拦截（`onInterceptTouchEvent`，仅 `ViewGroup` 有！）**：部门经理看了一眼觉得这活该自己干（返回 `true`），就截胡自己处理；否则放行（`false`）给下属；
 3. **向上汇报（`onTouchEvent`）**：如果最底层子 View 接下了 `ACTION_DOWN`（返回 `true`），本轮整个手势序列（后续所有 `MOVE` 与 `UP`）就认准它了；如果谁都不接（全返回 `false`），任务单沿 U 型原路退回给老板 `Activity`。
@@ -1340,11 +1424,6 @@ override fun computeScroll() {
 - 全程记录当前主控手指的 **`activePointerId = event.getPointerId(0)`**，每次读坐标先通过 `val idx = event.findPointerIndex(activePointerId)` 反查当前索引；当主控手指抬起时，立刻把接力棒交接给另一根还在屏幕上的手指并重置 `lastX/lastY` 防止坐标跳变！
 - **省力王牌**：双指缩放图片直接接入系统内置的 **`ScaleGestureDetector`**（顺手拿到精准缩放中心点 `focusX / focusY` 和缩放比 `scaleFactor`），省掉 80 行踩坑代码！
 - **新手踩坑点**：在多指场景下使用 `event.action` 判断，由于高 8 位混入了手指索引，导致 `ACTION_POINTER_DOWN` 根本进不去 `when` 分支！
-
-<details>
-<summary>自测：在多指触摸拖拽自定义画布时，为什么追踪手指位置必须保存 pointerId 而不是直接保存 pointerIndex？</summary>
-pointerIndex 只是当前屏幕上所有按住手指数组的临时下标（0, 1, 2...）；当第 0 根手指抬起时，原本下标为 1 的第二根手指会立刻前移变成下标 0，直接拿旧 index 读坐标会瞬间读到另一根手指的位置导致画面剧烈闪跳飞走。而 pointerId 在该手指按下到抬起期间唯一且不变，通过 findPointerIndex(activePointerId) 才能安全稳定地追踪同一根手指。
-</details>
 
 ## 阶段十：动画、硬件加速与渲染性能（第 58–60 课）
 
@@ -1469,11 +1548,6 @@ Modifier.pointerInput(Unit) {
 4. **终极体检**：打开 Android Studio **Layout Inspector** 验证真实边界与层级，打开 **Debug GPU Overdraw** 确认无大面积深红，在横竖屏旋转与系统大字体下全程稳稳 60/120fps！
 - **新手踩坑点**：做签名板时每来一个 `MOVE` 点就用 `lineTo` 画折线，快速甩笔签字全是难看的尖角锯齿——用相邻两点的中点做 **`quadTo` 二阶贝塞尔曲线平滑插值**，立刻写出书法级丝滑笔迹！
 
-<details>
-<summary>自测：为什么在自定义 View 中处理拖拽按压状态时，除了 ACTION_UP，还必须把 ACTION_CANCEL 也当作松手复位处理？</summary>
-当用户的手指先落在子 View 上触发了 ACTION_DOWN，随后滑动幅度触发了父容器（如 RecyclerView / ViewPager）拦截时，子 View 收不到 ACTION_UP，只会收到一次 ACTION_CANCEL。如果漏处理 CANCEL，按钮会永久卡在“按下高亮态”！
-</details>
-
 ## 阶段十二：高频业务、安全与大厂架构进阶（第 65–72 课）
 
 > **为什么专门补这 8 课？** 学完基础组件、Compose 和自定义 View 后，进入真实商业 App 与中高级面试时，高频考题和线上翻车几乎都集中在：**任务栈启动模式、后台省电合规、WebView 容器、相机音视频、折叠屏/小组件/系统入口、推送与多模块架构、生物识别/Keystore 防篡改，以及国际化与 KMP 演进**。
@@ -1505,11 +1579,6 @@ override fun onNewIntent(intent: Intent) {
 ```
 
 - **进程被杀恢复（Process Death）防坑**：用户在后台切微信聊了半小时，系统为省内存杀掉了你的进程；切回时系统会按任务栈重建页面，普通内存单例全归零！关键页面参数务必通过 **`SavedStateHandle`** 或 `rememberSaveable` 保存（勿塞大图/大列表，防 `TransactionTooLargeException`！）。
-
-<details>
-<summary>自测：首页设为 `singleTask`，从通知点击跳转首页时，首页的 `onCreate` 一定会重新执行吗？</summary>
-不会！如果首页已经存在于任务栈中，系统会直接清除它上方的 Activity 并复用首页实例，依次调用 `onNewIntent(intent)` → `onRestart()` → `onStart()` → `onResume()`；只有把新意图更新逻辑放进 `onNewIntent` 并调 `setIntent(intent)`，才能读到最新参数。
-</details>
 
 ### 第 66 课 `【核心必学】` `PendingIntent`、`AlarmManager`、`JobScheduler` 与 `Doze` 省电适配
 > **核心变化**：Android 6.0 引入 **Doze（低电耗模式）** 与 **App Standby（应用待机）**，手机息屏静置几分钟就会冻结网络、延迟普通闹钟和后台任务；盲目做“双进程保活 / 无声音乐保活”不仅耗电被杀，还会被 Google Play 与国内商店直接下架！
@@ -1613,7 +1682,7 @@ val player = ExoPlayer.Builder(context).build().apply {
   - 统一用 **`gradle/libs.versions.toml`** 收口所有依赖版本，用 **`buildTypes`（`debug`/`release`）× `productFlavors`（`dev`/`prod` 或渠道）** 组合出完整 `Build Variant`。
 
 ### 第 71 课 `【进阶精通】` 生物识别（`BiometricPrompt`）、`Android Keystore` 与防篡改
-- **生物识别正确姿势**：千万别只写 `if (authSucceeded) unlockApp()` 就完事！高安全场景（支付确认、查看私钥）必须把 **`BiometricPrompt.CryptoObject`** 绑定 **`Android Keystore`** 里生成的硬件级密钥（`setUserAuthenticationRequired(true)`），这样即使攻击者用 Frida Hook 了 UI 回调返回“验证成功”，没有真实指纹/面容解锁 Keystore 也拿不到解密密钥！
+- **生物识别正确姿势**：不要仅依赖 `if (authSucceeded) unlockApp()`；高安全场景（支付确认、查看私钥）必须把 **`BiometricPrompt.CryptoObject`** 绑定 **`Android Keystore`** 里生成的硬件级密钥（`setUserAuthenticationRequired(true)`），这样即使攻击者用 Frida Hook 了 UI 回调返回“验证成功”，没有真实指纹/面容解锁 Keystore 也拿不到解密密钥！
 - **高安全本地密钥存储**：令牌/敏感配置用 `Keystore` 主密钥加密后再存 `DataStore`（注意早期 `EncryptedSharedPreferences` 已被 Jetpack Security 标记弃用，新项目优先直接基于 `Keystore` + `Tink` / `DataStore`！）。
 - **网络安全与防篡改进阶**：
   - **证书固定（Certificate Pinning）**：在 `network_security_config.xml` 中为关键域名配置 `<pin-set>`（务必同时配**备用公钥指纹 + 过期时间**，否则证书轮换当天全站断网！）；
@@ -1635,11 +1704,6 @@ val player = ExoPlayer.Builder(context).build().apply {
 8. 什么是 `ANR`、`OOM` 与冷/温/热启动？线上如何结合 `Baseline Profile`、`LeakCanary`、`retrace` 定位与优化？
 9. `APK` 签名 V1/V2/V3 有何区别？为什么推荐开启 `Play App Signing`？
 10. `BiometricPrompt` 为什么建议配合 `CryptoObject + Android Keystore` 而不是仅信布尔回调？
-
-<details>
-<summary>终极自测：如果海外用户说“你们的证书昨天刚续期，今天所有旧版本 Android App 都连不上接口了”，最可能是什么配置踩坑？</summary>
-大概率开启了 **Certificate Pinning（证书固定）** 却只绑定了叶子证书指纹且没有配置备用公钥指纹（Backup Pin）与合理的过期回退窗口，导致证书轮换后客户端校验全部拒绝握手！正确做法是绑定 CA/中间证书或至少保留 2 枚独立密钥对的 SPKI 指纹并设置 `expiration`。
-</details>
 
 ## 阶段十三：架构深水区、现代新特性与工业级交付（第 73–80 课）
 
@@ -1786,11 +1850,6 @@ class TokenRefreshAuthenticator(
 7. 什么是 **Android 15/16 的 `16 KB` 内存页对齐**？如何排查第三方 `.so` 是否达标？
 8. 如何设计一套从 PR 检查（`Detekt`/截图测试）→ 灰度放量 → `Play Vitals` 止损回滚的完整发版体系？
 
-<details>
-<summary>终极自测：升级 `targetSdk 35` 后，用户反映“聊天页面弹出软键盘时，输入框被键盘盖住看不见了”，最可能的原因和修法是什么？</summary>
-Android 15（`targetSdk 35`）默认强制启用 **Edge-to-Edge**，旧式 `adjustResize` 行为在沉浸模式下不再自动挤开底部布局。修法是在根容器/输入框外层正确消费 **`WindowInsets`**，例如给底部输入栏加 `Modifier.imePadding().navigationBarsPadding()`（并确保父容器不要提前吞掉 insets）。
-</details>
-
 ## 附录
 ### 附录 A Android 现代官方推荐技术栈对照表（2026）
 | 模块 | 过时/传统方案 | 现代官方首选 |
@@ -1801,14 +1860,13 @@ Android 15（`targetSdk 35`）默认强制启用 **Edge-to-Edge**，旧式 `adju
 | 本地数据库 | 手写 `SQLiteOpenHelper` | Jetpack `Room` |
 | 后台任务 | 裸 `Service` 保活 | `WorkManager` |
 
-### 附录 B ADB 真机调试常用 6 条救命命令
+### 附录 B ADB 真机调试常用 6 条命令
 - `adb devices`：查已连接手机列表
 - `adb logcat *:E`：只过滤 Error 级崩溃日志
 - `adb install -r app-debug.apk`：覆盖安装测试包
 - `adb reverse tcp:8000 tcp:8000`：让真机直接访问你电脑本地运行的后端接口！
 - `adb shell pm clear com.your.pkg`：一键清空 App 本地缓存模拟首次安装
 - `adb shell dumpsys activity top`：查看当前栈顶 Activity
-
 
 ### 附录 C Android 里 Kotlin 写法与 Java 写法逐项对照（同一功能两种写法）
 

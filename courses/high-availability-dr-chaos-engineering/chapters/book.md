@@ -44,6 +44,9 @@ SLA 是对客户的承诺与赔付条件，SLO 是团队内部可执行的可靠
 
 官方资料：[Google SRE Books](https://sre.google/books/)；[SRE Workbook](https://sre.google/workbook/table-of-contents/)。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【零基础必修】` 几个 9 与串联/并联可用性：五个 99.9% 串起来只剩约 99.5%
 
 串联依赖的可用性相乘，链路越长整体越低；并联冗余提高可用性却不免费，需要冗余实例、切换与避免相关故障。计算可用性时还要区分请求是否必须同时依赖全部组件。

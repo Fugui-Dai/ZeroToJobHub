@@ -35,8 +35,8 @@ npx webpack --mode production
 
 <!-- WIDGET:webpack_pipeline_lab -->
 
-### 第 5 课 依赖图（Dependency Graph）、Module、Chunk、Bundle 三兄弟 `【核心必学】`
-面试最常问这三个词到底差在哪，用做饭做个秒懂比喻：
+### 第 5 课 依赖图（Dependency Graph）、Module、Chunk 与 Bundle `【核心必学】`
+用做饭类比这三个构建概念：
 - **Module（原材料）**：源码里每一个被 `import / require` 的独立文件（1 个 `.ts`、1 个 `.css`、1 张 `.png` 都算一个模块）；
 - **Chunk（逻辑菜盘）**：打包过程中按 **入口（Entry）**、**动态导入 `import()`** 或 **`splitChunks`** 规则合并出来的逻辑代码块；
 - **Bundle（打包成品盒）**：最终落盘写进 `dist/` 的**真实物理文件**。通常 1 个 Chunk 输出 1 个 `.js` Bundle，如果配了 `MiniCssExtractPlugin` 抽离样式，就会额外多出 1 个 `.css` Bundle！
@@ -78,9 +78,9 @@ Webpack 5 直接内置 4 种资源模块类型，彻底淘汰过时的 `file-loa
 
 ## 阶段三：生产级优化——让首屏快、缓存久、包体小（第 13–18 课）
 
-### 第 13 课 哈希缓存三兄弟：`hash` / `chunkhash` / `contenthash` `【核心必学】`
+### 第 13 课 3 种哈希缓存：`hash` / `chunkhash` / `contenthash` `【核心必学】`
 想要让老用户第二次打开你的网站实现毫秒级强缓存命中（`Cache-Control: public, max-age=31536000, immutable`），必须选对哈希粒度：
-- **`[hash]`（千万别用！）**：全局任意 1 个文件改了，全站所有 JS/CSS 文件名一起变，缓存 100% 团灭；
+- **`[hash]`（不推荐）**：全局任意 1 个文件改了，全站所有 JS/CSS 文件名一起变，缓存 100% 团灭；
 - **`[chunkhash]`**：按逻辑 Chunk 算哈希——同入口里的 JS 和抽离出来的 CSS 仍会互相牵连同时失效；
 - **`[contenthash]`（生产唯一首选！）**：**只按当前单个输出文件自身内容算哈希**！改了一行 CSS，JS 文件名纹丝不动稳稳命中强缓存！
 
@@ -176,13 +176,6 @@ Loader 本质极其单纯——**就是一个接收源码字符串（或 Buffer�
 | `Module not found` 大小写本地过 CI 挂 | Windows 不区分大小写而 Linux CI 严格区分 | 检查 `import` 路径与真实文件名大小写一字不差 |
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：为什么 `use: ['style-loader', 'css-loader', 'sass-loader']` 不能写成正序？</summary>
-因为 Webpack Loader 按**函数组合顺序从右到左（从下到上）执行**：必须先由 `sass-loader` 把 SCSS 转成标准 CSS，再由 `css-loader` 处理 `@import` 和 `url()`，最后才交 `style-loader` 插入页面 `<style>`。写反会把 SCSS 源码塞进 `style-loader` 直接报错。
-</details>
-
-<details><summary>自测 2：`hash`、`chunkhash`、`contenthash` 三个应该选哪一个给生产静态资源？</summary>
-优先 **`[contenthash:8]`**！它只随当前文件自身内容变化而变化——改了某条 CSS，只有 CSS 文件名变，JS 文件的浏览器强缓存依然稳稳命中。
-</details>
 
 ### 附录 C：生产可用 `webpack.config.js` + 自定义 Loader / Plugin 最小代码实验室
 

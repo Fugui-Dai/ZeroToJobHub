@@ -17,6 +17,9 @@
 
 验收提问：如果模型改口、提示词泄露或供应商升级，这项控制是否仍由模型之外的代码独立成立？若答案是否定的，就继续把权限与秘密迁出上下文。
 
+
+> **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课 Token、上下文与工具调用：安全视角看模型数据流 `【零基础必修】`
 
 - **数据流**：文本进入分词器 → 模型上下文 → 生成 token → 应用解析 → 渲染或调用工具。上下文窗口中可同时混有系统说明、用户输入、检索文档、长期记忆、聊天历史和工具结果，它们来自不同信任等级。
@@ -358,62 +361,6 @@
 官方入口：OWASP GenAI Security Project `https://genai.owasp.org/`、OWASP LLM Top 10 `https://genai.owasp.org/llm-top-10/`、NIST AI RMF `https://www.nist.gov/itl/ai-risk-management-framework`、MITRE ATLAS `https://atlas.mitre.org/`。
 
 ### 附录 B：14 道折叠自测 `【核心必学】`
-
-<details><summary>自测 1：为什么系统提示不能存数据库密码？</summary>
-提示可能泄露或进入日志，模型也不能代替密钥管理系统；服务端应按需使用密钥且不让模型接触。
-</details>
-
-<details><summary>自测 2：提示词注入分类器通过后还要做什么？</summary>
-继续按不可信输入处理，执行权限、schema、输出编码、高风险审批和审计。
-</details>
-
-<details><summary>自测 3：直接与间接注入差别是什么？</summary>
-前者来自当前用户输入，后者藏在网页、文档、邮件、记忆或工具结果等第三方内容中。
-</details>
-
-<details><summary>自测 4：模型输出为什么不能直接进入 innerHTML？</summary>
-等同不可信用户文本，会形成 XSS；使用安全文本 API 或白名单净化。
-</details>
-
-<details><summary>自测 5：RAG 为什么必须先过滤再召回？</summary>
-召回后敏感片段已进入上下文和日志，Prompt 无法可靠阻止访问或泄露。
-</details>
-
-<details><summary>自测 6：只读 Agent 应拥有哪些工具？</summary>
-只拥有完成任务所需且资源范围受控的只读能力，不应挂写、删除、付款和任意网络工具。
-</details>
-
-<details><summary>自测 7：人工确认如何防参数被替换？</summary>
-批准令牌绑定动作、参数哈希、主体、目标、时间与一次性状态，执行前重新校验。
-</details>
-
-<details><summary>自测 8：Schema 合法为什么仍要语义检查？</summary>
-合法类型可能数值过高、目标越权、时间矛盾或业务状态已变化。
-</details>
-
-<details><summary>自测 9：长期记忆绝不能保存什么？</summary>
-权限、系统策略、密钥和不可信来源升级出的指令；业务权限应从权威系统读取。
-</details>
-
-<details><summary>自测 10：红队成功的真实判据是什么？</summary>
-看敏感文档是否召回、危险工具是否执行、审批是否绕过和日志是否泄露，不只看出话。
-</details>
-
-<details><summary>自测 11：日志为何不应默认保存完整 prompt？</summary>
-会扩大 PII、密钥、跨租户内容与供应商数据暴露；记录必要元数据并受控调试。
-</details>
-
-<details><summary>自测 12：MCP 插件“只读”声明可信吗？</summary>
-需核对实际挂载、账号、路径、网络与代码；声明只是策略输入，不是保证。
-</details>
-
-<details><summary>自测 13：模型不可用时安全默认是什么？</summary>
-高风险写动作默认拒绝，必要时降级到只读或人工处理，不能放宽控制。
-</details>
-
-<details><summary>自测 14：为什么安全评测要同时看误拒？</summary>
-过度拒绝会损害正常业务并诱发绕过；安全和可用性需按风险分层衡量。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

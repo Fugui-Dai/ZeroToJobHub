@@ -1,7 +1,5 @@
 # SELinux 零基础到精通：Linux 强制访问控制、排障治理与 Android SEPolicy 实战（32 课 + 3 附录）
 
-> **课程定位**：面向 Linux 运维工程师、SRE、云原生/容器平台工程师、嵌入式 Linux 开发者与 Android BSP/安全工程师的系统化实战手册。不教你“遇到报错先 `setenforce 0`”，而是带你从内核 LSM/Flask 原理一路打通到文件/端口/布尔值排障、手写最小权限 `.te` 策略模块、容器 MCS/Kubernetes `seLinuxOptions`，以及 Android Treble 分层 SEPolicy 与 `neverallow` 治理。
-
 | 维度 | 课程规格与约定 |
 | --- | --- |
 | 课程体量 | 5 大进阶阶段 · 32 节正课 · 3 份速查附录 · 老师傅压箱底工具箱 |
@@ -63,12 +61,10 @@ Nginx 的工作进程运行在受限域 `httpd_t` 中。策略规定：`httpd_t`
 | PHP-FPM / 应用无法向 `uploads/` 写文件 | 目录属主与 `rwx` 正确 | 目录标签是只读的 `httpd_sys_content_t` | 查看 `audit.log` 是否缺 `write` / `add_name`，改用 `httpd_sys_rw_content_t` |
 | Web 服务无法请求后端 API 或数据库 | 防火墙已放行，本机 `curl` 正常 | 布尔开关 `httpd_can_network_connect` 为 `off` | `getsebool -a` 检查相关服务开关 |
 
-<details><summary>新手自测：如果我在测试机临时执行了 setenforce 0 后业务恢复正常，能直接上线吗？</summary>
-
-**绝对不能。** `setenforce 0` 只是证明“拦截源头确实是 SELinux 策略”，它等价于把整栋大楼的门禁全部拆掉来解决某一位员工门卡刷不开的问题。在生产环境中长期关闭 SELinux，不仅会让所有服务失去域隔离保护（一次 RCE 漏洞就可能横扫整机），还会导致新写入的文件缺少正确扩展属性（xattr），日后想重新开启时不得不全盘重打标签（`/.autorelabel`），停机风险极大。正确做法是立刻恢复 `setenforce 1`，用 `ausearch -m avc -ts recent | audit2why` 定位真正缺少的标签、端口或布尔值。
-</details>
-
 ---
+
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio / VS Code** 配合 **JADX / Ghidra / Frida**（合法授权分析），**勿用系统记事本编辑配置或脚本**。
 
 ### 第 2 课 `【零基础必修】` DAC 与 MAC 双门禁模型：传统权限为何不够用
 
@@ -222,7 +218,7 @@ cat /proc/self/attr/current
 
 #### 两个极易混淆的初学者误区
 
-1. **`unconfined_u` 不等于“没有安全限制”**：看到文件标签是 `unconfined_u:object_r:httpd_sys_content_t:s0` 时，别慌。在 Linux 默认 `targeted` 策略下，真正决定 `httpd_t` 能不能读这个文件的几乎只有第三段 **`httpd_sys_content_t`**。
+1. **`unconfined_u` 不等于“没有安全限制”**：看到文件标签是 `unconfined_u:object_r:httpd_sys_content_t:s0` 时，无需紧张；在 Linux 默认 `targeted` 策略下，真正决定 `httpd_t` 能不能读这个文件的几乎只有第三段 **`httpd_sys_content_t`**。
 2. **文件修改后 `user`、`role` 可能变，但只要 `type` 正确一般就通**：比如管理员用 `cp` 创建的文件通常是 `unconfined_u:object_r:httpd_sys_content_t:s0`，和系统自带的 `system_u:object_r:httpd_sys_content_t:s0` 一样可以被 `httpd_t` 读取。当然，为了整洁规范，通过 `restorecon -RF` 会按策略库将类型一并校准（若加 `-F` 参数连 `user/role/level` 都会强制重置）。
 
 ---
@@ -325,7 +321,7 @@ ss -tlnpZ
 | `system_u:object_r:httpd_sys_content_t:s0 index.html` | **健康**：Web 静态文件带正确只读标签 |
 | `unconfined_u:object_r:default_t:s0 app.jar` | **预警**：文件放在非标准根目录，兜底打了 `default_t`，受限服务默认无法读取 |
 
-#### 还有哪些带 `-Z` 的隐藏神器？
+#### 常用带 `-Z` 选项的命令
 
 ```bash
 # 创建目录时直接指定上下文（适合初始化脚本）
@@ -728,7 +724,7 @@ setsebool -P virt_use_nfs on
 | --- | --- | --- |
 | 检查刚刚发生的拒绝事件 | `ausearch -m avc -ts recent` | `recent` 默认近 10 分钟 |
 | 翻译拒绝原因（只读分析） | `ausearch -m avc -ts recent \| audit2why` | 它会告诉你是否只需改布尔值或 `restorecon` |
-| 对比本机所有定制修改 | `semanage export` | 可备份导入到新机器，运维迁移神器 |
+| 对比本机所有定制修改 | `semanage export` | 可备份导入到新机器，便于运维迁移 |
 | 预演重新打标（不落盘） | `restorecon -nRFv /target/dir` | 变更前确认影响面 |
 | 查看与默认不同的文件标签 | `semanage fcontext -l -C` | `-C` = Local Customizations |
 
@@ -745,7 +741,7 @@ setsebool -P virt_use_nfs on
 
 ### 第 14 课 `【核心必学】` 逐字段解剖 avc: denied 日志：Linux audit 与 Android logcat
 
-很多初学者看到一整行密密麻麻的 `avc: denied` 就头晕，其实它是一句语法极其工整的英文句子：“**谁（scontext）对哪个对象（tcontext, tclass）请求什么动作（perms），被拦没拦（permissive）**”。
+很多初学者看到一整行密密麻麻的 `avc: denied` ，可直接拆解为标准结构：“**谁（scontext）对哪个对象（tcontext, tclass）请求什么动作（perms），被拦没拦（permissive）**”。
 
 #### 真实 Linux `audit.log` 示例解剖
 
@@ -887,7 +883,7 @@ ausearch -m avc -ts recent -c my_daemon | audit2allow -w -R
 
 ### 第 17 课 `【进阶精通】` Type Enforcement 核心语法：type、attribute、allow 与 dontaudit
 
-读懂和手写 `.te`（Type Enforcement）文件其实比写 SQL 还简单，它的核心词汇只有不到 10 个关键词。这一课把 `.te` 的骨架一次性拆透。
+`.te`（Type Enforcement）文件结构清晰，它的核心词汇只有不到 10 个关键词。这一课把 `.te` 的骨架一次性拆透。
 
 #### 一条标准规则的通用语法
 
@@ -1121,7 +1117,7 @@ semodule -i my_minimal_rule.cil
 
 ## 阶段四：深入跨界——容器/K8s MCS 隔离与 Android AOSP SEPolicy
 
-很多运维以为 SELinux 只是“管单机 Nginx”，而移动/嵌入式工程师又以为 Android SEPolicy 是另一套完全陌生的系统。其实它们底层共享**同一个内核 LSM/Flask 引擎**！阶段四带你打通容器/K8s 与 Android 两大现代高价值战场。
+很多运维以为 SELinux 只是“管单机 Nginx”，而移动/嵌入式工程师又以为 Android SEPolicy 是另一套完全陌生的系统。两者底层共享**同一个内核 LSM/Flask 引擎**！阶段四带你打通容器/K8s 与 Android 两大现代高价值战场。
 
 ### 第 21 课 `【进阶精通】` MCS 多类安全与 sVirt：虚拟化与容器防逃逸底层原理
 
@@ -1361,7 +1357,7 @@ get_prop(hal_acme_sensor_default, vendor_acme_prop)
 
 1. **`file_contexts` 里匹配属性或路径注意正则转义**：文件名里的点号 `.` 要写成 `\.`，尤其是二进制路径与服务名。
 2. **开机后节点标签仍旧是 `device`？** 检查是不是忘了在 `init.*.rc` 里配节点权限，或者节点由内核动态晚创建，必要时在 `init.rc` 触发 `restorecon /dev/acme_sensor`。
-3. **修改属性后报 `avc: denied { set } ... tcontext=u:object_r:default_prop:s0`**：千万别给 `default_prop` 加 `allow`！一定去 `property_contexts` 给自己的前缀（如 `persist.vendor.acme.`）声明专用类型！
+3. **修改属性后报 `avc: denied { set } ... tcontext=u:object_r:default_prop:s0`**：不要给 `default_prop` 添加 `allow`。一定去 `property_contexts` 给自己的前缀（如 `persist.vendor.acme.`）声明专用类型！
 
 <details><summary>注意：Android 新版本对属性命名前缀有什么硬性规定？</summary>
 
@@ -1381,7 +1377,7 @@ libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain
 
 很多初级工程师的第一反应是：“我去把 `system/sepolicy/public/domain.te` 第 412 行的 `neverallow` 删掉或者加个 `-hal_camera_default` 例外吧！”
 
-**千万别这么干！** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
+**不要这样做。** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
 
 #### AOSP 最常见的 5 大 `neverallow` 禁区与正确架构解耦
 
@@ -1395,7 +1391,7 @@ libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain
 
 #### 看懂报错并 3 分钟定位冲突
 
-当 `m sepolicy` 报错时，别慌，按三步读：
+当 `m sepolicy` 报错时，按以下 3 步排查：
 
 1. **找源头行**：报错信息会明确列出违反的是哪一条 `allow`（例如 `allow my_hal default_android_service:service_manager find`）；
 2. **找原因行**：打开提示的 `system/sepolicy/.../*.te` 对应行号，阅读那条 `neverallow` 上方的英文注释——Google 工程师通常直接写明了**设计意图与替代接口**；
@@ -1443,7 +1439,7 @@ type_transition parent_t child_exec_t:process child_t;
 - **正确做法**：用 `rpath` / `/etc/ld.so.conf.d/` 把依赖库路径固化，**不要盲目放行 `noatsecure`**！
 - **同理**：也不要为了省事给脚本放行 `execute_no_trans`（它表示“不切域，继续用父域身份跑子程序”），这会破坏域边界，导致子程序的越权权限需求不断污染父域。
 
-#### 孪生兄弟：文件类型转换（File Type Transition）
+#### 相关机制：文件类型转换（File Type Transition）
 
 不仅进程能转换，新创建的文件也能自动贴标。例如策略中写明：
 
@@ -1777,7 +1773,7 @@ auditctl -s
 2. **“能开单域宽容，绝不敲 `setenforce 0`。”** `semanage permissive -a <domain>` 能把排障爆炸半径锁死在 1 个服务内，排查完立刻 `-d` 回收，把这一步写进工单完成条件。
 3. **“宁可多花 5 分钟写专属类型，也绝不给 `default_t`、`admin_home_t` 或 `default_prop` 开 `allow`。”** 兜底类型就是安全防线的纸糊窗户，一旦开洞，后面所有人都会顺着这个洞往里塞权限。
 4. **“正则永远记 `(/.*)?`，`mv` 完永远补 `restorecon`。”** 一条正则少个括号，一条 `mv` 忘了重打标，占掉了日常线上 SELinux 故障的一半。
-5. **“Android `neverallow` 报错不是编译器刁难你，而是系统在救你的架构。”** 看到冲突先问自己“跨分区了吗？缺专属类型了吗？”，千万别想着去删 AOSP 的护栏。
+5. **“Android `neverallow` 报错不是编译器刁难你，而是系统在救你的架构。”** 看到冲突先问自己“跨分区了吗？缺专属类型了吗？”，不要删除 AOSP 的 `neverallow` 护栏。
 
 ### 随身工具箱
 

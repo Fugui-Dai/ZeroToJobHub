@@ -1,7 +1,5 @@
 # JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录）
 
-> **课程定位**：JNI 不是“把 C++ 代码塞进 APK”的开关，而是一套跨语言调用协议：每条边都要约定类型、线程、引用、异常、内存所有权和 ABI。NDK 则把编译器、系统库、打包与调试工具带到 Android。本课沿“零基础 → 入门 → 进阶 → 深入 → 精通”五级阶梯，从第一个 native 方法走到媒体、图形、SIMD、Sanitizer、安全加固与端侧 AI。
-
 > **前置与边界**：JNI 不是独立语言。建议先完成 [《Kotlin 基础》](../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html)、[《C 语言》](../c-zero-to-job/index.html) 与 [《C++》](../cpp-zero-to-job/cpp_full_course.html)，写过 Android 应用后衔接 [《Android 应用开发》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html)。本课的 Frida、anti-debug、so 加固等内容只用于自有应用的可靠性测试、合法安全审计与产品防篡改，不用于绕过他人访问控制、制作外挂、破解商业软件或规避 DRM。
 
 ## 阶段一：零基础破冰——认识 JNI/NDK 与第一个 Native 调用（第 1–6 课）

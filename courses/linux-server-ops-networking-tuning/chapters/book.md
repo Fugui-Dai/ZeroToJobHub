@@ -11,6 +11,19 @@
 
 验收准备一张主机卡：环境、业务 owner、用途、关键进程、端口、挂载、备份和回退登录。每周抽查卡片与真实状态，发现未知服务或过期配置先登记，不直接删除。只有随时能说明“这台机器负责什么、坏了影响谁、谁能恢复”，才有资格做生产调优。
 
+
+#### 生产 Linux 服务器分层架构全景
+
+```text
+应用服务 (Nginx/Java/Go/DB) ──► systemd 服务管理与 cgroup 资源限额
+                                    │
+                                    ▼
+Linux 内核 (进程调度 / VFS 文件系统 / Page Cache / TCP-IP 网络协议栈 / eBPF) ──► 硬件 (CPU/内存/NVMe/网卡)
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【核心必学】` SSH 加固：密钥、最小入口与 Fail2ban 的边界
 生产 SSH 优先使用受控密钥、证书或硬件身份，禁用密码与 root 直接登录，限制用户、来源和转发；改端口只能减少普通扫描噪声，不是安全认证，不能替代防火墙、账户与密钥治理。`AllowUsers`/`AllowGroups`、`PermitRootLogin no`、`PasswordAuthentication no`、`MaxAuthTries` 等要按发行版和 OpenSSH 版本验证。变更前先用 `sshd -t` 校验语法。
 

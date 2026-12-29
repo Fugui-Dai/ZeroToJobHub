@@ -16,7 +16,20 @@
 git push / PR ──▶ [CI: Lint + 单测 + 构建镜像 + 漏洞扫描] ──▶ [Staging 自动部署] ──▶ (人工审批) ──▶ [Prod 灰度发布]
 ```
 
-> **生产避坑**：千万别在开发者本地电脑打包上传到生产环境！**所有线上制品必须且只能由干净、可审计的 CI 流水线从 Git 指定 Commit 构建产出**，彻底杜绝“本地未提交脏代码混进线上”的灵异事故。
+> **生产避坑**：不要在开发者本机打包上传生产环境。**所有线上制品必须且只能由干净、可审计的 CI 流水线从 Git 指定 Commit 构建产出**，避免本地未提交代码混入线上。
+
+
+#### CI/CD 流水线与配置管理架构全景
+
+```text
+Git Push / PR ──► CI (Lint → 单测 → 构建 → 镜像扫描) ──► 制品库 (Registry/Artifacts)
+                                                            │
+                                                            ▼
+回滚机制 ◄── 健康检查与监控 ◄── CD (Ansible / SSH / K8s 灰度发布)
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【核心必学】` 一键生成：你的项目标准 GitHub Actions YAML
 
@@ -29,7 +42,7 @@ git push / PR ──▶ [CI: Lint + 单测 + 构建镜像 + 漏洞扫描] ──
 actionlint .github/workflows/ci.yml
 ```
 
-> **生产避坑**：千万别把 CI 调试当成“改一行 YAML → `git push` → 干等 3 分钟报错 → 再 push 20 个 `fix ci` commit”！本地装好 `actionlint` 做静态语法校验，复杂步骤用 `act` 在本机 Docker 先跑一遍再推。
+> **生产避坑**：避免把 CI 调试变成“改一行 YAML → `git push` → 干等 3 分钟报错 → 再 push 20 个 `fix ci` commit”！本地装好 `actionlint` 做静态语法校验，复杂步骤用 `act` 在本机 Docker 先跑一遍再推。
 
 ### 第 3 课 `【核心必学】` Workflow 四大概念：`on` 触发、`jobs`、`steps`、Runner 环境
 
@@ -195,11 +208,6 @@ deploy_prod:
 
 > **生产避坑**：自建 GitLab Runner 尽量选 **`docker` 或 `kubernetes` Executor**（每次任务起干净新容器、用完销毁），少用 `shell` Executor——否则多个项目的临时文件、全局环境变量会在宿主机里互相污染打架！
 
-<details>
-<summary>自测：为什么在 GitHub Actions 中使用 pull_request_target 触发器并 checkout 外部 PR 代码执行构建极其危险？</summary>
-pull_request_target 运行在目标主仓库上下文中并拥有访问仓库 Secrets 和写权限的令牌；如果此时直接 checkout 并运行来自外部 Fork PR 的恶意脚本，攻击者可直接窃取生产密钥或篡改主仓库代码。
-</details>
-
 ## 阶段二：Ansible 批量服务器幂等自动化（第 11–18 课）
 
 ### 第 11 课 `【核心必学】` 为什么配 10 台服务器别再挨台 SSH 敲命令？Ansible 免 Agent SSH 哲学
@@ -344,7 +352,7 @@ Ansible 默认是把所有目标服务器**同时并发开改**的！如果你�
 
 ### 第 18 课 `【核心必学】` Terraform（建云资源）+ Ansible（配机内软件）+ Docker/K8s（跑业务）分工图
 
-初学者最容易把基础设施工具链拧成一锅粥：“我都学了 Terraform 还要 Ansible 干嘛？都用了 Docker 还要 Ansible 干嘛？”其实三者分工清清楚楚，像盖房子装修入住的三支专业施工队：
+初学者最容易把基础设施工具链拧成一锅粥：“我都学了 Terraform 还要 Ansible 干嘛？都用了 Docker 还要 Ansible 干嘛？”三者分工明确，像盖房子装修入住的三支专业施工队：
 - **Terraform（土木工程队）**：用声明式 HCL 代码向 AWS/阿里云“盖房子”——开 VPC 网络、买云服务器（EC2/ECS）、买 RDS 数据库、配负载均衡和 DNS；
 - **Ansible（水电精装队）**：进到刚买好的 Linux 机器里面做系统初始化——加固 SSH 安全、挂磁盘、装 Docker/监控 Agent、配置自建中间件或传统虚拟机软件；
 - **Docker / Kubernetes（家具与物业）**：负责把业务代码打成标准不可变镜像，做弹性扩缩容、服务发现与秒级滚动发布。
@@ -360,11 +368,6 @@ Ansible 默认是把所有目标服务器**同时并发开改**的！如果你�
 ```
 
 > **生产避坑**：**切忌用工具干不擅长的跨界活！** 别拿 Ansible 去管理几百个云 VPC 和安全组（没有状态文件，删资源极难追踪），也别硬拿 Terraform 的 `remote-exec` SSH 塞几百行 Shell 去配机内软件，各司其职才最优雅。
-
-<details>
-<summary>自测：为什么在对生产服务器执行 Ansible Playbook 之前，一线运维都强调必须先运行 --check --diff？</summary>
---check 会以干跑（Dry-Run）模式模拟执行全流程而不真正改动服务器状态，--diff 会逐行展示配置文件的变更前后差异；两者合用能在真正动手前提前发现变量拼写错误、模板渲染异常或意外覆盖，极大降低生产误操作风险。
-</details>
 
 ## 阶段三：发布回滚与工程规范（第 19–24 课）
 
@@ -502,16 +505,6 @@ jobs:
 ```
 
 > **生产避坑**：在生产执行部署任务前，记得为整个 `deploy-prod` Job 加上 **`timeout-minutes: 15`** 硬超时保护，防止某台远端服务器网络假死把 Runner 一直挂满 6 小时白烧账单！
-
-<details>
-<summary>自测：为什么生产 CI 流水线拉取 Docker 镜像并部署时，强烈推荐用精确 Git Commit SHA 标签而非 :latest？</summary>
-:latest 是可变标签，会悄无声息被新构建覆盖，导致同一份 K8s/部署配置在不同节点拉出不同版本且无法 100% 精准回滚；用 Git SHA 或镜像 digest 才能保证构建可复现与秒级精确回滚。
-</details>
-
-<details>
-<summary>自测：在 GitHub Actions 中使用第三方 Action 时，为什么高安全项目推荐钉死完整的 commit SHA 而不是 @v4？</summary>
-Tag（如 @v4）可以被仓库所有者或被盗账号强行挪动指向恶意代码，进而窃取流水线里的部署密钥；钉死 40 位 commit SHA 能锁住不可变的源码版本。
-</details>
 
 ## 附录 A：核心区分
 - **Terraform**：声明式创建云基础设施（VPC / RDS / 负载均衡）；

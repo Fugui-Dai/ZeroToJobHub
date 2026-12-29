@@ -1,6 +1,5 @@
 # PyTorch、RAG 工程化、测评与本地推理部署（24 课 + 2 附录）
 
-> **官方下载与权威文档直链**（适配基线：`PyTorch 2.x · Transformers · vLLM · Ollama` · 核验 `2026-12`）：[PyTorch 官网](https://pytorch.org/) · [Hugging Face 文档](https://huggingface.co/docs) · [Ollama 官网](https://ollama.com/) · [vLLM 文档](https://docs.vllm.ai/) · [ONNX Runtime](https://onnxruntime.ai/)
 > *安全与合规提示：下载开源模型权重优先认准官方可信仓库与 `safetensors` 格式（避免来历不明的 `.pkl` Pickle 文件可能夹带恶意代码！）；涉及用户隐私数据务必本地或合规私有化部署。*
 
 > **前置知识与本课定位**：请先掌握 [《Python 零基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html)。本课补齐了 **`ai-agent-usage-guide`（会用工具）** 和 **真正 AI 工程师（懂原理、会训练微调、会调 RAG、会做 Eval 测评、会量化部署）** 之间的核心断层！
@@ -10,8 +9,11 @@
 - **为什么不能只停在“调接口”**：写个 `client.chat.completions.create()` 谁 10 分钟都能学会；但上线后遇到**回答胡编乱造、首字延迟 8 秒、账单暴涨 10 倍、私有数据不许出内网**，只能靠真正的 AI 工程能力破局！
 - **AI 工程师的 5 根顶梁柱**：1) 数据清洗与切片质量；2) PyTorch 基础与轻量微调；3) 混合检索 + 重排 RAG；4) 自动化 Eval 回归测评；5) 量化与高并发推理部署。
 
+
+> **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课 `【核心必学】` 张量（`Tensor`）与 GPU / MPS 加速
-> **大白话类比**：把 `Tensor` 想象成“能整批搬进显卡几千个小算盘同时拨动的超级 Excel 表格”——0 维是标量、1 维是向量、2 维是矩阵、3 维以上是批次图像/词向量。
+> **大白话类比**：把 `Tensor` 想象成“能整批搬进显卡几千个小算盘同时拨动的多维数值数组”——0 维是标量、1 维是向量、2 维是矩阵、3 维以上是批次图像/词向量。
 - **三端设备自动适配写法**（写死 `.cuda()` 在 Mac/无独显机器上会直接崩！）：
 ```python
 import torch
@@ -33,7 +35,7 @@ x = torch.randn(4, 16, device=device)  # 模型和输入张量必须在同一块
 - **模式切换红线**：训练用 `model.train()`；评估/推理必切 **`model.eval()` + `with torch.inference_mode():`**（关闭 Dropout 随机丢弃、锁定 BatchNorm 均值方差并免存梯度省显存！）。
 
 ### 第 5 课 `【核心必学】` 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）
-- **一眼看懂诊断表**：
+- **快速诊断表**：
   | 现象 | 诊断 | 对症药方 |
   | --- | --- | --- |
   | 训练 Loss 和验证 Loss 都很高 | **欠拟合**（模型太蠢或没学够） | 调大网络容量、检查学习率、查标签是否写错 |
@@ -72,7 +74,7 @@ x = torch.randn(4, 16, device=device)  # 模型和输入张量必须在同一块
   3. 复杂文档可用“小块检索、返回其父段落上下文（Parent-Child Chunking）”兼顾精准度与完整语境。
 
 ### 第 12 课 `【核心必学】` Embedding 向量检索与混合检索（BM25 + 向量）
-- **为什么纯向量检索会翻车**：向量擅长语义联想（搜“电脑卡顿”能找到“性能优化”），但遇到**精确报错码 `ERR_5042`、产品型号 `RTX-4090D`、人名合同号**时经常抓瞎！
+- **纯向量检索的局限**：向量擅长语义联想（搜“电脑卡顿”能找到“性能优化”），但遇到**精确报错码 `ERR_5042`、产品型号 `RTX-4090D`、人名合同号**时经常抓瞎！
 - **生产标准架构（混合检索 + RRF 融合）**：同时跑一路 **关键词 BM25 检索** + 一路 **向量语义检索**，再用 **倒数排名融合（RRF）** 把两路结果合并去重，兼得精确匹配与语义泛化！
 
 ### 第 13 课 `【进阶精通】` Reranker 重排器：把 Top 20 精准洗成 Top 5
@@ -103,7 +105,7 @@ x = torch.randn(4, 16, device=device)  # 模型和输入张量必须在同一块
 
 ### 第 18 课 `【进阶精通】` LLM-as-a-Judge 自动化评审与人工抽检
 - **为什么需要自动化打分**：500 道开放问答不可能每次发版都靠人工逐条批改，可以用更强的评审模型按明确评分细则（Rubric：0/1/2 分标准 + 必须先写评分理由再打分）批量初筛。
-- **校准避坑**：评审模型自带偏见（比如偏爱长篇大论、偏爱自己同家族模型的措辞），上线前必须做 **20–30 条人工盲测校准**，确保自动打分与人类专家一致性达标。
+- **校准注意**：评审模型自带偏见（比如偏爱长篇大论、偏爱自己同家族模型的措辞），上线前必须做 **20–30 条人工盲测校准**，确保自动打分与人类专家一致性达标。
 
 ### 第 19 课 `【核心必学】` 成本、延迟（TTFT / TPS）与提示词版本管理
 - **两大体感性能指标**：
@@ -134,11 +136,6 @@ x = torch.randn(4, 16, device=device)  # 模型和输入张量必须在同一块
 2. 准备 30 道带标准答案测试题（含 6 道知识库不存在的拒答题）；
 3. 输出量化对比表（`Recall@5`、忠实度、拒答准确率、平均耗时与 Token 成本），用硬数据证明工程优化价值！
 
-<details>
-<summary>自测：公司想让大模型回答最新内部制度并标出出处，应该优先上 LoRA 微调还是 RAG？</summary>
-首选 RAG！微调很难保证新规实时更新且无法天然精确溯源引用原文；RAG 更新文档只需重新切块入库，并可严格附带出处与权限过滤。
-</details>
-
 ## 附录
 ### 附录 A AI 工程高频缩写速查表
 | 缩写 | 全称 / 大白话 |
@@ -150,11 +147,11 @@ x = torch.randn(4, 16, device=device)  # 模型和输入张量必须在同一块
 | `VRAM` | 显卡显存容量 |
 | `KV Cache` | 注意力键值缓存（决定长上下文耗显存多少） |
 
-### 附录 B 6 大常见 AI 工程翻车清单
+### 附录 B 6 项常见 AI 工程错误清单
 1. 知识库效果差就盲目砸钱微调（先修文档解析、分块和混合检索！）。
 2. 训练循环忘写 `optimizer.zero_grad()`。
 3. 下载来源不明 `.pkl` 模型权重。
-4. 不建黄金测试集，每次改动靠拍脑袋“感觉还行”。
+4. 不建黄金测试集，每次改动凭主观感觉判断。
 5. 在向量检索后才让提示词“保密”导致越权泄密。
 6. 忽略 GPU 并发 KV Cache 显存导致线上 OOM 崩盘。
 
@@ -178,11 +175,6 @@ model.eval()                 # 推理必切 eval()（关 Dropout、固定 BatchN
 with torch.inference_mode(): # 比 no_grad() 更省开销！
     preds = model(torch.randn(4, 16)).argmax(dim=-1)
 ```
-
-<details>
-<summary>自测：为什么 PyTorch 做验证集测试或线上推理时，务必同时写 model.eval() 和 with torch.inference_mode():？</summary>
-model.eval() 会关闭 Dropout 随机丢弃并固定 BatchNorm 统计量以保证输出稳定；inference_mode() 会禁止构建计算图并省掉大量梯度显存，显著提速并防 OOM。
-</details>
 
 ### 附录 D：可运行阶梯实验与验收指南（含失败路径）
 
@@ -214,7 +206,7 @@ print("LoRA 1.5M 可训参数 optimizer≈",round(1.5e6*12/1024**3,3),'GB')
 **预期输出（实跑）**：`fp32 28.4 GB → OOM`；`fp16 22.9 GB → OK`；`bf16 22.9 GB → OK`；`int4 18.7 GB → OK`；推理 fp16 `2.8 GB`、int4 `0.7 GB`；LoRA optimizer `0.017 GB`。
 **失败路径**：只算权重忘梯度+AdamW → 1.5B fp16 看成 2.8GB 就上 24GB 卡 → 实际 22.9GB 只剩 1GB 随时 OOM；`batch/seq` 翻倍先爆 activation。**砍显存：FP16/BF16（2B）、INT4（0.5B）、梯度累积小 batch、LoRA 只训0.1%→optimizer 0.017GB、checkpoint/offload**。
 
-**实验 2：Tensor 广播 / 维度不匹配模拟排查（`[B,T,C]` 常见 shape 翻车）**
+**实验 2：Tensor 广播 / 维度不匹配模拟排查（`[B,T,C]` 常见 shape 错误）**
 
 ```python
 def broadcast(a,b):                       # 右对齐规则：同维相等或1才可broadcast
@@ -251,7 +243,7 @@ print("正确: 每步 optimizer.zero_grad(); 后每步 grad=-8 一样")
 3. **checkpoint 必存 model_state_dict + optimizer.state_dict()（AdamW 的 m/v 丢了训练重来）＋ scheduler + epoch + scaler + 随机状态**；不只存权重。
 4. 记录超参/环境/硬件；随机种子结果可复现——做 A/B 改一个变量。
 
-#### D3 常见翻车排查表
+#### D3 常见故障排查表
 
 | 症状 | 根因 | 排查命令/方法 | 正确修复 |
 |---|---|---|---|
@@ -285,15 +277,15 @@ model_state_dict + optimizer.state_dict()（Adam m/v）− 必须含！+ schedul
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
 ### 一、一线老师傅 3 条保命 / 提效绝招
 1. 新模型跑训练第 1 步先做 **“单 Batch 过拟合测试”**（10 条样本能否把 loss 砸到接近 0？）——砸不下去 100% 是你的标签、学习率、漏写 `zero_grad()` 或归一化写错！
 2. 推理和验证集必同时写 **`model.eval()` + `with torch.inference_mode():`**；用 RAG 遇到回答胡编时，**先查召回出来的 Top-5 原文到底有没有答案（80% 锅在切片和检索，不在大模型！）**。
 3. 固定随机种子、`torch.cuda.amp.autocast(dtype=torch.bfloat16)` 省显存防 NaN（比 `fp16` 稳太多！），记得存 Checkpoint 时顺手存优化器状态。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：训练忘写 `optimizer.zero_grad()` 梯度越攒越炸、测试忘切 `model.eval()` + `torch.no_grad()` 显存爆炸且 BN/Dropout 乱跳、RAG 切块太碎搜不到答案。救火顺序：① 先用 1 个极小 batch 尝试过拟合到 loss≈0（不降必是代码/标签 Bug）；② 打印输入输出 shape 与 NaN/Inf 位置；③ RAG 分开测召回率与生成幻觉。
+### 二、常见事故复盘与排查顺序
+> ⚠️ 典型事故：训练忘写 `optimizer.zero_grad()` 梯度越攒越炸、测试忘切 `model.eval()` + `torch.no_grad()` 显存爆炸且 BN/Dropout 乱跳、RAG 切块太碎搜不到答案。排查顺序：① 先用 1 个极小 batch 尝试过拟合到 loss≈0（不降必是代码/标签 Bug）；② 打印输入输出 shape 与 NaN/Inf 位置；③ RAG 分开测召回率与生成幻觉。
 
 ### 三、随身工具箱与老手组合口诀
 - Weights & Biases / TensorBoard / MLflow（实时看 loss 曲线与对比实验）

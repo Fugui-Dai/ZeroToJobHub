@@ -1,6 +1,5 @@
 # MyBatis 与 MyBatis-Plus 实战精通（22 课 + 2 附录）
 
-> **官方权威文档直链**（适配基线：`MyBatis 3.5.x · MyBatis-Plus 3.5.x` · 核验 `2026-12`）：[MyBatis 3 官方文档](https://mybatis.org/mybatis-3/) · [MyBatis-Plus 官方文档](https://baomidou.com/) · [PageHelper 文档](https://pagehelper.github.io/)
 > *安全红线：**永远警惕 `${}` SQL 注入！** 动态表名/排序列必须做严格白名单校验，所有业务值一律使用 **`#{}`** 预编译占位符！*
 
 > **课程拆分说明**：本课**独立聚焦 MyBatis / MyBatis-Plus 持久层**。如需先补 Java 语言请看 [《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html)；如需整合 Spring Boot 请看 [《Spring Boot 实战》](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)；老 100 课合集仍保留在 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。
@@ -18,6 +17,9 @@ User findById(@Param("id") Long id);
 ```
 - **适用判断**：国内高并发互联网、电商账务、复杂报表后台几乎清一色选 **MyBatis + MyBatis-Plus** 组合——既省 CRUD 体力，又能随时精细优化索引与执行计划。
 - **新手踩坑点**：把 MyBatis 当成“不用学 SQL 的偷懒工具”，结果线上写出全表扫描慢查询，记住：**懂 SQL 才能发挥 MyBatis 的真正威力！**
+
+
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【核心必学】` 核心组件：`SqlSessionFactory`、`SqlSession` 与 Mapper 动态代理
 很多人初学纳闷：“我只写了个 `UserMapper` 接口，根本没写 `implements UserMapper` 的实现类，怎么就能直接调方法查数据库？”秘密就在 **JDK 动态代理**！可以把 `SqlSessionFactory` 想成“总调度中心”（全局单例），每次请求领一张“单次工牌” `SqlSession`（线程不安全，用完必关），当你调用 `userMapper.selectById(1)` 时，代理对象拿着“接口全限定名 + 方法名”去 XML 字典里翻出对应 SQL 执行。
@@ -104,11 +106,6 @@ logging:
 ```
 - **生产红线**：线上环境必须把 Mapper 日志调回 `INFO/WARN`，**严禁打印全量 SQL 与明文敏感参数**（手机号、身份证、密码哈希写进磁盘日志不仅拖垮 IO，还直接违反数据安全合规）。
 - **新手踩坑点**：① 把 `StdOutImpl` 写进了公共 `application.yml` 一起推到生产环境，高并发下 `System.out` 同步锁直接把吞吐打崩；② 只看 SQL 不看 `Parameters` 里的类型括号，比如 `123(String)` 拿去查 `BIGINT` 索引列引发隐式类型转换导致索引失效。
-
-<details>
-<summary>自测：模糊查询 LIKE 写成 '%${keyword}%' 有什么致命风险？正确安全写法是什么？</summary>
-会直接触发 SQL 注入攻击！正确写法：WHERE name LIKE CONCAT('%', #{keyword}, '%')，并在业务层额外转义用户输入中的 % 与 _ 通配符。
-</details>
 
 ## 阶段二：动态 SQL 与复杂结果映射（第 7–12 课）
 
@@ -229,11 +226,6 @@ orderService.saveBatch(orderList, 1000);
 - **为什么必须控制每批 500–1000 条**：单条多值 `INSERT` 如果一次塞 5 万行，极易撑破 MySQL 的 `max_allowed_packet` 上限并造成大事务长锁阻塞线上业务。
 - **新手踩坑点**：① 开了 `ExecutorType.BATCH` 却忘了在连接串加 `rewriteBatchedStatements=true`，压测一看耗时毫无变化；② 在同一个 `BATCH` 会话里先插入一条记录又立刻去 `select` 它，因为还没 `flushStatements()` 落库导致查不到！
 
-<details>
-<summary>自测：在 MyBatis 动态 SQL 里写 &lt;if test="status != null and status != ''"&gt;，当 Java 传入 Integer status = 0 时会发生什么？</summary>
-MyBatis 使用的 OGNL 表达式引擎会把数字 0 与空字符串 '' 的比较判为相等（0 != '' 返回 false），导致该条件被静默忽略！数值类型（Integer、Long、BigDecimal 等）在动态判断中只能写 status != null，绝不能加 != ''。
-</details>
-
 ## 阶段三：缓存陷阱、插件与 MyBatis-Plus（第 13–19 课）
 
 ### 第 13 课 `【核心必学】` 一级缓存（`SqlSession` 级）与二级缓存的生产坑
@@ -251,7 +243,7 @@ mybatis-plus:
 - **新手踩坑点**：在同一个 `@Transactional` 方法里连查两次同一条记录，中间别人（或另起新事务）改了库，因为命中了一级缓存导致第二次查出来的还是旧值，误以为“数据库事务出 Bug 了”。
 
 ### 第 14 课 `【进阶精通】` 分页原理（拦截器 `PageHelper` / MP `PaginationInnerInterceptor`）
-千万别把 10 万条数据全查到 Java 内存里再 `subList` 假分页（JVM 当场 OOM）！MyBatis 分页插件的原理像“过安检时自动贴条码”——通过实现 `Interceptor` 接口拦截即将执行的 SQL，自动帮你拆成两条真物理 SQL：先发一条 `SELECT COUNT(1)` 算总条数，再给原 SQL 拼上 `LIMIT offset, size` 只取当前页。
+不要把 10 万条数据全量加载到 Java 内存再用 `subList` 假分页（容易引发 JVM OOM）。MyBatis 分页插件的原理像“过安检时自动贴条码”——通过实现 `Interceptor` 接口拦截即将执行的 SQL，自动帮你拆成两条真物理 SQL：先发一条 `SELECT COUNT(1)` 算总条数，再给原 SQL 拼上 `LIMIT offset, size` 只取当前页。
 
 **MyBatis-Plus 标准拦截器注册**：
 ```java
@@ -318,7 +310,7 @@ public class Product {
 - **新手踩坑点**：把复杂 SQL 用拼接字符串写在 `@Select("SELECT ... " + "WHERE ...")` 注解里，既不好换行维护，又极易在换行处少敲一个空格导致关键字粘连报语法错。
 
 ### 第 18 课 `【核心必学】` 常见 `BindingException` 5 秒排查
-`org.apache.ibatis.binding.BindingException: Invalid bound statement (not found): com.demo.mapper.OrderMapper.selectStats`——这绝对是 MyBatis 新手见得最多的红字报错！翻译成大白话就是：“我拿着你的工牌去仓库找对应 SQL 说明书，翻遍柜子没找到！”别慌，按下面 **4 步 5 秒定位法** 逐一打勾，100% 药到病除：
+`org.apache.ibatis.binding.BindingException: Invalid bound statement (not found): com.demo.mapper.OrderMapper.selectStats`——这是 MyBatis 中最常见得最多的红字报错！翻译成大白话就是：“我拿着你的工牌去仓库找对应 SQL 说明书，翻遍柜子没找到！”别慌，按下面 **4 步 5 秒定位法** 逐一打勾，100% 药到病除：
 
 **5 秒排查清单**：
 1. **看编译产物（最常翻车！）**：打开 `target/classes` 目录，确认 `OrderMapper.xml` 真的被打进去了（如果 XML 放在 `src/main/java` 下而 Maven 没配 `<resources>` 过滤，打包时会被直接忽略！）；
@@ -339,11 +331,6 @@ SqlSession（前台经理，对外接单）
 ```
 - **插件拦截的秘密**：MyBatis 的 `Interceptor` 本质上是动态代理包装上面这 4 大核心对象（`Executor`、`StatementHandler`、`ParameterHandler`、`ResultSetHandler`）。比如分页插件就是拦截 `StatementHandler.prepare` 或 `Executor.query`，在发往数据库前偷偷改写 SQL！
 - **新手踩坑点**：面试时把 `SqlSession` 记成支持拦截插件的 4 大对象之一（错！插件只能拦截后面那 4 位核心干活组件）。
-
-<details>
-<summary>自测：为什么在 Spring Cloud 多台服务器部署的微服务项目里，不推荐直接开启 MyBatis 自带的二级缓存？</summary>
-二级缓存默认存在单机 JVM 内存中，A 机器更新了数据无法通知 B 机器缓存失效，多表联查更易产生难以排查的脏读。跨节点缓存应统一使用 Redis。
-</details>
 
 ## 阶段四：性能审计与通关实战（第 20–22 课）
 
@@ -384,11 +371,6 @@ Map<Long, List<OrderItem>> itemMap = itemMapper.selectList(
 3. **多表报表回归 XML**：在 `OrderMapper.xml` 编写“按日期与状态聚合订单总额”的统计 SQL，并支持批量状态列表 `<foreach>` 查询（入参为空列表时不报错）；
 4. **安全置空与乐观锁**：提供“清空订单备注”接口（使用 `LambdaUpdateWrapper.set(Order::getRemark, null)`）和带 `@Version` 的库存/状态并发更新。
 - **新手踩坑点**：① 写动态模糊查询写成 `.like(kw)` 生成 `'%kw%'` 导致最左前缀索引失效，订单号前缀查询优先用 `.likeRight(kw)`；② 忘记在生产配置文件关闭 `StdOutImpl` 明文 SQL 日志。
-
-<details>
-<summary>自测：为什么一对多（如订单 LEFT JOIN 订单明细）的联表查询不能直接套用分页插件（LIMIT）？正确做法是什么？</summary>
-数据库执行 LIMIT 是按连接后的子表明细总行数截断的，折叠成主表订单对象后实际返回的主表条数会小于期望的 pageSize 且总条数失真。正确做法是“两步法”：先对主表单独分页查出当页订单与主表 ID 列表，再用 1 条 IN 查询批量拉取对应明细并在内存中按 orderId 分组回填。
-</details>
 
 ## 附录
 ### 附录 A 常见异常速查

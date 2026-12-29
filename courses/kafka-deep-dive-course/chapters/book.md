@@ -17,7 +17,21 @@ kafka-producer-perf-test.sh --topic perf-test --num-records 500000 \
   --record-size 512 --throughput -1 --producer-props bootstrap.servers=127.0.0.1:9092 acks=1
 ```
 
-> **生产避坑**：千万别把服务器全部内存都分给 Kafka 的 JVM 堆！Kafka 进程本身一般给 **6–8 GB 堆内存**就绰绰有余，剩余大头物理内存全部留给操作系统做 **Page Cache**，读写才能命中缓存飞起来。
+> **生产避坑**：不要把服务器全部内存都分给 Kafka 的 JVM 堆！Kafka 进程本身一般给 **6–8 GB 堆内存**就绰绰有余，剩余大头物理内存全部留给操作系统做 **Page Cache**，读写才能命中缓存飞起来。
+
+
+#### Kafka 架构演进（ZooKeeper → KRaft）与核心名词速查
+
+| 阶段 | 元数据管理 | 关键变化 |
+| --- | --- | --- |
+| Kafka 2.x 及更早 | 依赖外部 **ZooKeeper** 集群 | 架构复杂、Controller 故障切换慢 |
+| Kafka 3.3+ | KRaft 进入生产可用 | 移除外部依赖，自带 Raft 共识 |
+| Kafka 4.0+ | **纯 KRaft 模式** | 彻底移除 ZooKeeper |
+
+- **基础术语表**：**`Broker`**（单节点服务）、**`Topic`**（逻辑主题）、**`Partition`**（物理有序分片，并发最小单位）、**`Offset`**（分区内消息序号）、**`Consumer Group`**（消费组，同组内一个分区同一时刻只给一个消费者）、**`ISR`**（与 Leader 同步的副本集合）、**`ACK=all`**（强耐久写入确认）。
+
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
 ### 第 2 课 `【核心必学】` 告别 ZooKeeper：Kafka 4.0 全面进入 `KRaft` 自带 Raft 元数据模式！
 
@@ -97,11 +111,6 @@ producer.produce(topic="orders", key="ORD_20261201", value='{"event":"SHIPPED"}'
 
 > **生产避坑**：如果生产者开启了重试（`retries > 0`）且未开启幂等性，同时 `max.in.flight.requests.per.connection > 1`，前一批网络失败重试时可能排到后一批后面造成乱序！开启 `enable.idempotence=true` 即可在 5 个并发在途请求内依然保证单分区严格有序。
 
-<details>
-<summary>自测：为什么 Kafka 只允许消费者读取到 High Watermark (HW) 之前的消息，而不是直接读到 Leader 的 LEO？</summary>
-因为超过 HW 但尚未被所有 ISR 副本复制的消息，一旦 Leader 突发宕机切换，新 Leader 里根本没有这些数据；限制消费者只能读到 HW 之前，才能保证对外可见的已提交消息在故障切换后绝不回滚消失。
-</details>
-
 ## 阶段二：生产者不丢不重（第 7–12 课）
 
 ### 第 7 课 `【核心必学】` 不丢消息铁律：`acks=all` + `min.insync.replicas=2` + `replication.factor=3`
@@ -115,7 +124,7 @@ kafka-configs.sh --bootstrap-server 127.0.0.1:9092 \
   --add-config min.insync.replicas=2
 ```
 
-> **生产避坑**：3 副本千万别把 `min.insync.replicas` 设成 `3`！那样只要集群里任意 1 台节点重启升级，整个 Topic 就会直接不可写，彻底失去高可用意义；**3 副本配 `min.insync.replicas=2`** 是容错与安全的最佳平衡点。
+> **生产避坑**：3 副本不要把 `min.insync.replicas` 设成 `3`！那样只要集群里任意 1 台节点重启升级，整个 Topic 就会直接不可写，彻底失去高可用意义；**3 副本配 `min.insync.replicas=2`** 是容错与安全的最佳平衡点。
 
 ### 第 8 课 `【核心必学】` 批处理加速：`batch.size`、`linger.ms` 与 `lz4 / zstd` 压缩
 
@@ -170,7 +179,7 @@ CREATE TABLE processed_events (
 
 ### 第 11 课 `【核心必学】` 最小 Python 生产者/消费者模板（`confluent-kafka`）
 
-Python 生态连接 Kafka 首选 **`confluent-kafka`**（底层封装官方 C 库 `librdkafka`，性能吊打纯 Python 实现且紧跟 KRaft 新特性）。注意生产端 `produce()` 是**异步入缓冲池**，程序退出前不调 `flush()` 会把滞留内存里的消息全丢掉；同时一定要传 `on_delivery` 回调，才能真正抓到落盘失败异常。
+Python 生态连接 Kafka 首选 **`confluent-kafka`**（底层封装官方 C 库 `librdkafka`，性能显著优于纯 Python 实现且紧跟 KRaft 新特性）。注意生产端 `produce()` 是**异步入缓冲池**，程序退出前不调 `flush()` 会把滞留内存里的消息全丢掉；同时一定要传 `on_delivery` 回调，才能真正抓到落盘失败异常。
 
 ```python
 from confluent_kafka import Producer, Consumer
@@ -199,11 +208,11 @@ if msg and not msg.error():
 c.close()
 ```
 
-> **生产避坑**：千万别在每发一条业务消息时都重新 `new Producer()` 再 `flush()`，连接握手和元数据拉取会把性能打废；`Producer` 实例是线程安全的，全局复用单例并定时 `poll(0)` 触发回调即可。
+> **生产避坑**：不要在每发一条业务消息时都重新 `new Producer()` 再 `flush()`，连接握手和元数据拉取会严重降低吞吐性能；`Producer` 实例是线程安全的，全局复用单例并定时 `poll(0)` 触发回调即可。
 
 ### 第 12 课 `【核心必学】` 大消息陷阱（默认 `1MB` 上限——图片/视频放 S3，Kafka 只传 URL！）
 
-新手常把 10MB 的 PDF、高清截图甚至整份 Base64 视频直接塞进 Kafka，立刻触发 `RecordTooLargeException`（Broker 默认单条上限 `message.max.bytes=1048588`，约 1MB）。千万别顺手把上限调成 50MB！Kafka 是为高频小事件设计的传送带，塞进巨型包裹会直接**撑爆内存池、打满副本同步带宽、拖慢同一分区后面所有小消息的消费，还极易触发 GC 停顿与 Rebalance**。标准解叫**“寄存柜模式（Claim Check Pattern）”**：把大文件丢进 S3/OSS 对象存储，Kafka 消息里只传轻巧的 `s3://bucket/path` 指针和校验哈希。
+新手常把 10MB 的 PDF、高清截图甚至整份 Base64 视频直接塞进 Kafka，立刻触发 `RecordTooLargeException`（Broker 默认单条上限 `message.max.bytes=1048588`，约 1MB）。不要顺手把上限调成 50MB！Kafka 是为高频小事件设计的传送带，塞进巨型包裹会直接**撑爆内存池、打满副本同步带宽、拖慢同一分区后面所有小消息的消费，还极易触发 GC 停顿与 Rebalance**。标准解叫**“寄存柜模式（Claim Check Pattern）”**：把大文件丢进 S3/OSS 对象存储，Kafka 消息里只传轻巧的 `s3://bucket/path` 指针和校验哈希。
 
 ```json
 {
@@ -268,7 +277,7 @@ finally:
     c.close()
 ```
 
-> **生产避坑**：注意提交的 Offset 含义是**“下一条要消费的位置（当前消息 offset + 1）”**，大多数客户端传 `message=msg` 会自动 +1，但如果你自己手工构造 `TopicPartition` 偏移量，千万别漏 `+1` 导致重启必重放最后一条！
+> **生产避坑**：注意提交的 Offset 含义是**“下一条要消费的位置（当前消息 offset + 1）”**，大多数客户端传 `message=msg` 会自动 +1，但如果你自己手工构造 `TopicPartition` 偏移量，不要漏 `+1` 导致重启必重放最后一条！
 
 ### 第 16 课 `【核心必学】` 消息积压千万条怎么 10 分钟救急排空？
 
@@ -307,7 +316,7 @@ def handle_message(msg, producer):
         producer.flush(2)
 ```
 
-> **生产避坑**：**千万别把死信队列当成垃圾桶一扔了之！** 必须给 `*.dlq` 配置告警监控（只要 Lag/写入量 > 0 就发飞书/钉钉群通知），并提供一键人工修复重放脚本。
+> **生产避坑**：**不要忽略死信队列中的异常消息！** 必须给 `*.dlq` 配置告警监控（只要 Lag/写入量 > 0 就发飞书/钉钉群通知），并提供一键人工修复重放脚本。
 
 ### 第 18 课 `【核心必学】` 日志压缩（`cleanup.policy=compact`）：按 Key 只保留最新状态
 
@@ -344,12 +353,7 @@ kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --create \
 }
 ```
 
-> **生产避坑**：千万别直接把内部数据库的表字段名裸奔暴露给外部团队订阅（改一列就炸下游）！最佳实践是让业务往专门设计的 **`outbox` 发件箱表**写标准领域事件，再由 Debezium 采集转发，兼顾解耦与强一致。
-
-<details>
-<summary>自测：消费端遇到无法反序列化的畸形 JSON 消息（毒丸消息），如果不做处理直接抛异常重试会导致什么后果？应如何解决？</summary>
-会导致该分区的消费 Offset 永远停滞不前，无限重试甚至触发 Rebalance 风暴，把该分区后面所有正常消息全部堵死。正确做法是将不可恢复的异常消息连同错误原因写入死信队列（DLQ），提交原 Offset 放行主流程，并触发告警人工介入。
-</details>
+> **生产避坑**：不要直接把内部数据库表字段暴露给外部团队订阅（改一列就炸下游）！最佳实践是让业务往专门设计的 **`outbox` 发件箱表**写标准领域事件，再由 Debezium 采集转发，兼顾解耦与强一致。
 
 ## 阶段四：集群运维、安全与压测（第 20–24 课）
 
@@ -376,7 +380,7 @@ kafka-acls.sh --bootstrap-server 127.0.0.1:9092 \
   --operation Write --operation Describe --topic orders
 ```
 
-> **生产避坑**：千万别图省事用 `SASL_PLAINTEXT` 传密码（凭据在链路里走明文），必须上 **`SASL_SSL`**；同时给不同微服务建独立账号，方便审计和单点轮换密码，绝不共用超级管理员账号。
+> **生产避坑**：不要用 `SASL_PLAINTEXT` 传密码（凭据在链路里走明文），必须上 **`SASL_SSL`**；同时给不同微服务建独立账号，方便审计和单点轮换密码，绝不共用超级管理员账号。
 
 ### 第 22 课 `【核心必学】` 无盘痛点与下一代分层存储（Tiered Storage / S3）
 
@@ -431,16 +435,6 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 ```
 
 > **生产避坑**：本地单机 Docker 里 `KAFKA_ADVERTISED_LISTENERS` 必须写宿主机能连上的 `localhost:9092`；如果你把容器跑在云服务器上，一定要改成客户端实际访问的内网 IP，否则连接成功连上第一步后，拉完元数据就会卡死在重定向阶段。
-
-<details>
-<summary>自测：一个 Topic 只有 6 个分区，团队把消费者实例从 6 台扩到了 12 台，吞吐为什么完全没有提升？</summary>
-Kafka 规定同一消费者组内，每个分区同一时刻只能分配给 1 个消费者线程以保证分区内顺序消费；因此多余的 6 个实例会处于完全空闲状态，必须先增加分区数才能提高组内并行度。
-</details>
-
-<details>
-<summary>自测：生产环境想尽量不丢消息，acks、副本数和 min.insync.replicas 推荐如何搭配？</summary>
-通常设置 Topic 副本因子 replication.factor=3、min.insync.replicas=2，同时生产者设置 acks=all（-1），保证至少有 2 个 ISR 副本落盘确认后才返回成功。
-</details>
 
 ## 附录 A：核心参数速查
 `acks=all` · `enable.idempotence=true` · `enable.auto.commit=false` · `max.poll.records` 按单批耗时调小防 Rebalance！

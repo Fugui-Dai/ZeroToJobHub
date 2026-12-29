@@ -1,6 +1,5 @@
 # 服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey
 
-> **官方权威文档直链**（适配基线：`OAuth 2.1 draft · OIDC Core · RFC 7519/7636 · OWASP ASVS / Cheat Sheet` · 核验 `2026-12`）：[OWASP 认证备忘录](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [OAuth 2.1 规范官网](https://oauth.net/2.1/) · [OpenID Connect 官网](https://openid.net/developers/how-openid-connect-works/) · [WebAuthn / Passkey 指南](https://webauthn.guide/) · [JWT.io 调试规范](https://jwt.io/introduction)
 > *安全红线：本课所有示例仅用于防御性架构设计与合规授权系统；绝不自研加密算法，密码必须用 `Argon2id` / `bcrypt`，生产密钥必须由 KMS / 环境变量注入！*
 
 > **前置知识与本课定位**：请先完成 [《服务端零基础导论》](../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html) 与 [《现代 API 架构》](../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html)。**登录、鉴权、权限和防越权** 是所有后端系统的生命线——也是面试与线上事故的高发区！
@@ -12,6 +11,9 @@
 - **`AuthN`（认证 — 你是谁？）**：密码、短信、Passkey、Google/微信/QQ 登录 → 未登录或凭据无效一律返回 **`401 Unauthorized`**；
 - **`AuthZ`（授权 — 你能干什么？）**：普通用户能不能删商品、能不能偷看订单 `101`？ → 已登录但没权限一律返回 **`403 Forbidden`**；
 - **`Accounting`（审计 — 你干了什么？）**：谁在何时从哪个 IP 导出了客户表或改了角色？必须写入不可篡改审计日志，出事才能查证！
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【核心必学】` 密码存储红线：为什么绝不能用 `MD5 / SHA-256`？
 - **明文 / 可逆加密（AES）**：一旦拖库或密钥泄露，全站百万用户密码瞬间裸奔（连带撞库用户在别家网站的银行/邮箱！）；
@@ -35,8 +37,8 @@
 
 ## 阶段二：Cookie/Session 与 JWT 的真实取舍（第 6–10 课）
 
-### 第 6 课 `【核心必学】` 服务端 Session + Redis 架构（其实远比你以为的好用！）
-很多初学者被“无状态微服务”概念洗脑，觉得用 Session 很土——其实在 **PC 网站、SaaS 管理后台、电商主站** 里，**`HttpOnly Cookie + Redis Session`** 至今是最省心、最安全的主流方案：
+### 第 6 课 `【核心必学】` 服务端 Session + Redis 架构
+不要盲目排斥 Session。在 **PC 网站、SaaS 管理后台、电商主站** 里，**`HttpOnly Cookie + Redis Session`** 至今是最省心、最安全的主流方案：
 - 浏览器只拿一个 **无任何业务含义的高熵随机字符串 `sid`**（≥ 128 位），真正的 `user_id / role / tenant_id` 全躺在后端 Redis；
 - **降维打击级优势**：客户手机丢了要“**立即踢人下线**”或管理员改权限“**全端即时生效**”，只需 `DEL sess:xxx` **1 毫秒搞定**，完全不用等 JWT 熬到自然过期！
 
@@ -59,11 +61,6 @@ JWT 由点号分隔的三段组成：**`Header.Payload.Signature`**。
 ### 第 10 课 `【核心必学】` 常见 JWT 存 `localStorage` 的真相
 不少前端教程图省事直接 `localStorage.setItem('token', jwt)`，每次请求放 `Authorization: Bearer ...` 头。虽然天然避开了 CSRF，但它面临 **一击致命的 XSS 风险**：只要你的页面任意一个第三方统计/评论插件存在 XSS 漏洞，攻击者一行 JS `localStorage.getItem('token')` 就能把所有在线用户的长期令牌打包偷回黑客服务器！
 - **更稳做法**：Web 端优先 **`HttpOnly + Secure + SameSite=Lax` Cookie**（配合短命 `Access Token` 放内存变量）；若必须使用移动端原生 App，则存进系统硬件加密保险箱（iOS **`Keychain`** / Android **`EncryptedSharedPreferences` / Keystore**）！
-
-<details>
-<summary>自测：为什么 JWT 被很多人误用后“想踢某个恶意用户下线”却做不到？</summary>
-因为纯无状态 JWT 在过期时间 exp 到达前，所有服务端只要验签合法就会放行。解决正道是：短 TTL Access Token（5-15 分钟）+ 可吊销 Refresh Token（服务端存储），或在网关层配合轻量黑名单/用户 token_version 版本号。
-</details>
 
 ## 阶段三：OAuth 2.1、OIDC、SSO 与微信/GitHub 扫码登录（第 11–16 课）
 
@@ -144,11 +141,6 @@ Passkey（通行密钥）正在全面替代容易泄露撞库的传统密码：
 - **密码与会话（1–7）**：`Argon2id`/`bcrypt` 慢哈希 · 防爆破双维限流 · 报错防用户枚举 · 全站 HTTPS + HSTS · Cookie 标 `HttpOnly + Secure + SameSite` · JWT 锁算法白名单并验 `iss/aud/exp` · Refresh Token 轮换与重放吊销整链。
 - **OAuth 与 API 安全（8–13）**：授权码强制 `PKCE (S256)` + `state` · `redirect_uri` 精确匹配 · 外部 URL 封禁内网与 `169.254.169.254` 防 SSRF · CORS 禁反射任意 Origin · API Key 仅存哈希 · 生产零硬编码 Secret。
 - **权限与审计（14–20）**：校验粒度到权限点（RBAC）而非角色名 · 全量 SQL 带 `tenant_id / user_id` 防 IDOR · 自动化越权单测通过 · 管理员权限变更实时失效缓存 · 高敏账户强开 MFA/Passkey · 关键动作记脱敏审计日志 · 定期轮换签名密钥！
-
-<details>
-<summary>自测：为什么只靠“前端隐藏管理员删除按钮”绝不安全？</summary>
-前端代码与页面完全运行在用户可控设备中，任何人都能通过 DevTools 或 curl 直接调用 DELETE /api/users/1。所有权限校验必须在后端接口层及数据库查询归属条件中强制执行。
-</details>
 
 ## 附录 A：常见认证协议与漏洞速查表
 | 攻击 | 原理 | 一句话防御 |

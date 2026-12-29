@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("py_sec_auto_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">Python 字节与报告工程 → PE/ELF/APK/SBOM 自动体检 → YARA、Sigma、STIX/TAXII → 异步限速、告警工单富化、审计日志防注入与 CI 闭环</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先具备 Python 基础语法与二进制/魔数基本概念（配套 projects/binary-app-auditor/ 可运行工程） · Python 3.12+ / Bandit / Semgrep / YARA / GitHub Actions（2026）</span></div><div class="pr-links"><a class="pr-link" href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">先学：Python 零基础到后端/自动化 →</a><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2000s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">安全分析师每天面对成千上万条告警、日志文件与 IOC 指标，纯靠人工复制粘贴早已崩溃；Python 凭借丰富库成为安全自动化胶水语言。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">Perl/Python 脚本替代重复手工排查</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Scapy/Requests/Pandas 普及流量与日志分析</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">SOAR 剧本联动与威胁情报 API 自动化兴起</span></li><li><span class="ztjh-origin-yr">当下</span><span class="ztjh-origin-ev">AI 辅助生成解析脚本，人负责复核与判断</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>把 2 小时的重复日志筛选压成 3 秒脚本，专注真正危险的异常线索。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sec_ci_pipeline_builder">🛠 DevSecOps 发版安全门禁流水线（GitHub Actions YAML）生成器</a></div>
     <h1 id="top" class="book-title">安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线</h1>
 <p>本课程用 Python 把静态分析、日志清洗、检测规则验证、告警富化和 CI 安全门禁做成可维护、可测试、可审计的自动化工程。所有脚本只用于自有构建产物、本地合成数据、合法隔离样本和书面授权任务，不编写攻击性扫描器、凭据窃取、持久化、破解或规避检测代码。工具必须遵循只读、最小权限、脱敏输出、资源限额和人工复核原则。</p>
@@ -69,6 +59,9 @@
 <ul><li>自动化不是把手工命令塞进循环，而是把“输入来源、规则、处理步骤、结果模型、退出码、日志和人工复核”设计成稳定接口。安全工具面对的是不可信文件和日志，任何一步都可能遇到畸形格式、超大数据或敏感内容。</li><li>合法输入只有自有构建产物、本地合成样本、公开教学样本和明确授权的审计目录。不得把工具指向未知网络目标，不得默认读取浏览器凭据、个人目录或生产数据库；发现真实密钥时只报告脱敏位置并按流程轮换。</li><li>先定义输出消费者：给人看的摘要、给 CI 的退出码、给平台的 JSON/SARIF、给工单的富化字段。不同消费者需要不同字段和脱敏级别，不能把内部堆栈和原始敏感值一股脑输出。</li><li>工程结构按“解析器、检测规则、扫描编排、报告器”分离，规则用数据描述，扫描器只负责安全调用。这样新增 PE 检查或 YARA 规则时不需要重写整个脚本。</li><li>最小运行契约：<code>--input</code> 限定目录、<code>--output</code> 限定报告目录、<code>--timeout</code> 限制执行、<code>--max-size</code> 限制文件，异常返回非零码且不打印完整异常对象。所有路径规范化并验证仍在允许根目录。</li><li>自检：为“扫描一个本地 APK 目录”写出输入、输出、禁止读取、最大资源、脱敏字段、退出码和人工复核步骤，确认不包含任何联网或生产凭据。</li></ul>
 <p>作品目标应是可运行、可测试、可解释的工具链，而不是展示花哨命令。先完成一条小闭环：读取一个文件、识别格式、输出结构化结果、给出正确退出码，再加入批量并发和 CI。每增加一个能力，都补上正常样本、畸形样本、空目录、超限文件与敏感值脱敏测试，保证工具在失败时安全停止而不是继续误扫。</p>
 <p>自动化项目应建立威胁模型和失败清单：哪些输入不可信、哪些目录只读、哪些秘密不得输出、哪些动作必须人工确认、异常时如何停止和保留证据。每次扩展能力先补正常、畸形、超限和敏感值测试，把“安全停止”写成可验证行为，而不是依赖操作者临场判断。</p>
+<h4 class="sub-h4">安全分析自动化流水线架构</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">输入 (日志/PCAP/二进制/代码仓) ──► Python 解析与规则引擎 (YARA/正则/AST) ──► 告警分级去重 ──► CI 门禁阻断或报告归档</code></pre></div>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PyCharm</strong> 或 <strong>VS Code（Python / Jupyter 扩展）</strong>，<strong>勿用系统记事本编写代码</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Python 字节流与 struct：安全解析文件头而不整包读入"><div class="lesson-head"><h3 class="lesson-title">第 2 课 Python 字节流与 <code>struct</code>：安全解析文件头而不整包读入 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>文件头决定后续解析方式。PE 以 <code>MZ</code> 开头并通过偏移 <code>0x3C</code> 指向 <code>PE\0\0</code>；ELF 以 <code>\x7fELF</code> 开头并带位数与端序；ZIP、APK、IPA 共享压缩包魔数。只凭后缀判断类型会被改扩展名或畸形输入欺骗。</li><li>使用 <code>Path.open(&quot;rb&quot;)</code> 和分块读取，不要对大文件直接 <code>read_bytes()</code>。头部读取只需几十到几百字节，哈希与熵计算使用固定块循环，避免数百 MB 文件耗尽内存。</li><li><code>struct.unpack_from</code> 适合按固定偏移读取整数，必须先验证长度、偏移范围和端序。偏移来自文件自身，属于不可信整数；在跳转或分配内存前检查边界，防止越界和异常。</li><li>解析器返回值使用明确数据模型，例如 <code>magic</code>、<code>size</code>、<code>format</code>、<code>parser_error</code>，不要用模糊字符串拼报告。遇到未知格式、截断头、嵌套归档或压缩层，应安全标记未知而不是无限递归。</li><li>扩展名只用于显示，不能作为安全决策依据。扫描器应先用魔数分流，再由对应解析器验证结构；无法解析时保留哈希与大小供人工判断。</li><li>自检：写出一个只读前 64 KB 的格式识别器，说明遇到空文件、短文件、PE 偏移越界、ZIP 伪装和未知数据时分别如何安全返回。</li></ul>
@@ -380,11 +373,11 @@
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-575" class="sub-h3">一、一线老师傅 3 条保命绝招</h3>
+<h3 id="sec-7-585" class="sub-h3">一、一线老师傅 3 条保命绝招</h3>
 <p>第一，所有自动化工具坚持“只读输入、限额解析、脱敏输出、最小权限”，任何异常都安全停止，不把未知文件交给主进程或生产环境。第二，安全门禁先在观察模式跑通基线和误报，再阻断本次新增高危；存量债务分批治理，不用“全量红”逼团队绕过工具。第三，每条规则、每次事故和每个误报都沉淀成可运行测试与版本记录，让工具一年后仍然可信，而不是只留下无法维护的脚本。</p>
-<h3 id="sec-7-579" class="sub-h3">二、翻车复盘：五种最常见的自动化事故</h3>
+<h3 id="sec-7-589" class="sub-h3">二、翻车复盘：五种最常见的自动化事故</h3>
 <p>第一种是密钥扫描器把真实密钥原文打印到公开 CI 日志，造成二次泄露；第二种是 ZIP 扫描直接 <code>extractall()</code>，被路径穿越或压缩炸弹打穿磁盘；第三种是异步任务无限并发，把内部资产 API 或情报服务打挂；第四种是日志拼接换行，用户输入伪造了审计事件；第五种是规则发布不做正反例回归，上线后大量误报导致团队关闭整个检测。救火顺序：先停任务和阻断泄露、保全最小证据，再吊销轮换、限制入口，修复根因并补测试，最后观察回归后再恢复自动动作。</p>
-<h3 id="sec-7-583" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-593" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Python 标准库骨架、PE/ELF/APK 解析器、<code>yara-python</code>、Sigma 转译与校验、STIX/TAXII 客户端、SARIF、Bandit/Semgrep、依赖扫描、结构化日志、异步限速和本地 mock SOAR。组合口诀：先定合法输入与输出契约，流式解析并设上限；规则数据化、检测有正反例；异步有限速、写操作要幂等；日志结构化并防注入，告警只补证据不越权；所有结果脱敏，所有阻断可回滚。</p>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />

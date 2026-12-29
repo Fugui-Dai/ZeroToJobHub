@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ops_mqes_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">异步与投递语义 → RabbitMQ/RocketMQ/Kafka/Pulsar/Redis → 不丢/不重/有序与 DLQ → 积压雪崩、安全与 CDC → Elasticsearch 索引、分词、DSL、同步与集群治理</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需 Linux、Docker 与至少一门后端语言/数据库 · Kafka · RabbitMQ · RocketMQ · ES</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">先学：Docker 与云原生 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">同步直连在流量洪峰下极易引发雪崩，于是系统引入消息队列做异步削峰解耦；不同业务对顺序、延迟与可靠性的权衡衍生了多样选型。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">企业级消息中间件（IBM MQ/JMS）兴起</span></li><li><span class="ztjh-origin-yr">2007</span><span class="ztjh-origin-ev">RabbitMQ 开源，普及灵活路由与 AMQP</span></li><li><span class="ztjh-origin-yr">2012</span><span class="ztjh-origin-ev">阿里开源 RocketMQ，专注金融电商可靠性</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">与 Kafka/Pulsar 并立，按语义选型成必修</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>学会可靠投递、死信重试与幂等消费，分布式链路再也不怕突然断电。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-mqd_mq_selector_lab">🛠 MQ 选型、可靠投递与积压扩容三标签实验室</a></div>
     <h1 id="top" class="book-title">消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener noreferrer">RabbitMQ Docs</a> · <a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener noreferrer">Apache Kafka Docs</a> · <a href="https://rocketmq.apache.org/docs/" target="_blank" rel="noopener noreferrer">Apache RocketMQ Docs</a> · <a href="https://pulsar.apache.org/docs/" target="_blank" rel="noopener noreferrer">Apache Pulsar Docs</a> · <a href="https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" target="_blank" rel="noopener noreferrer">Elasticsearch Guide</a></blockquote>
@@ -204,6 +194,7 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <ol><li>画一条下单链路，标出可异步与必须同步的步骤。</li><li>估算加入 MQ 后的响应时间、最终一致窗口和运维成本。</li><li>写出三个不用 MQ 的场景和一个适用场景，说明边界。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 MQ 当全局事务或无限缓冲；业务无法容忍重复/延迟/补偿，或只是一个小异步任务时，数据库任务表/同步 API 可能更简单可靠。</blockquote>
 <p><strong>验收证据：</strong> 能说明 MQ 的价值与不适用边界，并为一条流程选出正确交互方式。 提交链路图、同步/异步边界与不用 MQ 的理由。</p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，<strong>勿用系统记事本编写 SQL 与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 At-Most、At-Least 与 Exactly-Once 的真实语义"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> At-Most、At-Least 与 Exactly-Once 的真实语义</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>At-Most-Once 可能不重但可能丢；At-Least-Once 可能重但保证处理机会；Exactly-Once 是端到端业务效果只生效一次。网络 ACK 丢失不可消除，所以多数工程选择至少一次加下游幂等，而不是宣称绝对一次投递。</p>
@@ -596,11 +587,11 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <p>任何生产 DSL 都要先核对索引 Mapping、权限过滤、分页边界、超时与返回字段；不要把用户输入直接拼接成脚本或查询字符串。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-818" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-821" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先定业务语义再选引擎：能否重复、能否延迟、是否按 Key 有序、失败由谁补偿，写在架构决策里。第二，把可靠链路拆成生产者、Broker、消费者、下游四段逐段留证，任何“应该不会丢”都不算证据。第三，积压先看有效吞吐和下游瓶颈，再决定扩容、限流、分流或降级，禁止盲目重启全体消费者。第四，搜索索引是派生读模型：Mapping、Analyzer、位点、删除、权限和对账必须一起上线。</p>
-<h3 id="sec-7-822" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<h3 id="sec-7-825" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
 <p>常见翻车：auto_ack 后业务崩溃丢消息；失败无限 requeue 堵死队列；消费者超过分区空转；Outbox 投递器重复发送；搜索同步漏删除导致越权；JVM 堆被高基数字段拖垮；恢复快照后别名和权限不对。救火顺序是：先冻结高风险写入和自动重放，保存消息、位点、日志、Mapping 与指标；确认影响租户和时间窗；按“止血→隔离毒消息→修复→受控重放→对账→恢复流量”执行，最后补告警、演练和门禁。</p>
-<h3 id="sec-7-826" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-829" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 RabbitMQ 管理/队列指标、Kafka lag 与分区工具、RocketMQ 控制台、Redis Streams pending 查询、数据库任务表、OpenTelemetry/日志、Elasticsearch cat/indices、cluster health、allocation explain、slow log、profile、snapshot/restore 与 ILM 策略。口诀：语义先定，幂等兜底；确认再发，成功再 ACK；重试有界，毒丸隔离；分区有序，扩容看限；索引派生，删除对账；故障演练，证据闭环。带徒弟时让他分别制造一次重复、一次积压和一次搜索删除泄漏，能按证据定位并恢复才算过关。</p>
 <p>完成标准：语义说得清，消息不靠猜；重复能幂等，失败能隔离；积压能计算，扩容不伤下游；索引可重建，删除可对账；故障有演练，恢复有证据。</p>
   <!-- ZTJH_ILLUS_START -->

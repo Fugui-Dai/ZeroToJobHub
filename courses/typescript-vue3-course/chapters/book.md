@@ -21,6 +21,27 @@ Vue 可只在页面局部挂载，也可配合 Router、Pinia 和构建工具组
 
 <!-- WIDGET:vue3_reactivity_lab -->
 
+#### 标准 Vue 3 + Vite 工程目录结构与 `package.json`
+
+```text
+my-vue-app/
+├── package.json         # 项目 scripts（dev/build/type-check）与依赖清单
+├── index.html           # 单页入口 HTML
+├── vite.config.ts       # Vite 插件与开发代理配置
+├── tsconfig.json        # TypeScript 配置
+└── src/
+    ├── main.ts          # createApp(App).use(router).use(pinia).mount('#app')
+    ├── App.vue          # 根组件
+    ├── components/      # 通用组件（.vue 单文件组件 SFC）
+    ├── views/           # 路由页面
+    ├── router/          # Vue Router 路由表
+    ├── stores/          # Pinia 状态管理
+    └── api/             # Axios 请求封装与接口类型
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课：模板语法、指令与稳定 key`【零基础必修】`
 模板用插值、v-bind、v-on、v-if/v-show、v-for、v-model 描述视图，表达式应保持无副作用；v-if 切换节点，v-show 切换显示，v-for 必须用稳定业务 ID 作 key。不要把 v-if 与 v-for 堆在同一节点，不要用下标 key 应对可增删排序列表，否则 DOM/组件实例和输入状态会错位。
 
@@ -308,6 +329,176 @@ Vite 生产构建要检查 chunk、资源指纹、base 路径、公共环境变�
 <details>
 <summary>参考要点</summary>
 毕业标准是可解释、可恢复、可测试、可部署：状态有来源、路由/权限服务端兜底、请求可取消/失效、错误可恢复、构建与回滚有证据。
+</details>
+
+## 阶段六：网络通信专项 · AJAX、Fetch 与 Axios 实战（第 33–36 课）
+
+### 第 33 课：AJAX、XMLHttpRequest、Fetch 与 Axios 全景对照`【零基础必修】`
+AJAX 不是具体框架，而是指 **AJAX（Asynchronous JavaScript and XML）指的是“页面不整页刷新，后台异步向服务器要数据并局部更新界面”的编程模式**；今天几乎所有 Vue 页面都在用 AJAX 思想，只是传输格式早就从 XML 换成了 **JSON**，发请求的工具也从老式 `XMLHttpRequest（XHR）` 演进到 **`fetch`** 与 **`Axios`**：
+
+| 对比项 | `XMLHttpRequest`（传统 AJAX） | 原生 `fetch` | `Axios`（Vue 3 企业主力） |
+| --- | :---: | :---: | :---: |
+| 语法体验 | 回调嵌套繁琐 | Promise / `async-await` | Promise / `async-await` |
+| HTTP 404/500 自动进 `catch`？ | 否（需判 `status`） | **否！（只因断网 reject）** | **是！（自动 reject）** |
+| 自动 JSON 解析 | 否 | 需多写一步 `await res.json()` | **是！（直接 `res.data`）** |
+| 请求/响应拦截器 | 无（需手包） | 无（需手包） | **原生自带！** |
+| 上传进度条 `onUploadProgress` | 支持 | 较麻烦 | **开箱即用！** |
+| 体积 | 浏览器内置 `0 KB` | 浏览器内置 `0 KB` | 需安装 `axios` |
+
+**最小对照示例（Vue 3 `<script setup lang="ts">`）**：
+```ts
+// 1. 原生 fetch：务必手动检查 res.ok！
+const res = await fetch('/api/users?page=1')
+if (!res.ok) throw new Error(`HTTP ${res.status}`)
+const data = await res.json()
+
+// 2. Axios：4xx/5xx 自动抛错，自动解析 JSON
+import axios from 'axios'
+const { data: users } = await axios.get('/api/users', { params: { page: 1 } })
+```
+
+**自测与复盘**：为什么用 `fetch` 调一个返回 `500` 的接口时，`try / catch` 却常常抓不到错误？
+<details>
+<summary>参考要点</summary>
+因为 `fetch` 只在网络故障或请求被阻止/取消时才 reject；HTTP 4xx/5xx 依然会 resolve 并把 `res.ok` 设为 `false`，必须在代码里显式判断 `if (!res.ok) throw ...`。
+</details>
+
+### 第 34 课：Axios 强类型封装、拦截器与 401 Token 无感刷新`【核心必学】`
+中大型 Vue 3 项目绝不在 50 个 `.vue` 组件里到处散写 `axios.get('http://...')`；必须集中封装一个 **`src/utils/request.ts`**：统一 `baseURL`、超时、自动带 `Authorization` Token、错误归一化，并用队列锁解决 **多个并发请求同时 401 时的 Token 无感刷新**（绝不出现死循环狂刷刷新接口！）。
+
+```ts
+// src/utils/request.ts（核心骨架）
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+
+export interface ApiResponse<T> {
+  code: number
+  message: string
+  data: T
+}
+
+export const http = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  timeout: 10000,
+})
+
+http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = sessionStorage.getItem('access_token') // 按项目安全策略存取，禁打印日志
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+let refreshing: Promise<string> | null = null
+http.interceptors.response.use(
+  (resp) => resp.data,
+  async (err: AxiosError<{ message?: string }>) => {
+    const cfg = err.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+    if (err.response?.status === 401 && cfg && !cfg._retry) {
+      cfg._retry = true
+      try {
+        // 共享同一个 refreshing Promise：10 个并发 401 只发 1 次刷新请求！
+        if (!refreshing) {
+          refreshing = axios
+            .post<ApiResponse<{ token: string }>>('/api/auth/refresh', {}, { withCredentials: true })
+            .then((r) => r.data.data.token)
+            .finally(() => { refreshing = null })
+        }
+        const newToken = await refreshing
+        sessionStorage.setItem('access_token', newToken)
+        cfg.headers.Authorization = `Bearer ${newToken}`
+        return http(cfg)
+      } catch (refreshErr) {
+        sessionStorage.removeItem('access_token')
+        // 跳转到登录页并清理敏感会话状态
+        return Promise.reject(refreshErr)
+      }
+    }
+    return Promise.reject(new Error(err.response?.data?.message || err.message || '网络请求失败'))
+  }
+)
+```
+
+**安全红线**：`refresh` 接口务必通过 `_retry` 标志防死循环；绝不在 `console.log` 或报错监控里打印 `Authorization` 头与用户密码。
+
+**自测与复盘**：页面刚打开时同时发出 5 个接口且恰好 Token 过期全返 401，上述 `refreshing` 单例锁如何避免连续发出 5 次刷新请求？
+<details>
+<summary>参考要点</summary>
+首个 401 创建 `refreshing` Promise 发起唯一一次刷新，后续并发 401 复用同一个 `refreshing` 等待新 Token 返回，拿到后各自更新请求头并重发原请求，完成后在 `finally` 清空锁。
+</details>
+
+### 第 35 课：跨域（CORS）真相、Vite `server.proxy` 与生产 Nginx 代理`【核心必学】`
+本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域！）**。注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了！
+
+**开发与生产两套正规解法**：
+1. **本地开发（Vite 代理，仅开发期有效！）**：
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+
+export default defineConfig({
+  plugins: [vue()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        // 若后端接口没有 /api 前缀再开启 rewrite：
+        // rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
+})
+```
+2. **线上生产（二选一）**：
+   - **同源反代（最推荐）**：用 **Nginx** 把 `/` 指向前端静态包、把 `/api/` 转发给后端服务，前后端同源彻底绕开跨域！
+   - **后端配置精确 CORS 白名单**：指定允许的源域名（如 `https://app.example.com`），携带 Cookie 时**绝不能把 `Access-Control-Allow-Origin` 写成 `*`**！
+
+**自测与复盘**：为什么“本地 Vite 配好了 `server.proxy` 一切正常，打包 `dist/` 部署到服务器后却突然又跨域 404 了”？
+<details>
+<summary>参考要点</summary>
+`vite.config.ts` 的 `server.proxy` 只在本地 `vite dev` 开发服务器生效，不会打包进静态 `dist/` 产物；生产环境必须由 Nginx/网关反向代理 `/api` 或由后端正确配置 CORS 白名单。
+</details>
+
+### 第 36 课：文件上传（`FormData` + 进度条）、Blob 下载与 `AbortController` 取消竞态`【核心必学】`
+最后补齐 Vue 3 业务里最常写的三个高频异步动作：
+
+```ts
+import { http } from '@/utils/request'
+
+// 1. 带进度条的文件上传（勿手动写错 Content-Type boundary，交由浏览器自动生成！）
+export function uploadAvatar(file: File, onPercent: (pct: number) => void) {
+  const fd = new FormData()
+  fd.append('file', file)
+  return http.post('/upload', fd, {
+    onUploadProgress: (e) => {
+      if (e.total) onPercent(Math.round((e.loaded * 100) / e.total))
+    },
+  })
+}
+
+// 2. 下载导出 Excel/PDF 二进制流（用完务必 revokeObjectURL 释放内存！）
+export async function downloadReport(id: string) {
+  const blob = await http.get<Blob>(`/reports/${id}/export`, { responseType: 'blob' }) as unknown as Blob
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `report-${id}.xlsx`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+// 3. 搜索框防竞态：配合 Vue watch(keyword, (_, __, onCleanup) => ...) 取消旧请求
+export function searchItems(q: string, signal: AbortSignal) {
+  return http.get('/search', { params: { q }, signal })
+}
+```
+
+**老师傅避坑**：`watch` 监听搜索词时，在 `onCleanup(() => controller.abort())` 里取消上一轮请求——就算先发的慢请求晚回来，也绝不会覆盖掉最新关键词的结果！（`catch` 里记得忽略 `axios.isCancel(err)` / `CanceledError` 别弹“请求失败”报错提示！）
+
+**自测与复盘**：为什么用 `FormData` 上传文件时不要强行手写 `headers: { 'Content-Type': 'multipart/form-data' }`（缺失 boundary）？
+<details>
+<summary>参考要点</summary>
+`multipart/form-data` 必须附带由浏览器动态生成的 `boundary=...` 分隔符；强行覆盖请求头会丢失 boundary，导致后端无法正确解析上传文件字段。
 </details>
 
 ### 附录 A：Vue 3 响应式与生命周期速查

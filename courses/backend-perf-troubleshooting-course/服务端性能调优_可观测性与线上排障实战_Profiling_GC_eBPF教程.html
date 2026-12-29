@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘（24 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_perf_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -52,25 +53,16 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">黄金四指标与 SLO → OpenTelemetry 追踪 + Prometheus + Loki → 火焰图 / pprof / JFR / GC 调优 → CPU 100%/OOM/死锁/慢 SQL 排查 → eBPF 与无指责复盘</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备后端语言、SQL 与 Linux 运维排查基础 · OpenTelemetry · Prometheus · pprof · JFR/ZGC · eBPF</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a><a class="pr-link" href="../high-concurrency-net-io-course/高并发网络编程与服务端IO深入_TCP_TLS_HTTP3_epoll_Netty教程.html">先学：高并发网络 IO 深入 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">1990s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">线上半夜报警、CPU 飙满或接口超时，光靠猜只会越救越乱；火焰图、APM 链路追踪与四黄金指标让排障从玄学变成科学。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">命令行 top/strace/tcpdump 成初代排障三件套</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">Google Dapper 论文开启分布式链路追踪</span></li><li><span class="ztjh-origin-yr">2013+</span><span class="ztjh-origin-ev">火焰图（Flame Graph）普及性能瓶颈可视化</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">OpenTelemetry 统一指标/日志/追踪可观测标准</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>养成“先证据后动手”的排障习惯，关键时刻能救整个团队的通宵。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-incident_triage_lab">🛠 线上故障互动诊断树（CPU 飙高 / 内存 OOM / 5xx 暴增 / 接口 P99 变慢 / DB 打满）</a></div>
     <h1 id="top" class="book-title">服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘</h1>
-<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>OpenTelemetry · Prometheus / Grafana · Go pprof · JVM JFR / async-profiler · eBPF</code> · 核验 <code>2026-12</code>）：<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry 官方文档</a> · <a href="https://prometheus.io/docs/introduction/overview/" target="_blank" rel="noopener noreferrer">Prometheus 文档</a> · <a href="https://go.dev/blog/pprof" target="_blank" rel="noopener noreferrer">Go pprof 指南</a> · <a href="https://github.com/async-profiler/async-profiler" target="_blank" rel="noopener noreferrer">async-profiler 仓库</a> · <a href="https://sre.google/sre-book/table-of-contents/" target="_blank" rel="noopener noreferrer">Google SRE Book</a><br /><em>排障铁律：<strong>先止血（回滚/限流/扩容），再查根因，永远用数据说话，严禁凭直觉盲目重启销毁现场！</strong></em></blockquote>
+<blockquote class="callout"><em>排障铁律：<strong>先止血（回滚/限流/扩容），再查根因，永远用数据说话，严禁凭直觉盲目重启销毁现场！</strong></em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握任意主力后端语言、SQL 与 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。初级工程师靠“改代码猜 Bug”，<strong>资深后端工程师靠指标、火焰图、Dump 与抓包 10 分钟精准钉死任何线上鬼畜问题！</strong></blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：可观测性三支柱与 SLO（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 黄金四指标（Four Golden Signals）与 RED / USE 法"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 黄金四指标（Four Golden Signals）与 <code>RED / USE</code> 法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>别一打开 Grafana 就铺 80 张乱七八糟的曲线——Google SRE 总结真正能第一时间反映健康度的就这 <strong>两组极简口诀</strong>：</p>
-<ul><li><strong>面向业务接口看 <code>RED</code></strong>：<code>Rate</code>（每秒请求数 QPS）、<code>Errors</code>（错误率，盯死 <code>5xx</code> 与业务失败码）、<code>Duration</code>（<strong>延迟分布 <code>P50 / P95 / P99</code></strong>——千万别只看平均值！99% 正常 10ms、1% 超时 10s 时，均值被严重掩盖！）；</li><li><strong>面向底层硬件资源看 <code>USE</code></strong>：<code>Utilization</code>（利用率，如 CPU/磁盘占用%）、<code>Saturation</code>（排队饱和度，如 Run Queue / 连接等待队列！）、<code>Errors</code>（硬件/网络丢包与重传错误）。</li><li><strong>黄金排查顺序</strong>：先看 <code>RED</code> 确认<strong>用户到底痛不痛</strong>，再查 <code>USE</code> 找<strong>哪块资源先顶到天花板了！</strong></li></ul>
+<ul><li><strong>面向业务接口看 <code>RED</code></strong>：<code>Rate</code>（每秒请求数 QPS）、<code>Errors</code>（错误率，盯死 <code>5xx</code> 与业务失败码）、<code>Duration</code>（<strong>延迟分布 <code>P50 / P95 / P99</code></strong>——不要只看平均值；99% 正常 10ms、1% 超时 10s 时，均值被严重掩盖！）；</li><li><strong>面向底层硬件资源看 <code>USE</code></strong>：<code>Utilization</code>（利用率，如 CPU/磁盘占用%）、<code>Saturation</code>（排队饱和度，如 Run Queue / 连接等待队列！）、<code>Errors</code>（硬件/网络丢包与重传错误）。</li><li><strong>黄金排查顺序</strong>：先看 <code>RED</code> 确认<strong>用户到底痛不痛</strong>，再查 <code>USE</code> 找<strong>哪块资源先顶到天花板了！</strong></li></ul>
+<h4 class="sub-h4">线上性能调优与排障分层全景</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">可观测发现 (Metrics 指标 / Logs 日志 / Traces 链路) ──► 瓶颈定位 (CPU FlameGraph / Heap GC / 慢 SQL / 锁等待) ──► 压测复现与灰度验证</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 互动演练：线上五大急诊故障诊断树"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 互动演练：线上五大急诊故障诊断树</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>真正急诊时大脑容易一片空白——先用下方互动诊断树把 <strong>CPU 飙高、内存 OOM、接口超时 504、磁盘满、数据库锁死</strong> 5 种最高频急诊的“第一眼看什么、第二步敲什么”练成肌肉记忆！</p>
@@ -156,7 +148,7 @@ b.onclick=e=>{const t=e.target.closest("[data-id]"); if(t){k=t.dataset.id; r();}
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Java 线上 CPU 飙高 5 步法 &amp; async-profiler"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Java 线上 CPU 飙高 5 步法 &amp; <code>async-profiler</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>线上某台 Java 服务 CPU 瞬间打满 100%，按这 <strong>5 步经典操作</strong> 冷静抓现行：</p>
-<ol><li><code>top -c</code> 确认是哪个 Java <code>PID</code>；</li><li><strong><code>top -Hp &lt;pid&gt;</code></strong> 找出该进程里烧 CPU 最狠的线程 ID（<code>TID</code>）；</li><li><strong><code>printf &quot;%x\n&quot; &lt;TID&gt;</code></strong> 转成十六进制（如 <code>0x2f1a</code>）；</li><li><strong><code>jstack &lt;pid&gt; | grep -A 30 &quot;0x2f1a&quot;</code></strong> 直接定位正在死循环或疯狂 GC 的代码行！</li><li><strong>高阶降维神器：<code>async-profiler</code></strong>（利用操作系统 <code>perf_events</code> 采样，<strong>彻底避开传统 <code>jstack</code> Safepoint 安全点采样偏差！</strong>），低开销一键输出 <strong><code>CPU</code>、<code>Alloc</code>（内存分配热点！）、<code>Lock</code>（锁争用热点！）</strong> 三种 SVG 火焰图！</li></ol>
+<ol><li><code>top -c</code> 确认是哪个 Java <code>PID</code>；</li><li><strong><code>top -Hp &lt;pid&gt;</code></strong> 找出该进程里烧 CPU 最狠的线程 ID（<code>TID</code>）；</li><li><strong><code>printf &quot;%x\n&quot; &lt;TID&gt;</code></strong> 转成十六进制（如 <code>0x2f1a</code>）；</li><li><strong><code>jstack &lt;pid&gt; | grep -A 30 &quot;0x2f1a&quot;</code></strong> 直接定位正在死循环或疯狂 GC 的代码行！</li><li><strong>推荐工具：<code>async-profiler</code></strong>（利用操作系统 <code>perf_events</code> 采样，<strong>彻底避开传统 <code>jstack</code> Safepoint 安全点采样偏差！</strong>），低开销一键输出 <strong><code>CPU</code>、<code>Alloc</code>（内存分配热点！）、<code>Lock</code>（锁争用热点！）</strong> 三种 SVG 火焰图！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 JVM 内存与 GC 调优真相（G1 / ZGC）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> JVM 内存与 GC 调优真相（G1 / ZGC）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>JVM 内存调优不是乱背一堆网上过时参数——先搞清 <strong>总 RSS = 堆（Heap）+ Metaspace + 线程栈 + JIT CodeCache + 堆外 DirectMemory</strong>！</p>
@@ -177,10 +169,6 @@ curl -s &quot;http://127.0.0.1:6060/debug/pprof/goroutine?debug=1&quot; | head -
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 内存泄漏 vs 正常缓存增长：怎么区分？"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 内存泄漏 vs 正常缓存增长：怎么区分？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>看到监控内存曲线一路往上爬，别急着惊呼“内存泄漏！”——<strong>看它“每次大 GC 之后的最低谷水位（Baseline）”</strong>：</p>
 <ul><li><strong>健康服务（锯齿波）</strong>：请求进来涨上去 → GC 回收后稳稳跌回一条水平基准线（正常冷启动缓存涨到上限后也会走平！）；</li><li><strong>真内存泄漏（上楼梯！）</strong>：每次 GC 后最低点都比上一次更高，呈阶梯式一路上扬直至撞上上限 OOM 重启！</li><li><strong>实操定位</strong>：<strong>间隔 30 分钟抓两份 Heap Snapshot / Dump 做 Diff 对比</strong>，增长最快的那个对象集合与它的 GC Root 引用链（静态 Map？监听器没注销？本地缓存没设最大容量 TTL？）就是真凶！</li></ul>
-<details class="qa-box">
-<summary>自测：为什么在 Docker/K8s 容器限制 2GB 内存时，JVM 不应把 -Xmx 直接设成 2GB？</summary><div class='qa-body'>
-<p>因为 JVM 除堆内存外还需要 Metaspace、线程栈、JIT 代码缓存、堆外 DirectByteBuffer 和操作系统开销。直接设 2GB 会导致总 RSS 超过容器 cgroup 上限，被 Linux OOM Killer 无预警强杀（Exit Code 137）。通常建议堆占容器上限 60%–75%。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：数据库、连接池与网络排障（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 慢 SQL 黄金四步排查（EXPLAIN ANALYZE）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 慢 SQL 黄金四步排查（<code>EXPLAIN ANALYZE</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
@@ -197,7 +185,7 @@ curl -s &quot;http://127.0.0.1:6060/debug/pprof/goroutine?debug=1&quot; | head -
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Redis 抖动排查：大 Key / 热 Key / 阻塞命令"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Redis 抖动排查：大 Key / 热 Key / 阻塞命令</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Redis 主线程是单线程跑命令——<strong>哪怕只敲了 1 条耗时 3 秒的慢命令，期间全站其他 10 万 QPS 全部瞬间卡死超时！</strong></p>
-<ul><li><strong>生产禁令黑名单（严禁敲！）</strong>：<strong><code>KEYS *</code></strong>、<strong><code>FLUSHALL</code></strong>、对百万元素大 Hash 一次性执行 <strong><code>HGETALL</code></strong>、大 Set 同步 <strong><code>DEL</code></strong>！</li><li><strong>安全替代神器</strong>：扫描用分批游标 <strong><code>SCAN</code></strong>、删除大 Key 用后台异步 <strong><code>UNLINK</code></strong>；定期用 <strong><code>redis-cli --bigkeys</code></strong>、<code>--hotkeys</code> 和 <strong><code>SLOWLOG GET 20</code></strong> 体检！</li><li><strong>热 Key 破局</strong>：某条秒杀商品 Key 被 10 万 QPS 狂轰单分片 → 在应用进程内加一层 <strong>极短（1–3 秒）本地内存缓存（Caffeine / local map）</strong>，一刀挡掉 99% 网络冲击！</li></ul>
+<ul><li><strong>生产禁令黑名单（严禁敲！）</strong>：<strong><code>KEYS *</code></strong>、<strong><code>FLUSHALL</code></strong>、对百万元素大 Hash 一次性执行 <strong><code>HGETALL</code></strong>、大 Set 同步 <strong><code>DEL</code></strong>！</li><li><strong>安全替代命令</strong>：扫描用分批游标 <strong><code>SCAN</code></strong>、删除大 Key 用后台异步 <strong><code>UNLINK</code></strong>；定期用 <strong><code>redis-cli --bigkeys</code></strong>、<code>--hotkeys</code> 和 <strong><code>SLOWLOG GET 20</code></strong> 体检！</li><li><strong>热 Key 破局</strong>：某条秒杀商品 Key 被 10 万 QPS 狂轰单分片 → 在应用进程内加一层 <strong>极短（1–3 秒）本地内存缓存（Caffeine / local map）</strong>，一刀挡掉 99% 网络冲击！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 磁盘 IO / inode 打满 / 僵尸进程与 Linux 四剑客"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 磁盘 IO / inode 打满 / 僵尸进程与 Linux 四剑客</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>服务突然报错写入失败、排查却一头雾水时，按这 <strong>Linux 资源体检 4 板斧</strong> 秒锁定：</p>
@@ -205,7 +193,7 @@ curl -s &quot;http://127.0.0.1:6060/debug/pprof/goroutine?debug=1&quot; | head -
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 系统调用与内核观测：strace、tcpdump 与 eBPF 入门"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 系统调用与内核观测：<code>strace</code>、<code>tcpdump</code> 与 <code>eBPF</code> 入门</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <p>遇到黑盒第三方二进制进程卡死、没源码没日志怎么办？三把底层手术刀直透灵魂：</p>
-<ol><li><strong><code>strace -p &lt;pid&gt; -T -tt -f</code></strong>（小心生产高 QPS 进程开销较大，用完立刻 <code>Ctrl+C</code>！）：亲眼看到它此刻卡死在哪个系统调用（如 <code>read</code> 等下游响应、疯狂 <code>stat</code> 找不存在文件、<code>futex</code> 等锁！）；</li><li><strong><code>tcpdump -i any port 443 -w cap.pcap</code></strong>：抓包拉回本地 Wireshark 看 <strong>TCP 三次握手失败、RST 异常断连、大量重传、TLS 证书错误</strong>；</li><li><strong>现代终极神器 <code>eBPF</code>（<code>bpftrace</code> / Cilium / Pyroscope）</strong>：不用改业务代码、不用重启内核、<strong>极低生产开销</strong> 动态挂接内核探针，实时追踪慢文件 IO、TCP 丢包栈与连续剖析火焰图！</li></ol>
+<ol><li><strong><code>strace -p &lt;pid&gt; -T -tt -f</code></strong>（小心生产高 QPS 进程开销较大，用完立刻 <code>Ctrl+C</code>！）：亲眼看到它此刻卡死在哪个系统调用（如 <code>read</code> 等下游响应、疯狂 <code>stat</code> 找不存在文件、<code>futex</code> 等锁！）；</li><li><strong><code>tcpdump -i any port 443 -w cap.pcap</code></strong>：抓包拉回本地 Wireshark 看 <strong>TCP 三次握手失败、RST 异常断连、大量重传、TLS 证书错误</strong>；</li><li><strong>内核级工具 <code>eBPF</code>（<code>bpftrace</code> / Cilium / Pyroscope）</strong>：不用改业务代码、不用重启内核、<strong>极低生产开销</strong> 动态挂接内核探针，实时追踪慢文件 IO、TCP 丢包栈与连续剖析火焰图！</li></ol>
 <ul><li><strong>安全提醒</strong>：<code>strace</code> 进生产可能让高 QPS 进程骤降数倍，优先在单台摘流故障机或用低开销 <code>eBPF</code> 工具采集！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：优化方法论与容量规划（第 18–21 课）</h2></section>
@@ -223,24 +211,20 @@ curl -s &quot;http://127.0.0.1:6060/debug/pprof/goroutine?debug=1&quot; | head -
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 防止“优化引入更隐蔽的 Bug”"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 防止“优化引入更隐蔽的 Bug”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>多少惨痛线上事故偏偏就发生在“性能优化上线那天”！记住 <strong>优化的 3 条代价账单</strong>：</p>
-<ul><li><strong>加了缓存</strong> → 必须解决 <strong>数据脏读、缓存穿透/击穿/雪崩与双删一致性</strong>；</li><li><strong>改了异步队列</strong> → 必须解决 <strong>消息丢失、重复消费幂等与乱序</strong>；</li><li><strong>加了并发多线程</strong> → 必须解决 <strong>竞态条件、死锁与线程安全</strong>！</li><li><strong>铁律</strong>：所有性能改动必须附带 <strong>正确性回归测试 + 小流量灰度放量（<code>1% → 10% → 100%</code>）+ 一键关闭开关（Feature Flag）</strong>！</li><li><strong>血泪案例</strong>：有团队为了快 20ms 把 <code>Decimal</code> 金额改成 <code>float</code> 浮点或去掉了幂等锁——速度上去了，月底对账差了 30 万！<strong>永远把数据正确性与资金安全排在速度前面！</strong></li></ul>
+<ul><li><strong>加了缓存</strong> → 必须解决 <strong>数据脏读、缓存穿透/击穿/雪崩与双删一致性</strong>；</li><li><strong>改了异步队列</strong> → 必须解决 <strong>消息丢失、重复消费幂等与乱序</strong>；</li><li><strong>加了并发多线程</strong> → 必须解决 <strong>竞态条件、死锁与线程安全</strong>！</li><li><strong>铁律</strong>：所有性能改动必须附带 <strong>正确性回归测试 + 小流量灰度放量（<code>1% → 10% → 100%</code>）+ 一键关闭开关（Feature Flag）</strong>！</li><li><strong>典型事故案例</strong>：有团队为了快 20ms 把 <code>Decimal</code> 金额改成 <code>float</code> 浮点或去掉了幂等锁——速度上去了，月底对账差了 30 万！<strong>永远把数据正确性与资金安全排在速度前面！</strong></li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：线上应急响应与无指责复盘（第 22–24 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 线上事故 15 分钟黄金止血 Runbook"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 线上事故 15 分钟黄金止血 Runbook</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>线上群里突然疯狂 @ 你“全站挂了！”——深呼吸 3 秒，严格按这 <strong>5 步黄金急救序</strong> 执行（<strong>千万别第一时间手抖敲 <code>restart</code> 把现场抹光！</strong>）：</p>
+<p>线上群里突然疯狂 @ 你“全站挂了！”——深呼吸 3 秒，严格按这 <strong>5 步黄金急救序</strong> 执行（<strong>不要第一时间重启进程，避免丢失排查现场</strong>）：</p>
 <ol><li><strong>定影响面（1 分钟）</strong>：全站都挂还是单接口/单地域/单个大客户？有没有影响核心收钱下单？</li><li><strong>先回滚最近变更（3 分钟）</strong>：<strong>80% 的线上重大事故源自“刚才发的那一版代码/配置/SQL”！</strong> 能回滚立刻回滚，别跟线上的用户赌“我 2 分钟修好它”！</li><li><strong>止血保核心</strong>：开启 <strong>限流/降级开关</strong>（关掉推荐/评论/非核心报表），保护登录与下单支付核心链路；</li><li><strong>留现场再重启</strong>：摘流后抓好 <code>jstack</code>/<code>pprof</code>/堆快照/慢日志/抓包后再重启恢复；</li><li><strong>透明同步进展</strong>：每隔 10–15 分钟简明向干系人同步“当前影响、已做止血动作、预计恢复时间”！</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 无指责复盘（Blameless Postmortem） 模板"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 无指责复盘（Blameless Postmortem） 模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>事故恢复后最蠢的做法是开批斗会：“都怪小明手抖改错配置，扣绩效！”——结果下次大家全学会 <strong>“出事偷偷捂盖子不敢报”</strong>！Google SRE 倡导 <strong>无指责复盘</strong>：<strong>永远追问“为什么我们的系统和流程允许一个人手抖就删掉生产数据？”</strong></p>
+<p>事故恢复后不要追责个人；单纯处罚容易导致后续隐瞒风险。Google SRE 倡导 <strong>无指责复盘</strong>：<strong>永远追问“为什么我们的系统和流程允许一个人手抖就删掉生产数据？”</strong></p>
 <ul><li><strong>复盘文档必备 6 栏</strong>：① <strong>精确时间线</strong>（几分发生、几分告警、几分介入、几分恢复）；② <strong>客观影响面</strong>（时长、受损订单/用户比例）；③ <strong>根因 5-Why 深挖</strong>；④ <strong>检测盲区</strong>（为什么是用户先发现而不是告警？）；⑤ <strong>防再发行动项（<code>Action Items</code>，必填第一责任人 + 截止日期 + 验收指标！）</strong>；⑥ <strong>本次做得好的地方</strong>（沉淀好应急动作！）。</li><li><strong>落地铁律</strong>：Action Items 必须拆进下周真实排期并跟踪闭环——写完扔进文档库再也不看的复盘，等于白复盘！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：建立你的个人排障命令手册"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：建立你的个人排障命令手册</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>把本课学到的全部招式浓缩成 <strong>一页随时 Ctrl+F 可搜的《个人急诊应急卡片》</strong>（按你主力语言定制 Java/Go/Python/Node 专属版！）：</p>
 <ul><li><strong>资源四剑客</strong>：<code>uptime</code>、<code>free -h</code>、<code>df -h / df -i</code>、<code>iostat -xz 1 3</code>、<code>lsof +L1</code>；</li><li><strong>进程与剖析</strong>：<code>top -Hp</code>、<code>jstack</code> / <code>async-profiler</code>（Java）、<code>go tool pprof</code>（Go）、<code>py-spy</code>（Python）；</li><li><strong>网络与数据库</strong>：<code>ss -tanp</code>、<code>tcpdump</code>、<code>EXPLAIN ANALYZE</code>、连接池活跃数、Redis <code>SLOWLOG GET</code> 与 <code>--bigkeys</code>；</li><li><strong>应急口诀卡片</strong>：<strong><code>定范围 → 留现场 → 速回滚/降级 → 钉根因 → 写无指责复盘补防线</code></strong>！</li></ul>
-<details class="qa-box">
-<summary>自测：为什么在 Prometheus 里把 user_id 当作指标 Label 是灾难性的？</summary><div class='qa-body'>
-<p>Prometheus 为每个唯一的 (指标名 + Label 组合) 创建一条独立内存时间序列（TSDB Series）。user_id 属于高基数无限集合，会迅速产生数千万序列引发基数爆炸，把 Prometheus 内存和磁盘彻底打爆。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：常见故障现象 3 秒速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>第一嫌疑</th><th>首查命令/指标</th></tr></thead><tbody><tr><td><strong>容器无故 Exit 137</strong></td><td>cgroup OOM Kill</td><td><code>dmesg -T | grep -i oom</code> / 容器内存上限</td></tr><tr><td><strong>报 No space left 但 <code>df -h</code> 未满</strong></td><td>inode 耗尽或未释放句柄</td><td><code>df -i</code>、<code>lsof +L1</code></td></tr><tr><td><strong>CPU 正常但接口全线 504</strong></td><td>下游阻塞/锁/连接池耗尽</td><td>调用链 Trace + DB <code>pg_stat_activity</code> / 线程栈</td></tr><tr><td><strong>平均延迟低但用户骂卡</strong></td><td>长尾 GC/慢 SQL/队列排队</td><td>看 <code>P99</code> / <code>P99.9</code> 与 GC 暂停日志</td></tr></tbody></table></div>
@@ -268,7 +252,7 @@ iostat -xz 1 3</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>把你从「知道 cProfile 三个字」带到「手里有证据」。四个阶梯的代码都用标准库，直接复制运行。</p>
-<h3 id="sec-8-236" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
+<h3 id="sec-8-232" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># profile_demo.py — python -X utf8 profile_demo.py
 import cProfile, pstats, io
 
@@ -285,14 +269,14 @@ s = io.StringIO()
 pstats.Stats(pr, stream=s).sort_stats(&quot;cumulative&quot;).print_stats(5)
 print(&quot;\n&quot;.join(s.getvalue().splitlines()[:10]))</code></pre></div>
 <p>预期：<code>ncalls</code> 一行显示 <code>slow_sum</code> 累计时间最高（本机约 0.1 秒，数字不必一样）。 <strong>验收</strong>：不看输出，说出 <code>tottime</code> 和 <code>cumtime</code> 的区别；把 <code>sort_stats</code> 改成 <code>&quot;tottime&quot;</code> 再跑。</p>
-<h3 id="sec-8-259" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
+<h3 id="sec-8-255" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 tracemalloc.start()
 a = [bytearray(1024) for _ in range(10_000)]   # 故意创建约 10MB 存活对象
 cur, peak = tracemalloc.get_traced_memory()
 print(round(cur/1024/1024,1), &quot;MB current,&quot;, round(peak/1024/1024,1), &quot;MB peak&quot;)</code></pre></div>
 <p>预期：<code>10.4 MB current, 10.4 MB peak</code>（内存分配/GC 有差异）。<strong>验收</strong>：删掉 <code>a</code> 后重新 <code>get_traced_memory</code> 或 <code>gc.collect()</code> 看数字回落，说出「内存泄漏 vs 正常缓存」怎么区分。</p>
-<h3 id="sec-8-271" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
+<h3 id="sec-8-267" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3, time
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)&quot;)
@@ -305,16 +289,16 @@ conn.execute(&quot;CREATE INDEX idx_orders_user ON orders(user_id)&quot;)
 print(&quot;after: &quot;, conn.execute(&quot;EXPLAIN QUERY PLAN &quot; + q).fetchall())   # SEARCH ... USING ... INDEX
 t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter()-t, 4), &quot;s&quot;)</code></pre></div>
 <p>预期：before 是 <code>SCAN orders</code>；CREATE INDEX 后变 <code>SEARCH ... USING ... INDEX idx_orders_user</code>，时间明显下降（具体数字看机器，别背）。<strong>验收</strong>：写下「为什么会全表扫」「索引为什么可能失效」各一条。</p>
-<h3 id="sec-8-289" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
+<h3 id="sec-8-285" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
 <ul><li><strong>止血 5 步</strong>（照着填自己项目）：① 确认影响面（错误率/延迟/是否付款）；② 回滚或限流（先做能让用户恢复的）；③ 留现场（<code>jstack</code> / <code>pprof</code> / 慢日志快照）；④ 关掉最可疑的新变更；⑤ 通知 + 记录时间线。</li><li><strong>复盘模板</strong>：时间线 / 影响 / 根因 / 为什么没更早发现 / 改什么（有 owner、有日期）/ 哪些指标能证明修好了。</li></ul>
 <p><strong>验收</strong>：提交 1 份带你<strong>自己项目</strong>数字的复盘（没有就写 <code>未验证</code>），能讲清「修复前 P99 → 修复后 P99」。做不到就说「当前最高：进阶」。</p>
 <hr />
 <section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-299" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-9-295" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>故障应急铁律：<strong>先止血（回滚刚发的变更！80% 事故源自最近改动）→ 留现场（Dump/抓包/日志）→ 再重启查根因！</strong> 盲目重启往往彻底毁灭唯一证据。</li><li>Prometheus <strong>绝不放 <code>user_id</code> / <code>order_id</code> 等高基数 Label</strong>；数据库连接池<strong>不是越大越好</strong>（常 <code>(CPU×2)+盘数</code> 即 16–64 就远远胜过 500！）。</li><li>容器报 <strong><code>Exit 137</code></strong> 多半是 cgroup OOM Kill——JVM 别把 <code>-Xmx</code> 顶满容器内存，留 25%–40% 给堆外 DirectMemory、线程栈与 OS！</li></ol>
-<h3 id="sec-9-304" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-300" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：线上 CPU 飙到 100% 第一反应是重启机器，把现场堆转储/火焰图/线程栈全抹光导致下周继续炸。救火顺序：① 止血前（如可短暂摘流）先留证据：<code>jstack</code>/<code>pprof</code>、GC 日志、慢 SQL、<code>dmesg</code>；② 摘流或回滚恢复业务；③ 离线用火焰图找最宽平顶函数，做针对性基准对比修复。</blockquote>
-<h3 id="sec-9-307" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-303" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>async-profiler / Go pprof / py-spy（低开销生成火焰图，专找顶部宽平顶山）</li><li>OpenTelemetry + Grafana + Loki（以 <code>trace_id</code> 一键串联日志与调用瀑布）</li><li>dmesg / iostat -x / strace / bpftrace（系统级排障与 eBPF 零侵入观测）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：平时埋好 OpenTelemetry <code>TraceId</code> + 黄金四指标（延迟/流量/错误/饱和度）→ 排障遵循「留现场 → 止血 → 定位 → 复盘防再犯」→ 每次调优必贴前后压测数据。</blockquote>
   <!-- ZTJH_ILLUS_START -->

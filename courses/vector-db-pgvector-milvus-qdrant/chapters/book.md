@@ -33,6 +33,9 @@ Embedding 是模型把文本、图片或音频压成固定维度向量；语义�
 
 **验收证据：** 能解释 embedding 的不确定性和版本依赖，并建立最基本的检索评估集。 提交模型版本、维度、样本向量/近邻、评估指标与至少两个失败案例。
 
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+
 ### 第 2 课 `【零基础必修】` 距离度量：Cosine、Inner Product 与 L2 的坑
 
 Cosine 看夹角，Inner Product 看方向与模长，L2 看直线距离。归一化后 Cosine 与 Inner Product 有固定关系，但量纲和向量范数变化会让三者排序不同；索引与模型必须使用同一距离。

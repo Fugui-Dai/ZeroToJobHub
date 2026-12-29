@@ -32,6 +32,11 @@ APK 到手
 
 记住一句话：**静态负责「猜」，动态负责「验」**，两个都对上才叫看懂了。
 
+
+#### Android 逆向核心名词速查（仅限合法授权分析）
+
+- **`APK`**：本质是 ZIP 压缩包（含 `classes.dex`、`AndroidManifest.xml`、`resources.arsc`、`lib/*.so`、`META-INF/` 签名）；**`DEX / Smali`**：Dalvik/ART 字节码与可读汇编；**`JNI / .so`**：原生 C/C++ 动态库；**`Frida`**：运行时动态 Hook 工具。
+
 ### 第 2 课 零风险实验室：模拟器、快照与一张授权清单 `【零基础必修】`
 
 | 角色 | 推荐 | 为什么 |
@@ -174,7 +179,7 @@ apktool b demo_src -o demo_patched.apk
 
 ### 第 7 课 smali 十条指令速成：只看这十个就够读 80% 的代码 `【核心必学】`
 
-smali 是 Dalvik 字节码的文本写法，看着吓人，其实高频指令就十个：
+smali 是 Dalvik 字节码的文本写法，常用高频指令约有 10 条：
 
 ```smali
 # 寄存器：v0-v15 是本地寄存器，p0-pN 是参数寄存器（实例方法里 p0 = this）
@@ -359,11 +364,11 @@ apkid demo.apk
 adb devices                          # 设备连上了吗
 adb shell pm list packages | grep demo   # 装了什么（找包名）
 adb shell dumpsys package com.example.demo | head -40   # 版本、权限、组件、签名摘要
-adb shell am start -n com.example.demo/.MainActivity     # 直接拉起指定页面（跳过登录页神器）
+adb shell am start -n com.example.demo/.MainActivity     # 直接拉起指定页面
 adb logcat -c && adb logcat | grep -i demo               # 清空再抓，只看自己的日志
 ```
 
-进阶两招，排障时救命：
+2 条常用排障命令：
 
 ```bash
 # 1. 看当前在最前面的 Activity（不知道点到了哪一页时用）

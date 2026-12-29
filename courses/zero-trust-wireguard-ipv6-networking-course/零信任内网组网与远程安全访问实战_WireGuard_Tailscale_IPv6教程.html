@@ -52,7 +52,7 @@
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>仅用于自有或明确授权的家庭/企业网络管理，严禁绕过审计策略 · WireGuard · Tailscale / Headscale · IPv6 · NIST SP 800-207</span></div></div>
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-zerotrust_subnet_acl_lab">🛠 WireGuard 模板生成器 · IPv4/CIDR 组网计算器 · 暴露面自检（3 标签）</a></div>
     <h1 id="top" class="book-title">零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录）</h1>
-<blockquote class="callout"><strong>官方权威文档直链</strong>（适配基线：<code>WireGuard · Tailscale / Headscale · IPv6 · Zero Trust · ISO 27001 / SOC 2 认知</code> · 核验 <code>2026-12</code>）：<a href="https://www.wireguard.com/" target="_blank" rel="noopener noreferrer">WireGuard 官网</a> · <a href="https://tailscale.com/kb/" target="_blank" rel="noopener noreferrer">Tailscale 官方文档</a> · <a href="https://github.com/juanfont/headscale" target="_blank" rel="noopener noreferrer">Headscale 开源仓库</a> · <a href="https://csrc.nist.gov/publications/detail/sp/800-207/final" target="_blank" rel="noopener noreferrer">NIST SP 800-207 零信任架构</a><br /><em>合规与安全红线：本课程所有组网、隧道与防火墙配置仅限自有或经明确书面授权的家庭/企业合法内网管理；严禁用于绕过企业审计策略或非法跨境/未授权渗透。</em></blockquote>
+<blockquote class="callout callout-warning"><em>合规与安全红线：本课程所有组网、隧道与防火墙配置仅限自有或经明确书面授权的家庭/企业合法内网管理；严禁用于绕过企业审计策略或非法跨境/未授权渗透。</em></blockquote>
 <blockquote class="callout"><strong>课程衔接</strong>：底层抓包与取证衔接 <a href="../wireshark-network-forensics-course/网络抓包与流量取证实战_Wireshark_PCAP教程.html">Wireshark 网络抓包与流量分析</a>；物联网与安防内网隔离衔接 <a href="../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html">全屋智能 HA·Node-RED</a> 与 <a href="../iot-nvr-rtsp-onvif-frigate-course/物联网安防监控与视频接入实战_RTSP_ONVIF_GB28181与Frigate教程.html">安防监控 RTSP/ONVIF</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：告别“公网映射端口”时代（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 为什么“在路由器开个端口转发”是最危险的偷懒？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 为什么“在路由器开个端口转发”是最危险的偷懒？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
@@ -173,65 +173,39 @@ html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab th{background:#0f172a!i
 })();
 </script></div>
 <p><strong>5 分钟练习</strong>：切到顶部工具第 3 个 Tab「公网暴露面安全自检」，把 4 项红线逐条核对一遍。</p>
-<details class="qa-box">
-<summary>自测：为什么即使你改了一个“冷门高位端口（如 48123）”映射公网 SSH/监控，依然不安全？</summary><div class='qa-body'>
-<p>全网端口扫描器几分钟就能扫完所有 65535 个端口，这只是“隐蔽式安全（Security by Obscurity）”，绝不能替代真正的身份认证与隧道加密。</p>
-</div></details>
+<h4 class="sub-h4">零信任组网架构与主流方案定位对照</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">远程终端 (笔记本/手机) ──► 身份认证 (OIDC/Passkey + 设备健康) ──► ACL 最小权限策略
+                                                                    │
+                                                                    ▼
+                                               WireGuard 加密隧道 (Curve25519 / ChaCha20) ──► 目标内网服务</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>典型定位</th><th>特点</th></tr></thead><tbody><tr><td>WireGuard（原生）</td><td>自建高性能点对点/枢纽 VPN</td><td>内核态、代码精简、配置直接</td></tr><tr><td>Tailscale / Headscale</td><td>自动 NAT 穿透与 ACL 网格组网</td><td>开箱即用、支持 SSO 与动态密钥轮换</td></tr><tr><td>传统 IPsec / OpenVPN</td><td>存量政企边界 VPN</td><td>兼容旧硬件、配置较繁琐</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 传统 VPN vs WireGuard vs Tailscale 怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 传统 VPN vs WireGuard vs Tailscale 怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>速度/代码量</th><th>NAT 穿透/部署难度</th><th>最适合</th></tr></thead><tbody><tr><td><strong>老式 OpenVPN / IPSec</strong></td><td>较重、配置繁琐</td><td>需公网 IP 与复杂证书</td><td>遗留老设备兼容</td></tr><tr><td><strong>WireGuard</strong></td><td><strong>极致轻量高速！</strong></td><td>需至少一端有公网可达端点</td><td>自己有云/公网 IP 的极简点对点</td></tr><tr><td><strong>Tailscale / Headscale</strong></td><td>基于 WireGuard</td><td><strong>全自动 NAT 打洞 + SSO/ACL</strong></td><td><strong>个人/中小企业远程看监控调网关首选！</strong></td></tr></tbody></table></div>
 <p><strong>5 分钟练习</strong>：记住 “WireGuard 是引擎，Tailscale 是给你装好了方向盘、导航与门禁卡的整车”。</p>
-<details class="qa-box">
-<summary>自测：家里宽带没有公网 IPv4（处在大内网 CGNAT 后面），哪种异地组网方式最省心？</summary><div class='qa-body'>
-<p>基于 WireGuard 的 <strong>Tailscale</strong>（或自建中继 DERP + <strong>Headscale</strong>）自动完成 NAT 穿透打洞与加密中继。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 一眼看懂公网 IP、私网 RFC1918 与 CGNAT"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 一眼看懂公网 IP、私网 RFC1918 与 CGNAT</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>私网地址</strong>（全网重复用、无法直接从互联网访问）：<code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>。</li><li><strong>CGNAT 大内网</strong>：运营商给你分 <code>100.64.0.0/10</code>（好多户共用一个公网 IPv4，传统端口映射彻底无效！）。</li><li><strong>组网子网</strong>：记得避开家里/公司常见 <code>192.168.1.0/24</code> 撞段，自建隧道优选冷门网段如 <code>10.88.0.0/24</code>！</li></ul>
 <p><strong>5 分钟练习</strong>：在顶部工具第 2 个 Tab 算一下 <code>/24</code> 和 <code>/28</code> 各自有多少个可用主机 IP。</p>
-<details class="qa-box">
-<summary>自测：为什么自建 WireGuard 内网隧道网段不建议选 <code>192.168.1.0/24</code>？</summary><div class='qa-body'>
-<p>极易与咖啡店、酒店或家里本地路由器默认网段撞车，导致路由冲突断网。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Split Tunnel（分流）vs Full Tunnel（全局）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> Split Tunnel（分流）vs Full Tunnel（全局）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>Split Tunnel（按需分流，<code>AllowedIPs</code> 仅填内网段）</strong>：看网页照常走本地宽带，只有访问 <code>10.88.0.0/24</code> 或家里监控网段时才进隧道——<strong>不拖慢网速、省服务器带宽！</strong></li><li><strong>Full Tunnel（全局 <code>0.0.0.0/0</code>）</strong>：公共危险 Wi-Fi 下保护全部流量走信任出口。</li></ul>
 <p><strong>5 分钟练习</strong>：在工具第 1 个 Tab 切换两种 <code>AllowedIPs</code> 选项，看生成配置变化。</p>
-<details class="qa-box">
-<summary>自测：只是想在公司电脑访问家里 Home Assistant 和 NAS 时，优选 Split Tunnel 还是 Full Tunnel？</summary><div class='qa-body'>
-<p>优选 <strong>Split Tunnel</strong>，仅把家庭内网网段路由进隧道，既快又不消耗中转服务器带宽。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 密钥安全铁律：非对称公私钥永远分开！"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 密钥安全铁律：非对称公私钥永远分开！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>WireGuard 没有用户名密码，全靠 <strong>Curve25519 公私钥对</strong>：</p>
 <ul><li><strong>PrivateKey（私钥）</strong>：永远只留在本地设备生成与保存（权限 <code>chmod 600</code>），<strong>绝不发微信/邮件/贴仓库！</strong></li><li><strong>PublicKey（公钥）</strong>：放心交换给对端配置 <code>[Peer]</code>。</li><li>可选 <strong>PresharedKey（PSK）</strong>：额外叠加一层对称抗量子预共享密钥。</li></ul>
 <p><strong>5 分钟练习</strong>：记住本地生成密钥命令：<code>wg genkey | tee private.key | wg pubkey &gt; public.key</code>（先 <code>umask 077</code>！）。</p>
-<details class="qa-box">
-<summary>自测：在 Linux 上用 <code>wg genkey</code> 生成 WireGuard 私钥前为什么要留意 <code>umask 077</code> 或 <code>chmod 600</code>？</summary><div class='qa-body'>
-<p>防止同一主机上的其他低权限用户读取到私钥文件并冒充该 VPN 节点接入内网。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：WireGuard 与 Tailscale 实战落地（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 WireGuard 握手与“隐身术（Stealth）”"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> WireGuard 握手与“隐身术（Stealth）”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>WireGuard 最帅的特性之一是 <strong>静音隐身</strong>：它只走 UDP（默认 <code>51820</code>），如果陌生人没有你的合法公钥发包试探，<strong>WireGuard 连一句“密码错”都不回，直接丢弃！</strong> 在全网扫描器眼里这个端口就像根本不存在！ <strong>5 分钟练习</strong>：理解为什么 <code>PersistentKeepalive = 25</code> 专门用来帮处于 NAT 后面的客户端每 25 秒保住映射洞口。</p>
-<details class="qa-box">
-<summary>自测：为什么在 NAT 路由器后面的客户端 WireGuard 配置里常要加 <code>PersistentKeepalive = 25</code>？</summary><div class='qa-body'>
-<p>防止路由器一段时间没流量后自动回收 UDP NAT 映射表项，导致服务端无法主动发起回连。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 用 Linux 搭建中心 Hub 节点（开启转发与防火墙）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 用 Linux 搭建中心 Hub 节点（开启转发与防火墙）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>中心节点需要开启内核转发 <code>net.ipv4.ip_forward = 1</code>，并在防火墙仅放行 UDP <code>51820</code> 入站与必要的 <code>wg0</code> 转发规则。<strong>切记排查 MTU</strong>：隧道包多了一层封装，偶发“能 ping 通但网页/SSH 卡死”，十有八九是 <strong>MTU 偏大导致分片黑洞</strong>——试试将接口 <code>MTU = 1420</code>（PPPoE 宽带常见 <code>1380</code>）立刻丝滑！ <strong>5 分钟练习</strong>：记住 “VPN 能 ping 通小包、一传大文件或开网页就卡死 → 先怀疑 MTU！”</p>
-<details class="qa-box">
-<summary>自测：WireGuard 隧道建立成功且 <code>ping</code> 正常，但打开内网监控网页或 SSH 输完命令就卡死，最先排查什么？</summary><div class='qa-body'>
-<p>排查 <strong>MTU 分片黑洞</strong>（在两端 <code>[Interface]</code> 下适当调低 <code>MTU = 1380–1420</code> 并核查 TCP MSS clamping）。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 子网路由（Subnet Router）：不用给每台摄像头装客户端！"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 子网路由（Subnet Router）：不用给每台摄像头装客户端！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>老式 IPC 摄像机、PLC、电表网关根本装不了 WireGuard/Tailscale！只要在同局域网的一台小主机（如软路由/NAS/树莓派）上配成 <strong>Subnet Router</strong>，就能安全地把身后整个 <code>192.168.30.0/24</code> 监控或网关网段按 ACL 精准授权给你的手机访问！ <strong>5 分钟练习</strong>：画出 <code>手机(Tailscale) → 加密隧道 → 家庭 N100 子网路由 → IPC/HA</code> 的安全链路。</p>
-<details class="qa-box">
-<summary>自测：为什么“Subnet Router 子网路由”特别适合物联网监控与工业老设备远程维护？</summary><div class='qa-body'>
-<p>无需改动或入侵封闭固件的老摄像机/PLC，只需在一个受控跳板节点统一完成加密与细粒度 ACL 管控。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Tailscale ACL 策略：最小权限 JSON 控制谁能连谁！"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> Tailscale ACL 策略：最小权限 JSON 控制谁能连谁！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>把所有设备拉进同一个虚拟网却不做隔离 = “把实习生电脑和生产数据库插在同一台交换机”。用 <strong>ACL 标签（<code>tag:iot</code> / <code>tag:admin</code>）</strong>写清楚：</p>
@@ -242,124 +216,60 @@ html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab th{background:#0f172a!i
   ]
 }</code></pre></div>
 <p>看！家人只能看 <code>HA</code> 的 <code>8123</code>，绝对连不到 <code>SSH 22</code> 或你的工业网关！ <strong>5 分钟练习</strong>：仿照上面格式，补一条 “运维组仅可访问工厂网关的 <code>4840</code> 或只读看板端口，禁连 <code>22</code>”。</p>
-<details class="qa-box">
-<summary>自测：相比“全员互通扁平内网”，使用 ACL 按端口和标签授权有什么核心安全价值？</summary><div class='qa-body'>
-<p>即使某一台普通终端（如手机或测试机）失陷，攻击者也无法横向移动访问全网其他敏感服务器和端口。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="plus" data-title="第 10 课 开源自托管 Headscale（掌控自己的控制平面）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-plus">【进阶精通】</span> 开源自托管 Headscale（掌控自己的控制平面）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>企业或极客希望<strong>信令控制平面完全私有化</strong>时，可以用开源 <strong>Headscale</strong> 替代 Tailscale 官方云控制端（数据流量本身依旧是端到端 WireGuard 加密，不经过控制面！）。部署时注意控制面走 <strong>HTTPS 反向代理 + 定期备份 SQLite 数据库</strong>。 <strong>5 分钟练习</strong>：区分 “控制平面（交换公钥与 ACL，如 Headscale）” 与 “数据平面（真实端到端加密流量）”。</p>
-<details class="qa-box">
-<summary>自测：在 Tailscale/Headscale 架构中，普通文件传输流量是否必须绕经控制服务器？</summary><div class='qa-body'>
-<p>不必！只要双方能成功打洞直连，加密流量直接在两台端设备之间点对点传输，控制服务器仅负责元数据协调。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 吊销丢失设备与密钥轮换"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 吊销丢失设备与密钥轮换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>手机丢了、员工离职了，<strong>第一分钟</strong>在控制台把对应节点 <strong><code>Expire/Remove</code> 吊销</strong>（并在 SSH/HA 层同步踢出有效会话）。给关键服务器设备设置<strong>定期密钥轮换周期</strong>（而非永不过期）！ <strong>5 分钟练习</strong>：为你的远程访问清单写出 “手机遗失应急 3 步”（吊销节点 → 改 HA/云密码 → 核查审计日志）。</p>
-<details class="qa-box">
-<summary>自测：为什么很多零信任方案要求区分“短期访问节点（须周期 SSO 重认）”与“长期服务器节点（打标签严控 ACL）”？</summary><div class='qa-body'>
-<p>人员终端流动性大、易遗失风险高，周期性重认证能及时收权；服务器节点配合严格标签最小化权限。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：IPv6 双栈与致命防火墙误区（第 12–16 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 IPv6 为什么来了？再也不缺公网地址，但也更危险！"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【零基础必修】</span> IPv6 为什么来了？再也不缺公网地址，但也更危险！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>IPv4 只有约 43 亿个地址早用光了；<strong>IPv6</strong> 多到给地球上每一粒沙子分几亿个地址都绰绰有余！家里宽带现在常直接下发一整段 <strong><code>/56</code> 或 <code>/60</code> 公网 IPv6</strong>——<strong>但巨大隐患随之而来：每一台电脑/NAS/ESP32 都直接拥有了全球可达的公网地址！</strong> <strong>5 分钟练习</strong>：检查你家里宽带光猫/路由器后台的 <strong>IPv6 防火墙开关</strong> 有没有被关闭。</p>
-<details class="qa-box">
-<summary>自测：新手常以为“家里没有公网 IPv4，外网肯定扫不到我内网电脑”，为什么这在 IPv6 时代是错觉？</summary><div class='qa-body'>
-<p>若宽带开启了 IPv6 且防火墙误设为放行，每台设备拿到公网 IPv6 后都可能直接暴露在互联网扫描之下。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 读懂 IPv6 常见地址前缀"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 读懂 IPv6 常见地址前缀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><code>::1</code>：本机回环（等于 IPv4 的 <code>127.0.0.1</code>）；</li><li><code>fe80::/10</code>：链路本地地址（只在当前局域网内有效，不跨路由器）；</li><li><code>fc00::/7</code>（常用 <code>fd00::/8</code>）：<strong>唯一本地地址 ULA</strong>（类似私网 <code>10.x.x.x</code>，适合稳定内网互访）；</li><li><code>2000::/3</code>：全球单播公网地址（可直连公网！）。</li></ul>
 <p><strong>5 分钟练习</strong>：记住 “<code>fe80::</code> 只在本地，看到 <code>240e:/2408:/2409:</code> 等就是公网 IPv6！”。</p>
-<details class="qa-box">
-<summary>自测：一台 Linux 服务器同时有 <code>fe80::...</code> 和 <code>2408:...</code> 两个 IPv6 地址，哪个可以直接从外部公网路由访问？</summary><div class='qa-body'>
-<p>属于 <code>2000::/3</code> 全球单播段的地址（<code>2408:...</code>），但能否连入仍受防火墙规则控制。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 IPv6 防火墙黄金配置原则"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> IPv6 防火墙黄金配置原则</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>默认策略</strong>：<code>DROP/REJECT</code> 所有<strong>未经发起的新建公网入站连接</strong>（仅放行 <code>Established/Related</code> 回包与必要的 ICMPv6！）；</li><li><strong>绝不粗暴禁掉全部 ICMPv6！</strong>（IPv6 的邻居发现 NDP 与路径 MTU 探测都靠 ICMPv6，全禁了会直接断网！）；</li><li>实在需要远程回家，<strong>只放行 WireGuard 的单一 UDP 端口</strong>，其他全挡在外面！</li></ol>
 <p><strong>5 分钟练习</strong>：记下 IPv6 时代最经典翻车：“一顿猛操把 ICMPv6 全 DROP 了结果整屋上不了网”。</p>
-<details class="qa-box">
-<summary>自测：为什么 IPv6 防火墙不能像部分老教程教 IPv4 那样“把所有 ICMP 全部丢弃”？</summary><div class='qa-body'>
-<p>IPv6 的邻居发现（NDP，替代 ARP）与 Path MTU 发现等基础通信功能完全依赖 ICMPv6 正常运行。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 IPv4/IPv6 双栈 DDNS 与隐私临时地址"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> IPv4/IPv6 双栈 DDNS 与隐私临时地址</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>因为家用公网 IPv6 前缀常会隔几天变一次，需要用 <strong>DDNS（自动更新域名 AAAA 记录）</strong> 帮你的 WireGuard 找到回家路。同时注意客户端系统默认启用了 <strong>IPv6 隐私扩展临时地址</strong>（出站用临时地址防追踪，服务端则应固定稳定地址/ULA）。 <strong>5 分钟练习</strong>：理解 “给 WireGuard 绑域名 DDNS，而不是把会变的公网 IP 写死在手机里”。</p>
-<details class="qa-box">
-<summary>自测：为什么桌面操作系统默认开启 IPv6 隐私扩展临时地址？</summary><div class='qa-body'>
-<p>避免设备每次访问不同网站都暴露由网卡 MAC 派生且长期不变的同一公网地址，减少跨站跟踪隐私风险。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 用防火墙 ufw / nftables 实现主机级纵深兜底"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 用防火墙 <code>ufw / nftables</code> 实现主机级纵深兜底</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>就算路由器不小心配漏了，服务器本机也要有 <strong><code>ufw</code> / <code>nftables</code></strong>：默认拒绝入站，仅允许来自 <code>wg0/tailscale0</code> 隧道口访问管理服务，<strong>把 <code>22/5432/6379/1883</code> 从公网网卡彻底隐藏！</strong> <strong>5 分钟练习</strong>：记住远程改防火墙第一戒：<strong>先确认放行自己当前的 SSH 隧道规则并开备用窗口/定时回滚</strong>，防把自己锁在服务器外面！</p>
-<details class="qa-box">
-<summary>自测：远程 SSH 运维时启用新防火墙规则前最保命的操作习惯是什么？</summary><div class='qa-body'>
-<p>提前显式 <code>allow</code> 当前管理连接端口与接口，或利用带超时自动回滚的命令防止配置写错把自己彻底踢出失联。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：零信任架构与企业合规基线（第 17–24 课）</h2></section>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 零信任四大支柱（NIST SP 800-207 简明版）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 零信任四大支柱（NIST SP 800-207 简明版）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>永不默认信任</strong>：哪怕数据包来自公司办公室 Wi-Fi；</li><li><strong>身份驱动（Identity-Aware）</strong>：认“这个人/这台证书设备”，而不只认“IP 地址”；</li><li><strong>最小权限动态授权</strong>：只给当前任务必需的那个服务与端口；</li><li><strong>持续验证与审计</strong>：全程留存谁在何时访问了哪台资源。</li></ol>
 <p><strong>5 分钟练习</strong>：对比 “传统城堡护城河（进门就随便逛）” 和 “零信任（每个房间都要刷专属门禁卡）”。</p>
-<details class="qa-box">
-<summary>自测：零信任架构最核心的设计前提（假设）是什么？</summary><div class='qa-body'>
-<p>假设网络边界随时可能已被突破（Assume Breach），因此内网同样不可无条件信任，须持续鉴权与加密。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Cloudflare Tunnel / 反向代理零入站概念"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Cloudflare Tunnel / 反向代理零入站概念</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果你有合法公网 Web 服务（如内部文档），<strong>反向代理隧道（如自建 WireGuard+Nginx 或受保护的 Zero Trust Tunnel）</strong> 让内网服务器主动向外建加密通道，路由器实现 <strong>零入站开放端口</strong>，并在前方挂上 <strong>SSO 登录 + 2FA</strong>！ <strong>5 分钟练习</strong>：区分 “把 <code>HA</code> 直接无验证穿透公网” vs “挂 SSO/2FA 门禁或仅走 Tailscale 私有访问”。</p>
-<details class="qa-box">
-<summary>自测：利用出站隧道发布内部 Web 工具时，为什么仍然必须在前面加上强身份认证（SSO/2FA）？</summary><div class='qa-body'>
-<p>隐藏真实家庭 IP 只能防直接扫描攻击，若隧道域名暴露后无强登录校验，任何人仍可通过该域名访问内部服务。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 企业常见安全合规认知：ISO 27001 vs SOC 2 vs 等保 2.0"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 企业常见安全合规认知：ISO 27001 vs SOC 2 vs 等保 2.0</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p><em>（以下仅为通识框架科普，实际合规认证范围与法律要求以持证测评/认证机构与最新法规为准）</em></p>
 <ul><li><strong>ISO/IEC 27001</strong>：国际通行的信息安全管理体系（ISMS），看重“制度 + 风险评估 + 持续改进”；</li><li><strong>SOC 2（Type I/II）</strong>：北美 SaaS 常见审计报告（Type II 看重<strong>一段时间内的持续执行证据</strong>）；</li><li><strong>等保 2.0</strong>：中国内地网络安全等级保护体系（按业务重要程度分 1–5 级）。</li></ul>
 <p><strong>5 分钟练习</strong>：记住 “合规不是拿一张纸贴墙上，而是把权限审批、备份恢复、日志留存和最小权限真做成日常证据”。</p>
-<details class="qa-box">
-<summary>自测：SOC 2 Type I 与 Type II 报告最核心的区别是什么？</summary><div class='qa-body'>
-<p>Type I 仅评估<strong>某一时间点</strong>的控制设计是否合理；Type II 验证在<strong>持续一段时间（通常数月）</strong>内这些安全控制是否真正一贯有效执行。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 最小权限与堡垒机（SSH 审计与短期证书）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 最小权限与堡垒机（SSH 审计与短期证书）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>管几十台云服务器别给全员发同一把永不过期的 <code>root</code> 私钥！改用 <strong>SSH CA 短期证书（签发有效期 8 小时）+ 普通用户 <code>sudo</code> + 操作审计留痕</strong>，人走权限自动过期！ <strong>5 分钟练习</strong>：想想为什么禁止直接 <code>PermitRootLogin yes</code> 且禁用密码爆破。</p>
-<details class="qa-box">
-<summary>自测：相比给 20 个工程师各发一份长期有效的静态 SSH 密钥，使用短期 SSH 证书有什么优势？</summary><div class='qa-body'>
-<p>自动过期无需繁琐人工逐台清理 <code>authorized_keys</code>，且每次签发都绑定 SSO 强身份与可审计记录。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 家庭/工作室三网段划分实战（主网 / IoT / 访客）"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 家庭/工作室三网段划分实战（主网 / IoT / 访客）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>哪怕只有一个支持 VLAN 的普通硬/软路由，也建议分出 3 个圈：</p>
 <ul><li><strong>VLAN 10（信任主网）</strong>：电脑、手机、NAS；</li><li><strong>VLAN 30（IoT/监控隔离网）</strong>：智能开关、摄像头、空调（<strong>禁主动访问主网，监控禁出外网！</strong>）；</li><li><strong>VLAN 40（访客 Wi-Fi）</strong>：来客连网仅通外网、设备间互相隔离！</li></ul>
 <p><strong>5 分钟练习</strong>：画出允许 <code>主网 → IoT</code> 单向发起访问、拒绝 <code>IoT → 主网</code> 的防火墙方向箭头。</p>
-<details class="qa-box">
-<summary>自测：为什么应设置“允许主网主动连 IoT 设备，但拒绝 IoT 设备主动连主网电脑/NAS”？</summary><div class='qa-body'>
-<p>既保障手机电脑正常局域网控灯看监控，又能在某个廉价智能插座被攻陷时阻止它横向扫描攻击你的个人电脑和重要数据。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 DNS 安全：内网解析与防 DNS 泄露"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> DNS 安全：内网解析与防 DNS 泄露</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>在远程访问时配置内网私有域名（如 <code>ha.home.internal</code> 或 Tailscale MagicDNS），避免天天记 <code>10.88.0.x</code>；注意不要把私有域名写进公共公网 DNS 里暴露拓扑！ <strong>5 分钟练习</strong>：理解 <code>MagicDNS</code> 为什么让异地运维像打拼音一样爽（直接 <code>ssh nas</code>）。</p>
-<details class="qa-box">
-<summary>自测：把内网私有 IP（如 <code>10.88.0.5</code>）直接解析在公开公网 DNS 上有什么小隐患？</summary><div class='qa-body'>
-<p>可能向外部泄露内部网络架构命名与规划信息；私有内网记录宜仅留在内部 DNS 或加密组网系统内。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 自动化审计：用命令定期扫描自己有没有“漏口子”"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 自动化审计：用命令定期扫描自己有没有“漏口子”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>管理员定期用 <code>ss -tulpn</code>（查看本机到底哪些端口正在监听 <code>0.0.0.0</code> / <code>::</code>！）、审查路由器 UPnP 映射表与 ACL 变更 PR 记录，把隐患消灭在被外部扫到之前。 <strong>5 分钟练习</strong>：在自己电脑/Linux 测试机跑一次 <code>ss -tulpn</code>（或 Windows <code>netstat -ano</code>），认出哪些服务监听在 <code>127.0.0.1</code>、哪些监听在 <code>0.0.0.0</code>。</p>
-<details class="qa-box">
-<summary>自测：Linux 上查看本机服务监听地址时，<code>127.0.0.1:5432</code> 与 <code>0.0.0.0:5432</code> 的安全区别是什么？</summary><div class='qa-body'>
-<p>前者仅限本机内部访问；后者对所有网卡（含局域网甚至公网）开放监听，极易意外暴露数据库。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 【精通实战】 毕业实战：一套“零公网暴露端口”的远程管理蓝图"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <code>【精通实战】</code> 毕业实战：一套“零公网暴露端口”的远程管理蓝图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>综合交付个人/小团队架构文档：<code>三网段 VLAN 隔离图</code> + <code>Tailscale/WireGuard 最小 ACL JSON</code> + <code>IPv6 默认拒入防火墙策略</code> + <code>SSH 禁密码与主机 ufw 兜底</code> + <code>失联/丢手机 3 步吊销预案</code>。 <strong>5 分钟练习</strong>：核对交付文档里是否实现了“除加密 VPN 单一 UDP 端口外，其余业务端口全量隐藏”。</p>
-<details class="qa-box">
-<summary>自测：向企业领导汇报改造“用零信任组网替代公网端口映射”的三大核心收益是什么？</summary><div class='qa-body'>
-<p>公网暴露面归零（防扫描爆破）、基于身份的细粒度最小权限审计、以及员工/设备变动时可一键集中吊销。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：常见高危端口绝对禁露公网表"><div class="lesson-head"><h3 class="lesson-title">附录 A：常见高危端口绝对禁露公网表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -372,11 +282,11 @@ html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab th{background:#0f172a!i
 <ul><li>常见隧道 MTU 试探值：<code>1420</code>（以太网） → <code>1380</code>（PPPoE 拨号/移动网）。</li><li>查监听：<code>ss -tulpn</code>；查 WireGuard 握手：<code>wg show</code>（看 <code>latest handshake</code> 是否有近期时间！）。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-249" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-191" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li><strong>关闭路由器 UPnP 和一切业务公网端口映射</strong>，改用 WireGuard / Tailscale 回家，一晚睡得踏实！</li><li><strong>改完 IPv6 开启宽带第一秒先查防火墙</strong>，别被“没有公网 IPv4”麻痹了。</li><li><strong>VPN 握手成功却网页卡死，直接降 MTU 到 <code>1380–1420</code></strong>，秒治 90% 玄学故障！</li></ol>
-<h3 id="sec-6-254" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-6-196" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">⚠️ 翻车现场：改防火墙忘放行 SSH 把自己关门外；IPv6 误全禁 ICMPv6 断网；忘记给失窃手机吊销 VPN 节点。救火顺序：① 先确认 <code>ss -tulpn</code> 暴露面；② <code>wg show</code> 看握手时间；③ 逐段核查 ACL 与 <code>MTU</code>；④ 紧急吊销失效私钥与节点。</blockquote>
-<h3 id="sec-6-257" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-199" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>WireGuard / Tailscale / Headscale</strong>：轻快零信任远程组网</li><li><strong><code>ss -tulpn</code> + <code>wg show</code></strong>：监听审计与握手排查双宝</li><li><strong><code>ufw</code> / <code>nftables</code></strong>：主机级防火墙最终兜底</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：关掉映射留隧道 → 网段避开 <code>192.168.1</code> → IPv6 留 ICMP 拒入站 → MTU 先试 <code>1400</code> → 标签 ACL 管权限！</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

@@ -1,6 +1,5 @@
 # 业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户
 
-> **官方权威文档直链**（适配基线：`WeChat Pay API v3 · Stripe Webhooks · Cron/Queue · IANA TZ` · 核验 `2026-12`）：[微信支付 API v3 文档](https://pay.weixin.qq.com/doc/v3/merchant/4012062524) · [Stripe Webhooks 最佳实践](https://docs.stripe.com/webhooks/best-practices) · [支付宝开放平台文档](https://opendocs.alipay.com/) · [IANA 时区数据库](https://www.iana.org/time-zones) · [OWASP 文件上传安全](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 > *合规提示：涉及真实资金的系统严禁跳过**服务端金额复算、签名验真、沙箱测试与每日对账**；前端传来的价格、折扣、支付成功状态**一律不可信**！*
 
 > **前置知识与本课定位**：请先掌握任意一门后端语言、SQL 与 [《认证授权》](../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html)。学校与基础课只教 CRUD，而公司真正每天让你写、写错就要赔钱的，正是本课这些 **“教科书不教但上线必用”的业务工程模式**！
@@ -11,6 +10,24 @@
 在计算机 IEEE-754 二进制浮点里，连最简单的 `0.1 + 0.2` 都等于 **`0.30000000000000004`**！拿 `float` 记账，跑 1 万笔退款和优惠券分摊就会凭空多出/少掉几分钱，财务月底对账直接炸锅！
 - **正道 2 选 1**：① **最小货币单位整数 `BIGINT`**（人民币/美元存“分” `¥19.90 → 1990`，微信支付 API v3 全用它！）；② **定点数 `DECIMAL(18, 4)`**（适合涉汇率/单价精确到厘的场景）。
 - **多币种防坑**：永远同时保存 **`currency` 币种字段**（如 `CNY / USD / JPY`）——**日元 `JPY` 与韩元 `KRW` 没有小数位（无“分”），盲目 `÷ 100` 会直接把价格砍掉 100 倍！**
+
+
+#### 业务后端典型分层架构与工程目录
+
+```text
+客户端 ──► API 网关/Nginx ──► Controller (鉴权/参数校验)
+                                  │
+                                  ▼
+                             Service (状态机/事务/幂等/补偿)
+                              ├──► Repository / DB (强一致主数据)
+                              ├──► Redis (分布式锁/缓存/限流)
+                              └──► MQ / Async Worker (异步通知/对账/导入导出)
+```
+
+- **标准目录骨架**：`api/`（接口层）、`service/`（业务编排与状态机）、`domain/`（实体与枚举）、`infra/`（数据库、MQ、三方支付 SDK 适配）、`jobs/`（定时对账与补偿任务）。
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【核心必学】` 订单状态机设计（杜绝“已取消订单突然变已支付”！）
 新手写 `UPDATE orders SET status = 'PAID' WHERE order_no = ?`，遇上“用户刚取消订单 0.1 秒后延迟的支付成功回调抵达”或“退款完成后旧回调重发”，直接把 `REFUNDED / CLOSED` 覆盖回 `PAID` 导致白白发货亏钱！
@@ -34,7 +51,7 @@ WHERE order_no = ? AND status = 'PENDING_PAY';
 
 <!-- WIDGET:payment_webhook_lab -->
 
-### 第 5 课 `【核心必学】` 微信 / 支付宝 / Stripe 支付接入 5 条血泪铁律
+### 第 5 课 `【核心必学】` 微信 / 支付宝 / Stripe 支付接入 5 条核心原则
 1. **价格永远服务端查库重算**：前端只准传 `sku_id + count + coupon_id`，绝不信前端传来的 `amount=0.01`！
 2. **回调必须先验签再核金额**：用平台公钥验证原始报文签名与时间戳防伪造重放，并逐分核对 `out_trade_no` 与**实付金额 == 数据库应收金额**（多/少 1 分立刻告警拒发！）。
 3. **回调处理必须幂等**：网络抖动时支付平台一定会重复推送多次，重复通知绝不能发两次会员或加两次余额！
@@ -45,11 +62,6 @@ WHERE order_no = ? AND status = 'PENDING_PAY';
 绝对不要只建一个可变字段 `users.balance` 做 `balance = balance - 100`——一旦某天客户投诉“我昨天少了 50 块去哪了”，你连根毛都查不出来！
 - **不可变流水表 `ledger_entries`（只准 `INSERT` 追加，严禁 `UPDATE / DELETE`！）**：每笔变动必须记录 `entry_id`、`account_id`、`before_fen`、`delta_fen`（正进负出）、`after_fen`、`biz_type`（`ORDER_PAY / REFUND / ADJUST`）和 **全局唯一业务单号 `biz_no`（天然防重入！）**。
 - **部分退款铁律**：同一事务锁住原支付单并校验 **`累计已退金额 + 本次退款金额 ≤ 实付金额`**，每笔退款生成独立唯一 `out_refund_no`！
-
-<details>
-<summary>自测：支付回调接口收到微信/Stripe 通知时，先改订单状态还是先验签、核对金额？</summary>
-必须先验证平台签名与时间戳合法性 → 再比对回调订单号与实付金额是否完全等于库中应付金额 → 再在事务内用 WHERE status = 'PENDING_PAY' 做幂等 CAS 更新！顺序错一步就可能被伪造 1 分钱刷走万元商品。
-</details>
 
 ## 阶段二：异步任务、延迟队列与定时调度（第 7–11 课）
 
@@ -143,7 +155,7 @@ X-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + raw_body)
 - **错误码契约**：后端返回稳定机器码（如 `{ code: "ERR_INSUFFICIENT_BALANCE", params: { need: 100 } }`），不要写死中文文案，前端按当前语言包优雅翻译渲染！
 
 ### 第 22 课 `【核心必学】` 操作审计日志与数据变更追溯
-后台管理员“谁把 VIP 商品价格从 `999` 改成了 `0.99`？”——没有审计日志只能大家大眼瞪小眼背锅！
+后台管理员“谁把 VIP 商品价格从 `999` 改成了 `0.99`？”——缺少审计日志时无法追责与定位。
 - **高危操作（改价、退款、导出明细、角色授权、删数据）必记 8 字段**：`actor_id`、`actor_ip`、`action`、`target_type / target_id`、`before_json`、`after_json`（**务必脱敏密码、Token、完整手机号与身份证！**）、`request_id`（串联全链路日志）、`created_at (UTC)`，并且只允许追加写入防篡改！
 
 ### 第 23 课 `【核心必学】` API 版本演进与灰度发布兼容原则
@@ -156,11 +168,6 @@ X-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + raw_body)
 - **资金与订单（1–6）**：金额存整数分/`DECIMAL` 含币种 · 价格服务端重算 · 订单状态机 CAS 防回滚 · 库存原子扣减防超卖 · 支付回调验签+核金额+幂等+主动查单+T+1 对账 · 不可变双录流水表。
 - **异步与外部调用（7–12）**：慢操作异步返回 `202` · 指数退避+Jitter+DLQ · 多实例定时任务加分布式锁 · 所有外部 HTTP 设连接/读超时 · 短信验证码限流防刷 · Webhook 验 `raw_body` 并防 SSRF。
 - **数据、时间与兼容（13–20）**：大导出流式写防 OOM 与 CSV 注入 · 导入输出逐行错误明细 · 深度分页改键集游标 · 软删除处理唯一索引冲突 · 全栈 `UTC` + IANA 时区 · MySQL `utf8mb4` · 敏感操作审计脱敏 · API 向后兼容与多租户 `tenant_id` 全链路隔离！
-
-<details>
-<summary>自测：为什么用 WHERE id > last_id LIMIT 20 远快于 OFFSET 1000000 LIMIT 20？</summary>
-OFFSET 1000000 需要数据库先扫描并排序前 1000020 条记录再把前 100 万条扔掉；而键集游标分页直接利用主键/联合索引定位到 last_id 后顺序读取 20 条，耗时恒定为 O(log N)。
-</details>
 
 ## 附录 A：常见业务事故根因速查
 | 事故 | 常见根因 | 根治方案 |

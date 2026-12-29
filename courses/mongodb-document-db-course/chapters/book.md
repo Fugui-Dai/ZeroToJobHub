@@ -33,6 +33,18 @@ MongoDB 存的是 BSON 文档而不是“没有结构的 JSON 字符串”。BSO
 
 **验收证据：** 提交一份带 BSON 类型说明的建模草稿，并清楚标出大小上限与拆分触发条件。 证据里应包含 `ObjectId()`、`ISODate()`、`NumberDecimal()` 的样例和一次错误写入实验。
 
+
+#### MongoDB 存储架构与关系型概念对照
+
+```text
+Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写 + Secondary 复制读) ──► WiredTiger 存储引擎
+```
+
+- 概念映射：**Database → Collection（集合，对应表）→ Document（BSON 文档，对应行）→ Field（字段，对应列）**。
+
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+
 ### 第 2 课 `【零基础必修】` 数据库、集合、文档与 SQL 概念精确映射
 
 把 MongoDB 与 SQL 对照有助于上手，但映射不是一对一替换。SQL 的表结构先约束每一行，MongoDB 的集合默认允许字段差异；这给了演进自由，也把数据质量责任推给 Schema Validation、索引和应用层。

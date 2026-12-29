@@ -1,18 +1,25 @@
 # 高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring
 
-> **官方权威文档直链**（适配基线：`Linux 6.x · epoll / io_uring · HTTP/2 (RFC 9113) · HTTP/3 (RFC 9114) · TLS 1.3 (RFC 8446)` · 核验 `2026-12`）：[Linux man pages (epoll)](https://man7.org/linux/man-pages/man7/epoll.7.html) · [liburing / io_uring 文档](https://kernel.dk/io_uring.pdf) · [Netty 官方文档](https://netty.io/wiki/) · [RFC 9114 (HTTP/3)](https://datatracker.ietf.org/doc/html/rfc9114) · [Cloudflare Learning TLS 1.3](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)
-> *安全提示：内核参数 `sysctl` 调优切勿盲目照搬网上陈旧博客（例如已废弃且破坏 NAT 的 `net.ipv4.tcp_tw_recycle`！）；所有调优必须在压测环境对照指标验证。*
-
 > **前置知识与本课定位**：请先掌握 [《计算机网络、OS 与系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。本课回答**高级后端与面试最核心的底层问题**：一台 4 核 8G Linux 服务器凭什么能同时扛住 10 万条长连接？为什么压测时突然报错 `Cannot assign requested address` 或延迟飙升？
 
 ## 阶段一：TCP 内核状态机与连接调优（第 1–6 课）
 
 ### 第 1 课 `【核心必学】` 从 C10K 到 C10M：限制并发的到底是什么？
-很多人以为高并发服务器最先扛不住的是 CPU，其实真到了 1 万 / 100 万连接现场，先炸的往往是这 4 样：
+很多人以为高并发服务器最先扛不住的是 CPU，但在高并发场景下，通常最先遇到瓶颈的是以下 4 项：
 1. **文件描述符上限（`ulimit -n`）**：Linux 里一切 Socket 都是文件描述符（fd），系统默认软限制常只有 `1024`——第 1025 个用户连上来直接报 `Too many open files`！
 2. **内核 Socket 收发缓冲区内存**：假设每条连接默认收发缓冲合计 `8–16 KB`，`100 万` 条空连接光内核缓冲就吃掉 **`8–16 GB` 内存**！
 3. **线程栈内存与上下文切换风暴**：“一个连接开一个线程”模式下，1 条线程栈默认 `1 MB`，`1 万` 个线程就要 `10 GB` 内存，CPU 光在切换线程寄存器就忙到没空跑业务！
 4. **出口临时端口耗尽**：作为客户端/反向代理连同一个上游 `IP:Port` 时，Linux 默认 `ip_local_port_range` 只有约 2.8 万个可用端口——短连接不复用瞬间报 `Cannot assign requested address`！
+
+
+#### 高并发服务端网络 IO 分层全景
+
+```text
+客户端 TCP/TLS 连接 ──► 内核协议栈 (Socket 缓冲 / epoll / io_uring) ──► 事件循环线程 (Netty/Go/Nginx) ──► 无阻塞业务工作池
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【核心必学】` Socket、Accept 队列与全连接溢出丢包（`backlog`）
 TCP 三次握手完成后，连接并不是瞬间就交给业务代码的，它要经过内核里的 **两个队列**：
@@ -26,7 +33,7 @@ TCP 三次握手完成后，连接并不是瞬间就交给业务代码的，它�
 - **大量 `CLOSE_WAIT`**：说明 **对方已经先发 FIN 断开了，但你自己的代码忘了调用 `close()` 释放 fd！** 100% 是代码泄漏 Bug（如 HTTP 响应体没读完/关闭、没写 `finally/defer`），改内核参数毫无用处！
 
 ### 第 4 课 `【核心必学】` Nagle 算法、`TCP_NODELAY` 与粘包/半包真相
-TCP 本质是**没有消息边界的连续字节流**，就像一根水管里流过的水，根本不存在“包 A”和“包 B”的物理分隔。所谓“粘包 / 半包”，其实是应用层自己没约定怎么切帧！
+TCP 本质是**没有消息边界的连续字节流**，就像一根水管里流过的水，根本不存在“包 A”和“包 B”的物理分隔。所谓“粘包 / 半包”，本质是应用层未定义消息边界。
 - **主流 3 种切帧协议**：① **定长消息**（浪费带宽）；② **分隔符切帧**（如 HTTP Header 的 `\r\n\r\n`、Redis RESP 协议）；③ **长度前缀（Length-Prefixed，强烈推荐！）**——固定 4 字节大端整数写明 Body 长度 + 真实载荷，gRPC/Protobuf/Kafka/绝大多数自研 RPC 全这么干！
 - **40ms 延迟幽灵**：Linux 默认开着 Nagle 算法（攒小包一起发），碰到对端 TCP 延迟确认（Delayed ACK 40ms），交互式请求会白白卡满 **40ms**！IM/RPC/游戏服务端几乎一律设置 **`setsockopt(TCP_NODELAY = 1)`** 关闭 Nagle。
 
@@ -62,13 +69,8 @@ HTTP/3（RFC 9114）干脆抛弃了历史包袱沉重的 TCP，改在 **UDP** �
 3. **连接迁移（Connection ID）**：手机用户在电梯口从 Wi-Fi 切到 5G 时 IP 地址变了，但 **`Connection ID` 没变**——视频通话/下载无缝不断连！**注意**：部分老旧企业防火墙可能限速或屏蔽 UDP 443，生产环境仍需保留 HTTP/2 自动回退。
 
 ### 第 11 课 `【核心必学】` 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）
-如果上游 10,000 QPS 持续猛推，而下游 DB 只能消费 3,000 QPS，**千万别用无界内存队列硬接！** 几分钟后内存一定涨爆触发 OOM Killer 整个进程当场暴毙。正确做法是设 **有界队列 + 明确背压/拒绝（返回 HTTP `429` 或 gRPC `RESOURCE_EXHAUSTED`）**。
+如果上游 10,000 QPS 持续猛推，而下游 DB 只能消费 3,000 QPS，**不要使用无界内存队列。** 否则内存持续上涨会触发 OOM Killer 导致进程终止。正确做法是设 **有界队列 + 明确背压/拒绝（返回 HTTP `429` 或 gRPC `RESOURCE_EXHAUSTED`）**。
 - **零 502 优雅停机 4 步曲（收到 `SIGTERM` 后）**：① 立刻把 `/healthz` 切失败或通知负载均衡摘除流量；② 等几秒让在途 LB 路由刷新完成；③ 停止接收新连接，**宽限 15–30 秒把正在处理的请求跑完**；④ 刷盘日志、关闭连接池安全退出！
-
-<details>
-<summary>自测：线上某微服务出现 3 万个 CLOSE_WAIT 连接，第一反应应该改 Linux 内核参数还是查业务代码？</summary>
-查业务代码！CLOSE_WAIT 说明对端已发送 FIN 断开连接，但本端进程没有调用 socket.close() 释放连接（常见于 HTTP 响应体未读取/关闭、连接池归还漏写 finally/defer）。改内核参数治标不治本。
-</details>
 
 ## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 12–17 课）
 
@@ -127,7 +129,7 @@ Rust 把每个 `async fn` 在编译期直接翻译成一个紧凑的 **状态机
 
 ### 第 22 课 `【核心必学】` WebSocket / SSE / gRPC 流式长连接的内存与广播优化
 做百万在线弹幕、IM 聊天或实时行情推送时，别把每条连接当“普通短请求”对待：
-1. **单连接内存瘦身**：千万别为每条连接塞进几十 KB 的无用上下文 Map 或大读缓冲——每多 10 KB，100 万连接就白烧 **10 GB 内存**！
+1. **单连接内存瘦身**：避免为每条连接分配几十 KB 的无用上下文 Map 或大读缓冲——每多 10 KB，100 万连接就白烧 **10 GB 内存**！
 2. **广播写合并（Batching）**：高频行情 1 秒推 100 次不如聚合按 100ms 批量 flush 一次，系统调用开销骤降 10 倍！
 3. **踢掉慢消费者（Slow Consumer）**：如果 1 个弱网 2G 用户读不动导致服务端发送队列积压几十 MB，不设上限就会被少数慢连接拖垮整台广播节点——**一旦发缓冲超阈值立刻主动断开让他重连！**
 
@@ -144,11 +146,6 @@ Rust 把每个 `async fn` 在编译期直接翻译成一个紧凑的 **状态机
 ### 第 24 课 `【核心必学】` 用 `wrk` / `k6` / `ss` 做闭环压测（看 `P99` 别只看平均！）
 **平均值是线上最会骗人的指标！** 假设 99 个请求只要 `5ms`、1 个倒霉请求卡了 `10 秒`，平均值看起来才 `105ms`——但真实世界里每天有 1% 用户觉得你的产品烂透了！
 - **专业压测 4 要素**：① 必须盯住 **`P50 / P95 / P99 / P99.9` 长尾延迟 + 错误率 + 实际 QPS**；② 同步监控 **CPU、内存、GC 暂停、磁盘 IO、`ss -s`、`TcpExtListenOverflows`** 找出真正短板；③ 每次只改 **1 个变量** 做前后对比（控制变量法！）；④ 区分 **稳态压测** 与 **阶梯加压找拐点**，绝不让压测工具自己先跑满 CPU 制造假瓶颈！
-
-<details>
-<summary>自测：为什么 Netty 的 EventLoop 线程里绝对不能直接执行同步 JDBC 数据库查询？</summary>
-一个 EventLoop 线程通常复用管理成百上千条网络连接。如果在其中同步阻塞等待 50ms 数据库 IO，这成百上千条连接在此期间的全部读写与心跳都会被冻结，瞬间引发全局超时雪崩。
-</details>
 
 ## 附录 A：TCP 常用排障命令速查
 - `ss -s`：一键看当前 TCP 各状态总计（`ESTABLISHED` / `TIME_WAIT` / `CLOSE_WAIT`）。

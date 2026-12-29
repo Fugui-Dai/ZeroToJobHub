@@ -1,8 +1,5 @@
 # Kotlin 零基础到精通：Android / 后端 / 协程与跨平台（26 课 + 2 附录）
 
-> **官方下载、环境安装与权威文档直链**（适配基线：`Kotlin 2.x · JDK 17/21 · Gradle` · 核验 `2026-12`）：[Kotlin 官网](https://kotlinlang.org/) · [Kotlin 官方文档](https://kotlinlang.org/docs/home.html) · [Kotlin 协程指南](https://kotlinlang.org/docs/coroutines-overview.html) · [Android Kotlin 开发者页](https://developer.android.com/kotlin) · [IntelliJ IDEA 官网](https://www.jetbrains.com/idea/)
-> *安全提示：一律从上方 `https://` 官网下载 JDK、IntelliJ IDEA Community 与 Android Studio，拒绝破解版激活工具与第三方“高速下载器”；安装路径避免中文与空格，版本细节以官方最新文档为准。*
-
 > **前置知识与本课定位**：**零基础可直接学！** 你**不需要先学会 Java 才能学 Kotlin**（建议先浏览 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html) 避免卡在 `PATH` 和 `JAVA_HOME`）。Kotlin 是 Google 官方首推的 **Android 开发语言**，同时也支持 **Spring Boot / Ktor 后端** 以及 **Kotlin Multiplatform（KMP）跨平台开发**。如果你将来想让 Kotlin/Java 去调用 C/C++ 原生库，学完本课后再衔接 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)！
 
 ## 阶段一：全景认知与 Win / macOS / Linux 环境搭建（第 1–4 课）
@@ -14,6 +11,19 @@
 **纠偏常见误解**：
 - ❌ “学 Kotlin 只能写安卓 App” → 错！除了 Android，它也是非常舒服的后端语言（Spring Boot / Ktor）和跨平台方案（KMP / Compose Multiplatform）。
 - ❌ “必须先啃完 100 课 Java 才能学 Kotlin” → 错！纯新手直接从 Kotlin 入门反而更少踩模板代码泥潭；去公司维护老项目时再补读 Java 即可。
+
+#### 标准 Kotlin Gradle 工程目录结构
+
+```text
+my-kotlin-app/
+├── settings.gradle.kts  # 工程名与子模块声明
+├── build.gradle.kts     # Kotlin 插件、目标 JVM 版本与依赖配置
+├── gradle.properties    # 构建参数
+└── src/
+    ├── main/kotlin/     # Kotlin 业务源码（包名与目录可不强绑，建议保持一致）
+    ├── main/resources/  # 配置文件与静态资源
+    └── test/kotlin/     # 单元测试源码
+```
 
 ### 第 2 课 `【零基础必修】` 三端环境安装（Windows / macOS / Linux）
 
@@ -40,11 +50,6 @@ fun main() {
 ### 第 4 课 `【核心必学】` 一眼看懂 Kotlin vs Java（离线对照器）
 
 <!-- WIDGET:kotlin_java_compare -->
-
-<details>
-<summary>自测：为什么 Kotlin 编译成 JVM 字节码后能和 Java 项目无缝共存？</summary>
-因为两者运行在同一个 JVM 虚拟机上，Kotlin 编译产物就是标准 .class 字节码文件，互相调用几乎零运行时桥接损耗。
-</details>
 
 ## 阶段二：核心语法基石与“空安全”铁律（第 5–9 课）
 
@@ -91,11 +96,6 @@ val level = when (score) {
 2. **Elvis 默认值 `?:`**：`nick?.length ?: 0`（为空时兜底返回 `0`）；
 3. **非空作用域 `let`**：`nick?.let { println("昵称：$it") }`；
 4. **高危操作符 `!!`（慎用！）**：强行发誓“它绝不为空”，结果一旦为空照样当场炸崩溃！
-
-<details>
-<summary>自测：拿到一个可空变量 val email: String? = getEmail()，最安全的取长度写法是什么？</summary>
-email?.length ?: 0。既避免直接崩溃，又给出了明确的默认值；绝不要随手写 email!!.length。
-</details>
 
 ### 第 9 课 `【核心必学】` 循环、异常处理与 `try` 表达式
 
@@ -164,7 +164,7 @@ Kotlin 默认类是 **`final`（不可随意继承）**，想允许被继承必�
 
 ### 第 16 课 `【核心必学】` `data class`、`object` 与 `companion object`
 
-- **`data class`**：业务实体/DTO 神器（自动生成 `equals`、`hashCode`、`toString`、`copy`）；
+- **`data class`**：适用于业务实体与 DTO（自动生成 `equals`、`hashCode`、`toString`、`copy`）；
 - **`object`**：原生线程安全**单例**；
 - **`companion object`**：放工厂方法与常量（如 `User.fromJson(...)`），替代 Java 的 `static`。
 
@@ -190,11 +190,6 @@ sealed interface UiState<out T> {
 
 - **Kotlin 调 Java**：直接调用，注意来自 Java 的未知可空值叫 **平台类型 `String!`**（务必立刻补判空，别盲目当非空用！）；
 - **Java 调 Kotlin**：常用 `@JvmStatic`（生成真静态方法）、`@JvmOverloads`（给默认参数生成多个 Java 重载构造函数）、`@JvmField`。
-
-<details>
-<summary>自测：为什么 Kotlin 调用 Java 返回的 String! 时，仍可能触发空指针异常？</summary>
-因为如果 Java 方法没加 @Nullable/@NotNull 注解，Kotlin 编译器不知道它到底会不会返回 null，只能标成平台类型 String!。边界处必须做显式判空或用 String? 接住。
-</details>
 
 ## 阶段五：协程、`Flow` 与结构化并发精通（第 20–23 课）
 
@@ -239,11 +234,6 @@ sealed interface UiState<out T> {
 2. 实现 `add / list / done / stats` 四个子命令，输入为空或非法 ID 时走优雅错误处理绝不崩溃；
 3. 用 `kotlin.test` / JUnit 5 写至少 5 条核心单元测试并用 Gradle 跑通 `./gradlew test`；
 4. 推到个人 GitHub，写清 README 与运行截图，可作为学习 Android 或 Ktor 后端前的硬核起步作品！
-
-<details>
-<summary>自测：学完 Kotlin 后想进军 Android 原生 C/C++ 音视频/算法优化，下一步该补哪两样基础？</summary>
-先补齐 C/C++ 内存与指针基础，再学习《JNI 与 Android NDK 跨语言原生开发》，掌握类型签名、引用表防泄漏、CMake 与 ABI/16KB 页对齐。
-</details>
 
 ## 附录
 
@@ -381,7 +371,7 @@ val t: String? = javaObj.getName()  // ✓ 接成可空，再 ?: 兜底或 requi
 
 ### 一、一线老师傅 3 条保命 / 提效绝招
 1. 写 Kotlin 尽量**戒掉 `!!` 强行非空断言**（那是自己给自己埋 `NullPointerException`！），改用 `?.let {}`、`?: return` 或 `requireNotNull(x) { "清晰原因" }`。
-2. 协程最容易踩的坑：**千万别在 `catch (e: Exception)` 里顺手吞掉 `CancellationException`**！那会彻底破坏结构化并发，让已退出页面的协程继续僵尸运行！
+2. 协程最容易踩的坑：**不要在 `catch (e: Exception)` 中吞掉 `CancellationException`。**那会彻底破坏结构化并发，让已退出页面的协程继续僵尸运行！
 3. Android/服务端共享模型善用 `data class` + `sealed interface` 配合 `when` 穷尽检查，重构加状态时编译器直接告诉你漏改了哪处。
 
 ### 二、新人最常「交学费」翻车复盘 & 标准救火顺序

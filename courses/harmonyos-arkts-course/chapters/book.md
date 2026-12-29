@@ -1,6 +1,5 @@
 # HarmonyOS 鸿蒙 ArkTS 原生开发全链路深挖（40 课 + 4 附录）
 
-> **课程定位**：从 HarmonyOS NEXT / HMOS 的 Stage 模型起步，逐步掌握 ArkTS 严格类型、ArkUI 声明式界面、状态管理 V1/V2、Navigation、分布式、多媒体、NDK、测试、性能与上架。示例中的版本号与 API 级别会随 DevEco Studio 和 SDK 演进，凡是涉及 API 12/13/14/15 的行为，均以华为开发者官方文档最新为准。
 >
 > **阅读方法**：先看架构图和对照表，再敲代码，最后用“踩坑与验证”检查边界。不要只背装饰器名称，要能说清楚状态归属、刷新范围、线程隔离和失败后的降级路径。
 
@@ -62,6 +61,20 @@ struct Index {
 - 不要把“兼容安卓”当成 HarmonyOS NEXT 的默认能力；项目从第一天就按 Stage 模型、HAP 模块与 ArkTS 规则设计。
 - 看到 `any`、动态属性或对象展开报错时，先补类型模型，不要用忽略规则掩盖问题。
 - 验证闭环：DevEco Previewer 能看布局，本地 Emulator 能验证交互，真机还要验证签名、权限和系统版本差异。
+
+#### HarmonyOS 四层系统架构全景
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│ 4. 应用层        UIAbility / 元服务 / 万能卡片 / 你的应用 │
+├──────────────────────────────────────────────────────────┤
+│ 3. 框架层        ArkUI 声明式框架 / 多语言 API / Stage 模型│
+├──────────────────────────────────────────────────────────┤
+│ 2. 系统服务层    分布式软总线 / 窗口管理 / 权限 / 媒体 / 网络│
+├──────────────────────────────────────────────────────────┤
+│ 1. 内核层        Linux/LiteOS/鸿蒙微内核 · 驱动框架 HDF    │
+└──────────────────────────────────────────────────────────┘
+```
 
 ### 第 2 课 `【零基础必修】` DevEco Studio 安装、模拟器、真机签名与 ohpm / hvigor 工程目录
 
@@ -2492,90 +2505,6 @@ class SaveDraft {
 | App Pack | 分发集合 | 上架产物 | 包名、版本、签名与模块齐全 |
 
 ### 附录 B 12 道折叠自测问答（覆盖零基础到分布式、并发、安全与上架）
-
-<details>
-<summary>自测 1：为什么 ArkTS 不允许 `any` 和动态属性？</summary>
-
-因为 ArkTS 要在编译期确定对象布局、调用目标和跨线程传递规则，`any` 与临时属性会把错误推迟到运行时，并破坏优化和类型检查。应先定义 interface/class，用 Map 代替动态键。
-
-</details>
-
-<details>
-<summary>自测 2：@Prop 和 @Link 的核心区别是什么？</summary>
-
-`@Prop` 是父到子的单向拷贝，子修改不污染父；`@Link` 共享引用，父子变更互相可见。跨层共享再考虑 `@Provide/@Consume`，深层对象变化考虑 `@ObservedV2/@Trace`。
-
-</details>
-
-<details>
-<summary>自测 3：V2 的 @Param、@Once、@Event 分别解决什么？</summary>
-
-`@Param` 描述父传入参数，`@Once` 控制只在首次接收时同步，`@Event` 描述子向父发出事件。它们把参数、生命周期和事件边界拆开，避免把所有行为塞进一个装饰器。
-
-</details>
-
-<details>
-<summary>自测 4：onNewWant 在什么情况下触发？</summary>
-
-单实例 UIAbility 已存在、系统再次把它拉起时触发，用于处理新 Want、深链和参数刷新。它不是重建 Ability，因此必须在当前窗口和页面中做幂等更新。
-
-</details>
-
-<details>
-<summary>自测 5：window.getLastWindow 能做什么，为什么要注意安全区？</summary>
-
-它用于获取当前窗口对象，设置全屏、状态栏或软键盘避让等窗口属性。沉浸式不能遮挡系统状态栏、Home 指示条和键盘，必须按安全区与设备形态验证。
-
-</details>
-
-<details>
-<summary>自测 6：为什么 LazyForEach 不能用 index 当唯一 key？</summary>
-
-index 会随着增删和排序变化，导致组件身份错位、输入状态串行或动画跳变；应使用不会随列表位置改变的业务 id。
-
-</details>
-
-<details>
-<summary>自测 7：CustomLayout 的 onMeasureSize 和 onPlaceChildren 分工是什么？</summary>
-
-前者在约束下测量子项并返回自身尺寸，后者根据自身尺寸和子布局信息放置子项；测量阶段不要写状态，放置要从父容器 bounds 起算。
-
-</details>
-
-<details>
-<summary>自测 8：TaskPool 和 Worker 应该如何选择？</summary>
-
-TaskPool 适合一次性、可取消的重计算任务；Worker 适合长生命周期、需要独立消息循环的任务。两者都要遵守 @Sendable/共享模块边界，不能把 ArkUI 对象带进工作线程。
-
-</details>
-
-<details>
-<summary>自测 9：RdbStore 如何避免 SQL 注入与迁移失败？</summary>
-
-使用参数绑定或 ValuesBucket，不拼外部字符串；数据库升级要写版本迁移、事务和失败回退，不能静默删库。Preferences 只放少量偏好，不替代结构化查询。
-
-</details>
-
-<details>
-<summary>自测 10：跨设备接续为什么不能直接复制屏幕？</summary>
-
-目标设备的尺寸、输入、权限和渲染 surface 不同，接续应传可重建的会话与领域状态，由目标端重新建立 UI、资源与授权，并处理冲突和离线。
-
-</details>
-
-<details>
-<summary>自测 11：Push Kit、实况窗和后台任务各自不能做什么？</summary>
-
-Push Kit 不是让客户端常驻后台的借口，实况窗不是展示大段隐私的容器，后台任务也不是无限时钟。它们都受系统权限、频次、用户感知和审核边界限制。
-
-</details>
-
-<details>
-<summary>自测 12：如何证明一个鸿蒙应用可以上架？</summary>
-
-用发布构建和 App Pack 在真机/模拟器矩阵验证签名、权限、隐私、冷启动、崩溃、弱网、注销、深链与升级；AGC 审核账号可完整走查，并有灰度、监控与回滚证据。
-
-</details>
 
 ### 附录 C 4 个完整实验手册与常见报错排障表
 

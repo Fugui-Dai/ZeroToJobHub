@@ -1,7 +1,5 @@
 # 车载互联投屏开发：Android Auto / CarPlay / CarLife+ / HiCar（36 课 + 3 附录）
 
-> **课程定位**：车载投屏不是“把手机画面等比放大到中控屏”。真正可交付的系统由手机端应用、车机端 Host、连接与配对、音视频通道、模板化交互、驾驶状态约束、音频焦点、定位与热控共同组成。本课沿“零基础 → 入门 → 进阶 → 深入 → 精通”五级阶梯，覆盖 Android Auto、Apple CarPlay、HiCar、CarLife+、ICCOA Carlink 与 Flyme Link，并用协议原理、模板限制、台架测试和实车安全流程建立工程能力。
-
 > **安全与合规铁律**：不得逆向破解车机私有协议、伪造或绕过 MFi/平台授权，不得绕过行驶中视频播放或交互限制，不得入侵实车 CAN 总线。授权品类、MFi 要求、SDK、API 等级与审核政策以各平台官方最新文档为准。所有实车调试都应由专职副驾操作，驾驶员不得看日志、点录屏或改代码。先修 Android 基础可读 [《Android Framework》](../android-framework-course/android_framework_course.html)，iOS 基础读 [《Apple 开发》](../apple-dev-course/apple_dev_course.html)，无线链路读 [《蓝牙与 Wi-Fi》](../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html)，原生座舱对照 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)，商店提交再接 [《App 与 PC 上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)。
 
 ## 阶段一：零基础破冰——车载投屏真相、防分心法规与底层链路（第 1–6 课）

@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("tsb_iot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">时序模型与采集 → 标签基数爆炸 → Timescale 超表/连续聚合 → PromQL 与告警 → 降采样/保留/容量/HA → 多租户与迁移</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">入门</span><span class="pr-text"><strong>前置：</strong>会 SQL 基础即可；有 Linux、监控或 IoT 背景更容易上手 · 时序数据库与高基数治理</span></div><div class="pr-links"><a class="pr-link" href="../sql-zero-to-pro/SQL数据库查询零基础到复杂报表与窗口函数精通教程.html">先学：SQL 数据库基础 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2000s–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">监控、IoT 和业务遥测持续产生高频时间戳样本，传统关系表在写入、索引、压缩和过期清理上成本高，Prometheus、TimescaleDB、TDengine、VictoriaMetrics 等由此形成不同技术路线。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">监控与工业遥测推动专用时序存储探索</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Prometheus、InfluxDB 等监控时序生态兴起</span></li><li><span class="ztjh-origin-yr">2010s–2020s</span><span class="ztjh-origin-ev">TimescaleDB、TDengine、VictoriaMetrics 等围绕 SQL、IoT 与兼容性分化</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">高基数治理、长期保留与云原生可观测成为核心问题</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>掌握时序模型、PromQL、降采样和标签预算，才能避免高基数爆炸并让告警与历史数据真正可用。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-tsb_tsdb_cardinality_lab">🛠 标签基数、存储降采样与时序库选型三标签实验室</a></div>
     <h1 id="top" class="book-title">时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方文档基线</strong>（核验 <code>2026-12</code>）：<a href="https://prometheus.io/docs/" target="_blank" rel="noopener noreferrer">Prometheus Docs</a> · <a href="https://docs.timescale.com/" target="_blank" rel="noopener noreferrer">TimescaleDB Docs</a> · <a href="https://docs.tdengine.com/" target="_blank" rel="noopener noreferrer">TDengine Docs</a> · <a href="https://docs.victoriametrics.com/" target="_blank" rel="noopener noreferrer">VictoriaMetrics Docs</a> · <a href="https://docs.influxdata.com/" target="_blank" rel="noopener noreferrer">InfluxDB Docs</a></blockquote>
@@ -209,6 +199,7 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 <ol><li>定义一张设备遥测的样本表：时间、device_id、site、温度、状态与写入时间。</li><li>列出 5 个真实查询：最近 5 分钟告警、按小时均值、按站点排名、迟到补录和 30 天过期。</li><li>据此选时间分区、标签与保留策略，而不是直接套关系库默认索引。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把任意日志正文或用户可控 ID 当标签；时序库会按标签组合创建序列，无界标签会直接击穿内存和索引。</blockquote>
 <p><strong>验收证据：</strong> 能用自己的话区分时序与交易负载，并写出写入/查询/保留三条主线。 提交样本、查询清单和初版保留/降采样策略。</p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，<strong>勿用系统记事本编写 SQL 与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Metric、Sample、Series 与 Label：先认清模型"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> Metric、Sample、Series 与 Label：先认清模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>监控与 TSDB 通常用 metric name、label set、timestamp、value 描述样本；同一 metric 与同一完整标签集合构成 series，时间上不断追加样本。Prometheus、VictoriaMetrics 等概念相近，但有各自存储/索引和限制。</p>
@@ -527,11 +518,11 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-710" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-713" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。</p>
-<h3 id="sec-7-714" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
+<h3 id="sec-7-717" class="sub-h3">二、翻车复盘与标准救火顺序</h3>
 <p>常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。</p>
-<h3 id="sec-7-718" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-721" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：Prometheus/Grafana/Alertmanager、exporter、<code>promtool</code>、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。</p>
 <p>完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。</p>
   <!-- ZTJH_PLACEHOLDER_START -->

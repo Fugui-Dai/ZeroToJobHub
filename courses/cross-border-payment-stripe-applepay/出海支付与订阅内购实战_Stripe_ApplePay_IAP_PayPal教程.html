@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal（30 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("cbp_str_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -52,17 +53,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">收单角色与 PCI 边界 → Stripe/PayPal 幂等与 Webhook → Apple Pay、StoreKit 2、Google Play → 订阅、拒付、FX、Connect 与税务</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握 HTTP/API、数据库事务与至少一种后端语言；涉及商店政策时须复核官方最新规则。 · Stripe API · Apple StoreKit 2 / App Store Server API · Google Play Billing · PayPal Orders v2</span></div><div class="pr-links"><a class="pr-link" href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">先学：业务后端核心实战 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">15世纪–互联网移动支付时代</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">跨境结算最初依赖商路票据与银行汇兑，随后银行卡组织把授权和清算标准化；互联网收单 API、应用商店内购与移动钱包又把支付扩展为多币种、订阅、Webhook、税务和拒付协同的持续生命周期。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">15–18世纪</span><span class="ztjh-origin-ev">商路汇票、票号与代理行网络推动跨地区赊销和资金清算</span></li><li><span class="ztjh-origin-yr">20世纪中后期</span><span class="ztjh-origin-ev">银行卡与卡组织网络发展，授权、清算和发卡行拒付逐步分工</span></li><li><span class="ztjh-origin-yr">1990s–2000s</span><span class="ztjh-origin-ev">互联网收单网关把商户接单与批量清算流程 API 化</span></li><li><span class="ztjh-origin-yr">2000年代末–2010年代</span><span class="ztjh-origin-ev">应用商店内购、移动钱包与订阅 Webhook 把支付延伸到数字权益生命周期</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>出海产品只有把商品规则、敏感数据边界、幂等 Webhook、订阅权益和对账连成闭环，才能避免拒审、重复扣款和结算黑洞。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-crossborder_pay_lab">🛠 出海支付渠道选型、最小货币单位换算与 Webhook 安全检查器</a></div>
     <h1 id="top" class="book-title">出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal</h1>
 <p>本课面向准备出海的独立站、SaaS 与移动 App 开发者，从收单角色、PCI-DSS 与金额精度出发，逐步完成 Stripe、PayPal、Apple Pay、App Store IAP、Google Play Billing、订阅、风控、退款、拒付、税务与多方分账。全程用状态机、幂等、验签和对账把“能收款”升级为可审计的结算系统。</p>
@@ -295,7 +285,7 @@ html[data-theme='dark'] #widget-crossborder_pay_lab th{background:#0f172a!import
   document.getElementById("cbp_money_run").addEventListener("click", cbp_render_money);
   document.getElementById("cbp_hook_run").addEventListener("click", cbp_render_hook);
 
-  // LocalStorage persistence (controls only, zero innerHTML)
+  // LocalStorage persistence (controls only, safe DOM)
   var _lsKey = "it_crossborder_pay_lab_v1";
   var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
   function _saveState() {
@@ -348,6 +338,7 @@ html[data-theme='dark'] #widget-crossborder_pay_lab th{background:#0f172a!import
 <ol><li>为订单号、渠道交易号和清算批次号建立独立且可关联的数据库字段。</li></ol>
 <ol><li>用一张表解释授权、捕获、退款、拒付与到账分别由谁最终确认。</li></ol>
 <p>官方资料：<a href="https://docs.stripe.com/payments" target="_blank" rel="noopener noreferrer">Stripe Payments</a>；<a href="https://www.pcisecuritystandards.org/" target="_blank" rel="noopener noreferrer">PCI SSC</a>。</p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 实物商品与数字虚拟商品红线：iOS 与 Android 内购政策怎样选"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 实物商品与数字虚拟商品红线：iOS 与 Android 内购政策怎样选</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>同样叫“支付”，卖一本书和卖一项 App 内会员的规则并不相同。应用商店对数字内容、订阅、游戏币与数字服务通常有自己的账单系统要求；实体商品、线下服务和部分跨平台服务则可能允许外部支付。</p>
@@ -918,13 +909,13 @@ html[data-theme='dark'] #widget-crossborder_pay_lab th{background:#0f172a!import
 <section class="stage-banner" id="stage-8"><h2>附录 C：上线前 12 项合规与资金核对</h2></section>
 <ol><li>商品与页面真实描述、退款/取消条款、客服入口和隐私告知均已公开且与渠道资料一致。</li><li>SKU 已按实物或数字内容标注，并完成目标地区、iOS、Android 与商店政策评审。</li><li>卡数据只走托管字段或官方 SDK，生产日志、工单和测试环境不包含卡号与 CVV。</li><li>所有金额以币种加最小货币单位整数保存，报价、税费、汇率与舍入规则可追溯。</li><li>支付请求使用稳定幂等键，本地唯一约束与渠道幂等共同防止重复收费、退款和授予。</li><li>Webhook 读取 raw body、验签、限时和去重；数据库不可写时不误回成功。</li><li>主动查单与日终对账覆盖 Webhook 丢失、延迟和乱序，差异有负责人和处置状态。</li><li>订阅、试用、取消、宽限、续费、升降级、退款和撤销都有权益区间与用户通知。</li><li>Apple Pay 域名与证书、IAP 服务端验签、Google purchaseToken 核验和 RTDN 均通过沙箱。</li><li>3DS 与风控规则不过度误杀，人工复核、用户申诉和拒付证据包有明确时限。</li><li>税务主体、MoR 或自行登记模式、发票与退款冲减已由负责主体确认。</li><li>支付渠道受限、账号冻结、连接器或云区域故障时，可停新单、保存旧单、防重复扣款并继续退款查询。</li></ol>
 <section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-1131" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-9-1134" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li>卡号与 CVV 永远留在收单方托管域；后端只收支付方式或 intent 引用，日志与测试环境也必须用字段白名单阻断敏感数据。</li></ol>
 <ol><li>渠道 API 与本地数据库都要幂等：稳定业务键加唯一约束，Webhook 使用 raw body 验签、事件去重和 outbox，任何单点都不能独自保证只扣一次、只发一次。</li></ol>
 <ol><li>订阅看生效区间而不是一个 plan 字符串；购买、续费、宽限、退款、撤销与跨端恢复都映射到统一权益账本，才能解释此刻用户为什么能用。</li></ol>
-<h3 id="sec-9-1139" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-9-1142" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <p>翻车现场：卡数据进入自家日志扩大 PCI 范围、float 累加出现尾差、超时后随机新键导致重复扣款、Webhook 先解析 JSON 后验签失败、只看客户端购买状态发权益、忽略退款撤销、平台先沉淀卖家资金再手动转账。救火顺序：立即停新增风险入口并保全原始事件与请求摘要；用渠道幂等查询核真；冻结重复权益或资金动作；按账单与账务逐笔对平；最后修复状态机、密钥访问和对账告警。</p>
-<h3 id="sec-9-1143" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-1146" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Stripe CLI 与官方 SDK：本地转发签名 Webhook、重放失败事件并核对事件 ID。</li></ul>
 <ul><li>Apple App Store Server Library 与 Google Play Developer API：在服务端完成证书链、交易和订阅状态核验。</li></ul>
 <ul><li>官方测试卡、沙箱账号与渠道结算报表：建立成功、失败、3DS、退款、拒付和多币种矩阵。</li></ul>

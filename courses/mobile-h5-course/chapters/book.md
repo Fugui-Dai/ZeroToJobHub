@@ -1,8 +1,5 @@
 # 移动端 H5 页面与微信 H5 开发实战教程（20 课 + 2 附录）
 
-> **官方下载、环境安装与权威文档直链**（适配基线：`HTML5 / CSS env() / dvh / 微信 JS-SDK` · 核验 `2026-12`）：[MDN CSS 视口单位](https://developer.mozilla.org/en-US/docs/Web/CSS/length) · [MDN env() 安全区](https://developer.mozilla.org/en-US/docs/Web/CSS/env) · [微信 JS-SDK 官方文档](https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/JS-SDK.html) · [VS Code 官网](https://code.visualstudio.com/download)  
-> *安全提示：一律从上方 `https://` 官方文档核对接口与参数；涉及微信授权/支付/签名私钥必须放后端，绝不写死在前端 JS。*
-
 > **课程分工**：通用 HTML5 语义、Flex/Grid 与 ES6+ 语法已在 [HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 讲透；本课只专注 **“手机端真机打开的 H5 活动页、微信内嵌页、混合 WebView 页面”** 的适配、交互、踩坑与性能上线实战！
 
 ## 阶段一：搞懂 H5 概念与屏幕适配底层（第 1–5 课）
@@ -18,10 +15,17 @@
 - **小程序**：在微信/支付宝内体验更接近原生、留存入口强，但需审核发布；
 - **原生 App**：性能与硬件权限最强，但开发成本与拉新门槛最高。
 
-<details>
-<summary>自测：老板让你明天做一个“双十一抽奖活动页，发朋友圈和微信群里转发”，最适合先用什么做？</summary>
-移动端 **H5 页面**！传播链路最短、不用等应用商店审核、发现文案错字改完部署立刻全网生效。
-</details>
+
+#### 移动端 H5 渲染架构与多端容器分工
+
+```text
+H5 网页 (HTML/CSS/JS) ──► 运行容器 (iOS WKWebView / Android WebView / 微信 XWeb)
+                             ├──► 视口适配 (viewport / rem / vw / safe-area-inset)
+                             └──► 原生能力桥接 (JSBridge / 微信 JS-SDK)
+```
+
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 灵魂第一行：`viewport` 与 `viewport-fit=cover`
 
@@ -87,11 +91,6 @@
 - **按钮连点反应慢或双击放大？** → 加 `touch-action: manipulation;`；
 - **软键盘弹起挡住输入框**：尽量让提交按钮放表单流内而非死贴 `fixed bottom`，聚焦时调用 `el.scrollIntoView({ block: 'center', behavior: 'smooth' })`。
 
-<details>
-<summary>自测：为什么在手机上点输入框后，整个页面莫名其妙放大且要手动双指缩回去？</summary>
-iOS WebKit 认为字号小于 `16px` 的表单控件看不清，会自动触发页面缩放；把移动端 `<input>/<textarea>/<select>` 的 `font-size` 设成 `16px` 即可彻底解决。
-</details>
-
 ### 第 9 课 `【核心必学】` 滚动穿透、弹性回弹与横向滑动条
 
 - 弹窗出现时背景跟着乱滚（**滚动穿透**）→ 弹窗开启时给 `body` 加 `overflow: hidden` 或在遮罩上使用 `overscroll-behavior: contain`；
@@ -116,7 +115,7 @@ iOS WebKit 认为字号小于 `16px` 的表单控件看不清，会自动触发�
 
 ### 第 13 课 `【进阶精通】` 用 Canvas 生成高清“可长按保存”分享海报
 
-朋友圈传播神器！步骤：① 创建离屏 `<canvas>` 并把宽高乘以 **`2` 或 `3`（防糊！）**；② 注意图片跨域需设 `crossOrigin = "anonymous"` 且服务端配 CORS；③ 画背景、文案与二维码后转 `canvas.toDataURL("image/png")` 渲染到真正的 **`<img>`** 标签上，手机用户才能**长按保存相册**！
+常见海报分享流程：① 创建离屏 `<canvas>` 并把宽高乘以 **`2` 或 `3`（防糊！）**；② 注意图片跨域需设 `crossOrigin = "anonymous"` 且服务端配 CORS；③ 画背景、文案与二维码后转 `canvas.toDataURL("image/png")` 渲染到真正的 **`<img>`** 标签上，手机用户才能**长按保存相册**！
 
 ### 第 14 课 `【核心必学】` 移动端表单、短信倒计时与防重复提交
 

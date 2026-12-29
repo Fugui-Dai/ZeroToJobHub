@@ -24,7 +24,10 @@ curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/j
 }'
 ```
 
-> **生产避坑**：千万别把 ES 当成业务唯一主数据库（Source of Truth）！ES 缺乏跨文档 ACID 事务，且刷新延迟与宕机风险高于关系库；**永远以 MySQL/PostgreSQL 为主账本，ES 只做可随时重建的派生搜索视图**。
+> **生产避坑**：不要把 ES 当成业务唯一主数据库（Source of Truth）！ES 缺乏跨文档 ACID 事务，且刷新延迟与宕机风险高于关系库；**永远以 MySQL/PostgreSQL 为主账本，ES 只做可随时重建的派生搜索视图**。
+
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
 ### 第 2 课 `【核心必学】` Mapping 设计铁律：`text`（分词模糊搜）vs `keyword`（精确过滤/聚合/排序）
 
@@ -197,11 +200,6 @@ POST /kb_chunks_v1/_search
 
 > **生产避坑**：高维浮点向量极其吃内存（100 万条 1536 维 float32 向量光 HNSW 图就要吃掉约 6–8 GB 物理内存）！生产务必开启 **`int8_hnsw`（标量量化）**，内存占用直降 75% 且召回精度损失不到 1%。
 
-<details>
-<summary>自测：为什么在 ES 建表时，订单状态 status 应该设为 keyword，而商品标题 title 设为 text？</summary>
-keyword 不分词、整串存储，专门用于精确匹配（term）、聚合统计和排序；text 会经过分词器切词进入倒排索引，专门用于全文模糊检索，不适合直接做精确聚合或排序。
-</details>
-
 ## 阶段二：写入性能、分页与数据同步（第 9–15 课）
 
 ### 第 9 课 `【核心必学】` 近实时（NRT）真相：`Refresh`（1s 可搜）→ `Flush`（`translog` 落盘）→ `Segment Merge`
@@ -218,7 +216,7 @@ PUT /app-logs-2026/_settings
 }
 ```
 
-> **生产避坑**：千万别在每次业务写完一条文档后就带 `?refresh=true` 强制立即刷新！高并发下每秒生成成千上万个微型 Segment，会直接把磁盘 I/O 和 Merge 线程池瞬间打瘫。
+> **生产避坑**：不要在每次业务写完一条文档后就带 `?refresh=true` 强制立即刷新！高并发下每秒生成成千上万个微型 Segment，会直接把磁盘 I/O 和 Merge 线程池瞬间打瘫。
 
 ### 第 10 课 `【核心必学】` 批量写入必用 `_bulk` API（每批 `5–15 MB`），绝不逐条 `POST`！
 
@@ -254,7 +252,7 @@ POST /_search
 }
 ```
 
-> **生产避坑**：千万别听信网上过时文章去调大 `index.max_result_window=1000000`，那是亲手给集群埋定时 OOM 炸弹！前端 C 端搜索直接产品侧限制最多翻前 100 页，后台导出任务全切 `search_after + PIT`（并记得用完 `DELETE /_pit` 释放资源）。
+> **生产避坑**：不要照搬过时做法去调大 `index.max_result_window=1000000`，会带来严重的 OOM 风险！前端 C 端搜索直接产品侧限制最多翻前 100 页，后台导出任务全切 `search_after + PIT`（并记得用完 `DELETE /_pit` 释放资源）。
 
 ### 第 12 课 `【核心必学】` 禁用野生通配符前导匹配 `'*abc'`（全词典扫描打爆 CPU！）
 
@@ -337,12 +335,7 @@ PUT /_ilm/policy/logs_90d_policy
 }
 ```
 
-> **生产避坑**：千万别在日志索引里用 `DELETE BY QUERY` 逐行删除 90 天前的旧日志！那会触发海量的段重写与磁盘 IO 风暴；用 ILM 按周期整块删除底层滚动索引，几乎 0 开销瞬间释放几百 GB 空间。
-
-<details>
-<summary>自测：为什么在写入 ES 的数据同步任务中，推荐使用 version_type=external 配合数据库的 updated_at 时间戳？</summary>
-异步消息队列或并发同步任务中，较早生成的更新事件可能晚于最新事件到达 ES；开启 external version 后，ES 会拒绝版本号小于等于当前已存版本的写入，彻底防止陈旧数据反覆盖新数据。
-</details>
+> **生产避坑**：不要在日志索引里用 `DELETE BY QUERY` 逐行删除 90 天前的旧日志！那会触发海量的段重写与磁盘 IO 风暴；用 ILM 按周期整块删除底层滚动索引，几乎 0 开销瞬间释放几百 GB 空间。
 
 ## 阶段三：分片规划、集群调优与防雪崩（第 16–24 课）
 
@@ -362,7 +355,7 @@ curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,
 
 ### 第 17 课 `【核心必学】` 单个分片甜点大小：`10 GB – 50 GB`！（别建几千个 1MB 碎分片！）
 
-很多新手以为分片越多并发越快，按天建索引、每天开 10 个主分片 1 个副本，一年攒出 7,300 个每个只有几 MB 的“碎玻璃分片”！殊不知**每个 Shard 本质上都是一个完整的 Lucene 独立实例**，就算里面只有 1 条数据，照样要常驻占用 JVM 堆内存、文件句柄和元数据开销。过多碎分片（Oversharding）会直接把集群拖入无休止的 Full GC；反过来单分片大到 200 GB，一旦节点重启恢复搬运数据能耗时半天。把单个分片稳稳控制在 **`10 GB – 50 GB`**，是全行业用血泪换来的黄金甜点区。
+很多新手以为分片越多并发越快，按天建索引、每天开 10 个主分片 1 个副本，一年攒出 7,300 个每个只有几 MB 的“碎玻璃分片”！殊不知**每个 Shard 本质上都是一个完整的 Lucene 独立实例**，就算里面只有 1 条数据，照样要常驻占用 JVM 堆内存、文件句柄和元数据开销。过多碎分片（Oversharding）会直接把集群拖入无休止的 Full GC；反过来单分片大到 200 GB，一旦节点重启恢复搬运数据能耗时半天。把单个分片稳稳控制在 **`10 GB – 50 GB`**，是生产环境验证出的推荐区间。
 
 ```bash
 # 揪出集群里所有小于 1GB 的碎分片或大于 60GB 的巨无霸分片
@@ -398,11 +391,11 @@ curl -s "http://localhost:9200/_cluster/health?pretty"
 curl -s "http://localhost:9200/_cluster/allocation/explain?pretty"
 ```
 
-> **生产避坑**：千万别搭“2 台节点”的所谓高可用 ES 集群！2 节点的法定票数是 `2/2 + 1 = 2`，挂掉任意 1 台整个集群立刻失去多数派陷入不可用，比单机故障面还翻倍；**高可用集群最少 3 节点起步**。
+> **生产避坑**：不要搭“2 台节点”的所谓高可用 ES 集群！2 节点的法定票数是 `2/2 + 1 = 2`，挂掉任意 1 台整个集群立刻失去多数派陷入不可用，比单机故障面还翻倍；**高可用集群最少 3 节点起步**。
 
 ### 第 20 课 `【核心必学】` 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查
 
-线上突然有接口耗时飙到 10 秒，或者客户端频繁收到 `circuit_breaking_exception: [parent] Data too large`，千万别慌！**断路器（Circuit Breaker）** 其实是 ES 的保命保险丝——当某条畸形大聚合或深分页估算内存快撑爆 JVM 堆（默认超 95%）时，它宁愿直接报错掐死这条查询，也不让整个节点 OOM 崩溃拖垮全站。排查慢查询和内存刺客，只需要开启**索引级慢查询日志**并配合 **`profile: true`**，就能精确到毫秒揪出是哪个子句拖慢了全场。
+线上突然有接口耗时飙到 10 秒，或者客户端频繁收到 `circuit_breaking_exception: [parent] Data too large`，不要慌！**断路器（Circuit Breaker）** 是 ES 的保命保险丝——当某条畸形大聚合或深分页估算内存快撑爆 JVM 堆（默认超 95%）时，它宁愿直接报错掐死这条查询，也不让整个节点 OOM 崩溃拖垮全站。排查慢查询和内存刺客，只需要开启**索引级慢查询日志**并配合 **`profile: true`**，就能精确到毫秒揪出是哪个子句拖慢了全场。
 
 ```json
 # 为索引动态开启慢查询日志（超过 500ms 即记录 WARN 级完整 DSL）
@@ -512,16 +505,6 @@ POST /shop_products/_search
 ```
 
 > **生产避坑**：多字段排序里最后拼上一个唯一决胜字段（如 `sku_id: asc`），不仅保证同分商品翻页顺序绝对稳定不漂移，也顺带为下一跳无缝启用 `search_after` 铺平了道路！
-
-<details>
-<summary>自测：为什么在 Elasticsearch 中，JVM 堆内存通常建议不超过 31GB（即便服务器有 128GB 内存）？</summary>
-超过约 31–32GB 后 JVM 无法再启用 Compressed Oops 指针压缩，对象指针体积翻倍反而大幅降低有效堆容量；剩余物理内存交给操作系统 Page Cache 缓存 Lucene 倒排索引文件，搜索反而快得多！
-</details>
-
-<details>
-<summary>自测：查询“状态等于 ON_SALE 且价格 ≤ 1000 元”时，为什么放 bool.filter 比放 bool.must 更快？</summary>
-filter 上下文只判断“是否匹配（Yes/No）”而不计算相关性 _score，且 Elasticsearch 会自动缓存高频 filter 的 Bitset 位图供后续请求毫秒级复用。
-</details>
 
 ## 附录 A：避坑速查
 - 主分片数创建后**不可直接原地改**（须建新索引 + 别名切换）。

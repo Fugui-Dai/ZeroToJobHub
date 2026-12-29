@@ -1,8 +1,5 @@
 # 科学决策、认知偏差与概率思维教程（28 课 + 2 附录）
 
-> **官方/权威文档直链**：[Nobel Prize：Kahneman 研究介绍](https://www.nobelprize.org/prizes/economic-sciences/2002/kahneman/facts/) · [APA 心理学词典](https://dictionary.apa.org/) · [Harvard Business Review：事前验尸](https://hbr.org/2007/09/performing-a-project-premortem) · [Behavioural Insights Team](https://www.bi.team/)  
-> *安全提示：只从 `https://` 官方或正规机构核对依据；本课提供通用教育，不替代医疗、法律、投资或心理专业意见。*
-
 > **前置知识与本课定位**：零基础可学，只需一台可用计算器的设备或纸笔。课程提供一般决策教育，不替代医疗、法律、投资或心理健康专业意见。
 
 科学决策不是追求每次都猜中，而是在信息不完整、时间和情绪有限的条件下，采用更少盲点、更能纠错的流程。本课把认知心理学的偏差研究、概率思维与一线复盘工具转成普通成年人能操作的步骤，适用于消费、学习、工作、城市与职业选择。
@@ -45,6 +42,13 @@
 </details>
 
 > 官方/权威延伸：[Nobel Prize：Kahneman 研究介绍](https://www.nobelprize.org/prizes/economic-sciences/2002/kahneman/facts/)
+
+
+#### 科学决策四步全景框架
+
+```text
+明确目标与可逆性 ──► 列出备选方案与基准概率 ──► 排查常见认知偏差 ──► 事前验尸与设止损复盘线
+```
 
 ### 第 2 课 `【零基础必修】` 可逆决策（双向门）vs 不可逆决策（单向门）
 

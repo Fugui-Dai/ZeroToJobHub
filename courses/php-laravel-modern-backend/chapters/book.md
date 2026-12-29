@@ -21,6 +21,9 @@ Fiber 提供协作式并发基础：Fiber 可以在代码中挂起与恢复，�
 
 **本课验收**：写一个带 `declare(strict_types=1)` 的状态枚举与 `match` 映射，再写一个构造时校验的只读值对象；列出类型系统能防什么、不能防什么。口诀：**类型提前报错，枚举消灭魔法串，Fiber 是基础不是魔法。**
 
+
+> **主流开发工具 / IDE**：推荐使用 **PhpStorm** 或 **VS Code（Intelephense 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课 `【零基础必修】` Composer 与 PSR-4：自动加载和版本锁是工程地基
 
 Composer 管理 PHP 依赖，`composer.json` 声明包与脚本，`composer.lock` 锁定实际版本。部署时用 `composer install --no-dev` 之类命令按锁文件安装，不要在生产执行 `composer update` 临时碰运气；更新依赖应在开发或 CI 完成，检查变更说明、PHP 版本约束与安全公告。Composer 脚本能执行代码，生产可按环境禁用不必要脚本并采用可信镜像。

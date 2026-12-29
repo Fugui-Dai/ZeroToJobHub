@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>私有代码托管与自建：GitLab、Gitea、Forgejo、Git LFS 与权限审计（26 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("glb_gth_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -48,17 +49,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">SaaS/内网边界 → GitLab MR/Runner/CI → Gitea 与 Forgejo → Git LFS、镜像迁移、角色权限、审计和灾难恢复</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>从代码托管概念讲起；实操会使用基础 Git 与命令行，建议同步学习 Git 入门 · 2026 官方文档与工具核验</span></div><div class="pr-links"><a class="pr-link" href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">顺手看：Git 版本控制入门 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2011–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">团队既要托管 Git 仓库，也要管理群组、评审、流水线、制品和审计；SaaS 与轻量自建平台因此并行发展，Git LFS 又把大文件从普通 Git 历史中分离出来。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2011</span><span class="ztjh-origin-ev">GitLab 项目出现，自托管 Git 协作平台持续整合 CI 与权限</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">Git LFS 发布并随 GitHub 支持推广，大文件指针模式开始普及</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">Gitea 从 Gogs 生态分化，轻量社区版 Git 托管继续发展</span></li><li><span class="ztjh-origin-yr">2022</span><span class="ztjh-origin-ev">Forgejo 作为 Gitea 社区分支出现，开源治理与自建选择更丰富</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>代码托管不是文件服务器，理解权限、流水线、LFS、审计和恢复才能让研发资产真正可控。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-git_platform_lab">🛠 托管平台选型、LFS 规则与仓库角色判别实验台</a></div>
     <h1 id="top" class="book-title">私有代码托管与自建：GitLab、Gitea、Forgejo、Git LFS 与权限审计</h1>
 <p>从 SaaS 与内网部署边界出发，理解 GitLab Group/Project/MR/Runner、Gitea 与 Forgejo 轻量自建、受保护分支、Git LFS、镜像迁移、角色权限、审计日志和备份恢复。重点不是背产品菜单，而是把代码、权限、流水线、密钥与大文件作为一套可审计的研发资产来治理。</p>
@@ -71,6 +61,7 @@
 <h4 class="sub-h4">红线与常见误区</h4>
 <p>本课最容易出问题的地方是：只因“自建更安全”就忽略补丁、备份和值班成本，或把机密仓库顺手建在公开 SaaS 免费账户。错误往往不是工具不会用，而是前提未确认、断言只覆盖快乐路径、权限过大或失败后没有恢复。先用最小案例验证假设，再逐步增加真实度；任何破坏性动作都要有明确授权、独立数据和可执行回滚。不要用重试掩盖不稳定，不要靠肉眼代替断言，也不要把敏感令牌、用户数据或内网地址写进公开报告。</p>
 <h4 class="sub-h4">验收与迁移</h4>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：账号、组织、群组与项目：权限从目录结构开始而不是从个人分享开始"><div class="lesson-head"><h3 class="lesson-title">第 2 课：账号、组织、群组与项目：权限从目录结构开始而不是从个人分享开始 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">场景与目标</h4>
@@ -354,7 +345,7 @@ function platformFit() {
       root.querySelector("#glb_btn_role").addEventListener("click", roleFor);
       platformFit(); lfsRule(); roleFor();
     
-  // LocalStorage persistence (controls only, zero innerHTML)
+  // LocalStorage persistence (controls only, safe DOM)
   var _lsKey = "it_git_platform_lab_v1";
   var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
   function _saveState() {
@@ -474,59 +465,11 @@ function platformFit() {
 <p>迁移评估至少包括：仓库数量与总体积、LFS 和制品占用、分支标签规模、Issue 与合并请求是否保留、用户和组映射、机器人及部署密钥、Webhook、CI 变量和发布流程、审计留存、网络出口与成本。对必须保留的历史先用裸镜像和数据库备份做可丢弃演练，再确定切换窗口。旧平台退役不能只看代码仓，还要吊销令牌、迁移密钥、关闭 Webhook、保留审计并重新核对 DNS 与 Runner。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：12 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：12 道折叠自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<details class="qa-box">
-<summary>自测 1：自建平台最常见的隐性成本是什么？</summary><div class='qa-body'>
-<p>参考答案：持续升级、安全补丁、备份恢复、监控告警、存储扩容、值班处置和具备平台能力的人员，这些通常高于服务器费用。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 2：为什么不应长期给成员直接加个人仓库权限？</summary><div class='qa-body'>
-<p>参考答案：个人授权难以审计和回收；通过群组继承与少量项目例外能形成稳定边界，离职与调岗也更容易批量处理。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 3：SSH 密钥和个人访问令牌如何分层？</summary><div class='qa-body'>
-<p>参考答案：SSH 密钥主要证明开发机身份，令牌用于 HTTPS 或 API，自动化应使用独立、最小权限、可过期和可吊销的凭据。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 4：受保护分支至少应阻止哪些动作？</summary><div class='qa-body'>
-<p>参考答案：通常禁止直接推送和强推，要求评审与检查通过，限制删除和绕过权限，并对紧急例外保存审计。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 5：Runner 为什么需要按信任级别隔离？</summary><div class='qa-body'>
-<p>参考答案：不可信分支或外部贡献代码可能读取缓存、令牌、宿主文件和网络资源；隔离执行环境与权限能减少横向影响。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 6：缓存和制品有什么区别？</summary><div class='qa-body'>
-<p>参考答案：缓存用于加速可重建任务，允许失效；制品是流程需要保留的输出，应有明确版本、权限、校验和保留策略。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 7：Gitea 单二进制为什么仍需要数据库和仓库备份？</summary><div class='qa-body'>
-<p>参考答案：程序文件与业务数据分离，仓库在文件目录、用户与权限在数据库、大文件在 LFS，缺少任一组件都无法完整恢复。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 8：怎样判断 Git LFS 已正确使用？</summary><div class='qa-body'>
-<p>参考答案：历史提交中看到的是小型指针，对应大对象存在 LFS 存储，克隆后取回内容哈希一致，且配额与权限可控。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 9：先提交大文件再加属性规则为什么无效？</summary><div class='qa-body'>
-<p>参考答案：历史对象已经进入普通 Git 对象库；后续规则只影响新提交，必须清理或迁移历史并让团队重新同步。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 10：clone mirror 迁移后要核对哪些引用？</summary><div class='qa-body'>
-<p>参考答案：所有分支、标签、默认分支、提交关系，以及 LFS 对象、制品和必要的附带资产；随后执行真实克隆与构建。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 11：发现密钥泄露后的第一动作是什么？</summary><div class='qa-body'>
-<p>参考答案：在安全渠道确认范围并立即吊销或轮换有效凭据，防止继续滥用；随后保存证据、清理历史并评估访问日志。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 12：没有恢复演练的备份为什么不可信？</summary><div class='qa-body'>
-<p>参考答案：备份文件可能缺失、损坏、时间点不一致或缺少密钥配置；只有从备份独立恢复并验证关键功能，才证明它可用。</p>
-</div></details>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 C：仓库迁移验收清单"><div class="lesson-head"><h3 class="lesson-title">附录 C：仓库迁移验收清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <p>切换前必须冻结写入并记录时间点，确认组织与成员映射、默认分支、分支与标签数量、保护规则、CODEOWNERS、Runner 标签、CI 变量范围、Webhook、LFS 配额和制品命名空间。切换中提供只读通知与明确回退点，按引用清单核对新旧哈希；安排一次真实 SSH 克隆、HTTPS 克隆、流水线构建和 LFS 文件取回。切换后撤销旧平台令牌、停用旧 Runner、关闭双向同步、保留只读审计窗口，并收集团队问题。不要只验管理员首页，不同角色和自动化账号都要抽样。</p>
 </div></article>
-<h3 id="sec-5-430" class="sub-h3">老师傅压箱底：实战绝招与随身工具箱</h3>
+<h3 id="sec-5-373" class="sub-h3">老师傅压箱底：实战绝招与随身工具箱</h3>
 <h4 class="sub-h4">一、先保代码资产和凭据，再修页面</h4>
 <p>代码托管平台出问题时，用户第一眼看到登录失败或页面 500，但真正不可替代的是仓库对象、数据库元数据、LFS 对象、配置与密钥。救火顺序是先确认故障范围，停止可能扩大损坏的升级或同步，保全日志与数据库快照，再切换只读或恢复入口。误删仓库先看最近备份、镜像副本和审计记录，不要立即在唯一实例上执行不可逆修复。泄露令牌则先吊销与轮换，再讨论删除哪条提交；只删文件而不失效凭据，攻击者仍可直接使用。</p>
 <h4 class="sub-h4">二、自建的边界是运营能力，不是安装成功</h4>

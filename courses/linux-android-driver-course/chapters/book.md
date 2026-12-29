@@ -1,7 +1,5 @@
 # Linux 内核与 Android 驱动开发实战：字符设备 / DTS / I2C / SPI / 屏显与 HAL（40 课 + 3 附录）
 
-> **课程定位**：驱动开发不是会写一个 `probe()` 就算完成，而是理解用户态、内核与硬件之间的边界，知道资源由谁拥有、上下文能否睡眠、错误如何恢复、如何用日志和仪器证明结论。本课按“零基础 → 入门 → 进阶 → 深入 → 精通”五级阶梯，从首个 `.ko` 走到总线、多媒体、DMA、Android HAL 与量产 Bring-up。
-
 > **实验与安全红线**：所有模块加载、内核配置修改、设备树覆盖和调试命令只允许在 QEMU、隔离虚拟机或个人学习开发板上执行，禁止直接在生产服务器或主力工作机上加载未经审查的模块。CAN 与车载总线只能在隔离 `vcan` 或断电的个人实验台验证，严禁接入真实道路车辆安全网关，也不提供实车报文注入方法。基础可先衔接 [《C 语言》](../c-zero-to-job/index.html)、[《Linux Ubuntu》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)、[《Framework》](../android-framework-course/android_framework_course.html)、[《AOSP/RK/全志》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)、[《系统移植与 OTA》](../android-porting-rom-ota-course/Android_Linux系统移植与ROM定制实战_裁剪_签名_OTA教程.html) 与 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。内核接口与 Android KMI 规则会随版本变化，应以目标内核分支和官方文档为准。
 
 ## 阶段一：零基础破冰——内核全景、实验台与首个 `.ko`（第 1–6 课）
@@ -23,6 +21,9 @@
 驱动也有多种形态：字符设备暴露字节流和 ioctl，miscdevice 适合单实例小设备，platform_driver 绑定 SoC/板级资源，I2C/SPI 驱动访问总线外设，IIO、Input、V4L2、DRM、ALSA 与网络驱动接入标准子系统。选择框架时应先问用户态需要什么统一模型，而不是重新发明一组只有自己会用的 ioctl。
 
 Android 又增加 GKI/KMI、Vendor Module、AIDL HAL、init rc、SELinux 与 VINTF 约束。内核驱动能被 Linux 编译并不代表能通过 Android 兼容性要求；从第一天就要把 DTS、Kconfig、日志、错误处理和权限写进验收，而不是量产前补包装。
+
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio + CLion / VS Code**（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 搭建零风险实验台：QEMU、开发板、U-Boot 与 FIT
 

@@ -1,6 +1,5 @@
 # 全端登录与第三方授权实战：账号密码 / Google / 微信 / QQ 登录（24 课 + 2 附录）
 
-> **课程定位**：帮想给自己的 **PC 网站、手机 H5、微信小程序、Android / iOS / 鸿蒙 App 或桌面客户端** 做好登录系统的开发者，从零吃透 **① 通用登录底座与安全铁律（密码慢哈希 / 短信防刷 / Session / JWT / OAuth 2.0 / OIDC） → ② Google 登录全端实战（Web GIS / Android Credential Manager / iOS / 后端 ID Token 验签） → ③ 微信登录全端实战（`OpenID` vs `UnionID` / PC 扫码 / 公众号 H5 / 小程序 `wx.login` / App OpenSDK） → ④ QQ 互联登录全端实战（PC OAuth 2.0 / `unionid=1` / JSONP 响应 / 移动端 SDK） → ⑤ 多渠道统一账号绑定、合并、合规上架（含 iOS Guideline 4.8 与账号注销）与上线验收！**  
 > **与现有课程的分工**：① 认证授权协议与 RBAC 通识 → [《服务端认证授权与身份安全》](../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html)；② 小程序端开发 → [《微信小程序与云开发》](../wechat-miniprogram-cloud/微信小程序与微信云开发零基础到上线教程.html)；③ App 隐私合规与上架规范 → [《App 与 PC 软件上架实战》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)；④ 登录后收款闭环 → [《微信支付与支付宝支付全端接入实战》](../wechat-alipay-payment-course/微信支付与支付宝支付全端接入实战_手机端_电脑端_验签_退款与对账教程.html)。  
 > **安全与合规红线**：所有 **`Client Secret` / `AppSecret` / `AppKey` 严禁写入前端、App 安装包或 Git 仓库**；绝不信任前端直传的 `user_id`、`openid` 或未验证邮箱；涉及第三方登录的国内 App 必须在用户同意隐私政策后再初始化 SDK，iOS App Store 上架需核对苹果 **Guideline 4.8**（通常需同步提供 Sign in with Apple）并支持账号注销；具体接口字段、费率与审核规则请以 **[Google OIDC 文档](https://developers.google.com/identity/protocols/OpenIDConnect)**、**[微信开放平台](https://open.weixin.qq.com/)** 与 **[QQ 互联官网](https://connect.qq.com/)** 最新公告为准！
 
@@ -17,6 +16,14 @@
 3. **跨端串联身份**：借助手机号、`UnionID` 或已验证邮箱，能把 PC 网页、手机 H5、小程序、App 里的同一位用户无缝认出来。
 
 > **大白话口诀**：第三方登录本质是 **“你找个大家都信的大厂开介绍信（签名的令牌/临时授权码），后端核验介绍信是真的之后，再给你自家系统发一张门禁卡（Session / Token）！”**
+
+
+#### 全端登录与第三方授权核心文件/配置清单
+
+- **必备配置**：回调域名（Redirect URI 白名单）、`AppID / AppSecret`（仅存服务端环境变量，严禁进前端）、`state` 防 CSRF 随机数、JWT/Session 存储表与账号绑定关联表（`user_oauth_identities`）。
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【零基础必修】` 四种登录底座一表看懂：Session、JWT、OAuth 2.0 与 OIDC
 写第三方登录前，先把这 4 个高频英文词翻译成人话，以后看任何官方文档都不再发懵：
@@ -41,7 +48,7 @@
      └──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）
 ```
 
-### 第 3 课 `【核心必学】` 一张防串号的用户表设计（千万别在 `users` 表塞满第三方字段！）
+### 第 3 课 `【核心必学】` 防串号的用户表设计（避免在 `users` 表堆砌第三方字段）
 新手最爱这样建表：`users(id, phone, google_id, wechat_openid, wechat_unionid, qq_openid, qq_unionid, ...)`——接第 4 个渠道（比如 Apple、GitHub、飞书）就要改表结构，而且同一用户绑两个渠道极易写乱！
 
 **生产级标准设计永远拆成 2 张核心表（+ 1 张刷新令牌表）：**
@@ -204,7 +211,7 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
 - **`OpenID`**：同一用户在你**某一个具体 `AppID` 下**的唯一编号。你的小程序和你的 PC 网站 `AppID` 不同 → 同一用户拿到的 `openid` **完全不同！**
 - **`UnionID`**：同一用户在你**同一个微信开放平台账号下所有已绑定应用**里的**全局唯一编号**！无论用户先在小程序点登录，还是后来在 App、PC 网站扫码，只要绑定了同一个开放平台，拿到的 **`unionid` 一模一样**，天然打通全端资产！
 
-> **血泪提醒**：如果项目早期先上线了小程序，**在有用户数据之前就尽早把小程序绑定到微信开放平台！** 晚绑虽然也能拿到 `unionid`，但老用户历史表里只存了 `openid`，迁移合并时会非常痛苦！
+> **重要提醒**：如果项目早期先上线了小程序，**在有用户数据之前就尽早把小程序绑定到微信开放平台！** 晚绑虽然也能拿到 `unionid`，但老用户历史表里只存了 `openid`，迁移合并时会非常痛苦！
 
 ### 第 12 课 `【核心必学】` PC 电脑网站：微信扫码登录（`qrconnect` 与内嵌 `wxLogin.js`）
 前置条件：在 [微信开放平台](https://open.weixin.qq.com/) 创建 **网站应用**，审核通过并配好 **已 ICP 备案的授权回调域**（如 `auth.example.com`，不要带 `https://` 和路径！）。

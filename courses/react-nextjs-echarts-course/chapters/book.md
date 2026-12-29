@@ -21,6 +21,9 @@ Next 在 React 之上组织路由、渲染和数据；先分清哪些文件在�
 
 <!-- WIDGET:nextjs_rsc_lab -->
 
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课：App Router 文件约定：page、layout、route 与私有目录`【零基础必修】`
 page 暴露可访问 UI，layout 包裹子路由并保留状态，route 定义 HTTP handler，loading/error/not-found 提供路由段边界；文件夹名映射 URL 段，私有 _folder 不参与路由，route group (group) 组织布局但不进 URL。并行/拦截路由要按真实产品需要再学，不能为了结构美观制造路由冲突。
 

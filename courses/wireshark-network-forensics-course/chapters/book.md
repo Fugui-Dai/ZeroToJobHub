@@ -19,7 +19,7 @@
   3. **网络层（IPv4 / IPv6）**：写明源和目标 **IP 地址**——相当于城市和街道门牌号；
   4. **数据链路层（Ethernet 以太网）**：写明下一跳设备的 **MAC 硬件地址**——相当于小区内送货的快递车车牌号。
 - **Wireshark 中间窗格的秘密**：你在 Wireshark 里看到的 `Frame → Ethernet II → Internet Protocol → Transmission Control Protocol → HTTP` 五行折叠树，就是把快递箱**从外到内逐层拆开**给你看！
-- **老师傅避坑**：新手抓包最容易被密密麻麻的十六进制吓退——其实 95% 的时间你只需要看**中间那栏 Wireshark 帮你翻译好的中文/英文树形字段**，几乎不用人肉数最下面那栏十六进制字节！
+- **老师傅避坑**：新手抓包最容易被密密麻麻的十六进制吓退——绝大多数时候只需查看**中间那栏 Wireshark 帮你翻译好的中文/英文树形字段**，几乎不用人肉数最下面那栏十六进制字节！
 
 ### 第 3 课 Wireshark 安装、抓包网卡选择与三大窗格精通 `【零基础必修】`
 - **大白话类比**：打开 Wireshark 就像坐进航空塔台，屏幕清晰分为 3 个核心窗口：
@@ -61,7 +61,7 @@
   - **只有大量 `SYN` 发往同一台主机几十个不同端口，且对方频繁回 `RST,ACK`**：典型的端口扫描探测特征（过滤：`tcp.flags.syn == 1 && tcp.flags.ack == 0`）；
   - **连接建立前卡住、反复重发 `SYN` 没回音**：大概率被防火墙静默丢包（DROP）或目标主机不在线；
   - **正常传着数据突然收到 `RST`**：常见于后端进程崩溃、负载均衡空闲超时掐线、或中间安全设备阻断连接。
-- **老师傅避坑**：看 TCP 序号时，Wireshark 默认开启了 **Relative Sequence Numbers（相对序号，从 0/1 开始算）**，读起来极其舒服，别忘了真实网络上初始序号（ISN）其实是防猜测的 32 位大随机数！
+- **老师傅避坑**：看 TCP 序号时，Wireshark 默认开启了 **Relative Sequence Numbers（相对序号，从 0/1 开始算）**，读起来极其舒服，别忘了真实网络上的初始序号（ISN）是防猜测的 32 位大随机数！
 
 ### 第 8 课 定位线上网络卡顿：TCP 重传、乱序、零窗口与 RTT 分析 `【核心必学】`
 - **大白话类比**：快递送得慢，究竟是路上堵车丢件（网络丢包重传），还是收件人仓库塞满了收不进去（接收端应用处理太慢导致 `ZeroWindow`）？一条过滤语 **`tcp.analysis.flags`** 直接给出医学诊断书！
@@ -159,7 +159,7 @@ tshark -r sample.pcap -Y "http.request" -T fields -e ip.src -e http.request.meth
 - **老师傅避坑**：发现疑似周期性心跳先别急着一惊一乍！先排除正常软件的定时心跳（如即时通讯软件、NTP 时间同步、杀毒软件病毒库检查、Prometheus 监控探针），核实目标域名归属后再下结论。
 
 ### 第 18 课 现代网络检测规则：Suricata / Zeek（Bro）与企业级流量防线 `【进阶精通】`
-- **大白话类比**：Wireshark 是人工显微镜，企业千兆/万兆出口不可能靠人眼盯包，于是诞生了两大开源蓝队神器：
+- **大白话类比**：Wireshark 是人工显微镜，企业千兆/万兆出口不可能靠人眼盯包，于是诞生了两款常用开源蓝队工具：
   - **Zeek（原 Bro）**：把海量原始网络流量实时提炼成极易检索的结构化日志（`conn.log` 连接摘要、`dns.log`、`http.log`、`ssl.log`、`files.log`），体积只有原始 PCAP 的 1%–5%，却保留了 95% 的取证精华！
   - **Suricata（IDS / IPS）**：高速流量特征检测引擎，按规则实时告警或阻断已知恶意通信特征。
 - **老师傅避坑**：把 **`Wireshark/tshark`（微观精查） + `Zeek`（宏观流量日志） + `Sysmon`（主机端进程绑定）** 串起来讲给面试官听，这就是标准的中高级蓝队“网端联动溯源思维”！
@@ -185,7 +185,7 @@ tshark -r sample.pcap -Y "http.request" -T fields -e ip.src -e http.request.meth
 - **大白话类比**：浏览器打开正常、但手机 App 或老客户端调用自家 HTTPS 接口突然报错断开，抓包看 **`tls.alert_message`** 瞬间破案：
   - 看到 `Unknown CA` / `Certificate Unknown`：通常是服务器 Nginx 只配了叶证书、**漏配了中间证书链（fullchain.pem）**；
   - 看到 `Protocol Version` / `Handshake Failure`：客户端与服务端支持的 TLS 版本或加密套件无交集（如服务端仅留 TLS 1.3 而极老嵌入式设备只支持 TLS 1.2）。
-- **老师傅避坑**：凡是遇到 HTTPS 建连失败，第一时间过滤 **`tls.alert_message`**，服务器或客户端其实已经在明文 Alert 报文里亲口告诉你具体失败原因了！
+- **老师傅避坑**：凡是遇到 HTTPS 建连失败，第一时间过滤 **`tls.alert_message`**，Alert 报文中通常已直接给出具体失败原因。
 
 ### 第 22 课 面试高频 PCAP 机试题拆解与答题套路 `【求职考证】`
 - **真实企业蓝队/安全岗常考 4 道机试原题思路**：
@@ -216,17 +216,6 @@ tshark -r sample.pcap -Y "http.request" -T fields -e ip.src -e http.request.meth
 - Suricata 开源入侵检测引擎官方文档：`https://docs.suricata.io/`
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：为什么在 Wireshark 显示过滤器里写 `ip.addr != 192.168.1.1` 往往达不到排除该 IP 的效果？应该怎么写？</summary>
-因为每个 IP 包同时有 `ip.src` 和 `ip.dst` 两个地址，只要其中任意一个不等于 `192.168.1.1`，`ip.addr != 192.168.1.1` 就会判定为真从而放行该包。正确写法是整体取反：`!(ip.addr == 192.168.1.1)`。
-</details>
-
-<details><summary>自测 2：全站启用 HTTPS（TLS 1.3）后，蓝队在不解密流量的情况下还能从 PCAP 里提取哪些高价值取证线索？</summary>
-仍可提取：① 通信双方的 IP、端口、时间间隔（心跳周期规律）与上下行字节量；② 对应的 DNS 解析记录；③ TLS `ClientHello` 中的明文 SNI 目标域名与 JA3/JA4 客户端指纹。
-</details>
-
-<details><summary>自测 3：线上发现某接口超时，抓包看到接收方持续发出 `TCP ZeroWindow`，说明瓶颈更可能在网络链路还是接收端程序？</summary>
-瓶颈在接收端应用程序！`ZeroWindow` 表示接收方的 TCP 接收缓冲区已彻底塞满、应用层来不及 `read()` 消费数据（常见于 GC 卡顿、线程死锁或慢阻塞 IO），而不是网线丢包。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

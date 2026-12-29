@@ -15,6 +15,9 @@ TTL 是允许缓存多久的秒数，不是“生效时间”。降低 TTL 只�
 
 *(配图占位 `P-250`：用户→递归 DNS→权威 DNS→CDN 边缘节点→源站完整解析与回源图，见页面底部占位卡。)*
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【零基础必修】` A、AAAA、NS 与 CNAME：地址、授权和别名怎么选
 A 把主机名映射到 IPv4，AAAA 映射到 IPv6，NS 指明某个区域由哪些权威服务器负责，CNAME 表示“这个名字是另一个规范域名的别名”。多台业务主机适合 A/AAAA，CNAME 常见于把 `www.example.com` 指向 CDN 或 PaaS 提供的目标名；NS 属于区域委派，不是普通业务记录。
 

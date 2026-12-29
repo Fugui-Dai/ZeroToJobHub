@@ -46,6 +46,9 @@
 
 官方资料：[Stripe Payments](https://docs.stripe.com/payments)；[PCI SSC](https://www.pcisecuritystandards.org/)。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【核心必学】` 实物商品与数字虚拟商品红线：iOS 与 Android 内购政策怎样选
 
 同样叫“支付”，卖一本书和卖一项 App 内会员的规则并不相同。应用商店对数字内容、订阅、游戏币与数字服务通常有自己的账单系统要求；实体商品、线下服务和部分跨平台服务则可能允许外部支付。

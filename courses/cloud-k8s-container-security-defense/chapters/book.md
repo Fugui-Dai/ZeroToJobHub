@@ -16,6 +16,14 @@
 
 落地检查要落到“谁拥有、谁能改、失败怎么办”三列：构建镜像的流水线只能推送批准仓库，运行节点只能拉取签名制品，API 写权限按命名空间和资源收窄，云角色绑定到具体工作负载身份。每一项假设都必须有日志或测试证明，例如检查运行器凭据、Registry 不可变设置、准入拒绝记录与节点运行时版本。对于历史例外，列出负责人、到期时间和补偿措施；无法解释来源的镜像不要为了省事继续使用，应隔离并从可信源重建。这样后续发现漏洞或事件时，才能从 Pod 追到镜像摘要、构建记录、人员与云资源，而不是在多个平台之间靠截图猜测。
 
+
+#### 容器与 Kubernetes 纵深防御架构（4C 模型）
+
+```text
+Cloud (云 IAM/网络边界) ──► Cluster (API Server RBAC/审计/etcd 加密)
+                                ──► Container (最小镜像/非 root/seccomp) ──► Code (依赖漏洞/密钥不入仓)
+```
+
 ### 第 2 课 云原生攻击面地图：构建、镜像、仓库、集群与运行时 `【零基础必修】`
 
 - **构建端**：Dockerfile、基础镜像、软件包、构建参数、CI Runner、缓存和签名凭据。构建机常持有推送权限，被污染的依赖或脚本可能产出看似正常的镜像。
@@ -379,62 +387,6 @@ NetworkPolicy 设计从业务调用图开始：先标出每个工作负载必须
 官方入口：Kubernetes 安全文档 `https://kubernetes.io/docs/concepts/security/`、Pod Security Standards `https://kubernetes.io/docs/concepts/security/pod-security-standards/`、Network Policies `https://kubernetes.io/docs/concepts/services-networking/network-policies/`、Docker Security `https://docs.docker.com/engine/security/`、CNCF 软件供应链安全资源 `https://github.com/cncf/tag-security`、CIS Benchmarks `https://www.cisecurity.org/cis-benchmarks`。云厂商元数据与会话令牌细节以当前官方文档为准。
 
 ### 附录 B：14 道折叠自测 `【核心必学】`
-
-<details><summary>自测 1：容器与虚拟机最重要的安全差异是什么？</summary>
-容器共享宿主机内核，隔离依赖 namespace、cgroup、capabilities、seccomp 与 MAC 等；内核漏洞和特权配置可能跨边界。
-</details>
-
-<details><summary>自测 2：为什么 `privileged` 是红线？</summary>
-它放宽大量能力、设备和安全限制，使工作负载接近宿主控制，应只交给严格隔离的可信节点组件。
-</details>
-
-<details><summary>自测 3：镜像 tag 与 digest 有什么差别？</summary>
-tag 可改指，digest 绑定内容；生产应使用并验证固定摘要及签名/来源。
-</details>
-
-<details><summary>自测 4：SBOM 能直接判断漏洞严重吗？</summary>
-不能；它提供组件清单，还要结合版本、CVE、可达性、运行环境、暴露面和修复情况。
-</details>
-
-<details><summary>自测 5：Kubernetes Secret 自动安全吗？</summary>
-不；需 etcd 加密、RBAC、节点/挂载控制、最小读取、轮换和审计，高敏密钥优先外部系统。
-</details>
-
-<details><summary>自测 6：创建 Pod 权限为什么高危？</summary>
-可指定 ServiceAccount、卷、宿主网络和工作负载，间接接触节点与云身份。
-</details>
-
-<details><summary>自测 7：PSA 与策略引擎谁替代谁？</summary>
-不互相替代；PSA 提供标准命名空间基线，策略引擎做更细和自定义准入，二者都需测试与治理。
-</details>
-
-<details><summary>自测 8：NetworkPolicy 写了就一定生效吗？</summary>
-不；CNI 必须支持，标签、命名空间、Egress/DNS 需匹配并可验证。
-</details>
-
-<details><summary>自测 9：IMDSv2 能单独解决 SSRF 吗？</summary>
-不能；它是重要纵深控制，应用仍要校验最终解析地址、重定向、协议、出口和最小 IAM。
-</details>
-
-<details><summary>自测 10：审计日志为何不能默认记录完整 Secret？</summary>
-会把敏感值复制到更多系统和长期存储，扩大访问面；记录元数据与资源引用更安全。
-</details>
-
-<details><summary>自测 11：节点 RBAC 很严还需要加固 kubelet 吗？</summary>
-需要；kubelet API 是独立入口，匿名/弱认证可能绕过 API Server 授权到达节点工作负载。
-</details>
-
-<details><summary>自测 12：命名空间足够多租户吗？</summary>
-通常不够；共享节点、CNI、控制面和集群级资源仍需边界与权限设计。
-</details>
-
-<details><summary>自测 13：发现可疑 Pod 只删除 Pod 有何不足？</summary>
-控制器可能重建，泄露的 token/云凭据还可使用，证据也会消失；需隔离、保全、撤销、排查和重建。
-</details>
-
-<details><summary>自测 14：策略控制器不可用时应该怎样？</summary>
-在运行手册预先定义故障模式与补偿控制，关键准入宁可拒绝高风险变更，不让安全默认值悄悄失效。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

@@ -1,10 +1,5 @@
 # 高效阅读、深度理解与清晰写作教程（26 课 + 2 附录）
 
-> **官方/权威文档直链**：[Plain Language Guidelines](https://www.plainlanguage.gov/guidelines/) · [Purdue OWL 写作资源](https://owl.purdue.edu/owl/purdue_owl.html) · [Harvard Writing Center](https://writingcenter.fas.harvard.edu/) · [UNC Writing Center](https://writingcenter.unc.edu/)  
-> *安全提示：只从 `https://` 官方或正规机构核对依据；本课提供通用教育，不替代医疗、法律、投资或心理专业意见。*
-
-> **前置知识与本课定位**：零基础可学；不需要文学理论或专业写作背景。准备长文、邮件、论文和任何你想重写的旧文档即可，所有练习均在离线文本中完成。
-
 阅读和写作不是语文天赋竞赛，而是一套可拆解的信息工程。本课训练四层阅读、证据与前提识别、主题阅读、结论先行、短句动词和三类审稿，最终让读者用更少时间获得准确理解，也让你通过持续输出形成自己的知识网络。
 
 <!-- WIDGET:rwc_clarity_writing_lab -->
@@ -45,6 +40,13 @@
 </details>
 
 > 官方/权威延伸：[Plain Language Guidelines](https://www.plainlanguage.gov/guidelines/)
+
+
+#### 深度阅读与清晰写作全景流程
+
+```text
+带问题选书/速览结构 ──► 精读提取核心论据 ──► 卡片笔记内化 ──► 结论先行写作 ──► 删减冗余反复修订
+```
 
 ### 第 2 课 `【零基础必修】` 选书筛水法：目录、前言、序与信源核查
 

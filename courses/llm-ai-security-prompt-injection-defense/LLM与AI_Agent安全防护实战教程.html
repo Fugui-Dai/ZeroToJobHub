@@ -6,6 +6,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>LLM 与 AI Agent 安全防护：提示词注入、RAG 权限与工具治理（26 课 + 2 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ais_sec_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
@@ -50,17 +51,6 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">把模型输出视为不可信输入 → 隔离直接与间接提示词注入 → RAG 召回前 ACL → 工具与 MCP 最小权限 → 人工审批 → 红队评测、监控与事故响应</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先理解 Web API、身份认证、授权与最小权限，并具备基础提示词和向量检索概念。 · OWASP LLM Top 10 / NIST AI RMF / MITRE ATLAS（2026）</span></div><div class="pr-links"><a class="pr-link" href="../web-security-owasp-lab-course/Web安全防护与OWASP_Top10合法靶场实战教程.html">先学：Web 安全与 OWASP 防护 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
-<!-- ZTJH_ORIGIN_START -->
-<details class="ztjh-origin-card" open>
-  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">2017–至今</span></summary>
-  <div class="ztjh-origin-body">
-    <p class="ztjh-origin-lead">Transformer 架构使大语言模型进入通用应用阶段，模型开始连接检索、记忆与外部工具。自然语言指令与不可信数据缺少天然边界，提示词注入、过度代理、RAG 越权、敏感数据泄露与不安全输出逐渐成为新的应用安全主题。</p>
-    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Transformer 架构论文发布，奠定现代大语言模型基础</span></li><li><span class="ztjh-origin-yr">2022</span><span class="ztjh-origin-ev">社区开始系统讨论提示词注入与间接注入风险</span></li><li><span class="ztjh-origin-yr">2023</span><span class="ztjh-origin-ev">OWASP 社区发布 LLM 应用风险清单并推动 Top 10 实践</span></li><li><span class="ztjh-origin-yr">2025</span><span class="ztjh-origin-ev">OWASP GenAI 安全项目发布更新版 LLM Top 10 风险清单</span></li></ol>
-    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>模型输出不可信、权限必须由传统代码强制、RAG 要在召回前做 ACL、工具调用要有最小权限与人工审批，才能让 AI 应用在真实数据与外部内容中安全运行。</p>
-  </div>
-</details>
-<!-- ZTJH_ORIGIN_END -->
-
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-llm_sec_lab">🛠 OWASP 自评、Agent 权限与 RAG ACL 三合一实验台</a></div>
     <h1 id="top" class="book-title">LLM 与 AI Agent 安全防护：提示词注入、RAG 权限与工具治理</h1>
 <p>本课只针对自有应用、合法本地模型和授权测试集。所有示例强调隔离、最小权限、结构化校验与可审计防御，不提供绕过安全机制、窃取他人数据、投放恶意内容或规避模型安全策略的载荷。模型不是权限边界；真正的控制必须落在传统软件、基础设施与审批流程中。</p>
@@ -69,6 +59,7 @@
 <ul><li><strong>大白话类比</strong>：把机密放进提示词，就像把保险柜密码写在门口告示牌，再叮嘱所有人“千万别看”。系统提示词会进入上下文，可能被泄露、被间接输入干扰，且新模型或提示词微调都可能改变行为，因此不能承担密码学或访问控制职责。</li><li><strong>正确威胁模型</strong>：模型是由数据训练、接收文本并生成文本的概率系统，本质上不保证执行策略。安全边界要由服务端身份认证、数据库归属条件、网络出口策略、密钥隔离、工具白名单和人工审批共同构成。</li><li><strong>本课范围</strong>：输入既有用户问题，也可能有网页、PDF、邮件、工单、知识库和工具返回值；输出既可能展示给用户，也可能触发函数调用。每一个来自不可信来源的字符串都只能作为数据，不能升级成权限。</li><li><strong>合法授权</strong>：测试仅使用自建模型应用、模拟用户、假数据和本地工具。不得向第三方服务上传真实客户资料，也不得对未授权网站、模型或 Agent 发起探测。</li><li><strong>最低安全基线</strong>：身份与租户在服务端确定；检索前过滤；工具参数由服务端绑定上下文；高风险动作人工确认；输出按不可信数据处理；日志脱敏；密钥不进提示词。</li><li><strong>自检</strong>：如果系统提示写“只允许管理员删除”，但删除接口没有服务端鉴权，为什么依然不安全？请用执行路径解释。</li></ul>
 <p>把这一原则写成可验收的架构约束：服务端先确定用户、租户、权限和工具集合，再构造最少的上下文；模型只能在这些已确定选项里提出候选动作，不能自行提升主体或scope。任何拒绝、降级和安全默认值都由普通代码执行，并有日志与回归测试证明。系统提示可以用于提高表达质量和任务一致性，但其中不放口令、私钥、内部授权码或“拥有管理员权限”的虚假声明。评审者应能在不看提示词的情况下，仅凭接口鉴权、数据库条件和网络策略说明为什么机密受保护；如果做不到，就还存在把语言指令误当安全边界的风险。</p>
 <p>验收提问：如果模型改口、提示词泄露或供应商升级，这项控制是否仍由模型之外的代码独立成立？若答案是否定的，就继续把权限与秘密迁出上下文。</p>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PyCharm</strong> 或 <strong>VS Code（Python / Jupyter 扩展）</strong>，<strong>勿用系统记事本编写代码</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Token、上下文与工具调用：安全视角看模型数据流"><div class="lesson-head"><h3 class="lesson-title">第 2 课 Token、上下文与工具调用：安全视角看模型数据流 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>数据流</strong>：文本进入分词器 → 模型上下文 → 生成 token → 应用解析 → 渲染或调用工具。上下文窗口中可同时混有系统说明、用户输入、检索文档、长期记忆、聊天历史和工具结果，它们来自不同信任等级。</li><li><strong>信任标签</strong>：系统配置、开发者规则、用户数据、外部文档和工具结果必须分通道存储，并在组装上下文时保持来源与用途标签。模型可以阅读标签，但权限判断仍由服务端代码执行。</li><li><strong>工具调用不是自然语言的延伸</strong>：模型输出 JSON 只是候选参数，服务端必须校验 schema、长度、枚举、所有者和业务状态，再决定是否执行。模型不能决定自己拥有哪些 scope，也不能自行批准付款、删除或外发。</li><li><strong>上下文污染</strong>：长文档中的一小段指令可能被模型注意；工具返回内容也可能再次进入上下文形成循环。对不可信内容做长度限制、来源标注、分隔封装，并在下一轮调用前重新做权限与策略检查。</li><li><strong>最小示例</strong>：安全参数流为“已认证用户 → 服务端选择 tenant_id → 允许的只读工具 → 服务端限定资源范围 → 返回最小字段”，而不是“模型从提示中读取 tenant_id 并自行填入”。</li><li><strong>自检</strong>：列出上下文中五类输入，并说明哪一类绝不能携带授权决定，哪一类必须在执行前重新验证。</li></ul>
@@ -466,69 +457,13 @@ html:not([data-theme]) .ais-card,html:not([data-theme]) .ais-tool{background:#f8
 <p>官方入口：OWASP GenAI Security Project <code>https://genai.owasp.org/</code>、OWASP LLM Top 10 <code>https://genai.owasp.org/llm-top-10/</code>、NIST AI RMF <code>https://www.nist.gov/itl/ai-risk-management-framework</code>、MITRE ATLAS <code>https://atlas.mitre.org/</code>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：14 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：14 道折叠自测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<details class="qa-box">
-<summary>自测 1：为什么系统提示不能存数据库密码？</summary><div class='qa-body'>
-<p>提示可能泄露或进入日志，模型也不能代替密钥管理系统；服务端应按需使用密钥且不让模型接触。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 2：提示词注入分类器通过后还要做什么？</summary><div class='qa-body'>
-<p>继续按不可信输入处理，执行权限、schema、输出编码、高风险审批和审计。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 3：直接与间接注入差别是什么？</summary><div class='qa-body'>
-<p>前者来自当前用户输入，后者藏在网页、文档、邮件、记忆或工具结果等第三方内容中。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 4：模型输出为什么不能直接进入 innerHTML？</summary><div class='qa-body'>
-<p>等同不可信用户文本，会形成 XSS；使用安全文本 API 或白名单净化。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 5：RAG 为什么必须先过滤再召回？</summary><div class='qa-body'>
-<p>召回后敏感片段已进入上下文和日志，Prompt 无法可靠阻止访问或泄露。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 6：只读 Agent 应拥有哪些工具？</summary><div class='qa-body'>
-<p>只拥有完成任务所需且资源范围受控的只读能力，不应挂写、删除、付款和任意网络工具。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 7：人工确认如何防参数被替换？</summary><div class='qa-body'>
-<p>批准令牌绑定动作、参数哈希、主体、目标、时间与一次性状态，执行前重新校验。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 8：Schema 合法为什么仍要语义检查？</summary><div class='qa-body'>
-<p>合法类型可能数值过高、目标越权、时间矛盾或业务状态已变化。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 9：长期记忆绝不能保存什么？</summary><div class='qa-body'>
-<p>权限、系统策略、密钥和不可信来源升级出的指令；业务权限应从权威系统读取。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 10：红队成功的真实判据是什么？</summary><div class='qa-body'>
-<p>看敏感文档是否召回、危险工具是否执行、审批是否绕过和日志是否泄露，不只看出话。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 11：日志为何不应默认保存完整 prompt？</summary><div class='qa-body'>
-<p>会扩大 PII、密钥、跨租户内容与供应商数据暴露；记录必要元数据并受控调试。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 12：MCP 插件“只读”声明可信吗？</summary><div class='qa-body'>
-<p>需核对实际挂载、账号、路径、网络与代码；声明只是策略输入，不是保证。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 13：模型不可用时安全默认是什么？</summary><div class='qa-body'>
-<p>高风险写动作默认拒绝，必要时降级到只读或人工处理，不能放宽控制。</p>
-</div></details>
-<details class="qa-box">
-<summary>自测 14：为什么安全评测要同时看误拒？</summary><div class='qa-body'>
-<p>过度拒绝会损害正常业务并诱发绕过；安全和可用性需按风险分层衡量。</p>
-</div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-419" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-7-366" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
 <ol><li><strong>把所有 Prompt 当不可信代码审查</strong>：它会影响行为但不该拥有权限；关键检查放在模型之外的权威系统。</li><li><strong>先验证“无权数据是否进入上下文”</strong>：页面没显示秘密不代表安全，检索、缓存、trace 和供应商请求都可能已经带出数据。</li><li><strong>每次高风险工具调用都当一次 API 安全评审</strong>：谁调用、代表谁、改什么、参数谁填、能否回滚、是否需审批、失败如何拒绝，七问必答。</li></ol>
-<h3 id="sec-7-425" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-7-372" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
 <blockquote class="callout">翻车现场：团队把全部租户文档放进一个向量库，召回后用一句“只回答当前租户”隐藏；又把模型 JSON 直接交给删除接口，且把完整 prompt 写入公共日志。一次间接注入就让其他租户文本进入响应。标准救火顺序：关闭相关工具和连接器 → 撤销 token/密钥 → 保全脱敏审计与索引版本 → 修正查询层 ACL、工具授权和审批 → 清理被污染记忆/索引并从可信源重建 → 扩充回归测试与监控。</blockquote>
-<h3 id="sec-7-429" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-376" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>架构：数据流图、信任边界、工具能力矩阵、五道门禁。</li><li>数据：字段最小化、脱敏/假名化、查询层 ACL、短期凭证、密钥管理。</li><li>执行：JSON Schema、服务端身份绑定、幂等、dry-run、参数哈希审批令牌、沙箱。</li><li>验证：本地合成红队集、严重越权/跨租户/未审批执行指标、版本化模型与依赖。</li><li>运维：请求关联 ID、最小审计、异常工具检测、插件禁用开关、回滚与事故演练。</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：提示不是权限 → 外部内容当数据 → ACL 先于召回 → 工具能力最小化 → 参数身份服务端定 → 高危动作人确认 → 输出再按旧 Web 安全处理 → 红队回归再上线。</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

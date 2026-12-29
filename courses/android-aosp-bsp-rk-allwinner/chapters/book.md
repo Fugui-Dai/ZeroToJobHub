@@ -1,7 +1,5 @@
 # Android AOSP 源码编译、刷机与瑞芯微/全志 BSP 实战（40 课 + 3 附录）
 
-> **课程定位**：本课从构建机与源码下载开始，逐层进入 Soong、产品配置、启动链、动态分区、AVB、原厂 BSP、正式签名、OTA、认证和产线量产。目标不是背命令，而是能解释每个镜像由谁生成、由哪一级引导加载、失败时停在哪一层、用什么证据定位以及如何安全回退。
-
 > **安全与合规红线**：解锁、刷机、改分区、擦除、写入 `efuse` 熔丝等操作只允许在自有或获得明确授权的开发板、样机和产线设备上进行。熔丝通常不可逆，错误值可能永久改变启动、密钥或设备能力；任何写入前必须核对官方文档、目标芯片、供电、串口与备份方案。芯片原厂 SDK、NDA 文档和签名工具只从官方或授权渠道取得，不泄露私有代码，不破解 DRM、`Widevine`、`HDCP` 或绕过安全启动。基础环境可衔接 [《Linux Ubuntu》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)、[《Android Framework》](../android-framework-course/android_framework_course.html) 与 [《Linux 内核与 Android 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)；系统移植与车载方向分别参考 [《ROM 与 OTA》](../android-porting-rom-ota-course/Android_Linux系统移植与ROM定制实战_裁剪_签名_OTA教程.html) 和 [《Android Automotive OS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。
 
 ## 阶段一：零基础破冰——生态全景、构建机与源码下载（第 1–8 课）
@@ -21,6 +19,9 @@ Android 不是一个由单一公司交付的完整镜像。AOSP 提供开源框�
 从启动看，SoC 内 BootROM 先依据熔丝与外部介质寻找下一阶段，随后经过安全固件、U-Boot、内核、`first_stage_init`、init、Zygote 与 SystemUI。OEM 的修改可能分布在 `product_config`、`device.mk`、设备树、SELinux、HAL、RRO 和签名策略中；排障时先确认故障层，再选择对应源码和日志。Android 版本、BoardConfig、内核分支、原厂补丁和认证基线必须成组管理，禁止只替换一个 `boot.img` 就假设其他镜像仍兼容。
 
 学习本课要建立“产物—源码—责任方—证据”台账。每拿到一块板，记录 SoC 型号、硬件版本、SDK 标签、预置镜像哈希、串口参数、可用下载模式、授权范围和恢复包位置。现场没有可恢复的官方原包时，不应尝试高风险的熔丝或底层改写。后续课程中的所有命令都假定目标为自有/授权设备，凭据和签名材料按受控环境管理。
+
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio + CLion / VS Code**（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 编译机硬件算账：CPU、内存、NVMe 与 Swap 底线
 

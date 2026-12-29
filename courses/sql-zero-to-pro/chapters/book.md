@@ -2,11 +2,11 @@
 
 > **权威免费标准与演练资源**：[SQLite 官方 SQL 语法文档](https://www.sqlite.org/lang.html) · [PostgreSQL 官方文档（中文）](https://www.postgresql.org/docs/current/sql.html) · [SQLBolt 交互入门](https://sqlbolt.com/) · [Mode SQL Tutorial](https://mode.com/sql-tutorial/)
 >
-> **课程定位与分工**：很多新手被 MySQL / PostgreSQL 的安装、主从复制、权限运维吓退，其实 **SQL（结构化查询语言）本身只需 1 周就能上手，而且在 MySQL / PostgreSQL / SQLite / Oracle / Hive / ClickHouse 里 85% 语法通用！** 本课聚焦纯粹的“查数、算报表、多表关联、窗口函数与写快 SQL”，全书围绕同一套**迷你电商数据库（`users` / `products` / `orders` / `order_items` / `user_logins`）**演练，学完后可无缝进入 [《SQLite 本地数据库》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)、[《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)、[《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) 或 [《Excel 与 BI 数据分析》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)。
+> **课程定位与分工**：很多新手被 MySQL / PostgreSQL 的安装、主从复制、权限运维吓退，**SQL（结构化查询语言）本身只需 1 周就能上手，而且在 MySQL / PostgreSQL / SQLite / Oracle / Hive / ClickHouse 里 85% 语法通用！** 本课聚焦纯粹的“查数、算报表、多表关联、窗口函数与写快 SQL”，全书围绕同一套**迷你电商数据库（`users` / `products` / `orders` / `order_items` / `user_logins`）**演练，学完后可无缝进入 [《SQLite 本地数据库》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)、[《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)、[《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) 或 [《Excel 与 BI 数据分析》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)。
 
 ## 阶段一：零基础破冰——用 Excel 思维 10 分钟懂 SQL（第 1–5 课）
 
-### 第 1 课 `【零基础必修】` 数据库表其实就是“能装几亿行、多人同时不卡的超级 Excel”
+### 第 1 课 `【零基础必修】` 数据库表就是“能装几亿行、多人同时不卡的超级 Excel”
 
 > **大白话类比**：Excel 一个工作簿（Workbook）≈ **数据库（Database）**；里面的每张 Sheet 表 ≈ **数据表（Table）**；每一列 ≈ **字段（Column）**，必须固定数据类型（不能同一列一会儿写数字、一会儿写“待定”）；每一行 ≈ **记录（Row）**。只不过 Excel 超过 50 万行就卡死，两人同时改还容易覆盖；而数据库里 SQL 一条指令就能在几十毫秒内，从几千万行数据里精准筛出你要的结果。
 
@@ -47,8 +47,16 @@ SELECT id, title, category, price, sales FROM products;
 ```
 
 - **三种数据库小差异提示**：SQL 里关键字**不区分大小写**（`select` 和 `SELECT` 一样），但业内约定关键字大写、表名列名小写更易读；**每条 SQL 末尾务必加分号 `;`**。自增主键方面，SQLite 用 `INTEGER PRIMARY KEY`，MySQL 用 `INT PRIMARY KEY AUTO_INCREMENT`，PostgreSQL 推荐 `INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`。
-- **新手常见误区**：以为 SQL 和 Python 一样要“写循环逐行查找”。其实 SQL 是**声明式语言**——你只需要告诉数据库“**我要什么结果**”，数据库优化器会自动挑最快的路径帮你算出来。
+- **新手常见误区**：以为 SQL 和 Python 一样要“写循环逐行查找”。SQL 是**声明式语言**——你只需要告诉数据库“**我要什么结果**”，数据库优化器会自动挑最快的路径帮你算出来。
 - **随堂小练**：仿照 `products`，自己写出 `users` 表的 `CREATE TABLE` 语句，包含 `id`、`name`、`city`、`phone`（允许为空，方便后面练 `NULL`）和 `created_at` 五个字段，并插入 4 条不同城市的用户。
+
+
+#### 关系型数据库基础术语速查
+
+- **数据库（DB）→ 表（Table）→ 行（Row/记录）→ 列（Column/字段）**；**主键（PK）** 唯一标识一行，**外键（FK）** 关联另一张表的主键，**事务（ACID）** 保证一组读写要么全成功要么全回滚，**范式（1NF–3NF）** 用于减少数据冗余与更新异常。
+
+
+> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
 ### 第 2 课 `【零基础必修】` 最核心的查询骨架：`SELECT ... FROM ...` 与去重 `DISTINCT`
 
@@ -184,7 +192,7 @@ DELETE FROM orders WHERE status = 'cancelled' AND created_at < '2025-01-01';
 ```
 
 - **软删除 vs 硬删除**：业务核心表（用户、订单、商品）通常**不真删行**，而是增加 `is_deleted`（0/1）或 `deleted_at` 时间戳列，用 `UPDATE` 标记删除，这样万一误操作或要财务审计，数据永远还在。
-- **`DELETE` vs `TRUNCATE`**：`DELETE FROM t` 逐行删除、可加 `WHERE`、可回滚；`TRUNCATE TABLE t`（MySQL / PG 支持，SQLite 无此关键字）直接清空整表并重置自增计数器，速度极快但往往不可回滚，千万别在生产乱敲。
+- **`DELETE` vs `TRUNCATE`**：`DELETE FROM t` 逐行删除、可加 `WHERE`、可回滚；`TRUNCATE TABLE t`（MySQL / PG 支持，SQLite 无此关键字）直接清空整表并重置自增计数器，速度极快但往往不可回滚，不要在生产乱敲。
 - **常见防错习惯**：① 写 `UPDATE` 时先敲表名和 `WHERE`，最后回头填 `SET`；② 涉及资金/库存更新时把校验条件写进 `WHERE`（如 `AND balance >= 100`）；③ PostgreSQL / SQLite 3.35+ 还支持 `RETURNING` 直接把改完后的新值返回给程序核对！
 - **随堂小练**：给 `products` 表里的 `id = 3` 商品增加 50 个库存，写出完整的“先查 → 改 → 核对”三步 SQL；再写出把 `'pending'` 状态且金额为 0 的测试订单删除的 `DELETE` 前置检查查询。
 
@@ -528,7 +536,7 @@ ORDER BY category, price DESC;
 - **方言提示**：SQLite 3.25+、MySQL 8.0+、PostgreSQL 9+ 对窗口函数语法**高度统一**，一套写法走天下！
 - **随堂小练**：查询 `orders` 表中每笔已支付订单的 `id`、`user_id`、`amount`，并额外增加两列：该用户的“历史累计总消费”（不折叠行）以及“本单占该用户总消费的百分比”。
 
-### 第 16 课 `【进阶精通】` 排名三兄弟：`ROW_NUMBER()` vs `RANK()` vs `DENSE_RANK()`
+### 第 16 课 `【进阶精通】` 3 个常用排名函数：`ROW_NUMBER()` vs `RANK()` vs `DENSE_RANK()`
 
 > **大白话类比**：一场跑步比赛出现了两个并列第一（100 分、100 分、90 分），发牌时有 3 种规矩——**抽签排座不准并列**（`ROW_NUMBER`）、**奥运会奖牌榜并列后跳号**（`RANK`）、**只要分数相同就并列且后面紧接排第 2**（`DENSE_RANK`）。
 
@@ -605,7 +613,7 @@ ORDER BY dt;
 
 ### 第 18 课 `【进阶精通】` 经典大厂面试/业务题：连续登录 3 天与留存率怎么写？
 
-这两道题是数据分析师、后端开发、BI 工程师面试的**常青树**，其实拆开看全是前面学过的 `LEFT JOIN`、`ROW_NUMBER()` 和日期函数的组合拳。我们先建一张 `user_logins(user_id, login_date)` 活跃表（同一用户同一天可能登录多次，**第一步永远先去重！**）：
+这两道题是数据分析师、后端开发、BI 工程师面试的**常青树**，拆开看全是前面学过的 `LEFT JOIN`、`ROW_NUMBER()` 和日期函数的组合拳。我们先建一张 `user_logins(user_id, login_date)` 活跃表（同一用户同一天可能登录多次，**第一步永远先去重！**）：
 
 #### 题目一：经典「连续登录 ≥ 3 天」——日期减行号法（Gaps and Islands）
 
@@ -684,7 +692,7 @@ CREATE TABLE orders (
 );
 ```
 
-- **4 条血泪选型铁律**：
+- **4 条选型原则**：
   1. **金额绝不用 `FLOAT` / `DOUBLE`**：二进制浮点数算 `0.1 + 0.2 = 0.30000000000000004`，月底对账永远差几分钱！一律用 **`DECIMAL(12, 2)`** 或**整数最小单位“分”（`BIGINT`）**。
   2. **手机号 / 身份证 / 邮编一律存 `VARCHAR`**：因为它们不会参与加减乘除，且可能有前导 `0` 或末尾 `X`，存成数字还会引发隐式类型转换让索引失效！
   3. **时间列存统一标准格式**：推荐 `ISO-8601`（`'2026-12-01 09:30:00'`），字符串排序和自然时间顺序完全一致；跨时区系统在 PG 用 `TIMESTAMPTZ`，MySQL 统一存 UTC。

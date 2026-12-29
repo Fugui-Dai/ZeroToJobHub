@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("fe_desktp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<!-- ZTJH_THEME_END -->
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Electron / Tauri 2 桌面开发（28 课）</div>
+  <span class="progress-pill" id="progPill">0 / 31</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">31 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>阶段一：选型全景与桌面应用架构底座（第 1–5 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 Electron 三层进程模型：Main / Preload / Renderer 职责边界</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 初始化跨平台工程：Electron Vite 与 Tauri 2 目录骨架</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 跨平台差异基线：macOS / Windows / Linux 路径、窗口与快捷键习惯</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>阶段二：Electron 安全铁律与类型安全 IPC（第 6–11 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 安全铁律 #1：禁用 nodeIntegration、强制 contextIsolation 与 sandbox</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 安全铁律 #2：CSP 内容安全策略、外链白名单与拦截 will-navigate</span></a></li><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 Preload 桥梁设计：用 contextBridge.exposeInMainWorld 暴露最小 API</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 IPC 通信模式：invoke/handle 双向异步 vs send/on 单向通知</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 类型安全 IPC 封装：共享契约 Schema 与参数运行时校验</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 Electron 文件、对话框与协议安全：自定义 app:// 协议防目录穿越</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段三：Tauri 2 Commands 与 Capabilities 权限模型（第 12–17 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 Tauri 2 #[tauri::command] 与异步状态管理 tauri::State</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 前端调用与事件双向通信：invoke、listen 与 Channel 流式输出</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 Rust 端错误处理与类型契约：thiserror 序列化给 TypeScript</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 从 Electron 渐进迁移至 Tauri 2：Web 层复用与能力替换清单</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段四：原生系统能力与本地数据持久化（第 18–23 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 文件系统与监听：安全读写应用目录、原子落盘与防数据损坏</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 系统托盘、应用菜单与上下文菜单跨平台适配</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 全局快捷键、原生通知、剪贴板与深色模式联动</span></a></li><li data-toc-id="lesson-23" data-tag="plus"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 桌面端 AI Sidecar 架构：挂载 Python / llama.cpp 子进程与健康回收</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>阶段五：打包、代码签名、自动更新与性能监控（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 打包与安装器实战：electron-builder 与 Tauri Bundler（NSIS/DMG/AppImage）</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 Windows Authenticode 与 macOS Developer ID 代码签名 + 公证</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 内存与冷启动性能优化：懒加载、WebView 复用与包体积裁剪</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 崩溃日志、离线诊断包、隐私合规与反恶意注入 Checklist</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A：Electron / Tauri 2 上线前安全与合规红线清单</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">附录 B：打包签名与跨平台常见故障排查表</span></a></li><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">附录 C：桌面端高频 API 与 CLI 速查卡</span></a></li></ul></details>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">Electron vs Tauri 2 vs Qt 6 选型 → 三层进程与 IPC 安全铁律 → Tauri 2 Rust Core 与 Capabilities → 原生能力 / Sidecar / 打包签名与自动更新</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握 HTML/CSS/TypeScript 基础，学习 Tauri 2 时可按需配合 Rust 基础 · Electron / Tauri 2（2026-12 编）</span></div></div>
+    
+    <h1 id="top" class="book-title">Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录）</h1>
+<blockquote class="callout callout-warning"><strong>边界与合规/安全提示</strong>：桌面客户端拥有高于浏览器的本地文件系统、进程启动与系统凭证访问权限。严禁在渲染层直接暴露 Node/Shell 原生权限，严禁加载未校验的远端可执行脚本或未签名的更新包；涉及用户文件、剪切板、诊断日志与本地数据库时，须遵循最小权限与本地优先脱敏原则。跨语言与前置基础可参考 <a href="../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html">《TypeScript 核心语言》</a> 与 <a href="../rust-systems-course/Rust与内存安全系统开发实战教程.html">《Rust 系统开发》</a>。<br /><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（搭配 Volar / ESLint / rust-analyzer 插件）</strong> 或 <strong>RustRover / WebStorm</strong>（勿用系统记事本编写代码）。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>阶段一：选型全景与桌面应用架构底座（第 1–5 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<p>做跨平台桌面端不是“哪个火选哪个”，而是把渲染引擎成本、原生能力深度和团队技能栈摆到桌面上做工程权衡。下面这张对照表是立项评审的基准线：</p>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Electron</th><th>Tauri 2</th><th>Qt 6 (Widgets / QML)</th></tr></thead><tbody><tr><td>渲染内核</td><td>内置 Chromium + Node.js</td><td>系统 WebView（WebView2 / WKWebView / WebKitGTK）</td><td>自绘引擎 / QML</td></tr><tr><td>空白安装包体积</td><td>~90–150 MB</td><td>~3–12 MB</td><td>~25–60 MB</td></tr><tr><td>典型常驻内存（单窗口）</td><td>~120–260 MB</td><td>~40–90 MB</td><td>~30–80 MB</td></tr><tr><td>后端/核心语言</td><td>TypeScript / Node.js</td><td>Rust（可挂载 Sidecar）</td><td>C++ / Python (PySide6)</td></tr><tr><td>渲染一致性</td><td>三端像素级完全一致</td><td>受系统 WebView 版本差异影响</td><td>三端高度一致</td></tr><tr><td>移动端扩展</td><td>不支持</td><td>支持 iOS / Android（Tauri 2）</td><td>支持 iOS / Android</td></tr><tr><td>典型适用场景</td><td>重型 IDE、协作工具、强依赖 Node 生态</td><td>轻量效率工具、系统驻留客户端、安全敏感应用</td><td>工业控制、音视频专业软件、CAD/3D</td></tr></tbody></table></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：如果你的产品目标用户运行在老旧 Windows 7 或内网无 WebView2 运行时的机器上，Electron 内置运行时更省心；若追求低内存常驻、小包分发且团队愿意维护少量 Rust 胶水代码，优先选 Tauri 2。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Electron 三层进程模型：Main / Preload / Renderer 职责边界"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> Electron 三层进程模型：Main / Preload / Renderer 职责边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Electron 本质上是“一个主协调进程 + 多个隔离的网页渲染进程”，中间靠受控的 Preload 脚本搭桥：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-------------------------------------------------------------------+
+| Main Process (Node.js + Electron 原生 API)                         |
+|  - 窗口/托盘/菜单/全局快捷键   - 文件系统/SQLite/子进程/自动更新       |
++------------------------------^------------------------------------+
+                               | ipcMain.handle / webContents.send
++------------------------------v------------------------------------+
+| Preload Script (受限上下文，contextBridge.exposeInMainWorld)        |
+|  - 仅暴露最小语义化方法（如 window.appApi.openFile()）               |
++------------------------------^------------------------------------+
+                               | 严禁直接暴露 ipcRenderer 对象
++------------------------------v------------------------------------+
+| Renderer Process (Chromium 沙箱，React / Vue / Svelte)             |
+|  - 纯 UI 状态、交互渲染，视为“不可信浏览器环境”                       |
++-------------------------------------------------------------------+</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：永远不要把渲染进程当成“可以随便读磁盘的本地代码”。一旦 UI 引入的某个第三方富文本组件、Markdown 预览器或广告位出现 XSS，攻击者只能影响沙箱内的 DOM，无法穿透到主进程拿系统权限。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Tauri 2 彻底移除了内置 Chromium 与 Node.js 运行时，改由操作系统原生 WebView 承担界面渲染，由编译为本地机器码的 Rust Core 掌管系统能力与权限校验：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-------------------------------------------------------------+
+| Rust Core (src-tauri)                                       |
+|  - Commands 业务接口   - Plugins 插件生态   - Capabilities ACL |
+|  - Tokio 异步运行时    - SQLite / 文件 / Sidecar 子进程       |
++-----------------------------^-------------------------------+
+                              | 序列化 JSON / 二进制 Channel IPC
++-----------------------------v-------------------------------+
+| OS WebView (Windows WebView2 / macOS WKWebView / Linux GTK) |
+|  - 标准前端构建产物 (dist/)，零 Node 运行时依赖               |
++-------------------------------------------------------------+</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Linux 发行版上的 WebKitGTK 对部分新 CSS 特性（如复杂 <code>backdrop-filter</code> 与 WebGL 混合）表现与 Chromium 略有差异，跨端测试阶段必须在目标系统实机验收排版与字体回退。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 初始化跨平台工程：Electron Vite 与 Tauri 2 目录骨架"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 初始化跨平台工程：Electron Vite 与 Tauri 2 目录骨架</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p>无论选哪条路线，第一天就要把<strong>主逻辑、桥接层、前端 UI 与共享契约</strong>物理隔离，避免后期代码缠成一团。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># Electron (electron-vite 推荐骨架)
+desktop-electron/
+├── src/main/          # 主进程入口、窗口管理、IPC handler、SQLite
+├── src/preload/       # contextBridge 最小暴露面
+├── src/renderer/      # 前端 UI（React/Vue + TS）
+├── src/shared/        # IPC 通道常量、Zod 校验与 DTO 类型
+└── electron-builder.yml
+
+# Tauri 2 推荐骨架
+desktop-tauri/
+├── src/               # 前端 UI（Vite + TS）
+├── src-tauri/
+│   ├── src/           # lib.rs / commands/ / state.rs
+│   ├── capabilities/  # ACL 最小权限 JSON 声明
+│   ├── icons/         # 多分辨率图标与托盘图标
+│   └── tauri.conf.json
+└── package.json</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：在 Tauri 2 中把主要初始化逻辑放在 <code>src-tauri/src/lib.rs</code> 并暴露 <code>run()</code> 函数，<code>main.rs</code> 仅调用它——这是 Tauri 2 同时兼容桌面端与移动端编译入口的标准约定。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 跨平台差异基线：macOS / Windows / Linux 路径、窗口与快捷键习惯"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 跨平台差异基线：macOS / Windows / Linux 路径、窗口与快捷键习惯</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p>跨平台最容易踩的不是内核 Bug，而是“在一个平台写爽了，到另一个平台处处别扭”。上线前对照以下基线做一次适配：</p>
+<div class="table-wrap"><table><thead><tr><th>差异点</th><th>Windows</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>应用配置/数据目录</td><td><code>%APPDATA%\&lt;App&gt;</code></td><td><code>~/Library/Application Support/&lt;App&gt;</code></td><td><code>~/.config/&lt;App&gt;</code> / <code>~/.local/share/&lt;App&gt;</code></td></tr><tr><td>常用操作修饰键</td><td><code>Ctrl</code></td><td><code>Cmd</code>（<code>CommandOrControl</code>）</td><td><code>Ctrl</code></td></tr><tr><td>关闭最后一个窗口</td><td>默认退出进程</td><td>通常保留 Dock 驻留，点击再激活</td><td>默认退出进程</td></tr><tr><td>路径分隔符与大小写</td><td><code>\</code>，默认大小写不敏感</td><td><code>/</code>，APFS 默认不敏感</td><td><code>/</code>，ext4 大小写敏感</td></tr><tr><td>可执行文件后缀</td><td><code>.exe</code> / <code>.msi</code></td><td><code>.app</code> / <code>.dmg</code></td><td>无后缀 / <code>.AppImage</code> / <code>.deb</code></td></tr></tbody></table></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：永远不要手写 <code>&quot;data/&quot; + name</code> 拼接用户数据路径，也不要把数据写进安装目录（Windows <code>Program Files</code> 普通用户只读）。一律通过 Electron <code>app.getPath(&#x27;userData&#x27;)</code> 或 Tauri <code>app.path().app_data_dir()</code> 获取平台合规目录。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>阶段二：Electron 安全铁律与类型安全 IPC（第 6–11 课）</h2></section>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 安全铁律 #1：禁用 nodeIntegration、强制 contextIsolation 与 sandbox"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 安全铁律 #1：禁用 <code>nodeIntegration</code>、强制 <code>contextIsolation</code> 与 <code>sandbox</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Electron 安全漏洞绝大多数源于“为了图省事在渲染层直接 <code>require(&#x27;fs&#x27;)</code>”。创建 <code>BrowserWindow</code> 时必须锁定以下 <code>webPreferences</code> 基线：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/main/windows/mainWindow.ts
+import { BrowserWindow } from &#x27;electron&#x27;;
+import path from &#x27;node:path&#x27;;
+
+export function createMainWindow(): BrowserWindow {
+  return new BrowserWindow({
+    width: 1200,
+    height: 780,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, &#x27;../preload/index.js&#x27;),
+      nodeIntegration: false,       // 绝对禁止渲染层访问 Node
+      nodeIntegrationInWorker: false,
+      contextIsolation: true,       // 隔离 Preload 与页面全局作用域
+      sandbox: true,                // 开启 Chromium OS 级沙箱
+      webSecurity: true,            // 严禁关闭同源策略
+      allowRunningInsecureContent: false,
+    },
+  });
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：开启 <code>sandbox: true</code> 后，Preload 脚本里不能随便 <code>require</code> 任意第三方 npm 包，只允许使用 Electron 沙箱允许的少量内置能力与打包后的纯 JS 工具函数——这正是逼你保持 Preload 极简的好约束。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 安全铁律 #2：CSP 内容安全策略、外链白名单与拦截 will-navigate"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 安全铁律 #2：CSP 内容安全策略、外链白名单与拦截 <code>will-navigate</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p>即便关掉了 <code>nodeIntegration</code>，若允许窗口随意跳转到第三方页面或执行内联脚本，仍可能造成凭证窃取与钓鱼伪装。在主进程同时加上 CSP 响应头与导航拦截：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/main/security.ts
+import { app, session, shell } from &#x27;electron&#x27;;
+
+const ALLOWED_EXTERNAL_HOSTS = new Set([&#x27;docs.example.invalid&#x27;]);
+
+export function installSecurityGuards(): void {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) =&gt; {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        &#x27;Content-Security-Policy&#x27;: [
+          &quot;default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data: app:; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; frame-ancestors &#x27;none&#x27;&quot;,
+        ],
+      },
+    });
+  });
+
+  app.on(&#x27;web-contents-created&#x27;, (_event, contents) =&gt; {
+    contents.on(&#x27;will-navigate&#x27;, (event, targetUrl) =&gt; {
+      if (!targetUrl.startsWith(&#x27;app://&#x27;)) event.preventDefault();
+    });
+
+    contents.setWindowOpenHandler(({ url }) =&gt; {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === &#x27;https:&#x27; &amp;&amp; ALLOWED_EXTERNAL_HOSTS.has(parsed.host)) {
+          void shell.openExternal(url);
+        }
+      } catch {
+        // 忽略非法 URL
+      }
+      return { action: &#x27;deny&#x27; };
+    });
+  });
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：调用 <code>shell.openExternal(url)</code> 前必须校验协议与域名白名单！不加校验直接把渲染层传来的字符串丢给 <code>openExternal</code>，在 Windows/macOS 上可能触发 <code>file:</code> 或自定义协议链式执行风险。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Preload 桥梁设计：用 contextBridge.exposeInMainWorld 暴露最小 API"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Preload 桥梁设计：用 <code>contextBridge.exposeInMainWorld</code> 暴露最小 API</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Preload 的设计原则是<strong>暴露“业务意图”，而不是暴露“底层能力”</strong>。绝不能把 <code>ipcRenderer.invoke</code> 原封不动挂到 <code>window</code> 上，否则页面脚本能任意调用所有内部通道。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/preload/index.ts
+import { contextBridge, ipcRenderer } from &#x27;electron&#x27;;
+import { IPC_CHANNELS } from &#x27;../shared/ipc-contract&#x27;;
+
+const desktopApi = {
+  readNote: (id: string) =&gt; ipcRenderer.invoke(IPC_CHANNELS.NOTE_READ, { id }),
+  saveNote: (id: string, body: string) =&gt;
+    ipcRenderer.invoke(IPC_CHANNELS.NOTE_SAVE, { id, body }),
+  onSyncStatus: (cb: (status: string) =&gt; void) =&gt; {
+    const listener = (_event: Electron.IpcRendererEvent, status: string) =&gt; cb(status);
+    ipcRenderer.on(IPC_CHANNELS.SYNC_STATUS, listener);
+    return () =&gt; ipcRenderer.removeListener(IPC_CHANNELS.SYNC_STATUS, listener);
+  },
+};
+
+contextBridge.exposeInMainWorld(&#x27;desktopApi&#x27;, Object.freeze(desktopApi));</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：事件订阅函数务必返回取消订阅的 <code>cleanup</code> 闭包（如上例 <code>removeListener</code>），并且不要把 <code>Electron.IpcRendererEvent</code> 原对象透传给渲染层，否则渲染层会顺藤摸瓜拿到 <code>event.sender</code>。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 IPC 通信模式：invoke/handle 双向异步 vs send/on 单向通知"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> IPC 通信模式：<code>invoke/handle</code> 双向异步 vs <code>send/on</code> 单向通知</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Electron IPC 分为两类典型语义，混用会导致异常吞没或内存泄漏：</p>
+<div class="table-wrap"><table><thead><tr><th>模式</th><th>方向</th><th>是否返回 Promise</th><th>适用场景</th></tr></thead><tbody><tr><td><code>ipcRenderer.invoke</code> + <code>ipcMain.handle</code></td><td>渲染 → 主</td><td>是（含异常序列化）</td><td>读写数据库、弹出文件框、查询系统状态</td></tr><tr><td><code>webContents.send</code> + <code>ipcRenderer.on</code></td><td>主 → 渲染</td><td>否（推送流）</td><td>下载进度、托盘点击、更新就绪提示</td></tr><tr><td><code>ipcRenderer.send</code> + <code>ipcMain.on</code></td><td>渲染 → 主</td><td>否（发后即忘）</td><td>窗口最小化/最大化、纯 UI 埋点通知</td></tr><tr><td><code>ipcRenderer.sendSync</code></td><td>渲染 → 主</td><td>同步阻塞渲染线程</td><td><strong>生产禁用</strong>：易造成界面卡死与死锁</td></tr></tbody></table></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：在 <code>ipcMain.handle</code> 注册前先核验 <code>event.senderFrame?.url</code> 是否来自受信任的本地页面源，防止未来接入多标签页或 iframe 时被非预期子框架调用。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 类型安全 IPC 封装：共享契约 Schema 与参数运行时校验"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 类型安全 IPC 封装：共享契约 Schema 与参数运行时校验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p>TypeScript 的类型只在编译期生效，IPC 边界传输的是结构化克隆后的运行时数据。推荐用“通道常量 + Zod Schema”双保险：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/shared/ipc-contract.ts
+import { z } from &#x27;zod&#x27;;
+
+export const IPC_CHANNELS = {
+  NOTE_READ: &#x27;note:read&#x27;,
+  NOTE_SAVE: &#x27;note:save&#x27;,
+  SYNC_STATUS: &#x27;sync:status&#x27;,
+} as const;
+
+export const SaveNoteSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+  body: z.string().max(512_000),
+});
+export type SaveNoteInput = z.infer&lt;typeof SaveNoteSchema&gt;;
+
+// src/main/ipc/registerNoteHandlers.ts
+import { ipcMain } from &#x27;electron&#x27;;
+import { IPC_CHANNELS, SaveNoteSchema } from &#x27;../../shared/ipc-contract&#x27;;
+
+export function registerNoteHandlers(saveToDb: (input: SaveNoteInput) =&gt; Promise&lt;void&gt;): void {
+  ipcMain.handle(IPC_CHANNELS.NOTE_SAVE, async (event, rawInput: unknown) =&gt; {
+    if (!event.senderFrame?.url.startsWith(&#x27;app://local/&#x27;)) {
+      throw new Error(&#x27;Unauthorized IPC sender&#x27;);
+    }
+    const parsed = SaveNoteSchema.parse(rawInput); // 越界或畸形输入直接拒绝
+    await saveToDb(parsed);
+    return { ok: true };
+  });
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：给所有字符串/数组字段加上 <code>.max()</code> 上限，防止渲染层异常死循环发来数百 MB 字符串把主进程内存撑爆。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 Electron 文件、对话框与协议安全：自定义 app:// 协议防目录穿越"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> Electron 文件、对话框与协议安全：自定义 <code>app://</code> 协议防目录穿越</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打包后避免直接用 <code>file://</code> 加载本地静态资源（<code>file://</code> 同源限制混乱且易受相对路径攻击），改用 <code>protocol.handle</code> 注册自定义 <code>app://</code> 协议并严格防目录穿越（<code>../</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/main/protocol.ts
+import { net, protocol } from &#x27;electron&#x27;;
+import path from &#x27;node:path&#x27;;
+import { pathToFileURL } from &#x27;node:url&#x27;;
+
+export function registerAppProtocol(rendererDistDir: string): void {
+  const safeRoot = path.resolve(rendererDistDir);
+  protocol.handle(&#x27;app&#x27;, (request) =&gt; {
+    const { pathname } = new URL(request.url);
+    const relativePath = pathname === &#x27;/&#x27; ? &#x27;index.html&#x27; : decodeURIComponent(pathname).slice(1);
+    const resolved = path.resolve(safeRoot, relativePath);
+    if (!resolved.startsWith(safeRoot + path.sep)) {
+      return new Response(&#x27;Forbidden&#x27;, { status: 403 });
+    }
+    return net.fetch(pathToFileURL(resolved).toString());
+  });
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：<code>resolved.startsWith(safeRoot)</code> 不加 <code>path.sep</code> 是经典漏洞——攻击者请求 <code>../dist-secret/key.txt</code> 也会通过前缀匹配！务必拼接 <code>+ path.sep</code> 或使用 <code>path.relative()</code> 判断不以 <code>..</code> 开头。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>阶段三：Tauri 2 Commands 与 Capabilities 权限模型（第 12–17 课）</h2></section>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Tauri 2 #[tauri::command] 与异步状态管理 tauri::State"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Tauri 2 <code>#[tauri::command]</code> 与异步状态管理 <code>tauri::State</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Tauri 2 的每个后端接口都是一个带 <code>#[tauri::command]</code> 宏的 Rust 函数，共享连接池或配置通过 <code>tauri::State</code> 安全注入：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">// src-tauri/src/commands/notes.rs
+use std::sync::Arc;
+use tokio::sync::Mutex;
+use tauri::State;
+
+pub struct AppState {
+    pub db_path: String,
+    pub write_lock: Arc&lt;Mutex&lt;()&gt;&gt;,
+}
+
+#[derive(serde::Serialize)]
+pub struct NoteDto {
+    pub id: String,
+    pub title: String,
+}
+
+#[tauri::command]
+pub async fn get_note(id: String, state: State&lt;&#x27;_, AppState&gt;) -&gt; Result&lt;NoteDto, String&gt; {
+    if id.is_empty() || id.len() &gt; 64 {
+        return Err(&quot;invalid note id&quot;.into());
+    }
+    let _guard = state.write_lock.lock().await;
+    Ok(NoteDto {
+        id,
+        title: format!(&quot;Loaded from {}&quot;, state.db_path),
+    })
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：只要命令内部涉及磁盘 IO、SQLite 查询或网络请求，就必须声明为 <code>async fn</code>（或在同步命令里用 <code>spawn_blocking</code>），否则会直接阻塞主线程导致整个桌面窗口无响应。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 前端调用与事件双向通信：invoke、listen 与 Channel 流式输出"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 前端调用与事件双向通信：<code>invoke</code>、<code>listen</code> 与 <code>Channel</code> 流式输出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Tauri 2 除了传统的 <code>invoke</code> 与全局 <code>listen</code> 事件外，还引入了高性能的 <strong><code>Channel&lt;T&gt;</code></strong>，专门用于文件下载进度、AI Token 流式输出、日志尾部推送等高频单向流：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/services/tauriBridge.ts
+import { Channel, invoke } from &#x27;@tauri-apps/api/core&#x27;;
+
+export interface ProgressEvent {
+  phase: &#x27;started&#x27; | &#x27;chunk&#x27; | &#x27;done&#x27;;
+  bytes: number;
+}
+
+export async function runExportTask(
+  targetName: string,
+  onProgress: (ev: ProgressEvent) =&gt; void,
+): Promise&lt;string&gt; {
+  const channel = new Channel&lt;ProgressEvent&gt;();
+  channel.onmessage = onProgress;
+  return invoke&lt;string&gt;(&#x27;export_report&#x27;, { targetName, onProgress: channel });
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：高频进度（如每秒上百次）切忌用全局 <code>app.emit()</code> 广播，改用 <code>Channel&lt;T&gt;</code> 点对点回传，避免无谓的 JSON 跨窗口广播开销。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<p>Tauri 2 相比 Tauri 1 最大的安全升级就是 <strong>Capabilities 声明式 ACL</strong>：每个窗口默认零权限，必须显式列出允许调用的插件能力与作用域（scope）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
+  &quot;$schema&quot;: &quot;../gen/schemas/desktop-schema.json&quot;,
+  &quot;identifier&quot;: &quot;main-window-cap&quot;,
+  &quot;description&quot;: &quot;主窗口仅允许读取自身应用数据目录内的报告文件&quot;,
+  &quot;windows&quot;: [&quot;main&quot;],
+  &quot;permissions&quot;: [
+    &quot;core:default&quot;,
+    &quot;dialog:allow-open&quot;,
+    {
+      &quot;identifier&quot;: &quot;fs:allow-read-text-file&quot;,
+      &quot;allow&quot;: [{ &quot;path&quot;: &quot;$APPDATA/reports/**&quot; }]
+    }
+  ]
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：永远不要为了省事给生产窗口写 <code>&quot;fs:default&quot;</code> 或 <code>&quot;shell:allow-execute&quot;</code> 无参数通配符；精确到子窗口（<code>&quot;windows&quot;: [&quot;settings&quot;]</code>）和目录通配（<code>$APPDATA/reports/**</code>）才是 Capabilities 的正确用法。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Rust 端错误处理与类型契约：thiserror 序列化给 TypeScript"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Rust 端错误处理与类型契约：<code>thiserror</code> 序列化给 TypeScript</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p>把所有错误都 <code>.map_err(|e| e.to_string())</code> 会让前端只能靠正则匹配错误文案决定弹什么提示。生产项目推荐使用结构化错误枚举：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">// src-tauri/src/error.rs
+use serde::Serialize;
+
+#[derive(Debug, thiserror::Error)]
+pub enum AppError {
+    #[error(&quot;输入参数不合法: {0}&quot;)]
+    InvalidInput(String),
+    #[error(&quot;文件未找到&quot;)]
+    NotFound,
+    #[error(&quot;内部存储错误&quot;)]
+    Storage,
+}
+
+impl Serialize for AppError {
+    fn serialize&lt;S&gt;(&amp;self, serializer: S) -&gt; Result&lt;S::Ok, S::Error&gt;
+    where
+        S: serde::Serializer,
+    {
+        #[derive(Serialize)]
+        struct WireError&lt;&#x27;a&gt; {
+            code: &amp;&#x27;static str,
+            message: &amp;&#x27;a str,
+        }
+        let code = match self {
+            AppError::InvalidInput(_) =&gt; &quot;INVALID_INPUT&quot;,
+            AppError::NotFound =&gt; &quot;NOT_FOUND&quot;,
+            AppError::Storage =&gt; &quot;STORAGE_ERROR&quot;,
+        };
+        let msg = self.to_string();
+        WireError { code, message: &amp;msg }.serialize(serializer)
+    }
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：永远不要把数据库表结构、绝对磁盘路径或完整堆栈直接透传给 UI 提示框；原始错误写入本地滚动日志文件，向前端返回稳定的 <code>code</code> 与友好 <code>message</code>。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p>即使后端是内存安全的 Rust，只要开放了不加校验的文件路径或命令行参数，一样会出现命令注入与任意文件覆盖：</p>
+<ul><li><strong>禁止拼接 Shell</strong>：不要写 <code>Command::new(&quot;sh&quot;).arg(&quot;-c&quot;).arg(user_input)</code>；一律使用参数数组传参，或用纯 Rust 库替代外部命令。</li><li><strong>规范化防软链越界</strong>：写文件前先校验目标目录经过 <code>dunce::canonicalize</code>（或去除软链）后仍位于授权根目录之内。</li><li><strong>锁死 <code>tauri.conf.json</code> 中的 CSP</strong>：设置 <code>app.security.csp</code>，禁止随意加载未知脚本源。</li></ul>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Tauri 的 <code>shell</code> 插件在 Windows 上打开 <code>.bat</code> / <code>.cmd</code> 时同样存在参数转义注入风险；只允许执行预编译、绝对路径可控且通过白名单验证的 Sidecar 二进制。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 从 Electron 渐进迁移至 Tauri 2：Web 层复用与能力替换清单"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 从 Electron 渐进迁移至 Tauri 2：Web 层复用与能力替换清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p>成熟项目不需要一次性推倒重写，可先抽离前端层里所有直接引用 <code>window.require</code> / <code>ipcRenderer</code> 的代码为统一的 <code>DesktopAdapter</code> 接口，再逐项替换实现：</p>
+<div class="table-wrap"><table><thead><tr><th>Electron 能力</th><th>Tauri 2 对应方案</th><th>迁移注意事项</th></tr></thead><tbody><tr><td><code>ipcMain.handle</code> / <code>ipcRenderer.invoke</code></td><td><code>#[tauri::command]</code> + <code>invoke()</code></td><td>参数名默认 camelCase / snake_case 自动映射</td></tr><tr><td><code>better-sqlite3</code>（主进程）</td><td><code>rusqlite</code> 或 <code>tauri-plugin-sql</code></td><td>推荐 Rust 侧封装仓储层，避免裸 SQL 暴露前端</td></tr><tr><td><code>electron-store</code></td><td><code>tauri-plugin-store</code></td><td>敏感令牌改用系统钥匙串（Keyring）</td></tr><tr><td><code>electron-updater</code></td><td><code>tauri-plugin-updater</code></td><td>需重新生成 Minisign 公私钥对</td></tr><tr><td>Node 原生工具库</td><td>Rust Crate 或独立 Sidecar</td><td>评估纯前端 WASM 是否可替代以减重</td></tr></tbody></table></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：迁移阶段最容易忽略的是系统托盘图标和字体缩放差异；建议先用 MVP 分支跑通主流程和安装包签名链路，再决定全量切换。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-4"><h2>阶段四：原生系统能力与本地数据持久化（第 18–23 课）</h2></section>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p>桌面端本地数据存储首选 SQLite（深入原理与调优见 <a href="../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html">《SQLite 与本地优先》</a>）。无论在 Electron 主进程还是 Tauri Rust 核心，连接建立时都必须执行这组生产 <code>PRAGMA</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">PRAGMA journal_mode = WAL;          -- 读写并发不阻塞
+PRAGMA synchronous = NORMAL;        -- 兼顾断电安全与写入吞吐
+PRAGMA foreign_keys = ON;           -- 每个连接必须显式开启
+PRAGMA busy_timeout = 5000;         -- 遇锁等待 5 秒避免瞬时报错</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：多窗口桌面应用绝不能让每个窗口各自开直连写 SQLite！务必统一收敛到主进程 / Rust Core 的单个仓储服务（单一写队列），版本升级用 <code>PRAGMA user_version</code> 驱动幂等迁移脚本，并在迁移前自动备份 <code>.db</code> 文件。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 文件系统与监听：安全读写应用目录、原子落盘与防数据损坏"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 文件系统与监听：安全读写应用目录、原子落盘与防数据损坏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p>桌面软件随时可能遇到笔记本断电、强杀进程或杀毒软件短暂占用文件。直接 <code>writeFileSync(configPath, json)</code> 一旦写到一半崩了，配置文件就会变成 0 字节导致下次打不开软件。标准做法是<strong>原子落盘（写临时文件 → <code>fsync</code> → 原子重命名覆盖）</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/main/fsAtomic.ts
+import fs from &#x27;node:fs/promises&#x27;;
+import path from &#x27;node:path&#x27;;
+
+export async function writeFileAtomic(targetPath: string, content: string): Promise&lt;void&gt; {
+  const dir = path.dirname(targetPath);
+  await fs.mkdir(dir, { recursive: true });
+  const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  const handle = await fs.open(tempPath, &#x27;w&#x27;);
+  try {
+    await handle.writeFile(content, &#x27;utf8&#x27;);
+    await handle.sync(); // 确保刷盘后再替换
+  } finally {
+    await handle.close();
+  }
+  await fs.rename(tempPath, targetPath);
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Windows 下杀毒软件扫描或旧句柄未释放可能导致 <code>fs.rename</code> 偶发 <code>EPERM</code> / <code>EBUSY</code>，建议封装 3 次短间隔退避重试；同时将临时文件建在目标文件<strong>同一目录</strong>，保证在同一磁盘分区内完成原子移动。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>双击两次桌面图标不该弹出两个互抢数据库的进程。桌面应用启动第一件事是抢占<strong>单实例锁（Single Instance Lock）</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">// src/main/singleInstance.ts
+import { app, BrowserWindow } from &#x27;electron&#x27;;
+
+export function ensureSingleInstance(getMainWindow: () =&gt; BrowserWindow | null): boolean {
+  const gotLock = app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+    return false;
+  }
+  app.on(&#x27;second-instance&#x27;, () =&gt; {
+    const win = getMainWindow();
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+  return true;
+}</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：持久化窗口宽高与位置 <code>(x, y, width, height)</code> 后，下次启动必须校验该坐标是否仍在当前连接的任意显示器 <code>workArea</code> 范围内——用户拔掉外接副屏后直接按旧坐标恢复，窗口会跑到屏幕外面“凭空消失”。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 系统托盘、应用菜单与上下文菜单跨平台适配"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 系统托盘、应用菜单与上下文菜单跨平台适配</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
+<p>托盘与菜单直接决定了桌面应用“像不像原生软件”：</p>
+<ul><li><strong>Windows / Linux 托盘图标</strong>：常使用彩色 <code>.ico</code> / <code>.png</code>（16×16 / 32×32），支持左键唤醒主窗口、右键弹出精简菜单。</li><li><strong>macOS 菜单栏图标</strong>：使用纯黑透明模板图（Template Image，<code>isTemplate: true</code>），自动适配浅色/深色菜单栏。</li><li><strong>隐藏到托盘 vs 彻底退出</strong>：点击关闭按钮（<code>close</code>）时若开启“最小化到托盘”，需用全局标志位 <code>isQuitting</code> 区分用户主动点“退出”菜单与仅关闭窗口。</li></ul>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：在 macOS 上删除应用菜单中的“编辑（复制/粘贴/全选）”角色（<code>role: &#x27;copy&#x27;</code> 等）会导致输入框内 <code>Cmd+C</code> / <code>Cmd+V</code> 失效！自定义菜单时务必保留标准 Edit 角色。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 全局快捷键、原生通知、剪贴板与深色模式联动"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 全局快捷键、原生通知、剪贴板与深色模式联动</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<p>系统级交互要遵循“克制且可撤销”的礼仪：</p>
+<ul><li><strong>全局快捷键</strong>：注册前检查返回值（可能与其他软件冲突），允许用户在设置页自定义或一键关闭；应用退出前务必 <code>unregisterAll()</code>。</li><li><strong>原生通知</strong>：仅用于高价值后台完成事件，避免高频弹打扰；Windows 通知需要正确配置 <code>AppUserModelId</code>（与安装器一致）。</li><li><strong>剪贴板</strong>：只读用户主动触发的操作（如点击“从剪贴板导入”），<strong>严禁后台轮询监听用户剪贴板内容</strong>（隐私与合规高危红线）。</li><li><strong>主题联动</strong>：监听 <code>nativeTheme.on(&#x27;updated&#x27;)</code>（Electron）或 <code>window.theme()</code>（Tauri）即时切换亮暗主题。</li></ul>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：在 macOS 上发送原生通知或访问屏幕录制/辅助功能权限前，务必先检测系统授权状态并给出清晰引导文案，避免弹窗被拒绝后功能静默失效。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 桌面端 AI Sidecar 架构：挂载 Python / llama.cpp 子进程与健康回收"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 桌面端 AI Sidecar 架构：挂载 Python / llama.cpp 子进程与健康回收</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<p>想把本地模型推理（<code>llama.cpp</code>）、文档解析或 Python 自动化引擎（参考 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 零基础到就业》</a>）打包进桌面端，主流方案是 <strong>Sidecar（伴生子进程）架构</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-------------------------------------------------------+
+| Desktop Core (Electron Main / Tauri Rust)             |
+|  1. 动态分配空闲本机端口 127.0.0.1:0                    |
+|  2. 生成一次性随机 Bearer Token 注入子进程 env          |
+|  3. 周期健康检查 /health + 超时重启限次                  |
+|  4. 退出或崩溃时强制杀死子进程树，零孤儿进程残留          |
++----------------------------^--------------------------+
+                             | Loopback 私有鉴权调用
++----------------------------v--------------------------+
+| Sidecar Process (pyinstaller / llama-server)          |
+|  - 仅绑定 127.0.0.1，严禁监听 0.0.0.0 暴露到局域网       |
++-------------------------------------------------------+</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Sidecar 监听端口必须同时满足两个硬条件：<strong>仅绑定 <code>127.0.0.1</code> 回环地址</strong> + <strong>校验每次启动随机生成的 Token</strong>。否则同一局域网设备或恶意网页脚本可以通过 localhost 跨站调用你的本地推理接口。另外退出时必须清理子进程组（Windows Job Object / Unix PGID），防止残留几 GB 显存的僵尸进程。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-5"><h2>阶段五：打包、代码签名、自动更新与性能监控（第 24–28 课）</h2></section>
+<article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 打包与安装器实战：electron-builder 与 Tauri Bundler（NSIS/DMG/AppImage）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 打包与安装器实战：<code>electron-builder</code> 与 Tauri Bundler（NSIS/DMG/AppImage）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p>打包脚本必须进版本库并可在 CI 中稳定复现，严禁依赖某台开发机桌面的手工拖拽打包：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml"># electron-builder.yml（精简生产骨架）
+appId: com.example.desktoptodo
+productName: DesktopTodo
+directories:
+  output: release
+files:
+  - out/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [dmg, zip]
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+linux:
+  target: [AppImage, deb]
+  category: Utility</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：macOS 发布的自动更新必须同时产出 <strong><code>zip</code>（更新器解压替换用）</strong> 与 <strong><code>dmg</code>（首次安装分发用）</strong>；Windows 推荐 <code>perMachine: false</code> 按当前用户目录安装，既减少 UAC 弹窗拦截，也降低更新权限失败率。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 Windows Authenticode 与 macOS Developer ID 代码签名 + 公证"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> Windows Authenticode 与 macOS Developer ID 代码签名 + 公证</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
+<p>未签名的安装包在 Windows 会弹刺眼的 SmartScreen 拦截框，在 macOS 会直接提示“已损坏，无法打开”。签名流程如下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">CI 构建产物 (.exe/.msi/.app/.dmg)
+   ├── Windows: Authenticode (EV 证书 / Azure Trusted Signing / 硬件令牌 + 时间戳服务)
+   │      -&gt; 校验 signtool verify /pa /v app.exe
+   └── macOS: Developer ID Application 签名 (启用 Hardened Runtime)
+          -&gt; 提交 notarytool 公证 -&gt; stapler staple 装订票据
+          -&gt; 校验 spctl --assess --type execute --verbose App.app</code></pre></div>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：签名时<strong>务必附加 RFC 3161 时间戳服务器</strong>。否则证书一旦到期，以前发布过的所有历史版本安装包都会突然变成“签名已失效”。另外证书私钥（<code>.pfx</code> / <code>.p12</code>）只能存在 CI 加密 Secret 或硬件密钥库中，绝不能提交进 Git 仓库。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
+<p>自动更新本质上是“让软件自动下载并执行一段远端代码”，一旦渠道被劫持后果极其严重。安全底线如下：</p>
+<ol><li><strong>强签名校验</strong>：Tauri Updater 强制使用 Minisign 非对称公钥验签（私钥离线托管）；Electron 须校验安装包签名与发布清单 SHA-512 摘要一致。</li><li><strong>仅接受 HTTPS 与受控发布源</strong>：清单文件与安装包必须经过加密传输，并在 CI 发布时自动生成 <code>latest.json</code> / <code>latest.yml</code>。</li><li><strong>分阶段灰度与紧急止血</strong>：按 <code>5% -&gt; 25% -&gt; 100%</code> 放量；预留“最小兼容版本”与停更开关，一旦崩溃率飙升立刻撤回清单指针。</li></ol>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：在用户正在编辑文档或写 SQLite 事务时，绝不能静默强制重启！统一采用“后台下载完成 → 校验通过 → 顶部非阻塞提示‘重启以应用更新’”，等用户确认或下次退出时替换。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 内存与冷启动性能优化：懒加载、WebView 复用与包体积裁剪"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 内存与冷启动性能优化：懒加载、WebView 复用与包体积裁剪</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
+<p>桌面端用户对“双击到看见首屏”的耗时极其敏感。按收益排序抓这四件事：</p>
+<ul><li><strong>首屏先出壳</strong>：窗口先 <code>show: true</code> 呈现骨架或轻量背景，重型插件、SQLite 历史索引与 Sidecar 在首屏渲染后再异步预热。</li><li><strong>裁剪包体积</strong>：Electron 审查 <code>node_modules</code> 是否把测试库/源码误打进 <code>asar</code>；Tauri Rust 发布配置开启 <code>lto = true</code>、<code>codegen-units = 1</code>、<code>strip = true</code>、<code>opt-level = &quot;s&quot;</code>。</li><li><strong>减少多余进程与常驻窗口</strong>：设置页、关于页按需创建并在关闭时销毁，不要启动时把 5 个隐藏窗口全建好占内存。</li><li><strong>回归测试自动化</strong>：桌面渲染层 UI 与关键交互流可结合 <a href="../frontend-testing-playwright-vitest/前端测试_Playwright_Vitest_A11y与国际化实战教程.html">《前端测试 Playwright/Vitest》</a> 做无回归护栏。</li></ul>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Rust 发布优化开启 <code>strip = true</code> 会剔除崩溃堆栈符号；上线前务必在 CI 把带符号的二进制或 PDB/dSYM 归档到私有符号库，便于事后还原线上崩溃栈。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 崩溃日志、离线诊断包、隐私合规与反恶意注入 Checklist"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 崩溃日志、离线诊断包、隐私合规与反恶意注入 Checklist</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<p>桌面客户端运行在千奇百怪的终端环境里，<strong>可控的离线诊断包</strong>是排障效率倍增器：</p>
+<ul><li><strong>本地滚动日志</strong>：按天/按大小切分（如单文件 10 MB、最多保留 5 份），严禁无限追加撑满用户 C 盘。</li><li><strong>一键导出脱敏诊断包</strong>：仅打包应用版本、OS 版本、WebView 版本、最近错误日志摘要；导出前正则脱敏用户名、路径中的敏感标识、Token 与业务正文，且<strong>仅在用户明确点击时上传或保存</strong>。</li><li><strong>隐私政策与卸载清理</strong>：提供清晰的本地数据目录说明与彻底退出/卸载选项；严禁隐藏进程驻留、严禁静默修改系统启动项或挟持文件关联。</li></ul>
+<blockquote class="callout callout-warning"><strong>生产避坑</strong>：Electron 默认未捕获异常会导致弹窗卡死或白屏；在主进程入口注册 <code>process.on(&#x27;uncaughtException&#x27;)</code> 与渲染进程 <code>render-process-gone</code> 事件，记录日志后引导用户安全重启或导出诊断报告。</blockquote>
+<hr />
+</div></article>
+<section class="stage-banner" id="stage-6"><h2>附录</h2></section>
+<article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A：Electron / Tauri 2 上线前安全与合规红线清单"><div class="lesson-head"><h3 class="lesson-title">附录 A：Electron / Tauri 2 上线前安全与合规红线清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li class="task-item"><label><input type="checkbox" /> <span>Electron 确认 <code>nodeIntegration: false</code>、<code>contextIsolation: true</code>、<code>sandbox: true</code>、<code>webSecurity: true</code></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Preload 仅暴露最小语义方法，未直接暴露 <code>ipcRenderer</code> 或 Node 模块</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>已配置严格 CSP、<code>will-navigate</code> 拦截与 <code>shell.openExternal</code> 协议域名白名单</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>自定义协议（<code>app://</code>）及文件读写接口均已校验规范化路径防 <code>../</code> 目录穿越</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Tauri 2 Capabilities 按窗口划分最小权限，无全局泛通配 <code>fs</code> / <code>shell</code> 权限</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>所有 IPC / Command 入参均通过运行时校验与长度上限约束</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Sidecar 仅监听 <code>127.0.0.1</code> 且校验随机启动 Token，退出时清理进程树</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>自动更新开启强签名验签与灰度止血，证书私钥未进入代码仓库</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>本地 SQLite 已开启 <code>WAL</code>、<code>foreign_keys = ON</code>、<code>busy_timeout</code> 并支持升级前备份</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>诊断日志已脱敏且限制容量上限，无后台偷读剪贴板等越界行为</span></label></li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="附录 B：打包签名与跨平台常见故障排查表"><div class="lesson-head"><h3 class="lesson-title">附录 B：打包签名与跨平台常见故障排查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>常见根因</th><th>排查与修复方向</th></tr></thead><tbody><tr><td>打包后白屏 / 静态资源 404</td><td>路由用了 BrowserRouter 或资源路径是绝对 <code>/assets</code></td><td>改用 Hash 路由或配置 Vite <code>base: &#x27;./&#x27;</code> 并核验 <code>app://</code> 协议</td></tr><tr><td>Windows 报 SmartScreen 未知发布者</td><td>安装包未做 Authenticode 签名或新证书信誉未积累</td><td>接入正式签名与时间戳，确认主程序与安装器均已签名</td></tr><tr><td>macOS 提示“已损坏，无法打开”</td><td>缺少 Developer ID 签名、未公证或票据未装订</td><td>执行 <code>spctl --assess</code> 与 <code>xcrun stapler validate</code> 逐项检查</td></tr><tr><td>SQLite 报 <code>database is locked</code></td><td>多连接/多窗口并发写且未开 WAL 或 <code>busy_timeout</code></td><td>收敛到单一写者服务，补齐连接初始化 <code>PRAGMA</code></td></tr><tr><td>Sidecar 退出后依然占端口/内存</td><td>主进程未在 <code>before-quit</code> 杀死子进程树</td><td>使用进程组 / Job Object 绑定生命周期并加启动残留清理</td></tr><tr><td>Linux 下 AppImage 无法启动</td><td>缺少 <code>libfuse2</code> 或 WebKitGTK 版本过低</td><td>同步提供 <code>.deb</code> / <code>.rpm</code> 包，文档标注系统依赖</td></tr></tbody></table></div>
+</div></article>
+<article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 C：桌面端高频 API 与 CLI 速查卡"><div class="lesson-head"><h3 class="lesson-title">附录 C：桌面端高频 API 与 CLI 速查卡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>Electron</th><th>Tauri 2</th></tr></thead><tbody><tr><td>获取应用数据目录</td><td><code>app.getPath(&#x27;userData&#x27;)</code></td><td><code>app.path().app_data_dir()</code></td></tr><tr><td>单实例锁</td><td><code>app.requestSingleInstanceLock()</code></td><td><code>tauri-plugin-single-instance</code></td></tr><tr><td>安全存储密钥/Token</td><td><code>safeStorage.encryptString()</code></td><td><code>keyring</code> Crate / 系统钥匙串</td></tr><tr><td>全局快捷键</td><td><code>globalShortcut.register()</code></td><td><code>tauri-plugin-global-shortcut</code></td></tr><tr><td>调试与构建打包</td><td><code>electron-vite build &amp;&amp; electron-builder</code></td><td><code>cargo tauri dev</code> / <code>cargo tauri build</code></td></tr><tr><td>校验 macOS 签名公证</td><td><code>codesign -dvv</code> / <code>spctl --assess</code></td><td><code>codesign -dvv</code> / <code>xcrun stapler validate</code></td></tr><tr><td>校验 Windows 签名</td><td><code>signtool verify /pa /v app.exe</code></td><td><code>signtool verify /pa /v app.exe</code></td></tr></tbody></table></div>
+</div></article>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "fe_desktp_v1", "total": 31};</script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

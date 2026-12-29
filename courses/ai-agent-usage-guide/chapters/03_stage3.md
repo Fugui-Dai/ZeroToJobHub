@@ -36,11 +36,6 @@ $env:ANTHROPIC_API_KEY="<YOUR_KEY>"
 
 **5 分钟小练习**：写下 Claude Code 的项目级规则文件、本地个人覆盖文件和 MCP 配置文件分别叫什么名字。
 
-<details>
-<summary>自测题：如果团队共享了一份 <code>CLAUDE.md</code>，但你自己只想加一条“平时回答尽量简短”，应该放哪？</summary>
-放在项目根目录的 <code>CLAUDE.local.md</code>（加入 <code>.gitignore</code>）或个人全局的 <code>~/.claude/CLAUDE.md</code>，不要污染团队共享文件。
-</details>
-
 ---
 
 ### 第 14 课 OpenAI Codex 全通关（CLI + 桌面端）`【核心必学】`
@@ -89,11 +84,6 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 
 **5 分钟小练习**：对比 Claude Code 和 Codex CLI，在纸上画出两者的“规则文件名 / 初始化命令 / 配置文件 / 代码审查命令”对照表。
 
-<details>
-<summary>自测题：如果一个老项目已经有了 <code>TEAM_GUIDE.md</code> 而没有 <code>AGENTS.md</code>，Codex 怎么兼容读取？</summary>
-在 <code>~/.codex/config.toml</code> 中配置 <code>project_doc_fallback_filenames = ["TEAM_GUIDE.md", "AGENTS.md"]</code>。
-</details>
-
 ---
 
 ### 第 15 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
@@ -132,11 +122,6 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 
 **5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
 
-<details>
-<summary>自测题：在 Antigravity 桌面端填入 Gemini API Key 后，为什么有时看不到变化或没走新 Key？</summary>
-因为 API Key 路由与模型锁在启动时初始化，保存后必须<strong>彻底退出并重启桌面端应用</strong>。
-</details>
-
 ---
 
 ### 第 16 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
@@ -157,7 +142,7 @@ alwaysApply: false
 - 错误响应保持统一 JSON 结构。
 ```
 
-**4 种触发模式（省 Token 神器！）：**
+**4 种触发模式（节省 Token）：**
 1. **Always Apply**（`alwaysApply: true`）：每次对话必带，只放最核心的 3～5 条全局铁律；
 2. **Apply Intelligently**：由 AI 根据 `description` 判断当前任务是否需要读取；
 3. **Apply to Specific Files**：按 `globs` 文件通配符自动生效（如只改 `src/api/**` 时加载）；
@@ -170,11 +155,6 @@ alwaysApply: false
 > ⚠️ **常见坑**：把 10 个 `.mdc` 全勾选成 `Always Apply`！这会让每次提问都背着沉重的包袱。正确做法：**全局只留 1～2 份极短 Always Apply，其余全用 `globs` 或 `description` 按需触发！**
 
 **5 分钟小练习**：写一段 `.cursor/rules/offline-web.mdc` 示例，让它“仅在编辑 `**/*.html` 文件时自动提醒禁止引入外部 CDN”。
-
-<details>
-<summary>自测题：相比老旧的单文件 <code>.cursorrules</code>，<code>.cursor/rules/*.mdc</code> 最大的工程优势是什么？</summary>
-可以按主题拆分规则，并通过 <code>alwaysApply</code> / <code>description</code> / <code>globs</code> / 手动 <code>@</code> 四种模式按需加载，显著减少 Token 浪费和无关规则干扰。
-</details>
 
 ---
 
@@ -201,14 +181,9 @@ pnpm dsh web
 - **“一切皆插件”的意义**：工具、模型适配器、UI、权限策略、Skill 循环都可以像乐高积木一样替换。如果你是 JS/TS 开发者，还能用 TypeScript 自己注册自定义插件。
 - **跨工具互操作**：可结合 MCP 服务器与 Agent Client Protocol（ACP）联动其他开发工具。
 
-> ⚠️ **防踩坑**：启动本地 Web UI 后请保持绑定在 `127.0.0.1`（仅本机访问），**千万不要随便对外网暴露未加鉴权的本地 Agent 端口**，否则别人可能借你的浏览器面板跑命令、烧你的 API Key！
+> ⚠️ **防踩坑**：启动本地 Web UI 后请保持绑定在 `127.0.0.1`（仅本机访问），**不要对外网暴露未加鉴权的本地 Agent 端口**，否则别人可能借你的浏览器面板跑命令、烧你的 API Key！
 
 **5 分钟小练习**：解释“模型无关（Model-Agnostic）”是什么意思——它为什么对你长期不被一家厂商绑死很重要？
-
-<details>
-<summary>自测题：在 DeepSeek Harness 界面里盯着“缓存命中（Cache Hit）”指标看有什么实际好处？</summary>
-命中上下文缓存时，重复读取的前缀 Token 计费通常会显著降低、响应更快；如果命中率很低，说明你可能频繁改写系统规则开头或不断乱序塞大段内容，可以优化提问顺序省钱。
-</details>
 
 ---
 
@@ -245,11 +220,6 @@ hermes gateway
 
 **5 分钟小练习**：对比“每次从零开的临时编程会话（如普通单次任务）”和“带 `MEMORY.md` 的常驻个人助手（如 Hermes）”，分别列出 1 个最适合的场景和 1 个隐私注意点。
 
-<details>
-<summary>自测题：在给任何开源一键安装脚本执行 <code>curl ... | bash</code> 之前，最稳妥的安全习惯是什么？</summary>
-先确认 URL 确实来自<strong>官方仓库</strong>（如核对 GitHub 主页），最好先下载脚本看一眼内容再执行，绝不盲跑来源不明的网帖命令。
-</details>
-
 ---
 
 ### 第 19 课 Grok Build（CLI + 桌面端）与其他主流工具地图`【看方向选学】`
@@ -280,7 +250,3 @@ $env:XAI_API_KEY="<YOUR_KEY>"
 
 **5 分钟小练习**：在上面 7 款主流工具中，给自己圈定 **1 款主力 + 1 款备用（最好是开源/模型无关）**，并写一句选择理由。
 
-<details>
-<summary>自测题：在 <code>console.x.ai</code> 生成 API Key 时，页面只显示一次，正确的保存方式是什么？</summary>
-立刻存入本地密码管理器或 OS 凭证库/受保护的本地 <code>.env</code>（已加 <code>.gitignore</code>）；绝不要贴进备忘录群聊、云文档公开页或代码仓库里。
-</details>

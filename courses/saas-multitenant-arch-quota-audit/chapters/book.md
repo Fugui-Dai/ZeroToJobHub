@@ -44,6 +44,14 @@
 
 官方资料：[NIST 零信任](https://csrc.nist.gov/pubs/sp/800/207/final)；[OWASP](https://owasp.org/)。
 
+
+#### SaaS 多租户核心表与配置清单
+
+- **核心表结构**：`tenants`（租户/套餐状态）、`tenant_users`（成员与 RBAC 角色）、`quotas`（配额与用量账本）、`audit_logs`（只增不改操作审计）；所有业务表强带 `tenant_id` 并配合 RLS 或查询拦截器防越权。
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+
 ### 第 2 课 `【核心必学】` Silo、Bridge、Pool：独立库、独立 Schema 与共享表怎么选
 
 Silo 为每个租户独立数据库，Bridge 为每个租户独立 Schema，Pool 在共享表中放 tenant_id。隔离强度、单位成本、运维复杂度和升级速度形成取舍，不存在所有客户都适用的一种模式。

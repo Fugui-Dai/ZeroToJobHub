@@ -57,6 +57,34 @@ class HelloPage extends StatelessWidget {
 
 老师傅提醒：初学阶段不要把“自绘”误解为“无需平台适配”。先建立最小可运行闭环，再学习 Widget、Element、RenderObject 的职责边界。验收时至少在一台 Android 真机和一台 iOS 真机核对字体缩放、安全区、返回行为和弱网表现。
 
+#### Flutter 三层架构与标准工程目录结构
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│ Framework 层 (Dart)      Material / Cupertino / Widgets / │
+│                          Rendering / Animation / Gestures │
+├──────────────────────────────────────────────────────────┤
+│ Engine 层 (C/C++)        Skia/Impeller 渲染 · Dart VM ·   │
+│                          文本排版 · Platform Channels     │
+├──────────────────────────────────────────────────────────┤
+│ Embedder 层 (平台原生)    Android (Kotlin) / iOS (Swift) / │
+│                          Windows / macOS / Linux / Web    │
+└──────────────────────────────────────────────────────────┘
+
+my_flutter_app/
+├── pubspec.yaml         # 依赖、版本号、字体与图片 assets 声明
+├── pubspec.lock         # 依赖版本锁（应用工程应提交 Git）
+├── analysis_options.yaml# 静态代码检查规则
+├── lib/
+│   ├── main.dart        # 程序入口 runApp()
+│   ├── pages/           # 页面 Widget
+│   ├── widgets/         # 复用组件
+│   └── services/        # 网络请求、本地存储
+├── test/                # 单元与 Widget 测试
+├── assets/              # 图片、本地 JSON、字体
+├── android/  ios/  web/ # 各平台原生壳工程（权限/签名/图标在此配置）
+```
+
 ### 第 2 课 `【零基础必修】` 三端安装、flutter doctor 逐项体检与工程目录
 
 安装 Flutter 不是把压缩包解压就结束，而是同时准备 Flutter SDK、Dart、Android SDK/工具链、Xcode（macOS）以及目标设备。Windows 与 Linux 可以开发 Android、Web 和桌面应用，但 iOS 编译与签名必须在 macOS 上完成。下载后先把 `flutter/bin` 加入 PATH，再执行 `flutter doctor -v`；它会逐项报告 Android toolchain、Xcode、Chrome、Connected device 与 VS Code 插件，先修阻断项，不要带着红色叉号直接创建项目。

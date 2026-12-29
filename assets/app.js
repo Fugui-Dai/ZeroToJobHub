@@ -907,7 +907,7 @@
       resumeBtn.onclick = () => openReader(lastCourse.slug);
     } else {
       document.getElementById("heroHeading").textContent = "开始学习";
-      document.getElementById("heroSub").textContent = `${s.totalCourses} 门 · ${s.totalLessons.toLocaleString()} 课`;
+      document.getElementById("heroSub").textContent = `${s.totalCourses} 门教程 · 24 种语言 · ${s.totalLessons.toLocaleString()} 节正课`;
       resumeBtn.onclick = () => openReader(coursesBySlug.has("computer-basics-first-mile") ? "computer-basics-first-mile" : CATALOG.courses[0].slug);
     }
   };

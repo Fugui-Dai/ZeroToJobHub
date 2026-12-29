@@ -12,6 +12,13 @@ OpenGL 本身只是一份由 Khronos 发布的 **API 接口标准**，真正把�
 - **现代 Core Profile vs 老旧兼容模式**：**Core Profile（3.3+ 核心模式）** 彻底抛弃了慢而僵化的 `glBegin/glEnd` 固定管线，要求一切绘制都走 **可编程 Shader + GPU 缓冲对象**。学新项目直接从 Core Profile / ES 3.0 起步，别被十几年前老教材带沟里！
 - **3 分钟自检**：想清楚为什么同一段 OpenGL 代码在 NVIDIA 桌面卡上跑得飞快，在老款低端手机 Mali GPU 上却可能报错或掉帧？（答案：规范相同，但各家厂商驱动实现与硬件扩展支持、性能特征不同！）
 
+
+#### OpenGL / OpenGL ES 可编程渲染管线全景
+
+```text
+顶点数据 (VBO/VAO) ──► 顶点着色器 (Vertex Shader) ──► 图元装配与光栅化 ──► 片元着色器 (Fragment Shader) ──► 混合与深度测试 ──► 帧缓冲 (FBO/屏幕)
+```
+
 ### 第 2 课 `【核心必学】` 三端窗口与函数加载（GLFW + GLAD + CMake）
 OpenGL 自己**不负责建窗口、收键盘鼠标、也不直接暴露所有高版本函数地址**——工程里标准搭档是 **GLFW（建窗口与上下文）+ GLAD（运行时加载驱动函数指针）+ CMake（跨平台构建）**！
 
@@ -38,7 +45,7 @@ OpenGL 自己**不负责建窗口、收键盘鼠标、也不直接暴露所有�
 | **`VBO`** | 显存里的原材料仓库 | 真正的顶点字节数组（位置、法线、UV 坐标） |
 | **`VAO`** | 说明书 / 装配清单 | 记录“哪个 `VBO` 每隔多少字节取哪几个 float 给 Shader” |
 | **`EBO`** | 顶点编号索引表 | 让矩形复用 4 个顶点画 2 个三角形，省下 33% 内存！ |
-| **`FBO`** | 离屏画板（滤镜神器） | 不直接画上屏幕，先画进纹理做模糊/美颜/阴影再贴出来 |
+| **`FBO`** | 离屏帧缓冲（用于滤镜/后处理） | 不直接画上屏幕，先画进纹理做模糊/美颜/阴影再贴出来 |
 | **`EGL`** | 移动/嵌入式胶水层 | 在 Android/Linux 嵌入式里把 OpenGL ES 上下文粘到屏幕 `Surface` 上 |
 
 <!-- WIDGET:opengl_state_lab -->
@@ -101,11 +108,6 @@ if (!ok) {
   3. **返回值是 `-1` 的两种原因**：① 名字拼错了；② 你在 Shader 里声明了这个变量却没真正用它算输出，GLSL 编译器直接把它优化删掉了！
 - **动态动画最小体验**：把 `float pulse = 0.5f + 0.5f * sin(glfwGetTime());` 传给片元着色器控制亮暗，你的三角形就活起来了！
 
-<details>
-<summary>自测：为什么很多新手写 OpenGL 3.3 Core Profile 时屏幕一片纯黑且不报错？</summary>
-三大高发原因：1) 忘了创建并绑定 VAO（Core Profile 强制要求）；2) Shader 编译/链接失败但没打印日志；3) 顶点绕序被背面剔除或忘记调用 glViewport / glUseProgram。
-</details>
-
 ## 阶段三：纹理、3D 变换与帧缓冲离屏渲染（第 10–15 课）
 ### 第 10 课 `【核心必学】` 纹理加载、环绕、过滤与上下翻转坑
 想给 3D 箱子或矩形贴照片，用轻便的单头文件库 **`stb_image.h`** 读出像素数组，再走 `glGenTextures → glBindTexture → glTexImage2D → glGenerateMipmap` 上传显存！
@@ -137,7 +139,7 @@ glUniform1i(locWatermark, 1);
 - **`Model`（模型矩阵）**：把物体摆到世界里哪儿、转多少度、放多大（顺序：`缩放 → 旋转 → 平移`）；
 - **`View`（视图矩阵）**：`glm::lookAt(eye, target, up)`，本质是把整个世界反着移到眼睛前面！
 - **`Projection`（投影矩阵）**：`glm::perspective(glm::radians(45.0f), w/(float)h, 0.1f, 100.0f)`，制造“近大远小”！
-- **深度精度坑**：`near` 近裁剪面**千万别设 `0.0001f`！** 深度缓冲在近处是非线性分布的，`near` 设太小会让远处墙面疯狂闪烁打架（**Z-Fighting**），一般取 `0.1f` 最稳妥！
+- **深度精度坑**：`near` 近裁剪面**不要设为 `0.0001f`**； 深度缓冲在近处是非线性分布的，`near` 设太小会让远处墙面疯狂闪烁打架（**Z-Fighting**），一般取 `0.1f` 最稳妥！
 
 ### 第 13 课 `【核心必学】` 深度测试（`GL_DEPTH_TEST`）、面剔除与透明混合
 3D 物体一转起来“后面的人穿到前面脸上了”？三个状态开关一次搞定：
@@ -198,7 +200,7 @@ Android CameraX / Camera2 或 `MediaCodec` 硬解出来的视频帧，多半是�
 - **跨边界提醒**：记得在 JNI 里释放 `ANativeWindow_release(win)` 并防主线程销毁窗口与 GL 线程正在 `eglSwapBuffers` 发生竞态崩溃（加互斥锁或等待 GL 线程确认退出！）。
 
 ## 阶段五：调试优化与通关实战（第 21–22 课）
-### 第 21 课 `【进阶精通】` 调试神器：`glGetError()`、`KHR_debug` 与 `RenderDoc`
+### 第 21 课 `【进阶精通】` 常用调试：`glGetError()`、`KHR_debug` 与 `RenderDoc`
 图形 bug 最折磨人的地方是“黑屏不报错”，但老手从不瞎猜改数字——按这 **3 层调试梯子** 秒定位：
 1. **每次关键调用后查 `glGetError()`**（或开启桌面/ES 3.2 `GL_DEBUG_OUTPUT` 回调，报错瞬间自动打印出错行号与原因！）；
 2. **用免费神级抓帧器 [RenderDoc](https://renderdoc.org/) 截 1 帧**：逐个 `Draw Call` 回放查看顶点输入网格、变换后位置、绑定纹理、深度缓冲、Uniform 数值与单像素着色的每一步演变，效率直接翻 10 倍！
@@ -211,11 +213,6 @@ Android CameraX / Camera2 或 `MediaCodec` 硬解出来的视频帧，多半是�
 2. 创建 **`FBO` + 颜色附件纹理**，Pass 1 将原图渲染进 `FBO`（并检查 `GL_FRAMEBUFFER_COMPLETE`）；
 3. Pass 2 解绑回默认屏幕帧缓冲 `0`，把 `FBO` 纹理绑到 `GL_TEXTURE0`，在片元着色器里加上可切换的 **黑白灰度（`dot(rgb, vec3(0.299, 0.587, 0.114))`）** 或 **暖色暗角（`vignette`）** 滤镜输出到屏幕；
 4. 用 **`RenderDoc`** 截 1 帧，亲眼核验 Pass 1 附件图与 Pass 2 最终屏显图，并制造一次漏绑 VAO 黑屏后用日志精准修复！
-
-<details>
-<summary>自测：为什么在 Android OpenGL ES 3.0 渲染线程里用 glBindTexture 处理 CameraX/MediaCodec 画面时，普通 sampler2D 会黑屏？</summary>
-外部相机/解码帧绑定的是 GL_TEXTURE_EXTERNAL_OES 目标，着色器顶部必须声明 #extension GL_OES_EGL_image_external_essl3 : require 并使用 samplerExternalOES 采样。
-</details>
 
 ## 附录
 ### 附录 A 桌面 OpenGL vs OpenGL ES 3.x 核心差异表
@@ -363,8 +360,8 @@ GLSL ES 3.00 删了 `gl_FragColor`；要 `out vec4 outColor;` 在 `main` 里赋�
 > ⚠️ 翻车现场：绑定状态机顺序错（没绑 VAO/着色器程序就 draw）导致画面全黑且静默无错、纹理解压没按 4 字节对齐斜切花屏、忘了 `glDelete*` 泄漏显存。救火顺序：① 每次核心调用后插 `glGetError()` 或开 Debug Output 回调抓第一条错误；② 用 RenderDoc 抓单帧查看顶点输入/纹理/帧缓冲每一步；③ 异常纹理补 `glPixelStorei(GL_UNPACK_ALIGNMENT, 1)`。
 
 ### 三、随身工具箱与老手组合口诀
-- RenderDoc（移动/桌面 OpenGL ES 截帧第一神器）
+- RenderDoc（移动/桌面 OpenGL ES 截帧调试工具）
 - Android GPU Inspector (AGI)（看高通/Mali 真实 GPU Tile 与带宽瓶颈）
 - GLM（C++ 标准矩阵向量数学库，别手写易错的 4×4 透视投影）
 
-> **组合用法口诀**：把渲染封装成显式状态检查 → RenderDoc 单帧回放是排黑屏的第一神器 → Android EGL 销毁务必与上下文线程对齐。
+> **组合用法口诀**：把渲染封装成显式状态检查 → 用 RenderDoc 单帧回放排查黑屏 → Android EGL 销毁务必与上下文线程对齐。

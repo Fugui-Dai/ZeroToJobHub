@@ -10,12 +10,15 @@
   - “发现一台 Windows 终端疑似异常外连，给你一台干净的排障机，你前 10 分钟怎么排查？”
   - “`svchost.exe` 为什么同时跑十几个？怎么判断其中有没有伪装进程？”
   - “Windows 常见持久化驻留点有哪些？怎么通过 Event Log 和 Sysmon 画出攻击时间线？”
-- **老师傅避坑**：学 Windows 底层千万别死记硬背几百个枯燥 API 名字！抓住 **“进程 → 权限 → 注册表/持久化 → 日志/取证”** 四条主线，结合你面前的 Windows 电脑边看边查，一周就能建立专业级直觉。
+- **老师傅避坑**：学习 Windows 底层不要死记大量 API 名称；抓住 **“进程 → 权限 → 注册表/持久化 → 日志/取证”** 四条主线，结合你面前的 Windows 电脑边看边查，一周就能建立专业级直觉。
+
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code** 配合 **Ghidra / x64dbg / Wireshark / Burp Suite**（合法授权环境），**勿用系统记事本编写脚本或规则**。
 
 ### 第 2 课 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程 `【零基础必修】`
 - **大白话类比**：把 Windows 想象成一家大银行：
   - **用户态（Ring 3）**：大厅营业区——浏览器、微信、记事本都在这里运行，每个程序有自己独立的内存隔间，就算记事本闪退了，也不会把整家银行搞垮；
-  - **内核态（Ring 0）**：金库与总控室——`ntoskrnl.exe`（Windows 内核）和硬件驱动程序在这里拥有最高权限，一旦这里写出内存错误，就会触发全系统保护性停机——也就是大家熟悉的**蓝屏（BSOD）**！
+  - **内核态（Ring 0）**：金库与总控室——`ntoskrnl.exe`（Windows 内核）和硬件驱动程序在这里拥有最高权限，一旦这里写出内存错误，就会触发全系统保护性停机——即常见的**蓝屏（BSOD）**。
 - **一次文件读取背后走了哪些关卡**：你的程序调用 Win32 API `CreateFileW`（`kernel32.dll`）→ 转交底层桥接层 `ntdll.dll` 的 `NtCreateFile` → 通过 `syscall` 指令跨进内核态 `ntoskrnl.exe` → 内核检查权限无误后操作磁盘驱动返回句柄（Handle）。
 - **老师傅避坑**：正因为 `ntdll.dll` 是所有正常 Windows 程序进入内核的必经总闸，理解 `kernel32.dll → ntdll.dll → ntoskrnl.exe` 这三层调用关系，以后读崩溃堆栈和监控日志就不会云里雾里！
 
@@ -57,14 +60,14 @@ whoami /all
 
 ### 第 6 课 注册表（Registry）五大根键与文件落盘位置 `【核心必学】`
 - **大白话类比**：Linux 把配置分散写在 `/etc/` 下的文本文件里，而 Windows 把全系统配置、硬件信息、软件偏好和用户设置统一收进了一座超大型分层数据库——**注册表（Registry）**。
-- **五大根键速记（其实底层主要存为几个 Hive 磁盘文件）**：
+- **五大根键速记（底层主要存为 Hive 磁盘文件）**：
   - **`HKLM`（HKEY_LOCAL_MACHINE）**：整台电脑全局生效（对应磁盘 `C:\Windows\System32\config\` 下的 `SYSTEM`、`SOFTWARE`、`SAM`、`SECURITY`）；
   - **`HKCU`（HKEY_CURRENT_USER）**：仅对当前登录用户生效（对应 `C:\Users\<用户名>\NTUSER.DAT`）；
   - **`HKU` / `HKCR` / `HKCC`**：所有用户映射、文件关联快捷视图与当前硬件配置。
 - **离线取证意义**：哪怕机器关机了，蓝队取证人员只要把磁盘镜像里的 `SYSTEM`、`SOFTWARE` 和 `NTUSER.DAT` 导出来离线解析，就能精准还原这台电脑曾经插过什么 U 盘、装过什么软件、设过什么开机启动项！
 - **老师傅避坑**：修改自己电脑注册表前，务必先右键该项点**导出（`.reg`）做备份**；排查陌生主机时只做只读查询（`reg query` / `Get-ItemProperty`），切忌边查边改破坏证据时间戳！
 
-## 阶段二：微软官方神器 Sysinternals 与持久化全景排查（第 7–12 课）
+## 阶段二：微软官方工具集 Sysinternals 与持久化全景排查（第 7–12 课）
 
 ### 第 7 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程 `【核心必学】`
 - **大白话类比**：Windows 自带任务管理器像普通体温计，只能看个发不发烧；微软官方免费出品的 **Sysinternals Process Explorer** 则是三甲医院的高清核磁共振，一眼看穿父子进程树、完整启动命令行、数字签名真伪、加载的 DLL 和当前网络连向哪里！
@@ -103,7 +106,7 @@ Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' -and $_.TaskPath -not
   1. 启动后先按 `Ctrl+E` 暂停捕获，清空屏幕（`Ctrl+X`）；
   2. 按 `Ctrl+L` 打开过滤器，只保留你想观察的进程名（例如 `Process Name is MyDemoApp.exe then Include`）；
   3. 按 `Ctrl+E` 开始捕获并运行你自己的测试程序，操作完立刻再按 `Ctrl+E` 暂停，再勾选顶栏 4 个分类图标（注册表 / 文件 / 网络 / 进程）逐类精读！
-- **老师傅避坑**：千万别在服务器上一开 ProcMon 就挂着跑半小时不管——如果不加过滤且不限制内存后台文件，它能瞬间吃光几十 GB 内存！养成**随抓随停、先设 Drop Filtered Events** 的好习惯。
+- **老师傅避坑**：不要在服务器上长期无过滤运行 ProcMon——如果不加过滤且不限制内存后台文件，它能瞬间吃光几十 GB 内存！养成**随抓随停、先设 Drop Filtered Events** 的好习惯。
 
 ### 第 11 课 Windows 网络状态排查：从 `netstat -ano` 到防火墙审计 `【核心必学】`
 - **大白话类比**：检查家里有没有陌生人偷接水管，最直接的就是查水表总阀清单。Windows 自带命令行几秒就能把所有监听端口（`LISTENING`）和外连会话（`ESTABLISHED`）对应到具体进程 PID：
@@ -114,13 +117,13 @@ Get-NetTCPConnection -State Established | ForEach-Object {
     [PSCustomObject]@{ LocalPort=$_.LocalPort; RemoteIP=$_.RemoteAddress; RemotePort=$_.RemotePort; PID=$_.OwningProcess; Process=$p.ProcessName; Path=$p.Path }
 } | Format-Table -AutoSize
 ```
-- **老师傅避坑**：看到大量发往 `443` 端口的连接别慌，正常浏览器和系统更新也走 443；排查重点是**非浏览器/非系统进程**连向陌生裸 IP（无正常域名）、非常规高位端口、或者呈现出**极其规律的心跳间隔**（如每隔精确 60 秒发一次小包）的异常连接！
+- **老师傅避坑**：看到大量发往 `443` 端口的连接时先结合进程与目标分析，正常浏览器和系统更新也走 443；排查重点是**非浏览器/非系统进程**连向陌生裸 IP（无正常域名）、非常规高位端口、或者呈现出**极其规律的心跳间隔**（如每隔精确 60 秒发一次小包）的异常连接！
 
 ### 第 12 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式 `【进阶精通】`
 - **大白话类比**：PowerShell 是 Windows 运维的瑞士军刀，正因为它太强大且系统自带，防御团队必须给它装上“全程执法记录仪”：
   - **Module Logging（模块日志，Event 4103）** 与 **Script Block Logging（脚本块日志，Event 4104）**：即便遇到多层编码或字符串拼接混淆的脚本，PowerShell 引擎在真正执行前必须先在内存里解出明文，而 **Event 4104 正好会把解码后的真实脚本文本原封不动记录进日志**！
   - **执行策略与 Constrained Language Mode**：配合 AppLocker / Windows Defender Application Control（WDAC）限制未签名陌生脚本运行。
-- **老师傅避坑**：很多人以为把 `ExecutionPolicy` 设为 `Restricted` 就能当安全防线——其实微软官方文档早已明确说明 ExecutionPolicy 只是防止管理员误双击的安全提示，真正的安全控制依赖 **签名白名单（WDAC/AppLocker）+ 4104 审计日志 + AMSI 防病毒接口**！
+- **老师傅避坑**：很多人以为把 `ExecutionPolicy` 设为 `Restricted` 就能当安全防线——微软官方文档已明确说明 ExecutionPolicy 只是防止管理员误双击的安全提示，真正的安全控制依赖 **签名白名单（WDAC/AppLocker）+ 4104 审计日志 + AMSI 防病毒接口**！
 
 ## 阶段三：Windows 安全事件日志与 Sysmon 黄金溯源（第 13–18 课）
 
@@ -213,7 +216,7 @@ level: high
   4. **Eradication（根除）**：彻底清理持久化项、补上初始漏洞（如弱口令/未打补丁组件）、全量重置凭据；
   5. **Recovery（恢复）**：从干净离线备份重建业务并持续强化监控观察 14–30 天；
   6. **Lessons Learned（复盘）**：沉淀新 YARA/Sigma 检测规则与流程改进项。
-- **老师傅避坑**：面对勒索软件加密事件，**切忌私下轻信“付赎金就能安全解密”**——既助长犯罪又毫无兑现保障！唯一真正能救命的底牌，是平时就验证过恢复演练的 **离线不可变备份（Immutable Offline Backup）**！
+- **老师傅避坑**：面对勒索软件加密事件，**切忌私下轻信“付赎金就能安全解密”**——既助长犯罪又毫无兑现保障！唯一可靠的恢复底牌，是平时就验证过恢复演练的 **离线不可变备份（Immutable Offline Backup）**！
 
 ### 第 21 课 Windows 终端与办公环境十大安全加固基线 `【核心必学】`
 - **大白话类比**：事后救火再帅，也不如事前把防盗门、烟雾报警器和灭火器配齐。给个人和企业 Windows 终端落地的 10 条高性价比基线：
@@ -243,7 +246,7 @@ level: high
   - **EDR 终端探针** = 自动化放大版 Process Monitor + Sysmon；
   - **SIEM（ELK / Splunk / Wazuh）** = 集中收纳几千台机器的 `.evtx` 并跑 Sigma 规则；
   - **SOAR 编排剧本** = 自动把确认失陷的终端隔离断网并触发工单。
-- **老师傅避坑**：刚进 SOC 做一线告警研判（Tier 1）千万别满足于“每天机械点几百个误报关单”！每天挑 1 条有意思的真告警顺着源码、系统原理和日志挖到底、顺手优化一条减噪规则，半年就能甩开同龄人一大截！
+- **老师傅避坑**：刚进 SOC 做一线告警研判（Tier 1）不要停留在机械关闭误报；每天挑 1 条有意思的真告警顺着源码、系统原理和日志挖到底、顺手优化一条减噪规则，能力会持续扎实提升。
 
 ### 第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源 `【求职考证】`
 - **动手闭环清单（100% 针对你自己的个人电脑或本地隔离 Windows 虚拟机）**：
@@ -262,17 +265,6 @@ level: high
 - Volatility 3 官方开源内存取证框架：`https://github.com/volatilityfoundation/volatility3`
 
 ### 附录 B：高频自测问答
-<details><summary>自测 1：看到一个名为 `svchost.exe` 的进程，蓝队最快用哪 3 条特征判断它是否正常？</summary>
-① 可执行文件路径必须是 `C:\Windows\System32\svchost.exe`（64 位）；② 父进程必须是 `services.exe`；③ 带有合法微软数字签名且启动命令行包含 `-k <服务组名>`。任意一条不符即高度可疑！
-</details>
-
-<details><summary>自测 2：为什么应急响应发现疑似失陷 Windows 主机时，严禁直接拔电源或重启？</summary>
-重启会瞬间销毁物理内存中的无文件载荷、当前活跃网络连接、未落盘日志和进程树现场，导致无法查明初始入口和影响范围；正确做法是先做网络隔离（拔网线/隔离 VLAN），采集易失性证据与日志后再行处置。
-</details>
-
-<details><summary>自测 3：原生 Windows 4688 进程日志和 Sysmon Event ID 1 的主要区别是什么？</summary>
-原生 4688 默认不记录命令行（需额外开启组策略），且不含可执行文件哈希和签名信息；Sysmon Event ID 1 开箱即记录完整命令行、父进程命令行、文件 SHA256 哈希与产品描述，大幅加速蓝队研判与关联溯源。
-</details>
 
 ## 老师傅压箱底：实战绝招与随身工具箱
 

@@ -1,6 +1,5 @@
 # ESP32-S3/C6、ESP-IDF 与 LVGL 物联网产品固件实战：配网、安全 OTA、GUI 与量产（32 课 + 3 附录）
 
-> **课程定位**：本课程面向已经具备 C 语言基础与基本单片机概念（GPIO/UART/中断）的工程师与进阶学习者，系统走通商业级物联网产品固件的完整工程链：从 ESP32 家族选型、ESP-IDF 5.x 构建系统与内存/分区表架构，到双核 FreeRTOS、新版外设驱动、Wi-Fi/BLE/Thread 智能配网、TLS/MQTT 安全上云、LVGL 彩屏 DMA 丝滑渲染，最终落地带签名的双区回滚 OTA、Secure Boot v2 + Flash 加密与产线烧录。学完后你能独立交付一台可远程安全升级、低功耗稳定运行、具备流畅图形界面的智能家居或工业 IoT 终端。
 >
 > **安全、射频与量产合规边界**：
 > 1. **eFuse 不可逆与密钥安全**：ESP32 系列的安全启动（Secure Boot v2）公钥摘要、Flash 加密密钥与禁用下载模式等 eFuse 位一旦熔断**物理不可逆**，误操作可永久锁死芯片。私钥、设备 mTLS 私钥与 NVS 加密密钥严禁提交进 Git 仓库或写在聊天/邮件中，开发阶段务必使用 Development 模式验证，量产密钥须离线加密保存或交由 HSM/产线密钥服务器管理。
@@ -12,7 +11,7 @@
 
 ### 第 1 课 `【零基础必修】` 课程全景、实验台准备与离线工程实验室
 
-做一台能真正卖到用户手里的物联网产品，和在面包板上点亮一盏 LED 隔着一道鸿沟：你要同时解决**配网成功率、断网重连、彩屏不撕裂、加密防抄板、OTA 不断电变砖以及产线一键烧录**六个工程问题。乐鑫 ESP32 系列之所以成为消费电子与智能家居的主力平台，是因为它把射频基带、双核或 RISC-V 主控、硬件加解密加速器与丰富的显示/音频外设塞进了一颗高性价比芯片，并配套了工业级框架 ESP-IDF。
+做一台能真正卖到用户手里的物联网产品，和在面包板上点亮一盏 LED 隔着一道鸿沟：你要同时解决**配网成功率、断网重连、彩屏不撕裂、加密防抄板、OTA 防故障回滚以及产线一键烧录**六个工程问题。乐鑫 ESP32 系列之所以成为消费电子与智能家居的主力平台，是因为它把射频基带、双核或 RISC-V 主控、硬件加解密加速器与丰富的显示/音频外设塞进了一颗高性价比芯片，并配套了工业级框架 ESP-IDF。
 
 本课程以 **ESP-IDF v5.x**（建议 5.2 / 5.3 / 5.4 LTS 系列，具体命令细节请以乐鑫官方最新文档为准）为主线，围绕两款最具代表性的开发板展开：
 
@@ -23,7 +22,7 @@
 
 **最小可用实验台清单：**
 
-| 物料 | 推荐规格 | 作用与避坑提醒 |
+| 物料 | 推荐规格 | 作用与注意事项 |
 | --- | --- | --- |
 | 主控板 | ESP32-S3-DevKitC-1 (N8R8) | 必须带 Octal PSRAM 以便后续做大屏全缓冲对比 |
 | 协议补充板 | ESP32-C6-DevKitC-1 | 体验 Wi-Fi 6 TWT、Thread/Zigbee 与 LP 核休眠 |
@@ -37,9 +36,12 @@
 
 **本课自检目标：** 能说出 ESP32-S3 与 ESP32-C6 在本项目中的各自角色，明确商业固件必须覆盖的六大工程要素，并用实验室生成一份 8 MB 双区 OTA 分区表预览。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code（PlatformIO / ESP-IDF / YAML 扩展）** 或 **Arduino IDE / Thonny**，**勿用系统记事本编写固件与配置**。
+
 ### 第 2 课 `【零基础必修】` ESP32 家族全景选型：Classic / S3 / C3 / C6 / H2 / P4 怎么挑
 
-很多新手一上来就被乐鑫一长串型号绕晕：S2、S3、C2、C3、C5、C6、H2、P4 到底差在哪里？选错一颗芯片，轻则多花 BOM 成本，重则画完 PCB 发现根本没有要用的无线协议或显存带宽。选型不用背参数表，先抓四根主轴：**CPU 架构、无线制式、内存与多媒体外设、成本与功耗**。
+ESP32 系列包含 S2、S3、C2、C3、C5、C6、H2、P4 等分支。选错一颗芯片，轻则多花 BOM 成本，重则画完 PCB 发现根本没有要用的无线协议或显存带宽。选型不用背参数表，先抓四根主轴：**CPU 架构、无线制式、内存与多媒体外设、成本与功耗**。
 
 | 型号 | CPU 架构与主频 | 无线能力 | PSRAM / 显示多媒体 | 典型商业场景 |
 | --- | --- | --- | --- | --- |
@@ -50,21 +52,21 @@
 | ESP32-H2 | RISC-V 单核 96 MHz | BLE 5.3 + 802.15.4（无 Wi-Fi） | 极致低功耗 | 纯 Thread / Zigbee 电池门磁与开关 |
 | ESP32-P4 | RISC-V 双核 400 MHz + LP 核 | 无内置射频（常配 C6/C5） | MIPI-DSI、MIPI-CSI、H.264、大容量 PSRAM | 高清屏终端、边缘视频与人机 HMI |
 
-**老师傅选型三问口诀：**
+**选型三项判断：**
 
-1. **要不要经典蓝牙（SPP 透传 / A2DP 音频）？** 新一代 S3、C3、C6、H2 **全部砍掉了经典蓝牙**，只保留 BLE。如果甲方坚持要连手机经典蓝牙音箱，只能选初代 ESP32。
+1. **要不要经典蓝牙（SPP 透传 / A2DP 音频）？** 新一代 S3、C3、C6、H2 **全部砍掉了经典蓝牙**，只保留 BLE。如果需求必须连接手机经典蓝牙音箱，只能选初代 ESP32。
 2. **要不要驱动 ≥ 320×240 动画彩屏、摄像头或离线唤醒词？** 选 **ESP32-S3（N8R8 / N16R8）**，或者更高清场景选 **ESP32-P4 + C6**。不要硬逼 C3/C6 去推 480×480 RGB 屏——总线和 PSRAM 都不够用。
 3. **是不是电池供电的 Matter/Thread/Zigbee 或 Wi-Fi 6 节点？** 选 **ESP32-C6**（要 Wi-Fi 6 + 15.4）或 **ESP32-H2**（纯 15.4 超低功耗）。
 
 还要看懂模组后缀编码，避免采购下错单：例如 `ESP32-S3-WROOM-1-N16R8` 中，**N16** 代表封装内含 16 MB SPI Flash（Quad），**R8** 代表封装内含 8 MB 八线 Octal PSRAM。注意如果选了 **R8**（Octal PSRAM），GPIO 35、36、37 会被内部 PSRAM/Flash 占用，原理图里绝不能再把它们引出来接屏幕或按键。
 
-**选型自检：** 如果要做一款“插电式 4 寸方屏（480×480）智能温控面板，要求中文丝滑滚动 + Wi-Fi + BLE 配网 + 未来支持 Matter-over-Wi-Fi”，单颗 **ESP32-S3-WROOM-1-N16R8** 是最稳妥的主力方案；如果要做成“AA 电池用一年的门窗磁传感器，接入 Matter-over-Thread”，应该果断切到 **ESP32-H2** 或 **ESP32-C6**。
+**选型自检：** 如果要做一款“插电式 4 寸方屏（480×480）智能温控面板，要求中文流畅滚动 + Wi-Fi + BLE 配网 + 未来支持 Matter-over-Wi-Fi”，单颗 **ESP32-S3-WROOM-1-N16R8** 是最稳妥的主力方案；如果要做成“AA 电池用一年的门窗磁传感器，接入 Matter-over-Thread”，应该果断切到 **ESP32-H2** 或 **ESP32-C6**。
 
 ### 第 3 课 `【核心必学】` Arduino、MicroPython 还是 ESP-IDF：商业产品为何选 ESP-IDF
 
-入门玩家常问：“我用 Arduino 写 ESP32 三行代码就能连 Wi-Fi，用 MicroPython 还能交互式跑脚本，干嘛要折腾 CMake 和菜单配置那么重的 ESP-IDF？”这个问题在**做 Demo 验证**和**做量产产品**之间有着完全不同的答案。
+入门玩家常问：“我用 Arduino 写 ESP32 三行代码就能连 Wi-Fi，用 MicroPython 还能交互式跑脚本，为什么还要使用 CMake 和配置项更多的 ESP-IDF？”这个问题在**做 Demo 验证**和**做量产产品**之间有着完全不同的答案。
 
-- **Arduino-ESP32**：本质上是包在 ESP-IDF 上的一层 C++ 简化外壳。它非常适合 1 小时验证传感器、做原型演示；但到了商业阶段，你会撞上四堵墙：预编译 `sdkconfig` 锁死了内存、TLS 缓冲和 PSRAM 策略；难以按量产要求启用 Secure Boot v2 与 Flash 加密；第三方库质量参差不齐、隐藏着大量阻塞式 `delay()` 与堆内存碎片；出问题后难以拿到精确的 Core Dump 与组件级版本锁。
+- **Arduino-ESP32**：本质上是包在 ESP-IDF 上的一层 C++ 简化外壳。它适合快速验证传感器、做原型演示；但到了商业阶段，你会撞上四堵墙：预编译 `sdkconfig` 锁死了内存、TLS 缓冲和 PSRAM 策略；难以按量产要求启用 Secure Boot v2 与 Flash 加密；第三方库质量参差不齐、隐藏着大量阻塞式 `delay()` 与堆内存碎片；出问题后难以拿到精确的 Core Dump 与组件级版本锁。
 - **MicroPython**：上手最快、交互调试舒服，适合教学和快速脚本测试；但它额外吃掉解释器与垃圾回收（GC）开销，实时中断抖动不可控、GC 停顿会导致音频/LVGL 偶发卡顿，源码保护与安全启动闭环也远不如原生 C 固件扎实。
 - **ESP-IDF（Espressif IoT Development Framework）**：乐鑫官方原生 C/C++ 框架，所有底层驱动、LwIP 协议栈、FreeRTOS SMP 调度、mbedTLS、安全启动与量产工具都是第一手源码级可控。
 
@@ -106,7 +108,7 @@ void app_main(void) {
 }
 ```
 
-**实用建议：** 早期验证硬件接线可以用现成 demo 快速冒烟，但一旦立项进入产品固件阶段，第一天就用 ESP-IDF 建仓，把 `sdkconfig.defaults`、`partitions.csv` 和 `idf_component.yml` 一起纳入版本控制。
+**实用建议：** 早期验证硬件接线可以用现成 demo 快速验证，但一旦立项进入产品固件阶段，第一天就用 ESP-IDF 建仓，把 `sdkconfig.defaults`、`partitions.csv` 和 `idf_component.yml` 一起纳入版本控制。
 
 ### 第 4 课 `【核心必学】` ESP-IDF 5.x 构建系统：idf.py、CMake、组件与 Kconfig
 
@@ -162,7 +164,7 @@ endmenu
 
 在代码里直接引用自动生成的宏 `CONFIG_BSP_SENSOR_POLL_MS`，就能把硬件引脚、默认服务器地址、采样周期全部变成可配置项。配合 Git 协作时，**黄金规矩是只提交 `sdkconfig.defaults` 而不提交自动生成的 `sdkconfig`**（把 `sdkconfig` 和 `build/` 写进 `.gitignore`）。如果还要同时支持 S3 和 C6 两种硬件，可以维护 `sdkconfig.defaults.esp32s3` 和 `sdkconfig.defaults.esp32c6`，切换目标时 `idf.py` 会自动合并对应默认项。
 
-日常高频命令闭环如下（切记 `set-target` 会清空旧的 `sdkconfig` 与 `build/`）：
+日常高频命令闭环如下（注意：`set-target` 会清空旧的 `sdkconfig` 与 `build/`）：
 
 ```bash
 idf.py set-target esp32s3            # 首次选定芯片架构（Xtensa 或 RISC-V）
@@ -175,7 +177,7 @@ idf.py size-components               # 分析哪个组件吃掉了最多 IRAM/DR
 
 ### 第 5 课 `【核心必学】` 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱
 
-写 ESP32 最容易让人抓狂的 bug 有一半源于没搞清楚**数据到底放在哪块物理内存上**。不像电脑动辄几十 GB 统一内存，ESP32-S3 片内 SRAM 只有约 512 KB，还要按用途拆成不同属性的内存域，外部 Flash 与 PSRAM 则是通过 SPI Cache 映射到地址空间执行或读写的。
+写 ESP32 最难排查的 bug 有一半源于没搞清楚**数据到底放在哪块物理内存上**。不像电脑动辄几十 GB 统一内存，ESP32-S3 片内 SRAM 只有约 512 KB，还要按用途拆成不同属性的内存域，外部 Flash 与 PSRAM 则是通过 SPI Cache 映射到地址空间执行或读写的。
 
 > 🖼️ **配图占位（P-476）**：`assets/illustrations/esp32-idf-lvgl-iot-firmware-course/01-esp32-dualcore-partition-map.webp`（16:9）—— 双核物联网芯片分工、外扩内存与包含引导/参数/双应用槽的闪存分区图。
 
@@ -249,7 +251,7 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
 ```
 
-**老师傅提醒：** 产品一旦量产发货，**分区表几乎是终身不可在线修改的**（尤其是 `ota_0`/`ota_1` 的起始偏移和大小）。量产前务必对着第 1 课实验室的规划器把每个槽多留 30%–50% 冗余，宁可花几毛钱从 4 MB 升到 8 MB，也别半年后因为加一个加密库装不下而被迫返工。
+**工程提醒：** 产品一旦量产发货，**分区表几乎是终身不可在线修改的**（尤其是 `ota_0`/`ota_1` 的起始偏移和大小）。量产前务必对着第 1 课实验室的规划器把每个槽多留 30%–50% 冗余，宁可花几毛钱从 4 MB 升到 8 MB，也别半年后因为加一个加密库装不下而被迫返工。
 
 ## 阶段二：FreeRTOS 双核、存储体系、新版外设与排障（第 7–13 课）
 
@@ -296,7 +298,7 @@ void start_app_tasks(void) {
 }
 ```
 
-**两个双核防踩坑铁律：**
+**两条双核关键规则：**
 
 1. **绝不拿“关闭中断”当双核互斥锁**：单核上 `portDISABLE_INTERRUPTS()` 能保护临界区，但双核上另一个核依然在并发改写同一变量。跨核短临界区必须使用自旋锁 `portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;` 配合 `taskENTER_CRITICAL(&mux)` / `taskEXIT_CRITICAL(&mux)`；普通任务级共享资源优先用 `SemaphoreHandle_t`（Mutex）或消息队列解耦。
 2. **善用任务看门狗（TWDT）而不是关掉它**：如果 `IDLE0` 或 `IDLE1` 触发 `Task watchdog got triggered`，说明有高优先级任务连续数秒没进入阻塞态（比如死循环等待某寄存器标志）。解决方式是把忙等改成中断/信号量或合理加入 `vTaskDelay()`，同时给关键业务任务显式调用 `esp_task_wdt_add(NULL)` 并监控运行期栈高水位 `uxTaskGetStackHighWaterMark(NULL)`。
@@ -353,7 +355,7 @@ void publish_env(float temp_c, float rh) {
 
 ### 第 9 课 `【核心必学】` 存储体系实战：NVS 磨损均衡、LittleFS 与 SPIFFS 权衡
 
-一台物联网设备总要存点东西：小到 Wi-Fi 账密、目标温度、校准偏移量、设备序列号，大到离线图标、提示音、网页配网静态文件与本地历史缓存。选错存储引擎会让 Flash 在现场半年就被写坏，或者掉电瞬间变出损坏文件。
+一台物联网设备总要存点东西：小到 Wi-Fi 账密、目标温度、校准偏移量、设备序列号，大到离线图标、提示音、网页配网静态文件与本地历史缓存。选错存储引擎会让 Flash 在现场半年就被写坏，或掉电时损坏文件。
 
 | 存储方案 | 数据模型 | 掉电安全性与磨损均衡 | 适用场景 | 典型坑点 |
 | --- | --- | --- | --- | --- |
@@ -389,7 +391,7 @@ esp_err_t nvs_load_target_temp(int16_t *out_temp_x10) {
 }
 ```
 
-**开机初始化标准写法与防掉电建议：** 每次启动调用 `nvs_flash_init()` 时，如果碰到 `ESP_ERR_NVS_NO_FREE_PAGES` 或 `ESP_ERR_NVS_NEW_VERSION_FOUND`，开发阶段可以擦除重建；但**商业量产阶段严禁无脑 `nvs_flash_erase()`**——那会把用户的配网凭据和出厂校准值全抹掉！更稳的做法是把“出厂只读校准区（`fctry`）”与“用户运行时读写区（`nvs`）”拆成两个独立分区。同时记住 SPI Flash 单扇区寿命通常约 10 万次擦写：对于每分钟变化一次的统计值，先在内存中防抖聚合，每小时或关机前再落盘。
+**开机初始化标准写法与防掉电建议：** 每次启动调用 `nvs_flash_init()` 时，如果碰到 `ESP_ERR_NVS_NO_FREE_PAGES` 或 `ESP_ERR_NVS_NEW_VERSION_FOUND`，开发阶段可以擦除重建；但**商业量产阶段严禁直接 `nvs_flash_erase()`**——那会把用户的配网凭据和出厂校准值全抹掉！更稳的做法是把“出厂只读校准区（`fctry`）”与“用户运行时读写区（`nvs`）”拆成两个独立分区。同时记住 SPI Flash 单扇区寿命通常约 10 万次擦写：对于每分钟变化一次的统计值，先在内存中防抖聚合，每小时或关机前再落盘。
 
 ### 第 10 课 `【核心必学】` ESP-IDF 5.x 新版外设驱动：gptimer、i2c_master、spi_master、adc、rmt
 
@@ -405,7 +407,7 @@ esp_err_t nvs_load_target_temp(int16_t *out_temp_x10) {
 | ADC 模数转换 | `esp_adc/adc_oneshot.h` / `adc_continuous.h` | **必做曲线校准**（`adc_cali_create_scheme_*`），否则电池电压误差可达 100 mV+ |
 | RMT 远程收发 | `driver/rmt_tx.h` / `rmt_rx.h` | 硬件精确波形驱动 WS2812B 彩灯、红外遥控收发，零 CPU 占空比 |
 
-以新版 **`i2c_master`** 读取温湿度传感器为例，代码非常干净且自带超时保护：
+以新版 **`i2c_master`** 读取温湿度传感器为例，接口简洁且自带超时保护：
 
 ```c
 #include "driver/i2c_master.h"
@@ -434,7 +436,7 @@ esp_err_t sensor_i2c_init(int sda_io, int scl_io, uint8_t addr) {
 }
 ```
 
-再看一个高频踩坑点：**ADC2 与 Wi-Fi 冲突**。在初代 ESP32、S2、S3 上，ADC2 通道在 Wi-Fi 开启期间可能被射频内部占用而读数异常或返回 `ESP_ERR_TIMEOUT`；因此**电池分压检测与热敏电阻引脚务必优先画在 ADC1 通道上**，并搭配 100 nF 并联滤波电容做多次中值/均值采样。
+另一个高频问题：**ADC2 与 Wi-Fi 冲突**。在初代 ESP32、S2、S3 上，ADC2 通道在 Wi-Fi 开启期间可能被射频内部占用而读数异常或返回 `ESP_ERR_TIMEOUT`；因此**电池分压检测与热敏电阻引脚务必优先画在 ADC1 通道上**，并搭配 100 nF 并联滤波电容做多次中值/均值采样。
 
 ### 第 11 课 `【进阶精通】` I2S 音频、LCD_CAM 彩屏与摄像头外设架构（ESP32-S3）
 
@@ -485,7 +487,7 @@ esp_err_t audio_i2s_tx_init(int bclk, int ws, int dout, uint32_t sample_rate) {
 Guru Meditation Error: Core 0 panic'ed (Cache disabled but cached memory region accessed).
 ```
 
-平时开发好好的，为什么一到用户点“保存设置（写 NVS）”或“开始 OTA 升级（擦写 Flash）”的瞬间就重启？
+平时开发好好的，为什么一到用户点“保存设置（写 NVS）”或“开始 OTA 升级（擦写 Flash）”时重启？
 
 **底层真相只有一句话：** 绝大多数代码和 `const` 字符串都放在外部 SPI Flash 上，靠 I-Cache / D-Cache 读出来执行。当任何任务擦写 Flash 时，ESP-IDF 会把 SPI Cache 临时关掉。如果此时正好来了一个外部 GPIO 按键中断、定时器中断或编码器中断，而你注册中断时加了 `ESP_INTR_FLAG_IRAM`，硬件强行跳进中断服务程序（ISR）——只要 ISR **自身、它调用的子函数、它引用的只读常量**中有哪怕一个字节还在 Flash 上，CPU 就会当场触发 Panic！
 
@@ -517,7 +519,7 @@ static void IRAM_ATTR button_isr_handler(void *arg) {
 
 ### 第 13 课 `【核心必学】` 现场排障利器：Guru Meditation、Core Dump 与 Backtrace 解码
 
-程序在办公室从来不崩，装到客户家里三天重启一次——没有事后取证能力的固件团队只能靠猜。ESP-IDF 给了两套非常扎实的“黑匣子”工具：**串口 Backtrace 实时解码**和 **Flash Core Dump 离线尸检**。
+程序在办公室从来不崩，装到客户家里三天重启一次——没有事后取证能力的固件团队只能靠猜。ESP-IDF 给了两套定位工具：**串口 Backtrace 实时解码**和 **Flash Core Dump 离线尸检**。
 
 **1. 读懂 Guru Meditation 报告头：**
 
@@ -557,7 +559,7 @@ CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 idf.py coredump-info --core dumped.bin build/smart_panel.elf
 ```
 
-你就能像连着 JTAG 调试器一样看到崩溃瞬间的**全部线程调用栈、寄存器快照与局部变量**！**关键提醒：** 每次对外发布正式固件版本时，务必连同对应的 `.elf` 符号文件与版本号一起归档保存——没有匹配 `.elf`，现场抓回的 Core Dump 就是天书。
+你就能像连着 JTAG 调试器一样看到崩溃时的**全部线程调用栈、寄存器快照与局部变量**！**关键提醒：** 每次对外发布正式固件版本时，务必连同对应的 `.elf` 符号文件与版本号一起归档保存——没有匹配 `.elf`，现场抓回的 Core Dump 就是天书。
 
 ## 阶段三：无线连接、智能配网、安全上云与低功耗（第 14–20 课）
 
@@ -567,7 +569,7 @@ idf.py coredump-info --core dumped.bin build/smart_panel.elf
 
 **1. 完整生命周期与指数退避重连：**
 
-不要在 `WIFI_EVENT_STA_DISCONNECTED` 里无脑死循环调用 `esp_wifi_connect()`——如果路由器临时断电或用户改了密码，每 100 ms 疯狂重连不仅瞬间吸干电池，还会占满 CPU 并引发射频发热。正确做法是引入 **指数退避（Exponential Backoff）**：前几次快速重试（1 s、2 s、4 s），之后按上限 30–60 s 间隔重试，同时记录 `event->reason` 以便在 UI 上告诉用户是“密码错误”还是“找不到热点”。
+不要在 `WIFI_EVENT_STA_DISCONNECTED` 里死循环调用 `esp_wifi_connect()`——如果路由器临时断电或用户改了密码，每 100 ms 疯狂重连会快速耗尽电池，还会占满 CPU 并引发射频发热。正确做法是引入 **指数退避（Exponential Backoff）**：前几次快速重试（1 s、2 s、4 s），之后按上限 30–60 s 间隔重试，同时记录 `event->reason` 以便在 UI 上告诉用户是“密码错误”还是“找不到热点”。
 
 ```c
 #include "esp_wifi.h"
@@ -621,7 +623,7 @@ ESP-IDF 官方内置了 `wifi_provisioning` 管理器（配合托管组件 `espr
 
 | 配网模式 | 手机操作体验 | 安全性 | 适用场景与注意 |
 | --- | --- | --- | --- |
-| **BLE + PoP（推荐首选）** | 打开 App 自动发现设备 → 输入/扫码设备专属 PoP → 下发账密 | Security 1（Curve25519 + AES-CTR）/ Security 2（SRP6a） | 体验最丝滑，配网完**释放 BLE 内存** |
+| **BLE + PoP（推荐首选）** | 打开 App 自动发现设备 → 输入/扫码设备专属 PoP → 下发账密 | Security 1（Curve25519 + AES-CTR）/ Security 2（SRP6a） | 体验较好，配网完**释放 BLE 内存** |
 | **SoftAP 兜底** | 手机切换连到设备热点 `PROV_XXXX` → 配网 | 同样支持 Security 1/2 加密会话 | 应对无蓝牙或老旧终端场景 |
 | **BluFi（乐鑫自定义）** | 与乐鑫开源 App/小程序生态配套 | DH 密钥协商 + AES + CRC | 适合已有小程序蓝牙对接的团队 |
 
@@ -647,7 +649,7 @@ CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
 ```
 
-NimBLE 的核心抽象非常直观：**Service（服务）→ Characteristic（特征）→ Access Callback（读写回调）**。下面的片段展示了一个用于读取/上报温湿度数据的精简 GATT 服务定义：
+NimBLE 的核心抽象为：**Service（服务）→ Characteristic（特征）→ Access Callback（读写回调）**。下面的片段展示了一个用于读取/上报温湿度数据的精简 GATT 服务定义：
 
 ```c
 #include "host/ble_hs.h"
@@ -684,7 +686,7 @@ static const struct ble_gatt_svc_def gatt_svcs[] = {
 };
 ```
 
-**工程避坑提醒：**
+**工程注意事项：**
 
 - **Coexistence（Wi-Fi 与 BLE 共存）**：ESP32 只有一根 2.4 GHz 射频天线，Wi-Fi 和 BLE 是时分复用的。大量扫 BLE 或高频 Notify 时必须开启 `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`，并合理拉大 BLE 连接间隔（如 30–50 ms），否则 Wi-Fi 延迟和丢包会飙升。
 - **配对安全与 MTU**：传输业务控制指令时启用 BLE Bonding + 加密特征标志（`BLE_GATT_CHR_F_READ_ENC` / `WRITE_ENC`）；如果需要传较长配置包（如 > 20 字节 JSON），连接后主动协商 MTU 到 247 字节。
@@ -693,7 +695,7 @@ static const struct ble_gatt_svc_def gatt_svcs[] = {
 
 过去做智能家居要为苹果 HomeKit、谷歌 Home、亚马逊 Alexa 和米家各写一套私有协议；**Matter** 的出现就是为了用一个开放的 IPv6 应用层标准打通跨平台互联互通。而乐鑫的 **ESP32-C6** 和 **ESP32-H2** 正是为此而生的主力芯片。
 
-理清三层关系，以后看协议栈不再发懵：
+理清三层关系，便于区分各层职责：
 
 - **IEEE 802.15.4（底层物理/MAC）**：低速率、低功耗、2.4 GHz 网状网（Mesh），电池传感器能跑一两年。
 - **Thread / Zigbee（网络层协议）**：都跑在 802.15.4 上。Zigbee 历史包袱重、各家私有 Cluster 多；**Thread** 原生基于 6LoWPAN/IPv6，无单点故障，是 Matter 低功耗节点的官方搭档。
@@ -705,7 +707,7 @@ static const struct ble_gatt_svc_def gatt_svcs[] = {
 | **ESP32-C6** | Wi-Fi 6 + BLE 5.3 + 802.15.4 | 单芯片 Matter-over-Wi-Fi 或 Matter-over-Thread 节点、Zigbee 节点 |
 | **ESP32-H2** | BLE 5.3 + 802.15.4 | 极致省电的 Matter-over-Thread / Zigbee 电池终端 |
 
-在工程落地中，乐鑫提供官方 **`esp-matter`** 与 **`esp-zigbee-sdk`**。需要提前有心理预期：**Matter 协议栈本身非常“胖”**（Flash 占用常见 1.5–2 MB 以上，加双区 OTA 至少需要 **4 MB 起步、推荐 8 MB Flash**），而且商业认证必须向 CSA 联盟申请厂商 ID（VID/PID）并为每台设备烧录合法的 DAC 认证证书链。学习阶段可以用 `esp-matter` 的 `light` 或 `temperature_sensor` 示例配合开源 Home Assistant 局域网体验完整入网流程。
+在工程落地中，乐鑫提供官方 **`esp-matter`** 与 **`esp-zigbee-sdk`**。需要提前有心理预期：**Matter 协议栈占用空间较大**（Flash 占用常见 1.5–2 MB 以上，加双区 OTA 至少需要 **4 MB 起步、推荐 8 MB Flash**），而且商业认证必须向 CSA 联盟申请厂商 ID（VID/PID）并为每台设备烧录合法的 DAC 认证证书链。学习阶段可以用 `esp-matter` 的 `light` 或 `temperature_sensor` 示例配合开源 Home Assistant 局域网体验完整入网流程。
 
 ### 第 18 课 `【核心必学】` 健壮的物联网上云：MQTT 5 / WebSocket 与 esp_crt_bundle TLS 校验
 
@@ -824,7 +826,7 @@ void enter_timed_deep_sleep(uint32_t seconds) {
 
 **1. 为什么 USB 电压看起来有 3.3V，一发 Wi-Fi 就重启？**
 
-ESP32 的 2.4 GHz 射频功放在 TX 校准与发射瞬间会在微秒级内拉出 **350–500 mA 的尖峰脉冲电流**。如果你用了过细的杜邦线、电脑前置弱 USB 口、或者压降大的 LDO，3.3V 轨上会产生一个几百毫秒甚至几微秒的“电压跌坑”。一旦跌破内部 Brownout 检测阈值（常见约 2.4–2.8V），芯片会立刻强制复位并在串口吐出：
+ESP32 的 2.4 GHz 射频功放在 TX 校准与发射时会在微秒级内拉出 **350–500 mA 的尖峰脉冲电流**。如果你用了过细的杜邦线、电脑前置弱 USB 口、或者压降大的 LDO，3.3V 轨上会产生一个几百毫秒甚至几微秒的“电压跌坑”。一旦跌破内部 Brownout 检测阈值（常见约 2.4–2.8V），芯片会立刻强制复位并在串口吐出：
 
 ```text
 Brownout detector was triggered
@@ -837,8 +839,8 @@ Brownout detector was triggered
 - **供电余量**：3.3V DC-DC/LDO 持续输出能力建议 **≥ 800 mA–1 A**（带彩屏背光、喇叭或 4G 模组时需按峰值叠加到 1.5–2 A）。
 - **退耦电容贴近模组 3V3 引脚**：标准组合是 **100 µF（或 220 µF 低 ESR 电解/钽电容）+ 10 µF MLCC + 0.1 µF 陶瓷电容**，回流地路径尽量宽短完整。
 - **固件端看懂复位原因**：每次启动调用 `esp_reset_reason()` 并上报云端统计；如果在现场统计里看到大量 `ESP_RST_BROWNOUT`、`ESP_RST_TASK_WDT` 或 `ESP_RST_PANIC`，就能一眼区分是电源问题、死循环还是内存越界。
-- **继电器/电机感性负载隔离**：必须加续流二极管/RC 吸收电路、电源地星型单点汇聚或光耦隔离，否则吸合瞬间反电动势足以打死主控。
-- **电池放电曲线认知**：锂电池低温下内阻骤增，虽然空载测出 3.7V，但 Wi-Fi 脉冲拉电流时电压可能瞬间塌陷到 2.9V；固件中应把低电告警阈值留出动态余量，避免反复重启把 Flash 写坏。
+- **继电器/电机感性负载隔离**：必须加续流二极管/RC 吸收电路、电源地星型单点汇聚或光耦隔离，否则吸合/断开时反电动势足以打死主控。
+- **电池放电曲线认知**：锂电池低温下内阻骤增，虽然空载测出 3.7V，但 Wi-Fi 脉冲拉电流时电压可能跌至 2.9V；固件中应把低电告警阈值留出动态余量，避免反复重启把 Flash 写坏。
 
 **开机诊断 `esp_reset_reason()` 实战代码：**
 
@@ -861,7 +863,7 @@ void log_last_reset_reason(void) {
 
 把这条计数存入 `RTC_DATA_ATTR` 或定期随心跳上报到你自己的运维后台。某批次产品一旦 `ESP_RST_BROWNOUT` 比例突增，不用拆机寄回就能提前锁定是电源适配器缩水、焊接虚焊还是低温电池内阻老化。
 
-## 阶段四：LVGL 丝滑彩屏 UI 与 DMA/PSRAM 性能优化（第 21–26 课）
+## 阶段四：LVGL 流畅彩屏 UI 与 DMA/PSRAM 性能优化（第 21–26 课）
 
 ### 第 21 课 `【核心必学】` LVGL 架构与 esp_lvgl_port 移植：线程安全锁与 Tick 节拍
 
@@ -918,7 +920,7 @@ void init_ui_with_port(esp_lcd_panel_io_handle_t io_handle,
 
 ### 第 22 课 `【核心必学】` 显示总线带宽计算：SPI vs QSPI vs 8080 vs RGB vs MIPI
 
-选屏幕之前不先算总线带宽，等板子打回来才发现滑个页卡成 PPT，那就太晚了。帧率上限的计算非常朴素，记住一条公式就能秒判任何方案的上限：
+选屏幕之前不先算总线带宽，等板子打回来才发现滑个页卡成 PPT，那就太晚了。帧率上限可直接计算，记住一条公式就能秒判任何方案的上限：
 
 > **理论整屏刷新上限（FPS）≈ 总线有效字节吞吐率（Byte/s） ÷ （宽 × 高 × 每像素字节数）**
 
@@ -988,7 +990,7 @@ void build_env_card(lv_obj_t *parent, lv_obj_t **out_temp_lbl) {
 }
 ```
 
-**2. 中文字库裁剪（最省空间的绝招）：**
+**2. 中文字库裁剪（节省 Flash 空间）：**
 
 完整思源黑体包含几万汉字，直接转成 4-bit 抗锯齿 C 数组轻松突破 **15–25 MB**，根本塞不进 8 MB Flash。商业产品一律采用 **按需字符集裁剪**：
 
@@ -999,9 +1001,9 @@ void build_env_card(lv_obj_t *parent, lv_obj_t **out_temp_lbl) {
 
 ### 第 25 课 `【核心必学】` 输入设备接入：I2C 电容触摸、旋转编码器与实体按键
 
-一块漂亮的屏没有丝滑的交互只是电子相框。LVGL 把输入抽象成统一设备模型（`lv_indev`），支持三大高频商业输入形态：
+一块漂亮的屏没有流畅的交互只是电子相框。LVGL 把输入抽象成统一设备模型（`lv_indev`），支持三大高频商业输入形态：
 
-- **`LV_INDEV_TYPE_POINTER`（电容触摸）**：如 FT6336、CST816S、GT911。通过 I2C 挂接，强烈建议把触摸的 **INT 中断脚** 接上，并配合 `esp_lcd_touch` 官方驱动层。遇到“X/Y 坐标反了、左上角点到右下角”时，别改 LVGL 代码，直接调 `esp_lcd_touch_config_t` 里的 `swap_xy`、`mirror_x`、`mirror_y` 三个布尔位即可。
+- **`LV_INDEV_TYPE_POINTER`（电容触摸）**：如 FT6336、CST816S、GT911。通过 I2C 挂接，建议把触摸的 **INT 中断脚** 接上，并配合 `esp_lcd_touch` 官方驱动层。遇到“X/Y 坐标反了、左上角点到右下角”时，别改 LVGL 代码，直接调 `esp_lcd_touch_config_t` 里的 `swap_xy`、`mirror_x`、`mirror_y` 三个布尔位即可。
 - **`LV_INDEV_TYPE_ENCODER`（旋钮编码器）**：智能温控器、咖啡机、仪表盘最爱！A/B 相正交脉冲用 **ESP32 硬件 PCNT（Pulse Counter）** 外设捕获，零丢步不占中断；中间按压脚映射为 Enter。别忘了把可操作控件加入 `lv_group_t` 并绑定到该编码器 `lv_indev_set_group()`。
 - **`LV_INDEV_TYPE_KEYPAD` / 实体按键**：映射为上下左右确认键，或单独在业务层实现短按、长按 3 秒（配网）、长按 10 秒（恢复出厂）。
 
@@ -1039,7 +1041,7 @@ static void encoder_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data) {
 
 **按键与编码器工程细节：** 旋钮产品界面一定要清晰画出 **聚焦态边框（`LV_STATE_FOCUSED`）** 和 **编辑态高亮（`LV_STATE_EDITED`）**，否则用户转动旋钮根本不知道当前在调温度还是调风速。另外，若设备同时有触摸屏和实体按键，别让触摸和按键共用阻塞式轮询任务，统一走 `esp_lvgl_port` 的输入定时周期（典型 20–30 ms）即可既跟手又省 CPU。
 
-### 第 26 课 `【进阶精通】` 丝滑 60 FPS 调优与 7×24 长期运行内存泄漏排查
+### 第 26 课 `【进阶精通】` 60 FPS 调优与 7×24 长期运行内存泄漏排查
 
 Demo 刚跑起来看着流畅，不代表在客户家里连续开机半年不卡死。上线前必须过两道硬关：**性能帧率调优**与 **7×24 小时内存泄漏压测**。
 
@@ -1071,11 +1073,11 @@ ESP_LOGI("ui_perf", "lv_free=%u lv_frag=%u%% int_free=%u psram_free=%u",
 
 ## 阶段五：安全 OTA、芯片加密加固、产线烧录与综合结课（第 27–32 课）
 
-### 第 27 课 `【核心必学】` 双区签名 OTA 与防变砖自动回滚（esp_https_ota）
+### 第 27 课 `【核心必学】` 双区签名 OTA 与自动回滚（esp_https_ota）
 
-物联网产品最值钱的能力就是“发出去以后还能不断进化和修 Bug”。但 OTA 做不好也是售后灾难的头号杀手——用户升级一半家里停电、或者新版本启动就崩溃，设备立刻变成一块砖。ESP-IDF 用 **双应用槽（`ota_0` / `ota_1`）+ 状态槽（`otadata`）+ 硬件自动回滚机制** 彻底根治了“变砖”问题。
+物联网产品最值钱的能力就是“发出去以后还能不断进化和修 Bug”。但 OTA 做不好也是售后灾难的头号杀手——用户升级一半家里停电、或者新版本启动就崩溃，设备立刻变成一块砖。ESP-IDF 用 **双应用槽（`ota_0` / `ota_1`）+ 状态槽（`otadata`）+ 硬件自动回滚机制** 避免升级失败导致设备不可用。
 
-**防变砖全链路状态流转：**
+**双区回滚状态流转：**
 
 1. 当前正在 `ota_0` 上运行，设备通过 **HTTPS（校验证书）** 拉取新固件，边下载边写入空闲槽 `ota_1`（中途断电完全不影响 `ota_0`！）。
 2. 下载完毕后，bootloader 与 OTA 层校验镜像 SHA256、魔数与（若开启 Secure Boot v2）RSA/ECDSA 数字签名。
@@ -1136,7 +1138,7 @@ esp_err_t ota_perform_https(const char *url) {
 - **电量与资源预检**：电池供电设备升级前检查电压（如低于 3.5V 拒绝升级）；升级时若开启 LVGL 彩屏或音频，先暂停大内存动画并释放非关键 TLS 连接，确保有足够内部 RAM 完成 HTTPS 握手。
 - **版本防降级（Anti-Rollback）**：固件里维护 `CONFIG_APP_SECURE_VERSION`，一旦某次升级封堵了高危漏洞，递增安全版本号，防止攻击者回刷老旧有漏洞的官方签名固件。
 - **灰度发布与分批推送**：新固件先推 1% → 10% → 100% 设备，盯住 `esp_reset_reason()` 与上线率曲线 48 小时无异常再放量。
-- **绝不删掉 `ota_0`/`ota_1` 里的旧版本**：保留双区回滚是你面对 10 万台存量设备的最后一道救命稻草。
+- **绝不删掉 `ota_0`/`ota_1` 里的旧版本**：保留双区回滚是你面对 10 万台存量设备的最后一道回滚防线。
 
 ### 第 28 课 `【进阶精通】` 安全加固三件套：Secure Boot v2、Flash 加密与 NVS 加密
 
@@ -1170,7 +1172,7 @@ ESP32 的 eFuse 可以理解成芯片内部一批**只能从 `0` 烧成 `1`、�
 
 **产线批量生成设备专属 NVS 二进制镜像：**
 
-ESP-IDF 提供了 **`nvs_partition_gen.py`** 工具，让你把产线 CSV 表格（每一行对应一台唯一设备）自动转换成可直接烧录到 `fctry`（或 `nvs`）分区的 `.bin` 文件，甚至可以在生成阶段直接按密钥文件加密！
+ESP-IDF 提供了 **`nvs_partition_gen.py`** 工具，可将产线 CSV 表格（每一行对应一台唯一设备）自动转换成可直接烧录到 `fctry`（或 `nvs`）分区的 `.bin` 文件，甚至可以在生成阶段直接按密钥文件加密！
 
 ```csv
 key,type,encoding,value
@@ -1213,7 +1215,7 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 | **安全熔断（Release）** | 若启用 Secure Boot/Flash 加密，按严格管控脚本完成首次加密启动并核验读出为密文 | 抽检 1% 实测签名 OTA 升版正常 |
 | **装箱终检** | 复电进入用户未配网界面（显示待扫码二维码），按键/旋钮手感与外观目检 | 贴机身二维码标签（含匹配 PoP） |
 
-**老师傅避坑：** 工厂测试 Wi-Fi RSSI 时，千万别让工人在人声鼎沸、几十台路由器扎堆的车间里盲连公网；标准做法是在**屏蔽箱**里放一台固定发射功率的测试 AP，以 `RSSI ≥ -55 dBm`（视治具损耗标定）作为天线焊接与阻抗匹配是否合格的硬门槛，能提前拦截掉虚焊、漏贴电感或天线反焊的坏板！
+**测试提醒：** 工厂测试 Wi-Fi RSSI 时，不要在人声鼎沸、几十台路由器扎堆的车间里盲连公网；标准做法是在**屏蔽箱**里放一台固定发射功率的测试 AP，以 `RSSI ≥ -55 dBm`（视治具损耗标定）作为天线焊接与阻抗匹配是否合格的硬门槛，能提前拦截掉虚焊、漏贴电感或天线反焊的坏板！
 
 ### 第 31 课 `【进阶精通】` 综合实战项目：智能家居中控面板全链路架构拆解
 
@@ -1247,13 +1249,13 @@ smart_panel/
 
 **3. 给作品集加分的三个演示闭环：**
 
-- **演示 A（丝滑配网）**：长按物理键 5 秒清配置重启 → 屏幕瞬间弹出 LVGL 二维码 → 手机扫码通过 BLE Security 1/2 下发 Wi-Fi 密码 → 屏幕切换至已连接主页，串口日志展示 `wifi_prov_mgr_deinit()` 成功释放了 70 KB+ 内部内存。
+- **演示 A（配网演示）**：长按物理键 5 秒清配置重启 → 屏幕弹出 LVGL 二维码 → 手机扫码通过 BLE Security 1/2 下发 Wi-Fi 密码 → 屏幕切换至已连接主页，串口日志展示 `wifi_prov_mgr_deinit()` 成功释放了 70 KB+ 内部内存。
 - **演示 B（远程控制与断网自愈）**：MQTT Broker 下发 `{"temp": 22}` → 仪表盘动画平滑滚动；人为关掉路由器 2 分钟再开启 → 面板先显示离线提示并按退避周期重连，恢复后自动同步最新状态。
 - **演示 C（抗砖安全 OTA）**：故意刷入一个不调用 `mark_app_valid` 的故障 `v2` 固件 → 重启后自动回滚回 `v1`；再推送正常签名的 `v2` → 屏幕实时展示下载进度条 → 升级重启并成功锁定版本。
 
 ### 第 32 课 `【求职考证】` ESP32 与物联网固件工程师高频面试 10 题
 
-准备投递嵌入式物联网固件、智能家居或边缘 AI 岗位？下面 10 道题几乎是技术面原题。先自己口头答一遍，再点开折叠框核对老师傅给的得分要点。
+准备投递嵌入式物联网固件、智能家居或边缘 AI 岗位？下面 10 道题几乎是技术面原题。先自己口头答一遍，再点开折叠框核对得分要点。
 
 <details>
 <summary>1. ESP32-S3 的 IRAM、DRAM、PSRAM、Flash XIP 各自用途是什么？为什么剩余 6 MB PSRAM 仍可能报 malloc 失败？</summary>
@@ -1281,7 +1283,7 @@ ESP-IDF 使用 SMP 双核调度，Core 0 与 Core 1 真正并行执行。单核�
 </details>
 
 <details>
-<summary>6. 说明 ESP-IDF OTA 自动防变砖回滚（Rollback）的完整机制。</summary>
+<summary>6. 说明 ESP-IDF OTA 自动回滚（Rollback）的完整机制。</summary>
 开启 `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` 后，新固件写入备用槽并重启进入 `ESP_OTA_IMG_PENDING_VERIFY` 状态；新固件必须完成联网、TLS 心跳等业务自检后显式调用 `esp_ota_mark_app_valid_cancel_rollback()` 才能永久转正；若自检前崩溃、WDT 超时或意外断电，下次启动时 bootloader 会自动切回旧的稳定槽位。
 </details>
 
@@ -1302,7 +1304,7 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 
 <details>
 <summary>10. 现场反馈“设备一连 Wi-Fi 就重启，串口打印 Brownout detector was triggered”，怎么定位与根治？</summary>
-根因是 Wi-Fi 射频发射瞬间拉出 350–500 mA 脉冲电流，供电轨压降或去耦不足导致 3.3V 瞬时跌破欠压阈值。严禁直接关闭 Brownout 检测掩盖问题（否则会导致 Flash 写坏与跑飞）；应使用 ≥ 1 A 稳压电源、短粗供电线，并在模组 3V3 脚就近布局 100 µF + 10 µF + 0.1 µF 电容，固件侧结合 `esp_reset_reason()` 上报统计。
+根因是 Wi-Fi 射频发射时拉出 350–500 mA 脉冲电流，供电轨压降或去耦不足导致 3.3V 瞬时跌破欠压阈值。严禁直接关闭 Brownout 检测掩盖问题（否则会导致 Flash 写坏与跑飞）；应使用 ≥ 1 A 稳压电源、短粗供电线，并在模组 3V3 脚就近布局 100 µF + 10 µF + 0.1 µF 电容，固件侧结合 `esp_reset_reason()` 上报统计。
 </details>
 
 ## 附录
@@ -1333,7 +1335,7 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 | 802.15.4 | 无 | 无 | 无 | Thread/Zigbee | Thread/Zigbee | 无 |
 | 原生 USB | 无 | USB OTG + JTAG | USB Serial/JTAG | USB Serial/JTAG | USB Serial/JTAG | 高速 USB |
 | 彩屏/视觉 | SPI/有限 I80 | RGB/8080/DVP | 仅小 SPI | 仅小 SPI | 仅小 SPI | MIPI-DSI/CSI |
-| 关键引脚避坑 | Flash 6–11 禁用 | R8 Octal 占 GPIO35–37 | Strapping 脚查手册 | Strapping 脚查手册 | 查 LP IO 复用 | 查供电与 DSI 布线 |
+| 关键引脚限制 | Flash 6–11 禁用 | R8 Octal 占 GPIO35–37 | Strapping 脚查手册 | Strapping 脚查手册 | 查 LP IO 复用 | 查供电与 DSI 布线 |
 | 安全启动 v2 | 需 ECO V3 | 支持 | 支持 | 支持 | 支持 | 支持 |
 
 **模组采购提醒：** 选型时优先确认完整料号后缀（如 `N8R2`、`N8R8`、`N16R8`）与认证标志（SRRC/FCC/CE）；若涉及外置天线版本（后缀带 `U` 或 IPEX 座），须配合已认证天线规格书避免整机认证受阻。
@@ -1349,28 +1351,28 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 - [ ] **安全合规核验**：量产固件开启 TLS 证书链校验（无跳过校验后门）、关闭 Debug 明文敏感日志；Release eFuse 熔断前已完成黄金样机复核与私钥离线备份。
 - [ ] **符号归档**：每个发布版本已成套保存 `merged-flash.bin`、签名 `app.bin`、`app.elf`、SHA256 清单与发布说明。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 工程要点与常用工具
 
-做了十几年嵌入式产品，真正让你少掉一半头发的往往不是多高深的算法，而是那几条**用返修单换出来的土规矩**：
+量产项目中最常引发返修的是以下几条基础工程规则：
 
 - **开机先问“我是谁、上次咋死的”**：`app_main()` 第一屏必打固件版本号、Git Commit、芯片修订号、Flash/PSRAM 大小、`esp_reset_reason()` 和上次是否有未上传的 Core Dump。客户发一张串口截图过来，十秒就能缩小 80% 排查范围。
 - **分区表第一天按大一号定死**：卖硬件最怕半年后领导说“加个中文语音包”或“接 Matter”，结果当初省 3 毛钱选了 4 MB Flash，双区 OTA 挤都挤不下。**宁可留空 2 MB，也别差那 100 KB。**
 - **调试工具顺手组合**：`idf.py monitor`（看实时解码日志）+ `esptool.py`（救砖/合包/读信息）+ `lv_font_conv`（裁剪超小中文字体）+ 便携式 **USB 功耗计 / PPK2**（抓毫秒级发射脉冲与微安级休眠曲线）+ **EMQX / MQTTX**（本地验证 MQTT 5/mTLS 报文）。
 - **版本锁死胜过一切玄学**：切忌今天拉 `master` 分支、明天升小版本，团队 5 个人编出 5 种怪 bug；正式立项当天就锁死 ESP-IDF LTS Tag 与 `dependencies.lock`。
 
-### 翻车复盘
+### 常见故障复盘
 
 <details>
 <summary>复盘 1：实验室 30 块样机全正常，第一批 2000 台出货后用户反馈“点保存设置偶尔重启”</summary>
 **现场**：用户只在同时滑动按键触发编码器中断 + 点击保存设置（写入 NVS）时才会随机崩溃，且研发台用 USB 供电几乎复现不了。
-**根因**：编码器驱动注册中断时加了 `ESP_INTR_FLAG_IRAM`，但中断回调里调用了一个没加 `IRAM_ATTR` 的方向查表 helper 函数（放在 Flash 上）。平时 Flash Cache 开着完全没事；偏偏在保存 NVS 擦写扇区的那 20 ms 窗口里转了一下旋钮，瞬间触发 `Cache disabled but cached memory region accessed`。
+**根因**：编码器驱动注册中断时加了 `ESP_INTR_FLAG_IRAM`，但中断回调里调用了一个没加 `IRAM_ATTR` 的方向查表 helper 函数（放在 Flash 上）。平时 Flash Cache 开着完全没事；偏偏在保存 NVS 擦写扇区的那 20 ms 窗口里转动旋钮会触发 `Cache disabled but cached memory region accessed`。
 **教训**：凡是带 `ESP_INTR_FLAG_IRAM` 的工程，上线前必跑一段“**后台每秒写一次 NVS，前台狂转旋钮 + 狂按按键**”的极限压力测试，半小时就能把潜伏半年的炸弹全炸出来。
 </details>
 
 <details>
 <summary>复盘 2：RGB 480×480 智能面板刚连 Wi-Fi 还好，只要一跑 HTTPS OTA 整个屏幕就左右乱晃</summary>
-**现场**：单测 LVGL 动画 50 FPS 丝滑无比，但后台一旦开启 HTTPS OTA 下载并写 Flash，屏幕画面每隔几百毫秒就水平撕裂漂移一截。
-**根因**：RGB 并口 PCLK 靠不断读取 Octal PSRAM 维持行扫描；OTA 一边 TLS 解密一边频繁擦写 Flash，总线仲裁争抢导致 LCD FIFO 瞬间欠载。
+**现场**：单测 LVGL 动画 50 FPS 流畅，但后台一旦开启 HTTPS OTA 下载并写 Flash，屏幕画面每隔几百毫秒就水平撕裂漂移一截。
+**根因**：RGB 并口 PCLK 靠不断读取 Octal PSRAM 维持行扫描；OTA 一边 TLS 解密一边频繁擦写 Flash，总线仲裁争抢导致 LCD FIFO 欠载。
 **教训**：ESP32-S3 驱动 RGB 屏必开片内 **Bounce Buffer**（`bounce_buffer_size_px = width × 10`）；且 OTA 下载期间适当降级 UI 复杂动画，把带宽和片内 RAM 优先让给升级主线。
 </details>
 

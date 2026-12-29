@@ -16,11 +16,6 @@
 
 **5 分钟小练习**：点击上方互动架构图的 3 个模式（普通聊天 / 单体 Agent / 多子代理团队），再逐个点开节点，用自己的话复述“大脑”和“Harness”的区别。
 
-<details>
-<summary>自测题：为什么 Agent 在长对话后期有时会忘记你一开始说过的规矩？</summary>
-因为每次对话都是把“办公桌上的历史内容”重新读一遍。对话太长时，早期规矩会被中间大量报错和日志稀释，甚至被截断/压缩。解决办法是把长期规矩写进规则文件（如 <code>AGENTS.md</code> / <code>CLAUDE.md</code>），并适时使用 <code>/compact</code> 或开新会话。
-</details>
-
 ---
 
 ### 第 2 课 CLI、桌面端、IDE、Web 端怎么选？一张全景对照表`【零基础必修】`
@@ -37,11 +32,6 @@
 > ⚠️ **避坑提醒**：不要纠结“我必须先选出天下第一的工具”！主流工具底层思想 80% 互通（**规则文件 + `/init` + 提示词 + 上下文 + 权限 + 子代理 + MCP**）。先挑 1 个桌面端或 IDE 跑顺，再加一个 CLI，迁移成本极低。
 
 **5 分钟小练习**：盘点你目前电脑最常做的 3 件事（例如学编程教程、改静态网页、整理文档），对照上表给每件事标出最顺手的一种形态。
-
-<details>
-<summary>自测题：如果你需要在没有图形界面的远程 Linux 服务器上修 Nginx，优先选哪种形态？</summary>
-优先选 <strong>CLI 命令行版</strong>（如 <code>claude</code>、<code>codex</code>、<code>agy</code> 或 <code>hermes</code>），直接通过 SSH 在服务器上交互，无需图形桌面。
-</details>
 
 ---
 
@@ -78,11 +68,6 @@ git --version
 
 **5 分钟小练习**：打开终端，运行 `pwd`、`node -v`、`python --version`、`git --version`，记录下哪些已安装、哪些提示“不是内部或外部命令”。
 
-<details>
-<summary>自测题：为什么在让 AI Agent 修改任何重要项目前，强烈建议先初始化并提交一次 Git？</summary>
-因为 Agent 可能会改错逻辑或误删内容。有 Git 提交作为“存档点”，随时能用 <code>git diff</code> 看它改了什么，用 <code>git restore</code> / <code>git checkout</code> 安全回滚。
-</details>
-
 ---
 
 ### 第 4 课 API Key 到底是什么？申请、计费、额度上限与防账单爆炸`【零基础必修】`
@@ -109,11 +94,6 @@ git --version
 > - 网上兜售“超低价无限中转 Key / 共享账号”有极高的封号、窃取代码和账单失控风险，生产与学习项目尽量走官方渠道。
 
 **5 分钟小练习**：去你打算使用的 1 家官方平台查看“用量与限额（Usage / Billing / Limits）”页面在哪里，记住**吊销 Key（Revoke/Delete）**按钮的位置。
-
-<details>
-<summary>自测题：如果你在写教程或给 AI 贴报错时，不小心把真实 API Key 粘了出来，第一步应该做什么？</summary>
-不要指望“删掉那条消息”就安全了！第一步立刻去对应官方后台<strong>吊销（Revoke/Delete）这张旧 Key</strong>，再重新生成一张新 Key，并检查账单有无异常调用。
-</details>
 
 ---
 
@@ -163,14 +143,9 @@ DEEPSEEK_API_KEY=your_key_here
 - 本地安全存储位置：Windows / macOS 存入系统凭证管理器 `antigravity.byok`；Linux 存入仅本人可读的 `~/.config/antigravity/byok-secrets.json`（具体界面随版本微调，以官网最新文档为准）；
 - **费用提醒**：一旦启用 BYOK，**自定义 Key 优先级高于套餐默认额度**，每一步（含隐藏推理 Token）都直接计入你的 API 账单；若 Key 余额不足会直接报错，不会自动切回套餐额度。
 
-> ⚠️ **防翻车检查**：当你发现“明明配了 Key 还是报 `401 Unauthorized`”，90% 是这 4 个原因：① 忘了**重开终端/重启 App**；② 变量名拼错（多空格/引号）；③ 复制漏掉了 Key 开头或末尾字符；④ 把甲厂商的 Key 填给了乙厂商的接口。
+> ⚠️ **排查检查**：当你发现“明明配了 Key 还是报 `401 Unauthorized`”，90% 是这 4 个原因：① 忘了**重开终端/重启 App**；② 变量名拼错（多空格/引号）；③ 复制漏掉了 Key 开头或末尾字符；④ 把甲厂商的 Key 填给了乙厂商的接口。
 
 **5 分钟小练习**：在自己的 PowerShell 或终端里，先用**假字符串** `"demo-test-123"` 走一遍“临时设置 → 打印长度验证 → 关窗口再开确认已消失”的安全演练。
-
-<details>
-<summary>自测题：为什么把 <code>.env</code> 写进了 <code>.gitignore</code>，有时 <code>git status</code> 里还是能看见它？</summary>
-如果这个 <code>.env</code> 文件在你加进 <code>.gitignore</code> <strong>之前</strong>就已经被 <code>git add</code> 跟踪过，<code>.gitignore</code> 对已跟踪文件无效！必须先用 <code>git rm --cached .env</code> 取消跟踪，并且若曾提交推送过，立即吊销旧 Key。
-</details>
 
 ---
 
@@ -195,9 +170,5 @@ DEEPSEEK_API_KEY=your_key_here
 
 > ⚠️ **新手最易踩的坑**：把 500 行公司 Wiki 全塞进 `AGENTS.md`！规则文件太胖有两个坏处：① 每次对话都白烧 Token；② 真正重要的红线（比如“别删原目录”）被废话淹没。记住：**只写“不说它就会犯错”的硬规矩**，详细步骤放进按需加载的 **Skill** 或普通文档里！
 
-**5 分钟小练习**：打开本项目根目录的 `AGENTS.md`，划出 3 条你觉得最能“防 AI 翻车”的硬规矩。
+**5 分钟小练习**：打开本项目根目录的 `AGENTS.md`，划出 3 条你认为最关键的防误改规则。
 
-<details>
-<summary>自测题：如果某项规范“只有编辑后端接口时才需要看”，放哪里比塞进常驻的 <code>AGENTS.md</code> 更聪明？</summary>
-放进按文件匹配触发的规则（如 Cursor 的 <code>.cursor/rules/*.mdc</code> 配 <code>globs</code>）或按需加载的 Skill / 子目录局部规则文档，这样平时做别的事不会浪费 Token 和稀释注意力。
-</details>

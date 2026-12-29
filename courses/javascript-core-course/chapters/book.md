@@ -1,8 +1,5 @@
 # 现代 JavaScript 核心编程：ES6+ / 异步 / DOM / 事件循环（24 课 + 2 附录）
 
-> **官方权威文档直链**（适配基线：`ECMAScript (ES2024+) · Node.js LTS` · 核验 `2026-12`）：[MDN JavaScript 指南](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide) · [现代 JavaScript 教程](https://zh.javascript.info/) · [Node.js 官网](https://nodejs.org/)
-> *安全提示：**永远警惕 `innerHTML` 拼接用户输入引发 XSS 漏洞！** 展示纯文本一律用 `textContent`！*
-
 > **课程拆分说明**：已与 [《HTML5 与 CSS3 网页排版》](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 独立拆分！学完本课可无缝衔接 [《TypeScript 核心语言》](../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html) 与 [《Node.js 全栈》](../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html)。
 
 ## 阶段一：核心语法与常见怪癖避坑（第 1–7 课）
@@ -23,7 +20,42 @@ if (true) {
 // console.log(inner); // 取消注释会立刻报 ReferenceError，绝不泄漏到外部
 ```
 
-**新手最容易踩的坑**：以为 `const user = { name: "小张" }` 就连里面的 `name` 也不能改！其实 `const` 锁的是“变量不能重新指向别的对象”（`user = {}` 会报错），但对象里面的属性 `user.name = "老张"` 依然可以修改；真要冻结内部属性得用 `Object.freeze()`。
+**新手最容易踩的坑**：以为 `const user = { name: "小张" }` 就连里面的 `name` 也不能改！`const` 约束的是“变量不能重新指向别的对象”（`user = {}` 会报错），但对象里面的属性 `user.name = "老张"` 依然可以修改；真要冻结内部属性得用 `Object.freeze()`。
+
+
+#### JavaScript 引擎架构、ECMAScript 版本演进与工程目录
+
+```text
+JS 源码 (.js/.mjs)
+   │ 词法/语法解析
+   ▼
+AST 抽象语法树 ──► Ignition 字节码解释器 ──► TurboFan JIT 优化机器码
+   │ 运行时配合
+   ▼
+调用栈 (Call Stack) + 堆内存 (Heap) + 事件循环 (Microtask / Macrotask) + Web APIs
+```
+
+| 版本 | 关键特性 |
+| --- | --- |
+| ES5 (2009) | 严格模式 `'use strict'`、JSON、`Array.map/filter/reduce` |
+| ES6 / ES2015 | `let/const`、箭头函数、`class`、`Promise`、`import/export`、`Map/Set` |
+| ES2017–2020 | `async/await`、可选链 `?.`、空值合并 `??`、`BigInt` |
+| ES2022–2024 | 顶层 `await`、类私有字段 `#x`、`Object.hasOwn`、`toSorted()` |
+
+```text
+my-js-app/
+├── package.json         # 项目元数据、scripts、"type": "module" 与依赖
+├── index.html           # 浏览器入口（<script type="module" src="./src/main.js">）
+└── src/
+    ├── main.js          # 入口脚本
+    ├── utils/           # 纯函数工具模块
+    └── api/             # fetch / HTTP 请求封装
+```
+
+- **核心基础名词**：**`V8`**（Chrome 与 Node.js 使用的 JS 引擎）、**`DOM`**（文档对象模型）、**`BOM`**（浏览器对象模型）、**`ESM`**（标准 `import/export` 模块系统）、**`CommonJS`**（早期 Node.js `require()` 模块系统）。
+
+
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` 永远用 `===`，告别坑人的 `==`！
 
@@ -123,12 +155,7 @@ for (const [currency, rate] of rates) {
 }
 ```
 
-**新手最容易踩的坑**：以为 `[...new Set(users)]` 能把两个内容一样的对象 `{ id: 1 }` 和 `{ id: 1 }` 去重，其实两个对象引用地址不同，`Set` 会当成两个不同元素！对象数组按 `id` 去重请用 `Map`：`[...new Map(users.map(u => [u.id, u])).values()]`。
-
-<details>
-<summary>自测：为什么分页参数或得分默认兜底时，const count = input ?? 10 比 const count = input || 10 更安全？</summary>
-当 input 合法为 0 或空字符串时，|| 会把它当成假值误覆盖成 10；?? 只在左侧为 null 或 undefined 时才触发默认值！
-</details>
+**新手最容易踩的坑**：以为 `[...new Set(users)]` 能把两个内容一样的对象 `{ id: 1 }` 和 `{ id: 1 }` 去重，原因是两个对象引用地址不同，`Set` 会当成两个不同元素！对象数组按 `id` 去重请用 `Map`：`[...new Map(users.map(u => [u.id, u])).values()]`。
 
 ## 阶段二：JS 灵魂：作用域、闭包、原型与 `this`（第 8–12 课）
 
@@ -149,7 +176,7 @@ const fn = outer();
 fn(); // 即使在全局调用，预期依然输出：外层模块
 ```
 
-**新手最容易踩的坑**：内层变量和外层变量重名（变量遮蔽 Shadowing），导致在内层修改的其实是局部变量，外层根本没变；或者在非严格模式下忘了写 `let`/`const` 直接 `x = 10`，悄悄在 `window`/`globalThis` 上造出了全局污染变量。
+**新手最容易踩的坑**：内层变量和外层变量重名（变量遮蔽 Shadowing），导致内层修改的是局部变量，外层根本没变；或者在非严格模式下忘了写 `let`/`const` 直接 `x = 10`，悄悄在 `window`/`globalThis` 上造出了全局污染变量。
 
 ### 第 9 课 `【核心必学】` 闭包（Closure）大白话与内存泄漏提醒
 
@@ -171,7 +198,7 @@ console.log(counter.inc(), counter.inc(), counter.get()); // 预期：1 2 2
 
 ### 第 10 课 `【核心必学】` `this` 指向 4 条铁律（看“谁调用它”！）
 
-初学者最怕 `this` 变来变去，其实记住 4 条死规矩就彻底通透：**① 默认调用** `fn()`，严格模式下 `this` 是 `undefined`；**② 对象方法调用** `obj.fn()`，**点号前面是谁，`this` 就是谁**；**③ 显式绑定** `fn.call(target)` / `apply` / `bind`，你指谁就是谁；**④ `new Fn()`** 指向新造出来的实例。最后一条黄金特例：**箭头函数没有自己的 `this`**，它直接沿用诞生时外层作用域的 `this`，所以写 `setTimeout` 或数组回调时用箭头函数永远不会丢 `this`！
+掌握以下 4 条规则即可确定 `this` 指向：**① 默认调用** `fn()`，严格模式下 `this` 是 `undefined`；**② 对象方法调用** `obj.fn()`，**点号前面是谁，`this` 就是谁**；**③ 显式绑定** `fn.call(target)` / `apply` / `bind`，你指谁就是谁；**④ `new Fn()`** 指向新造出来的实例。最后一条黄金特例：**箭头函数没有自己的 `this`**，它直接沿用诞生时外层作用域的 `this`，所以写 `setTimeout` 或数组回调时用箭头函数永远不会丢 `this`！
 
 ```js
 const player = {
@@ -192,7 +219,7 @@ const detached = player.greet;
 
 ### 第 11 课 `【进阶精通】` 原型链与 `class` 语法糖本质
 
-Java/C++ 是先画类图纸再盖房子，而 JS 骨子里其实是“家族借东西”模型——每个对象背后都藏着一个内部指针指向它的“长辈对象（原型 `prototype`）”。当你读 `dog.eat()` 时，先看 `dog` 自己有没有，没有就顺着原型链找 `Dog.prototype`，再没有找 `Animal.prototype`，一直找到尽头 `null`。ES6 引入的 **`class` 关键字只是包在原型链外面的一层“语法糖”**，让你写起来像传统面向对象，底层跑的依然是原型继承！
+Java/C++ 是先画类图纸再盖房子，JS 本质上采用原型委托模型——每个对象背后都藏着一个内部指针指向它的“长辈对象（原型 `prototype`）”。当你读 `dog.eat()` 时，先看 `dog` 自己有没有，没有就顺着原型链找 `Dog.prototype`，再没有找 `Animal.prototype`，一直找到尽头 `null`。ES6 引入的 **`class` 关键字只是包在原型链外面的一层“语法糖”**，让你写起来像传统面向对象，底层跑的依然是原型继承！
 
 ```js
 class Animal {
@@ -224,12 +251,7 @@ const orderId = "1829348129384712345";
 console.log(orderId); // 完整无损
 ```
 
-**新手最容易踩的坑**：以为用 `.toFixed(2)` 就能完美四舍五入，其实 `1.005.toFixed(2)` 在二进制里略小于 `1.005`，结果会吐出 `"1.00"` 而不是 `"1.01"`！电商和金融前端涉及复杂汇率与折扣时，直接用整数分或成熟高精度库 `decimal.js` / `big.js`。
-
-<details>
-<summary>自测：把一个对象方法 const fn = user.sayHi; 单独拎出来直接调用 fn()，为什么里面的 this 不再指向 user？</summary>
-因为普通函数的 this 由调用方式决定（点号前面是谁就指向谁）；单独调用 fn() 时失去了 obj.fn() 的调用前缀，严格模式下 this 会变成 undefined。需使用 user.sayHi.bind(user) 或箭头函数包裹。
-</details>
+**新手最容易踩的坑**：以为用 `.toFixed(2)` 就能完美四舍五入，但 `1.005` 在二进制浮点里略小于 `1.005`，结果会吐出 `"1.00"` 而不是 `"1.01"`！电商和金融前端涉及复杂汇率与折扣时，直接用整数分或成熟高精度库 `decimal.js` / `big.js`。
 
 ## 阶段三：异步编程与事件循环 Event Loop（第 13–18 课）
 
@@ -259,7 +281,7 @@ Promise.resolve()
 // 预期精确顺序：A 同步 → B 微任务1 → C 微任务2 → D 宏任务 setTimeout
 ```
 
-**新手最容易踩的坑**：以为 `setTimeout(fn, 0)` 是“立刻执行”，其实它至少要等当前同步代码和**全部微任务**清空后才轮得到！而且如果微任务里递归无限产生新微任务，主线程会永远卡在清空微任务阶段，页面直接饿死无响应。
+**新手最容易踩的坑**：以为 `setTimeout(fn, 0)` 是“立刻执行”，它需要等当前同步代码和**全部微任务**清空后才会执行。而且如果微任务里递归无限产生新微任务，主线程会永远卡在清空微任务阶段，页面直接饿死无响应。
 
 ### 第 15 课 `【核心必学】` `Promise` 链式与 `Promise.all` / `allSettled`
 
@@ -348,11 +370,6 @@ search("j"); search("js"); // 200ms 后只会打印一次：发请求搜索: js
 ```
 
 **新手最容易踩的坑**：在 React/Vue 组件每次重新渲染时原地调用 `debounce(...)`，每次渲染都造出一个全新的闭包定时器，结果防抖彻底失效！包装后的防抖函数必须只创建一次（如放组件外或用 `useMemo` 稳定引用）。
-
-<details>
-<summary>自测：用 fetch() 请求一个返回 HTTP 500 的后端接口时，catch 块会自动捕获到错误吗？</summary>
-不会！fetch 只有在断网/CORS 阻断/超时中止等网络级失败时才会 reject；404 和 500 都会正常 resolve，必须检查 if (!res.ok) 手动抛错。
-</details>
 
 ## 阶段四：DOM、事件委托、模块化与实战（第 19–24 课）
 
@@ -496,11 +513,6 @@ document.querySelector("#kw")?.addEventListener("input", (e) => {
 ```
 
 **新手最容易踩的坑**：忘了在 `catch` 里过滤 `if (err.name === "AbortError") return;`！用户正常快速打字触发取消旧请求时，页面会疯狂闪现红字“加载失败：The user aborted a request”，体验瞬间崩盘。
-
-<details>
-<summary>自测：为什么绝不能把用户输入的昵称直接塞进 el.innerHTML = userInput？</summary>
-若用户输入包含恶意 &lt;script&gt; 或事件属性标签（如 onerror），会被浏览器直接当作代码执行触发 XSS 窃取登录态。纯文本必须用 el.textContent。
-</details>
 
 ## 附录
 ### 附录 A JS 核心速记

@@ -1,10 +1,5 @@
 # 批判性思维、信息核查与算法素养教程（28 课 + 2 附录）
 
-> **官方/权威文档直链**：[UNESCO 媒介与信息素养](https://www.unesco.org/en/media-information-literacy) · [SIFT 四步法作者原文](https://hapgood.us/2019/06/19/sift-the-four-moves/) · [WHO 信息流行病专题](https://www.who.int/health-topics/infodemic) · [NIST AI 风险管理框架](https://www.nist.gov/itl/ai-risk-management-framework)  
-> *安全提示：只从 `https://` 官方或正规机构核对依据；本课提供通用教育，不替代医疗、法律、投资或心理专业意见。*
-
-> **前置知识与本课定位**：完全零基础；不需要新闻学、统计学或编程背景。唯一前提是愿意在转发、购买或下结论之前多花几十秒核实。
-
 本课不训练“逢事必反”的辩论腔，而是训练一套能落地的判断流程：先停情绪，再找原始来源，分清事实、解释与价值判断，最后决定自己愿意把什么证据作为行动依据。它适合零基础成年人，也适合需要每天面对新闻、短视频、带货内容、统计图表和 AI 回答的学习者。
 
 <!-- WIDGET:ctm_factcheck_bias_lab -->
@@ -45,6 +40,13 @@
 </details>
 
 > 官方/权威延伸：[UNESCO 媒介与信息素养](https://www.unesco.org/en/media-information-literacy)
+
+
+#### 批判性思维与信息核查全景流程
+
+```text
+识别核心论点与前提假设 ──► 交叉核验信源与数据口径 ──► 识别逻辑谬误与情绪操弄 ──► 形成有边界的判断
+```
 
 ### 第 2 课 `【零基础必修】` 立场先行：为什么我们只看得见支持的证据
 

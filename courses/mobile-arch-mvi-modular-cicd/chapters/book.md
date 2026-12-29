@@ -28,6 +28,9 @@ MVC 常让控制器承担过多，MVP 通过 Presenter 隔离视图但接口易�
 
 > 图解占位 `P-320`：UI 派发 Intent，ViewModel 处理并输出新的不可变 State 与一次性 Effect 闭环。目标文件 `assets/illustrations/mobile-arch-mvi-modular-cicd/01-mvi-unidirectional-dataflow.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
+
+> **主流开发工具 / IDE**：推荐使用 **VS Code / IntelliJ IDEA / PyCharm**（按实际语言选用主流 IDE），**勿用系统记事本编写代码**。
+
 ### 第 2 课：Intent、Reducer、State 与 Effect 的角色 `【零基础必修】`
 
 #### 场景与目标

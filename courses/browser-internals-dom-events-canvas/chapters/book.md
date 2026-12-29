@@ -23,6 +23,9 @@
 
 <!-- WIDGET:browser_loop_lab -->
 
+
+> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+
 ### 第 2 课：浏览器多进程架构与渲染线程`【零基础必修】`
 现代浏览器通常把浏览器进程、网络服务、GPU 进程和站点隔离的渲染进程分开；脚本、样式计算和布局大多竞争同一渲染主线程。DevTools 的 Process/Thread 标签用于确认实际进程，不能用未验证的固定数量当作所有浏览器实现。
 
