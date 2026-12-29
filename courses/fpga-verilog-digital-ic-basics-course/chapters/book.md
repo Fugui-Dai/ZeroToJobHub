@@ -4,6 +4,9 @@
 
 > **实验与工具合规边界**：本课程所有语法与工程流程优先兼容 **100% 合法开源工具链**（`Verilator`、`Icarus Verilog`、`Yosys`、`nextpnr`、`GTKWave`）与各厂商官方免费/正版授权版本（如 AMD Vivado ML Standard 免费版、Intel Quartus Prime Lite、Lattice Radiant/Diamond 授权、高云 Gowin EDA、安路 TD 合法授权），**严禁使用破解软件、非授权 License 或盗版 IP 核**。上板硬件实验仅限低压直流开发板（常见 `3.3V / 5V / 12V` USB 或稳压适配器供电），**接线前务必核对原理图与 XDC/约束文件中的 `IOSTANDARD` 与目标 Bank 供电电压（`1.2V / 1.5V / 1.8V / 2.5V / 3.3V`）**，禁止将 `5V` 信号直连 `3.3V` 或 `1.8V` FPGA 引脚，以免永久击穿 IO Bank；带电严禁拔插 FMC / PMOD / 排线接口。
 
+
+> **主流开发工具 / IDE**：Vivado / Quartus / Verilator + VS Code（Verilog/SystemVerilog 插件）（勿用系统记事本写 RTL）。
+
 ## 阶段一：硬件并行思维、FPGA 架构与工具链全景（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` FPGA 实验室全景与课程路线

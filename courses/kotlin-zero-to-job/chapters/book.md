@@ -367,15 +367,15 @@ val t: String? = javaObj.getName()  // ✓ 接成可空，再 ?: 兜底或 requi
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 写 Kotlin 尽量**戒掉 `!!` 强行非空断言**（那是自己给自己埋 `NullPointerException`！），改用 `?.let {}`、`?: return` 或 `requireNotNull(x) { "清晰原因" }`。
 2. 协程最容易踩的坑：**不要在 `catch (e: Exception)` 中吞掉 `CancellationException`。**那会彻底破坏结构化并发，让已退出页面的协程继续僵尸运行！
 3. Android/服务端共享模型善用 `data class` + `sealed interface` 配合 `when` 穷尽检查，重构加状态时编译器直接告诉你漏改了哪处。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：滥用 `!!` 非空断言上线照样 NPE、在协程里吞掉 `CancellationException` 导致任务永远停不下来、把 `GlobalScope` 到处乱开引起内存泄漏。救火顺序：① 全项目搜 `!!` 换成 `?.` / `?:` / 契约校验；② `catch (e: Exception)` 必重新抛出 `CancellationException`；③ 绑定 `viewModelScope` / 结构化作用域。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：滥用 `!!` 非空断言上线照样 NPE、在协程里吞掉 `CancellationException` 导致任务永远停不下来、把 `GlobalScope` 到处乱开引起内存泄漏。排查顺序：① 全项目搜 `!!` 换成 `?.` / `?:` / 契约校验；② `catch (e: Exception)` 必重新抛出 `CancellationException`；③ 绑定 `viewModelScope` / 结构化作用域。
 
 ### 三、随身工具箱与老手组合口诀
 - IntelliJ IDEA / Android Studio（自带 Java → Kotlin 转换与协程调试面板）

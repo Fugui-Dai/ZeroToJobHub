@@ -670,15 +670,15 @@ application { mainClass = 'com.example.Main' }
 
 和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 `=`。**Android 项目里 `app` 模块的完整双版本（含签名、多渠道、packaging）**见 [《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 的**附录 D**。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 依赖冲突报 `NoSuchMethodError` 时别盲删重装！Maven 用 **`mvn dependency:tree -Dverbose`**、Gradle 用 **`./gradlew dependencies`** 3 秒抓出是谁带进了老版本 jar！
 2. 团队永远提交并使用 **`./mvnw` / `./gradlew` Wrapper**，杜绝“我电脑 3.8 能过你 3.9 炸了”。
 3. Maven 本地下载断网留下 `.lastUpdated` 残文件会死活不重试——清理掉对应目录再 `-U` 强制刷新即可！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：jar 包冲突线上报 `NoSuchMethodError`、`mvn clean package` 漏 `-DskipTests` 与生产依赖错乱、Gradle 代理拉包卡死半小时。救火顺序：① 跑 `mvn dependency:tree -Dincludes=冲突包` 或 `gradle dependencies` 找双版本来源；② 用 `<exclusions>` 剔除老版本或 BOM 统一锁定；③ 国内镜像写进 `settings.xml`/`init.gradle`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：jar 包冲突线上报 `NoSuchMethodError`、`mvn clean package` 漏 `-DskipTests` 与生产依赖错乱、Gradle 代理拉包卡死半小时。排查顺序：① 跑 `mvn dependency:tree -Dincludes=冲突包` 或 `gradle dependencies` 找双版本来源；② 用 `<exclusions>` 剔除老版本或 BOM 统一锁定；③ 国内镜像写进 `settings.xml`/`init.gradle`。
 
 ### 三、随身工具箱与老手组合口诀
 - Maven Helper 插件（IDEA 可视化一键查看与 Exclude 冲突依赖！）

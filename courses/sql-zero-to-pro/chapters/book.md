@@ -167,7 +167,7 @@ LIMIT 20;
 
 ### 第 5 课 `【零基础必修】` 增删改三板斧（`INSERT / UPDATE / DELETE`）与保命铁律
 
-> **20 年老师傅第一保命铁律**：执行 `UPDATE` 或 `DELETE` 之前，**永远先把语句写成 `SELECT COUNT(*)` 或 `SELECT * FROM 表 WHERE ...` 跑一遍，肉眼确认命中的行数和内容完全正确，再改成 `UPDATE / DELETE`！** 生产环境漏写 `WHERE`，一秒钟就能把全公司用户余额改错，或者把整张表清空！
+> **20 年实战第一保命铁律**：执行 `UPDATE` 或 `DELETE` 之前，**永远先把语句写成 `SELECT COUNT(*)` 或 `SELECT * FROM 表 WHERE ...` 跑一遍，肉眼确认命中的行数和内容完全正确，再改成 `UPDATE / DELETE`！** 生产环境漏写 `WHERE`，一秒钟就能把全公司用户余额改错，或者把整张表清空！
 
 ```sql
 -- 1. INSERT：显式写明列名（表以后加列也不容易崩！）
@@ -1056,15 +1056,15 @@ SCAN = 全表扫描（+TEMP B-TREE FOR ORDER BY）；建 `CREATE INDEX idx_order
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 线上敲 `UPDATE` / `DELETE` 前，必须先把同一条 `WHERE` 写成 `SELECT COUNT(*)` 跑一遍核对命中行数，最好再包进 `BEGIN; ... ROLLBACK/COMMIT;` 事务里。
 2. `LEFT JOIN` 想保留左表全量数据时，对右表的筛选条件务必写在 **`ON` 后面**而不是 `WHERE` 里，否则 `WHERE` 会把右表为 `NULL` 的行滤掉，悄悄退化成 `INNER JOIN`！
 3. 涉及 `NOT IN (SELECT ...)` 一律改用 `NOT EXISTS` 或 `LEFT JOIN ... WHERE right.id IS NULL`，彻底规避子查询混入 1 个 `NULL` 导致整句返回 0 行的隐蔽大坑。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 生产高发翻车：在日期索引列上写了 `WHERE YEAR(created_at) = 2026`，或者拿数字去查 `VARCHAR` 手机号忘加引号，导致千万行订单表瞬间放弃索引走全表扫描把 CPU 打满 100%！救火顺序：① 查慢日志定位 SQL；② `EXPLAIN` 看是否 `ALL / Seq Scan`；③ 改写为纯区间范围查询 `>=` / `<` 并补精准联合索引。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 生产高发翻车：在日期索引列上写了 `WHERE YEAR(created_at) = 2026`，或者拿数字去查 `VARCHAR` 手机号忘加引号，导致千万行订单表瞬间放弃索引走全表扫描把 CPU 打满 100%！排查顺序：① 查慢日志定位 SQL；② `EXPLAIN` 看是否 `ALL / Seq Scan`；③ 改写为纯区间范围查询 `>=` / `<` 并补精准联合索引。
 
 ### 三、随身工具箱与老手组合口诀
 - SQLite CLI / DB Browser for SQLite（零安装单文件秒练全部 SQL 与窗口函数）

@@ -4,6 +4,9 @@
 >
 > **课程定位**：本课为**零基础入门站**，跳过偏导数与复杂矩阵推导，用直观示例说明机器学习与大模型原理，衔接 [《经典机器学习与 XGBoost》](../classic-ml-xgboost-course/经典机器学习实战_ScikitLearn_XGBoost_LightGBM教程.html)、[《PyTorch 深度学习》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html) 与 [《Transformer 与 Hugging Face》](../transformer-huggingface-course/Transformer架构深解与HuggingFace_transformers实战教程.html)！
 
+
+> **主流开发工具 / IDE**：VS Code（Python / Jupyter 插件）或 PyCharm（勿用系统记事本编写代码）。
+
 ## 阶段一：一张图看懂 AI 全家桶与核心术语（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 3 分钟分清：AI、机器学习、深度学习、大模型到底谁包着谁？
@@ -253,7 +256,7 @@ print("准确率=%.1f%%  召回率=%.1f%%"%((TP+TN)/total*100, TP/(TP+FN)*100))
 
 ## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 做任何业务建模永远先跑一个最简单的基线模型（逻辑回归 / LightGBM）并看清洗后的数据分布，**70% 的提分来自好特征与干净数据**，不是盲目换最花哨的深度网络。
 2. 遇到不平衡分类（欺诈/次品/医疗）绝不能只看“准确率 Accuracy”，必须同时盯 **Precision（精确率）、Recall（召回率）与 F1 / PR-AUC**。
 3. 划分训练/验证/测试集必须在一切归一化、缺失值填充和特征选择**之前**完成！测试集是密封高考题，全程碰一次就构成数据泄漏。

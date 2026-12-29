@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——上线、停机与工程交付（第 29–34 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="plus"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 优雅停机：信号、Context 与在途请求</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 交叉编译与 Docker 多阶段：静态二进制要真可运行</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 日志、指标与 Trace：Go 服务怎么被看见</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 Go 后端安全：输入、SQL、文件与密钥</span></a></li><li data-toc-id="lesson-33" data-tag="career"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">第 33 课 并发架构：worker pool、背压与重试</span></a></li><li data-toc-id="lesson-34" data-tag="career"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">第 34 课 毕业实战：高并发短链/任务 API 服务</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：三端安装与交叉编译速查</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：高频报错急救卡与 14 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -550,14 +550,14 @@ html:not([data-theme]) .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#
 <p>把压测输出、pprof 截图路径、race 日志与修复 commit 放入项目记录，下一位维护者才能复核。</p>
 <p>下一轮发布前，再用同一负载复跑这些记录，确认新改动没有把竞态或泄漏带回来。</p>
 <p>没有复跑，就不宣布完成；证据必须能被他人重复执行。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-522" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-522" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>并发代码先画生命周期，不先写 <code>go func</code>：每个 Goroutine 的取消源、结果出口、错误上报和 Wait 写入同一张表；没有退出路径的协程不要启动。遇到 map/结构体竞争，先 <code>go test -race</code> 拿调用栈，再用锁或单拥有者修，不靠 sleep。</p>
 <p>接口错误从底层一路包装到 HTTP 边界，库返回 error，不随便 panic；判断用 <code>errors.Is/As</code>，对外不泄漏数据库信息。接口值返回 nil 时保持类型一致，避免 nil 指针塞进 interface。</p>
 <p>性能问题先看 pprof 和数据库：CPU 火焰图、heap alloc、goroutine 栈、<code>DBStats</code>、SQL 执行计划，再决定 worker/锁/缓存。上线前用信号停机演练和 race 测试，别等 Kubernetes 强杀才发现任务会丢。</p>
-<h3 id="sec-8-530" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-530" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：循环里 <code>go func</code> 捕获循环变量或无限启动，旧版本/高流量下数据错乱、进程 OOM；先确认 Go 版本、补参数复制、加 worker pool 与取消。翻车二：向关闭的 channel 发送导致 panic；明确发送方关闭与 Wait，取消用 Context，别用关闭通道当万能广播。翻车三：接口返回 nil 指针变成非 nil error，错误处理失效；检查动态类型，直接返回 nil。翻车四：不设 HTTP/数据库超时，慢客户端拖住所有 Goroutine；补超时链与并发上限。</p>
-<p>标准救火顺序：① 保留 trace/request ID、日志、pprof goroutine 与数据库连接状态；② 先降并发/限流/摘流，保护数据库与内存；③ 根据证据取消泄漏任务或回滚版本，不盲目扩 worker；④ 确认错误链与数据一致；⑤ 补 race/压力/停机回归测试。</p>
+<p>标准排查顺序：① 保留 trace/request ID、日志、pprof goroutine 与数据库连接状态；② 先降并发/限流/摘流，保护数据库与内存；③ 根据证据取消泄漏任务或回滚版本，不盲目扩 worker；④ 确认错误链与数据一致；⑤ 补 race/压力/停机回归测试。</p>
 <h3 id="sec-8-536" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：<code>go test -race ./...</code>、<code>go vet ./...</code>、<code>go doc</code>；<code>net/http/pprof</code> 与 <code>go tool pprof</code>；<code>database/sql</code> <code>DBStats</code>、数据库 <code>EXPLAIN</code>；Gin/GORM logger；<code>go mod tidy/verify</code>；<code>GOOS/GOARCH</code> 交叉编译与多阶段 Docker；Context/errgroup/slog/OpenTelemetry。</p>
 <p>组合口诀：<strong>接口隐式，组合优先；错误包装，边界映射；Channel 有主，Context 成树；锁护不变量，退出有 Wait；剖析先证据，发布可回滚。</strong></p>

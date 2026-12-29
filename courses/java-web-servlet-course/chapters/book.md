@@ -185,15 +185,15 @@ public class EncodingAndTraceFilter implements Filter {
 }
 ```
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 学 Servlet 的核心不是以后手写 `doGet`，而是亲眼看清 **Filter 链、Cookie/Session、请求转发 Forward（服务端内跳 URL 不变）vs 重定向 Redirect（302 浏览器再发一次请求）**——看懂了这些，Spring MVC 报错就不神秘了。
 2. 中文乱码 100% 是请求/响应编码不一致：统一在入口 Filter 设 `UTF-8`，Tomcat `server.xml` 检查 URIEncoding，控制台也切 UTF-8。
 3. Jakarta EE 9+ 包名已从 `javax.servlet.*` 迁至 **`jakarta.servlet.*`**！导错 Tomcat 10+ 依赖包会报 `ClassNotFoundException`。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：Servlet 成员变量存了用户状态造成线程串号（A 看到 B 的订单）、POST 中文乱码、Filter 没调 `chain.doFilter()` 页面白屏。救火顺序：① 立刻清查 Servlet 类字段（必须无状态！）；② 最前置 Filter 统一设 UTF-8；③ 核查 `Filter/Interceptor` 执行顺序与异常透传。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：Servlet 成员变量存了用户状态造成线程串号（A 看到 B 的订单）、POST 中文乱码、Filter 没调 `chain.doFilter()` 页面白屏。排查顺序：① 立刻清查 Servlet 类字段（必须无状态！）；② 最前置 Filter 统一设 UTF-8；③ 核查 `Filter/Interceptor` 执行顺序与异常透传。
 
 ### 三、随身工具箱与老手组合口诀
 - Apache Tomcat（日志必看 `catalina.out` 与 `localhost.*.log`）

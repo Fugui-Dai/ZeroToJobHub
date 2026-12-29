@@ -2,6 +2,9 @@
 
 > **前置知识与本课定位**：请先掌握 [《现代 JavaScript 核心》](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)。独立学通 TS，后面切 React / Vue / Node / 小程序 / Cocos 一通百通！
 
+
+> **主流开发工具 / IDE**：VS Code（搭配 TypeScript / ESLint 插件）或 WebStorm（勿用系统记事本编写代码）。
+
 ## 阶段一：理解 TS 本质与基础类型（第 1–6 课）
 
 ### 第 1 课 `【核心必学】` TS 只是“运行前消失的类型安全护栏”
@@ -28,7 +31,7 @@ console.log(greet("alice")); // 预期输出：你好，ALICE
 
 ### 第 2 课 `【核心必学】` 必开 `strict: true` 与 `tsconfig.json`
 
-`tsconfig.json` 就像汽车的出厂安全配置单，而 **`"strict": true`** 就是主驾驶安全带！很多老教程为了让你少看红线，上来就教把 `strict` 关掉——这等于怕安全带勒脖子直接剪掉安全带，结果平时写着很爽，一上线满屏 `Cannot read properties of undefined` 翻车。开启 `strict: true` 会自动打开 `strictNullChecks`（强制处理 `null/undefined`）和 `noImplicitAny`（禁止偷偷变成 `any`），老师傅还会额外补一条 **`"noUncheckedIndexedAccess": true`**，连数组越界读取 `arr[99]` 都会标为可能 `undefined`！
+`tsconfig.json` 就像汽车的出厂安全配置单，而 **`"strict": true`** 就是主驾驶安全带！很多老教程为了让你少看红线，上来就教把 `strict` 关掉——这等于怕安全带勒脖子直接剪掉安全带，结果平时写着很爽，一上线满屏 `Cannot read properties of undefined` 翻车。开启 `strict: true` 会自动打开 `strictNullChecks`（强制处理 `null/undefined`）和 `noImplicitAny`（禁止偷偷变成 `any`），实战还会额外补一条 **`"noUncheckedIndexedAccess": true`**，连数组越界读取 `arr[99]` 都会标为可能 `undefined`！
 
 ```json
 {
@@ -270,7 +273,7 @@ if (parsed.success) {
 
 ### 第 14 课 `【进阶精通】` 条件类型、映射类型与 `infer`（点到为止！）
 
-写基础库或组件库时，有时需要根据输入类型动态“算”出输出类型，这是常见的 3 种类型转换工具：**条件类型**像类型里的三元运算符 `T extends U ? X : Y`；**映射类型**像类型的 `for` 循环，批量遍历 `keyof T` 改属性修饰符；**`infer`** 则是“占位挖矿机”，从 `Promise<User>` 或函数返回值里把内部类型抠出来。但作为 20 年老师傅必须泼盆冷水：**日常业务代码以“队友 3 秒能看懂”为最高美德，千万别把普通 CRUD 写成 30 行嵌套递归炫技类型！**
+写基础库或组件库时，有时需要根据输入类型动态“算”出输出类型，这是常见的 3 种类型转换工具：**条件类型**像类型里的三元运算符 `T extends U ? X : Y`；**映射类型**像类型的 `for` 循环，批量遍历 `keyof T` 改属性修饰符；**`infer`** 则是“占位挖矿机”，从 `Promise<User>` 或函数返回值里把内部类型抠出来。但作为 20 年实战必须泼盆冷水：**日常业务代码以“队友 3 秒能看懂”为最高美德，千万别把普通 CRUD 写成 30 行嵌套递归炫技类型！**
 
 ```ts
 // 实用小例子：手写简化版 Unwrap<T>，剥掉一层 Promise 外壳
@@ -344,7 +347,7 @@ console.log(getDisplayNick(null), cleanList); // 预期：未登录用户 ['TS',
 
 ### 第 18 课 `【核心必学】` 老 JS 项目渐进迁移 TS 策略
 
-公司里有一个跑了 3 年、几万行纯 JS 的老项目，升级 TS 不要采用“全员停工一个月一口气全重写”——99% 会烂尾！老师傅久经沙场的稳妥迁移路线是**渐进式四步走**：① 在 `tsconfig.json` 打开 **`"allowJs": true`**，允许 `.js` 和 `.ts` 和平共处；② 新写的功能和工具函数全部写 `.ts`；③ 优先把核心**数据模型、公共 `utils` 和 API 请求层**迁成 `.ts`，让全团队立刻享受自动补全红利；④ 旧文件每改一个模块就顺手改后缀加类型，最后再把 `strict: true` 彻底拧紧！
+公司里有一个跑了 3 年、几万行纯 JS 的老项目，升级 TS 不要采用“全员停工一个月一口气全重写”——99% 会烂尾！实战久经沙场的稳妥迁移路线是**渐进式四步走**：① 在 `tsconfig.json` 打开 **`"allowJs": true`**，允许 `.js` 和 `.ts` 和平共处；② 新写的功能和工具函数全部写 `.ts`；③ 优先把核心**数据模型、公共 `utils` 和 API 请求层**迁成 `.ts`，让全团队立刻享受自动补全红利；④ 旧文件每改一个模块就顺手改后缀加类型，最后再把 `strict: true` 彻底拧紧！
 
 ```json
 {
@@ -401,11 +404,11 @@ const key: keyof typeof user = "name"; // 用 keyof 约束键名，彻底消除�
 console.log(user[key]); // 预期：小赵
 ```
 
-**新手最容易踩的坑**：遇到报错只看第一行密密麻麻的泛型展开，越看越慌；老师傅看 TS 报错**永远先拉到最底下一行**，根因（比如具体哪一个字段少传或类型不匹配）90% 都藏在最末两行！
+**新手最容易踩的坑**：遇到报错只看第一行密密麻麻的泛型展开，越看越慌；实战看 TS 报错**永远先拉到最底下一行**，根因（比如具体哪一个字段少传或类型不匹配）90% 都藏在最末两行！
 
 ### 第 21 课 `【求职考证】` TS 面试高频 5 问
 
-求职前端/全栈岗位，TS 面试题几乎离不开这 5 道压箱底拷问，按下面思路答既专业又不背书：
+求职前端/全栈岗位，TS 面试题几乎离不开这 5 道实用拷问，按下面思路答既专业又不背书：
 1. **`any` vs `unknown` vs `never`**：`any` 关闭类型检查（危险）；`unknown` 是安全顶层类型，用前必须收窄；`never` 是底层不可能类型，用于 `switch` 穷尽检查；
 2. **`type` vs `interface`**：对象契约与声明合并用 `interface`，联合/元组/条件映射类型必须用 `type`；
 3. **类型擦除与运行时校验**：TS 类型编译后全擦除，外部接口数据必须用 Zod 或自定义类型守卫兜底；
@@ -523,15 +526,15 @@ function isUser(v: unknown): v is User {
 }
 ```
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 新项目第 1 天务必开 **`strict: true` + `noUncheckedIndexedAccess: true`**——现在严一点，将来线上少 90% 的 `Cannot read properties of undefined`！
 2. 把 `any` 当红色警报！外部 JSON 接口响应先接成 **`unknown`**，再配合 **Zod / 类型守卫** 运行时校验后变身强类型。
 3. 别为了炫技写出 8 层递归泛型让人看不懂；判别联合类型 + **`never` 穷尽检查** 才是团队 ROI 最高的日常超能力！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：图省事满屏写 `any` 和 `as` 强转，编译器全绿上线却 `Cannot read properties of undefined`、把接口外部 JSON 直接当可信类型。救火顺序：① `tsconfig.json` 必开 `strict: true` 与 `noUncheckedIndexedAccess`；② 把 `any` 换成 `unknown` 并做类型守卫收敛；③ 外部 API 用 Zod 运行时校验。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：图省事满屏写 `any` 和 `as` 强转，编译器全绿上线却 `Cannot read properties of undefined`、把接口外部 JSON 直接当可信类型。排查顺序：① `tsconfig.json` 必开 `strict: true` 与 `noUncheckedIndexedAccess`；② 把 `any` 换成 `unknown` 并做类型守卫收敛；③ 外部 API 用 Zod 运行时校验。
 
 ### 三、随身工具箱与老手组合口诀
 - Zod / Valibot（一份 Schema 同时得到 TS 类型与运行时接口校验）

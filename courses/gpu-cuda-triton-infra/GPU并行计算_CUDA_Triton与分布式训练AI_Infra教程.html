@@ -158,7 +158,7 @@ def add_kernel(x_ptr, y_ptr, out_ptr, n, BLOCK: tl.constexpr):
     tl.store(out_ptr + offs, x + y, mask=mask)</code></pre></div>
 <blockquote class="callout"><strong>⚠️ 诊断铁律</strong>：如果 <code>nvidia-smi</code> 利用率长期低于 30%，先怀疑 <strong>DataLoader CPU 解码阻塞 / 小 Batch 发射开销</strong>，而非立刻花钱买更大显卡！</blockquote>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-151" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-151" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>在 PyTorch 里测 GPU 时间<strong>绝不能忘加 <code>torch.cuda.synchronize()</code> 且先 Warmup 预热</strong>，否则测到的只是 CPU 扔指令的假耗时（差 100 倍！）。</li><li>先用 <code>Nsight</code> / <code>PyTorch Profiler</code> 看清自己是 <strong>算力瓶颈（Compute-bound）还是显存带宽瓶颈（Memory-bound）</strong>——80% 小算子全慢在带宽来回搬数据，靠 <strong>算子融合（Triton）</strong> 效果明显。</li><li>多卡分布式训练卡死无报错？先设 <code>NCCL_DEBUG=INFO</code> 与检查防火墙/共享内存 <code>/dev/shm</code>（Docker 默认 64MB 必爆！启动加 <code>--shm-size=16g</code>！）。</li></ol>
 <h3 id="sec-6-156" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：GPU 利用率 100% 却全卡在主机 CPU 数据搬运（DataLoader 瓶颈）或小核启动开销、Triton/CUDA 忘记边界掩码 <code>mask</code> 越界静默踩坏显存、多卡通信卡死 NCCL。排查顺序：① 立刻用 <code>nvidia-smi</code> + Nsight Systems / PyTorch Profiler 分清是算力受限、带宽受限还是 CPU 饿死 GPU；② 核验线程块边界 mask；③ 多卡设 <code>NCCL_DEBUG=INFO</code> 抓阻塞rank。</blockquote>

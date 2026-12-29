@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——成本模型、可靠性与交付（第 23–28 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 单位经济与成本模型：按请求、时长、存储和请求网络分别算</span></a></li><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 安全边界与多租户：边缘是入口，不是信任终点</span></a></li><li data-toc-id="lesson-25" data-tag="career"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 可靠性、SLO 与降级：依赖慢时还能给用户什么</span></a></li><li data-toc-id="lesson-26" data-tag="career"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 性能调优：核心路径、缓存与冷启动一起看</span></a></li><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 综合案例：全球内容站的边缘鉴权与图片管线</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 毕业项目：交付一个可审计的边缘 Serverless 服务</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：FaaS 平台限额与计费防爆对照</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：12 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -585,14 +585,14 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <p>如果答案里只有“便宜、弹性、免运维”，说明还没有读完风险；把预算、冷启动、重复事件、最终一致和回滚写进去，才是完整答案。</p>
 <p>完成一次真实演练并记录请求 ID、账单曲线、队列状态与回滚结果，比再背十条宣传语更能防止线上事故；下次接手的人也能依据证据复核你的判断。</p>
 <p>把记录留在项目仓库中，并在每次平台规则变化后重新验证。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-446" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-446" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把“函数执行成功”改成“业务效果被确认”：所有写操作有业务键、幂等表/状态机、失败码与重放策略。不要把重试交给平台后就认为安全，平台只能保证尝试，不能替你定义一次业务应该发生几次。</p>
 <p>先画预算再看架构：估算每个请求的子请求、KV/D1/R2/队列操作、日志字节、并发和外部 API 成本；没有预算/并发上限的 Serverless 项目就是开了自动扣款的水龙头。上线前后都核对官方计费页与账单告警。</p>
 <p>默认把边缘当“缓存与入口”，把权威数据与强一致写入留核心；缓存键带环境/租户/版本，失效宁可短期回源也不返回旧权限。所有安全决策用负面测试证明。</p>
-<h3 id="sec-8-454" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-454" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：循环调用 KV/外部 API，流量一涨费用与延迟一起爆炸；先加缓存/批处理/上限，再看每请求子请求与账单。翻车二：Webhook 验签后不做幂等，重复回调导致重复发货/积分；立刻启用事件唯一约束并核对已处理数据。翻车三：本地 Miniflare 通过，部署后因 Node API/包体积/绑定配置失败；在预览环境跑真实绑定烟雾。翻车四：缓存了登录页面但键不含租户/身份，用户串号；马上清相关缓存、切版本键并加缓存穿透测试。</p>
-<p>标准救火顺序：① 保留请求 ID、部署版本、平台日志与账单曲线；② 先切断异常流量/重试/循环入口，防账单与数据继续扩大；③ 回滚脚本或切换降级，保护核心读/写；④ 核对重复/丢数据并补偿；⑤ 补预算、告警、负面测试和退出计划。</p>
+<p>标准排查顺序：① 保留请求 ID、部署版本、平台日志与账单曲线；② 先切断异常流量/重试/循环入口，防账单与数据继续扩大；③ 回滚脚本或切换降级，保护核心读/写；④ 核对重复/丢数据并补偿；⑤ 补预算、告警、负面测试和退出计划。</p>
 <h3 id="sec-8-460" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：Wrangler/Miniflare 与预览部署；平台 KV/D1/R2/Queues 控制台；Cloudflare Analytics/日志导出；GitHub Actions/CI 凭据最小化；成本预算与账单告警；<code>curl</code>/HTTP 客户端；Webhook 原始 Body 验签工具；缓存键/权限负面测试脚本。</p>
 <p>组合口诀：<strong>请求短，状态外；冷启动，先减包；写幂等，读缓存；KV 最终一致，强一致回核心；预算封顶，故障能退。</strong></p>

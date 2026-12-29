@@ -5,6 +5,9 @@
 
 > **前置知识与本课定位**：请先浏览 [《车载互联投屏开发》](../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html)（理解投屏 vs 原生车机差异）与 [《低压电子电路基础》](../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html)。这 22 课衔接手机投屏，进一步展开“整车电子电气架构与智驾”的大门。
 
+
+> **主流开发工具 / IDE**：VS Code / CLion + CANoe/CANalyzer（或开源 SocketCAN/python-can 工具）。
+
 ## 阶段一：整车电子电气架构演进（第 1–5 课）
 ### 第 1 课 `【核心必学】` 一台现代汽车里藏着多少颗芯片与控制器（ECU）？
 > **大白话类比**：传统燃油车像一家“各自为政的作坊群”——车窗升降、雨刷、空调、ABS 刹车、安全气囊、发动机分别配一颗独立小电脑（**ECU，电子控制单元**），一台高配车能塞进 **70–100+ 个 ECU**！

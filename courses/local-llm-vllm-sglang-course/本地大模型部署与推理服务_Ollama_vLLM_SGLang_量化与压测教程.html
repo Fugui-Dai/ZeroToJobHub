@@ -239,7 +239,7 @@ vllm bench serve --model Qwen/Qwen3-8B-FP8 --dataset-name random \
 <ul><li><strong>工程要点</strong>：上线后须从外部机器顺手测一下目标 IP 的 <code>11434 / 8000 / 30000</code> 端口是否真被防火墙挡死，别凭“我记得配了安全组”拍胸脯。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：压测对比 Ollama vs vLLM 同模型 16 并发表现"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：压测对比 Ollama vs vLLM 同模型 16 并发表现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>大白话类比</strong>：听老师傅讲一百遍“vLLM 高并发优于 Ollama”，不如亲手在同一台机器、同一个模型上打一组 1 并发与 16 并发对照实验，把数字做成表格写进简历和架构评审文档！</li><li><strong>核心验收步骤</strong>：</li></ul>
+<ul><li><strong>大白话类比</strong>：听实战讲一百遍“vLLM 高并发优于 Ollama”，不如亲手在同一台机器、同一个模型上打一组 1 并发与 16 并发对照实验，把数字做成表格写进简历和架构评审文档！</li><li><strong>核心验收步骤</strong>：</li></ul>
 <ol><li>选定同一 7B/8B 级别模型，分别用 Ollama（<code>Q4_K_M</code>）与 vLLM（<code>AWQ/FP8</code>）仅绑定 <code>127.0.0.1</code> 启动。</li><li>在 <code>concurrency = 1</code> 与 <code>concurrency = 16</code> 两档压力下，发送 64 条 512 输入 / 256 输出的随机请求。</li><li>同步用 <code>nvidia-smi dmon</code> 记录显存峰值，整理对比表：<code>TTFT P50/P95</code>、<code>TPOT P95</code>、<code>Total Output tok/s</code> 与成功完成率。</li></ol>
 <ul><li><strong>工程要点</strong>：不要让两套引擎<strong>同时</strong>驻留在同一张显卡里互相抢显存压测！先停掉 Ollama 确认显存清零后再起 vLLM，并各自预热 5 条请求避开冷启动抖动，数据才经得起推敲。</li></ul>
 </div></article>
@@ -248,7 +248,7 @@ vllm bench serve --model Qwen/Qwen3-8B-FP8 --dataset-name random \
 <section class="stage-banner" id="stage-6"><h2>附录 B：配套衔接</h2></section>
 <ul><li>测评与防护 → <a href="../mcp-a2a-agent-evals-course/MCP_A2A协议与AI_Agent测评工程_Evals_Tracing_Guardrails教程.html">《MCP/A2A 与 Agent 测评》</a></li><li>底层并行 → <a href="../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html">《GPU / CUDA / Triton》</a></li></ul>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-234" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-7-234" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>别只看总参数猜显存！MoE（混合专家）虽快但<strong>仍需显存装得下全部权重</strong>；上下文开 <code>128K</code> 并发一上来，<strong>KV Cache 分分钟吃光显存比权重还大</strong>，按真实业务调小 <code>--max-model-len</code>！</li><li>个人笔记本跑 <code>GGUF</code> 直接选 <strong><code>Q4_K_M</code></strong>（质量速度甜点），生产集群高并发且共享系统前缀/RAG 场景优先对比 <strong>vLLM（开 prefix caching）与 SGLang（RadixAttention）</strong>。</li><li>绝对禁把 <code>11434</code> / <code>8000</code> 裸露公网，也务必设单请求 <code>max_tokens</code> 与超时断连取消（用户关网页别继续白烧你几千块一张的 GPU！）。</li></ol>
 <h3 id="sec-7-239" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：Ollama/vLLM 默认绑定 <code>0.0.0.0</code> 无鉴权放公网被人白嫖跑崩、显存没算 KV Cache 一开长上下文直接 OOM、只测单人 token/s 就以为能扛 50 并发。排查顺序：① 立刻防火墙封端口并加内网代理鉴权；② 显存算清「权重 + KV Cache + 激活开销」并调低 <code>max-model-len</code>；③ 用真实并发压测盯 TTFT 与 TPOT。</blockquote>

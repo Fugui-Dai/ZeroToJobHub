@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——安全加固、发布与独立站交付（第 23–28 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="career"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 PHP/Laravel 安全加固：SSRF、反序列化与供应链</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 测试：HTTP、数据库与队列都要有可重复证据</span></a></li><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 零停机发布：配置缓存、迁移、队列与回滚顺序</span></a></li><li data-toc-id="lesson-26" data-tag="core"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 Docker 与运行时：PHP 扩展、FPM 和 Worker 分离</span></a></li><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 WordPress/Shopify 生态与独立站后端：集成不是照抄插件</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 毕业项目：PHP 8.4 + Laravel 企业/独立站后端闭环</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：Composer / Artisan 常用命令速查</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：12 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -501,14 +501,14 @@ html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#
 <p>如果第三方回调重复到达，Webhook 验签与事件 ID 幂等表让状态只转换一次；如果 Worker 发送成功后崩溃，重启后再次消费会读到“已处理”或由业务键去重。监控从 HTTP 5xx、数据库锁等待、队列最老任务、重复消费记录和 outbox 积压五个角度观察，任何一项异常都能和请求 ID、订单 ID 对齐。</p>
 <div class="table-wrap"><table><thead><tr><th>复盘问题</th><th>观察证据</th><th>失败时先做什么</th></tr></thead><tbody><tr><td>输入是否可靠</td><td>FormRequest 错误、请求大小、字段规范</td><td>在入口拒绝，不进入服务</td></tr><tr><td>是否越权</td><td>Policy 决策、租户查询条件</td><td>阻断并记录受控事件</td></tr><tr><td>数据是否一致</td><td>事务影响行数、唯一约束、状态版本</td><td>回滚本地变更并转补偿</td></tr><tr><td>副作用是否重复</td><td>幂等键、outbox、队列尝试次数</td><td>停重放，核对后安全恢复</td></tr><tr><td>发布是否兼容</td><td>迁移状态、路由/配置缓存、版本日志</td><td>回滚代码或扩旧结构</td></tr></tbody></table></div>
 <p>把这份链路与自己项目逐项对照，能发现许多“框架会自动处理”的误解：Laravel 不会自动让队列幂等，Blade 不会自动净化 <code>{!! !!}</code>，Octane 不会自动重置第三方对象，缓存也不会自动保证一致性。工程判断的落点始终是边界、证据与恢复。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-421" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-421" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把 Laravel 项目当“边界系统”而不是单体代码仓库：输入用 FormRequest，授权用 Policy，输出用 Resource，事务在 Service/Action，异步副作用进队列/outbox。这样无论入口来自 Blade、API、队列还是 Webhook，都遵守同一套安全与一致性规则，而不是每个 Controller 各自造轮子。</p>
 <p>上线前固定检查四个版本：PHP/扩展、Composer 锁、Laravel 配置缓存、数据库迁移。FPM 与 Octane、Web 与 Worker 的行为差异要分别做烟雾测试；任何“本机可以”都不能替代目标运行时的验证。</p>
 <p>遇到慢或坏数据，先保留证据：请求 ID、慢 SQL、队列 job、Webhook 原始哈希、发布版本。不要直接 <code>optimize:clear</code>、全量重启或清 Redis 当作排障；这些动作会丢掉定位线索并可能造成雪崩。</p>
-<h3 id="sec-8-429" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-429" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：为省事关闭 CSRF 或对所有输入用 <code>{!! !!}</code>，上线被 XSS/CSRF 攻击；先恢复入口防护和输出转义，再补安全测试。翻车二：队列重试导致重复邮件/扣款；用业务幂等键和唯一约束止血。翻车三：Octane 下把用户上下文放单例，导致用户串号；立刻回滚到隔离版本并审计污染范围。翻车四：迁移生产锁表或删除旧列后旧实例 500；停止发布、恢复兼容结构/回滚代码，按扩展—迁移—收缩重来。</p>
-<p>标准救火顺序：① 确认影响范围、请求时间线与最近变更；② 关闭危险写入或摘除故障实例；③ 先修安全/数据一致性，再优化性能；④ 用日志、数据库和队列证据确认修复；⑤ 补回归测试、监控和发布门禁。</p>
+<p>标准排查顺序：① 确认影响范围、请求时间线与最近变更；② 关闭危险写入或摘除故障实例；③ 先修安全/数据一致性，再优化性能；④ 用日志、数据库和队列证据确认修复；⑤ 补回归测试、监控和发布门禁。</p>
 <h3 id="sec-8-435" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：<code>php -v</code>/<code>php -m</code> 与 <code>composer check-platform-reqs</code>；<code>php artisan route:list</code>、<code>migrate:status</code>、<code>queue:failed</code>；Laravel Horizon、Telescope（仅开发/受控）、Sentry/OpenTelemetry；数据库慢日志与 <code>EXPLAIN</code>；Nginx/FPM slowlog；Docker 多阶段构建与依赖扫描。</p>
 <p>组合口诀：<strong>入口先验证，授权到资源；事务包本地，消息要幂等；FPM 看进程，Octane 看状态；发布向前兼容，回滚先保数据。</strong></p>

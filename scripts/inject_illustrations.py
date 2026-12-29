@@ -119,7 +119,7 @@ def insert_block(html_text: str, block: str, is_mirror: bool, slug: str) -> str:
             return cleaned[:idx] + block + "\n" + cleaned[idx:]
     else:
         for pat in (
-            r'<article\b[^>]*id="lesson-\d+"[^>]*>[^<]*<div[^>]*>[^<]*<h[12][^>]*>[^<]*老师傅压箱底',
+            r'<article\b[^>]*id="lesson-\d+"[^>]*>[^<]*<div[^>]*>[^<]*<h[12][^>]*>[^<]*(?:老师傅压箱底|实战要点与随身工具箱)',
             r'<section\b[^>]*class="[^"]*master',
         ):
             mm = re.search(pat, cleaned, re.S)

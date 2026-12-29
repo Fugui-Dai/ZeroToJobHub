@@ -437,7 +437,7 @@ on:
 
 ### 第 23 课 `【核心必学】` CI 构建提速 5 招（矩阵并行/层缓存/只跑受影响测试）
 
-研发幸福感的大敌就是“改两行代码，等 CI 跑 25 分钟”。老师傅压榨 CI 速度的 5 把快刀，用完通常直接提速 3–5 倍：① **拆分独立 Job 并行跑**（Lint、单测、安全扫描同时起跑，总耗时取最慢那个而非相加）；② **测试分片矩阵（Matrix Sharding）**，把 2,000 条耗时单测切给 4 台 Runner 并发跑；③ **开启 Docker Buildx 远端层缓存**（`cache-from: type=gha`），只重编变动的代码层；④ **Dockerfile 排好序**，把很少变的 `package.json` 放前面，天天变的源码放最后；⑤ **依赖全走缓存**，绝不每次公网冷下载。
+研发幸福感的大敌就是“改两行代码，等 CI 跑 25 分钟”。实战压榨 CI 速度的 5 把快刀，用完通常直接提速 3–5 倍：① **拆分独立 Job 并行跑**（Lint、单测、安全扫描同时起跑，总耗时取最慢那个而非相加）；② **测试分片矩阵（Matrix Sharding）**，把 2,000 条耗时单测切给 4 台 Runner 并发跑；③ **开启 Docker Buildx 远端层缓存**（`cache-from: type=gha`），只重编变动的代码层；④ **Dockerfile 排好序**，把很少变的 `package.json` 放前面，天天变的源码放最后；⑤ **依赖全走缓存**，绝不每次公网冷下载。
 
 ```yaml
 - name: 利用 GitHub Actions 原生缓存极速构建并推送 Docker 镜像
@@ -514,15 +514,15 @@ jobs:
 ## 附录 B：配套衔接
 - 上下游对接：[《Git 版本控制》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html) · [《云架构 IaC 与灾备》](../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html) · [《Kubernetes 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. CI 安全底线：第三方 GitHub Action 生产仓库建议**钉死 40 位 commit SHA** 而非 `@v4`；云部署优先用 **OIDC 短期令牌**，绝不塞长期永久 AK/SK！
 2. 镜像发布别用 `:latest`（无法精准回滚！），用 **不可变 Git SHA 标签**；记得加 `concurrency: cancel-in-progress: true` 防连推 3 次旧构建反覆盖新版本！
 3. 跑 Ansible 改生产机前永远先 **`--check --diff`** 干跑预览变动，再用 `serial: 2` 分批滚动发布。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：CI 流水线直接引用了未知第三方 Action `@main` 导致供应链偷私钥、把生产 SSH 密码明文写在 Playbook、Ansible 脚本不幂等跑两遍把配置写重两份。救火顺序：① 立刻轮换疑似泄露 Secrets 并把 Action 钉死到完整 commit SHA；② 敏感变量移入 Secrets / Vault；③ 改用 Ansible 内置声明式模块保证幂等。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：CI 流水线直接引用了未知第三方 Action `@main` 导致供应链偷私钥、把生产 SSH 密码明文写在 Playbook、Ansible 脚本不幂等跑两遍把配置写重两份。排查顺序：① 立刻轮换疑似泄露 Secrets 并把 Action 钉死到完整 commit SHA；② 敏感变量移入 Secrets / Vault；③ 改用 Ansible 内置声明式模块保证幂等。
 
 ### 三、随身工具箱与老手组合口诀
 - actionlint（本地毫秒级抓出 GitHub Actions YAML 语法与安全隐患）

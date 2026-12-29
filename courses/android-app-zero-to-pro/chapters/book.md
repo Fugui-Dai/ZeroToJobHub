@@ -2524,15 +2524,15 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 - [ ] 若包含 `.so` 库，已验证 **16 KB 内存页对齐**并在 `16 KB` 模拟器启动通过；
 - [ ] 同意隐私政策弹窗前**零第三方 SDK 初始化**，并保留可达的账号注销入口。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. UI 状态统一收口到 `ViewModel + StateFlow`，Compose 里用 `collectAsStateWithLifecycle()` 收集；绝不把业务数据存 Activity 普通属性，一转屏就清空。
 2. 长列表一律用 `LazyColumn` 并显式提供稳定 `key = { it.id }`；`Modifier` 链式顺序决定内外边距和点击热区范围，先写 `.padding()` 和后写 `.padding()` 效果完全相反！
 3. 签名证书 `.jks / .keystore` 绝不入 Git 且必须加密冷备两份；敏感 API Key 绝不写死在 APK 的 `BuildConfig` 中（反编译 `jadx` 3 秒全明文）。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 经典上线事故：在 `@Composable` 函数体直接发网络请求或未在 `LaunchedEffect` 中控制副作用，导致界面每次输入一个字母就向后端狂轰 50 次接口！救火顺序：① 打开 Layout Inspector 看重组计数；② 将副作用移入 `ViewModel.init` 或 `LaunchedEffect(key)`；③ 对列表数据类加 `@Immutable` 减少无效重组。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 经典上线事故：在 `@Composable` 函数体直接发网络请求或未在 `LaunchedEffect` 中控制副作用，导致界面每次输入一个字母就向后端狂轰 50 次接口！排查顺序：① 打开 Layout Inspector 看重组计数；② 将副作用移入 `ViewModel.init` 或 `LaunchedEffect(key)`；③ 对列表数据类加 `@Immutable` 减少无效重组。
 
 ### 三、随身工具箱与老手组合口诀
 - Android Studio（内置 Layout Inspector 查看 Compose 重组次数与 Profiler 抓内存/卡顿）

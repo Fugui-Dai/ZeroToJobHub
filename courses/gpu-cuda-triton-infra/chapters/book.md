@@ -149,7 +149,7 @@ def add_kernel(x_ptr, y_ptr, out_ptr, n, BLOCK: tl.constexpr):
 
 ## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 在 PyTorch 里测 GPU 时间**绝不能忘加 `torch.cuda.synchronize()` 且先 Warmup 预热**，否则测到的只是 CPU 扔指令的假耗时（差 100 倍！）。
 2. 先用 `Nsight` / `PyTorch Profiler` 看清自己是 **算力瓶颈（Compute-bound）还是显存带宽瓶颈（Memory-bound）**——80% 小算子全慢在带宽来回搬数据，靠 **算子融合（Triton）** 效果明显。
 3. 多卡分布式训练卡死无报错？先设 `NCCL_DEBUG=INFO` 与检查防火墙/共享内存 `/dev/shm`（Docker 默认 64MB 必爆！启动加 `--shm-size=16g`！）。

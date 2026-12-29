@@ -405,15 +405,15 @@ defer 保持文档顺序；普通 async 脚本完成即执行，顺序不保证�
 7. 看背压与资源：Worker 队列、Canvas 像素缓冲、ImageBitmap、Blob URL 是否释放。
 8. 优化只改一个变量，复测前后 P95 输入延迟、长任务数、布局次数与内存回落；不把实验室分数当真实用户结果。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 卡顿先录 Performance，不先猜框架；没有同一场景的前后轨道，优化就只是换代码风格。
 2. DOM 写入集中、读取集中、动画看合成；每引入一个观察器、定时器或 Worker，都在清理表写一行归属。
 3. 存储按敏感度分层：会话秘密放 HttpOnly Cookie，大对象放 IndexedDB，响应缓存进 Cache Storage，主题偏好才用 localStorage。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-翻车现场：循环里读 offsetHeight 再改 width 导致强制回流；Promise 递归微任务让页面看似死机；Canvas 只设 CSS 尺寸导致高清屏发糊；Canvas/Worker/观察器切换路由后仍占内存。救火顺序：① 保存现象与录制文件；② 查 Network/Console 排除资源与异常；③ 看 Performance 主轨道区分脚本、样式、布局、绘制、合成；④ 看 Memory 和清理表；⑤ 一次只修根因并复测。
+### 二、新人最常「交学费」常见问题与排查顺序
+常见问题：循环里读 offsetHeight 再改 width 导致强制回流；Promise 递归微任务让页面看似死机；Canvas 只设 CSS 尺寸导致高清屏发糊；Canvas/Worker/观察器切换路由后仍占内存。排查顺序：① 保存现象与录制文件；② 查 Network/Console 排除资源与异常；③ 看 Performance 主轨道区分脚本、样式、布局、绘制、合成；④ 看 Memory 和清理表；⑤ 一次只修根因并复测。
 
 ### 三、随身工具箱与老手组合口诀
 工具：DevTools Elements/Network/Performance/Memory、Canvas 面板、Application、PerformanceObserver、web-vitals（用于真实用户采样）、Lighthouse（仅作实验室起点）。口诀：先证据后属性，先批量后分帧，先释放后优化，先真实用户后漂亮分数。

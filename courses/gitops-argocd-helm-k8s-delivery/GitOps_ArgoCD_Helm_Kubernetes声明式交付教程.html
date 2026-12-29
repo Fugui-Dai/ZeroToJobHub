@@ -48,7 +48,7 @@
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：14 道离线自测</a></div>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：28 个交付演练与核对题</a></div>
 <div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">附录 D：发布前检查、故障决策树与交接模板</a></div>
-<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -298,11 +298,11 @@ helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-
 <p>发布评审还应明确“谁有权停止自动同步”和“停止后现有业务是否仍正常”，并在隔离环境验证该动作。若必须删除 Application 或关闭控制器才能停下，说明操作边界设计不足，应先提供可审计暂停和恢复手段。</p>
 <p>这些动作本身也要有 Runbook 与审计，不能依赖某个管理员的浏览器权限。</p>
 <p>暂停与恢复都必须可测试并保留原因、时间和执行人，下一次演练必须复验并记录结果。</p>
-<section class="stage-banner" id="stage-10"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-10-383" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-10"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-10-383" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先看 <code>helm template</code> 或 overlay 渲染结果，再看 live diff；模板正确不等于集群语义正确。</li><li>生产提升只改不可变 digest 和受审计参数，绝不重新构建同名 tag，也不让 CI 直接持有生产 kubeconfig。</li><li>密钥只存引用；Base64、UI 隐藏、日志遮盖都不是加密，发现入 Git 先轮换凭据再清历史。</li></ol>
-<h3 id="sec-10-388" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">翻车现场：自动化同步打开了 prune，一次目录误删把测试命名空间连同 PVC 删除；同时 Argo 日志打印了 Secret 引用错误，值班者以为是密钥泄露。救火顺序：① 先暂停同步/自动修复并确认受影响资源与备份；② 保留 Git revision、sync event 与 live 状态，按范围恢复数据和应用；③ 移除危险 prune，补资源保留、权限与渲染/日志脱敏测试，再恢复小流量发布。</blockquote>
+<h3 id="sec-10-388" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">常见问题：自动化同步打开了 prune，一次目录误删把测试命名空间连同 PVC 删除；同时 Argo 日志打印了 Secret 引用错误，值班者以为是密钥泄露。排查顺序：① 先暂停同步/自动修复并确认受影响资源与备份；② 保留 Git revision、sync event 与 live 状态，按范围恢复数据和应用；③ 移除危险 prune，补资源保留、权限与渲染/日志脱敏测试，再恢复小流量发布。</blockquote>
 <h3 id="sec-10-391" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Helm + Kustomize：包版本与环境差异分层，不做隐藏双重覆盖。</li><li>Argo CD + ApplicationSet：拉取同步、漂移审计、多集群受控推广。</li><li>Argo Rollouts + External Secrets：渐进发布与外部密钥引用。</li></ul>
 <blockquote class="callout">组合用法口诀：Git 存期望、制品定身份、控制器做协调、密钥留在真源；渲染先审、diff 先看、先暂停再修复、回滚必须含数据与应用两侧。</blockquote>

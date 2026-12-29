@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通注销、迁租、备份恢复与多租户实战收官（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 彻底注销与 GDPR/个保法删除：删除请求不能只改一个 deleted_at</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 租户迁移：独立库升 Schema 或区域搬迁怎样零丢失</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 备份、恢复与租户级还原：全库回滚会波及所有客户</span></a></li><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 数据驻留、子处理器与区域化租户：合规需求怎样进入架构</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 多租户架构综合评审：数据、权限、配额、SSO 与审计一张闭环图</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：三种租户隔离模型对比矩阵</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：14 道自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -808,13 +808,13 @@ html[data-theme='dark'] #widget-tenant_isolation_lab th{background:#0f172a!impor
 <summary>14. 租户注销只写 deleted_at 可以吗？</summary><div class='qa-body'>
 <p>不可以。还需撤销访问、清理主库/缓存/对象/搜索/消息，处理备份保留、法定例外与第三方处理器并返回证据。</p>
 </div></details>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-1047" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-1047" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>tenant_id 必须由入口根据已验证 membership 生成并贯穿同步、异步、缓存、对象、搜索和后台任务；客户端 header 只是路由线索，不能当授权。</li></ol>
 <ol><li>隔离做多层纵深：复合外键、RLS、私有对象桶、租户缓存前缀、消息上下文与搜索过滤缺一不可；任何单层都可能在新增查询、导出或重放时漏掉。</li></ol>
 <ol><li>商业控制也必须是服务端事实：套餐权益、软硬配额、幂等 usage_event、账单和审计使用同一 tenant 与规则版本，不能前端隐藏按钮或月底拍脑袋。</li></ol>
-<h3 id="sec-8-1055" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<p>翻车现场：客户端 x-tenant-id 被直接信任、连接池残留租户会话、对象 Key 由前端指定、搜索与向量只过滤前端、MQ/DLQ 无租户重放、SCIM 按 email upsert 串号、白标域名未验证被接管、配额预检不原子、审计随手可删。救火顺序：立即封禁可疑租户上下文与导出/字段接口，保全访问日志；按 tenant/user/request 追踪泄露面并撤销会话；修复 RLS/复合键/缓存/索引/对象；重置泄漏凭证；执行完整跨租户回归、审计通知与合规评估。</p>
+<h3 id="sec-8-1055" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<p>常见问题：客户端 x-tenant-id 被直接信任、连接池残留租户会话、对象 Key 由前端指定、搜索与向量只过滤前端、MQ/DLQ 无租户重放、SCIM 按 email upsert 串号、白标域名未验证被接管、配额预检不原子、审计随手可删。排查顺序：立即封禁可疑租户上下文与导出/字段接口，保全访问日志；按 tenant/user/request 追踪泄露面并撤销会话；修复 RLS/复合键/缓存/索引/对象；重置泄漏凭证；执行完整跨租户回归、审计通知与合规评估。</p>
 <h3 id="sec-8-1059" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>PostgreSQL RLS、复合外键与事务级会话变量：数据库层阻断裂户查询和跨租户关联。</li></ul>
 <ul><li>OpenSearch/Redis/对象存储命名空间：在搜索、缓存与文件层重复执行租户边界。</li></ul>

@@ -48,7 +48,7 @@
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：配套阅读</a></div>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</a></div>
 <div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
-<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -486,11 +486,11 @@ print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # duplicate → 直接返�
 <div class="table-wrap"><table><thead><tr><th>项</th><th>填写</th></tr></thead><tbody><tr><td>注入什么</td><td>下游超时 / 重复消费 / 丢响应 / 锁过期</td></tr><tr><td>在哪注入</td><td>本地 docker、单测里 mock，还是预发</td></tr><tr><td>预期现象</td><td>错误率、延迟、重试量、是否数据错乱</td></tr><tr><td>如何判定成功</td><td>从日志/指标里读到什么（具体字段和阈值）</td></tr><tr><td>结果与复盘</td><td>修复前后对比；哪些没有验证（写 <code>未验证</code>）</td></tr></tbody></table></div>
 <p>验收：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。</p>
 <hr />
-<section class="stage-banner" id="stage-10"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-10-636" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-10"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-10-636" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>遇到跨服务超时别以为“肯定失败了”，它可能是“对方已扣款但回包丢了”！一切写操作先设计 <code>Idempotency-Key</code> 幂等，再谈安全重试。</li><li>Redis 分布式锁不是银弹：GC 停顿或主从切换可能导致锁失效双写；凡涉钱与强一致，务必靠存储层唯一约束 / 乐观版本号 / Fencing Token 兜底！</li><li>重试必带 指数退避 + 随机 Jitter 且只在调用链单层重试（A→B→C 各重试 3 次 = 9 倍雪崩风暴！）；共识集群永远部署奇数节点（3 / 5，别用 4！）。</li></ol>
-<h3 id="sec-10-641" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：拿普通 <code>SETNX</code> 没加唯一值和续期当分布式锁，GC 停顿后两台机器同时进临界区双扣款；把分布式事务误当零成本套在所有小接口。救火顺序：① 能单库事务解决绝不上分布式事务；② 分布式锁仅用于降耗而非唯一正确性保证（底层 DB 必挂唯一键/乐观锁兜底）；③ 跨服务一致性优先 Outbox + 异步幂等重试。</blockquote>
+<h3 id="sec-10-641" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：拿普通 <code>SETNX</code> 没加唯一值和续期当分布式锁，GC 停顿后两台机器同时进临界区双扣款；把分布式事务误当零成本套在所有小接口。排查顺序：① 能单库事务解决绝不上分布式事务；② 分布式锁仅用于降耗而非唯一正确性保证（底层 DB 必挂唯一键/乐观锁兜底）；③ 跨服务一致性优先 Outbox + 异步幂等重试。</blockquote>
 <h3 id="sec-10-644" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>raft.github.io（交互式演示 Leader 选举与日志复制）</li><li>Debezium + Outbox（零跨库锁实现高可靠最终一致）</li><li>toxiproxy / Chaos Mesh（本地注入延迟/断网演练容错预案不是 PPT）</li></ul>
 <blockquote class="callout">组合用法口诀：核心写链路先画失败分支（网络超时≠对方失败！）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。</blockquote>

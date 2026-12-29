@@ -2,7 +2,7 @@
 
 | 维度 | 课程规格与约定 |
 | --- | --- |
-| 课程体量 | 5 大进阶阶段 · 32 节正课 · 3 份速查附录 · 老师傅压箱底工具箱 |
+| 课程体量 | 5 大进阶阶段 · 32 节正课 · 3 份速查附录 · 实战要点工具箱 |
 | 实验环境（Linux） | RHEL / Rocky Linux / AlmaLinux 9（或 Fedora 39+），内核启用 SELinux，`policycoreutils-python-utils` 与 `setools-console` 已安装 |
 | 实验环境（容器） | Podman 4+ 或 Docker 24+（宿主机保持 Enforcing 模式，禁止用关停 SELinux 替代排障） |
 | 实验环境（Android） | AOSP 13 / 14 源码树（仅用于策略分层、contexts 映射与 `neverallow` 编译期约束说明） |
@@ -1763,7 +1763,7 @@ auditctl -s
 
 ---
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
 干了十几年 Linux 内核安全与 Android SEPolicy 评审，踩过的坑能装两卡车。收尾这一节不讲大道理，只留最值钱的“保命干货”。
 
@@ -1796,7 +1796,7 @@ alias rconpreview='restorecon -nRFv'
 alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 ```
 
-### 翻车复盘
+### 常见失误复盘
 
 **复盘一：一次 `podman run -v /var/log:/logs:Z` 引发的午夜惊魂**  
 某同事想快速搭一套临时日志收集容器，顺手对宿主机 `/var/log` 加了大写 `:Z`。几分钟后监控报警炸锅：宿主机 `rsyslogd`、`sshd`、`journald`、`nginx` 全部失去写日志权限，部分服务因为打开日志失败直接退出。  

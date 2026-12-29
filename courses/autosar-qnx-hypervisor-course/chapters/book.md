@@ -3,6 +3,9 @@
 > **与现有课程的分工**：① 想学车机中控娱乐系统应用/VHAL 开发 → [《AAOS 车载座舱系统开发》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)；② 想学整车 `CAN/LIN` 与 ADAS 硬件基础 → [《汽车电子与智驾基础》](../automotive-electronics-adas/智能驾驶与汽车电子基础_CAN_LIN_AAOS与功能安全教程.html)；③ 聚焦高算力座舱底层隔离、实时仪表域与跨域通信中间件 → **就是本课！**  
 > **合规与安全红线**：`QNX`、`Vector DaVinci`、`EB tresos` 等属商业授权软件/工具链，本课仅讲通用架构原理、公开规范与开源替代学习路径，**严禁下载或传播盗版授权包与车企保密 `.arxml`/`.dbc` 工程！** 任何未获 `ISO 26262` 认证的修改均**严禁在真实上路车辆上测试**。
 
+
+> **主流开发工具 / IDE**：QNX Momentics IDE / VS Code / CLion（搭配 AUTOSAR 官方或授权工具链）。
+
 ## 阶段一：汽车软件架构演进与 QNX 实时微内核（第 1–6 课）
 
 ### 第 1 课 `【核心必学】` 一张图看懂车企招聘 JD 里的“四大金刚”分工

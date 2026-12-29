@@ -547,7 +547,7 @@ body {
 | `flex: none` | `0 0 auto` | 死活不放大也不缩小，锁死本尺寸 | 图标、头像、固定宽度按钮 |
 | `flex: 0 0 240px` | `0 0 240px` | 强制锁死精确 `240px` | 桌面端固定左侧导航栏 |
 
-#### 20 年老前端压箱底保命技：`min-width: 0`
+#### 20 年老前端实用保命技：`min-width: 0`
 
 当你给右侧主内容区设了 `flex: 1`，里面却放了一段很长的英文 URL、`white-space: nowrap` 省略号标题或 `<pre><code>` 代码块时，**页面会莫名出现横向爆屏滚动条**！原因：Flex 子项默认 **`min-width: auto`**，浏览器规定“子项再怎么缩，也不能比它里面最长的不可换行单词更窄”。
 
@@ -1924,15 +1924,15 @@ auto-fit 会按容器宽度尽量放 220px 的列并自动换列（手机 1 列�
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 所有项目 CSS 顶部第一行写死 `*, *::before, *::after { box-sizing: border-box; }`，并给 Flex 子项中可能含长文本/代码块的容器加上 `min-width: 0`，消灭 70% 莫名撑爆错位！
 2. 用 `grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))` 搭配 `gap` 做卡片墙，1 行自动完成桌面到手机响应式，彻底摆脱满屏媒体查询。
 3. 做悬停/抽屉/弹窗动效时，只对 `transform` 和 `opacity` 做过渡（GPU 合成层 60fps），绝不动画 `width / height / top / left` 引发整页重排掉帧！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 最气人翻车现场：给导航栏设了 `position: sticky; top: 0;` 死活不吸顶，或者手机端莫名多出一条 20px 横向滚动条！救火顺序：① 查 `sticky` 的所有祖先元素是否设了 `overflow: hidden`（改为 `overflow-x: clip` 立刻痊愈）；② 在控制台注入 `* { outline: 1px solid red; }` 一秒揪出溢出宽度的元凶元素。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 最气人常见问题：给导航栏设了 `position: sticky; top: 0;` 死活不吸顶，或者手机端莫名多出一条 20px 横向滚动条！排查顺序：① 查 `sticky` 的所有祖先元素是否设了 `overflow: hidden`（改为 `overflow-x: clip` 立刻痊愈）；② 在控制台注入 `* { outline: 1px solid red; }` 一秒揪出溢出宽度的元凶元素。
 
 ### 三、随身工具箱与老手组合口诀
 - Chrome / Edge DevTools Layout 面板（一键高亮 Flex/Grid 网格辅助线）

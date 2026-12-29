@@ -163,7 +163,7 @@ tx_producer.commit_transaction()
 
 ### 第 10 课 `【核心必学】` “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！
 
-很多面试和架构评审都会拿 **EOS（Exactly-Once Semantics，精确一次语义）** 当神药，老师傅给你泼盆清醒水：**Kafka 自身的事务只管“从 Kafka 读 → 写回 Kafka”的闭环！** 一旦你的业务涉及外部数据库（比如先在 MySQL 改订单状态，再发 Kafka；或者消费 Kafka 后去给用户加余额、发短信），Kafka 管不了外部系统的提交状态。真正的端到端“不丢不重”，靠的是两道工程底牌：**上游用 Transactional Outbox（事务发件箱 / CDC）保发送，下游靠业务唯一键（幂等表 / 去重 Token）保消费**！
+很多面试和架构评审都会拿 **EOS（Exactly-Once Semantics，精确一次语义）** 当神药，实战给你泼盆清醒水：**Kafka 自身的事务只管“从 Kafka 读 → 写回 Kafka”的闭环！** 一旦你的业务涉及外部数据库（比如先在 MySQL 改订单状态，再发 Kafka；或者消费 Kafka 后去给用户加余额、发短信），Kafka 管不了外部系统的提交状态。真正的端到端“不丢不重”，靠的是两道工程底牌：**上游用 Transactional Outbox（事务发件箱 / CDC）保发送，下游靠业务唯一键（幂等表 / 去重 Token）保消费**！
 
 ```sql
 -- 下游消费端防重最稳方案：用事件唯一 ID 建唯一约束，天然拦截重复消费
@@ -281,7 +281,7 @@ finally:
 
 ### 第 16 课 `【核心必学】` 消息积压千万条怎么 10 分钟救急排空？
 
-半夜告警狂响：下游数据库抖动停了 2 小时，Kafka 订单 Topic 已经积压了 **2,000 万条消息**！老 Topic 只有 6 个分区，就算把数据库修好了，6 台消费者全速跑也得消化 6 小时。这时候怎么 10 分钟极限排空？老师傅压箱底救火套路——**“借道分流法”**：① 临时新建一个 **3–5 倍分区数（如 30 分区）** 的救火 Topic；② 写个极轻量的纯转发程序，把原 Topic 的积压消息不做任何重业务，直接高速并发转发到救火 Topic；③ 立刻拉起 **30 台临时弹性消费者** 并行猛吃救火 Topic，吃完即销毁！
+半夜告警狂响：下游数据库抖动停了 2 小时，Kafka 订单 Topic 已经积压了 **2,000 万条消息**！老 Topic 只有 6 个分区，就算把数据库修好了，6 台消费者全速跑也得消化 6 小时。这时候怎么 10 分钟极限排空？实战要点救火套路——**“借道分流法”**：① 临时新建一个 **3–5 倍分区数（如 30 分区）** 的救火 Topic；② 写个极轻量的纯转发程序，把原 Topic 的积压消息不做任何重业务，直接高速并发转发到救火 Topic；③ 立刻拉起 **30 台临时弹性消费者** 并行猛吃救火 Topic，吃完即销毁！
 
 ```bash
 # Step 1: 紧急新建 30 分区的救火分流 Topic
@@ -442,15 +442,15 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 ## 附录 B：配套衔接
 - 事务发件箱与分布式一致性 → [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 记住 **消费者实例数 > 分区数时多出来的消费者永远干坐发呆**！保单订单状态严格有序必须用 **`order_id` 做 Message Key**。
 2. 生产防丢三件套：`acks=all` + `replication.factor=3` + `min.insync.replicas=2` + `enable.idempotence=true`，**手动 Commit Offset**（先落库成功再提交，重复靠幂等！）。
 3. 遇到 **`Rebalance` 风暴** 第一时间查单批处理是否超 `max.poll.interval.ms`（调小 `max.poll.records` 或把耗时 IO 异步解耦）；积压千万条临时开 3 倍分区救火 Topic 搬运排空！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：消费端单条处理慢超 `max.poll.interval.ms` 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。救火顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 `max.poll.records`；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：消费端单条处理慢超 `max.poll.interval.ms` 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。排查顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 `max.poll.records`；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。
 
 ### 三、随身工具箱与老手组合口诀
 - kafka-consumer-groups.sh（命令行实时盯死 LAG 积压与分配均衡）

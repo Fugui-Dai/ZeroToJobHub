@@ -2,6 +2,9 @@
 
 > **课程衔接**：想看整个物联网端到端实战请衔接 [物联网 IoT 全链路](../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html) 与 [智能硬件·UV·开关·Android 控制](../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html)；想做百万连接集群与差分 OTA 请直奔 [IoT 云平台·EMQX·安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)。
 
+
+> **主流开发工具 / IDE**：MQTTX 客户端 + VS Code（Python/Node.js 调试脚本）（勿用系统记事本写代码）。
+
 ## 阶段一：零基础直觉与核心模型（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` MQTT 是什么？用「报社邮局」彻底听懂发布/订阅

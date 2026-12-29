@@ -349,15 +349,15 @@ GLSL ES 3.00 删了 `gl_FragColor`；要 `out vec4 outColor;` 在 `main` 里赋�
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 黑屏排查固定 5 查：① 绑定了正确的 VAO/VBO/Shader？② `uniform` 名称拼对且启用了 `glUseProgram`？③ 面剔除（`GL_CULL_FACE`）把顶点绕序反的面全剔光了？④ 矩阵 MVP 乘反了？⑤ **循环查 `glGetError()`！**
 2. 移动端 OpenGL ES 性能红线：警惕 **TBDR 架构高开销的 `glReadPixels` 回读、过度 Alpha 混合层叠、频繁 `glFlush`/切换 Shader 状态**；纹理尺寸与压缩格式优先 **`ASTC/ETC2`**。
 3. 安卓切后台/旋转屏幕 EGL Context 可能丢失！渲染器必须具备完整资源重建能力。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：绑定状态机顺序错（没绑 VAO/着色器程序就 draw）导致画面全黑且静默无错、纹理解压没按 4 字节对齐斜切花屏、忘了 `glDelete*` 泄漏显存。救火顺序：① 每次核心调用后插 `glGetError()` 或开 Debug Output 回调抓第一条错误；② 用 RenderDoc 抓单帧查看顶点输入/纹理/帧缓冲每一步；③ 异常纹理补 `glPixelStorei(GL_UNPACK_ALIGNMENT, 1)`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：绑定状态机顺序错（没绑 VAO/着色器程序就 draw）导致画面全黑且静默无错、纹理解压没按 4 字节对齐斜切花屏、忘了 `glDelete*` 泄漏显存。排查顺序：① 每次核心调用后插 `glGetError()` 或开 Debug Output 回调抓第一条错误；② 用 RenderDoc 抓单帧查看顶点输入/纹理/帧缓冲每一步；③ 异常纹理补 `glPixelStorei(GL_UNPACK_ALIGNMENT, 1)`。
 
 ### 三、随身工具箱与老手组合口诀
 - RenderDoc（移动/桌面 OpenGL ES 截帧调试工具）

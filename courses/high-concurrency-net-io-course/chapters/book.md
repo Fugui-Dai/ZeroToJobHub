@@ -247,15 +247,15 @@ asyncio.run(main())
 
 ---
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 线上看到几万个 **`TIME_WAIT`** 多半是短连没开 Keep-Alive 连接池；看到几万个 **`CLOSE_WAIT`** 100% 是**你自己代码漏调 `close()`** 泄了连接！别瞎抄陈旧 `tcp_tw_recycle` 博客！
 2. Reactor / Netty EventLoop / Tokio 异步任务里**绝不阻塞执行同步 SQL、大锁或 `sleep`**——一堵就是成千上万条连接集体超时！
 3. 发版滚更务必先摘流量/置 `/healthz` 失败 → 等待存量请求处理完（`SIGTERM` 优雅停机）→ 再退进程，彻底告别发布期毛刺 502。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 `TIME_WAIT`/全连接队列溢出、长连接没设闲置超时漏句柄。救火顺序：① 先跑 `ss -s` 与 `netstat -s` 看 `listen overflows / TIME_WAIT`；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 `TIME_WAIT`/全连接队列溢出、长连接没设闲置超时漏句柄。排查顺序：① 先跑 `ss -s` 与 `netstat -s` 看 `listen overflows / TIME_WAIT`；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。
 
 ### 三、随身工具箱与老手组合口诀
 - ss -s / ss -lnt / nstat（毫秒级看 TCP 状态、全连接队列溢出与丢包）

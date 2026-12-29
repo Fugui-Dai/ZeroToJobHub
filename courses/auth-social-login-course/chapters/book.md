@@ -430,15 +430,15 @@ OAuthProvider
 **极大概率会被打回！** 根据苹果 **App Store Guideline 4.8**，当 App 提供主流第三方社交登录来创建或管理自家主账号时，通常必须同步提供 **Sign in with Apple**（或满足苹果条件的同等隐私保护登录方案）。另外也别忘了提供自助账号注销入口！
 </details>
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. **双表解耦从第一天就定死（`users` + `user_identities`）**：无论今天先接密码还是先接微信，绝不在 `users` 塞渠道字段；跨端早点绑好开放平台拿 `UnionID`，Google 一律用 `sub` 做主键！
 2. **验真永远放后端 + 密钥永远不进客户端**：前端只准交“一次性 `code` 或未改动的签名 `ID Token`”，后端亲自验签/`code2Session`/查 `/me?unionid=1&fmt=json` 再签发自家 `HttpOnly Cookie` 或双 Token！
 3. **上线前必测正式签名包与合规 3 件套**：Release SHA-1（Android）、Universal Links（iOS）、隐私同意前禁初始化 SDK、iOS `Guideline 4.8` Apple 登录、自助账号注销——这 5 样提前检查能省下至少 3 轮拒审！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：`AppSecret` / `AppKey` 打进前端 JS 或 APK 被反编译盗刷、忘了验 `state` 遭 CSRF 登录劫持、把 `session_key` 下发前端、按昵称或未验证邮箱自动合并导致客户串号看到别人订单、短信接口没限流一夜烧光几千块、iOS 漏接 Sign in with Apple 被拒审。救火顺序：① 发现密钥泄露立刻去对应开放平台**轮换重置 Secret/Key** 并吊销受影响会话；② 疑似串号立刻暂停自动合并逻辑、用审计日志定位受影响 `user_identities` 人工拆分修复；③ 短信遭刷立刻拉高风控限流并临时开启强制图形验证码。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：`AppSecret` / `AppKey` 打进前端 JS 或 APK 被反编译盗刷、忘了验 `state` 遭 CSRF 登录劫持、把 `session_key` 下发前端、按昵称或未验证邮箱自动合并导致客户串号看到别人订单、短信接口没限流一夜烧光几千块、iOS 漏接 Sign in with Apple 被拒审。排查顺序：① 发现密钥泄露立刻去对应开放平台**轮换重置 Secret/Key** 并吊销受影响会话；② 疑似串号立刻暂停自动合并逻辑、用审计日志定位受影响 `user_identities` 人工拆分修复；③ 短信遭刷立刻拉高风控限流并临时开启强制图形验证码。
 
 ### 三、随身工具箱与老手组合口诀
 - 官方入口：[Google OIDC 文档](https://developers.google.com/identity/protocols/OpenIDConnect) · [微信开放平台](https://open.weixin.qq.com/) · [QQ 互联官网](https://connect.qq.com/)

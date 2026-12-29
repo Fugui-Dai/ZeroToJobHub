@@ -355,15 +355,15 @@ smoothstep:t*(3-2t) 给平滑过渡（.475=.16,.5=.5,.525=.84）；step 硬切 [
 不透明先画+Z cull；合并层少透明。pow→x*x；能顶点算的用varying；discard 阻止 early-z → 应用 alpha test 用 alphaToCoverage；动态分支用mix/step 代替。用 GPU inspector 看，不编 FPS。
 </details>
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 写片段着色器 Shader **少写 `if / else` 硬分支，多用 `mix / step / smoothstep / clamp`**（抗锯齿 + 避免 GPU warp 发散减速！）。
 2. 调不出来黑屏别干瞪眼！**把中间变量直接当颜色输出到 `gl_FragColor = vec4(uv, 0.0, 1.0)`**——用眼睛直接“print”调试 GPU 像素值，10 秒锁定 Bug！
 3. WebGL 页面切换销毁必手动 `deleteBuffer / deleteTexture / deleteProgram`，别等浏览器爆出 `CONTEXT_LOST_WEBGL`！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 `normalize` 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 `context lost` 黑屏。救火顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 `normalize` 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 `context lost` 黑屏。排查顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。
 
 ### 三、随身工具箱与老手组合口诀
 - Spector.js（浏览器插件，一键抓取任意网页 WebGL 每一步绘制状态！）

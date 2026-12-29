@@ -65,7 +65,7 @@
 <ul><li><strong>为什么工业分拣不用 RGB 挑红色果子？</strong>：阳光变暗或拉上窗帘时，红色的 <code>R/G/B</code> 三个值会一起剧烈波动，写死阈值立刻失效！</li><li><strong><code>HSV</code> 色彩空间救星</strong>：把颜色拆成 <strong>H（色调，决定是红黄蓝绿）+ S（饱和度）+ V（明暗度）</strong>。只锁住 <code>H</code> 色调区间，不管灯光变亮还是变暗都能稳稳扣出目标色块！裁剪图像则直接用 NumPy 切片 <code>crop = img[y1:y2, x1:x2]</code>（注意高 <code>y</code> 在前、宽 <code>x</code> 在后！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 滤波降噪、二值化与边缘检测（Canny）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 滤波降噪、二值化与边缘检测（Canny）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>经典传统视觉流水线</strong>：<code>高斯滤波 GaussianBlur（抚平相机噪点）→ 灰度/自适应阈值二值化（变黑白剪影）→ 形态学开闭运算（去小斑点、填小孔）→ Canny 边缘 / findContours 提轮廓</code>。</li><li><strong>老师傅经验</strong>：背景干净、打光固定的工厂零件尺寸测量与有无检测，传统 OpenCV 跑在普通 CPU 上 <strong>1 毫秒一帧、零标注成本、精度稳定</strong>，绝不要杀鸡用牛刀盲目上大模型！</li></ul>
+<ul><li><strong>经典传统视觉流水线</strong>：<code>高斯滤波 GaussianBlur（抚平相机噪点）→ 灰度/自适应阈值二值化（变黑白剪影）→ 形态学开闭运算（去小斑点、填小孔）→ Canny 边缘 / findContours 提轮廓</code>。</li><li><strong>实战要点</strong>：背景干净、打光固定的工厂零件尺寸测量与有无检测，传统 OpenCV 跑在普通 CPU 上 <strong>1 毫秒一帧、零标注成本、精度稳定</strong>，绝不要杀鸡用牛刀盲目上大模型！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 相机标定与畸变矫正（内参/外参）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 相机标定与畸变矫正（内参/外参）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>为什么不标定就没法精准测距</strong>：手机和广角工业镜头边缘都自带“桶形/枕形弯曲畸变”（直线拍出来变弧线！），而且不知道像素宽度对应现实里几毫米。</li><li><strong>标定两套参数</strong>：用黑白棋盘格标定板从不同角度拍 15–20 张图，调用 <code>cv2.calibrateCamera()</code> 一次求出 <strong>内参矩阵（焦距 <code>fx/fy</code>、光心 <code>cx/cy</code>、畸变系数）</strong> 和 <strong>外参（相机在三维世界里的位置与朝向）</strong>，即可矫正画面畸变并建立像素到真实毫米的映射！</li></ul>
@@ -207,7 +207,7 @@ print(&quot;1像素误差对应 Z/fx = %.4f m&quot; % (2/1000))</code></pre></di
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-235" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-5-235" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>做目标检测别急着魔改模型架构！<strong>80% 涨点来自干净数据</strong>：检查漏标/框歪/类不平衡、把真实部署机位的光照模糊反光难例（Hard Negative）补进训练集！</li><li>注意 <strong>OpenCV 默认颜色通道是 <code>BGR</code> 而不是 <code>RGB</code></strong>！直接把 cv2 读的图喂给 PyTorch/PIL 没转色会掉点掉到怀疑人生。</li><li>部署边缘端（Jetson/RK3588/手机）别直接跑 <code>.pt</code>：先导 <strong><code>ONNX</code> 并用 <code>TensorRT / NCNN / RKNN</code> 做 FP16/INT8 校准量化</strong>，帧率轻松翻 3–6 倍！</li></ol>
 <h3 id="sec-5-240" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：YOLO 数据集标注坐标归一化出错或类别 ID 错位训练半天全漏检、仿真环境里运行稳定一到真机因光照/延迟/摩擦力全失控（Sim2Real 鸿沟）。排查顺序：① 先把前 20 张训练图的标签框画回原图肉眼逐张验准；② 真实场景采集加光照/角度/模糊增强；③ 真机动作先限低速并备好急停拍钮。</blockquote>

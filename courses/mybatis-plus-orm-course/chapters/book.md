@@ -301,7 +301,7 @@ public class Product {
 - **新手踩坑点**：① **逻辑删除 + 唯一索引冲突**——给 `email` 建了唯一索引，逻辑删掉一条后重新注册同邮箱直接报唯一键冲突（解法：联合唯一索引 `UNIQUE(email, deleted)`，删时把 `deleted` 置为 `id` 或时间戳）；② 用自定义 XML 写查询时，**`@TableLogic` 不会自动帮你拼 `deleted = 0`**，必须手动补上！
 
 ### 第 17 课 `【核心必学】` 复杂 SQL 回归 XML！
-很多新手迷上 MyBatis-Plus 后走火入魔，哪怕 4 张表关联加 `GROUP BY` 和子查询，也硬要用 `apply("EXISTS (SELECT ...)")` 往 Java 代码里塞，写得像一团没人敢碰的意大利面！老师傅定下的**团队黄金边界**：**单表常规 CRUD、简单条件筛选用 MyBatis-Plus 省 80% 体力；凡涉及 2 张以上表联查、聚合统计报表、复杂 `CASE WHEN` 或需要精细索引调优的 SQL，老老实实写回 MyBatis XML！**
+很多新手迷上 MyBatis-Plus 后走火入魔，哪怕 4 张表关联加 `GROUP BY` 和子查询，也硬要用 `apply("EXISTS (SELECT ...)")` 往 Java 代码里塞，写得像一团没人敢碰的意大利面！实战定下的**团队黄金边界**：**单表常规 CRUD、简单条件筛选用 MyBatis-Plus 省 80% 体力；凡涉及 2 张以上表联查、聚合统计报表、复杂 `CASE WHEN` 或需要精细索引调优的 SQL，老老实实写回 MyBatis XML！**
 
 **为什么复杂 SQL 必须回 XML**：
 1. **可读性与评审**：XML 里能完整排版缩进、加注释，Code Review 和 DBA 审核一眼看清索引命中情况；
@@ -417,15 +417,15 @@ var page = userMapper.selectPage(
 ```
 > **⚠️ 大坑**：`updateById` 默认忽略 `null` 字段；想把某字段明确清空为 `NULL`，必须用 `LambdaUpdateWrapper.set(User::getRemark, null)`！
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 任何外部参数一律用 **`#{}` 预编译占位符**，绝不拿 `${}` 拼用户输入；动态 `<if test>` **判断数值类型绝不要写 `!= ''`**（否则传 `0` 会被静默丢弃！）。
 2. MyBatis-Plus `updateById()` 默认跳过 `null` 字段——真想清空某备注列时务必用 `LambdaUpdateWrapper.set(Entity::getRemark, null)`！
 3. 严禁对千万级表无分页全量 `selectList(null)` 直接把 JVM 堆 OOM 炸翻；开启 `PaginationInnerInterceptor` 并确认加上了 `LIMIT`！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：分页查询没注册 `PaginationInnerInterceptor` 导致全表查爆内存，或 `updateById` 静默忽略了你想置为 `null` 的字段。救火顺序：① 打开 SQL 日志确认是否出现 `LIMIT`；② 检查拦截器注册顺序（多租户在前、分页在后）；③ 需要置空字段用 `LambdaUpdateWrapper.set(col, null)`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：分页查询没注册 `PaginationInnerInterceptor` 导致全表查爆内存，或 `updateById` 静默忽略了你想置为 `null` 的字段。排查顺序：① 打开 SQL 日志确认是否出现 `LIMIT`；② 检查拦截器注册顺序（多租户在前、分页在后）；③ 需要置空字段用 `LambdaUpdateWrapper.set(col, null)`。
 
 ### 三、随身工具箱与老手组合口诀
 - MyBatisX 插件（IDEA 里 Mapper 接口 ↔ XML 瞬间双向跳转 + 生成 CRUD）

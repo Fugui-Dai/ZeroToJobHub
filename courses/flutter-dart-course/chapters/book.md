@@ -55,7 +55,7 @@ class HelloPage extends StatelessWidget {
 }
 ```
 
-老师傅提醒：初学阶段不要把“自绘”误解为“无需平台适配”。先建立最小可运行闭环，再学习 Widget、Element、RenderObject 的职责边界。验收时至少在一台 Android 真机和一台 iOS 真机核对字体缩放、安全区、返回行为和弱网表现。
+重点提醒：初学阶段不要把“自绘”误解为“无需平台适配”。先建立最小可运行闭环，再学习 Widget、Element、RenderObject 的职责边界。验收时至少在一台 Android 真机和一台 iOS 真机核对字体缩放、安全区、返回行为和弱网表现。
 
 #### Flutter 三层架构与标准工程目录结构
 
@@ -128,7 +128,7 @@ flutter devices
 flutter run -d <device-id>
 ```
 
-老师傅提醒：SDK 路径尽量不含中文、空格与临时目录；`flutter doctor` 的问题一次只修一项并重跑。Android license、JDK 和 Gradle 是不同层，别靠反复删除缓存碰运气。项目能运行后立刻提交一份不含密钥的基线检查，确认 `.gitignore` 已屏蔽签名文件与本地产物。
+重点提醒：SDK 路径尽量不含中文、空格与临时目录；`flutter doctor` 的问题一次只修一项并重跑。Android license、JDK 和 Gradle 是不同层，别靠反复删除缓存碰运气。项目能运行后立刻提交一份不含密钥的基线检查，确认 `.gitignore` 已屏蔽签名文件与本地产物。
 
 ### 第 3 课 `【零基础必修】` Dart 3 基础：空安全、late、final 与 const
 
@@ -180,7 +180,7 @@ void main() {
 }
 ```
 
-老师傅提醒：不要用 `!` 掩盖接口契约不清。外部 JSON、路由参数、平台回调和缓存都必须把校验写出来。`late` 也不等于“懒加载缓存”，如果初始化可能失败或需要释放资源，应使用显式可空字段加状态机，避免错误堆栈里只看到“LateInitializationError”。
+重点提醒：不要用 `!` 掩盖接口契约不清。外部 JSON、路由参数、平台回调和缓存都必须把校验写出来。`late` 也不等于“懒加载缓存”，如果初始化可能失败或需要释放资源，应使用显式可空字段加状态机，避免错误堆栈里只看到“LateInitializationError”。
 
 ### 第 4 课 `【零基础必修】` 面向对象精要：构造函数、factory、mixin 与扩展方法
 
@@ -243,7 +243,7 @@ extension BlankCheck on String {
 }
 ```
 
-老师傅提醒：mixin 的线性化顺序会影响同名方法解析，多个 mixin 覆盖同一方法时要用最小复现测试锁定行为。extension 只适合领域语义补充，不要给 `String` 随意添加大量全局业务规则，否则团队会分不清方法来自 Dart SDK 还是项目内部。
+重点提醒：mixin 的线性化顺序会影响同名方法解析，多个 mixin 覆盖同一方法时要用最小复现测试锁定行为。extension 只适合领域语义补充，不要给 `String` 随意添加大量全局业务规则，否则团队会分不清方法来自 Dart SDK 还是项目内部。
 
 ### 第 5 课 `【零基础必修】` Dart 3 现代特性：Records、模式匹配、sealed 与 Extension Types
 
@@ -304,7 +304,7 @@ String describe(LoadState state) => switch (state) {
     };
 ```
 
-老师傅提醒：Dart 3 的静态能力不替代输入校验。`extension type` 在运行时仍是表示类型，收到外部字符串后仍需验证格式；`sealed class` 的穷尽性是编译期约束，遇到网络状态时还要处理取消、超时和重试次数，别把五态问题硬塞进二态布尔值。
+重点提醒：Dart 3 的静态能力不替代输入校验。`extension type` 在运行时仍是表示类型，收到外部字符串后仍需验证格式；`sealed class` 的穷尽性是编译期约束，遇到网络状态时还要处理取消、超时和重试次数，别把五态问题硬塞进二态布尔值。
 
 ### 第 6 课 `【零基础必修】` 集合、命名参数、高阶函数与不可变建模
 
@@ -356,7 +356,7 @@ int doneCount(Iterable<Task> tasks) =>
     tasks.fold<int>(0, (int sum, Task task) => sum + (task.done ? 1 : 0));
 ```
 
-老师傅提醒：排序比较器必须满足稳定、自反和传递性，否则不同平台的结果可能不一致。过滤后的 `List.unmodifiable` 只保护集合壳，`Task` 字段是 final 才有真正的值语义。输入校验失败应返回明确错误或 `null`，不要依赖调用方记住“这个参数永远不能为空”。
+重点提醒：排序比较器必须满足稳定、自反和传递性，否则不同平台的结果可能不一致。过滤后的 `List.unmodifiable` 只保护集合壳，`Task` 字段是 final 才有真正的值语义。输入校验失败应返回明确错误或 `null`，不要依赖调用方记住“这个参数永远不能为空”。
 
 ### 第 7 课 `【零基础必修】` 异步地基：Event Loop、Future、Completer 与 Zone
 
@@ -419,7 +419,7 @@ void main() {
 }
 ```
 
-老师傅提醒：`await` 后屏幕可能已经返回或销毁，使用 `context` 前检查 `mounted`；`Completer` 在超时、取消和正常回调三条路径都要有终止策略；`Zone` 更不能把未处理异常变成“日志里有字就算解决”。真实项目应让错误进入统一映射，并在 UI 给出可恢复动作。
+重点提醒：`await` 后屏幕可能已经返回或销毁，使用 `context` 前检查 `mounted`；`Completer` 在超时、取消和正常回调三条路径都要有终止策略；`Zone` 更不能把未处理异常变成“日志里有字就算解决”。真实项目应让错误进入统一映射，并在 UI 给出可恢复动作。
 
 ### 第 8 课 `【零基础必修】` Stream、StreamController 与单播/广播防泄漏
 
@@ -477,7 +477,7 @@ class PriceTicker {
 }
 ```
 
-老师傅提醒：广播流不缓存最新值，页面晚订阅时可能什么都收不到；需要当前值就用状态源或 `StreamController.broadcast` 配合显式初始快照。不要为了方便到处使用全局单一写入口，事件流一旦闭环不清，调试时很难判断谁改了状态。
+重点提醒：广播流不缓存最新值，页面晚订阅时可能什么都收不到；需要当前值就用状态源或 `StreamController.broadcast` 配合显式初始快照。不要为了方便到处使用全局单一写入口，事件流一旦闭环不清，调试时很难判断谁改了状态。
 
 ## 阶段二：入门——Widget 布局、主题、表单与交互组件（第 9–15 课）
 
@@ -558,7 +558,7 @@ class _CounterPageState extends State<CounterPage> {
 }
 ```
 
-老师傅提醒：`setState` 只应该包住状态赋值和必要的小范围逻辑，不要在回调里更新已销毁 State；`initState` 不能可靠读取依赖祖先的 InheritedWidget，需要时放到 `didChangeDependencies` 并做幂等保护。判断生命周期问题优先看“创建与释放是否成对”，再考虑性能优化。
+重点提醒：`setState` 只应该包住状态赋值和必要的小范围逻辑，不要在回调里更新已销毁 State；`initState` 不能可靠读取依赖祖先的 InheritedWidget，需要时放到 `didChangeDependencies` 并做幂等保护。判断生命周期问题优先看“创建与释放是否成对”，再考虑性能优化。
 
 ### 第 10 课 `【核心必学】` 布局第一铁律：约束向下、尺寸向上、父级定位置
 
@@ -619,7 +619,7 @@ class SafeCardRow extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`Expanded` 只能在有限主轴方向上分配剩余空间；把 `ListView` 直接放进 `Column` 会触发 “Vertical viewport was given unbounded height”，应先给它有限高度或使用 `SliverFillRemaining`。修复溢出后还要用大字号、窄屏和长翻译三组数据回归，否则只是让样例凑巧通过。
+重点提醒：`Expanded` 只能在有限主轴方向上分配剩余空间；把 `ListView` 直接放进 `Column` 会触发 “Vertical viewport was given unbounded height”，应先给它有限高度或使用 `SliverFillRemaining`。修复溢出后还要用大字号、窄屏和长翻译三组数据回归，否则只是让样例凑巧通过。
 
 ### 第 11 课 `【核心必学】` Row、Column、Stack、弹性布局与 LayoutBuilder
 
@@ -681,7 +681,7 @@ class NavigationPanel extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`Flexible` 默认 `fit: FlexFit.loose`，允许子组件小于分配空间；`Expanded` 等于 `FlexFit.tight`，会强制填满。响应式不是每个组件都写 `LayoutBuilder`，而是让外层布局先划清容器，再让内部组件按内容自然尺寸工作，避免约束层层打架。
+重点提醒：`Flexible` 默认 `fit: FlexFit.loose`，允许子组件小于分配空间；`Expanded` 等于 `FlexFit.tight`，会强制填满。响应式不是每个组件都写 `LayoutBuilder`，而是让外层布局先划清容器，再让内部组件按内容自然尺寸工作，避免约束层层打架。
 
 ### 第 12 课 `【核心必学】` 高性能长列表：ListView.builder 与 Sliver 全家桶
 
@@ -738,7 +738,7 @@ class MessageList extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`ListView.builder` 的 builder 可能在一帧内被调用多次，必须是无副作用的纯构建逻辑；滚动位置、分页游标和去重任务放状态层。列表项使用 `Expanded` 时只能放在其内部 Row/Column，不能把 `Expanded` 直接传给 `ListView.itemBuilder`，否则会出现 ParentDataWidget 错误。
+重点提醒：`ListView.builder` 的 builder 可能在一帧内被调用多次，必须是无副作用的纯构建逻辑；滚动位置、分页游标和去重任务放状态层。列表项使用 `Expanded` 时只能放在其内部 Row/Column，不能把 `Expanded` 直接传给 `ListView.itemBuilder`，否则会出现 ParentDataWidget 错误。
 
 ### 第 13 课 `【核心必学】` 互动实验室：约束传递、Key 复用与刷新诊断
 
@@ -794,7 +794,7 @@ class Tile extends StatefulWidget {
 }
 ```
 
-老师傅提醒：用工具验证预测，再回到真实代码核对约束树与 Element 日志。不要把“加 key”当万能药：状态放在全局容器里却靠 `UniqueKey` 强行保留旧节点，会制造内存泄漏和全局刷新。验收标准是你能不看答案解释一次交换为什么错位，以及 ValueKey 为什么让 State 跟随正确项。
+重点提醒：用工具验证预测，再回到真实代码核对约束树与 Element 日志。不要把“加 key”当万能药：状态放在全局容器里却靠 `UniqueKey` 强行保留旧节点，会制造内存泄漏和全局刷新。验收标准是你能不看答案解释一次交换为什么错位，以及 ValueKey 为什么让 State 跟随正确项。
 
 ### 第 14 课 `【核心必学】` 表单校验、键盘遮挡、SafeArea 与无障碍国际化
 
@@ -889,7 +889,7 @@ class _LoginFormState extends State<LoginForm> {
 }
 ```
 
-老师傅提醒：`TextEditingController`、`FocusNode` 和动画控制器都要释放；错误文案应来自 `arb` 而不是拼接英文。国际化目录名、语言代码和占位符必须在资源生成命令中核验，不能凭经验猜一个 `.arb` 自动生效。无障碍验收应使用真实读屏或 `Semantics` 检查器，而不是只看截图。
+重点提醒：`TextEditingController`、`FocusNode` 和动画控制器都要释放；错误文案应来自 `arb` 而不是拼接英文。国际化目录名、语言代码和占位符必须在资源生成命令中核验，不能凭经验猜一个 `.arb` 自动生效。无障碍验收应使用真实读屏或 `Semantics` 检查器，而不是只看截图。
 
 ### 第 15 课 `【核心必学】` ThemeData、Material 3、Cupertino 与暗色模式
 
@@ -965,7 +965,7 @@ class AppRoot extends StatelessWidget {
 }
 ```
 
-老师傅提醒：颜色对比度、字号缩放和暗色图片要一起测；`Cupertino` 适配是体验优化，不应让路由、鉴权和数据层出现平台分叉。`ThemeMode.system` 跟随系统变化时，页面若把颜色缓存在状态里要及时响应，最佳做法是统一从上下文读取主题令牌。
+重点提醒：颜色对比度、字号缩放和暗色图片要一起测；`Cupertino` 适配是体验优化，不应让路由、鉴权和数据层出现平台分叉。`ThemeMode.system` 跟随系统变化时，页面若把颜色缓存在状态里要及时响应，最佳做法是统一从上下文读取主题令牌。
 
 ## 阶段三：进阶——状态管理、路由、网络存储与并发（第 16–23 课）
 
@@ -1033,7 +1033,7 @@ class CartBadge extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`ChangeNotifier` 本身不是线程安全容器，也不应该被当成全局单例无限堆积；每次 `notifyListeners` 都会遍历监听者。若页面只关心一个字段，把字段拆成独立 `ValueNotifier` 或使用选择器，比让整页监听整对象更稳定。
+重点提醒：`ChangeNotifier` 本身不是线程安全容器，也不应该被当成全局单例无限堆积；每次 `notifyListeners` 都会遍历监听者。若页面只关心一个字段，把字段拆成独立 `ValueNotifier` 或使用选择器，比让整页监听整对象更稳定。
 
 ### 第 17 课 `【核心必学】` 状态管理全景选型：Provider、Riverpod 与 Bloc/Cubit
 
@@ -1101,7 +1101,7 @@ class NotesPage extends ConsumerWidget {
 }
 ```
 
-老师傅提醒：Riverpod 的 `ref.watch` 放在 build 中订阅，事件回调里用 `ref.read` 取一次性引用；不要为了省事把所有状态放进一个巨大的 `StateNotifier`。`AsyncNotifier` 刷新时要保留旧数据的策略应由产品决定，直接把页面闪成 loading 只是最容易写，不一定是最佳体验。
+重点提醒：Riverpod 的 `ref.watch` 放在 build 中订阅，事件回调里用 `ref.read` 取一次性引用；不要为了省事把所有状态放进一个巨大的 `StateNotifier`。`AsyncNotifier` 刷新时要保留旧数据的策略应由产品决定，直接把页面闪成 loading 只是最容易写，不一定是最佳体验。
 
 ### 第 18 课 `【核心必学】` go_router：StatefulShellRoute 保活与深度链接
 
@@ -1188,7 +1188,7 @@ GoRouter buildRouter(Ref ref) {
 }
 ```
 
-老师傅提醒：Deep Link 是不可信输入，路径 ID 也要校验长度与格式；Android intent-filter、iOS Associated Domains 和 Web 服务器回退页要在平台侧配置。`StatefulShellRoute` 保活的是分支 Element/Route 状态，不代表数据永远新鲜，返回 tab 时仍应让缓存按过期策略检查。
+重点提醒：Deep Link 是不可信输入，路径 ID 也要校验长度与格式；Android intent-filter、iOS Associated Domains 和 Web 服务器回退页要在平台侧配置。`StatefulShellRoute` 保活的是分支 Element/Route 状态，不代表数据永远新鲜，返回 tab 时仍应让缓存按过期策略检查。
 
 ### 第 19 课 `【核心必学】` dio 工业级封装：拦截器、Token Refresh 锁与 WebSocket
 
@@ -1255,7 +1255,7 @@ class AuthInterceptor extends Interceptor {
 }
 ```
 
-老师傅提醒：刷新请求本身不能再经过同一个 AuthInterceptor，否则刷新接口返回 401 会无限递归；要设独立 Dio 或跳过标记。业务错误码即使 HTTP 200 也要统一映射，重试只对幂等请求或服务端明确可安全重放的接口开放。日志必须默认脱敏，不要靠上线前记得删 `print`。
+重点提醒：刷新请求本身不能再经过同一个 AuthInterceptor，否则刷新接口返回 401 会无限递归；要设独立 Dio 或跳过标记。业务错误码即使 HTTP 200 也要统一映射，重试只对幂等请求或服务端明确可安全重放的接口开放。日志必须默认脱敏，不要靠上线前记得删 `print`。
 
 ### 第 20 课 `【核心必学】` Freezed、json_serializable、build_runner 与依赖注入
 
@@ -1310,7 +1310,7 @@ Future<void> configureDependencies() async {
 }
 ```
 
-老师傅提醒：`build_runner` 生成失败时先读第一个根异常，不要连续盲跑 `build_runner delete` 把生成文件全删；生成命令应固定在工作流，不应要求每个新人靠记忆执行。`GetIt` 类型注册冲突要在启动测试就暴露，服务必须在测试 teardown 重置，避免单例污染下一组用例。
+重点提醒：`build_runner` 生成失败时先读第一个根异常，不要连续盲跑 `build_runner delete` 把生成文件全删；生成命令应固定在工作流，不应要求每个新人靠记忆执行。`GetIt` 类型注册冲突要在启动测试就暴露，服务必须在测试 teardown 重置，避免单例污染下一组用例。
 
 ### 第 21 课 `【核心必学】` 本地持久化选型：SharedPreferencesAsync、安全存储与 sqflite
 
@@ -1371,7 +1371,7 @@ final prefs = SharedPreferencesAsync();
 Future<void> saveTheme(bool dark) => prefs.setBool('dark_mode', dark);
 ```
 
-老师傅提醒：`SharedPreferencesAsync` 的异步 API 不要和旧同步缓存混用同一 key；数据库事务内不要 `await` 网络或弹窗，否则锁占很久。Token 刷新后先持久化再发新请求，退出登录要按数据库、安全存储、内存缓存和后台任务顺序清除，避免残留会话。
+重点提醒：`SharedPreferencesAsync` 的异步 API 不要和旧同步缓存混用同一 key；数据库事务内不要 `await` 网络或弹窗，否则锁占很久。Token 刷新后先持久化再发新请求，退出登录要按数据库、安全存储、内存缓存和后台任务顺序清除，避免残留会话。
 
 ### 第 22 课 `【核心必学】` Dart 并发进阶：Isolate、Isolate.run 与端口通信
 
@@ -1431,7 +1431,7 @@ Future<void> longLivedWorker() async {
 }
 ```
 
-老师傅提醒：可发送对象并非任意闭包和平台对象；测试时要用数据量与真实设备验证复制成本。`compute`/`Isolate.run` 的回调不能捕获整个 State 或 BuildContext。长驻 Worker 要有队列上限、超时、取消和退出协议，否则会把一次性能优化变成新的资源泄漏。
+重点提醒：可发送对象并非任意闭包和平台对象；测试时要用数据量与真实设备验证复制成本。`compute`/`Isolate.run` 的回调不能捕获整个 State 或 BuildContext。长驻 Worker 要有队列上限、超时、取消和退出协议，否则会把一次性能优化变成新的资源泄漏。
 
 ### 第 23 课 `【核心必学】` 生态插件避坑、WebView 安全与 Biometric 生物识别
 
@@ -1489,7 +1489,7 @@ bool allowedNavigation(Uri uri) {
 }
 ```
 
-老师傅提醒：生物识别不是密码替代品的免责牌，设备被越狱、密钥被导出或用户换手机后，服务端必须能吊销会话。WebView 的安全配置不能只靠前端拦截，原生端也要校验 bridge 参数与返回类型；插件升级要跑原生构建、权限拒绝和冷启动回归，不能只跑 Dart 单元测试。
+重点提醒：生物识别不是密码替代品的免责牌，设备被越狱、密钥被导出或用户换手机后，服务端必须能吊销会话。WebView 的安全配置不能只靠前端拦截，原生端也要校验 bridge 参数与返回类型；插件升级要跑原生构建、权限拒绝和冷启动回归，不能只跑 Dart 单元测试。
 
 ## 阶段四：深入——三棵树、Impeller 渲染、自定义绘制与原生桥接（第 24–32 课）
 
@@ -1562,7 +1562,7 @@ class _PricePageState extends State<PricePage> {
 }
 ```
 
-老师傅提醒：不要试图从业务代码里“手动修改 RenderObject”来绕开框架；绝大多数问题应在 Widget/状态层解决。用 DevTools 的 Widget Rebuild Stats 和 Element 高亮观察，而不是只凭打印猜测。知道三棵树不等于能解释 Key，下一课要把复用身份讲透。
+重点提醒：不要试图从业务代码里“手动修改 RenderObject”来绕开框架；绝大多数问题应在 Widget/状态层解决。用 DevTools 的 Widget Rebuild Stats 和 Element 高亮观察，而不是只凭打印猜测。知道三棵树不等于能解释 Key，下一课要把复用身份讲透。
 
 ### 第 25 课 `【进阶精通】` Key 全家桶：ValueKey、ObjectKey、UniqueKey 与 GlobalKey
 
@@ -1632,7 +1632,7 @@ class EditableRowTileState extends State<EditableRowTile> {
 }
 ```
 
-老师傅提醒：Key 唯一性只在同一父级列表内要求，`GlobalKey` 则在整棵树中必须唯一；复制 `GlobalKey` 或把它放进多个分支会触发框架异常。强制刷新前先问“状态是不是放错层了”，列表业务项的身份应由 ID 决定，不要用列表下标或 `DateTime.now()`。
+重点提醒：Key 唯一性只在同一父级列表内要求，`GlobalKey` 则在整棵树中必须唯一；复制 `GlobalKey` 或把它放进多个分支会触发框架异常。强制刷新前先问“状态是不是放错层了”，列表业务项的身份应由 ID 决定，不要用列表下标或 `DateTime.now()`。
 
 ### 第 26 课 `【进阶精通】` CustomMultiChildLayout、Offstage 与 RepaintBoundary
 
@@ -1710,7 +1710,7 @@ class PreviewPane extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`performLayout` 必须是纯布局计算，不要在里面发网络、读文件或创建控制器；所有子项只能布局一次，否则会触发断言或重复计算。`Offstage` 不等于释放资源，隐藏子树仍然占内存；`RepaintBoundary` 不是“加了就快”，要通过 DevTools 的 raster/repaint 数据比较后保留。
+重点提醒：`performLayout` 必须是纯布局计算，不要在里面发网络、读文件或创建控制器；所有子项只能布局一次，否则会触发断言或重复计算。`Offstage` 不等于释放资源，隐藏子树仍然占内存；`RepaintBoundary` 不是“加了就快”，要通过 DevTools 的 raster/repaint 数据比较后保留。
 
 ### 第 27 课 `【进阶精通】` CustomPainter、CustomPaint 与 Canvas 自绘
 
@@ -1794,7 +1794,7 @@ class Gauge extends StatelessWidget {
 }
 ```
 
-老师傅提醒：`shouldRepaint` 返回 false 只有在旧 painter 与新 painter 像素等价时才安全；如果 painter 依赖主题、尺寸或文本宽度，比较字段要完整。Canvas 中大量 `save/restore` 要成对，文字与路径要测试小屏、高 DPI 和 RTL，别把无障碍与本地化留到最后补。
+重点提醒：`shouldRepaint` 返回 false 只有在旧 painter 与新 painter 像素等价时才安全；如果 painter 依赖主题、尺寸或文本宽度，比较字段要完整。Canvas 中大量 `save/restore` 要成对，文字与路径要测试小屏、高 DPI 和 RTL，别把无障碍与本地化留到最后补。
 
 ### 第 28 课 `【进阶精通】` Impeller、线程模型、Shader Jank 与 FragmentProgram
 
@@ -1856,7 +1856,7 @@ Future<FragmentProgram> loadProgram() async {
 }
 ```
 
-老师傅提醒：Impeller 不等于“所有卡顿消失”，阴影、模糊、超采样、复杂裁剪仍会让 Raster Thread 超时。用 Profile 模式抓帧并同时看 UI/Raster 两段，不要把 Dart 代码微优化当成渲染瓶颈的默认答案。自定义 Shader 的统一变量名与类型必须和资源程序严格匹配，缺少 uniform 会在运行时直接报错。
+重点提醒：Impeller 不等于“所有卡顿消失”，阴影、模糊、超采样、复杂裁剪仍会让 Raster Thread 超时。用 Profile 模式抓帧并同时看 UI/Raster 两段，不要把 Dart 代码微优化当成渲染瓶颈的默认答案。自定义 Shader 的统一变量名与类型必须和资源程序严格匹配，缺少 uniform 会在运行时直接报错。
 
 ### 第 29 课 `【进阶精通】` 原生通道大全：MethodChannel、EventChannel 与 Pigeon
 
@@ -1908,7 +1908,7 @@ class DeviceBridge {
 }
 ```
 
-老师傅提醒：Channel 调用不是无成本函数，跨端往返可能阻塞 UI 帧；频繁数据要批处理、节流或改用专用平台视图/纹理。平台异常码要分“参数错误、权限拒绝、未实现、系统失败”，Dart 侧不要把所有错误都 catch 成空字符串。Pigeon 的生成文件与原生工程要同版本更新，避免接口契约悄悄漂移。
+重点提醒：Channel 调用不是无成本函数，跨端往返可能阻塞 UI 帧；频繁数据要批处理、节流或改用专用平台视图/纹理。平台异常码要分“参数错误、权限拒绝、未实现、系统失败”，Dart 侧不要把所有错误都 catch 成空字符串。Pigeon 的生成文件与原生工程要同版本更新，避免接口契约悄悄漂移。
 
 ### 第 30 课 `【进阶精通】` PlatformView、AndroidView、UiKitView 与 Texture
 
@@ -1968,7 +1968,7 @@ class VideoTexture extends StatelessWidget {
 }
 ```
 
-老师傅提醒：PlatformView 的创建与销毁必须成对，页面退出要停止相机、播放器和传感器；Android/iOS 的合成模式与手势竞争可能在低端机放大。不要用 PlatformView 承载普通按钮或文本，那会让跨平台 UI 一致性白白付出原生桥接成本。
+重点提醒：PlatformView 的创建与销毁必须成对，页面退出要停止相机、播放器和传感器；Android/iOS 的合成模式与手势竞争可能在低端机放大。不要用 PlatformView 承载普通按钮或文本，那会让跨平台 UI 一致性白白付出原生桥接成本。
 
 ### 第 31 课 `【进阶精通】` dart:ffi、ffigen、jnigen、Wasm 与 OHOS 新边界
 
@@ -2013,7 +2013,7 @@ Future<int> addWithNative(int a, int b) {
 // jnigen 的目标是生成 Java/Kotlin 调用边界，不要把反射字符串散落业务层
 ```
 
-老师傅提醒：FFI 代码要把原生崩溃当作可能事件，先写最小 smoke test 和越界/空值负例；不要把 Dart 字符串指针直接交给原生长期保存。升级 Flutter 或 Android 16 KB 页对齐策略时，重新检查原生 `.so` 的构建产物与打包配置；OHOS 分支尤其要固定来源、版本和补丁，禁止混用不明二进制。
+重点提醒：FFI 代码要把原生崩溃当作可能事件，先写最小 smoke test 和越界/空值负例；不要把 Dart 字符串指针直接交给原生长期保存。升级 Flutter 或 Android 16 KB 页对齐策略时，重新检查原生 `.so` 的构建产物与打包配置；OHOS 分支尤其要固定来源、版本和补丁，禁止混用不明二进制。
 
 ### 第 32 课 `【进阶精通】` Flutter 3.24/3.27/3.29 演进与 Android 16 KB 对齐
 
@@ -2063,7 +2063,7 @@ String renderPolicy(RuntimeCapabilities caps) {
 // 对含 FFI 的原生库再执行 ELF/页对齐检查，不能只验证 Dart 单元测试
 ```
 
-老师傅提醒：升级前先锁定当前可回滚构建；不要在周五把 SDK、Gradle、插件和业务功能一起升级。版本常量与平台差异应集中在能力层，UI 不应到处写 `if (isNewVersion)`。商店与设备验收要覆盖旧系统、新系统、16 KB 设备、权限拒绝和后台恢复，报告只写实测结论，不写“理论上支持”。
+重点提醒：升级前先锁定当前可回滚构建；不要在周五把 SDK、Gradle、插件和业务功能一起升级。版本常量与平台差异应集中在能力层，UI 不应到处写 `if (isNewVersion)`。商店与设备验收要覆盖旧系统、新系统、16 KB 设备、权限拒绝和后台恢复，报告只写实测结论，不写“理论上支持”。
 
 ## 阶段五：精通——性能剖析、测试工程化、多环境发布与求职（第 33–40 课）
 
@@ -2124,7 +2124,7 @@ class CoverImage extends StatelessWidget {
 }
 ```
 
-老师傅提醒：先定义用户可感知路径和数字基线，再优化；不要在生产环境启用 Repaint Rainbow 或详细调试打印。每次只改一个变量并复测，优化后检查冷启动、长列表、切后台和低端机，防止把性能问题从 UI Thread 推到内存或 Raster Thread。
+重点提醒：先定义用户可感知路径和数字基线，再优化；不要在生产环境启用 Repaint Rainbow 或详细调试打印。每次只改一个变量并复测，优化后检查冷启动、长列表、切后台和低端机，防止把性能问题从 UI Thread 推到内存或 Raster Thread。
 
 ### 第 34 课 `【进阶精通】` 测试金字塔：mocktail、WidgetTester、Golden Test 与集成测试
 
@@ -2184,7 +2184,7 @@ final repo = FakeNotes();
 when(() => repo.load()).thenAnswer((_) async => <String>['A']);
 ```
 
-老师傅提醒：测试里不要依赖 `Future.delayed` 的随眠时间，使用可控 fake clock 或 `pump`；截图基准不能跨平台无条件复用。集成测试要覆盖权限拒绝、离线、返回键和冷启动，不要只测“成功路径”。每个线上 bug 修复后补一条能在旧代码上失败、在新代码上通过的回归测试。
+重点提醒：测试里不要依赖 `Future.delayed` 的随眠时间，使用可控 fake clock 或 `pump`；截图基准不能跨平台无条件复用。集成测试要覆盖权限拒绝、离线、返回键和冷启动，不要只测“成功路径”。每个线上 bug 修复后补一条能在旧代码上失败、在新代码上通过的回归测试。
 
 ### 第 35 课 `【进阶精通】` Flavor、--dart-define 与 Melos Monorepo
 
@@ -2238,7 +2238,7 @@ class AppConfig {
 const config = AppConfig.fromEnvironment();
 ```
 
-老师傅提醒：不要把 `--dart-define` 当成密钥保险箱，APK/IPA 可被逆向；即使字符串被混淆也只是增加成本，不是保密。Flavor 的包名、Bundle ID、签名、推送证书和深链域名必须成套核对，防止测试包覆盖正式包或把消息推到错误环境。Monorepo 依赖环要在 CI 直接失败。
+重点提醒：不要把 `--dart-define` 当成密钥保险箱，APK/IPA 可被逆向；即使字符串被混淆也只是增加成本，不是保密。Flavor 的包名、Bundle ID、签名、推送证书和深链域名必须成套核对，防止测试包覆盖正式包或把消息推到错误环境。Monorepo 依赖环要在 CI 直接失败。
 
 ### 第 36 课 `【进阶精通】` 包体瘦身与安全：tree-shake、混淆与延迟组件
 
@@ -2289,7 +2289,7 @@ Future<void> loadOptionalModule() async {
 }
 ```
 
-老师傅提醒：混淆后必须用同一份符号表验证线上堆栈还原流程，不能只把符号文件丢进某个私有目录。体积优化要报告真实下载大小、安装大小和冷启动影响，不能只看 APK 文件变小。客户端安全措施只能提高攻击成本，真正的令牌吊销、权限判断和数据保护必须在服务端闭环。
+重点提醒：混淆后必须用同一份符号表验证线上堆栈还原流程，不能只把符号文件丢进某个私有目录。体积优化要报告真实下载大小、安装大小和冷启动影响，不能只看 APK 文件变小。客户端安全措施只能提高攻击成本，真正的令牌吊销、权限判断和数据保护必须在服务端闭环。
 
 ### 第 37 课 `【进阶精通】` 线上监控、推送、Shorebird 与合规红线
 
@@ -2344,7 +2344,7 @@ String safeEventName(String raw) {
 }
 ```
 
-老师傅提醒：监控 SDK 自身也可能崩溃或耗电，初始化应延迟、采样可配置、关闭时真正停止。推送点击要验证目标 URL/路由，避免恶意 payload 打开任意页面。Shorebird 等热更新需要产品、法务和商店账号负责人共同确认当前政策，课程只给风险边界，不给规避审核的操作建议。
+重点提醒：监控 SDK 自身也可能崩溃或耗电，初始化应延迟、采样可配置、关闭时真正停止。推送点击要验证目标 URL/路由，避免恶意 payload 打开任意页面。Shorebird 等热更新需要产品、法务和商店账号负责人共同确认当前政策，课程只给风险边界，不给规避审核的操作建议。
 
 ### 第 38 课 `【进阶精通】` 双端签名打包、密钥冷备与商店提审
 
@@ -2402,7 +2402,7 @@ void main() {
 }
 ```
 
-老师傅提醒：签名密钥丢失通常意味着无法给旧应用发更新，必须提前做离线备份和权限隔离；不要用聊天工具传 keystore。构建号只能递增，灰度前保留可回退的前一版。提审失败先读具体 guideline/code，不要靠重复提交碰运气；所有商店政策以提交当日官方页面为准。
+重点提醒：签名密钥丢失通常意味着无法给旧应用发更新，必须提前做离线备份和权限隔离；不要用聊天工具传 keystore。构建号只能递增，灰度前保留可回退的前一版。提审失败先读具体 guideline/code，不要靠重复提交碰运气；所有商店政策以提交当日官方页面为准。
 
 ### 第 39 课 `【进阶精通】` 毕业通关实战：Offline-First 记账/待办 App
 
@@ -2476,7 +2476,7 @@ class SyncScheduler {
 }
 ```
 
-老师傅提醒：离线优先的难点是冲突与可解释，不是 SQLite 建表；每次写操作都要能回答“本地是否成功、服务端是否确认、失败后谁重试”。Golden 测试要固定主题、字体缩放和屏幕尺寸；不要把随机 ID/时间放进截图。完成验收清单后记录一条真实失败案例的恢复链路，才能证明架构不是演示品。
+重点提醒：离线优先的难点是冲突与可解释，不是 SQLite 建表；每次写操作都要能回答“本地是否成功、服务端是否确认、失败后谁重试”。Golden 测试要固定主题、字体缩放和屏幕尺寸；不要把随机 ID/时间放进截图。完成验收清单后记录一条真实失败案例的恢复链路，才能证明架构不是演示品。
 
 ### 第 40 课 `【求职考证】` Flutter 高级工程师面试 12 连问
 
@@ -2553,7 +2553,7 @@ const listJank = InterviewAnswer<String>(
 );
 ```
 
-老师傅提醒：面试中遇到不确定的版本细节，明确说“以项目锁定版本和官方 release notes 为准”，比编造参数更可信。准备两段真实项目复盘：一次性能定位、一次跨端发布事故，说清楚你的证据、选择和回滚。能把机制讲给新人听懂，才是高级工程师的沟通能力。
+重点提醒：面试中遇到不确定的版本细节，明确说“以项目锁定版本和官方 release notes 为准”，比编造参数更可信。准备两段真实项目复盘：一次性能定位、一次跨端发布事故，说清楚你的证据、选择和回滚。能把机制讲给新人听懂，才是高级工程师的沟通能力。
 
 ## 附录
 
@@ -2826,15 +2826,15 @@ class AuthInterceptor extends Interceptor {
 }
 ```
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 
 第一条是“把生命周期当账本”：谁创建 controller、StreamSubscription、定时器、原生播放器和数据库，就在同一层写出 dispose/close，并在页面离开、热重启、后台恢复三种场景复查。第二条是“状态只允许一个写入口”：UI 事件调用 Notifier/ViewModel 方法，Repository 决定本地与远端顺序，Widget 只读状态，禁止回调里到处直接改共享对象。第三条是“性能结论必须带证据”：保存设备型号、构建模式、滚动路径和修改前后帧数据，不拿 Debug 截图上的一句“感觉快了”交差。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
+### 二、新人最常「交学费」常见问题与排查顺序
 
-最常见的翻车是 `await` 后直接用 `BuildContext` 弹 SnackBar，导致页面已卸载；标准救火是先写 `if (!context.mounted) return;`，再检查异步请求是否必须保留结果。第二类是列表换序后输入框串行，救火顺序是确认业务 ID、加 `ValueKey`、移除随机 `UniqueKey`、回归滚动与焦点。第三类是升级 Flutter 后相机/地图白屏或掉帧，先固定 SDK 与插件版本，复现到最小工程，记录 UI/Raster 时间线和平台日志，再决定回退还是升级插件，绝不在主分支盲改。
+最常见的翻车是 `await` 后直接用 `BuildContext` 弹 SnackBar，导致页面已卸载；标准救火是先写 `if (!context.mounted) return;`，再检查异步请求是否必须保留结果。第二类是列表换序后输入框串行，排查顺序是确认业务 ID、加 `ValueKey`、移除随机 `UniqueKey`、回归滚动与焦点。第三类是升级 Flutter 后相机/地图白屏或掉帧，先固定 SDK 与插件版本，复现到最小工程，记录 UI/Raster 时间线和平台日志，再决定回退还是升级插件，绝不在主分支盲改。
 
 ### 三、随身工具箱与老手组合口诀
 

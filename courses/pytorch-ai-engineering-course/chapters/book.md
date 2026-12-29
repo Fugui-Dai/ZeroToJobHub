@@ -279,7 +279,7 @@ model_state_dict + optimizer.state_dict()（Adam m/v）− 必须含！+ schedul
 
 ## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 新模型跑训练第 1 步先做 **“单 Batch 过拟合测试”**（10 条样本能否把 loss 砸到接近 0？）——砸不下去 100% 是你的标签、学习率、漏写 `zero_grad()` 或归一化写错！
 2. 推理和验证集必同时写 **`model.eval()` + `with torch.inference_mode():`**；用 RAG 遇到回答胡编时，**先查召回出来的 Top-5 原文到底有没有答案（80% 锅在切片和检索，不在大模型！）**。
 3. 固定随机种子、`torch.cuda.amp.autocast(dtype=torch.bfloat16)` 省显存防 NaN（比 `fp16` 稳太多！），记得存 Checkpoint 时顺手存优化器状态。

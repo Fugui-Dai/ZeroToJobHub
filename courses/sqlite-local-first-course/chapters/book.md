@@ -190,7 +190,7 @@ SELECT id, payload ->> '$.amount' AS amount FROM events WHERE user_id = 'u_42';
 
 ### 第 11 课 `【核心必学】` Python `sqlite3` 安全模板（WAL + 参数化 + 事务）
 
-写 Python 操作 SQLite 最怕两件事：一是用 f-string 拼 SQL 引来 **SQL 注入**；二是忘了提交事务或异常没回滚把锁一直攥在手里。记住老师傅的“三板斧”封装模板：打开连接立刻刷齐 PRAGMA，开启 `row_factory = sqlite3.Row` 让查出的行支持按列名取值，所有 SQL 参数一律用 `?` 占位符传元组，写入统一放进 `with conn:` 上下文管理器（正常退出自动 `COMMIT`，抛异常自动 `ROLLBACK`）。
+写 Python 操作 SQLite 最怕两件事：一是用 f-string 拼 SQL 引来 **SQL 注入**；二是忘了提交事务或异常没回滚把锁一直攥在手里。记住实战的“三板斧”封装模板：打开连接立刻刷齐 PRAGMA，开启 `row_factory = sqlite3.Row` 让查出的行支持按列名取值，所有 SQL 参数一律用 `?` 占位符传元组，写入统一放进 `with conn:` 上下文管理器（正常退出自动 `COMMIT`，抛异常自动 `ROLLBACK`）。
 
 ```python
 import sqlite3
@@ -455,15 +455,15 @@ print([dict(r) for r in hits])
 ## 附录 B：配套衔接
 - 大型多机并发库 → [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) · [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 打开任何生产 SQLite 连接第 1 秒跑齐保命四件套：**`journal_mode=WAL` + `synchronous=NORMAL` + `foreign_keys=ON` + `busy_timeout=5000`**（外键默认是关的！），新表一律加 `STRICT`。
 2. 运行中绝不直接 `cp app.db` 备份（会拷半截坏库！），必须用 **`.backup` / `VACUUM INTO`** 或挂载 **Litestream** 实时流式备份到 S3/R2！
 3. 批量插入 1 万行若不包进同一个事务会慢上百倍；绝不把 SQLite 文件放进 NFS/SMB 网络共享盘（锁损坏高发！）。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：并发读写没开 `WAL` 模式满屏报 `database is locked`、忘了开 `PRAGMA foreign_keys = ON` 导致孤儿记录横行、直接 `cp` 正在写入的 `.db` 文件备份出坏库。救火顺序：① 连接初始化立刻执行 `PRAGMA journal_mode=WAL; busy_timeout=5000; foreign_keys=ON;`；② 备份改用 `.backup` 或 `VACUUM INTO`；③ 定期 `PRAGMA integrity_check;`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：并发读写没开 `WAL` 模式满屏报 `database is locked`、忘了开 `PRAGMA foreign_keys = ON` 导致孤儿记录横行、直接 `cp` 正在写入的 `.db` 文件备份出坏库。排查顺序：① 连接初始化立刻执行 `PRAGMA journal_mode=WAL; busy_timeout=5000; foreign_keys=ON;`；② 备份改用 `.backup` 或 `VACUUM INTO`；③ 定期 `PRAGMA integrity_check;`。
 
 ### 三、随身工具箱与老手组合口诀
 - Litestream（单机 SQLite 秒级异步容灾备份至对象存储工具）

@@ -47,7 +47,7 @@
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：TCP 常用排障命令速查</a></div>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录 B：配套阅读</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：Linux 内核连接排障与 Python asyncio 并发限流实操</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
-<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -295,11 +295,11 @@ asyncio.run(main())</code></pre></div>
 <h3 id="sec-8-242" class="sub-h3">阶梯 4（深入 → 精通）：交一份能复跑的压测小报告</h3>
 <p>用 <code>wrk</code> / <code>k6</code> 压你的接口，必须记录：并发数、持续时间、<strong>P99</strong>（不是只报平均）、错误率、实际 QPS；再加一组压测前后对照：改了什么（如连接池、keep-alive、索引）→ P99 从多少到多少；以及失败时 <code>ss -s</code> / <code>ss -lnt</code> 看到的现象。 <strong>验收</strong>：一份不超过 1 页的 Markdown（命令 + 原始输出 + 自己结论 + 尚未验证项）。没有实测数字，不要写「高并发」；做不到就写「当前最高：进阶」。</p>
 <hr />
-<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-251" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-9"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-9-251" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>线上看到几万个 <strong><code>TIME_WAIT</code></strong> 多半是短连没开 Keep-Alive 连接池；看到几万个 <strong><code>CLOSE_WAIT</code></strong> 100% 是<strong>你自己代码漏调 <code>close()</code></strong> 泄了连接！别瞎抄陈旧 <code>tcp_tw_recycle</code> 博客！</li><li>Reactor / Netty EventLoop / Tokio 异步任务里<strong>绝不阻塞执行同步 SQL、大锁或 <code>sleep</code></strong>——一堵就是成千上万条连接集体超时！</li><li>发版滚更务必先摘流量/置 <code>/healthz</code> 失败 → 等待存量请求处理完（<code>SIGTERM</code> 优雅停机）→ 再退进程，彻底告别发布期毛刺 502。</li></ol>
-<h3 id="sec-9-256" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 <code>TIME_WAIT</code>/全连接队列溢出、长连接没设闲置超时漏句柄。救火顺序：① 先跑 <code>ss -s</code> 与 <code>netstat -s</code> 看 <code>listen overflows / TIME_WAIT</code>；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。</blockquote>
+<h3 id="sec-9-256" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 <code>TIME_WAIT</code>/全连接队列溢出、长连接没设闲置超时漏句柄。排查顺序：① 先跑 <code>ss -s</code> 与 <code>netstat -s</code> 看 <code>listen overflows / TIME_WAIT</code>；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。</blockquote>
 <h3 id="sec-9-259" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>ss -s / ss -lnt / nstat（毫秒级看 TCP 状态、全连接队列溢出与丢包）</li><li>wrk / k6（盯死 P95/P99 长尾延迟而非平均值）</li><li>tcpdump + Wireshark（抓包还原重传、RST 与 TLS/HTTP/2 交互）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先抓指标再调参（连接数/队列/延迟/丢包）→ 复用连接池与零拷贝 <code>sendfile</code> → 压测从低到高找真正的木桶短板（CPU/内存/网卡/下游 DB）。</blockquote>

@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——部署、观测与可交付上线（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 Gunicorn + Uvicorn：进程模型、Worker 数与优雅停机</span></a></li><li data-toc-id="lesson-28" data-tag="core"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 Docker：多阶段镜像、非 root 与依赖可复现</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 /healthz、就绪探针与发布门禁</span></a></li><li data-toc-id="lesson-30" data-tag="plus"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 Sentry、指标与 OpenTelemetry：把故障变成证据</span></a></li><li data-toc-id="lesson-31" data-tag="career"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 生产安全清单：密钥、CORS、CSRF、依赖与数据</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 毕业项目：上线一个 AI 工程化后端闭环</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：ASGI/WSGI 与 FastAPI/Django 选型速查</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：15 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -558,14 +558,14 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>最后把“能回答”升级为“能交付”：留下一个别人可以按步骤运行的故障演练记录，写清前置环境、注入方式、观察点、恢复动作、数据核对与遗留风险。不要只贴成功结果；把失败尝试、为什么失败、如何调整假设也写进去，这能证明你真的在思考而不是背答案。</p>
 <p>复习时还要主动寻找相反证据：接口平均延迟正常，并不代表 P99 没有拖尾；缓存命中率高，并不代表热点键失效时数据库能扛住；队列没有失败，并不代表任务没有被重复消费后覆盖。把这些反例加入你的监控与测试，才能从“知道框架用法”走向“能对生产结果负责”。</p>
 <p>完成自测后，请把每个问题对应的修复写成一条可执行检查：日志搜索、单元测试、压测命令或告警条件。只有当下一位维护者不用问你本人也能复核结论时，这份答案才算真正完成。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-495" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-495" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把“慢请求”分成等待型、计算型、外部依赖型三类再动手：等待型优化异步客户端与索引，计算型移出 loop，外部依赖型加超时、重试和降级。不要看到接口慢就无脑换框架，先看日志里的耗时分解和最慢 SQL。</p>
 <p>上线前永远检查四个开关：<code>DEBUG</code> 关闭、密钥来自环境、worker 与连接池预算匹配、健康检查区分 liveness/readiness。迁移脚本先在副本上按真实数据量演练，备份没有恢复演练就等于没有备份。</p>
 <p>对后台任务坚持“任务 ID + 幂等键 + 失败可见 + 可重放”，对 SSE 坚持“先鉴权再开流 + 断线取消 + 有界队列”。这两个习惯能避免最贵的线上事故：重复扣费和无人接收的生成任务。</p>
-<h3 id="sec-8-503" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-503" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：在异步路由里调用同步数据库或 <code>requests</code>，平时测试很快，压测一来整站超时。先确认事件循环延迟，再把阻塞调用移出或换异步驱动。翻车二：队列重复消费导致重复发邮件或扣款，先用幂等键与唯一约束止血，再补失败重放。翻车三：Nginx 缓冲 SSE，前端只看到一次性输出，检查响应头、代理缓冲和生成器取消。翻车四：把 SQLite 或内存缓存当生产数据库/队列，扩容后状态分裂；改用共享数据库和队列。</p>
-<p>标准救火顺序：① 保留请求 ID、错误时间线和最近一次变更；② 判断是单实例、单依赖还是全站问题；③ 先摘除故障实例或关闭危险写入，防止二次伤害；④ 用最小回滚或降级恢复服务；⑤ 事后补测试与监控，而不是只改一行代码。</p>
+<p>标准排查顺序：① 保留请求 ID、错误时间线和最近一次变更；② 判断是单实例、单依赖还是全站问题；③ 先摘除故障实例或关闭危险写入，防止二次伤害；④ 用最小回滚或降级恢复服务；⑤ 事后补测试与监控，而不是只改一行代码。</p>
 <h3 id="sec-8-509" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：<code>uv</code>/锁文件 + <code>python -m venv</code> 隔离环境；FastAPI <code>/openapi.json</code> 与 Pydantic；SQLAlchemy 2 异步引擎、Alembic、数据库 <code>EXPLAIN</code>；Celery/ARQ + Redis；Sentry/OpenTelemetry + 请求 ID；Docker 多阶段构建与非 root；Nginx/Caddy 代理与 SSE 缓冲检查。</p>
 <p>组合口诀：<strong>先边界，后框架；先契约，后实现；短事务，小消息；有超时，有幂等；能观测，能回滚；先演练，再上线。</strong></p>

@@ -493,7 +493,7 @@ export function searchItems(q: string, signal: AbortSignal) {
 }
 ```
 
-**老师傅避坑**：`watch` 监听搜索词时，在 `onCleanup(() => controller.abort())` 里取消上一轮请求——就算先发的慢请求晚回来，也绝不会覆盖掉最新关键词的结果！（`catch` 里记得忽略 `axios.isCancel(err)` / `CanceledError` 别弹“请求失败”报错提示！）
+**常见避坑**：`watch` 监听搜索词时，在 `onCleanup(() => controller.abort())` 里取消上一轮请求——就算先发的慢请求晚回来，也绝不会覆盖掉最新关键词的结果！（`catch` 里记得忽略 `axios.isCancel(err)` / `CanceledError` 别弹“请求失败”报错提示！）
 
 **自测与复盘**：为什么用 `FormData` 上传文件时不要强行手写 `headers: { 'Content-Type': 'multipart/form-data' }`（缺失 boundary）？
 <details>
@@ -567,15 +567,15 @@ getter 是派生读取，副作用会破坏可预测/缓存/测试；写和 I/O 
 防旧结果写进已销毁/新页面状态、泄漏订阅与无意义工作；请求序号/AbortController 都要可用。
 </details>
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 状态先分本地、URL、领域 store 与服务端缓存，再决定放哪；所有状态都塞 Pinia 会把页面生命周期变成全局垃圾场。
 2. 解构 reactive 前停一下：需要链接就 toRefs/storeToRefs；能 computed 的值不要 watch 回写，能取消的请求不要只靠 loading 布尔值。
 3. 权限先画服务端授权与 UId 体验两列：Route meta、菜单、按钮和 store 都只是前端呈现，API/云函数/数据库才是边界。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-翻车现场：reactive 解构后界面不更新；watch 搜索旧响应覆盖新输入；KeepAlive 详情保留上一个 id；退出登录动态路由没移除；组件卸载图表/定时器仍在跑；把 token 放 localStorage 且日志打印。救火顺序：① 用 Vue DevTools 看状态来源与组件更新；② 查 Proxy/引用、watching 源、路由 key 与生命周期；③ 查 Network 取消/缓存和权限响应；④ 修资源清理与错误态；⑤ 用 vue-tsc/测试/真实用户路径验证。
+### 二、新人最常「交学费」常见问题与排查顺序
+常见问题：reactive 解构后界面不更新；watch 搜索旧响应覆盖新输入；KeepAlive 详情保留上一个 id；退出登录动态路由没移除；组件卸载图表/定时器仍在跑；把 token 放 localStorage 且日志打印。排查顺序：① 用 Vue DevTools 看状态来源与组件更新；② 查 Proxy/引用、watching 源、路由 key 与生命周期；③ 查 Network 取消/缓存和权限响应；④ 修资源清理与错误态；⑤ 用 vue-tsc/测试/真实用户路径验证。
 
 ### 三、随身工具箱与老手组合口诀
 工具：Vue DevTools、vue-tsc、Vite Analyzer、Pinia/Router 调试、Vitest + Vue Test Utils、浏览器 Performance/Network。口诀：状态有来源，派生不复制；副作用有清理，请求有版本；缓存看字段，权限问服务端。

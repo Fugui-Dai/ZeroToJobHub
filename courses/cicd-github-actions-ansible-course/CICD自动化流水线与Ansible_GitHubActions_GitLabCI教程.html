@@ -44,7 +44,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段三：发布回滚与工程规范（第 19–24 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 发布回滚 3 分钟演练（代码可逆 ≠ 数据库迁移可逆！先做 Expand-Contract！）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 语义化版本、Changelog 自动生成与制品留痕</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 Secret Scanning（防不小心把 .env 提交 GitHub）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 Monorepo 增量只构建变更子项目（路径过滤 paths:）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 CI 构建提速 5 招（矩阵并行/层缓存/只跑受影响测试）</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：给一个后端仓库配齐 PR 门禁 + 镜像扫描 + 一键发布脚本</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：核心区分</a></div>
 <div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
-<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -413,7 +413,7 @@ on:
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：如果某个加了 <code>paths:</code> 过滤的 Workflow 同时被设成了分支保护的 <strong>Required Status Check（必过门禁）</strong>，修改无关目录时该 Workflow 根本不触发，会导致 PR 永远卡死在 <code>Expected — Waiting for status</code>！此时应保留一个总控 Workflow，内部用 <code>paths-filter</code> 动态跳过子步骤，确保总门禁始终返回绿灯。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 CI 构建提速 5 招（矩阵并行/层缓存/只跑受影响测试）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> CI 构建提速 5 招（矩阵并行/层缓存/只跑受影响测试）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>研发幸福感的大敌就是“改两行代码，等 CI 跑 25 分钟”。老师傅压榨 CI 速度的 5 把快刀，用完通常直接提速 3–5 倍：① <strong>拆分独立 Job 并行跑</strong>（Lint、单测、安全扫描同时起跑，总耗时取最慢那个而非相加）；② <strong>测试分片矩阵（Matrix Sharding）</strong>，把 2,000 条耗时单测切给 4 台 Runner 并发跑；③ <strong>开启 Docker Buildx 远端层缓存</strong>（<code>cache-from: type=gha</code>），只重编变动的代码层；④ <strong>Dockerfile 排好序</strong>，把很少变的 <code>package.json</code> 放前面，天天变的源码放最后；⑤ <strong>依赖全走缓存</strong>，绝不每次公网冷下载。</p>
+<p>研发幸福感的大敌就是“改两行代码，等 CI 跑 25 分钟”。实战压榨 CI 速度的 5 把快刀，用完通常直接提速 3–5 倍：① <strong>拆分独立 Job 并行跑</strong>（Lint、单测、安全扫描同时起跑，总耗时取最慢那个而非相加）；② <strong>测试分片矩阵（Matrix Sharding）</strong>，把 2,000 条耗时单测切给 4 台 Runner 并发跑；③ <strong>开启 Docker Buildx 远端层缓存</strong>（<code>cache-from: type=gha</code>），只重编变动的代码层；④ <strong>Dockerfile 排好序</strong>，把很少变的 <code>package.json</code> 放前面，天天变的源码放最后；⑤ <strong>依赖全走缓存</strong>，绝不每次公网冷下载。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">- name: 利用 GitHub Actions 原生缓存极速构建并推送 Docker 镜像
   uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
   with:
@@ -477,11 +477,11 @@ jobs:
 <ul><li><strong>Terraform</strong>：声明式创建云基础设施（VPC / RDS / 负载均衡）；</li><li><strong>Ansible</strong>：幂等配置虚拟机内系统与软件；</li><li><strong>GitHub Actions / GitLab CI</strong>：驱动代码检查、测试、构建与发布流水线。</li></ul>
 <section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
 <ul><li>上下游对接：<a href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">《Git 版本控制》</a> · <a href="../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html">《云架构 IaC 与灾备》</a> · <a href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">《Kubernetes 与 SRE》</a></li></ul>
-<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-518" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-6-518" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>CI 安全底线：第三方 GitHub Action 生产仓库建议<strong>钉死 40 位 commit SHA</strong> 而非 <code>@v4</code>；云部署优先用 <strong>OIDC 短期令牌</strong>，绝不塞长期永久 AK/SK！</li><li>镜像发布别用 <code>:latest</code>（无法精准回滚！），用 <strong>不可变 Git SHA 标签</strong>；记得加 <code>concurrency: cancel-in-progress: true</code> 防连推 3 次旧构建反覆盖新版本！</li><li>跑 Ansible 改生产机前永远先 <strong><code>--check --diff</code></strong> 干跑预览变动，再用 <code>serial: 2</code> 分批滚动发布。</li></ol>
-<h3 id="sec-6-523" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：CI 流水线直接引用了未知第三方 Action <code>@main</code> 导致供应链偷私钥、把生产 SSH 密码明文写在 Playbook、Ansible 脚本不幂等跑两遍把配置写重两份。救火顺序：① 立刻轮换疑似泄露 Secrets 并把 Action 钉死到完整 commit SHA；② 敏感变量移入 Secrets / Vault；③ 改用 Ansible 内置声明式模块保证幂等。</blockquote>
+<h3 id="sec-6-523" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：CI 流水线直接引用了未知第三方 Action <code>@main</code> 导致供应链偷私钥、把生产 SSH 密码明文写在 Playbook、Ansible 脚本不幂等跑两遍把配置写重两份。排查顺序：① 立刻轮换疑似泄露 Secrets 并把 Action 钉死到完整 commit SHA；② 敏感变量移入 Secrets / Vault；③ 改用 Ansible 内置声明式模块保证幂等。</blockquote>
 <h3 id="sec-6-526" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>actionlint（本地毫秒级抓出 GitHub Actions YAML 语法与安全隐患）</li><li>act（在本地 Docker 里直接跑一遍 GitHub Actions 不用盲推 PR！）</li><li>Ansible Vault + Trivy（变量加密入 Git + 镜像/依赖漏洞门禁）</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：CI 坚持「lint → test → build → 安全扫描 → 制品晋级」→ 流水线权限遵循 <code>permissions: contents: read</code> 最小授权 → Ansible 改前必跑 <code>--check --diff</code>。</blockquote>

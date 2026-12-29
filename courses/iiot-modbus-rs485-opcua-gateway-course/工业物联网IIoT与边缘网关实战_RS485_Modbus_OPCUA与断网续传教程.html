@@ -55,6 +55,7 @@
     <h1 id="top" class="book-title">工业物联网 IIoT 与边缘网关实战：RS-485、Modbus RTU/TCP、OPC UA 与断网续传（26 课 + 3 附录）</h1>
 <blockquote class="callout callout-warning"><em>工业安全红线：<strong>未经工厂设备管理员明确书面授权与安全交底，严禁向真实产线 PLC/电表/阀门执行 Modbus 写入指令（<code>0x05/0x06/0x0F/0x10</code>）！</strong> 实验一律先在本地软件模拟器或离线沙盒完成。</em></blockquote>
 <blockquote class="callout callout-warning"><strong>课程衔接</strong>：电气控制与 PLC 编程见 <a href="../industrial-automation-plc-scada-vfd-course/工业自动化PLC_变频伺服_HMI与SCADA实战教程.html">工业自动化 PLC、变频伺服与 SCADA</a>；云端集群接入衔接 <a href="../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html">IoT 云平台、EMQX 与安全 OTA</a>。</blockquote>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：VS Code / PyCharm 搭配 Modbus Poll / UaExpert 等协议调试工具。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：工业现场与 RS-485 物理层规范（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 工业物联网（IIoT）和智能家居有什么不同？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 工业物联网（IIoT）和智能家居有什么不同？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>家里灯泡偶尔断线重启就行；工厂生产线<strong>强电磁干扰（变频器/大电机）、高温粉尘、24×7 连续运转</strong>，而且绝不允许随便直连外网！所以 IIoT 用皮实的 <strong>RS-485 / 以太网 + Modbus / OPC UA + 本地边缘网关</strong>，先把数据稳稳采上来，再单向加密送进工厂内网或云端。</p>
@@ -365,11 +366,11 @@ if client.connect():
 <ul><li class="task-item"><label><input type="checkbox" /> <span>全程优先只读采集，写入控制须经书面授权、权限隔离与安全确认</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>绝不把 <code>502 / 4840 / 22</code> 端口暴露公网</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>产线与办公网物理或 VLAN 隔离</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>生命安全急停留在硬件安全继电器/PLC 层，不交由网关软件承担</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>现场接线断电验电，强电箱作业由持证电工配合</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>网关配置、点表与证书变更保留回滚记录</span></label></li></ul>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-198" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-201" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>调不通 Modbus 先抓这 4 个凶手</strong>：A/B 线接反 → 校验位（<code>8N1</code> vs <code>8E1</code>！）→ 地址差 1（<code>40001</code> vs <code>0</code>）→ CRC 低字节在前。</li><li><strong>浮点数读出来像外星数字，先试 <code>CDAB</code> 字交换！</strong></li><li><strong>带一把小口诀进车间</strong>：先量电压和地址、只读不写、单路排查（先挂 1 台通了再并第 2 台！）。</li></ol>
-<h3 id="sec-7-203" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-206" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见故障：一次把 20 台表全并上线上不通直接懵圈；无隔离小模块插 380V 配电柜烧掉笔记本 USB 口；把 <code>502</code> 端口映射公网被扫。排查顺序：① 立刻断开外网映射；② 拆掉分叉只留 1 台最近仪表用隔离 USB-485 单测；③ 核对参数与 CRC；④ 通了再逐台往后并并监控 CRC 错误率。</blockquote>
-<h3 id="sec-7-206" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-209" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>隔离型 USB 转 RS-485 调试器</strong>：保护电脑 USB 口免受高压串入损坏</li><li><strong>Modbus Poll / Slave 或 <code>pymodbus</code></strong>：本地模拟器与报文逐字节分析</li><li><strong>Wireshark</strong>：抓 Modbus TCP <code>502</code> 与 OPC UA <code>4840</code> 包头</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：隔离线单台先通 → 校验 <code>8N1/8E1</code> 与 <code>CRC</code> → <code>CDAB</code> 试浮点 → 点表死区解耦落盘 → 单向 MQTTS 安全上云！</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

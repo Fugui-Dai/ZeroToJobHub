@@ -54,6 +54,7 @@
     <h1 id="top" class="book-title">智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知（22 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>权威规范与参考文档</strong>：<a href="https://source.android.com/docs/automotive" target="_blank" rel="noopener noreferrer">Android Automotive OS 文档</a> · <a href="https://www.autosar.org/" target="_blank" rel="noopener noreferrer">AUTOSAR 官网</a> · <a href="https://www.can-cia.org/" target="_blank" rel="noopener noreferrer">CiA CAN 总线协会</a> · <a href="https://www.iso.org/standard/68383.html" target="_blank" rel="noopener noreferrer">ISO 26262 标准介绍</a><br /><strong>最高行车安全红线</strong>：本课程<strong>仅用于汽车电子与智能驾驶工程全景认知</strong>！严禁任何非授权接入真实车辆 OBD/CAN 网关发送篡改报文、严禁解除智驾脱手检测或行车视频限制！<strong>现行 L2 辅助驾驶绝不是无人自动驾驶，驾驶员始终须全程接管负责。</strong></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先浏览 <a href="../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html">《车载互联投屏开发》</a>（理解投屏 vs 原生车机差异）与 <a href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">《低压电子电路基础》</a>。这 22 课衔接手机投屏，进一步展开“整车电子电气架构与智驾”的大门。</blockquote>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：VS Code / CLion + CANoe/CANalyzer（或开源 SocketCAN/python-can 工具）。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：整车电子电气架构演进（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 一台现代汽车里藏着多少颗芯片与控制器（ECU）？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 一台现代汽车里藏着多少颗芯片与控制器（ECU）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout callout-warning"><strong>大白话类比</strong>：传统燃油车像一家“各自为政的作坊群”——车窗升降、雨刷、空调、ABS 刹车、安全气囊、发动机分别配一颗独立小电脑（<strong>ECU，电子控制单元</strong>），一台高配车能塞进 <strong>70–100+ 个 ECU</strong>！</blockquote>
@@ -138,11 +139,11 @@
 <ol><li>严禁非授权向真实车辆 OBD/CAN 写入篡改报文。</li><li>严禁使用任何“智驾脱手配重环”作弊欺骗方向盘检测！</li><li>严禁破解车机解除行车视频禁播限制。</li><li>把 L2 辅助驾驶吹成/误用成无人自动驾驶。</li><li>未做安全回滚设计就执行车辆关键模块 OTA 升级。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-145" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-148" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>做 CAN 总线通信先查 <strong>终端电阻（总线两端各 <code>120Ω</code>，断电测 CAN_H/CAN_L 间应约 <code>60Ω</code>！）</strong>，忘插或错插会导致满屏 Error Frame 通信全挂！</li><li>车规级电子讲究 <strong>功能安全 ISO 26262（ASIL-A~D）与宽温抗振（-40°C ~ +85°C/+125°C）</strong>——绝不能把消费级便宜板子直接装到实车安全关键回路里！</li><li>读懂 <code>.dbc</code> 协议文件里的字节序（Motorola 大端 vs Intel 小端）、起始位、Scale 缩放系数和 Offset，能避免 90% 的解析数值离谱 Bug。</li></ol>
-<h3 id="sec-6-150" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-6-153" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout callout-warning">⚠️ 常见故障：CAN 总线漏接终端 120Ω 电阻导致报文大量错误帧丢包、把消费级代码思维直接往车规功能安全（ISO 26262）上套忽视看门狗与降级、误改 DBC 信号端序数值放大千倍。排查顺序：① 万用表断电测 CAN_H–CAN_L 阻值（双端 120Ω 并联≈60Ω）；② 用 CAN 分析仪对照 DBC 解码 Intel/Motorola 字节序；③ 任何改装严禁触碰实车安全控制线。</blockquote>
-<h3 id="sec-6-153" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-6-156" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li>SavvyCAN + USB-CAN 适配器（开源低成本抓取/解码/回放 CAN 报文）</li><li>CANdb++ / cantools（查看与 Python 解析 <code>.dbc</code> 信号）</li><li>示波器（检查 CAN_H/CAN_L 差分电平与毛刺反射）</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：通信调试先抓原始 CAN/LIN 报文与 DBC 对照 → 理解 ASIL 安全等级边界与冗余失效安全 → 严守法规禁止非授权破解篡改车机/智驾系统。</blockquote>
   <!-- ZTJH_ILLUS_START -->

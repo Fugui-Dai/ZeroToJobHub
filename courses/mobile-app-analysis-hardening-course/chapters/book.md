@@ -12,7 +12,7 @@
   4. **`res/` 与 `assets/`**：图片、布局、国际化文案与离线配置文件。
   5. **`META-INF/` 与签名块**：防止安装包被篡改的数字封条。
 - **AAB（Android App Bundle）的区别**：Google Play 推荐上传 `.aab` 母包，商店再按每部手机的屏幕密度、语言和 CPU 架构动态下发瘦身后的分片 APK（Split APKs）。
-- **老师傅避坑**：切忌在源码 `assets/` 或 `res/values/strings.xml` 里顺手写死后端管理密钥、云存储 AK/SK 或内部测试口令——**任何把 APK 当 ZIP 解压的人一秒就能看见它们！**
+- **常见避坑**：切忌在源码 `assets/` 或 `res/values/strings.xml` 里顺手写死后端管理密钥、云存储 AK/SK 或内部测试口令——**任何把 APK 当 ZIP 解压的人一秒就能看见它们！**
 
 ### 第 2 课 看懂 `AndroidManifest.xml`：组件暴露与权限合规第一关 `【核心必学】`
 - **大白话类比**：`AndroidManifest.xml` 就像一栋大楼的门禁平面图——标明了哪几扇门对着大街敞开（`android:exported="true"`），哪几扇门只允许内部员工刷卡进出（`false`）。
@@ -27,7 +27,7 @@ aapt2 dump permissions app-release.apk
   2. `android:allowBackup` 若含敏感数据应设为 **`false`** 或配置严格 `dataExtractionRules`；
   3. `android:usesCleartextTraffic` 设为 **`false`**，杜绝意外明文 HTTP；
   4. 检查每一个 `Activity` / `Service` / `BroadcastReceiver` / `ContentProvider`：除了桌面启动入口和确需外部拉起的 Deep Link，其余一律设 **`android:exported="false"`**！
-- **老师傅避坑**：从 Android 12（API 31）起，凡含 `<intent-filter>` 的组件必须显式写明 `android:exported`，不要随意给内部组件设为 `true` 导致任意第三方 App 越权拉起！
+- **常见避坑**：从 Android 12（API 31）起，凡含 `<intent-filter>` 的组件必须显式写明 `android:exported`，不要随意给内部组件设为 `true` 导致任意第三方 App 越权拉起！
 
 ### 第 3 课 Dalvik、ART 与 DEX 字节码（Smali 概念零基础扫盲） `【核心必学】`
 - **大白话类比**：电脑上的 Java 跑在 JVM 上，吃的是 `.class` 字节码；手机电量与内存宝贵，Android 专门造了一套更紧凑的字节码叫 **DEX（Dalvik Executable）**，把成百上千个类的字符串和常量去重打包进一个共享池里，交给现代 Android 的 **ART（Android Runtime）** 通过 AOT（安装/闲时提前编译成机器码）+ JIT（运行时即时优化）高效执行。
@@ -37,14 +37,14 @@ aapt2 dump permissions app-release.apk
 # 查看你自己编译的 classes.dex 统计与方法摘要（验证 R8 混淆是否生效）
 dexdump -f classes.dex | head -n 40
 ```
-- **老师傅避坑**：因为 DEX 字节码天然比 C/C++ 原生机器码保留了更多结构语义，**发版前是否开启了 R8 混淆、是否清除了冗余日志与调试信息**，对自家 Android App 的代码资产保护至关重要！
+- **常见避坑**：因为 DEX 字节码天然比 C/C++ 原生机器码保留了更多结构语义，**发版前是否开启了 R8 混淆、是否清除了冗余日志与调试信息**，对自家 Android App 的代码资产保护至关重要！
 
 ### 第 4 课 Android 原生层（JNI / NDK `.so`）边界与跨层调用原理 `【进阶精通】`
 - **大白话类比**：Java/Kotlin 层像前厅接待（开发快、生态全），C/C++ Native `.so` 层像后厨重型加工车间（适合音视频编解码、图像滤镜、物理引擎、高性能加密算法）。两者之间靠 **JNI（Java Native Interface）** 传菜窗口沟通。
 - **从二进制分析视角看 `.so`**：
   - Android `.so` 本质就是上一门课学过的标准 **Linux ELF（通常是 ARM64 `aarch64`）动态库**！
   - Java 侧声明 `external fun computeHash(data: ByteArray): ByteArray` 后，Native 侧有两种绑定方式：**静态注册**（按 `Java_包名_类名_方法名` 命名导出，在 `nm -D` 中一目了然）和 **动态注册**（在 `JNI_OnLoad` 中通过 `RegisterNatives` 绑定函数表）。
-- **老师傅避坑**：很多开发团队把关键逻辑迁进 `.so` 就以为高枕无忧，结果忘了在 CMake/Gradle 里配置符号可见性（`-fvisibility=hidden`）与 `strip`，导致 `.so` 里几百个内部辅助函数名全部明文导出！
+- **常见避坑**：很多开发团队把关键逻辑迁进 `.so` 就以为高枕无忧，结果忘了在 CMake/Gradle 里配置符号可见性（`-fvisibility=hidden`）与 `strip`，导致 `.so` 里几百个内部辅助函数名全部明文导出！
 
 ### 第 5 课 Android 应用签名机制（v1 / v2 / v3 / v4）与完整性保护 `【核心必学】`
 - **大白话类比**：早期 v1（JAR）签名只逐个文件盖章，像给快递箱里的商品分别贴防伪标，却没封死纸箱封口；现代 **APK Signature Scheme v2 / v3** 直接对整包二进制做“真空热塑封口”，哪怕改动包里任意 1 个无关字节，安装校验立刻失败！
@@ -52,14 +52,14 @@ dexdump -f classes.dex | head -n 40
 ```bash
 apksigner verify --verbose --print-certs app-release.apk
 ```
-- **老师傅避坑**：开发团队的 **Release Keystore 签名私钥** 是 App 的“传国玉玺”——一旦泄露，攻击者就能签发同包名恶意更新包；一旦丢失，老用户再也无法覆盖升级！务必启用 Google Play App Signing 或把私钥存放在严格权限控制的 HSM / CI 加密密管中，**绝不提交进 Git 仓库**！
+- **常见避坑**：开发团队的 **Release Keystore 签名私钥** 是 App 的“传国玉玺”——一旦泄露，攻击者就能签发同包名恶意更新包；一旦丢失，老用户再也无法覆盖升级！务必启用 Google Play App Signing 或把私钥存放在严格权限控制的 HSM / CI 加密密管中，**绝不提交进 Git 仓库**！
 
 ### 第 6 课 Android 沙箱、UID 隔离与 SELinux 权限底座 `【核心必学】`
 - **大白话类比**：一部 Android 手机就像一栋高层公寓，系统给**每个安装好的 App 分配独立的 Linux UID（专属门牌钥匙）**。App A 只能读写自己 `/data/data/<包名>/` 房间里的抽屉，默认绝无权偷看 App B 的房间；外加 **SELinux 强制访问控制** 做物业安保，哪怕某个进程被攻破，也会被严格关在策略笼子里。
 - **开发期最容易自毁沙箱防线的 2 个坏习惯**：
   1. 把用户隐私缓存或 Token 随手写进公共外部存储（`/sdcard/Download/` 等共享目录），导致其他具备存储权限的 App 直接读走；
   2. 把内部私有文件共享给其他 App 时不用受控的 `FileProvider` 临时授权，而是粗暴开放宽泛读写权限。
-- **老师傅避坑**：牢记最小存储边界——业务敏感文件只放 App 内部私有目录（`context.filesDir`），密钥与令牌一律交给 **Android Keystore** 托管！
+- **常见避坑**：牢记最小存储边界——业务敏感文件只放 App 内部私有目录（`context.filesDir`），密钥与令牌一律交给 **Android Keystore** 托管！
 
 ## 阶段二：iOS App 内部结构全透视（第 7–12 课）
 
@@ -70,7 +70,7 @@ apksigner verify --verbose --print-certs app-release.apk
   - **`Frameworks/`**：内嵌动态框架与第三方 SDK；
   - **`_CodeSignature/CodeResources`**：苹果数字签名完整性清单；
   - **`embedded.mobileprovision`**：开发者证书、允许的能力（Entitlements，如推送、Keychain 共享组、iCloud）配置文件。
-- **老师傅避坑**：上架 App Store 前务必检查 `Info.plist` 里的 `NSAppTransportSecurity`——切忌为了省事全局配置 `NSAllowsArbitraryLoads = YES` 关掉苹果默认的 HTTPS 强制保护，否则不仅降低安全性，还可能被商店审核打回！
+- **常见避坑**：上架 App Store 前务必检查 `Info.plist` 里的 `NSAppTransportSecurity`——切忌为了省事全局配置 `NSAllowsArbitraryLoads = YES` 关掉苹果默认的 HTTPS 强制保护，否则不仅降低安全性，还可能被商店审核打回！
 
 ### 第 8 课 Objective-C Runtime 元数据 vs Swift ABI 与名称修饰 `【进阶精通】`
 - **大白话类比**：
@@ -82,21 +82,21 @@ apksigner verify --verbose --print-certs app-release.apk
 otool -L MyApp.app/MyApp
 swift demangle '$s5MyApp10PriceUtilsC5totalyS2iF'
 ```
-- **老师傅避坑**：正因为 Objective-C 运行时元信息高度可读，iOS 开发者同样**绝不能把硬编码密钥、内部风控开关或付费逻辑写在客户端本地**，而应统一收归服务端与硬件 Keychain。
+- **常见避坑**：正因为 Objective-C 运行时元信息高度可读，iOS 开发者同样**绝不能把硬编码密钥、内部风控开关或付费逻辑写在客户端本地**，而应统一收归服务端与硬件 Keychain。
 
 ### 第 9 课 iOS 代码签名链、公平加密（FairPlay）与 App 沙箱机制 `【核心必学】`
 - **大白话类比**：苹果构建了从芯片启动到 App 运行的全链路信任墙：
   1. **强制签名（Code Signing）**：非越狱正常 iOS 设备上，内核 AMFI 会核验每一页待执行的代码签名，杜绝未签名代码注入或包体篡改。
   2. **App Store 分发保护**：官方商店分发的应用经过苹果加密与签名绑定（FairPlay DRM），仅受合法账户授权的设备执行。
   3. **严格容器沙箱 + 数据保护等级（Data Protection）**：每个 App 拥有独立容器目录，并可为文件设置 `NSFileProtectionComplete`（锁屏后由硬件密钥自动加密保护）。
-- **老师傅避坑**：虽然 iOS 系统级沙箱和签名防线非常强，但绝不代表“iOS App 可以裸奔”——客户端接口越权（IDOR）、明文密钥、不安全 WebView 与弱后端鉴权，在 iOS 上一样会被正常网络请求直接打穿！
+- **常见避坑**：虽然 iOS 系统级沙箱和签名防线非常强，但绝不代表“iOS App 可以裸奔”——客户端接口越权（IDOR）、明文密钥、不安全 WebView 与弱后端鉴权，在 iOS 上一样会被正常网络请求直接打穿！
 
 ### 第 10 课 跨平台框架（Flutter / React Native / Unity / 小程序）打包后长什么样？ `【核心必学】`
 - **大白话类比**：越来越多现代 App 不是纯原生写的，理解主流跨平台框架的产物形态，才能在发版审计时“查对地方”：
   - **Flutter**：发布版（Release）把 Dart 代码 AOT 编译进原生库 `libapp.so`（Android）或 `App.framework`（iOS），搭配引擎库 `libflutter.so`；切记上线编译加 `--obfuscate --split-debug-info=...` 混淆并分离符号！
   - **React Native / Electron / Hybrid**：核心业务打包在 JS Bundle（如 `index.android.bundle` 或 Hermes 字节码 `.hbc`）与本地静态资源里——最容易出现“前端环境变量把密钥打进 JS 包”的事故！
   - **Unity 移动游戏**：主流采用 **IL2CPP** 把 C# 转为 C++ 再编成 `libil2cpp.so`，配合 `global-metadata.dat` 存放类型元数据。
-- **老师傅避坑**：做 React Native / Hybrid App 上线前，**一定拿文本搜索扫一遍打包产物里的 JS Bundle**，确认没有误把测试环境密钥、内部管理员接口地址或 `.map` SourceMap 源码映射文件一起打进了正式安装包！
+- **常见避坑**：做 React Native / Hybrid App 上线前，**一定拿文本搜索扫一遍打包产物里的 JS Bundle**，确认没有误把测试环境密钥、内部管理员接口地址或 `.map` SourceMap 源码映射文件一起打进了正式安装包！
 
 ### 第 11 课 移动 App 通信安全基线：TLS 1.3、证书校验与防中间人风险认知 `【核心必学】`
 - **大白话类比**：手机连公共咖啡馆 Wi-Fi 就像在嘈杂广场上寄明信片。如果不走 HTTPS（TLS 加密），旁边任何控制路由器的中间人都能把账单、登录态看得一清二楚甚至中途调包。
@@ -104,7 +104,7 @@ swift demangle '$s5MyApp10PriceUtilsC5totalyS2iF'
   - **Android `network_security_config.xml`**：显式禁止明文流量（`cleartextTrafficPermitted="false"`），正式版只信任系统受信任 CA（不信任用户手动安装的第三方根证书，防止普通用户在公共网络误装恶意描述文件导致流量被窃听）。
   - **iOS ATS（App Transport Security）**：保持默认开启 TLS 1.2+ 与强密码套件。
   - **关于证书锁定（Certificate Pinning）的架构权衡**：高敏金融/支付 App 可谨慎采用公钥固定（HPKP/Pinning）+ **主备双公钥 + 云端平滑轮换预案**；普通业务若运维不成熟盲目写死单张即将过期证书，到期瞬间会导致全网老版本 App 集体断网白屏！
-- **老师傅避坑**：开发测试期为了用合法代理工具抓自己 App 的接口联调，常见做法是在 Android `debug` 构建变体里配独立的 `src/debug/res/xml/network_security_config.xml`，绝不把放宽证书校验的配置写进 `main` 正式分支！
+- **常见避坑**：开发测试期为了用合法代理工具抓自己 App 的接口联调，常见做法是在 Android `debug` 构建变体里配独立的 `src/debug/res/xml/network_security_config.xml`，绝不把放宽证书校验的配置写进 `main` 正式分支！
 
 ### 第 12 课 客户端“永不可信”原则：从防守视角看懂动态分析与篡改风险 `【核心必学】`
 - **大白话类比**：很多新手开发不理解：“我明明把 App 编译成二进制了，为什么架构师还反复强调不能在客户端算钱、不能在客户端判 VIP？”
@@ -112,7 +112,7 @@ swift demangle '$s5MyApp10PriceUtilsC5totalyS2iF'
   - 无论客户端多复杂，它终究运行在**用户完全掌控的物理手机与操作系统上**。在安全威胁建模里，专业架构师默认假设攻击者可以观察手机发出的网络报文，也可以在受控测试机上观察 App 的运行内存与函数返回值（即行业常说的**动态分析 / 运行时插桩风险模型**）。
   - 因此，如果一个 App 的购买逻辑是“客户端验证通过 → 给后端发 `{isVip: true}`”，那就等于让顾客自己填购物小票金额，再怎么给客户端加厚外壳都是治标不治本！
 - **唯一治本架构**：**客户端只负责采集用户意图并展示结果；一切权限判定、余额扣减、优惠券核销、防重放与风控决策，100% 放在受控后端服务器完成！**
-- **老师傅避坑**：搞懂“客户端永不可信”这一条，你就超过了一大半只顾埋头画页面、却把致命信任边界留给客户端的普通开发者！
+- **常见避坑**：搞懂“客户端永不可信”这一条，你就超过了一大半只顾埋头画页面、却把致命信任边界留给客户端的普通开发者！
 
 ## 阶段三：主流移动分析技术与自有 App 合规自检实战（第 13–18 课）
 
@@ -123,7 +123,7 @@ swift demangle '$s5MyApp10PriceUtilsC5totalyS2iF'
   2. **查 `AndroidManifest.xml` 合并结果**：很多时候不是你自己写了危险权限，而是**某个第三方 SDK 偷偷合并进来了 `READ_PHONE_STATE` 或多余 `exported="true"` 组件**！
   3. **查 `classes.dex` 方法数与混淆效果**：点开包名确认业务类名已按 R8 规则变成 `a/b/c`，且内部测试类已被裁剪删除；
   4. **对比两个版本 APK（Compare with Previous APK）**：一眼揪出本次发版意外新增的依赖与权限变更。
-- **老师傅避坑**：每次发版前花 2 分钟点开 `Analyze APK` 看一眼最终合并后的 `AndroidManifest.xml`（Merged Manifest），能提前拦截 80% 的应用商店隐私合规拒审！
+- **常见避坑**：每次发版前花 2 分钟点开 `Analyze APK` 看一眼最终合并后的 `AndroidManifest.xml`（Merged Manifest），能提前拦截 80% 的应用商店隐私合规拒审！
 
 ### 第 14 课 自动化静态安全审计框架认知：MobSF（仅限自有/授权包） `【核心必学】`
 - **大白话类比**：手动翻几百个配置项容易眼花遗漏。**MobSF（Mobile Security Framework）** 是全球开源社区最主流的自动化移动应用静态安全审计平台，专门帮研发和安全团队在本地 CI 里把自家刚打包好的 `.apk` / `.ipa` 自动过一遍体检报告。
@@ -138,7 +138,7 @@ docker run --rm -it -p 127.0.0.1:8000:8000 opensecurity/mobile-security-framewor
   - 弱密码学调用（硬编码 AES 密钥、ECB 模式、不安全 `Random`）；
   - 不安全 WebView 配置与明文 HTTP URL 残留；
   - 二进制编译安全选项检查（PIE / Stack Canary / ARC 状态）。
-- **老师傅避坑**：任何自动化扫描工具都有误报（False Positives）！拿到报告后必须结合自家源码逐条人工复核，切忌把工具分数当成绝对真理，也绝不要用它扫描未经授权的第三方商业软件。
+- **常见避坑**：任何自动化扫描工具都有误报（False Positives）！拿到报告后必须结合自家源码逐条人工复核，切忌把工具分数当成绝对真理，也绝不要用它扫描未经授权的第三方商业软件。
 
 ### 第 15 课 第三方 SDK 隐私合规与供应链审计实战 `【核心必学】`
 - **大白话类比**：现代 App 往往像“拼装车”——集成了统计、推送、支付、地图、广告、客服十几个第三方 SDK。哪怕你自己一行违规代码都没写，只要某个老版本 SDK 在用户点“同意隐私政策”之前就偷偷采集了设备序列号或剪切板，吃监管通报和下架罚单的依然是你的 App！
@@ -147,7 +147,7 @@ docker run --rm -it -p 127.0.0.1:8000:8000 opensecurity/mobile-security-framewor
   2. **延迟初始化铁律**：在用户明确点击隐私弹窗“同意”按钮前，**严禁调用任何第三方 SDK 的 `init()`**；
   3. **核对 Merged Manifest 权限**：删掉无用 SDK 偷偷注入的敏感权限（必要时在 Gradle 中用 `tools:node="remove"` 显式剔除）；
   4. **锁死依赖版本与哈希校验**：定期通过 Dependency Check / Gradle Verification Metadata 排查已知 CVE 漏洞组件。
-- **老师傅避坑**：切忌直接把网上搜来不知来源的 `.aar` / `.jar` / `.xcframework` 二进制包拖进 `libs/` 目录——所有第三方 SDK 一律从官方 Maven Central / CocoaPods / SwiftPM / 官方签名仓库引入！
+- **常见避坑**：切忌直接把网上搜来不知来源的 `.aar` / `.jar` / `.xcframework` 二进制包拖进 `libs/` 目录——所有第三方 SDK 一律从官方 Maven Central / CocoaPods / SwiftPM / 官方签名仓库引入！
 
 ### 第 16 课 WebView 与 Deep Link（URL Scheme / App Links）安全防线 `【进阶精通】`
 - **大白话类比**：App 里的 **WebView** 就像在自家客厅开了一扇通往互联网的窗户；**Deep Link** 就像允许外部短信/浏览器喊一嗓子直接把用户领进 App 某个房间。如果窗户没装防盗网、门口不核对来客身份，风险就会从网页侧直接穿透进原生 App！
@@ -157,19 +157,19 @@ docker run --rm -it -p 127.0.0.1:8000:8000 opensecurity/mobile-security-framewor
   3. **最小化 JSBridge 暴露**：仅向可信页面暴露必要接口，严禁暴露通用“读取本地任意文件”或“静默发任意带鉴权请求”接口；
   4. **严格校验证书错误**：`onReceivedSslError` 回调中**严禁写死 `handler.proceed()` 忽略证书错误**（这是最常见的高危扣分项！）；
   5. **Deep Link 参数校验**：对所有通过 URL Scheme / Universal Links / App Links 传入的跳转 URL 和参数做严格域名白名单校验，防止开放重定向或越权触发敏感操作。
-- **老师傅避坑**：`onReceivedSslError` 里顺手写一句 `handler.proceed()` 会让整个 WebView 的 HTTPS 加密形同虚设，而且会被 Google Play 自动化扫描直接拒审！
+- **常见避坑**：`onReceivedSslError` 里顺手写一句 `handler.proceed()` 会让整个 WebView 的 HTTPS 加密形同虚设，而且会被 Google Play 自动化扫描直接拒审！
 
 ### 第 17 课 本地数据安全存储：Android Keystore 与 iOS Keychain 正确姿势 `【核心必学】`
 - **大白话类比**：把用户的登录 Refresh Token 或加密密钥明文写进 `SharedPreferences` XML、SQLite 普通表或 `UserDefaults` plist，就像把家门备用钥匙直接压在门口脚垫底下！
 - **双端官方硬件级安全存储方案**：
   - **Android**：使用 **Android Keystore System** 生成受硬件安全模块（TEE / StrongBox）保护的不可导出密钥，结合 AES-GCM 加密敏感本地数据；严禁把令牌、密码打印进 `Log.d()`（正式版用 R8 移除 `Log.v/d`）！
   - **iOS**：敏感凭据一律存入 **iOS Keychain**，按需配置合适的访问级别（如 `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` 防未授权设备迁移恢复）；同时注意应用切入后台时对含隐私界面的截屏做模糊遮罩（防止系统任务切换器缓存敏感页面快照）。
-- **老师傅避坑**：日志泄露是最容易被忽略的本地数据漏洞！一定在 CI/代码评审里检查有没有把 `Authorization` Header、手机号、身份证或银行卡号随手 `print` / `NSLog` / `Log.i` 进了系统日志！
+- **常见避坑**：日志泄露是最容易被忽略的本地数据漏洞！一定在 CI/代码评审里检查有没有把 `Authorization` Header、手机号、身份证或银行卡号随手 `print` / `NSLog` / `Log.i` 进了系统日志！
 
 ### 第 18 课 交互实验室：APK / IPA 包体解剖与 OWASP MASVS 上线安全自检 `【核心必学】`
 - **动手提示**：在下方离线工具中切换「Android APK 解剖」「iOS IPA 解剖」复习核心文件职责，并进入「OWASP MASVS 上线自检」逐项打钩评估你的移动项目安全水位。
 <!-- WIDGET:mobile_masvs_auditor -->
-- **老师傅避坑**：OWASP MASVS（Mobile Application Security Verification Standard）是全球移动安全领域最权威的开源标准——把它的 L1（通用基础安全）和 L2（金融/高敏纵深安全）当成发版 Checklist，比听任何零散偏方都靠谱！
+- **常见避坑**：OWASP MASVS（Mobile Application Security Verification Standard）是全球移动安全领域最权威的开源标准——把它的 L1（通用基础安全）和 L2（金融/高敏纵深安全）当成发版 Checklist，比听任何零散偏方都靠谱！
 
 ## 阶段四：线上崩溃符号化还原、DBI/Frida 防御认知与纵深安全加固（第 19–26 课）
 
@@ -188,7 +188,7 @@ buildTypes {
     }
 }
 ```
-- **老师傅避坑**：开启 R8 后最常见的翻车不是安全问题，而是 **JSON 序列化（Gson/Moshi）或反射类字段被混淆改名导致线上解析崩盘**！务必只给真正需要反射的数据模型加精确 `@Keep` 规则，**切忌偷懒在 `proguard-rules.pro` 里写 `-keep class com.mycompany.** { *; }` 把整个自家业务包全都排除在混淆之外**（那等于白开了！）。
+- **常见避坑**：开启 R8 后最常见的翻车不是安全问题，而是 **JSON 序列化（Gson/Moshi）或反射类字段被混淆改名导致线上解析崩盘**！务必只给真正需要反射的数据模型加精确 `@Keep` 规则，**切忌偷懒在 `proguard-rules.pro` 里写 `-keep class com.mycompany.** { *; }` 把整个自家业务包全都排除在混淆之外**（那等于白开了！）。
 
 ### 第 20 课 线上崩溃堆栈还原（De-obfuscation）：`retrace`、`ndk-stack` 与 `atos` `【核心必学】`
 - **大白话类比**：正式包开启混淆和符号剥离后，线上报错发回来的崩溃日志全是天书般的 `at a.b.c(SourceFile:12)` 或裸内存地址 `0x0000000104a8c320`。只有拿出构建流水线妥善保存的“密码本”，才能一秒翻译回精准源码行号！
@@ -196,14 +196,14 @@ buildTypes {
   1. **Android Java/Kotlin（R8 `mapping.txt`）**：使用 Android SDK 自带 **`retrace mapping.txt crash_stack.txt`** 还原真实类名与行号；
   2. **Android Native `.so`（Tombstone / Crash 地址）**：使用 NDK 自带 **`ndk-stack -sym ./obj/local/arm64-v8a/ -dump crash.log`**；
   3. **iOS Mach-O（`.dSYM` 符号包）**：在 macOS 上使用 **`atos -arch arm64 -o MyApp.app.dSYM/Contents/Resources/DWARF/MyApp -l <load_address> <crash_address>`**。
-- **老师傅避坑**：`mapping.txt`、未剥离的 `.so` 和 `.dSYM` 都与**每一次精确构建强绑定**（哪怕改了一行注释重新编译都对不上号！），必须在 CI 打包成功那一刻自动按 `versionCode + buildUUID` 归档进内部监控平台！
+- **常见避坑**：`mapping.txt`、未剥离的 `.so` 和 `.dSYM` 都与**每一次精确构建强绑定**（哪怕改了一行注释重新编译都对不上号！），必须在 CI 打包成功那一刻自动按 `versionCode + buildUUID` 归档进内部监控平台！
 
 ### 第 21 课 设备与应用完整性校验：Google Play Integrity 与 Apple App Attest `【进阶精通】`
 - **大白话类比**：过去很多团队喜欢在 App 里自己手写一堆土办法判断“手机是不是被改了、包是不是正版”，结果极易误杀正常用户且难以维护。如今苹果和谷歌都提供了由**手机底层安全芯片 + 官方云端背书**的权威完整性服务：
   - **Google Play Integrity API**：由 Google 服务器签发加密判定令牌，告诉你的后端“请求是不是来自未经篡改的正版安装包与通过基础完整性校验的 Android 设备”；
   - **Apple App Attest & DeviceCheck**：依托苹果 Secure Enclave 硬件安全隔区生成不可伪造密钥，由苹果官方背书证明请求确实源自合法签名的正版 iOS App 实例。
 - **架构落地黄金原则**：验证令牌**必须在你的后端服务器完成验签与业务风控决策**（如对高风险请求触发二次验证或限流，绝不盲目一刀切误伤无辜老机型用户），且每次校验绑定服务端下发的一次性随机 `nonce` 防重放！
-- **老师傅避坑**：Play Integrity 和 App Attest 是强有力的**风控加分项**，但依然不能替代基本的服务端鉴权、限流与防越权校验！
+- **常见避坑**：Play Integrity 和 App Attest 是强有力的**风控加分项**，但依然不能替代基本的服务端鉴权、限流与防越权校验！
 
 ### 第 22 课 蓝队视角：可疑移动样本（恶意 APK）的合规静态取证流程 `【进阶精通】`
 - **大白话类比**：个人手机或企业员工收到一条“点击下载查快递 / 查话费”的陌生 `.apk` 链接，蓝队安全分析师如何在**完全不安装到真机**的前提下，5 分钟看穿它是不是木马？
@@ -213,7 +213,7 @@ buildTypes {
   3. 检查 `AndroidManifest.xml` 中是否隐藏桌面图标、注册高频短信监听或设备管理器权限；
   4. 提取 `classes.dex` 与资源中的域名、IP 和硬编码外传地址，整理为可拦截的网络 IOC；
   5. 结合威胁情报平台比对哈希并输出预警通报，提醒用户切勿安装非官方商店来源的未知包。
-- **老师傅避坑**：日常生活中最实用的一条防骗护身符——**永远只从官方应用商店（App Store / 手机品牌官方商店 / Google Play）下载 App，绝不听信陌生客服或短信链接去关闭手机安全提醒、手动安装陌生 `.apk` 或未知企业描述文件！**
+- **常见避坑**：日常生活中最实用的一条防骗护身符——**永远只从官方应用商店（App Store / 手机品牌官方商店 / Google Play）下载 App，绝不听信陌生客服或短信链接去关闭手机安全提醒、手动安装陌生 `.apk` 或未知企业描述文件！**
 
 ### 第 23 课 主流动态插桩技术（DBI）与 Frida 原理：架构剖析与严格合法边界 `【进阶精通】`
 - **大白话类比**：平时排查自己写的 App 或桌面程序，如果想看某个函数到底被调了几次、传了什么参数，传统办法是改源码加 `print` 日志再重新编译安装，费时费力。**动态二进制插桩（DBI, Dynamic Binary Instrumentation）** 就像给自家水管临时夹上一个**外置透明流量计**——无需修改源代码重新编译，就能在自有测试进程运行时实时观测函数调用过程。**Frida** 正是目前移动安全与研发排障领域最知名的开源 DBI 工具集。
@@ -226,7 +226,7 @@ buildTypes {
 - **必须死守的法律与职业红线**：
   - **绝对禁止**把 Frida 用于任何非自有、未获书面授权的第三方商业 App 或游戏——包括但不限于：绕过他人证书校验（SSL Pinning）、绕过 Root/越狱或防作弊检测、修改会员/付费/积分返回值、或窃取他人商业算法！
   - **正当合法用途**：① 排查你自己编写的程序/App 疑难 Bug 与性能瓶颈；② 审核自家 Debug 包中第三方 SDK 是否在用户同意隐私政策前违规调用敏感系统 API；③ 蓝队在断网隔离沙箱中观察恶意样本的动态行为。
-- **老师傅避坑**：面试官问“你了解 Frida 吗？”，不要停留在非授权破解视角。把 **DBI 底层原理 + `frida-gadget` 合规 QA 自检 + 正向架构如何防客户端被插桩篡改** 三点讲透，更符合企业工程视角。
+- **常见避坑**：面试官问“你了解 Frida 吗？”，不要停留在非授权破解视角。把 **DBI 底层原理 + `frida-gadget` 合规 QA 自检 + 正向架构如何防客户端被插桩篡改** 三点讲透，更符合企业工程视角。
 
 ### 第 24 课 Frida 正当工程实践与“防插桩篡改”正向架构设计 `【进阶精通】`
 - **大白话类比**：就像车厂安全测试员用专业传感器测自家样车碰撞表现，再用测试结果把车身大梁焊得更结实——懂 DBI 的终极目的，是**自检自家产品合规性**与**把业务安全架构做到不怕客户端被观测**！
@@ -241,7 +241,7 @@ frida-trace -i "add_bonus" -f ./hello_debug
   1. **架构治本（最重要！）**：牢记“客户端永不可信”——所有金额计算、订单状态、VIP 权益、接口鉴权与风控决策 100% 放在受控后端服务器完成，哪怕客户端内存完全透明，也无法篡改业务核心结果；
   2. **平台级硬件背书**：高敏金融/核心接口接入 **Google Play Integrity API** 或 **Apple App Attest**，由硬件安全隔区与云端联合评估客户端环境完整性，后端结合风控分级处置（如触发二次验证或限流）；
   3. **避免沉迷脆弱的纯本地猫鼠对抗**：不要把核心安全寄托在客户端堆砌一堆影响稳定性的本地检测代码上，而应以 **服务端权威校验 + 短期令牌 + 接口防重放 + 异常风控审计** 作为主防线！
-- **老师傅避坑**：永远不要在正式上架的 Release 安装包里误留 `frida-gadget` 或调试符号！务必通过 Gradle / Xcode 的 `debugImplementation` / Debug Build Configuration 严格隔离，确保 Release 包干干净净。
+- **常见避坑**：永远不要在正式上架的 Release 安装包里误留 `frida-gadget` 或调试符号！务必通过 Gradle / Xcode 的 `debugImplementation` / Debug Build Configuration 严格隔离，确保 Release 包干干净净。
 
 ### 第 25 课 从零基础到深入：构建你的合规二进制与移动安全知识树 `【核心必学】`
 - **回顾三门课贯通的完整能力地图**：
@@ -272,15 +272,15 @@ frida-trace -i "add_bonus" -f ./hello_debug
 
 ### 附录 B：高频自测问答
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. **每次发版前必做“解压自查 3 分钟”**：把自家最终要上架的 Release `.apk` / `.ipa` 拖进 APK Analyzer 或用 `strings` 扫一遍，专查测试域名、调试开关、硬编码密钥和 SDK 偷偷加进来的权限，能避开 90% 的低级安全与审核翻车。
 2. **混淆规则切忌“一刀全放行”**：看到 R8 报错就写 `-keep class com.mycompany.** { *; }` 等于花精力开了一个空壳开关；只精准保留反射/序列化实体类，且发版完务必点开 `classes.dex` 亲眼确认混淆真的生效了。
 3. **永远把敏感秘密留在服务端和硬件安全区**：客户端只存短期会话令牌并交由 Android Keystore / iOS Keychain 保管，日志上线前强制脱敏，CI 自动把 `mapping.txt` / `.dSYM` 按版本号入库留底。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：开发图省事把第三方支付商户私钥或云对象存储管理员 AK 写死在 `BuildConfig` 或 `strings.xml` 里发上了应用商店，上线不到两小时就被自动化脚本扫出密钥并刷爆账单；或者发版没留存 `mapping.txt` / `.dSYM`，大面积线上闪退后满屏 `a.b.c` 根本查不出哪行崩了。救火顺序：① 第一时间登录云控制台/支付后台**立刻吊销并轮换泄露密钥**（仅发新版本 App 没用，老包已经流在外面！）；② 紧急重构架构改为后端签发短期 STS 临时凭证；③ 强制把密钥扫描（`gitleaks`）和符号表自动归档写入 CI 必经卡口。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：开发图省事把第三方支付商户私钥或云对象存储管理员 AK 写死在 `BuildConfig` 或 `strings.xml` 里发上了应用商店，上线不到两小时就被自动化脚本扫出密钥并刷爆账单；或者发版没留存 `mapping.txt` / `.dSYM`，大面积线上闪退后满屏 `a.b.c` 根本查不出哪行崩了。排查顺序：① 第一时间登录云控制台/支付后台**立刻吊销并轮换泄露密钥**（仅发新版本 App 没用，老包已经流在外面！）；② 紧急重构架构改为后端签发短期 STS 临时凭证；③ 强制把密钥扫描（`gitleaks`）和符号表自动归档写入 CI 必经卡口。
 
 ### 三、随身工具箱与老手组合口诀
 - Android 官方三件套：Android Studio APK Analyzer + `aapt2` / `apksigner` + `retrace` / `ndk-stack`

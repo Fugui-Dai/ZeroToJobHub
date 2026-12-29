@@ -45,7 +45,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段四：集群运维、安全与压测（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 热点分区倾斜排查与监控关键指标（UnderReplicatedPartitions！）</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 ACL / SASL_SCRAM / mTLS 安全防裸奔（绝不开放 9092 公网）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 无盘痛点与下一代分层存储（Tiered Storage / S3）</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 常见 Kafka 选型陷阱：需要复杂延迟队列/优先级/事务回查请评估 RocketMQ/RabbitMQ！</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：本地 Docker 单节点 KRaft 压测并模拟消费者重启零丢失</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 A：核心参数速查</a></div>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 B：配套衔接</a></div>
-<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -216,7 +216,7 @@ tx_producer.commit_transaction()</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：消费事务 Topic 时，下游消费者必须显式配置 <strong><code>isolation.level=read_committed</code></strong>（默认是 <code>read_uncommitted</code>），否则消费者照样会把中途回滚（Abort）的脏消息读出来！</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>很多面试和架构评审都会拿 <strong>EOS（Exactly-Once Semantics，精确一次语义）</strong> 当神药，老师傅给你泼盆清醒水：<strong>Kafka 自身的事务只管“从 Kafka 读 → 写回 Kafka”的闭环！</strong> 一旦你的业务涉及外部数据库（比如先在 MySQL 改订单状态，再发 Kafka；或者消费 Kafka 后去给用户加余额、发短信），Kafka 管不了外部系统的提交状态。真正的端到端“不丢不重”，靠的是两道工程底牌：<strong>上游用 Transactional Outbox（事务发件箱 / CDC）保发送，下游靠业务唯一键（幂等表 / 去重 Token）保消费</strong>！</p>
+<p>很多面试和架构评审都会拿 <strong>EOS（Exactly-Once Semantics，精确一次语义）</strong> 当神药，实战给你泼盆清醒水：<strong>Kafka 自身的事务只管“从 Kafka 读 → 写回 Kafka”的闭环！</strong> 一旦你的业务涉及外部数据库（比如先在 MySQL 改订单状态，再发 Kafka；或者消费 Kafka 后去给用户加余额、发短信），Kafka 管不了外部系统的提交状态。真正的端到端“不丢不重”，靠的是两道工程底牌：<strong>上游用 Transactional Outbox（事务发件箱 / CDC）保发送，下游靠业务唯一键（幂等表 / 去重 Token）保消费</strong>！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 下游消费端防重最稳方案：用事件唯一 ID 建唯一约束，天然拦截重复消费
 CREATE TABLE processed_events (
   event_id VARCHAR(64) PRIMARY KEY,
@@ -303,7 +303,7 @@ finally:
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：注意提交的 Offset 含义是<strong>“下一条要消费的位置（当前消息 offset + 1）”</strong>，大多数客户端传 <code>message=msg</code> 会自动 +1，但如果你自己手工构造 <code>TopicPartition</code> 偏移量，不要漏 <code>+1</code> 导致重启必重放最后一条！</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 消息积压千万条怎么 10 分钟救急排空？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 消息积压千万条怎么 10 分钟救急排空？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>半夜告警狂响：下游数据库抖动停了 2 小时，Kafka 订单 Topic 已经积压了 <strong>2,000 万条消息</strong>！老 Topic 只有 6 个分区，就算把数据库修好了，6 台消费者全速跑也得消化 6 小时。这时候怎么 10 分钟极限排空？老师傅压箱底救火套路——<strong>“借道分流法”</strong>：① 临时新建一个 <strong>3–5 倍分区数（如 30 分区）</strong> 的救火 Topic；② 写个极轻量的纯转发程序，把原 Topic 的积压消息不做任何重业务，直接高速并发转发到救火 Topic；③ 立刻拉起 <strong>30 台临时弹性消费者</strong> 并行猛吃救火 Topic，吃完即销毁！</p>
+<p>半夜告警狂响：下游数据库抖动停了 2 小时，Kafka 订单 Topic 已经积压了 <strong>2,000 万条消息</strong>！老 Topic 只有 6 个分区，就算把数据库修好了，6 台消费者全速跑也得消化 6 小时。这时候怎么 10 分钟极限排空？实战要点救火套路——<strong>“借道分流法”</strong>：① 临时新建一个 <strong>3–5 倍分区数（如 30 分区）</strong> 的救火 Topic；② 写个极轻量的纯转发程序，把原 Topic 的积压消息不做任何重业务，直接高速并发转发到救火 Topic；③ 立刻拉起 <strong>30 台临时弹性消费者</strong> 并行猛吃救火 Topic，吃完即销毁！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># Step 1: 紧急新建 30 分区的救火分流 Topic
 kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --create \
   --topic orders-drain-tmp --partitions 30 --replication-factor 2
@@ -417,11 +417,11 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 <p><code>acks=all</code> · <code>enable.idempotence=true</code> · <code>enable.auto.commit=false</code> · <code>max.poll.records</code> 按单批耗时调小防 Rebalance！</p>
 <section class="stage-banner" id="stage-6"><h2>附录 B：配套衔接</h2></section>
 <ul><li>事务发件箱与分布式一致性 → <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a></li></ul>
-<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-446" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-7-446" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>记住 <strong>消费者实例数 &gt; 分区数时多出来的消费者永远干坐发呆</strong>！保单订单状态严格有序必须用 <strong><code>order_id</code> 做 Message Key</strong>。</li><li>生产防丢三件套：<code>acks=all</code> + <code>replication.factor=3</code> + <code>min.insync.replicas=2</code> + <code>enable.idempotence=true</code>，<strong>手动 Commit Offset</strong>（先落库成功再提交，重复靠幂等！）。</li><li>遇到 <strong><code>Rebalance</code> 风暴</strong> 第一时间查单批处理是否超 <code>max.poll.interval.ms</code>（调小 <code>max.poll.records</code> 或把耗时 IO 异步解耦）；积压千万条临时开 3 倍分区救火 Topic 搬运排空！</li></ol>
-<h3 id="sec-7-451" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：消费端单条处理慢超 <code>max.poll.interval.ms</code> 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。救火顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 <code>max.poll.records</code>；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。</blockquote>
+<h3 id="sec-7-451" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：消费端单条处理慢超 <code>max.poll.interval.ms</code> 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。排查顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 <code>max.poll.records</code>；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。</blockquote>
 <h3 id="sec-7-454" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>kafka-consumer-groups.sh（命令行实时盯死 LAG 积压与分配均衡）</li><li>kcat (<code>kafkacat</code>)（超轻量生产/消费调试瑞士军刀）</li><li>AKHQ / Kafka UI + Burrow（Lag 告警与集群可视化）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：KRaft 模式免维护 ZK → 生产者 <code>acks=all</code> + 幂等防丢重 → 消费端手动提交 offset 且盯死 Lag 曲线与 Rebalance 频率。</blockquote>

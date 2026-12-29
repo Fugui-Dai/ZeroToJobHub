@@ -234,15 +234,15 @@ dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFil
 | `MSB` SDK 版本找不到 | `global.json` 锁了未安装的版本 | 运行 `dotnet --list-sdks` 对齐 |
 | `Address already in use` | 端口被旧进程占用 | 改端口或关掉旧 `dotnet run` 终端 |
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 异步编程铁律：**`async Task` 一路异步到底，绝不要写 `.Result` / `.Wait()` 同步阻塞**（在旧版 ASP.NET 或 UI 线程必死锁，高并发下引发线程池饥饿！）；库方法慎用 `async void`（异常直接炸进程）。
 2. `HttpClient` 不要放 `using` 里每次请求 `new` 一个（会迅速耗尽端口 `TIME_WAIT`！），一律通过 `IHttpClientFactory` 复用管理。
 3. 开启 `<Nullable>enable</Nullable>` 让编译器帮你提前消灭大半 `NullReferenceException`；集合只读展示善用 `Span<T>` / `IReadOnlyList<T>` 降 GC 压力。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：在 ASP.NET Core / 桌面端里用 `.Result` / `.Wait()` 阻塞异步导致经典死锁、`HttpClient` 每次 `new` 耗尽端口进入 `TIME_WAIT`、EF Core 忘关追踪吃光内存。救火顺序：① 全链路贯彻 `async/await` 到底；② 改成 `IHttpClientFactory` 复用连接；③ 只读查询挂 `.AsNoTracking()`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：在 ASP.NET Core / 桌面端里用 `.Result` / `.Wait()` 阻塞异步导致经典死锁、`HttpClient` 每次 `new` 耗尽端口进入 `TIME_WAIT`、EF Core 忘关追踪吃光内存。排查顺序：① 全链路贯彻 `async/await` 到底；② 改成 `IHttpClientFactory` 复用连接；③ 只读查询挂 `.AsNoTracking()`。
 
 ### 三、随身工具箱与老手组合口诀
 - dotnet-trace / dotnet-dump / dotnet-counters（官方跨平台生产诊断三件套）

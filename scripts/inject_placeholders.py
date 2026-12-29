@@ -74,7 +74,7 @@ def inject_block(raw: str, block: str) -> str:
         return cleaned[:pos] + "\n" + block + cleaned[pos:]
     # Otherwise place before master-craftsman block or before </body>
     for pat in (
-        r'<article\b[^>]*id="lesson-\d+"[^>]*>[^<]*<div[^>]*>[^<]*<h[12][^>]*>[^<]*老师傅压箱底',
+        r'<article\b[^>]*id="lesson-\d+"[^>]*>[^<]*<div[^>]*>[^<]*<h[12][^>]*>[^<]*(?:老师傅压箱底|实战要点与随身工具箱)',
         r'<section\b[^>]*class="[^"]*master',
     ):
         mm = re.search(pat, cleaned, re.S)

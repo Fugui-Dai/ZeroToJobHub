@@ -47,7 +47,7 @@
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见故障现象 3 秒速查表</a></div>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录 B：配套阅读</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：零依赖 Profiling 采样与线上排障命令速查</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 D：五级阶梯通关实验（可跑 · 可验）</a></div>
-<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -57,6 +57,7 @@
     <h1 id="top" class="book-title">服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘</h1>
 <blockquote class="callout"><em>排障铁律：<strong>先止血（回滚/限流/扩容），再查根因，永远用数据说话，严禁凭直觉盲目重启销毁现场！</strong></em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握任意主力后端语言、SQL 与 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。初级工程师靠“改代码猜 Bug”，<strong>资深后端工程师靠指标、火焰图、Dump 与抓包 10 分钟精准钉死任何线上鬼畜问题！</strong></blockquote>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：VS Code / IntelliJ IDEA / GoLand 搭配 Grafana、Prometheus 与压测终端（勿用系统记事本改线上配置）。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：可观测性三支柱与 SLO（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 黄金四指标（Four Golden Signals）与 RED / USE 法"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 黄金四指标（Four Golden Signals）与 <code>RED / USE</code> 法</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>别一打开 Grafana 就铺 80 张乱七八糟的曲线——Google SRE 总结真正能第一时间反映健康度的就这 <strong>两组极简口诀</strong>：</p>
@@ -252,7 +253,7 @@ iostat -xz 1 3</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>把你从「知道 cProfile 三个字」带到「手里有证据」。四个阶梯的代码都用标准库，直接复制运行。</p>
-<h3 id="sec-8-232" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
+<h3 id="sec-8-235" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># profile_demo.py — python -X utf8 profile_demo.py
 import cProfile, pstats, io
 
@@ -269,14 +270,14 @@ s = io.StringIO()
 pstats.Stats(pr, stream=s).sort_stats(&quot;cumulative&quot;).print_stats(5)
 print(&quot;\n&quot;.join(s.getvalue().splitlines()[:10]))</code></pre></div>
 <p>预期：<code>ncalls</code> 一行显示 <code>slow_sum</code> 累计时间最高（本机约 0.1 秒，数字不必一样）。 <strong>验收</strong>：不看输出，说出 <code>tottime</code> 和 <code>cumtime</code> 的区别；把 <code>sort_stats</code> 改成 <code>&quot;tottime&quot;</code> 再跑。</p>
-<h3 id="sec-8-255" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
+<h3 id="sec-8-258" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 看「内存涨了多少」</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 tracemalloc.start()
 a = [bytearray(1024) for _ in range(10_000)]   # 故意创建约 10MB 存活对象
 cur, peak = tracemalloc.get_traced_memory()
 print(round(cur/1024/1024,1), &quot;MB current,&quot;, round(peak/1024/1024,1), &quot;MB peak&quot;)</code></pre></div>
 <p>预期：<code>10.4 MB current, 10.4 MB peak</code>（内存分配/GC 有差异）。<strong>验收</strong>：删掉 <code>a</code> 后重新 <code>get_traced_memory</code> 或 <code>gc.collect()</code> 看数字回落，说出「内存泄漏 vs 正常缓存」怎么区分。</p>
-<h3 id="sec-8-267" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
+<h3 id="sec-8-270" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 的慢 SQL → 索引对照实验</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3, time
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)&quot;)
@@ -289,16 +290,16 @@ conn.execute(&quot;CREATE INDEX idx_orders_user ON orders(user_id)&quot;)
 print(&quot;after: &quot;, conn.execute(&quot;EXPLAIN QUERY PLAN &quot; + q).fetchall())   # SEARCH ... USING ... INDEX
 t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter()-t, 4), &quot;s&quot;)</code></pre></div>
 <p>预期：before 是 <code>SCAN orders</code>；CREATE INDEX 后变 <code>SEARCH ... USING ... INDEX idx_orders_user</code>，时间明显下降（具体数字看机器，别背）。<strong>验收</strong>：写下「为什么会全表扫」「索引为什么可能失效」各一条。</p>
-<h3 id="sec-8-285" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
+<h3 id="sec-8-288" class="sub-h3">阶梯 4（深入 → 精通）：交一份 15 分钟止血 + 无指责复盘</h3>
 <ul><li><strong>止血 5 步</strong>（照着填自己项目）：① 确认影响面（错误率/延迟/是否付款）；② 回滚或限流（先做能让用户恢复的）；③ 留现场（<code>jstack</code> / <code>pprof</code> / 慢日志快照）；④ 关掉最可疑的新变更；⑤ 通知 + 记录时间线。</li><li><strong>复盘模板</strong>：时间线 / 影响 / 根因 / 为什么没更早发现 / 改什么（有 owner、有日期）/ 哪些指标能证明修好了。</li></ul>
 <p><strong>验收</strong>：提交 1 份带你<strong>自己项目</strong>数字的复盘（没有就写 <code>未验证</code>），能讲清「修复前 P99 → 修复后 P99」。做不到就说「当前最高：进阶」。</p>
 <hr />
-<section class="stage-banner" id="stage-9"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-9-295" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-9"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-9-298" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>故障应急铁律：<strong>先止血（回滚刚发的变更！80% 事故源自最近改动）→ 留现场（Dump/抓包/日志）→ 再重启查根因！</strong> 盲目重启往往彻底毁灭唯一证据。</li><li>Prometheus <strong>绝不放 <code>user_id</code> / <code>order_id</code> 等高基数 Label</strong>；数据库连接池<strong>不是越大越好</strong>（常 <code>(CPU×2)+盘数</code> 即 16–64 就远远胜过 500！）。</li><li>容器报 <strong><code>Exit 137</code></strong> 多半是 cgroup OOM Kill——JVM 别把 <code>-Xmx</code> 顶满容器内存，留 25%–40% 给堆外 DirectMemory、线程栈与 OS！</li></ol>
-<h3 id="sec-9-300" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：线上 CPU 飙到 100% 第一反应是重启机器，把现场堆转储/火焰图/线程栈全抹光导致下周继续炸。救火顺序：① 止血前（如可短暂摘流）先留证据：<code>jstack</code>/<code>pprof</code>、GC 日志、慢 SQL、<code>dmesg</code>；② 摘流或回滚恢复业务；③ 离线用火焰图找最宽平顶函数，做针对性基准对比修复。</blockquote>
-<h3 id="sec-9-303" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-9-303" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：线上 CPU 飙到 100% 第一反应是重启机器，把现场堆转储/火焰图/线程栈全抹光导致下周继续炸。排查顺序：① 止血前（如可短暂摘流）先留证据：<code>jstack</code>/<code>pprof</code>、GC 日志、慢 SQL、<code>dmesg</code>；② 摘流或回滚恢复业务；③ 离线用火焰图找最宽平顶函数，做针对性基准对比修复。</blockquote>
+<h3 id="sec-9-306" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>async-profiler / Go pprof / py-spy（低开销生成火焰图，专找顶部宽平顶山）</li><li>OpenTelemetry + Grafana + Loki（以 <code>trace_id</code> 一键串联日志与调用瀑布）</li><li>dmesg / iostat -x / strace / bpftrace（系统级排障与 eBPF 零侵入观测）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：平时埋好 OpenTelemetry <code>TraceId</code> + 黄金四指标（延迟/流量/错误/饱和度）→ 排障遵循「留现场 → 止血 → 定位 → 复盘防再犯」→ 每次调优必贴前后压测数据。</blockquote>
   <!-- ZTJH_ILLUS_START -->

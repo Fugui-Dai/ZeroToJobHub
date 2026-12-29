@@ -449,7 +449,7 @@ console.log("含税价(分):", addTax(1000)); // 预期：含税价(分): 1060
 
 ### 第 23 课 `【求职考证】` JS 高频面试 5 连问
 
-面试前端或全栈岗位，以下 5 道基础题出现率超过 90%，别死背八股，按“一句话直觉 + 一行代码证据”答出老师傅气场：
+面试前端或全栈岗位，以下 5 道基础题出现率超过 90%，别死背八股，按“一句话直觉 + 一行代码证据”答出实战气场：
 1. **`===` vs `==`**：`===` 严格比类型和值，杜绝 `"" == 0` 隐式强转坑；
 2. **闭包**：内层函数保留诞生时外层词法环境的引用，用于私有状态、防抖节流，但长生命周期闭包要防内存泄漏；
 3. **Event Loop**：同步 → 清空全部微任务（`Promise.then`）→ 渲染/下一个宏任务（`setTimeout`）；
@@ -561,15 +561,15 @@ const todos = [{ id: 1, done: false }];
 const updated = todos.map((x) => (x.id === 1 ? { ...x, done: true } : x)); // 不修改原数组
 ```
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 永远用 `===` 与 `!==`（彻底告别 `'' == 0`、`null == undefined` 魔幻行为）；判断数字注意 `NaN !== NaN`，用 `Number.isNaN()`。
 2. 用 `fetch` 必须手动检查 **`if (!res.ok) throw ...`**（`404`/`500` 不会自动抛异常！），且涉及大整型 ID 务必按字符串处理防 `2^53-1` 失精。
 3. 做对象深拷贝现代环境优先用原生 **`structuredClone(obj)`**，别再盲用 `JSON.parse(JSON.stringify())`（会默默丢掉 `Date`、`undefined` 和函数！）。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：把宏任务 `setTimeout(0)` 当比微任务 `Promise.then` 先跑、异步循环里用 `var` 或乱用 `forEach(async ...)` 导致顺序全乱、浅拷贝 `{...obj}` 改嵌套字段污染原状态。救火顺序：① 用 `for...of` 或 `Promise.all` 替代 `forEach(async)`；② 嵌套对象用 `structuredClone` 深拷贝；③ `catch` 绝不空写吞异常。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：把宏任务 `setTimeout(0)` 当比微任务 `Promise.then` 先跑、异步循环里用 `var` 或乱用 `forEach(async ...)` 导致顺序全乱、浅拷贝 `{...obj}` 改嵌套字段污染原状态。排查顺序：① 用 `for...of` 或 `Promise.all` 替代 `forEach(async)`；② 嵌套对象用 `structuredClone` 深拷贝；③ `catch` 绝不空写吞异常。
 
 ### 三、随身工具箱与老手组合口诀
 - Chrome DevTools Console / Sources（条件断点 + `console.table()` 美化数组）

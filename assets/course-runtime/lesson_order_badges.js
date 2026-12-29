@@ -30,7 +30,7 @@
 
   function isAppendixText(txt) {
     var t = (txt || "").trim();
-    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
+    return /^(?:附录|附\s*[A-Z一二三四五六七八九十]|老师傅压箱底|实战要点与随身工具箱|参考答案|资源清单|术语|自测题库|面试|LeetCode|源码走读|简历|模拟演练|历史版本)/.test(t);
   }
 
   function isLessonLikeText(txt) {

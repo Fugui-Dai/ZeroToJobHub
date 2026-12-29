@@ -4,6 +4,9 @@
 
 > **课程衔接**：底层抓包与取证衔接 [Wireshark 网络抓包与流量分析](../wireshark-network-forensics-course/网络抓包与流量取证实战_Wireshark_PCAP教程.html)；物联网与安防内网隔离衔接 [全屋智能 HA·Node-RED](../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html) 与 [安防监控 RTSP/ONVIF](../iot-nvr-rtsp-onvif-frigate-course/物联网安防监控与视频接入实战_RTSP_ONVIF_GB28181与Frigate教程.html)。
 
+
+> **主流开发工具 / IDE**：VS Code（编辑 WireGuard/YAML 配置）+ 系统终端（勿用系统记事本编辑配置文件）。
+
 ## 阶段一：告别“公网映射端口”时代（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 为什么“在路由器开个端口转发”是最危险的偷懒？
@@ -187,15 +190,15 @@ IPv4 只有约 43 亿个地址早用光了；**IPv6** 多到给地球上每一�
 - 常见隧道 MTU 试探值：`1420`（以太网） → `1380`（PPPoE 拨号/移动网）。
 - 查监听：`ss -tulpn`；查 WireGuard 握手：`wg show`（看 `latest handshake` 是否有近期时间！）。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. **关闭路由器 UPnP 和一切业务公网端口映射**，改用 WireGuard / Tailscale 回家，一晚睡得踏实！
 2. **改完 IPv6 开启宽带第一秒先查防火墙**，别被“没有公网 IPv4”麻痹了。
 3. **VPN 握手成功却网页卡死，直接降 MTU 到 `1380–1420`**，秒治 90% 玄学故障！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：改防火墙忘放行 SSH 把自己关门外；IPv6 误全禁 ICMPv6 断网；忘记给失窃手机吊销 VPN 节点。救火顺序：① 先确认 `ss -tulpn` 暴露面；② `wg show` 看握手时间；③ 逐段核查 ACL 与 `MTU`；④ 紧急吊销失效私钥与节点。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：改防火墙忘放行 SSH 把自己关门外；IPv6 误全禁 ICMPv6 断网；忘记给失窃手机吊销 VPN 节点。排查顺序：① 先确认 `ss -tulpn` 暴露面；② `wg show` 看握手时间；③ 逐段核查 ACL 与 `MTU`；④ 紧急吊销失效私钥与节点。
 
 ### 三、随身工具箱与老手组合口诀
 - **WireGuard / Tailscale / Headscale**：轻快零信任远程组网

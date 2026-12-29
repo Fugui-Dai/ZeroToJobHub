@@ -54,6 +54,7 @@
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-mqtt_protocol_lab">🛠 Topic 通配符匹配器 · QoS 0/1/2 握手演示 · 固定报头字节位解析器（3 标签）</a></div>
     <h1 id="top" class="book-title">MQTT 协议零基础到精通：Topic 通配符、QoS 0/1/2、MQTT 5.0、TLS 与四端实战（26 课 + 3 附录）</h1>
 <blockquote class="callout callout-warning"><strong>课程衔接</strong>：想看整个物联网端到端实战请衔接 <a href="../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html">物联网 IoT 全链路</a> 与 <a href="../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html">智能硬件·UV·开关·Android 控制</a>；想做百万连接集群与差分 OTA 请直奔 <a href="../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html">IoT 云平台·EMQX·安全 OTA</a>。</blockquote>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：MQTTX 客户端 + VS Code（Python/Node.js 调试脚本）（勿用系统记事本写代码）。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础直觉与核心模型（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 MQTT 是什么？用「报社邮局」彻底听懂发布/订阅"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> MQTT 是什么？用「报社邮局」彻底听懂发布/订阅</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果 HTTP 像“你每次想知道天气都要亲自打电话问气象台”，那 <strong>MQTT（Message Queuing Telemetry Transport）</strong> 就像<strong>报社订阅系统</strong>：</p>
@@ -476,11 +477,11 @@ topic write iot/device_01/cmd/#</code></pre></div>
 <ul><li><strong>Q1：QoS 1 重复怎么办？</strong> → 携带唯一 <code>cmd_id</code> / <code>msg_id</code>，接收端短期缓存去重实现幂等。</li><li><strong>Q2：怎么防 MQTT 重连风暴？</strong> → 指数退避 + 随机抖动 + Broker 连接速率限流。</li><li><strong>Q3：MQTT 和 Kafka 有啥区别？</strong> → MQTT 擅长“海量弱网边缘长连接终端接入”；Kafka 擅长“数据中心内高吞吐持久化流削峰”，生产常<strong>串联使用（EMQX → Kafka → 时序库）</strong>！</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-255" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-258" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong><code>subscribe()</code> 永远写进 <code>on_connect</code> 回调</strong>，否则闪断重连后会造成“看似在线但收不到消息”的隐蔽故障。</li><li><strong>ESP32 上 TLS 必先 NTP 授时</strong>，否则 1970 年系统时间直接把好证书判成过期。</li><li><strong><code>cmd/*</code> 禁 <code>Retained=true</code> + 唯一 <code>client_id</code> + 调大 <code>PubSubClient</code> 缓冲</strong>，能避开新手 70% 的坑。</li></ol>
-<h3 id="sec-7-260" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-263" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见故障：设备疯狂连上就断（撞 <code>client_id</code>）；发大 JSON 静默失败（256B 缓冲）；断电复电半夜误开灯（<code>Retained=true</code>）。排查顺序：① MQTTX 连上去看状态与保留消息；② 查 Broker 日志 Reason Code（<code>0x8E</code>/<code>0x87</code>/<code>0x86</code>）；③ Wireshark 过滤 <code>mqtt</code> 看明文握手；④ 核对系统时钟与 ACL。</blockquote>
-<h3 id="sec-7-263" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-266" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>MQTTX</strong>：可视化调试、查看 <code>Retained</code> 与快速模拟多设备</li><li><strong>Wireshark</strong>：抓包过滤 <code>mqtt</code> 秒断握手真凶</li><li><strong>Mosquitto / EMQX</strong>：本地轻量测试 + 生产高并发集群</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：Topic 分层无前导杠 → 订阅放进 <code>on_connect</code> → <code>cmd</code> 禁留保活有度 → 一机一密走 TLS → 抓包 <code>mqtt</code> 一眼破案！</blockquote>
   <!-- ZTJH_PLACEHOLDER_START -->

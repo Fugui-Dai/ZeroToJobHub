@@ -709,13 +709,13 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 永久/过宽静默会让真实事故被隐藏；需有到期、审批、owner 与变更记录，并监控静默覆盖的关键告警。
 </details>
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
 ### 一、四条保命提效绝招
 
 第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。
 
-### 二、翻车复盘与标准救火顺序
+### 二、常见失误复盘与标准排查顺序
 
 常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。
 

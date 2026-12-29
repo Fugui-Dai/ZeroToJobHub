@@ -344,15 +344,15 @@ Loader 处理**单个文件内容**转换（babel-loader、css-loader，从右�
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. **调优化之前先打开 `webpack-bundle-analyzer` 看真凶**，别凭感觉盲配一堆插件——80% 首屏大包都是某个日期库、图表库或全量图标库一把梭哈造成的。
 2. **Webpack 5 第一时间打开 `cache: { type: 'filesystem' }`** 并严格给 `babel-loader` 加 `exclude: /node_modules/`，日常构建时间常能直接砍掉 60%–80%。
 3. **生产绝对别配公网可见的 `.map` SourceMap，也别在 `DefinePlugin` 里塞任何秘钥**；`package.json` 开 `sideEffects` 时永远记住把 `*.css` 列进去，不然上线样式全凭空蒸发。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：把 Loader 数组顺序写反导致 CSS 死活编不过、或者生产打开 `"sideEffects": false` 后本地好好的上线页面变成裸奔纯白无样式、或者 Windows 本地正常而 Linux CI 因路径大小写报错挂掉。救火顺序：① 先看首个真实 `Module build failed` / `Module not found` 栈首行；② 检查 `use` 数组是否从右到左倒序 + `sideEffects` 是否放行了样式；③ 用 `npx webpack --mode production` 脱离 devServer 在本地完整复现生产产物并跑 `http-server dist`。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：把 Loader 数组顺序写反导致 CSS 死活编不过、或者生产打开 `"sideEffects": false` 后本地好好的上线页面变成裸奔纯白无样式、或者 Windows 本地正常而 Linux CI 因路径大小写报错挂掉。排查顺序：① 先看首个真实 `Module build failed` / `Module not found` 栈首行；② 检查 `use` 数组是否从右到左倒序 + `sideEffects` 是否放行了样式；③ 用 `npx webpack --mode production` 脱离 devServer 在本地完整复现生产产物并跑 `http-server dist`。
 
 ### 三、随身工具箱与老手组合口诀
 - `webpack-bundle-analyzer`（一眼揪出撑爆首屏体积的罪魁依赖）

@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——内存、构建与生产运行（第 25–30 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 内存泄漏排查：定时器、监听器与全局缓存</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 生产构建与打包：类型、模块格式和原生依赖</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 优雅停机：先摘流量，再关闭连接与队列</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 OpenTelemetry 与生产排障：一条 trace 穿过 HTTP、ORM 和队列</span></a></li><li data-toc-id="lesson-29" data-tag="career"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 供应链安全与上线门禁：依赖、秘密与最小权限</span></a></li><li data-toc-id="lesson-30" data-tag="career"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 毕业项目：NestJS + Prisma + tRPC + BullMQ 闭环</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：NestJS / Fastify / Hono 与 Prisma / Drizzle 对照</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：14 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -561,14 +561,14 @@ html:not([data-theme]) .nst_lab{--nst_bg:#fff7f8;--nst_card:#ffffff;--nst_text:#
 <p><strong>排障演练：内存曲线缓慢上升。</strong> 对比堆对象数量、监听器/句柄、定时器与全局 Map；关闭某条缓存或订阅后观察增长是否停止，再逐步缩小区间。不要用重启 Cron 掩盖泄漏；修复后跑数小时或等价轮次压测，记录斜率、GC 时间和内存上限，验证系统在真实规模下仍稳定。</p>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>合格证据</th><th>不合格信号</th></tr></thead><tbody><tr><td>输入边界</td><td>非法 JSON 被 Schema 拒绝且无副作用</td><td>只在 DTO 上写类型注解</td></tr><tr><td>数据一致性</td><td>事务、唯一约束、幂等记录可复现</td><td>只靠先查后写</td></tr><tr><td>权限</td><td>他人/跨租户请求被 Service 查询条件阻断</td><td>只检查前端按钮或路由 Guard</td></tr><tr><td>队列恢复</td><td>重复、超时、崩溃后任务可恢复</td><td>catch 后吞掉异常</td></tr><tr><td>构建部署</td><td>干净容器可启动，非 root，健康正常</td><td>只在开发机用 tsx 通过</td></tr><tr><td>可观测性</td><td>trace 能串 HTTP、ORM、队列</td><td>只有无上下文的 console 日志</td></tr></tbody></table></div>
 <p>复盘时不要只写“加索引、加重试、加机器”。每一项措施都要说明作用点与副作用：索引会增加写成本，重试会放大流量，扩容会增加连接和内存。把指标改善与副作用监控一起观察，才是生产级优化。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-446" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-446" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把“编译期类型、运行时 Schema、数据库约束、服务层授权”四层分开设计。任何一层缺位都会让另一层被误用：类型不是校验，ORM 不是事务设计，Guard 不是资源所有权检查，前端隐藏按钮不是权限。</p>
 <p>所有异步副作用都带业务键和幂等状态。无论 BullMQ、outbox 还是 webhook，都问三个问题：重复执行会发生什么，执行一半崩溃怎样恢复，失败任务谁看得见并能安全重放。</p>
 <p>生产前在干净容器按构建产物启动，做一次“杀 worker、断 Redis、慢数据库、终止进程”的演练。开发启动器、单进程和空数据库通过，不代表集群与真实网络下可靠。</p>
-<h3 id="sec-8-454" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
+<h3 id="sec-8-454" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：把 N+1 藏在 Controller 循环或 tRPC resolver 中，压测时请求量上升、数据库 QPS 爆炸；先看查询数和执行计划，再改列表投影/批量加载。翻车二：BullMQ 重试导致重复发信或扣款；先启用幂等记录和业务唯一约束止血，再排查消费者确认与锁续期。翻车三：开发用 <code>tsx</code> 启动，生产 tsc 产物因路径别名/装饰器报错；用容器构建产物做烟雾测试。翻车四：全局拦截器把 SSE 响应包成 JSON 或长时间占用内存；对特殊响应显式跳过并设连接上限。</p>
-<p>标准救火顺序：① 保留请求/trace、部署版本与最近迁移；② 判断故障是单实例、数据库、队列还是外部依赖；③ 先降级或回滚已知破坏性变更，保护数据；④ 用最小范围修复后补回归测试；⑤ 补充告警、面板与演练记录。</p>
+<p>标准排查顺序：① 保留请求/trace、部署版本与最近迁移；② 判断故障是单实例、数据库、队列还是外部依赖；③ 先降级或回滚已知破坏性变更，保护数据；④ 用最小范围修复后补回归测试；⑤ 补充告警、面板与演练记录。</p>
 <h3 id="sec-8-460" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：Node 版本管理 + 锁文件；<code>tsc --noEmit</code>、Zod、NestJS Testing；Prisma/Drizzle CLI 与迁移 SQL；BullMQ Board/队列指标；OpenTelemetry/Sentry；堆快照与 clinic/CPU 分析；Docker 多阶段构建与漏洞扫描。</p>
 <p>组合口诀：<strong>边界先校验，查询要投影；事务短且明，消息幂等跑；构建进容器，退出有顺序；日志带 trace，升级先兼容。</strong></p>

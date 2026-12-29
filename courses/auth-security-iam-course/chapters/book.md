@@ -295,15 +295,15 @@ alg:none 的 signature 空，谁都能改 payload（如 role=admin），必须�
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 普通 Web 管理后台优先用 **`HttpOnly; Secure; SameSite=Lax` Cookie + Redis Session**，别迷信把长效 JWT 放 `localStorage`（一个 XSS 就全偷走！）。
 2. 防水平越权（IDOR/BOLA）不是靠前端藏按钮！**每一条详情/修改/删除 SQL 必须带 `AND tenant_id = ? AND user_id = ?`**，并写一个「用户 B 读用户 A 订单必须 404/403」的自动化测试！
 3. JWT 验签强制**白名单锁死算法**并校验 `iss / aud / exp`，Payload 里绝不塞密码、手机号和身份证号。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：JWT 没验签名或塞了敏感信息、只做“登录校验”漏做“越权校验（IDOR）导致改 URL ID 看光别人订单”、密码用 MD5 裸哈希。救火顺序：① 所有按 ID 读写接口必验 `resource.owner_id == current_user`；② 密码立刻升级 `Argon2id`/`bcrypt`；③ JWT 设短过期 + 服务端可吊销 Refresh/Session。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：JWT 没验签名或塞了敏感信息、只做“登录校验”漏做“越权校验（IDOR）导致改 URL ID 看光别人订单”、密码用 MD5 裸哈希。排查顺序：① 所有按 ID 读写接口必验 `resource.owner_id == current_user`；② 密码立刻升级 `Argon2id`/`bcrypt`；③ JWT 设短过期 + 服务端可吊销 Refresh/Session。
 
 ### 三、随身工具箱与老手组合口诀
 - jwt.io（本地离线解码核对 Header/Payload/过期时间，绝别贴生产密钥！）

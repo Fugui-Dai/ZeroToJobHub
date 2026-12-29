@@ -1488,7 +1488,7 @@
       }
     }
     const termHit = (searchTermsCache.get(slug) || "").indexOf(q) !== -1;
-    const labelHits = hits.length ? hits : (masterHit ? [`老师傅经验命中：${q}`] : (termHit ? [`正文关键词：${q}`] : []));
+    const labelHits = hits.length ? hits : (masterHit ? [`实战要点命中：${q}`] : (termHit ? [`正文关键词：${q}`] : []));
     return { matched: metaHit || masterHit || hits.length > 0 || termHit, hits: labelHits };
   };
 
@@ -1844,16 +1844,16 @@
     const target = drawerBody || extrasMenu;
     if (activeDrawerTab === "master") {
       if (!courseDetailsLoaded) {
-        target.innerHTML = `<div class="drawer-sec"><p class="drawer-p">正在加载老师傅实战笔记…</p></div>`;
+        target.innerHTML = `<div class="drawer-sec"><p class="drawer-p">正在加载实战要点笔记…</p></div>`;
         ensureCourseDetails(() => { if (currentCourse) buildExtrasMenu(currentCourse); });
         return;
       }
       const mParts = [];
       if (course.masterTips && course.masterTips.length) {
-        mParts.push(`<div class="drawer-sec"><div class="drawer-sec-title">一、3 条保命 / 提效绝招</div><ol class="drawer-list">${course.masterTips.map((t) => `<li>${fmtInline(t)}</li>`).join("")}</ol></div>`);
+        mParts.push(`<div class="drawer-sec"><div class="drawer-sec-title">一、3 条关键实战要点</div><ol class="drawer-list">${course.masterTips.map((t) => `<li>${fmtInline(t)}</li>`).join("")}</ol></div>`);
       }
       if (course.masterPitfall) {
-        mParts.push(`<div class="drawer-sec"><div class="drawer-sec-title">二、翻车复盘 &amp; 标准救火顺序</div><p class="drawer-p">${fmtInline(course.masterPitfall)}</p></div>`);
+        mParts.push(`<div class="drawer-sec"><div class="drawer-sec-title">二、常见问题与排查顺序</div><p class="drawer-p">${fmtInline(course.masterPitfall)}</p></div>`);
       }
       if (course.masterTools && course.masterTools.length) {
         const wf = course.masterWorkflow ? `<p class="drawer-p" style="margin-top:8px"><strong>组合口诀：</strong>${fmtInline(course.masterWorkflow)}</p>` : "";

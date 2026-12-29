@@ -343,7 +343,7 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
 
 ### 第 17 课 `【核心必学】` 互动工具——Git 翻车场景急救与安全命令推演器
 
-记不住 `restore`、`reset`、`revert`、`reflog`、`stash` 到底什么时候用哪一个？别死背！直接在下方互动推演器里**点选你遇到的真实翻车现场**，立刻看到最稳妥的老师傅救火命令与红线警告：
+记不住 `restore`、`reset`、`revert`、`reflog`、`stash` 到底什么时候用哪一个？别死背！直接在下方互动推演器里**点选你遇到的真实常见问题**，立刻看到最稳妥的实战救火命令与红线警告：
 
 <!-- WIDGET:git_rescue_sim -->
 
@@ -393,13 +393,13 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
 ```
 
 - **唯一连 `reflog` 都救不了的盲区是什么？**
-  - **从未执行过 `git commit` 的工作区改动！** 如果你改了一下午连 `add/commit` 都没做就敲了 `git reset --hard`，或者删了未跟踪文件（`git clean -fd`），Git 根本没给它建过档案——所以老师傅反复叮嘱：**完成一个小段落就随手 commit！**
+  - **从未执行过 `git commit` 的工作区改动！** 如果你改了一下午连 `add/commit` 都没做就敲了 `git reset --hard`，或者删了未跟踪文件（`git clean -fd`），Git 根本没给它建过档案——所以实战反复叮嘱：**完成一个小段落就随手 commit！**
 - **提醒**：`reflog` 只存在你**自己本机电脑**上，不会随仓库推给同事；如果长期不引用，超过 GC 垃圾回收期（通常默认 30–90 天）才会被清理。
 - **3 分钟动手小练**：在实验仓提交 1 条新内容 → 记下文字 → 故意敲 `git reset --hard HEAD~1` 让它“消失” → 敲 `git reflog` 找出哈希并用 `git switch -c rescue <hash>` 亲手救回！
 
 ### 第 20 课 `【进阶精通】` `git cherry-pick` 精准摘樱桃 & `git bisect` 二分抓虫神技
 
-两个一旦用上就让人直呼“Git 太优雅了”的老师傅绝活：
+两个一旦用上就让人直呼“Git 太优雅了”的实战绝活：
 
 1. **`git cherry-pick <hash>`（只抄 1 条修复，不要整棵树！）**：开发分支 `dev` 上攒了 20 条还没测完的新功能，其中**只有 1 条 `fix: 紧急修复订单算错`**需要立刻上线到 `main`：
    ```bash
@@ -608,15 +608,15 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 </details>
 
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 每次 `git commit` 前养成肌肉记忆先敲 `git status` 和 `git diff --staged`，肉眼扫描 5 秒就能把误提交的 `.env` 密码、临时日志和大压缩包死死拦在本地。
 2. 公共分支（`main` / `dev`）已经推送的提交出 Bug，**永远用 `git revert`** 生成反向提交回滚；严禁在公共分支做 `rebase` 或 `push --force` 改写历史。
 3. 遇到 `git reset --hard` 误删提交时，不要删除 `.git` 目录；只要之前 `commit` 过，立刻 `git reflog` 找到事故前哈希，`git switch -c rescue <hash>` 10 秒完整救回！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 最惨翻车现场：把含生产 API Key 的 `.env` 直接 `git add .` 推上了 GitHub 公开仓库，以为删掉文件再 commit 一次就没事了（历史提交仍保留明文，公开后极易被自动脚本扫描盗用）。救火顺序：① 立刻去云平台吊销并重签该 Key；② 加入 `.gitignore` + `git rm --cached`；③ 用 `git filter-repo` 清洗历史。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 最惨常见问题：把含生产 API Key 的 `.env` 直接 `git add .` 推上了 GitHub 公开仓库，以为删掉文件再 commit 一次就没事了（历史提交仍保留明文，公开后极易被自动脚本扫描盗用）。排查顺序：① 立刻去云平台吊销并重签该 Key；② 加入 `.gitignore` + `git rm --cached`；③ 用 `git filter-repo` 清洗历史。
 
 ### 三、随身工具箱与老手组合口诀
 - Git 官方 CLI（配别名 `git lg` 彩色分支图）

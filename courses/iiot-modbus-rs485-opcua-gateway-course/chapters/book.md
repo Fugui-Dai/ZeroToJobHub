@@ -4,6 +4,9 @@
 
 > **课程衔接**：电气控制与 PLC 编程见 [工业自动化 PLC、变频伺服与 SCADA](../industrial-automation-plc-scada-vfd-course/工业自动化PLC_变频伺服_HMI与SCADA实战教程.html)；云端集群接入衔接 [IoT 云平台、EMQX 与安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)。
 
+
+> **主流开发工具 / IDE**：VS Code / PyCharm 搭配 Modbus Poll / UaExpert 等协议调试工具。
+
 ## 阶段一：工业现场与 RS-485 物理层规范（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` 工业物联网（IIoT）和智能家居有什么不同？

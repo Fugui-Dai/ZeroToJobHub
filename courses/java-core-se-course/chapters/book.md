@@ -654,15 +654,15 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 ```
 > **⚠️ 避坑**：金额必须用 `new BigDecimal("0.1")` **字符串构造**（别传 `double 0.1`！）；虚拟线程内警惕旧版 `synchronized` 包裹长阻塞 IO 导致载体线程钉住（Pinning，JDK 24+ 已极大改进）。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 重写 `equals()` 就**必须同时重写 `hashCode()`**，否则放进 `HashMap/HashSet` 里找都找不到！集合遍历删除元素必用 `Iterator.remove()` 或 `removeIf()`。
 2. 处理文件、流、JDBC 连接一律套 **`try-with-resources`** 自动关闭，别赌自己记得在 `finally` 里写 `close()`！
 3. JDK 21 新项目果断拥抱 **`record` DTO + `sealed interface` + `switch` 模式匹配**，代码减半且编译器帮你防漏分支。
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：拿 `==` 比较 `String`/`Integer`（128 以外全错）、拿 `double` 算钱差 1 分、在 `for-each` 循环里删集合报 `ConcurrentModificationException`。救火顺序：① 字符串用 `Objects.equals`，金额用 `BigDecimal(String)`；② 遍历删除改用 `Iterator.remove` 或 `removeIf`；③ 空指针用 `Optional` 和边界早返回封口。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：拿 `==` 比较 `String`/`Integer`（128 以外全错）、拿 `double` 算钱差 1 分、在 `for-each` 循环里删集合报 `ConcurrentModificationException`。排查顺序：① 字符串用 `Objects.equals`，金额用 `BigDecimal(String)`；② 遍历删除改用 `Iterator.remove` 或 `removeIf`；③ 空指针用 `Optional` 和边界早返回封口。
 
 ### 三、随身工具箱与老手组合口诀
 - IntelliJ IDEA（Ctrl+Alt+V 提取变量、Stream Trace 可视化看流步骤！）

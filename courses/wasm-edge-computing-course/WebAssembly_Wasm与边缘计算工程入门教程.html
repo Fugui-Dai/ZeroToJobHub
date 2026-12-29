@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通——选型、成本与毕业交付（第 26–28 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-26" data-tag="career"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 这些场景不该用 Wasm：性能、体验与维护的总账</span></a></li><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 把 Wasm 放进架构：一张决策表讲清收益与边界</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 毕业项目：可隔离、可观测、可回滚的 Wasm 边缘处理器</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：Wasm 工具链、接口与选型速查</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：高频故障急救卡与 14 道 &lt;details&gt; 自测</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -599,12 +599,12 @@ html:not([data-theme]) .wsm_lab{--wsm_bg:#f7fee7;--wsm_card:#ffffff;--wsm_text:#
 <p>&lt;p&gt;当瓶颈不是计算、收益未覆盖体积/边界成本、生态和调试成本高，或现有 JS/原生服务已满足性能与隔离需求时。&lt;/p&gt;</p>
 </div></details>
 <p>把自测做三轮。第一轮“字节边界”：写空字符串、非 UTF-8、长度乘法溢出、内存增长与 trap 样例；第二轮“隔离”：撤掉一个能力、触发无限循环和跨租户残留，确认模块无法工作或实例被淘汰；第三轮“上线”：比较冷/热、移动端/服务端目标、灰度版本和缓存混用。每轮保存模块哈希、工具链、运行时配置和最小输入，结果应能让别人复现。</p>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-419" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-419" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>先写宿主契约，再写 Wasm 函数。每一条导入都写清输入上限、权限来源、超时、错误码、由谁释放；每条导出都写清版本、字节布局与 trap 后的处理。契约没有落盘，跨语言“碰巧能跑”就不算集成完成。</p>
 <p>先在 Worker 或独立实例里跑一个最小内核，再做批处理和复用。不要把整个大库一次搬进主线程，也不要为每个元素调用一次函数；用真实的大中小输入先量复制、编译、内存和端到端耗时，收益不成立就保留原实现。</p>
 <p>把沙箱当“减权限的合同”，不是安全免检章。上线默认移除无用 capability，设置内存和可中断执行上限，记录模块/实例/调用 ID；内部诊断详细，用户错误简洁且不泄露路径、密钥和输入。</p>
-<h3 id="sec-8-427" class="sub-h3">二、新人最常“交学费”的翻车复盘与标准救火顺序</h3>
+<h3 id="sec-8-427" class="sub-h3">二、新人最常“交学费”的常见失误复盘与标准排查顺序</h3>
 <p>翻车一是只复制 <code>.wasm</code> 忘了胶水/类型/配置，线上出现导入不匹配或字符串乱码。救火时先核对模块哈希、胶水版本和 imports/exports，再用最小固定输入重放，不要先重写算法。翻车二是把大图片一次放进 Wasm，在 Worker 中溢出或多个任务同时驻留，页面最终卡死；救火按任务 ID 取消、限制并发、分块和重建指标，确认复制缓冲与旧视图能被回收。</p>
 <p>翻车三是无限循环或输出超大把服务拖死；救火时先摘流、限制租户和并发，确认运行时有真正中断并销毁坏实例，再修输入/限制。不要只加外层超时或扩容。翻车四是能力给得太多，插件读取生产密钥或访问内部地址；立即撤销凭据、隔离版本、审计访问范围，再收窄端口与出口。恢复后补坏插件回归与发布前能力差异检查，不能只换一个空函数吞掉 import。</p>
 <p>标准顺序：① 保护宿主，暂停调用/回滚并隔离版本；② 记录模块哈希、运行时、配置、最小输入和指标；③ 区分加载、能力、资源、协议与业务错误；④ 用最小复现关闭危险能力或重建实例；⑤ 复跑性能/安全/兼容并更新 ADR 与运行手册。</p>

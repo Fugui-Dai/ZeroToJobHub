@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：时间、国际化、审计与多端兼容（第 20–24 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 时区与时间铁律：数据库永远存 UTC！</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 国际化（i18n）、Unicode（Emoji 占 4 字节）与排序</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 操作审计日志与数据变更追溯</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 API 版本演进与灰度发布兼容原则</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 业务后端上线前 CheckList（20 条防赔钱自检）</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 A：常见业务事故根因速查</a></div>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录 B：配套阅读</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-25" data-tag="core"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">附录 C：可运行阶梯实验与验收指南（含失败路径）</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -351,11 +351,11 @@ paid 状态 -&gt; 1
 <p>漏单 C（本地有平台无）、多单 D（平台有本地无）、金额不符 B（1000 vs 999? 这里是 500 vs 499）。按 order_no 做集合差后再比金额，不能只比总额；输出三类清单存档告警。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-309" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-309" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>任何涉及钱的代码：<strong>数据库存最小货币单位整数 <code>BIGINT</code> 分 + 币种</strong>，价格一律服务端重算；支付回调遵循「先验签 + 再比金额分毫 + CAS <code>WHERE status=&#x27;PENDING_PAY&#x27;</code> + 定时主动查单 + 每日 T+1 对账」。</li><li>Webhook 验签务必使用<strong>原始未解析字节流 <code>raw_body</code></strong>（先 JSON 解析再 stringify 会导致键顺序变化验签必挂！），先落库去重秒回 200 再异步干活。</li><li>大表导出 50 万行绝不能全量塞内存！用<strong>游标分页流式写 CSV/XLSX 上传对象存储</strong>，并对 <code>= + - @</code> 开头单元格转义防 Excel 公式注入；数据库时间一律存 <strong>UTC</strong>！</li></ol>
-<h3 id="sec-8-314" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：支付回调没验签且没防重入导致被人伪造回调或重复发券、本地时间存 DB 遇到跨时区账期全乱、十万行 Excel 全放内存把服务 OOM。救火顺序：① 支付回调立刻加「验签 → 查金额 → 幂等锁 → 记流水」四重保险；② 时间一律存 UTC，展示时转时区；③ 导入导出改流式读写 + 异步任务。</blockquote>
+<h3 id="sec-8-314" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：支付回调没验签且没防重入导致被人伪造回调或重复发券、本地时间存 DB 遇到跨时区账期全乱、十万行 Excel 全放内存把服务 OOM。排查顺序：① 支付回调立刻加「验签 → 查金额 → 幂等锁 → 记流水」四重保险；② 时间一律存 UTC，展示时转时区；③ 导入导出改流式读写 + 异步任务。</blockquote>
 <h3 id="sec-8-317" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Stripe CLI / 微信支付沙箱（本地转发回调事件与签名重放联调）</li><li>Temporal / BullMQ / XXL-JOB（可靠分布式延迟任务与工作流编排）</li><li>dbmate / Flyway（版本化管理财务与订单状态机 Schema 迁移）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：凡涉及钱和权益必有独立流水表与每日对账脚本 → Webhook 必先快速返回 <code>200</code> 再异步处理 → 多租户查询统一框架级强隔离 <code>tenant_id</code>。</blockquote>

@@ -48,7 +48,7 @@
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">附录 B：14 道离线自测</a></div>
 <div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">附录 C：上线域名/证书防事故 12 条清单</a></div>
 <div class="toc-stage-only"><a href="#stage-9" class="toc-stage-link">附录 D：30 分钟五阶综合演练</a></div>
-<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-10" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -318,11 +318,11 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com &lt;
 <p>最后做一次逆向审阅：把三条 DNS 记录、一张证书、一条缓存规则和一条防火墙规则交给未参与演练的同伴，只提供变更单与 Runbook，让其复述影响范围、验证方法、失败表现和回滚动作。对方若无法预测某一层失败，就补一张依赖图或增加一条可观察证据。该审阅能暴露文档中的隐含前提，也能检验权限是否真的最小化。将改进项转为有负责人和截止日期的行动项，下一次演练必须重新验证关闭情况。</p>
 <p>把整个演练压缩成一张常态值班卡：入口域名与证书由谁续签，权威 DNS 与 CDN 谁有权修改，最近一次缓存策略和防火墙变更在哪里，出现错误时按什么顺序取证与升级。每周抽查一张卡，确认关键联系人和外部服务租约没有过期；每次真正变更后更新卡片并做一次好友互检。这样知识不会只留在执行者记忆里，临时代班也能沿同一证据链完成任务。</p>
 <p>值班日志同时记录“未验证假设”和真正结论，两者不能混写，后续必须用证据关闭。</p>
-<section class="stage-banner" id="stage-10"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-10-407" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-10"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-10-407" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>切 DNS 前只问三句：旧 TTL 还有多久？权威应答是什么？谁能在两分钟内回滚？答不清就不要切。</li><li>证书问题永远区分“本地文件有效、CA 续签有效、线上实例加载有效”，三层都验证才算完成。</li><li>CDN 先设计缓存键再谈 TTL；涉及 Cookie、UID、租户鉴权的响应默认 <code>no-store</code>，命中率再高也不能越过授权。</li></ol>
-<h3 id="sec-10-412" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">翻车现场：凌晨证书已续签成功，但只有一台负载均衡加载了新文件；入口其余节点继续发旧证书，用户报警时值班只看 certbot 日志，误以为已恢复。救火顺序：① 从真实入口用 <code>openssl s_client</code> 取证并暂停全量变更；② 核验证书指纹、链、SNI 与每个实例；③ 回滚或平滑加载可用证书，恢复监控和续签，随后补齐所有入口一致的探测。</blockquote>
+<h3 id="sec-10-412" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">常见问题：凌晨证书已续签成功，但只有一台负载均衡加载了新文件；入口其余节点继续发旧证书，用户报警时值班只看 certbot 日志，误以为已恢复。排查顺序：① 从真实入口用 <code>openssl s_client</code> 取证并暂停全量变更；② 核验证书指纹、链、SNI 与每个实例；③ 回滚或平滑加载可用证书，恢复监控和续签，随后补齐所有入口一致的探测。</blockquote>
 <h3 id="sec-10-415" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><code>dig +trace</code>、权威直查、多地拨测：分开验证递归、权威与传播。</li><li><code>openssl s_client</code>、<code>curl -vI</code>、证书透明查询：验证线上 TLS 与服务响应。</li><li><code>nft</code>/<code>ufw</code>、<code>ss</code>、堡垒审计、Wi‑Fi/VPN 资产台账：把边界和可达路径画清。</li></ul>
 <blockquote class="callout">组合用法口诀：先画链路、再留证据、最小改动、始终可回滚；DNS 看权威、TLS 看线上、CDN 看键与源、边界看最小授权。</blockquote>

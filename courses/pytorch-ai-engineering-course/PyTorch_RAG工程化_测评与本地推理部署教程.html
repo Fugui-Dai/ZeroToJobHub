@@ -324,7 +324,7 @@ print(&quot;正确: 每步 optimizer.zero_grad(); 后每步 grad=-8 一样&quot;
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-8-281" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-8-281" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>新模型跑训练第 1 步先做 <strong>“单 Batch 过拟合测试”</strong>（10 条样本能否把 loss 砸到接近 0？）——砸不下去 100% 是你的标签、学习率、漏写 <code>zero_grad()</code> 或归一化写错！</li><li>推理和验证集必同时写 <strong><code>model.eval()</code> + <code>with torch.inference_mode():</code></strong>；用 RAG 遇到回答胡编时，<strong>先查召回出来的 Top-5 原文到底有没有答案（80% 锅在切片和检索，不在大模型！）</strong>。</li><li>固定随机种子、<code>torch.cuda.amp.autocast(dtype=torch.bfloat16)</code> 省显存防 NaN（比 <code>fp16</code> 稳太多！），记得存 Checkpoint 时顺手存优化器状态。</li></ol>
 <h3 id="sec-8-286" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：训练忘写 <code>optimizer.zero_grad()</code> 梯度越攒越炸、测试忘切 <code>model.eval()</code> + <code>torch.no_grad()</code> 显存爆炸且 BN/Dropout 乱跳、RAG 切块太碎搜不到答案。排查顺序：① 先用 1 个极小 batch 尝试过拟合到 loss≈0（不降必是代码/标签 Bug）；② 打印输入输出 shape 与 NaN/Inf 位置；③ RAG 分开测召回率与生成幻觉。</blockquote>

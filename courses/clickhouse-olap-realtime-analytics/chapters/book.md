@@ -767,13 +767,13 @@ query_log 提供结果级指标，ProfileEvents/processors profile 能细分读�
 不够。需要 RBAC/视图/行策略、资源配额、备份与删除隔离；应用层过滤可绕过，且大租户会挤占小租户资源。
 </details>
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
 ### 一、四条保命提效绝招
 
 第一，先问“查询要读哪些列、哪些分区、哪些 granule”，再选排序键与分区；不要先建表再靠调参救火。第二，写入必须批量、可背压、可幂等重放，`system.parts`/`system.merges` 是比“没有报错”更早的报警。第三，实时正确性靠版本、watermark、物化视图对账与迟到处理，不靠 FINAL 包治百病。第四，Keeper、副本、独立备份分层治理，恢复演练通过前不要说系统可容灾。
 
-### 二、翻车复盘与标准救火顺序
+### 二、常见失误复盘与标准排查顺序
 
 常见翻车：单条 INSERT 打爆 Part；按 user_id 分 1 万个区；用 ORDER BY 展示排序；把所有列都加 Zstd 导致 CPU 饱和；Kafka→ClickHouse 重放产生重复；物化视图改 SQL 后历史仍错；Keeper 掉线造成副本只读；误把副本当备份。救火先查 `system.query_log`/`system.parts`/`system.merges`/`system.replicas` 与磁盘/Keeper 指标，按“确认影响窗口→暂停写入/调整批次→保留坏 Part 与日志→修复结构与口径→全量对账→恢复流量”的顺序处理。
 

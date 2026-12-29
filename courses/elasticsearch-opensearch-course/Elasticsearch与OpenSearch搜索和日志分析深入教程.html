@@ -44,7 +44,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段三：分片规划、集群调优与防雪崩（第 16–24 课）</span><span class="toc-count">9</span></summary><ul class="toc-list"><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 交互计算器：分片数量与 JVM 堆内存规划</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 单个分片甜点大小：10 GB – 50 GB！（别建几千个 1MB 碎分片！）</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ 31 GB（保 Compressed Oops 指针压缩！）</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 集群红黄绿健康态与防脑裂（Master 节点奇数 3 台）</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 头号安全事件：禁用公网无鉴权 9200（历史上无数企业库被勒索清空！）</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 Elasticsearch vs OpenSearch 许可协议与选型对照</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课 灾备快照（Snapshot to S3/OSS）与定期恢复演练</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 毕业实战：建商品搜索索引（别名 + IK + 权重 + 过滤缓存 + 滚动重建）</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：避坑速查</a></div>
 <div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
-<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -369,7 +369,7 @@ curl -s &quot;http://localhost:9200/_cat/shards?v&amp;s=store:desc&amp;h=index,s
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：中小业务总数据量不到 20GB 的索引，<strong>主分片数直接设为 <code>1</code>（配 1 个副本保高可用）</strong>就够了！别被老版本默认 5 个主分片的过时教程误导，ES 7+ 默认就是 1 个主分片。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ 31 GB（保 Compressed Oops 指针压缩！）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ <code>31 GB</code>（保 Compressed Oops 指针压缩！）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>给一台 128 GB 内存的豪华服务器装 ES，把 JVM 堆内存设成 <code>-Xms96g -Xmx96g</code> 听起来很豪气？老师傅告诉你：<strong>这会直接让性能暴跌！</strong> 背后藏着两条铁律：① <strong>Lucene 极度依赖操作系统的文件系统缓存（Page Cache）</strong>来缓存倒排索引文件，如果堆把内存全占光，搜索每次都要落物理磁盘，慢到怀疑人生；② JVM 有一项叫 <strong>Compressed Oops（压缩普通对象指针）</strong>的黑科技，堆在约 <code>31 GB</code> 以下时用 32 位压缩指针寻址，一旦超过 <code>32 GB</code> 阈值指针立刻膨胀为 64 位，<strong>设 40GB 堆实际能放的对象比 31GB 还少</strong>，且 GC 停顿暴涨！</p>
+<p>给一台 128 GB 内存的豪华服务器装 ES，把 JVM 堆内存设成 <code>-Xms96g -Xmx96g</code> 听起来很豪气？实战告诉你：<strong>这会直接让性能暴跌！</strong> 背后藏着两条铁律：① <strong>Lucene 极度依赖操作系统的文件系统缓存（Page Cache）</strong>来缓存倒排索引文件，如果堆把内存全占光，搜索每次都要落物理磁盘，慢到怀疑人生；② JVM 有一项叫 <strong>Compressed Oops（压缩普通对象指针）</strong>的黑科技，堆在约 <code>31 GB</code> 以下时用 32 位压缩指针寻址，一旦超过 <code>32 GB</code> 阈值指针立刻膨胀为 64 位，<strong>设 40GB 堆实际能放的对象比 31GB 还少</strong>，且 GC 停顿暴涨！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># config/jvm.options.d/heap.options（64GB 物理机标准黄金配置）
 -Xms30g
 -Xmx30g</code></pre></div>
@@ -470,11 +470,11 @@ PUT /_snapshot/prod_s3_backup/snap_20261226?wait_for_completion=false
 <ul><li>主分片数创建后<strong>不可直接原地改</strong>（须建新索引 + 别名切换）。</li><li>金额/订单号/状态码一律用 <code>keyword</code> 或整数，<strong>别用 <code>text</code> 分词</strong>！</li></ul>
 <section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
 <ul><li>与关系库/向量库选型对比 → <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a></li></ul>
-<section class="stage-banner" id="stage-6"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-6-517" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-6-517" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>ES 两大不可违背硬件铁律：<strong>① 单分片控制在 <code>10–50 GB</code>（拒绝几千个几 MB 碎分片）；② JVM 堆不超过物理内存 50% 且 ≤ <code>31 GB</code>（保指针压缩 + 留一半内存给 Lucene OS Cache！）</strong>。</li><li>建索引第 1 天一定加 <strong>Alias（别名）</strong> 并关闭无节制 <code>dynamic</code> 字段爆炸——将来改 Mapping 只需新建索引 <code>_reindex</code> 后原子切别名，零停机！</li><li>精确条件/状态/时间范围一律丢进 <strong><code>bool.filter</code></strong>（走 Bitset 缓存不算分！）；深度翻页用 <strong><code>search_after + PIT</code></strong> 别用 <code>from: 50000</code>！</li></ol>
-<h3 id="sec-6-522" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：放任 ES 默认 dynamic mapping 把字段全建歪、把 1 个节点硬分 50 个主分片导致堆内存炸裂、深翻页 <code>from=50000</code> 把节点 OOM。救火顺序：① 禁公网裸露（开 TLS/鉴权）并立刻关闭问题大查询；② 深翻页改用 <code>search_after</code> + <code>PIT</code>；③ 按「单分片 10–50GB」重规划索引并走 alias 切换。</blockquote>
+<h3 id="sec-6-522" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：放任 ES 默认 dynamic mapping 把字段全建歪、把 1 个节点硬分 50 个主分片导致堆内存炸裂、深翻页 <code>from=50000</code> 把节点 OOM。排查顺序：① 禁公网裸露（开 TLS/鉴权）并立刻关闭问题大查询；② 深翻页改用 <code>search_after</code> + <code>PIT</code>；③ 按「单分片 10–50GB」重规划索引并走 alias 切换。</blockquote>
 <h3 id="sec-6-525" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Elasticvue / Kibana Dev Tools（高效调试 DSL、<code>_analyze</code> 看 IK 分词结果）</li><li>Rally（官方 ES 基准压测工具）</li><li>_cat/shards &amp; _cat/nodes?v（命令行 1 秒查分片分布、红黄绿健康与堆水位）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：提前写死显式 Mapping（区分 <code>text</code> / <code>keyword</code> / 向量）→ 用 ILM 自动滚存冷热日志索引 → 查慢词必用 <code>_analyze</code> 与 <code>profile: true</code>。</blockquote>

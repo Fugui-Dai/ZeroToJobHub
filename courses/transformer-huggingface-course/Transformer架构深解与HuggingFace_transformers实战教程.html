@@ -307,7 +307,7 @@ print(&quot;Output shape:&quot;, y.shape)  # 期望 torch.Size([2, 16, 64])</cod
 <ol><li>手拼对话 prompt 忘了调 <code>apply_chat_template</code> 导致模型答非所问或停不下来。</li><li>盲目加 <code>trust_remote_code=True</code> 运行未审查代码。</li><li>微调时不设 <code>attention_mask</code> 或未把提问段 label 置 <code>-100</code>。</li><li>推理长文本忽略 <code>KV Cache</code> 显存溢出。</li><li>以为 MoE “激活参数少”就只需要一点点显存（<strong>全部专家权重仍需加载！</strong>）。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-275" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<h3 id="sec-6-275" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>用 Hugging Face 加载大模型先核对 <strong><code>tokenizer.pad_token</code> 与 <code>chat_template</code></strong>——错用旧模板会导致微调效果崩盘且推理无限吐字停不下来！</li><li>微调先跑通 <strong><code>LoRA / QLoRA</code></strong>（看清显存与验证集曲线）再考虑全参微调；记得设置 <code>gradient_checkpointing_enable()</code> + <code>bf16=True</code> 救显存！</li><li>下载大权重前核对开源仓库许可证（Apache 2.0 / MIT vs 限制商用协议），优先只加载 <strong><code>safetensors</code></strong> 格式。</li></ol>
 <h3 id="sec-6-280" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：Tokenizer 左右 padding 方向与模型训练时反了导致批量推理全乱码、<code>attention_mask</code> 漏传让模型把 pad 当正文算、误信陌生仓库 <code>trust_remote_code=True</code> 跑出木马。排查顺序：① 核验 <code>tokenizer.padding_side</code> 与 <code>eos_token</code>；② 对比单条推理与 batch 推理结果是否一致；③ 除非源码审阅否则禁开 <code>trust_remote_code</code>。</blockquote>

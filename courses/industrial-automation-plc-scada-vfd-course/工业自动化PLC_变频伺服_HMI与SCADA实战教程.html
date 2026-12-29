@@ -633,7 +633,7 @@ END_IF;
 <p><strong>二、硬核原理解密：什么时候用梯形图（LD），什么时候必须上 ST / SCL？</strong> 国际标准 IEC 61131-3 定义了五种语言，现代工程现场最黄金的搭配是 <strong>LD + ST（西门子叫 SCL）混合编程</strong>：</p>
 <ul><li><strong>LD（梯形图）最适合</strong>：安全联锁链、简单启保停、输出汇总与外部硬件监控——维修电工一眼就能看懂哪里绿了哪里断了。</li><li><strong>ST / SCL（结构化文本）最适合</strong>：</li></ul>
 <ol><li><strong>数学公式与模拟量/PID/伺服计算</strong>（用梯形图连 10 个 <code>MUL/DIV/ADD</code> 方框简直反人类，SCL 一行搞定）；</li><li><strong>数组遍历、配方查找、通信报文拼装与 CRC 校验</strong>（靠 <code>FOR</code> 循环 10 行写完 100 路传感器滤波或 50 个配方比对）；</li><li><strong>复杂多工位顺序控制（<code>CASE</code> 状态机）</strong>——彻底取代传统梯形图里满屏乱飞的 <code>SET / RESET</code> 标志位，杜绝“两个步序同时为 1 导致机械手自己撞自己”的灾难！</li></ol>
-<p><strong>三、核心语法实战：用 <code>CASE</code> 状态机写一套工位钻孔循环顺控（真实 SCL 代码）</strong> 设想一个标准压紧钻孔工位：<code>0=待机 → 10=压紧气缸下压 → 20=主轴启动并进给钻孔 → 30=钻头退回并停主轴 → 40=松开压紧 → 回到 0</code>。步号按 <strong>10、20、30</strong> 间隔编号（老师傅习惯：方便以后在中间临时插 <code>15</code> 步做吹气或拍照，不用改后面所有步号！）。</p>
+<p><strong>三、核心语法实战：用 <code>CASE</code> 状态机写一套工位钻孔循环顺控（真实 SCL 代码）</strong> 设想一个标准压紧钻孔工位：<code>0=待机 → 10=压紧气缸下压 → 20=主轴启动并进给钻孔 → 30=钻头退回并停主轴 → 40=松开压紧 → 回到 0</code>。步号按 <strong>10、20、30</strong> 间隔编号（实战习惯：方便以后在中间临时插 <code>15</code> 步做吹气或拍照，不用改后面所有步号！）。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">iecst</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-iecst">// IEC 61131-3 ST / 西门子 SCL：单工位压紧钻孔 CASE 状态机（含步序超时保护）
 REGION 1_安全与急停复位拦截
     IF NOT #I_Safety_OK OR #I_EStop_Active THEN
@@ -1260,7 +1260,7 @@ END_CASE;</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 产线高频致命故障排障树：通讯掉线、伺服过载/追随误差、PID 震荡与干扰误触发"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 产线高频致命故障排障树：通讯掉线、伺服过载/追随误差、PID 震荡与干扰误触发</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>一、安全红线与工程定位</strong> 凌晨两点产线急停，车间主任在旁边催命喊“每分钟亏两万块钱快修好”，这是电气自动化工程师最容易<strong>跳过 LOTO、带电盲拔模块或短接安全门</strong>从而酿成致命工伤的瞬间！越是产线停机高压催促，越要死守铁律：<strong>“先保命、再抄码、后分段、禁盲猜！”</strong>——没抄下故障代码和诊断缓冲绝对不要一上来就断总电重启毁灭证据！</p>
-<p><strong>二、硬核原理解密：资深老师傅的“二分法分层排障树”</strong> 菜鸟修机像无头苍蝇（今天换传感器、明天重下程序、后天怀疑 PLC 坏了），高手修机永远用<strong>“物理供电层 → 硬件/信号层 → 协议/驱动层 → 逻辑/工艺层”</strong>四层二分法，每次测量砍掉一半可能范围，15 分钟直捣病灶！</p>
+<p><strong>二、硬核原理解密：资深实战的“二分法分层排障树”</strong> 菜鸟修机像无头苍蝇（今天换传感器、明天重下程序、后天怀疑 PLC 坏了），高手修机永远用<strong>“物理供电层 → 硬件/信号层 → 协议/驱动层 → 逻辑/工艺层”</strong>四层二分法，每次测量砍掉一半可能范围，15 分钟直捣病灶！</p>
 <h4 class="sub-h4">排障树 1：现场通信突然掉线 / 从站超时（Modbus / PROFINET / EtherCAT）</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[症状：PLC 报从站通信超时/掉站]
   ├── 第1刀（看物理灯与供电源）：从站 PWR 灯亮吗？网口 LINK/ACT 灯亮吗？
@@ -1356,7 +1356,7 @@ END_CASE;</code></pre></div>
 <ul><li><strong>真有效值（True-RMS）工业万用表（CAT III 600V+）+ 交流钳形电流表</strong>：普通廉价表测变频器 PWM 输出电压误差极大，且缺乏高能熔断丝防误插炸表；钳表不拆线一卡就知三相电机是否缺相或堵转过流。</li><li><strong>手持 4–20mA / 0–10V 精密信号发生器</strong>：排查模拟量卡件与变送器谁坏的终极裁判——拆下传感器直接给 PLC 灌 <code>4 / 12 / 20 mA</code>，一分钟定责绝不扯皮！</li><li><strong>带隔离的工业级 USB 转 RS-485 转换器（带 TX/RX 指示灯）+ 网线测试寻线仪 + 便携 5 口百兆工业小交换机</strong>：调 Modbus 必带 <code>ModScan / Modbus Poll</code>，调 PROFINET 必装西门子免费 <code>PRONETA</code> 与 <code>Wireshark</code>。</li><li><strong>绝缘耐压 <code>1000V</code> 细一字/十字 VDE 螺丝刀（尤其是 <code>2.5mm</code> 捅西门子弹簧端子专用刀）+ 优质冷压钳 + 120 Ω / 2.2 kΩ 备用电阻几颗 + 少量 <code>1N4007</code> 续流二极管</strong>：小小两毛钱元件，关键时刻能救一台百万级设备连夜复产。</li><li><strong>个人专属 LOTO 安全挂锁与绝缘警示牌</strong>：命是自己的，锁头永远自己保管钥匙！</li></ul>
 <h3 id="sec-7-1741" class="sub-h3">典型事故复盘</h3>
 <ul><li><strong>血泪案例一：忘了做 DB 快照，在线改一个注释把 120 个示教点全刷成 <code>0.0</code></strong></li></ul>
-<p>某工程师去一家汽车座椅焊装厂顺手帮客户优化一段报警文字，顺便在全局坐标 DB 里多加了一个 <code>BOOL</code> 备用位。点下载时没细看弹窗里的黄色提示“重新初始化数据块”，一点确认，PLC 把运行了两年、老师傅拿着激光跟踪仪标定出来的 120 个焊接机器人交接坐标一瞬间全部刷回 <code>0.000</code>！直接导致全线停产 16 小时重新示教。<strong>教训铁律</strong>：永远在修改 DB 前先“快照 → 复制为起始值”并另存备份；所有关键配方和示教坐标 DB 提前预留免初始化内存，并且养成每月通过 HMI 导出 CSV 到 U 盘的习惯！</p>
+<p>某工程师去一家汽车座椅焊装厂顺手帮客户优化一段报警文字，顺便在全局坐标 DB 里多加了一个 <code>BOOL</code> 备用位。点下载时没细看弹窗里的黄色提示“重新初始化数据块”，一点确认，PLC 把运行了两年、实战拿着激光跟踪仪标定出来的 120 个焊接机器人交接坐标一瞬间全部刷回 <code>0.000</code>！直接导致全线停产 16 小时重新示教。<strong>教训铁律</strong>：永远在修改 DB 前先“快照 → 复制为起始值”并另存备份；所有关键配方和示教坐标 DB 提前预留免初始化内存，并且养成每月通过 HMI 导出 CSV 到 U 盘的习惯！</p>
 <ul><li><strong>血泪案例二：把制动电阻错接进直流母线 <code>(+)</code> 与 <code>(-)</code>，通电 10 秒险些酿成火灾</strong></li></ul>
 <p>某学徒给一台 22 kW 汇川变频器加装外置 <code>30 Ω / 4000 W</code> 制动电阻，没看端子丝印顺手把两根线拧在了 <code>(+)</code> 和 <code>(-)</code>（直流母线正负极）上。合闸瞬间 <code>540V</code> 直流电直接牢牢加在 <code>30 Ω</code> 电阻上，持续输出 <code>540² ÷ 30 = 9720 W</code> 的恐怖热功率！不到十秒钟，电阻箱烧成通红铁块并引燃旁边塑料扎带冒出滚滚浓烟，幸亏师傅反应极快一巴掌拍断总断路器才保住整个车间。<strong>教训铁律</strong>：接线双人复核制，制动电阻永远认准 <code>(+)</code> 与 <code>PB</code>（斩波端），且电阻箱必须独立金属防火安装、配高温开关串联脱扣，通电前务必拿万用表测一次母线两端阻值复核！</p>
 <ul><li><strong>血泪案例三：用“强制表”临时跳过安全门开关试机，夜班忘记撤除酿成撞模</strong></li></ul>

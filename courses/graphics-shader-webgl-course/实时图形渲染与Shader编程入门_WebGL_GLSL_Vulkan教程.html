@@ -46,7 +46,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通：移动端预算、工程化与作品集（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="plus"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课 水面涟漪：法线扰动、反射与透明边界</span></a></li><li data-toc-id="lesson-25" data-tag="plus"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课 溶解、扫光与命中闪光：经典 VFX Shader 的组合方法</span></a></li><li data-toc-id="lesson-26" data-tag="plus"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课 线性光照与 sRGB 输出：忘记转换画面为什么会发灰</span></a></li><li data-toc-id="lesson-27" data-tag="plus"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 噪声预算与移动端片元性能：少算不是少写，而是少在错误阶段算</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 作品集：可读的 Shader 分解、性能边界与艺术取舍</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A GLSL 高频函数速查</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">附录 B 5 大图形性能杀手</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录 C：最小可运行 GLSL 片段着色器（渐变 + 呼吸圆）</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-31" data-tag="core"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">附录 D：可运行阶梯实验与验收指南（含失败路径）</span></a></li></ul></details>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -323,11 +323,11 @@ except Exception as e: print(&#x27;CPU 1/0 -&gt;&#x27;,type(e).__name__,&#x27;�
 <p>不透明先画+Z cull；合并层少透明。pow→x*x；能顶点算的用varying；discard 阻止 early-z → 应用 alpha test 用 alphaToCoverage；动态分支用mix/step 代替。用 GPU inspector 看，不编 FPS。</p>
 </div></details>
 </div></article>
-<section class="stage-banner" id="stage-8"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-8-359" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-8-359" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>写片段着色器 Shader <strong>少写 <code>if / else</code> 硬分支，多用 <code>mix / step / smoothstep / clamp</code></strong>（抗锯齿 + 避免 GPU warp 发散减速！）。</li><li>调不出来黑屏别干瞪眼！<strong>把中间变量直接当颜色输出到 <code>gl_FragColor = vec4(uv, 0.0, 1.0)</code></strong>——用眼睛直接“print”调试 GPU 像素值，10 秒锁定 Bug！</li><li>WebGL 页面切换销毁必手动 <code>deleteBuffer / deleteTexture / deleteProgram</code>，别等浏览器爆出 <code>CONTEXT_LOST_WEBGL</code>！</li></ol>
-<h3 id="sec-8-364" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 <code>normalize</code> 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 <code>context lost</code> 黑屏。救火顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。</blockquote>
+<h3 id="sec-8-364" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 <code>normalize</code> 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 <code>context lost</code> 黑屏。排查顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。</blockquote>
 <h3 id="sec-8-367" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Spector.js（浏览器插件，一键抓取任意网页 WebGL 每一步绘制状态！）</li><li>Shadertoy（验证灵感片段与学习全球顶级大神数学技巧）</li><li>RenderDoc（抓帧逐像素回放调试）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：写 Shader 先从纯色 UV 渐变排错（红=U 绿=V）→ 用法线可视化快速定位朝向错 → 必监听 <code>webglcontextlost</code> 并做好释放。</blockquote>

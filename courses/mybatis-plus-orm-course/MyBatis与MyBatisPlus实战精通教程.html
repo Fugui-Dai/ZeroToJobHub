@@ -45,7 +45,7 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段四：性能审计与通关实战（第 20–22 课）</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 多表联查防分页错乱（collection + LIMIT 巨坑）</span></a></li><li data-toc-id="lesson-21" data-tag="career"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课 MyBatis 面试高频 5 问</span></a></li><li data-toc-id="lesson-22" data-tag="plus"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课 搭建 Spring Boot + MyBatis-Plus 订单查询模块</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">附录 A 常见异常速查</span></a></li><li data-toc-id="lesson-24" data-tag="core"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">附录 B 5 大生产红线</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 C：MyBatis 与 MyBatis-Plus 生产安全代码模板</a></div>
-<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">老师傅压箱底：实战绝招与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -275,7 +275,7 @@ public class Product {
 <ul><li><strong>乐观锁执行原理</strong>：更新时自动变成 <code>UPDATE t_product SET stock=9, version=2 WHERE id=1 AND version=1</code>，如果被别人抢先改了，影响行数为 <code>0</code>，业务层即可重试或提示“已被他人修改”。</li><li><strong>新手踩坑点</strong>：① <strong>逻辑删除 + 唯一索引冲突</strong>——给 <code>email</code> 建了唯一索引，逻辑删掉一条后重新注册同邮箱直接报唯一键冲突（解法：联合唯一索引 <code>UNIQUE(email, deleted)</code>，删时把 <code>deleted</code> 置为 <code>id</code> 或时间戳）；② 用自定义 XML 写查询时，<strong><code>@TableLogic</code> 不会自动帮你拼 <code>deleted = 0</code></strong>，必须手动补上！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 复杂 SQL 回归 XML！"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 复杂 SQL 回归 XML！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>很多新手迷上 MyBatis-Plus 后走火入魔，哪怕 4 张表关联加 <code>GROUP BY</code> 和子查询，也硬要用 <code>apply(&quot;EXISTS (SELECT ...)&quot;)</code> 往 Java 代码里塞，写得像一团没人敢碰的意大利面！老师傅定下的<strong>团队黄金边界</strong>：<strong>单表常规 CRUD、简单条件筛选用 MyBatis-Plus 省 80% 体力；凡涉及 2 张以上表联查、聚合统计报表、复杂 <code>CASE WHEN</code> 或需要精细索引调优的 SQL，老老实实写回 MyBatis XML！</strong></p>
+<p>很多新手迷上 MyBatis-Plus 后走火入魔，哪怕 4 张表关联加 <code>GROUP BY</code> 和子查询，也硬要用 <code>apply(&quot;EXISTS (SELECT ...)&quot;)</code> 往 Java 代码里塞，写得像一团没人敢碰的意大利面！实战定下的<strong>团队黄金边界</strong>：<strong>单表常规 CRUD、简单条件筛选用 MyBatis-Plus 省 80% 体力；凡涉及 2 张以上表联查、聚合统计报表、复杂 <code>CASE WHEN</code> 或需要精细索引调优的 SQL，老老实实写回 MyBatis XML！</strong></p>
 <p><strong>为什么复杂 SQL 必须回 XML</strong>：</p>
 <ol><li><strong>可读性与评审</strong>：XML 里能完整排版缩进、加注释，Code Review 和 DBA 审核一眼看清索引命中情况；</li><li><strong>无缝衔接动态条件</strong>：直接复制出来替换参数就能扔进数据库客户端跑 <code>EXPLAIN</code> 分析执行计划；</li><li><strong>混用极顺畅</strong>：你的 <code>OrderMapper extends BaseMapper&lt;Order&gt;</code> 同时拥有 MP 全部单表方法和你在 <code>OrderMapper.xml</code> 里写的自定义复杂查询，两不耽误！</li></ol>
 <ul><li><strong>新手踩坑点</strong>：把复杂 SQL 用拼接字符串写在 <code>@Select(&quot;SELECT ... &quot; + &quot;WHERE ...&quot;)</code> 注解里，既不好换行维护，又极易在换行处少敲一个空格导致关键字粘连报语法错。</li></ul>
@@ -350,11 +350,11 @@ var page = userMapper.selectPage(
             .orderByDesc(User::getId)
 );</code></pre></div>
 <blockquote class="callout"><strong>⚠️ 大坑</strong>：<code>updateById</code> 默认忽略 <code>null</code> 字段；想把某字段明确清空为 <code>NULL</code>，必须用 <code>LambdaUpdateWrapper.set(User::getRemark, null)</code>！</blockquote>
-<section class="stage-banner" id="stage-7"><h2>老师傅压箱底：实战绝招与随身工具箱</h2></section>
-<h3 id="sec-7-421" class="sub-h3">一、一线老师傅 3 条保命 / 提效绝招</h3>
+<section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
+<h3 id="sec-7-421" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>任何外部参数一律用 <strong><code>#{}</code> 预编译占位符</strong>，绝不拿 <code>${}</code> 拼用户输入；动态 <code>&lt;if test&gt;</code> <strong>判断数值类型绝不要写 <code>!= &#x27;&#x27;</code></strong>（否则传 <code>0</code> 会被静默丢弃！）。</li><li>MyBatis-Plus <code>updateById()</code> 默认跳过 <code>null</code> 字段——真想清空某备注列时务必用 <code>LambdaUpdateWrapper.set(Entity::getRemark, null)</code>！</li><li>严禁对千万级表无分页全量 <code>selectList(null)</code> 直接把 JVM 堆 OOM 炸翻；开启 <code>PaginationInnerInterceptor</code> 并确认加上了 <code>LIMIT</code>！</li></ol>
-<h3 id="sec-7-426" class="sub-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3>
-<blockquote class="callout">⚠️ 翻车现场：分页查询没注册 <code>PaginationInnerInterceptor</code> 导致全表查爆内存，或 <code>updateById</code> 静默忽略了你想置为 <code>null</code> 的字段。救火顺序：① 打开 SQL 日志确认是否出现 <code>LIMIT</code>；② 检查拦截器注册顺序（多租户在前、分页在后）；③ 需要置空字段用 <code>LambdaUpdateWrapper.set(col, null)</code>。</blockquote>
+<h3 id="sec-7-426" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<blockquote class="callout">⚠️ 常见问题：分页查询没注册 <code>PaginationInnerInterceptor</code> 导致全表查爆内存，或 <code>updateById</code> 静默忽略了你想置为 <code>null</code> 的字段。排查顺序：① 打开 SQL 日志确认是否出现 <code>LIMIT</code>；② 检查拦截器注册顺序（多租户在前、分页在后）；③ 需要置空字段用 <code>LambdaUpdateWrapper.set(col, null)</code>。</blockquote>
 <h3 id="sec-7-429" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>MyBatisX 插件（IDEA 里 Mapper 接口 ↔ XML 瞬间双向跳转 + 生成 CRUD）</li><li>p6spy（开发测试环境打印带真实参数的完整 SQL 与耗时，排查神快）</li><li>MyBatis-Plus Generator（按表结构自动生成 Entity/Mapper/Service 骨架）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：日常单表用 <code>LambdaQueryWrapper</code>（防拼写字段名错）→ 复杂连表手写 XML + <code>ResultMap</code> → 上线前 EXPLAIN 验证生成的真实 SQL。</blockquote>

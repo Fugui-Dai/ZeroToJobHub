@@ -273,7 +273,7 @@ print("Output shape:", y.shape)  # 期望 torch.Size([2, 16, 64])
 
 ## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. 用 Hugging Face 加载大模型先核对 **`tokenizer.pad_token` 与 `chat_template`**——错用旧模板会导致微调效果崩盘且推理无限吐字停不下来！
 2. 微调先跑通 **`LoRA / QLoRA`**（看清显存与验证集曲线）再考虑全参微调；记得设置 `gradient_checkpointing_enable()` + `bf16=True` 救显存！
 3. 下载大权重前核对开源仓库许可证（Apache 2.0 / MIT vs 限制商用协议），优先只加载 **`safetensors`** 格式。

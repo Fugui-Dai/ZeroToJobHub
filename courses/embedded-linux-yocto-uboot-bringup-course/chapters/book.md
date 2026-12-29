@@ -662,7 +662,7 @@ make -C out
 
 > 🖼️ **配图占位（P-486）**：`assets/illustrations/embedded-linux-yocto-uboot-bringup-course/02-buildroot-yocto-layers-recipe.webp`（16:9）—— 嵌入式系统构建工具多层配方叠加、交叉编译工具链与镜像裁剪产出图。
 
-**1. 四个核心概念一次讲透**
+**1. 四个核心概念**
 - **Poky**：Yocto 官方参考发行版仓库，打包了构建引擎 **BitBake**、核心元层 **`meta`（OE-Core）** 和 **`meta-poky`**。
 - **Layer（层，目录常以 `meta-` 开头）**：模块化叠加的“透明胶片”。常见分层职责：**`meta-openembedded`**（提供海量开源软件配方）、**`meta-freescale` / `meta-st-stm32mp` / `meta-ti`**（SoC 厂商硬件 BSP 层）、**`meta-rauc`**（OTA 功能层）、**`meta-myproduct`**（你自己的产品业务层，永远独立维护）。
 - **Recipe（配方，`.bb` 文件）**：描述“如何获取某个软件包源码、打补丁、配置、编译、打包并安装”的菜谱。**`.bbappend`** 则是Yocto 最强大的非侵入式定制机制——无需修改原厂 `.bb` 文件，只需在自己的层建同名 `.bbappend` 即可追加补丁或修改编译开关！

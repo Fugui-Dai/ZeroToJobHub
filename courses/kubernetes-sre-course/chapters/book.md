@@ -5,7 +5,7 @@
 ## 阶段一：零基础 · K8s 全景与本地实验集群（第 1–4 课）
 
 ### 第 1 课 `【进阶精通】` 什么时候真需要 K8s？什么时候千万别硬上！
-> **老师傅去泡沫第一课**：别被大厂简历焦虑带偏！如果你只有 1–2 台云服务器跑个人项目或中小官网，用 **`Docker Compose + Nginx`** 维护简单十倍、省一半内存且出事 3 分钟修好！
+> **实战去泡沫第一课**：别被大厂简历焦虑带偏！如果你只有 1–2 台云服务器跑个人项目或中小官网，用 **`Docker Compose + Nginx`** 维护简单十倍、省一半内存且出事 3 分钟修好！
 
 真正值得上 K8s（且优先选托管云 K8s 如 EKS/ACK/GKE 而非手撸裸机）的场景是：**① 数十个微服务需要统一标准化发布与滚动零停机升级；② 节点宕机后需要 30 秒内自动把容器迁移到健康节点自愈；③ 面临大促潮汐流量需要自动弹性扩缩容；④ 多团队共用集群需要严格的资源配额与权限隔离！**
 
@@ -440,15 +440,15 @@ Pod Security Standards 与非 root、禁止提权、capabilities drop、只读�
 
 验收通过后也要保留未验证边界、下次复核日期和版本变化触发条件，避免一次通过被误认为永久有效。
 
-## 老师傅压箱底：实战绝招与随身工具箱
+## 实战要点与随身工具箱
 
-### 一、一线老师傅 3 条保命 / 提效绝招
+### 一、核心实战 3 条关键要点
 1. Pod 无限重启？固定三板斧：**`kubectl describe pod`**（看 Events：拉镜像失败/调度不足/OOM？）→ **`kubectl logs --previous`**（看上一个崩掉容器死前遗言！）→ 查 `limits.memory`！
 2. 别让 Pod `livenessProbe`（存活探针）去查上游数据库！否则 DB 抖动 3 秒会把所有健康后端全杀重启造成全站雪崩！DB 依赖放 **`readinessProbe`**（摘流量不杀进程！）。
 3. 绝不部署 `:latest` 镜像、绝不忘记配 `resources.requests/limits` 与 `PodDisruptionBudget`，发版前先 `kubectl diff`！
 
-### 二、新人最常「交学费」翻车复盘 & 标准救火顺序
-> ⚠️ 翻车现场：Pod 没配 `requests/limits` 和 `readinessProbe`，上线发版时流量全打进未启动容器报 502 或一节点 OOM 拖垮整机。救火顺序：① `kubectl describe pod` 看 `Events` 定位 Pending/CrashLoop/OOMKilled；② `kubectl logs --previous` 抓上一次崩溃栈；③ 回滚用 `kubectl rollout undo` 先止血再查。
+### 二、新人最常「交学费」常见问题与排查顺序
+> ⚠️ 常见问题：Pod 没配 `requests/limits` 和 `readinessProbe`，上线发版时流量全打进未启动容器报 502 或一节点 OOM 拖垮整机。排查顺序：① `kubectl describe pod` 看 `Events` 定位 Pending/CrashLoop/OOMKilled；② `kubectl logs --previous` 抓上一次崩溃栈；③ 回滚用 `kubectl rollout undo` 先止血再查。
 
 ### 三、随身工具箱与老手组合口诀
 - k9s（终端交互式 K8s 管理工具，比敲长 kubectl 快 10 倍）
