@@ -1553,3 +1553,23 @@ FROM scored;
 **现场**：实习生用 AI 工具一键生成了新版本 D7 留存分析，报告排版精美、结论铿锵有力：“新版本 D7 留存暴涨至 42%，建议全量停掉老版本引导。”复核时资深 BA 发现，AI 把 SQL 里的分母写成了“第 7 天仍打开 App 的人”，且没有过滤未满 7 天的新注册批次，真实 D7 留存其实从 21% **微跌到了 19.5%**。
 **防呆解法**：执行 AI 安全核验铁律——AI 只能辅助起草代码和结构，进入决策链路的每一个核心数字必须经过**口径复述 + 主键/行数校验 + 分母常识边界核查 + 真实 ID 抽样穿透**四重人工把关。
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`LTV`** | Lifetime Value | 用户终身价值：单客全生命周期贡献的毛利总和 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`CAC`** | Customer Acquisition Cost | 获客成本：拉来一个付费客户的平均推广费 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`B2B`** | Business to Business | 企业对企业生意（决策链长、重合同与 ROI） |
+| **`ARPU`** | Average Revenue Per User | 平均每活跃用户收入 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`DAU`** | Daily Active Users | 日活跃用户数 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |

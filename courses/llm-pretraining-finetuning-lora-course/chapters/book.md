@@ -1570,3 +1570,35 @@ Chinchilla 论文指出：在**固定训练算力预算 C ≈ 6ND** 下，想要
 - **防再犯措施**：严禁手写无隔离拼接！统一启用支持块对角注意力隔离与位置归零的 `neat_packing: true`（LLaMA-Factory）或基于 `flash_attn_varlen_func` 的标准 Varlen 打包，并把每条子样本开头边界 Token 的 label 设为 `-100`。
 
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`LoRA`** | Low-Rank Adaptation | 低秩微调：只改一小部分外挂参数，大幅省显存 |
+| **`QLoRA`** | Quantized LoRA | 底模量化压缩后再做 LoRA 微调，消费级显卡也能跑 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`vLLM`** | vLLM | 高并发开源大模型推理引擎 |
+| **`CUDA`** | Compute Unified Device Architecture | 英伟达显卡并行计算平台 |
+| **`PCIe`** | Peripheral Component Interconnect Express | 主板上的高速扩展通道，显卡和高速固态硬盘都插在这里 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SEO`** | Search Engine Optimization | 搜索引擎优化：提升网页在搜索结果中的自然排名 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`DPO`** | Direct Preference Optimization | 直接用好/差回答对比来对齐大模型的方法 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`SHA-256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对安装包是否被篡改 |
+| **`SGLang`** | Structured Generation Language | 主打高吞吐与结构化输出的大模型推理引擎 |
+
+
+### 精通级毕业验收项目与交付标准（大模型预训练数据工程与高效微调（PEFT / LoRA / QLoRA）（32 课 + 3 附录））
+
+- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：`LoRA`、`QLoRA`、`JSON`、`RAG`。
+- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

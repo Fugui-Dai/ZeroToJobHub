@@ -511,3 +511,35 @@ jobs:
 - 工具：`Node.js LTS`、`pnpm`、微信/支付宝/抖音开发者工具、`miniprogram-ci`、`rollup-plugin-visualizer`、`dayjs`。
 - 关联课程：[《微信小程序与云开发》](../wechat-miniprogram-cloud/微信小程序与微信云开发零基础到上线教程.html) + [《Vue 3 工程化实战》](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html) + [《React 19 核心》](../react-core-course/React19核心编程零基础到精通教程.html)。
 - 口诀：主包控瘦早分包 → 差异收口适配层 → 游客浏览过隐私 → 后端算钱验回调 → 真机双测再灰度。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`WebP`** | Web Picture Format | 体积小加载快的现代网页图片格式 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`CI/CD`** | Continuous Integration / Delivery | 自动化构建、测试、打包与发布流水线 |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`OCR`** | Optical Character Recognition | 光学字符识别：把图片/扫描 PDF 文字转成可复制文本 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+
+
+### 精通级毕业验收项目与交付标准（跨端小程序实战：uni-app（Vue 3）/ Taro（React）一套代码多端发布与性能优化（22 课 + 2 附录））
+
+- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`CDN`、`API`、`CLI`、`WebP`。
+- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

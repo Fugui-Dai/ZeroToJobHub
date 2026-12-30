@@ -666,3 +666,35 @@ DQ3 非负(0=通过): 0
 - **dbt**：SQL 模块化建模、依赖血缘与数据质量测试。
 - **ClickHouse / DuckDB**：海量宽表快速聚合与单机验证。
 - **Airflow / Dagster**：任务编排、重试与历史补数。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OLAP`** | Online Analytical Processing | 分析型查询：扫海量历史数据做汇总报表 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`OLTP`** | Online Transaction Processing | 交易型数据库：扛下单/扣款等高频小事务 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`DAG`** | Directed Acyclic Graph | 有向无环图：任务按依赖排开且不能形成死循环 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`ELT`** | Extract, Load, Transform | 先装入数仓再用 SQL 加工清洗 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+
+
+### 精通级毕业验收项目与交付标准（数据工程与数据仓库：Spark / Flink / Airflow / ClickHouse）
+
+- **综合实战任务**：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：`OLAP`、`ETL`、`CDC`、`CSV`。
+- **安全与边界红线**：严守用户隐私脱敏与数据最小可见原则。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

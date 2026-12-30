@@ -634,3 +634,35 @@ fun SafetyControlCard(
 - **Android Studio Logcat + WireGuard/Tailscale**：定位蓝牙/权限报错与实现安全的家庭私有远程访问
 
 > **组合用法口诀**：低压沙盒先跑通 → `nRF Connect` 验 BLE → `MQTTX` 验主题与 `Retained=false` → 硬件门磁+雷达双联锁 → Android 严格等设备真实回传状态。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
+| **`BLE`** | Bluetooth Low Energy | 低功耗蓝牙：手环、门锁、小程序配网常用 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`GND`** | Ground（地线 / 0V） | 电路参考零电位，模块互联常需共地 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`SSR`** | Server-Side Rendering | 服务端渲染：服务器先拼好 HTML 再下发，首屏快利 SEO |
+| **`GPIO`** | General-Purpose Input/Output | 单片机通用引脚，用来读按钮或控灯/继电器 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`RTSP`** | Real Time Streaming Protocol | 安防摄像头常用实时拉流协议 |
+| **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
+
+
+### 精通级毕业验收项目与交付标准（物联网智能硬件与 Android 手机控制实战：摄像头图传、紫外线监测、UV-C 安全联锁与智能开关（28 课 + 3 附录））
+
+- **综合实战任务**：交付一份面向真实场景的配网、自动化联动、告警与维护交付清单（含故障应急退回）。核心检验术语：`MQTT`、`BLE`、`HTTP`、`I2C`。
+- **安全与边界红线**：涉及摄像头/门锁严格保护家庭隐私与局域网隔离。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 非技术人员按图册可独立完成重启恢复与常见故障初步排查 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只依赖单一公网云端，断外网家里灯/门禁/监控全瘫痪 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -370,3 +370,35 @@ with zipfile.ZipFile(buf) as z: safe_zip_extract(z, "/tmp/sandbox_rea_extract")
 - AI 证据驱动协作引擎：GitHub 开源 **REA（`morluto/rea`）** + 本地合法 Ghidra / JADX
 
 > **组合用法口诀**：先定形态选对刀 → 本地取证留编号 → 观察推论分清楚 → 信任归云防线牢。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`ELF`** | Executable and Linkable Format | Linux / Android 可执行程序与 `.so` 动态库格式 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`MCP`** | Model Context Protocol | 让 AI Agent 统一连接外部工具与数据的开放协议 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`Mach-O`** | Mach Object | macOS / iOS 可执行程序与动态库格式 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`Wasm`** | WebAssembly | 浏览器里接近原生速度运行的二进制代码格式 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`CVE`** | Common Vulnerabilities and Exposures | 全球公开漏洞编号（如 `CVE-2024-xxxx`） |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+
+
+### 精通级毕业验收项目与交付标准（现代多形态软件分析、固件审计与 AI 辅助逆向工作流（含 REA / Electron / .NET / Wasm））
+
+- **综合实战任务**：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：`ELF`、`APK`、`MCP`、`API`。
+- **安全与边界红线**：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 结论必须有地址、字节、报文或日志证据支撑，区分事实与推断 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 凭工具猜结果就下结论，跳过哈希保全与环境隔离 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

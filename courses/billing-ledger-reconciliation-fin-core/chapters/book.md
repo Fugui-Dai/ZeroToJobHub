@@ -802,8 +802,6 @@
 
 3. 修正只能通过新调整凭证，历史封账和审计导出不可被覆盖。
 
-官方资料：[PostgreSQL](https://www.postgresql.org/docs/current/)；[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)。
-
 ### 第 25 课 `【进阶精通】` 对账平台架构：导入、标准化、规则引擎与差异工单怎样解耦
 
 渠道越多，对账越不该写成每个渠道一份脚本。平台要把不可变原始文件、标准化交易、匹配运行、差异状态和处置命令分开，使新增渠道只需适配器和规则。
@@ -833,8 +831,6 @@
 2. 为每个渠道适配器验证行数控制、总额校验和未知字段告警。
 
 3. 报表可追溯到原始文件行号与匹配规则版本，新增渠道不复制账务核心。
-
-官方资料：[Kafka](https://kafka.apache.org/documentation/)；[PostgreSQL](https://www.postgresql.org/docs/current/)。
 
 ## 阶段五：精通合规、不可篡改审计、发票与灾备复盘（第 26–30 课）
 
@@ -933,8 +929,6 @@
 2. 验证部分退款、全额退款、折让、拒付和重复通知不会重复红冲。
 
 3. 所有税码、税率、发票状态和冲减时点有财务审批与审计证据。
-
-官方资料：[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)；[PBOC](https://www.pbc.gov.cn/)。
 
 ### 第 29 课 `【进阶精通】` 账务灾备与可重放恢复：不只是把数据库备份起来
 
@@ -1158,3 +1152,34 @@
 - Temporal 或成熟工作流引擎：编排支付、退款、提现、对账和人工复核的长流程补偿。
 
 > 组合用法口诀：先分三层职责 → 一切资金变化写复式凭证 → 业务幂等与余额约束 → 原快照退款与分账 → 逐笔 T+1 对账 → 差异挂账与证据闭环。
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`PostgreSQL`** | PostgreSQL | 功能极强的开源关系型数据库 |
+
+
+### 精通级毕业验收项目与交付标准（账务核心与三方对账全链路：复式记账、清结算、资金分摊与 T+1 平账（30 课 + 3 附录））
+
+- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`OWASP`、`SLA`、`SOP`、`RTO`。
+- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

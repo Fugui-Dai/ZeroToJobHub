@@ -1950,3 +1950,35 @@ Pandas 默认按 **Index 标签** 对齐相加，而非按行位置对齐。先 
 **根因与修复**：所有时间戳字段入湖时强制带明确时区（`UTC`），输出面向业务自然日指标时显式 `.dt.tz_convert("Asia/Shanghai").dt.date`（DuckDB 使用 `ts AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'`），并在字段命名中体现口径（如 `paid_at_utc` vs `biz_date_bj`）。
 
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`OLAP`** | Online Analytical Processing | 分析型查询：扫海量历史数据做汇总报表 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`OLTP`** | Online Transaction Processing | 交易型数据库：扛下单/扣款等高频小事务 |
+| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+
+
+### 精通级毕业验收项目与交付标准（Python 现代数据分析栈精通：Pandas 2.x、Polars、DuckDB、Arrow 与 Parquet 大文件实战（32 课 + 3 附录））
+
+- **综合实战任务**：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：`CSV`、`OOM`、`RAM`、`JSON`。
+- **安全与边界红线**：严守用户隐私脱敏与数据最小可见原则。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1912,3 +1912,35 @@ Strapping 引脚是芯片上电/复位即刻被硬件采样以决定启动模式
 **防再发铁律**：任何联网项目建立第一天就创建 `secrets.h` / `secrets.py` + `secrets.example.*` 模板，把真实凭证文件名写死进 `.gitignore`；一旦误泄，**第一步永远是立即去后台吊销并重置密钥**，而不是只删文件。
 
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`GND`** | Ground（地线 / 0V） | 电路参考零电位，模块互联常需共地 |
+| **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
+| **`BLE`** | Bluetooth Low Energy | 低功耗蓝牙：手环、门锁、小程序配网常用 |
+| **`GPIO`** | General-Purpose Input/Output | 单片机通用引脚，用来读按钮或控灯/继电器 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+
+
+### 精通级毕业验收项目与交付标准（ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（32 课 + 3 附录））
+
+- **综合实战任务**：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。核心检验术语：`S3`、`I2C`、`GND`、`MQTT`。
+- **安全与边界红线**：留存本地安全模式，防远程指令误触发高危执行器。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 断网 5 分钟恢复后不丢关键状态、不无限重连打爆服务端 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 证书/密码写死固件源码且无唯一设备身份与回滚分区 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

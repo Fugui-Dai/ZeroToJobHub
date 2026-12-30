@@ -2839,3 +2839,23 @@ class AuthInterceptor extends Interceptor {
 ### 三、随身工具箱与老手组合口诀
 
 工具箱应包含 `flutter doctor -v`、`flutter analyze`、`flutter test --coverage`、`flutter test integration_test`、DevTools（Widget Rebuild Stats / Performance / Memory）、`flutter pub outdated`、`--analyze-size`、符号表归档脚本和双端真机矩阵。口诀是：“先约束、后样式；先本地、后同步；先身份、后 key；先测量、后优化；先灰度、后全量。”每条口诀都要能落成一条验收命令或一个可复现案例，不是贴在墙上的装饰。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`Wasm`** | WebAssembly | 浏览器里接近原生速度运行的二进制代码格式 |
+| **`PATH`** | 环境变量 PATH | 系统查找可执行命令的目录清单；报“找不到命令”常因没加进它 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`ELF`** | Executable and Linkable Format | Linux / Android 可执行程序与 `.so` 动态库格式 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`JNI`** | Java Native Interface | 让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`DPI`** | Dots Per Inch | 鼠标灵敏度，或印刷/图像每英寸点数 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |

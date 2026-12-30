@@ -1132,3 +1132,35 @@ class WifiSession(
 
 给一套“手机通过 BLE 给设备配网”的模拟环境：让徒弟在 Android 12+ 与旧系统分别生成权限申请，模拟 BluetoothLeScanner 找到设备、串行完成 discover/MTU/CCCD、发送加密 Wi-Fi 配置、设备连接路由器、手机通过 NetworkCallback 绑定目标网络，再人为断电、拒绝权限、制造 status 133 与弱信号。要求每条失败路径都有明确 UI、日志字段、超时、退避、资源释放与恢复方式；最后用真机或诚实标注“未硬件验证”，并让另一名同事按 Runbook 复现。能说清证据边界、做出可回滚修复，才是真正掌握无线互联。
 
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`BLE`** | Bluetooth Low Energy | 低功耗蓝牙：手环、门锁、小程序配网常用 |
+| **`MTU`** | Maximum Transmission Unit | 单个网络包最大字节数，设错会导致打不开网页或断流 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`RTT`** | Round-Trip Time | 往返耗时：请求从发出到收到回复的毫秒数 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`Passkey`** | Passkey（通行密钥） | 用指纹/面容替代密码的防钓鱼登录技术 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`EDR`** | Endpoint Detection and Response | 装在终端电脑上的行为监控与威胁响应工具 |
+| **`DHCP`** | Dynamic Host Configuration Protocol | 路由器自动给连网设备分配 IP 地址的管家 |
+| **`Zigbee`** | Zigbee | 低功耗智能家居网状无线协议，断外网可本地联动 |
+
+
+### 精通级毕业验收项目与交付标准（蓝牙（Classic / BLE）与 Wi-Fi 开发实战（含 Android）（40 课 + 4 附录））
+
+- **综合实战任务**：搭建一条端到端音视频处理/传输验证链路并记录码率、延迟、同步偏差与兼容设备表。核心检验术语：`BLE`、`MTU`、`API`、`UUID`。
+- **安全与边界红线**：遵守音视频版权、肖像权与直播合规标识要求。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 在不同浏览器/移动端播放无严重音画不同步、破音或黑屏 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测单一格式和本机网卡，遇弱网丢包或编码不支持就全挂 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1120,3 +1120,48 @@ exit "$status"
 
 随身命令只负责取证和复现：`llvm-readelf -lW` 看段对齐，`llvm-readelf --dyn-syms` 看导出符号，`llvm-nm`/`llvm-objdump` 看符号与反汇编，`ndk-stack -sym`/`llvm-symbolizer` 还原地址，`adb shell cmd package` 与设备日志确认安装/加载路径，`simpleperf` 与 `perfetto` 记录时间线。交付记录至少写：输入版本、ABI、NDK 版本、是否 sanitizer、结果摘要、失败样本、修复提交、回归证据和未验证边界。工具箱的目标不是把“看起来能跑”包装成结论，而是让同事在干净机器上按记录重放同一结果；如果无法重放，结论只能写成待验证风险。
 
+
+
+### 附：JNI / NDK 跨界调用与 16 KB 产物核验链路图
+
+```text
+Kotlin / Java 层 ──(批量 Buffer / 避免循环高频跨界)──▶ JNI 桥接层（缓存 jmethodID/jfieldID）
+                                                        │
+                                                        ▼
+                                            C/C++ Native (.so 动态库)
+                                                        │
+                                                        ▼
+                  打包门禁：abiFilters 锁定 → llvm-readelf -lW 校验 16 KB 段对齐 → APK/AAB 交付
+```
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`JNI`** | Java Native Interface | 让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁 |
+| **`NDK`** | Native Development Kit | 在 Android 里编译 C/C++ 原生库的工具包 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
+| **`ELF`** | Executable and Linkable Format | Linux / Android 可执行程序与 `.so` 动态库格式 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`SHA-256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对安装包是否被篡改 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+
+
+### 精通级毕业验收项目与交付标准（JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录））
+
+- **综合实战任务**：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：`JNI`、`NDK`、`API`、`APK`。
+- **安全与边界红线**：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

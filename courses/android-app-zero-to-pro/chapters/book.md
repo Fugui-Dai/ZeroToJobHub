@@ -2540,3 +2540,23 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 - LeakCanary（开发期自动揪出 Activity/Fragment 内存泄漏）
 
 > **组合用法口诀**：单向数据流 UI = f(State) → ViewModel + StateFlow 管状态 → Room 缓存 + Retrofit 网络 → Profiler 验零泄漏 → R8 混淆签名打包
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`ANR`** | Application Not Responding | Android 主线程卡死弹出“应用无响应” |
+| **`MVI`** | Model-View-Intent | 单向数据流架构：动作→不可变状态→重绘界面 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`Passkey`** | Passkey（通行密钥） | 用指纹/面容替代密码的防钓鱼登录技术 |
+| **`NFC`** | Near Field Communication | 近场通信：几厘米一碰刷门禁或公交卡 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`WebP`** | Web Picture Format | 体积小加载快的现代网页图片格式 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |

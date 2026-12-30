@@ -1648,3 +1648,34 @@ def adjust_pvalues(p_list, alpha=0.05, method="fdr_bh"):
 **根因与教训**：实验期内的启动天数本身受到了实验组策略的直接影响（属于后处理变量/中介或对撞），塞进 CUPED 会破坏无偏性。**协变量 `X` 的取数时间窗口必须强制卡死在 `experiment_start_time` 之前！**
 
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`DAG`** | Directed Acyclic Graph | 有向无环图：任务按依赖排开且不能形成死循环 |
+| **`ARPU`** | Average Revenue Per User | 平均每活跃用户收入 |
+| **`AUC`** | Area Under ROC Curve | 分类模型区分能力分（0.5 瞎猜，越接近 1 越好） |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`B2B`** | Business to Business | 企业对企业生意（决策链长、重合同与 ROI） |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`ML`** | Machine Learning | 机器学习：从数据中自动找规律而非全写死规则 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+
+
+### 精通级毕业验收项目与交付标准（统计学、A/B 实验设计与因果推断精通：假设检验、CUPED、DID、PSM 与 Uplift 建模（32 课 + 3 附录））
+
+- **综合实战任务**：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：`GMV`、`DAG`、`ARPU`、`AUC`。
+- **安全与边界红线**：严守用户隐私脱敏与数据最小可见原则。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -809,7 +809,6 @@ startActivity(intent, options.toBundle())
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 生产验收、灰度与现场数据"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 生产验收、灰度与现场数据</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>座舱问题在实验室往往难复现，需要受控灰度/现场指标反馈，但数据采集必须尊重隐私、最小化和安全边界。量产门禁应同时看崩溃/重启、首帧、音频/显示失败、温控和用户投诉。</p>
-<p>真正做对这件事的标准不是“命令跑过一次”，而是换版本、换设备、断连或越界输入时，系统仍能拒绝错误并保留现场。</p>
 <p>先把核心机制拆开。</p>
 <ul><li>埋点只收集必要性能与错误类别，语音/画面/位置默认不上传原始内容；标识与保留期要明确。</li><li>灰度按硬件修订、温区、语言、摄像头/功放配置分组，避免样本偏差；异常阈值要可回滚。</li><li>现场数据用于发现趋势，不替代实验室授权验证；安全相关失败应立即停止发布并保留设备/日志。</li><li>每版记录构建、签名、配置、校准、DSP/摄像头固件与回归结果，保证问题能复现。</li></ul>
 <p>落地时按下面的最小闭环执行。</p>
@@ -893,12 +892,17 @@ startActivity(intent, options.toBundle())
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-750" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-748" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画资源/安全域与截止时间，再画功能流程；娱乐故障、显示 HAL 死、功放断、摄像头缺失、STR 失败五件事都要提前有降级。第二，音频用优先级矩阵和三层路由表，显示用角色白名单；任何“让普通应用直接上仪表/高权限音频”的方案立即否决。第三，倒车/语音/多屏验收只看真实、同步、有效的结果和 P99，不用最快一次或假画面掩盖失败。</p>
-<h3 id="sec-7-754" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-752" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括普通通知覆盖仪表、副驾视频全屏抢焦点、安全提示被娱乐音量压住、AudioPolicy 与 DSP 映射不一致、AEC 参考延迟错、语音低置信度误执行、Early RVC 先显示旧帧/绿屏、2 秒只统计进程启动、STR 后复用旧 Surface、热控降频拖垮倒车。排查顺序是：确认是否涉及真实车辆并立即停止危险注入；冻结用户动作/HAL/显示/音频/温度时间线；确认故障边界与受影响安全功能；回退到已知良好配置或安全降级；单变量修复后跑完整多场景回归。</p>
-<h3 id="sec-7-758" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-756" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。</p>
+<h3 id="sec-7-760" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ASR</code></strong></td><td>Automatic Speech Recognition</td><td>语音转文字技术</td></tr><tr><td><strong><code>TTS</code></strong></td><td>Text-to-Speech</td><td>文字转语音合成技术</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>OCR</code></strong></td><td>Optical Character Recognition</td><td>光学字符识别：把图片/扫描 PDF 文字转成可复制文本</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
+<h3 id="sec-7-780" class="sub-h3">精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））</h3>
+<ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>P99</code>、<code>ASR</code>、<code>TTS</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">

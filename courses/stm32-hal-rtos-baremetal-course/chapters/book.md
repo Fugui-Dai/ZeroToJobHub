@@ -957,3 +957,23 @@ CPU 访问内存先经 D-Cache，而 DMA 绕过 Cache 直接读写物理 SRAM，
 - **桌面硬件四件套**：带宽 ≥ 100 MHz 双通道示波器（务必配差分探头测强电）、Saleae 兼容逻辑分析仪（用于解码 UART/SPI/I2C/CAN）、DAPLink / ST-Link V3 / J-Link 调试器、带限流显示的程控直流电源 + 高动态电流表（PPK2）。
 - **软件常备利器**：STM32CubeMX、VS Code + Cortex-Debug、`arm-none-eabi-gcc` 全套命令行工具、OpenOCD / PyOCD、SEGGER Ozone / SystemView（可视化观察 FreeRTOS 任务抢占时间轴）、本课程内置三标签互动工程实验室。
 - **五步黄金排障流**：① 先测供电电压、纹波与复位脚电平（确认硬件活着）；② 复核时钟树、`VTOR`、Flash Wait States 与链接脚本地址边界；③ 用逻辑分析仪抓真实总线波形（别盲猜软件协议）；④ 若崩溃则导出 `PC/LR/CFSR/BFAR` 并用 `addr2line` 直击源码行；⑤ 每次只改一个变量做回归验证，并固化进自动化单测或发布检查清单。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`ISR`** | Incremental Static Regeneration | 增量静态再生：静态页按周期后台局部刷新 |
+| **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
+| **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`RTOS`** | Real-Time Operating System | 实时操作系统，保证关键任务准点响应 |
+| **`GPIO`** | General-Purpose Input/Output | 单片机通用引脚，用来读按钮或控灯/继电器 |
+| **`RS-485`** | RS-485 | 抗干扰强的工业双绞线差分串口，可拉几百米挂多表 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`PID`** | Proportional-Integral-Derivative | 自动控制经典算法（仅控制课；OS 课指进程号） |

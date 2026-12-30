@@ -7,9 +7,9 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Android / Linux 系统移植与 ROM 定制实战：Bring-up / 裁剪 / 签名与 OTA（40 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rom_porting_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=3" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=4" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
 <!-- ZTJH_THEME_END -->
 </head>
 <body>
@@ -1007,6 +1007,8 @@ sha256sum --check SHA256SUMS</code></pre></div>
 <ul><li>启动与内核：串口、U-Boot、TF-A/SPL、FIT、设备树、DRM、<code>dmesg</code>、pstore、initcall 调试。</li><li>构建与根文件系统：Buildroot、Yocto/BitBake、meta-layer、sysroot、erofs、f2fs、squashfs、ubifs、overlayfs。</li><li>Android ROM：Repo/Git、Soong、VNDK/VINTF、SELinux、APEX、RRO、Launcher、<code>sign_target_files_apks</code>、<code>lpunpack</code>/<code>lpmake</code>。</li><li>OTA 与恢复：<code>payload.bin</code>、<code>COW</code>、update_engine、<code>fastbootd</code>、SWUpdate、RAUC、Mender、OSTree、AVB/vbmeta、anti-rollback。</li><li>安全与量产：release 密钥托管、FBE、KeyMint、StrongBox、secure boot、efuse 工装、ASB/CVE、CTS/VTS/GTS/STS、MADA/EDLA。</li><li>组合口诀：先恢复再点火，差异进自有目录；只读底座可验证，可写数据做断电；签名哈希加防回滚，容量按峰值算；不可逆先小批证，灰度监控能回退。</li></ul>
 <h3 id="sec-7-1156" class="sub-h3">四、一招验真：带徒弟完成一次可审阅的发布</h3>
 <p>给一块授权开发板或模拟分区表，让徒弟独立交付一份发布包：从锁定 manifest 重建 <code>device/</code> 与 <code>erofs</code>/只读系统，说明 init/SELinux 关键路径，完成 release 签名与 AVB 检查，生成经签名校验的 OTA/整包兜底，模拟一次 COW 爆盘或断电失败并按 Runbook 回滚。必须提供实际命令输出、镜像哈希、证书公开指纹、测试日志与未验证风险；任何 <code>efuse</code>、FRP、真实私钥或量产机操作都不得在无授权演练中出现。能把这些证据解释给另一位工程师复现，才说明真正掌握了从新板 Bring-up 到量产维护的闭环。</p>
+<h3 id="sec-7-1161" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>ROM</code></strong></td><td>Read-Only Memory</td><td>只读存储器：断电不丢数据的固定存储</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>CVE</code></strong></td><td>Common Vulnerabilities and Exposures</td><td>全球公开漏洞编号（如 <code>CVE-2024-xxxx</code>）</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C 更快但多用线的同步总线，屏幕/Flash 常用</td></tr></tbody></table></div>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
@@ -1021,7 +1023,7 @@ sha256sum --check SHA256SUMS</code></pre></div>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "rom_porting_v1", "total": 43};</script>
-<script src="../../assets/course-runtime/course.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

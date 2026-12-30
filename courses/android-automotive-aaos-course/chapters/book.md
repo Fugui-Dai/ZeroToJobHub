@@ -1062,3 +1062,23 @@ adb shell cmd car_service inject-vhal-event "$VHAL_PROPERTY_ID" "$VHAL_AREA_ID" 
 
 三类追问是：“车辆状态未知时怎么办？”“App、CarService 或网络断开时谁降级？”“请给出模拟器/授权台架的复现与证据，以及哪些结果尚未实车验证？”答不出时不要用“行业通用”搪塞，应回到官方 API、config、接口文档和可复现实验。能画清边界、遵守行车安全、提供证据并诚实说明未验证项，才具备量产座舱工程师的判断力。
 
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`MCU`** | Microcontroller Unit | 单片机/微控制器（如 STM32/ESP32） |
+| **`AAOS`** | Android Automotive OS | 直接跑在车机硬件上的车载 Android 系统 |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`SOME/IP`** | Scalable service-Oriented MiddlewarE over IP | 车载以太网服务通信中间件协议 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`DoIP`** | Diagnostics over IP | 跑在车载以太网上的高速诊断协议 |
+| **`UDS`** | Unified Diagnostic Services | 汽车故障诊断标准协议（读故障码/刷 ECU） |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |

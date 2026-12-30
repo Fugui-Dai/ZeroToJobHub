@@ -344,3 +344,42 @@
 > **组合用法口诀**：能力查询 → 最小管线与命令 → 验证层零错误 → 抓帧画依赖 → 单变量同步/带宽优化 → 目标设备复测。
 
 > **合规与责任底线**：图形 API 与驱动行为必须以对应版本规范、验证层和官方文档为准；调试工具、驱动 Beta 和显卡厂商工具只从官方渠道获取。不要抓取未授权商业游戏内容，不伪造 GPU 型号、帧时或带宽数据；移动端 GPU 行为要真机验证。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`WebGPU`** | WebGPU | WebGL 的现代升级版，兼顾 3D 渲染和浏览器计算 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HDR`** | High Dynamic Range | 高动态范围：亮处不过曝、暗处有细节的画面标准 |
+| **`FPS`** | Frames Per Second | 每秒画面帧数：越高越顺滑（常见 30/60/120 帧） |
+| **`GPU`** | Graphics Processing Unit | 图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算 |
+| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |
+
+
+### 附：Vulkan / Metal / DirectX 12 核心概念横向对照表
+
+| 底层概念 | Vulkan（跨平台） | DirectX 12（Windows/Xbox） | Metal（Apple 全家桶） | 一句话大白话 |
+| :--- | :--- | :--- | :--- | :--- |
+| **GPU 逻辑设备** | `VkDevice` | `ID3D12Device` | `MTLDevice` | 跟显卡打交道的总句柄，用来创建一切资源 |
+| **命令缓冲** | `VkCommandBuffer` | `ID3D12GraphicsCommandList` | `MTLCommandBuffer` | 先在 CPU 把“要画什么”录成清单，再整批交给 GPU |
+| **命令队列** | `VkQueue` | `ID3D12CommandQueue` | `MTLCommandQueue` | 显卡接收并排队执行渲染/计算任务的工作线 |
+| **管线状态对象** | `VkPipeline` | `ID3D12PipelineState` | `MTLRenderPipelineState` | 提前编译好的 Shader + 混合/深度配置，减少运行时卡顿 |
+| **资源屏障/同步** | `VkImageMemoryBarrier` | `D3D12_RESOURCE_BARRIER` | 隐式跟踪 / `MTLFence` | 明确告诉 GPU“先写完贴图再读”，否则画面花屏闪烁 |
+| **着陆交换链** | `VkSwapchainKHR` | `IDXGISwapChain` | `CAMetalLayer` | 双/三缓冲轮流显示画面，防撕裂 |
+
+**现代底层图形 API 必查 3 个排障开关**：① 开发期必开 Validation Layer（Vulkan）/ Debug Layer（DX12）/ Metal API Validation，90% 黑屏和闪退会直接报出违规行；② 使用 RenderDoc / PIX / Xcode GPU Frame Capture 逐 DrawCall 抓帧核对输入纹理与深度缓冲；③ 先测通“清屏纯色 → 三角形 → 贴图矩形 → 深度测试”，一次只加一个复杂度。
+
+
+### 精通级毕业验收项目与交付标准（现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录））
+
+- **综合实战任务**：完成一个渲染/Shader/联机同步演示并附帧耗时或丢包延迟测试对比数据。核心检验术语：`API`、`WebGPU`、`IDE`、`HDR`。
+- **安全与边界红线**：严格做服务端权威校验防基础作弊，遵循跨端发布规范。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 开启图形校验层/抓帧工具无致命告警，弱网/高帧率下行为可预测 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 忽略 GPU 资源屏障或只在局域网 0 延迟测联机同步 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

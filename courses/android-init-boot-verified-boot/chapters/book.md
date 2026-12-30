@@ -619,8 +619,6 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 综合题给出一个模拟器或自有板：上电后串口只到 first stage init，设备重启两次后回滚旧槽。你需要在不损害数据的前提下定位并修复。
 
-真正做对这件事的标准不是“命令跑过一次”，而是换版本、换设备、断连或越界输入时，系统仍能拒绝错误并保留现场。
-
 先把核心机制拆开。
 
 - 第一步确认槽位与回滚状态，第二步保存串口/pstore，第三步查 fstab、AVB 描述符、动态分区和 verity。
@@ -768,3 +766,32 @@ AVB/验证启动、dm-verity、Enforcing SELinux、正式密钥、rollback index
 ### 三、随身工具箱与组合口诀
 
 工具箱包括授权串口、picocom/终端日志、adb、fastboot（只读优先）、avbtool、模拟器/Cuttlefish、pstore/ramoops、dmesg、logcat、tombstone 符号化、Perfetto 与 bootchart、A/B 槽位查询和可恢复镜像。口诀：先看最早层，再谈根因；每次改一项，日志按时间；签名护启动，哈希护只读；双槽能回滚，量产不宽松；首帧要真实，倒车先保底。
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`PID`** | Proportional-Integral-Derivative | 自动控制经典算法（仅控制课；OS 课指进程号） |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`GND`** | Ground（地线 / 0V） | 电路参考零电位，模块互联常需共地 |
+| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |
+
+
+### 精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））
+
+- **综合实战任务**：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：`SELinux`、`HAL`、`UART`、`SoC`。
+- **安全与边界红线**：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

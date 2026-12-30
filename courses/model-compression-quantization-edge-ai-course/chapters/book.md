@@ -1333,3 +1333,23 @@ adb shell "cat /sys/class/thermal/thermal_zone*/temp"          # Android / Linux
 **根因**：BF16 指数位宽同 FP32（上限 `3.4×10^38`），训练期某层残差累加峰值达到 `85000` 毫无感觉；一转 FP16（上限 `65504`）瞬间上溢成 `Inf`，再经 Softmax `Inf/Inf` 全网沦为 `NaN`。
 **铁律**：凡是由 BF16 转 FP16 的模型，第一时间用 `polygraphy` 扫描每层 `max|x|` 与 `isfinite`，定位超 `65504` 的层单独强制保留 FP32 累加或缩放残差因子。
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`NPU`** | Neural Processing Unit | 专做低功耗 AI 推理加速的芯片单元 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`FPS`** | Frames Per Second | 每秒画面帧数：越高越顺滑（常见 30/60/120 帧） |
+| **`CUDA`** | Compute Unified Device Architecture | 英伟达显卡并行计算平台 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`vLLM`** | vLLM | 高并发开源大模型推理引擎 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |

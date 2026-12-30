@@ -643,3 +643,35 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 - OWASP Cheat Sheet Series（选型与参数核对）
 
 > **工程口诀**：编码哈希莫混加密 → 密码慢算加盐底 → 数据认证用 AEAD → 密钥托管常轮换。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`AES`** | Advanced Encryption Standard | 主流对称加密标准：同一密钥加解密，速度快 |
+| **`HMAC`** | Hash-based Message Authentication Code | 带共享密钥的消息防篡改签名 |
+| **`SHA-256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对安装包是否被篡改 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`MD5`** | Message-Digest Algorithm 5 | 老旧指纹算法，易碰撞伪造，禁用于密码或安全签名 |
+| **`Ed25519`** | Edwards-curve Digital Signature | 高速安全的现代签名算法，SSH 密钥推荐 |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`RSA`** | Rivest–Shamir–Adleman | 经典非对称加密算法：公钥加密/验签，私钥解密/签名 |
+| **`KMS`** | Key Management Service | 密钥管理服务：集中保管、轮换和审计加密主密钥 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`PKI`** | Public Key Infrastructure | 靠数字证书与签发机构（CA）建立可信身份的体系 |
+
+
+### 精通级毕业验收项目与交付标准（实用密码学工程与常见编码/算法识别实战）
+
+- **综合实战任务**：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：`AES`、`HMAC`、`SHA-256`、`TLS`。
+- **安全与边界红线**：严禁对未授权目标执行扫描、渗透或攻击。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 附可复现证据与修复前后对比，不留新绕过口 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠扫描器导出报告不验证，或只在前端做假拦截 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

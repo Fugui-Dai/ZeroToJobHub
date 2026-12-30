@@ -1794,3 +1794,23 @@ def audit_optimizer_setup(model, optimizer):
 **修复**：Checkpoint 必须原子化保存 `{model, optimizer, scheduler, scaler, step, rng_state}` 六件套，恢复时严格核对打印的 `current_lr` 与中断前一致。
 
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`LoRA`** | Low-Rank Adaptation | 低秩微调：只改一小部分外挂参数，大幅省显存 |
+| **`MAE`** | Mean Absolute Error | 平均绝对误差，预测值和真实值平均差多少 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`RLHF`** | RL from Human Feedback | 用人类偏好打分微调大模型，让回答更安全贴合需求 |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`NLP`** | Natural Language Processing | 自然语言处理：让电脑理解、翻译和生成人类语言 |
+| **`HBM`** | High Bandwidth Memory | 堆叠在 AI 芯片旁的超高带宽显存 |
+| **`DAG`** | Directed Acyclic Graph | 有向无环图：任务按依赖排开且不能形成死循环 |
+| **`GPU`** | Graphics Processing Unit | 图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算 |
+| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |

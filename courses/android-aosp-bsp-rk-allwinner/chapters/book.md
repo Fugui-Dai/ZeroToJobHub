@@ -987,3 +987,23 @@ sha256sum "$WORK"/*.img > unpacked.sha256
 
 最后用发布评审方式答辩：为什么改这一层、对 system/vendor 边界有什么影响、谁负责密钥和供应链、如何确认没有碰 efuse/DRM、如何回滚、证据在哪。能把这些说清并由另一位工程师复现，才算完成从“会编译”到“能交付可恢复的量产 BSP”的跨越。
 
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`NPU`** | Neural Processing Unit | 专做低功耗 AI 推理加速的芯片单元 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |

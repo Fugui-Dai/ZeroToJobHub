@@ -499,3 +499,34 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 `Ghidra` · `GNU Binutils (readelf/objdump/addr2line/c++filt)` · `WinDbg / GDB / LLDB` · `Sysinternals ProcMon / Sigcheck` · `Wireshark` · `YARA` · `VS Code`
 
 > **标准工作流口诀**：算哈希验签名 → 看头节与熵值 → 隔离快照观测行为 → 归档符号与加固编译 → YARA 白名单回归上线。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`ELF`** | Executable and Linkable Format | Linux / Android 可执行程序与 `.so` 动态库格式 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`Mach-O`** | Mach Object | macOS / iOS 可执行程序与动态库格式 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`MD5`** | Message-Digest Algorithm 5 | 老旧指纹算法，易碰撞伪造，禁用于密码或安全签名 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`GUI`** | Graphical User Interface | 图形界面：有窗口、按钮和图标，用鼠标点击操作 |
+| **`EDR`** | Endpoint Detection and Response | 装在终端电脑上的行为监控与威胁响应工具 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+| **`Git`** | Git | 分布式版本控制工具：记录代码历史、支持分支协作和回滚 |
+
+
+### 精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））
+
+- **综合实战任务**：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：`ELF`、`SHA256`、`API`、`Mach-O`。
+- **安全与边界红线**：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 结论必须有地址、字节、报文或日志证据支撑，区分事实与推断 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 凭工具猜结果就下结论，跳过哈希保全与环境隔离 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

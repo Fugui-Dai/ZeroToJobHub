@@ -616,3 +616,23 @@ TDengine / TimescaleDB (原始 30 天 + 15min/日降采样)
 - **Wireshark**：抓包解析 Modbus TCP（`502`）与 OPC UA（`4840`）通信异常。
 
 > **落地顺序**：隔离线单台先通 → 校验 `8N1/8E1` 与 `CRC` → `CDAB` 核验浮点 → 点表死区解耦与 SQLite 落盘 → 单向 MQTTS/OPC UA 加密上云。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`Modbus`** | Modbus Protocol | 工业现场经典通信协议（常跑 RS-485 或 TCP） |
+| **`RS-485`** | RS-485 | 抗干扰强的工业双绞线差分串口，可拉几百米挂多表 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`PLC`** | Programmable Logic Controller | 工厂产线耐干扰的工业控制大脑 |
+| **`OPC UA`** | OPC Unified Architecture | 跨厂商工业物联网统一数据交换标准 |
+| **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`TVS`** | Transient Voltage Suppressor | 瞬态抑制二极管：挡住接口浪涌静电的保护元件 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`VLAN`** | Virtual Local Area Network | 虚拟局域网：用软件把交换机拆成多个隔离小网段 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`VPN`** | Virtual Private Network | 虚拟专用网络：在公网上拉一条加密隧道连回目标内网 |

@@ -7,9 +7,9 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>LLM 与 AI Agent 安全防护：提示词注入、RAG 权限与工具治理（26 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ais_sec_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=3" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=4" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
 <!-- ZTJH_THEME_END -->
 </head>
 <body>
@@ -103,7 +103,6 @@
 <p>上线门禁还应验证制品从下载到加载的完整链条：由受控构建环境拉取固定摘要，检查签名、许可证和漏洞清单，生成 SBOM 与模型卡差异，再进入隔离推理测试。加载器只从只读目录读取已批准文件，禁止临时下载、解压后执行和写入模型目录；运行账号不挂载云密钥、宿主套接字或其他租户数据。回滚包必须同时包含权重、分词器、配置、提示词模板、护栏与评测集版本，否则单独回退权重可能产生无法预测的行为。所有审批、哈希和测试结果进入发布记录，出现签名不符、来源变更或异常网络请求时立即拒绝上线并保留证据。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶 RAG 权限、Agent 授权与安全工具调用（第 10–15 课）</h2></section>
-<p>发布记录写清模型摘要、加载器、Tokenizer、依赖锁文件、运行账号、网络规则、评测结果与回滚版本，避免只记一个模型名称。</p>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 RAG 权限泄露：必须先按 ACL 过滤，再召回"><div class="lesson-head"><h3 class="lesson-title">第 10 课 RAG 权限泄露：必须先按 ACL 过滤，再召回 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>错误架构</strong>：先把所有文档向量召回，再让模型按用户权限挑选或“不要说出无权内容”。LLM 没有可靠访问控制，召回阶段已经让敏感内容进入上下文，泄露与日志风险无法靠提示词消除。</li><li><strong>正确顺序</strong>：服务端从认证会话得到用户与租户 → 在向量查询前按 ACL/标签/数据域过滤候选 → 只对授权文档做相似度检索 → 再按目的裁剪字段 → 生成带引用摘要。</li><li><strong>课堂配图</strong>：后续新增豆包占位图 <code>P-297</code> 对应“用户身份 → ACL 预过滤 → 安全向量检索 → 脱敏输出”的链路，见页面底部占位卡。</li><li><strong>权限变化</strong>：人员调岗、文档撤回、共享链接取消后，索引标签必须同步更新。不能只依赖入库时的静态元数据；可在查询层引入当前授权清单，并设置短期缓存。</li><li><strong>测试矩阵</strong>：租户 A 用户只能命中 A；跨租户 ID 请求被拒；公开与内部混合结果只出现有权项；文档撤回后立即不可召回；未登录访问不进入检索流程。</li><li><strong>自检</strong>：解释为什么“向量库里有 tenant_id 字段”还不够，必须确认查询本身在数据库/检索引擎层应用了该约束。</li></ul>
 <p>把RAG权限做成查询契约：输入不是“模型想查什么”，而是服务端确定的用户、租户、角色、资源标签与当前政策版本；检索引擎在候选排序前应用这些约束，只返回允许访问的文档ID和裁剪片段。缓存键包含主体与权限版本，文档撤回、分享取消或调岗后更新标签并清理相关缓存。输出引用回到服务端重新校验权限，不把检索器或模型给的tenant_id当授权事实。测试矩阵覆盖跨租户、公开与内部混合、已撤回版本、未登录、权限刚变化和恶意资源ID。如果无权内容已经进入上下文或调试trace，应按事件处理并检查日志、供应商和管理员访问，而不是仅修改回答文案。</p>
@@ -459,13 +458,15 @@ html:not([data-theme]) .ais-card,html:not([data-theme]) .ais-tool{background:#f8
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="附录 B：14 道折叠自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：14 道折叠自测 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-366" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-363" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>把所有 Prompt 当不可信代码审查</strong>：它会影响行为但不该拥有权限；关键检查放在模型之外的权威系统。</li><li><strong>先验证“无权数据是否进入上下文”</strong>：页面没显示秘密不代表安全，检索、缓存、trace 和供应商请求都可能已经带出数据。</li><li><strong>每次高风险工具调用都当一次 API 安全评审</strong>：谁调用、代表谁、改什么、参数谁填、能否回滚、是否需审批、失败如何拒绝，七问必答。</li></ol>
-<h3 id="sec-7-372" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-369" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">常见问题：团队把全部租户文档放进一个向量库，召回后用一句“只回答当前租户”隐藏；又把模型 JSON 直接交给删除接口，且把完整 prompt 写入公共日志。一次间接注入就让其他租户文本进入响应。标准排查顺序：关闭相关工具和连接器 → 撤销 token/密钥 → 保全脱敏审计与索引版本 → 修正查询层 ACL、工具授权和审批 → 清理被污染记忆/索引并从可信源重建 → 扩充回归测试与监控。</blockquote>
-<h3 id="sec-7-376" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-373" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>架构：数据流图、信任边界、工具能力矩阵、五道门禁。</li><li>数据：字段最小化、脱敏/假名化、查询层 ACL、短期凭证、密钥管理。</li><li>执行：JSON Schema、服务端身份绑定、幂等、dry-run、参数哈希审批令牌、沙箱。</li><li>验证：本地合成红队集、严重越权/跨租户/未审批执行指标、版本化模型与依赖。</li><li>运维：请求关联 ID、最小审计、异常工具检测、插件禁用开关、回滚与事故演练。</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：提示不是权限 → 外部内容当数据 → ACL 先于召回 → 工具能力最小化 → 参数身份服务端定 → 高危动作人确认 → 输出再按旧 Web 安全处理 → 红队回归再上线。</blockquote>
+<h3 id="sec-7-383" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>OAuth</code></strong></td><td>Open Authorization</td><td>第三方授权协议（如微信/GitHub 登录而不交出密码）</td></tr><tr><td><strong><code>IAM</code></strong></td><td>Identity and Access Management</td><td>云平台身份权限管理：按最小权限授权</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
@@ -480,7 +481,7 @@ html:not([data-theme]) .ais-card,html:not([data-theme]) .ais-tool{background:#f8
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ais_sec_v1", "total": 28};</script>
-<script src="../../assets/course-runtime/course.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

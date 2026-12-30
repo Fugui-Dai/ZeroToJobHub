@@ -1440,3 +1440,23 @@ Type 1 直接覆盖旧值，适合纠错但会静默改写历史口径；Type 2 
 > **口径收口语义层，对齐等宽去竖框；**  
 > **首屏六图带基准，筛选折叠留重置；**  
 > **行级安全必实测，结论叙事落行动。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DAX`** | Data Analysis Expressions | Power BI / Excel 建模分析公式语言 |
+| **`OLAP`** | Online Analytical Processing | 分析型查询：扫海量历史数据做汇总报表 |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
+| **`WCAG`** | Web Content Accessibility Guidelines | 网页无障碍标准（对比度、键盘可达、读屏支持） |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`B2B`** | Business to Business | 企业对企业生意（决策链长、重合同与 ROI） |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`SVG`** | Scalable Vector Graphics | 矢量图格式：无限放大不模糊，适合图标 Logo |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`DPI`** | Dots Per Inch | 鼠标灵敏度，或印刷/图像每英寸点数 |
+| **`SSO`** | Single Sign-On | 单点登录：公司内登一次，全部内部系统免重复输密码 |

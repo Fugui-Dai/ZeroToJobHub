@@ -886,3 +886,34 @@ clsx 按条件组合类名字符串，tailwind-merge 识别同组冲突类并保
 ### 三、随身工具箱与组合口诀
 - **工具**：Tailwind CSS 官方文档 & IntelliSense、Chrome DevTools Computed / Accessibility、Storybook、WCAG 对比度计算器、`pnpm audit` 与 Bundle Analyzer。
 - **组合口诀**：值进 Token，行为进无头，变体进 `cva`，合并进 `cn`，语义进 ARIA，稳定进文档。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`ARIA`** | Accessible Rich Internet Applications | 给网页组件加无障碍标签供读屏软件朗读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`SVG`** | Scalable Vector Graphics | 矢量图格式：无限放大不模糊，适合图标 Logo |
+| **`WCAG`** | Web Content Accessibility Guidelines | 网页无障碍标准（对比度、键盘可达、读屏支持） |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`SSR`** | Server-Side Rendering | 服务端渲染：服务器先拼好 HTML 再下发，首屏快利 SEO |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+
+
+### 精通级毕业验收项目与交付标准（Tailwind CSS、设计系统与可访问组件库实战（28 课 + 2 附录））
+
+- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`ARIA`、`API`、`DOM`、`CSP`。
+- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

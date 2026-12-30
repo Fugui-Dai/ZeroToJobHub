@@ -359,3 +359,18 @@ export function TaskApp() {
 - Vitest + React Testing Library（按真实用户视角写稳健回归测试）
 
 > **组合用法口诀**：组件先按 `children` 组合拆分 → 派生值渲染期直算 → 远端数据交 Query、表单交 RHF+Zod → 慢组件先 Profiler 再精准优化。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CRUD`** | Create, Read, Update, Delete | 增、删、改、查，业务软件最基本的四种操作 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`SPA`** | Single Page Application | 单页应用：点菜单不整页刷新，只换局部内容 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |

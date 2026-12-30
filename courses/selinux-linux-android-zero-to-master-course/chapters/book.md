@@ -1811,3 +1811,35 @@ alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 **复盘三：图省事直接 `audit2allow -a -M` 埋下的越权暗雷**  
 某业务上线后静态文件报 `403`（本质是运维 `mv` 了 `/root/dist` 到 `/srv/www`），值班人员顺手敲了网上抄来的 `audit2allow -a -M fix && semodule -i fix.pp`。当时网站立刻恢复了，但半年后安全渗透测试时，红队利用一个轻微的 PHP 文件读取漏洞，不仅读走了网站配置，还**成功读取了 `/root/.ssh/` 和管理员备份脚本**——复盘 `semodule -c -E fix` 一看，赫然躺着一句 `allow httpd_t admin_home_t:file { read open getattr };`。  
 - **教训**：**让业务“先跑起来”有 100 种办法，但安全工程只认最小权限那一种。** 掌握了本教程的排查闭环与审核清单，你就再也不会亲手给自己留这种定时炸弹。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`DAC`** | Digital-to-Analog Converter | 数模转换器：把数字信号变回电压或声音 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`CI/CD`** | Continuous Integration / Delivery | 自动化构建、测试、打包与发布流水线 |
+| **`Ansible`** | Ansible | 免客户端批量配置多台服务器的自动化运维工具 |
+
+
+### 精通级毕业验收项目与交付标准（SELinux 零基础到精通：Linux 强制访问控制、排障治理与 Android SEPolicy 实战（32 课 + 3 附录））
+
+- **综合实战任务**：独立完成一台 Linux 测试机的安全加固、网络排障与服务反向代理/TLS 部署清单。核心检验术语：`SELinux`、`DAC`、`SSH`、`HAL`。
+- **安全与边界红线**：操作前备份配置（如 `sshd_config`），保留备用会话防失联。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 遇到报错就盲目 `chmod 777` 或关防火墙，留下致命安全洞 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

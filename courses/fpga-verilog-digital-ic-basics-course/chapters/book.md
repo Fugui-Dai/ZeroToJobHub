@@ -1158,3 +1158,35 @@ gtkwave wave.fst
 - **Python (NumPy) / Octave**：提前生成定点化 `Q` 格式 FIR/DDS 系数表（`.hex/.coe`），并产出黄金参考向量喂给自检 Testbench。
 
 > **组合用法口诀**：Python 造定点黄金向量 → Verilator `-Wall` 静态体检 + 极速自检仿真 → 综合清零 Latch 并核对 BRAM/DSP 推断 → 写全 `create_clock` / `clock_groups` / `max_delay` 盯死 WNS/WHS → 精简 ILA 触发抓波闭环上板。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`ROM`** | Read-Only Memory | 只读存储器：断电不丢数据的固定存储 |
+| **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`PCB`** | Printed Circuit Board | 印制电路板：焊着电阻电容芯片的那块板子 |
+| **`DAC`** | Digital-to-Analog Converter | 数模转换器：把数字信号变回电压或声音 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`PCIe`** | Peripheral Component Interconnect Express | 主板上的高速扩展通道，显卡和高速固态硬盘都插在这里 |
+
+
+### 精通级毕业验收项目与交付标准（FPGA 与 Verilog/SystemVerilog 数字逻辑开发实战：FSM、跨时钟域 CDC、时序收敛与 AXI（32 课 + 3 附录））
+
+- **综合实战任务**：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：`CDC`、`DMA`、`SoC`、`ADC`。
+- **安全与边界红线**：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

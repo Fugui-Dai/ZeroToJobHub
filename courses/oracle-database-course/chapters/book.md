@@ -774,3 +774,35 @@ DDL 前后隐式提交不可回滚，勿与业务 DML 混事务；SQL 统一使�
 - RMAN / AWR 报告：备份恢复与性能体检核心工具。
 
 > **组合流程**：确认 `CON_NAME` 与 Schema → 强制绑定变量 `:p_id` → 慢 SQL 看 `DBMS_XPLAN.DISPLAY_CURSOR`。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`OLTP`** | Online Transaction Processing | 交易型数据库：扛下单/扣款等高频小事务 |
+| **`MVCC`** | Multi-Version Concurrency Control | 多版本并发控制：让读写尽量互不阻塞 |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+| **`ERP`** | Enterprise Resource Planning | 企业资源计划系统：打通财务/采购/库存/生产 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+| **`SQLite`** | SQLite | 免装服务器的单文件轻型数据库 |
+| **`MySQL`** | MySQL | 最常用的开源关系型数据库之一 |
+| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |
+| **`PostgreSQL`** | PostgreSQL | 功能极强的开源关系型数据库 |
+| **`Docker`** | Docker | 容器工具：把程序和依赖打成标准盒子，换机器也能稳跑 |
+
+
+### 精通级毕业验收项目与交付标准（Oracle 数据库零基础到企业级实战：23ai / 19c 与 PL/SQL）
+
+- **综合实战任务**：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：`UTF-8`、`OLTP`、`MVCC`、`LTS`。
+- **安全与边界红线**：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | `EXPLAIN` 无意外全表扫描，真实在临时库完成一次备份→恢复核对 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

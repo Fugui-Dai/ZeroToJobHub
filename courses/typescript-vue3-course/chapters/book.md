@@ -579,3 +579,33 @@ getter 是派生读取，副作用会破坏可预测/缓存/测试；写和 I/O 
 
 ### 三、随身工具箱与老手组合口诀
 工具：Vue DevTools、vue-tsc、Vite Analyzer、Pinia/Router 调试、Vitest + Vue Test Utils、浏览器 Performance/Network。口诀：状态有来源，派生不复制；副作用有清理，请求有版本；缓存看字段，权限问服务端。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`SSR`** | Server-Side Rendering | 服务端渲染：服务器先拼好 HTML 再下发，首屏快利 SEO |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+| **`Nginx`** | Nginx | 高性能网页服务器与反向代理网关 |
+
+
+### 精通级毕业验收项目与交付标准（Vue 3 响应式、组件、AJAX/Axios 与工程化求职实战（36 课 + 2 附录））
+
+- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`API`、`DOM`、`SSR`、`CORS`。
+- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1291,3 +1291,35 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
   2. **再查色域与 Stride**：若原生预览正常、进算法或自研 Shader 后变绿/发暗/发灰，90% 是 `rowStride`/`pixelStride` 越界或 BT.601/709 与 Limited/Full Range 错配；
   3. **三查 GPU 性能热点**：切出白屏/直通 Shader 对比帧率与帧耗时；使用 **RenderDoc**（桌面/安卓单帧抓取查看每个 FBO 中间纹理，一眼揪出哪一个 Pass 出了黑边或错位）、**Snapdragon Profiler / Arm Streamline / Xcode Metal GPU Capture** 定位过载 Fragment Shader；
   4. **四查长稳与同步**：用「屏幕显示毫秒级滚动数字时钟 + 每 10 秒响一声清脆嘀声」的校准视频对着镜头连录 15 分钟，回放首尾帧测出精确的音画漂移毫秒数，同时拉出 `meminfo Graphics` 曲线与温控降频日志——四关全过，方敢签字上线。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`RAW`** | Camera RAW Format | 未压缩原始感光照片数据，后期调整空间大 |
+| **`LUT`** | Look-Up Table | 调色查找表：快速套用一套色彩映射规则 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`sRGB`** | Standard RGB | 网页和普通屏幕最通用的标准色域 |
+| **`HDR`** | High Dynamic Range | 高动态范围：亮处不过曝、暗处有细节的画面标准 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`NPU`** | Neural Processing Unit | 专做低功耗 AI 推理加速的芯片单元 |
+| **`FPS`** | Frames Per Second | 每秒画面帧数：越高越顺滑（常见 30/60/120 帧） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`HEVC`** | High Efficiency Video Coding | 高效视频编码（H.265） |
+
+
+### 精通级毕业验收项目与交付标准（相机采集、ISP 图像处理与实时滤镜美颜管线（32 课 + 3 附录））
+
+- **综合实战任务**：搭建一条端到端音视频处理/传输验证链路并记录码率、延迟、同步偏差与兼容设备表。核心检验术语：`RAW`、`LUT`、`SDK`、`sRGB`。
+- **安全与边界红线**：遵守音视频版权、肖像权与直播合规标识要求。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 在不同浏览器/移动端播放无严重音画不同步、破音或黑屏 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测单一格式和本机网卡，遇弱网丢包或编码不支持就全挂 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1097,3 +1097,21 @@ jobs:
 最后把这次交付当作一次正式发布：谁负责版本、谁保管密钥、谁审批合规判断、谁在值班响应、用户从哪下载、证据保存在哪里，都应有明确名字和可执行步骤。能把这些讲清并让同事复现，才算真正从“会写软件”升级为“能把软件安全合法地交付到全球用户手中”。
 
 
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`SHA-256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对安装包是否被篡改 |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`SLSA`** | Supply-chain Levels for Software Artifacts | 防构建打包被投毒的供应链安全等级框架 |
+| **`HSM`** | Hardware Security Module | 防拆防偷的专用加密硬件保险箱 |
+| **`ANR`** | Application Not Responding | Android 主线程卡死弹出“应用无响应” |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`PIPL`** | Personal Information Protection Law | 《个人信息保护法》：处理个人隐私的中国法律红线 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`GDPR`** | General Data Protection Regulation | 欧盟通用数据保护条例，出海欧洲必守隐私法 |

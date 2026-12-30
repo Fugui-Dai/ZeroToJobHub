@@ -512,3 +512,23 @@ Python 镜像应使用明确版本的基础镜像，先复制锁文件与 `pypro
 工具箱：`uv`/锁文件 + `python -m venv` 隔离环境；FastAPI `/openapi.json` 与 Pydantic；SQLAlchemy 2 异步引擎、Alembic、数据库 `EXPLAIN`；Celery/ARQ + Redis；Sentry/OpenTelemetry + 请求 ID；Docker 多阶段构建与非 root；Nginx/Caddy 代理与 SSE 缓冲检查。
 
 组合口诀：**先边界，后框架；先契约，后实现；短事务，小消息；有超时，有幂等；能观测，能回滚；先演练，再上线。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SVG`** | Scalable Vector Graphics | 矢量图格式：无限放大不模糊，适合图标 Logo |

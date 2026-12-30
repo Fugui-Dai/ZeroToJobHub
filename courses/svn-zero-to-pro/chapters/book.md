@@ -1195,3 +1195,35 @@ Bash 运行前用 `bash -n` 做语法检查；生产阈值可改为只保留 7 �
 让徒弟在一个**一次性实验仓库**完成十步实战，师傅只看证据不看口头保证：① 建 trunk/branches/tags，初始修订由工具记录；② 在主干提交文本，再建分支；③ 主干与分支各改同一文本并制造冲突；④ 打开 `df`、保留双方有效意图，用 `e` 或编辑器合并，`r`/resolve 后验证；⑤ 创建新 tag，故意改已有 tag，确认 Hook 拒绝；⑥ 放入一个 `foo.psd` 手工重命名，修复为 `svn mv` 历史；⑦ 配置 `svn:eol-style native`、`svn:externals -r` 并提交属性；⑧ 用普通用户验证允许与拒绝路径、匿名失败、敏感目录越权失败；⑨ 执行 hotcopy、verify、恢复和一次新提交；⑩ 导出 authors 映射，按 `--stdlayout` 导入 Git，列出每个分支/标签映射与至少一个 LFS 文件的迁移结果。
 
 真正过关还要能口头回答“为什么”：`svn status` 的 K 与第 9 列如何不同；`svn update -r` 为什么不是回滚；`* =` 为什么是清空继承；`pre-commit` 为什么不能用客户端路径；hotcopy 与 dump 的差别；为什么 `--reintegrate` 不再是新流程中心；为什么 LFS 重写后不能在旧 SVN 双向上 dcommit。任一项只能背命令而说不出变量、边界和验证证据，就回到对应课重做。完成这张验真单，才算从“会用 SVN”升级为能维护团队历史与服务的人。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SVN`** | Apache Subversion | 集中式版本控制工具，代码统一存中央服务器 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`PATH`** | 环境变量 PATH | 系统查找可执行命令的目录清单；报“找不到命令”常因没加进它 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`URI`** | Uniform Resource Identifier | 统一资源标识符（URL 是最常见的一种） |
+| **`SHA-256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对安装包是否被篡改 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+
+
+### 精通级毕业验收项目与交付标准（SVN（Apache Subversion）版本控制：从零基础、工作副本到分支合并、权限运维与 Git 迁移精通（24 课 + 3 附录））
+
+- **综合实战任务**：搭建一条包含回归用例、报告输出与失败截图/日志归档的自动化验证流程。核心检验术语：`SVN`、`UUID`、`TLS`、`PATH`。
+- **安全与边界红线**：版本控制禁提交密钥与大临时产物，留清 README 复现步骤。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动” | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目堆一堆依赖固定 `sleep` 的脆测试，失败了没人信 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

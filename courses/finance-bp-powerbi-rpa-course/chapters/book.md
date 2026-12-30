@@ -314,3 +314,35 @@ GROUP BY dept_code, aging_bucket;
 - 关联课程：[《公司财务与创业财税》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html) + [《数据分析 Excel/SQL/BI》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html) + [《审计零基础到精通》](../audit-zero-to-pro/审计零基础到精通_财务报表审计内控与IT审计实战教程.html)
 
 > **组合用法口诀**：口径对齐先核账 → Query 清洗星型表 → DAX 度量防假平均 → 瀑布图拆量价结构 → RPA 减负保合规。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DAX`** | Data Analysis Expressions | Power BI / Excel 建模分析公式语言 |
+| **`ERP`** | Enterprise Resource Planning | 企业资源计划系统：打通财务/采购/库存/生产 |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`LTV`** | Lifetime Value | 用户终身价值：单客全生命周期贡献的毛利总和 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`CCC`** | China Compulsory Certification | 中国强制性 3C 认证，目录内产品没它不准销售 |
+| **`CAC`** | Customer Acquisition Cost | 获客成本：拉来一个付费客户的平均推广费 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`ROE`** | Return on Equity | 净资产收益率：股东自有本金一年能赚多少利润 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+| **`KPI`** | Key Performance Indicator | 关键绩效指标：量化考核结果的硬指标 |
+
+
+### 精通级毕业验收项目与交付标准（业财融合与财务 BP：经营分析、Power BI（DAX）、SQL 与 RPA（22 课 + 2 附录））
+
+- **综合实战任务**：完成一份模拟/脱敏企业的三大报表钩稽核对、盈亏平衡点测算或合同风险红线条款清单。核心检验术语：`DAX`、`ERP`、`SKU`、`ROI`。
+- **安全与边界红线**：仅作财务法务通识科普，正式方案须由持证会计师/律师审核。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 能解释利润≠现金流的差额来源，标清关键违约责任、管辖与举证点 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只签网上抄来的模板合同，或拿假发票/个人卡混收对公款 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

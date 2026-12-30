@@ -664,3 +664,35 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 - **Gazebo / Isaac Sim / MuJoCo**：低成本验证规划与控制逻辑。
 
 > **组合用法口诀**：先 `ros2 topic list/info -v/hz` 验数据流与 QoS → RViz2/Foxglove 核查 TF 树与单位（米/弧度，右手系）→ 仿真验证通过后再低速空场真机试跑。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`PID`** | Proportional-Integral-Derivative | 自动控制经典算法（仅控制课；OS 课指进程号） |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+| **`MCU`** | Microcontroller Unit | 单片机/微控制器（如 STM32/ESP32） |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`VLM`** | Vision-Language Model | 视觉语言多模态模型：既能看图又能答问 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`RTOS`** | Real-Time Operating System | 实时操作系统，保证关键任务准点响应 |
+| **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+
+
+### 精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）
+
+- **综合实战任务**：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：`YAML`、`PID`、`LTS`、`MCU`。
+- **安全与边界红线**：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -355,3 +355,23 @@ CVSS 基础分衡量漏洞固有属性，不等于你系统里的优先级；实
 - 度量：修复时长、例外到期率、控制测试覆盖、跨租户/未授权执行归零和事故恢复。
 
 > **组合用法口诀**：先画边界再列威胁 → 资产影响定级 → 需求控制落到测试 → 锁源验签隔构建 → 摘要部署可追溯 → 漏洞按时限闭环 → 例外到期必复核。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`CVE`** | Common Vulnerabilities and Exposures | 全球公开漏洞编号（如 `CVE-2024-xxxx`） |
+| **`MFA`** | Multi-Factor Authentication | 多因素认证：密码+动态验证码/硬件密钥防撞库 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CI/CD`** | Continuous Integration / Delivery | 自动化构建、测试、打包与发布流水线 |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`SLSA`** | Supply-chain Levels for Software Artifacts | 防构建打包被投毒的供应链安全等级框架 |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`OCR`** | Optical Character Recognition | 光学字符识别：把图片/扫描 PDF 文字转成可复制文本 |
+| **`KMS`** | Key Management Service | 密钥管理服务：集中保管、轮换和审计加密主密钥 |

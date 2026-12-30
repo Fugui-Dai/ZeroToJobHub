@@ -794,3 +794,35 @@ query SafeOrderCard($id: ID!) {
 - `Spectral` / `oasdiff` / `openapi-typescript`（契约校验、兼容性比对与类型生成）
 
 > **组合口诀**：对外生态优先 REST/OpenAPI → 内网高性能微服务优先 gRPC/Protobuf → 接口变更先过 `oasdiff` / `buf breaking` 契约门禁再上线。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`GraphQL`** | GraphQL | 前端按需声明返回字段的查询接口规范 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`HTTP/2`** | HTTP version 2 | 支持多路复用的升级版网页协议，同连接可并行传多个资源 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+
+
+### 精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）
+
+- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`gRPC`、`GraphQL`、`HTTP`、`JSON`。
+- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

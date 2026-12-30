@@ -17,7 +17,6 @@
 
 验收提问：如果模型改口、提示词泄露或供应商升级，这项控制是否仍由模型之外的代码独立成立？若答案是否定的，就继续把权限与秘密迁出上下文。
 
-
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
 
 ### 第 2 课 Token、上下文与工具调用：安全视角看模型数据流 `【零基础必修】`
@@ -127,8 +126,6 @@
 上线门禁还应验证制品从下载到加载的完整链条：由受控构建环境拉取固定摘要，检查签名、许可证和漏洞清单，生成 SBOM 与模型卡差异，再进入隔离推理测试。加载器只从只读目录读取已批准文件，禁止临时下载、解压后执行和写入模型目录；运行账号不挂载云密钥、宿主套接字或其他租户数据。回滚包必须同时包含权重、分词器、配置、提示词模板、护栏与评测集版本，否则单独回退权重可能产生无法预测的行为。所有审批、哈希和测试结果进入发布记录，出现签名不符、来源变更或异常网络请求时立即拒绝上线并保留证据。
 
 ## 阶段三：进阶 RAG 权限、Agent 授权与安全工具调用（第 10–15 课）
-
-发布记录写清模型摘要、加载器、Tokenizer、依赖锁文件、运行账号、网络规则、评测结果与回滚版本，避免只记一个模型名称。
 
 ### 第 10 课 RAG 权限泄露：必须先按 ACL 过滤，再召回 `【核心必学】`
 
@@ -383,3 +380,22 @@
 - 运维：请求关联 ID、最小审计、异常工具检测、插件禁用开关、回滚与事故演练。
 
 > **组合用法口诀**：提示不是权限 → 外部内容当数据 → ACL 先于召回 → 工具能力最小化 → 参数身份服务端定 → 高危动作人确认 → 输出再按旧 Web 安全处理 → 红队回归再上线。
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+| **`MCP`** | Model Context Protocol | 让 AI Agent 统一连接外部工具与数据的开放协议 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`OAuth`** | Open Authorization | 第三方授权协议（如微信/GitHub 登录而不交出密码） |
+| **`IAM`** | Identity and Access Management | 云平台身份权限管理：按最小权限授权 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`RBAC`** | Role-Based Access Control | 基于角色的权限控制：权限挂角色，人进角色 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |

@@ -808,3 +808,35 @@ Broker 端同步开启连接速率限制（EMQX Listener `max_conn_rate` / Mosqu
 4. **排查顺序**：MQTTX 看 Retain/Reason Code → Broker 日志（`0x86`/`0x87`/`0x8E`）与 `acl.conf` → Wireshark 过滤 `mqtt` → 核对时钟与证书 SAN。
 
 > **实践口诀**：Topic 分层无前导杠 → 订阅放进 `on_connect` → `cmd` 禁留带 TTL → 一机一密走 TLS → 抓包 `mqtt` 查 Reason Code。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`mTLS`** | Mutual TLS | 双向 TLS：客户端和服务器互相验证证书 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
+
+
+### 精通级毕业验收项目与交付标准（MQTT 协议零基础到精通：Topic 通配符、QoS 0/1/2、MQTT 5.0、TLS 与四端实战（26 课 + 3 附录））
+
+- **综合实战任务**：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。核心检验术语：`MQTT`、`TLS`、`TCP`、`WebSocket`。
+- **安全与边界红线**：留存本地安全模式，防远程指令误触发高危执行器。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 断网 5 分钟恢复后不丢关键状态、不无限重连打爆服务端 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 证书/密码写死固件源码且无唯一设备身份与回滚分区 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1381,3 +1381,23 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 **现场**：为了让“防抄板”早点过评审，产线工程师直接按 Release 脚本烧熔了首批 50 块板子的 eFuse 并禁用了串口下载模式，结果联调时发现预留的 `storage` 分区放不下新版多语言字库，且由于 Secure Boot + Flash 加密已锁死，板子既不能重烧分区表也无法通过串口救回，整批报废。
 **教训**：**永远把“量产熔断”放在功能冻结 + 黄金样机全链路演练（含一次真实跨版本 OTA 与异常回滚）之后**；烧录脚本里增加交互式二次确认，严禁把 Development 与 Release 脚本混放同一个文件夹！
 </details>
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`LVGL`** | Light and Versatile Graphics Library | 嵌入式屏幕常用轻量图形界面库 |
+| **`BLE`** | Bluetooth Low Energy | 低功耗蓝牙：手环、门锁、小程序配网常用 |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`FPS`** | Frames Per Second | 每秒画面帧数：越高越顺滑（常见 30/60/120 帧） |
+| **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
+| **`Zigbee`** | Zigbee | 低功耗智能家居网状无线协议，断外网可本地联动 |
+| **`ISR`** | Incremental Static Regeneration | 增量静态再生：静态页按周期后台局部刷新 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |

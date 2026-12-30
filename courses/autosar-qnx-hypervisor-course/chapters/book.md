@@ -635,3 +635,35 @@ int main() {
 - 关联课程：[《AAOS 车载座舱系统开发》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html) + [《汽车电子与智驾基础》](../automotive-electronics-adas/智能驾驶与汽车电子基础_CAN_LIN_AAOS与功能安全教程.html)
 
 > **工程口诀**：微内核控半径 → Hypervisor 硬绑核 → CP 管稳 AP 管活 → SOME/IP 先抓 SD 包 → V 模型双向溯源保量产。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SOME/IP`** | Scalable service-Oriented MiddlewarE over IP | 车载以太网服务通信中间件协议 |
+| **`AAOS`** | Android Automotive OS | 直接跑在车机硬件上的车载 Android 系统 |
+| **`AUTOSAR`** | Automotive Open System Architecture | 汽车软件分层架构标准 |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`MCU`** | Microcontroller Unit | 单片机/微控制器（如 STM32/ESP32） |
+| **`LIN`** | Local Interconnect Network | 汽车低速控制器（车窗/雨刷）用便宜单线总线 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`UDS`** | Unified Diagnostic Services | 汽车故障诊断标准协议（读故障码/刷 ECU） |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+
+
+### 精通级毕业验收项目与交付标准（车载 QNX、Hypervisor 与 AUTOSAR（CP/AP）架构实战：一芯多屏 / SOME/IP / ASPICE（24 课 + 2 附录））
+
+- **综合实战任务**：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：`SOME/IP`、`AAOS`、`AUTOSAR`、`CAN`。
+- **安全与边界红线**：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

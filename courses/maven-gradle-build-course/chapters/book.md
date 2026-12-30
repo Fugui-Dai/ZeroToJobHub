@@ -686,3 +686,35 @@ application { mainClass = 'com.example.Main' }
 - Renovate / Dependabot（自动安全提 PR 升级依赖与 CVE 补丁）
 
 > **组合用法口诀**：多模块项目用 `<dependencyManagement>` / Version Catalog 集中锁版本 → 提交前跑 `./gradlew build` 或 `mvn verify` → CI 开启依赖缓存。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`BOM`** | Bill of Materials | 物料清单：造产品所需的全部零件规格与数量表 |
+| **`NDK`** | Native Development Kit | 在 Android 里编译 C/C++ 原生库的工具包 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`JNI`** | Java Native Interface | 让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁 |
+| **`CVE`** | Common Vulnerabilities and Exposures | 全球公开漏洞编号（如 `CVE-2024-xxxx`） |
+
+
+### 精通级毕业验收项目与交付标准（Maven 与 Gradle 构建工具实战（Java / Kotlin 专属））
+
+- **综合实战任务**：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：`IDE`、`JDK`、`BOM`、`NDK`。
+- **安全与边界红线**：锁定工具链版本并记录跨平台差异。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

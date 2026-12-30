@@ -577,3 +577,31 @@ const updated = todos.map((x) => (x.id === 1 ? { ...x, done: true } : x)); // �
 - Vitest（毫秒级现代单元测试）
 
 > **组合用法口诀**：默认 `const` + 严格模式 `===` → 异步统一 `async/await` 配 `AbortController` 可取消 → 浏览器 Sources 断点与 Performance 排查卡顿。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`ESM`** | ECMAScript Modules | 现代 JS 官方模块语法（`import / export`） |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`BOM`** | Bill of Materials | 物料清单：造产品所需的全部零件规格与数量表 |
+| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |
+
+
+### 精通级毕业验收项目与交付标准（现代 JavaScript 核心编程：ES6+ / 异步 / DOM / 事件循环）
+
+- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`JSON`、`DOM`、`XSS`、`ESM`。
+- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

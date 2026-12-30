@@ -489,3 +489,35 @@ Runbook 先写“用户看到什么”和“影响判断”，再列只读取证
 - OpenTelemetry SDK + Collector：统一埋点、传播、批处理、脱敏与多后端导出。
 
 > 组合用法口诀：指标看趋势、日志看细节、链路看因果；先确认影响，再收敛告警，最后用证据复盘。所有采集都问：是否必要、是否敏感、基数多大、保留多久、谁有权看。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`SLI`** | Service Level Indicator | 衡量稳定性的具体指标（成功率、P99 延迟） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`TSDB`** | Time-Series Database | 时序数据库：专存监控和传感器这类带时间数据 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+
+
+### 精通级毕业验收项目与交付标准（可观测性工程：Prometheus、Grafana、Loki 与 OpenTelemetry 实战（32 课 + 2 附录））
+
+- **综合实战任务**：交付一套声明式部署包（Dockerfile / Compose / CI 或 K8s 清单）与告警/回滚剧本。核心检验术语：`SLO`、`P99`、`SDK`、`SLI`。
+- **安全与边界红线**：云资源启用最小权限与预算告警（FinOps 防账单爆表）。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 提交代码可自动构建验证，新版本健康检查失败时可秒级回滚 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 用 `latest` 标签裸奔上线，不设资源限制和探针导致雪崩 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

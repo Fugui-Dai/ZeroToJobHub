@@ -463,3 +463,35 @@ Exit Plan 要记录触发条件（账单、P95、平台限额、合规变化）�
 工具箱：Wrangler/Miniflare 与预览部署；平台 KV/D1/R2/Queues 控制台；Cloudflare Analytics/日志导出；GitHub Actions/CI 凭据最小化；成本预算与账单告警；`curl`/HTTP 客户端；Webhook 原始 Body 验签工具；缓存键/权限负面测试脚本。
 
 组合口诀：**请求短，状态外；冷启动，先减包；写幂等，读缓存；KV 最终一致，强一致回核心；预算封顶，故障能退。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+
+
+### 精通级毕业验收项目与交付标准（Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录））
+
+- **综合实战任务**：交付一个最小闭环服务端接口（含鉴权、参数校验、持久化存储、错误码与日志）。核心检验术语：`API`、`P95`、`HTTP`、`TTL`。
+- **安全与边界红线**：严禁硬编码密码/密钥，数据库不裸露公网。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在正常参数下跑通一次，忽略并发重复提交与空值边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

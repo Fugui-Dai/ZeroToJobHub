@@ -433,3 +433,35 @@ print(h[0], h[-1], len(h))                              # 10.20.1.1 10.20.1.254 
 - aws-vault / 云 IAM Role（淘汰长期明文 AK/SK）
 
 > **组合用法口诀**：基础设施全走 Terraform（`plan` 评审后再 `apply`）→ 备份严守 **3-2-1 原则**且每月演练恢复 → FinOps 按周清理孤立盘、未绑 EIP 与闲置机。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`VPC`** | Virtual Private Cloud | 云上专属隔离内网，数据库默认放这里不裸露公网 |
+| **`IAM`** | Identity and Access Management | 云平台身份权限管理：按最小权限授权 |
+| **`FinOps`** | Cloud Financial Operations | 云成本精细治理：看清钱花在哪、关掉闲置资源 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
+| **`KMS`** | Key Management Service | 密钥管理服务：集中保管、轮换和审计加密主密钥 |
+| **`Terraform`** | Terraform | 用代码定义云主机/网络/数据库的基础设施编排工具 |
+| **`RDS`** | Relational Database Service | 云厂商代管的数据库服务（自动备份与高可用） |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+
+
+### 精通级毕业验收项目与交付标准（云架构、网络基础设施与容灾实战：DNS / CDN / LB / VPC / Terraform / 灾备 / FinOps（32 课 + 6 附录））
+
+- **综合实战任务**：交付一套声明式部署包（Dockerfile / Compose / CI 或 K8s 清单）与告警/回滚剧本。核心检验术语：`DNS`、`RTO`、`RPO`、`VPC`。
+- **安全与边界红线**：云资源启用最小权限与预算告警（FinOps 防账单爆表）。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 提交代码可自动构建验证，新版本健康检查失败时可秒级回滚 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 用 `latest` 标签裸奔上线，不设资源限制和探针导致雪崩 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1594,3 +1594,23 @@ AI 代码外观工整但极易隐藏“静默逻辑腐化”，评审时按**先
 4. **控规模守卫生**：单次切片逻辑 Diff ≤ 300 行；阶段完成或连续卡壳 2 轮立刻沉淀接力卡、新开干净会话。
 5. **用确定性验收**：`typecheck` + `lint` + 真实非假绿灯测试全部过关，先审测试 Diff 再审业务异常分支。
 6. **人工掌舵收尾**：人类 Owner 亲手审阅完整 `git diff`，同步必要文档/ADR，确认无误后再由人工执行提交与推送。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`MCP`** | Model Context Protocol | 让 AI Agent 统一连接外部工具与数据的开放协议 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`VPC`** | Virtual Private Cloud | 云上专属隔离内网，数据库默认放这里不裸露公网 |
+| **`TDD`** | Test-Driven Development | 测试驱动开发：先写失败用例再写最少代码跑通 |
+| **`ROI`** | Return on Investment | 投入产出比：花 1 块钱投入最终净赚回多少 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`AST`** | Abstract Syntax Tree | 抽象语法树：编译器把代码拆成的树状结构 |

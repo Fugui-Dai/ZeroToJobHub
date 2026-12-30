@@ -648,3 +648,35 @@ print(handle("order-1", "ok"))   # duplicate → 直接返回第一次的结果
 - toxiproxy / Chaos Mesh（本地注入延迟/断网演练容错预案不是 PPT）
 
 > 组合用法口诀：核心写链路先画失败分支（网络超时≠对方失败）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`Raft`** | Raft Consensus Algorithm | 分布式多节点选主与日志一致协议 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`CAP`** | Consistency, Availability, Partition Tolerance | 分布式三难：网络分区时强一致与高可用只能二选一 |
+| **`RTT`** | Round-Trip Time | 往返耗时：请求从发出到收到回复的毫秒数 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`ACID`** | Atomicity, Consistency, Isolation, Durability | 数据库事务四大铁律：要么全成要么全回滚 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+
+
+### 精通级毕业验收项目与交付标准（分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（32 课 + 4 附录））
+
+- **综合实战任务**：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：`Raft`、`TTL`、`GC`、`CDC`。
+- **安全与边界红线**：变更与演练先在隔离预发环境验证，保留逃生通道。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

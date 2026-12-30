@@ -2623,3 +2623,35 @@ async function previewWords(text: string): Promise<number> {
 - `ohosTest` + Hypium：单元、数据源和关键 UI 流程的离线自动化验证。
 
 > **组合用法口诀**：显式类型建模 → `GridRow/GridCol` 立骨架 → V2 管状态 → `Navigation` 管路由 → `LazyForEach` 保列表 → Profiler 找证据 → 权限隐私先过关 → 发布灰度再放量。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`NDK`** | Native Development Kit | 在 Android 里编译 C/C++ 原生库的工具包 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`PCM`** | Pulse Code Modulation | 未压缩原始数字音频（最保真但体积大） |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`URI`** | Uniform Resource Identifier | 统一资源标识符（URL 是最常见的一种） |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`LRU`** | Least Recently Used | 最近最少使用缓存淘汰策略 |
+| **`JNI`** | Java Native Interface | 让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+
+
+### 精通级毕业验收项目与交付标准（HarmonyOS 鸿蒙 ArkTS 零基础到原生应用实战（40 课 + 4 附录））
+
+- **综合实战任务**：交付一个含列表/详情/离线缓存/权限降级与错误重试的最小可用移动端功能模块。核心检验术语：`API`、`SDK`、`WebSocket`、`NDK`。
+- **安全与边界红线**：遵循各平台商店审核、隐私弹窗与敏感数据加密要求。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

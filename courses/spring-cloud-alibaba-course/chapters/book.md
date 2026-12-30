@@ -798,3 +798,35 @@ print('consumed count:', c.execute('select count(*) from consumed').fetchone()[0
 - Spring Cloud LoadBalancer + k6：灰度验证与网关压测。
 
 > **组合流程**：核验 Nacos Namespace → Gateway 统一鉴权与限流 → 异常时按 `traceId` 沿「网关 → 服务 A → 服务 B」定位首个变慢节点。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`TPS`** | Transactions Per Second | 每秒完成的完整事务笔数（如下单/扣款） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`BOM`** | Bill of Materials | 物料清单：造产品所需的全部零件规格与数量表 |
+| **`Raft`** | Raft Consensus Algorithm | 分布式多节点选主与日志一致协议 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SPU`** | Standard Product Unit | 标准化产品单元（如“某型号手机”整体） |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
+| **`RBAC`** | Role-Based Access Control | 基于角色的权限控制：权限挂角色，人进角色 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+
+
+### 精通级毕业验收项目与交付标准（Spring Cloud Alibaba 微服务与中间件实战教程）
+
+- **综合实战任务**：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。核心检验术语：`TTL`、`QPS`、`P99`、`TPS`。
+- **安全与边界红线**：关键依赖版本与配置外置，留存回滚与降级开关。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 能画出调用与事务边界，模拟下游超时仍保证账/状态一致 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把事务包住远程 HTTP 调用导致长锁拖垮连接池 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

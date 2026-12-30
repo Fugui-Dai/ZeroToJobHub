@@ -632,3 +632,35 @@ print("原始未变:", wf["3"]["inputs"]["seed"])                           # 12
 - **ComfyUI API JSON + Python**：后台批量出图与自动化对接
 
 > **组合用法口诀**：按「加载→控制→采样→放大/修脸」模块化分组 → 用 `fixed seed` 每次只改 1 个参数验效果 → 批量生产导出 `API Format` 脚本化。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`LoRA`** | Low-Rank Adaptation | 低秩微调：只改一小部分外挂参数，大幅省显存 |
+| **`VRAM`** | Video RAM | 显存：决定本地能不能装下某个大模型/出图模型 |
+| **`CUDA`** | Compute Unified Device Architecture | 英伟达显卡并行计算平台 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+
+
+### 精通级毕业验收项目与交付标准（ComfyUI 节点工作流与 API 自动化）
+
+- **综合实战任务**：交付一组风格/角色一致的商业级样张或短片分镜（附参数卡、抽卡成本与授权清单）。核心检验术语：`API`、`JSON`、`LoRA`、`VRAM`。
+- **安全与边界红线**：严禁未经书面授权真人换脸/仿声，按平台规则标注 AI 标识。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 同一主体跨多张/多镜头不严重漂移，无明显畸变、乱码文字与闪烁 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 无参数记录靠玄学抽卡，忽略分辨率、色域与商用版权风险 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

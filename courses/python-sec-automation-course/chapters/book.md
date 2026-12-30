@@ -594,3 +594,35 @@ SBOM 说明用了哪些组件，签名说明制品来源与完整性；漏洞、
 ### 三、随身工具箱与组合口诀
 
 工具箱包括 Python 标准库骨架、PE/ELF/APK 解析器、`yara-python`、Sigma 转译与校验、STIX/TAXII 客户端、SARIF、Bandit/Semgrep、依赖扫描、结构化日志、异步限速和本地 mock SOAR。组合口诀：先定合法输入与输出契约，流式解析并设上限；规则数据化、检测有正反例；异步有限速、写操作要幂等；日志结构化并防注入，告警只补证据不越权；所有结果脱敏，所有阻断可回滚。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`ELF`** | Executable and Linkable Format | Linux / Android 可执行程序与 `.so` 动态库格式 |
+| **`AST`** | Abstract Syntax Tree | 抽象语法树：编译器把代码拆成的树状结构 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`SOAR`** | Security Orchestration & Response | 把安全封禁与工单流程写成剧本自动执行 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`SIEM`** | Security Info. & Event Management | 日志集中收集与告警关联安全分析平台 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+
+
+### 精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））
+
+- **综合实战任务**：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：`APK`、`SBOM`、`JSON`、`ELF`。
+- **安全与边界红线**：严禁对未授权目标执行扫描、渗透或攻击。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 附可复现证据与修复前后对比，不留新绕过口 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠扫描器导出报告不验证，或只在前端做假拦截 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1561,3 +1561,23 @@ ORDER BY content;
 - **复盘 2（误把 `remove_orphan_files` 设成 10 分钟前）**：值班同事嫌 S3 账单高，手动执行孤儿文件清理并把 `older_than` 改成 `NOW() - 10 min`。恰巧此时一个 25 分钟的 Spark 批写入正在写出 Parquet 还没来得及提交 Catalog 指针，结果刚写完的一半文件被当成“孤儿”物理删除，整张表直接损坏！**教训**：清理孤儿文件的安全窗口**永远至少保留 3 天**，且严禁在有超长在途写入窗口时手滑调短。
 - **复盘 3（高频 Upsert 写 Iceberg 放任 3 个月不管）**：团队用 Flink CDC 实时写 Iceberg MoR 表，忘了配定时 Compaction。三个月后单分区攒了 4 万个 Equality Delete 文件，分析师查一句 `SELECT COUNT(*)` 直接把 Trino 集群 128 GB 内存打爆 OOM。**教训**：写 MoR 不配 Compaction 等于埋定时炸弹；高频 CDC 更新层优先评估 Paimon 或第一时间上线异步合并流水线。
 - **复盘 4（没有 Data Contract 的周五发版）**：后端周五晚上把订单状态码 `PAID` 改成了整数 `2`，没通知数仓。实时大屏没报错，但周末两天 GMV 直线归零，值班排查一整天才发现是 `WHERE status = 'PAID'` 静默过滤掉了全部订单！**教训**：字段变更必须走 Data Contract + Schema Diff CI，同时为大屏核心指标挂上 **Volume 骤降 50% 自动电话告警**——**不报错的“静默脏数据”，永远比报错崩掉可怕十倍。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`GDPR`** | General Data Protection Regulation | 欧盟通用数据保护条例，出海欧洲必守隐私法 |
+| **`FinOps`** | Cloud Financial Operations | 云成本精细治理：看清钱花在哪、关掉闲置资源 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`PIPL`** | Personal Information Protection Law | 《个人信息保护法》：处理个人隐私的中国法律红线 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |
+| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |

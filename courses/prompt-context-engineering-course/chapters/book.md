@@ -1284,3 +1284,35 @@ date={{current_date_yyyy_mm_dd}}
 - **遇到账单暴涨**：先查 `cached_tokens` 命中率（排查顶部动态变量与工具乱序），再查工具返回值是不是塞进了万字垃圾 JSON，最后查是否拿重推理模型干简单分类活。
 - **遇到格式崩溃**：立刻放弃口头求 JSON，切到原生 `json_schema` 受限解码，并检查 `finish_reason` 是否被 `max_tokens` 截断。
 - **准备改一行提示词上线**：先问自己三个问题——“这条改动进了 Git 吗？跑过 50 条以上黄金回归集吗？有没有破坏静态缓存前缀？”三个都是“是”，再按发布按钮。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`vLLM`** | vLLM | 高并发开源大模型推理引擎 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`JWT`** | JSON Web Token | 带签名防篡改的电子通行证，常保存登录态 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+
+
+### 精通级毕业验收项目与交付标准（提示词与上下文工程：结构化输出、推理链与长上下文治理（32 课 + 3 附录））
+
+- **综合实战任务**：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：`JSON`、`API`、`XML`、`RAG`。
+- **安全与边界红线**：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -438,3 +438,23 @@ WordPress 侧提供 REST/GraphQL 时要考虑认证、缓存、插件安全和�
 工具箱：`php -v`/`php -m` 与 `composer check-platform-reqs`；`php artisan route:list`、`migrate:status`、`queue:failed`；Laravel Horizon、Telescope（仅开发/受控）、Sentry/OpenTelemetry；数据库慢日志与 `EXPLAIN`；Nginx/FPM slowlog；Docker 多阶段构建与依赖扫描。
 
 组合口诀：**入口先验证，授权到资源；事务包本地，消息要幂等；FPM 看进程，Octane 看状态；发布向前兼容，回滚先保数据。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
+| **`SPA`** | Single Page Application | 单页应用：点菜单不整页刷新，只换局部内容 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SVG`** | Scalable Vector Graphics | 矢量图格式：无限放大不模糊，适合图标 Logo |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |

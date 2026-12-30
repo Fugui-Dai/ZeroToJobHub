@@ -1066,3 +1066,35 @@ RLS 过滤行，但错误的跨租户关联仍可能引用别家资源；复合�
 - OpenID Connect、SAML、SCIM 与 OpenTelemetry：统一企业身份、成员生命周期和租户维度观测。
 
 > 组合用法口诀：可信租户上下文 → 复合键与 RLS → 缓存/对象/消息/搜索重复隔离 → 权限与 SSO/SCIM → 权益与原子配额 → 用量审计对账 → 注销迁移演练。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SSO`** | Single Sign-On | 单点登录：公司内登一次，全部内部系统免重复输密码 |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`SAML`** | Security Assertion Markup Language | 老牌企业单点登录协议（XML 格式） |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`RBAC`** | Role-Based Access Control | 基于角色的权限控制：权限挂角色，人进角色 |
+| **`ABAC`** | Attribute-Based Access Control | 按部门/时间/资源归属等属性细粒度判权限 |
+| **`OIDC`** | OpenID Connect | 在 OAuth 2.0 之上提供身份认证的现代登录协议 |
+| **`GDPR`** | General Data Protection Regulation | 欧盟通用数据保护条例，出海欧洲必守隐私法 |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`PKCE`** | Proof Key for Code Exchange | 给手机端/前端 OAuth 登录加的一次一密防拦截保护 |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+
+
+### 精通级毕业验收项目与交付标准（SaaS 多租户架构、配额计费与审计合规：数据隔离、B2B SSO/SCIM 与全链路越权防护（28 课 + 2 附录））
+
+- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`API`、`SSO`、`OWASP`、`SAML`。
+- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

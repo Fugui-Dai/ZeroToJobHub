@@ -804,3 +804,35 @@ HTML 解析完成并执行 `defer`/模块脚本即可触发 DOMContentLoaded；l
 ### 三、随身工具箱与组合口诀
 - **工具**：Chrome DevTools（Elements / Network / Performance / Memory / Layers / Application）、`PerformanceObserver`、`web-vitals`（真实用户采集）、Lighthouse。
 - **组合口诀**：先证据后属性，先批量后分帧，先清理后优化，先隔离后信任。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`TTFB`** | Time To First Byte | 首字节时间：请求发出后多久收到第一个字节 |
+| **`SPA`** | Single Page Application | 单页应用：点菜单不整页刷新，只换局部内容 |
+| **`INP`** | Interaction to Next Paint | 点击交互到视觉反馈的时间（衡量卡不卡手） |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`Wasm`** | WebAssembly | 浏览器里接近原生速度运行的二进制代码格式 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+
+
+### 精通级毕业验收项目与交付标准（浏览器原理、DOM 事件与 Canvas 2D 全链路精通（32 课 + 3 附录））
+
+- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`DOM`、`CORS`、`XSS`、`API`。
+- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

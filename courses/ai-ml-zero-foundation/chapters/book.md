@@ -556,3 +556,35 @@ print(f"准确率={(TP + TN) / total * 100:.1f}%  召回率={TP / (TP + FN) * 10
 - **模型仓库安全习惯**：Hugging Face Hub 下载优先 `.safetensors`，拒绝陌生 `.pkl`
 
 > **组合口诀**：定指标 → 防泄漏切分 → 清洗建强基线 → 看训练/验证曲线判欠拟合过拟合 → 必要时再升级深度学习或 RAG。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`AUC`** | Area Under ROC Curve | 分类模型区分能力分（0.5 瞎猜，越接近 1 越好） |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`MAE`** | Mean Absolute Error | 平均绝对误差，预测值和真实值平均差多少 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`VRAM`** | Video RAM | 显存：决定本地能不能装下某个大模型/出图模型 |
+| **`RMSE`** | Root Mean Square Error | 均方根误差，对大预测失误惩罚更重 |
+| **`MCP`** | Model Context Protocol | 让 AI Agent 统一连接外部工具与数据的开放协议 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`GRPO`** | Group Relative Policy Optimization | 组内相对奖励强化学习方法，用于提升推理能力 |
+| **`vLLM`** | vLLM | 高并发开源大模型推理引擎 |
+| **`SGLang`** | Structured Generation Language | 主打高吞吐与结构化输出的大模型推理引擎 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+
+
+### 精通级毕业验收项目与交付标准（人工智能与机器学习零基础启蒙（22 课 + 2 附录））
+
+- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：`AUC`、`RAG`、`PR`、`LLM`。
+- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

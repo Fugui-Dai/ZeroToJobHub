@@ -450,3 +450,35 @@ MemoryMax 用 cgroup 约束整组进程内存，ulimit 主要是资源限制，�
 - LVM/文件系统工具、`lsof`、`flock`、`strace/perf`：变更与证据，使用前确认权限、范围和回退。
 
 > 组合用法口诀：先影响、后证据，先止血、后根因；CPU 看每核/steal，内存看 pressure/cgroup，磁盘看空间/inode/句柄，网络看监听/状态/路径，调优必须基线—单变量—回滚—复测。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`PID`** | Process ID | 操作系统给每个正在运行的程序分配的唯一进程编号 |
+| **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`eBPF`** | Extended Berkeley Packet Filter | 不改内核源码就在 Linux 内核里抓监控/限流 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+| **`MTU`** | Maximum Transmission Unit | 单个网络包最大字节数，设错会导致打不开网页或断流 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+
+
+### 精通级毕业验收项目与交付标准（生产 Linux 服务器运维与内核网络调优：systemd、磁盘、性能排障和值守（28 课 + 2 附录））
+
+- **综合实战任务**：独立完成一台 Linux 测试机的安全加固、网络排障与服务反向代理/TLS 部署清单。核心检验术语：`OOM`、`SSH`、`PID`、`NAT`。
+- **安全与边界红线**：操作前备份配置（如 `sshd_config`），保留备用会话防失联。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 遇到报错就盲目 `chmod 777` 或关防火墙，留下致命安全洞 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

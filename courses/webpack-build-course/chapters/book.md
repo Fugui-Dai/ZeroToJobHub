@@ -708,3 +708,35 @@ Loader 负责单个文件的内容转换，在模块加载期从右到左执行�
 ### 三、随身工具箱与工程口诀
 - 工具：`webpack-bundle-analyzer`、`webpack-merge`、`swc-loader` / `esbuild-loader`、`cache: { type: 'filesystem' }`、`Rspack`（存量巨型项目平滑提速评估）。
 - 口诀：先跑通最小 `entry → output` → 管紧 Loader 倒序与 `exclude` → 生产必配 `contenthash + splitChunks + analyzer` → 严守 `.map`、密钥与 lockfile 安全。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`ESM`** | ECMAScript Modules | 现代 JS 官方模块语法（`import / export`） |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SPA`** | Single Page Application | 单页应用：点菜单不整页刷新，只换局部内容 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`HMR`** | Hot Module Replacement | 热模块替换：改代码保存页面局部即时更新不丢状态 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`Nginx`** | Nginx | 高性能网页服务器与反向代理网关 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+
+
+### 精通级毕业验收项目与交付标准（Webpack 5 前端工程化构建（24 课））
+
+- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`ESM`、`LTS`、`API`、`SPA`。
+- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

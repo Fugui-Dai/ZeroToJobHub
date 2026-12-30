@@ -463,3 +463,23 @@ Web 安全基线包括 CORS 明确源与方法、Cookie 安全属性、CSRF 或 
 工具箱：Node 版本管理 + 锁文件；`tsc --noEmit`、Zod、NestJS Testing；Prisma/Drizzle CLI 与迁移 SQL；BullMQ Board/队列指标；OpenTelemetry/Sentry；堆快照与 clinic/CPU 分析；Docker 多阶段构建与漏洞扫描。
 
 组合口诀：**边界先校验，查询要投影；事务短且明，消息幂等跑；构建进容器，退出有顺序；日志带 trace，升级先兼容。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`ESM`** | ECMAScript Modules | 现代 JS 官方模块语法（`import / export`） |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`JWT`** | JSON Web Token | 带签名防篡改的电子通行证，常保存登录态 |
+| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
+| **`CRUD`** | Create, Read, Update, Delete | 增、删、改、查，业务软件最基本的四种操作 |
+| **`CJS`** | CommonJS | Node.js 早期模块语法（`require / module.exports`） |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |

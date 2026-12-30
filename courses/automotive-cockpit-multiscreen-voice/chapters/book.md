@@ -611,8 +611,6 @@ STR（Suspend-to-RAM）让座舱快速休眠并在钥匙/车门/倒车等事件�
 
 座舱问题在实验室往往难复现，需要受控灰度/现场指标反馈，但数据采集必须尊重隐私、最小化和安全边界。量产门禁应同时看崩溃/重启、首帧、音频/显示失败、温控和用户投诉。
 
-真正做对这件事的标准不是“命令跑过一次”，而是换版本、换设备、断连或越界输入时，系统仍能拒绝错误并保留现场。
-
 先把核心机制拆开。
 
 - 埋点只收集必要性能与错误类别，语音/画面/位置默认不上传原始内容；标识与保留期要明确。
@@ -759,3 +757,34 @@ Policy 决定逻辑路由/焦点/设备，HAL/DSP 把逻辑流映射到 PCM、�
 ### 三、随身工具箱与组合口诀
 
 工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`ASR`** | Automatic Speech Recognition | 语音转文字技术 |
+| **`TTS`** | Text-to-Speech | 文字转语音合成技术 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`PCM`** | Pulse Code Modulation | 未压缩原始数字音频（最保真但体积大） |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`OCR`** | Optical Character Recognition | 光学字符识别：把图片/扫描 PDF 文字转成可复制文本 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`RTOS`** | Real-Time Operating System | 实时操作系统，保证关键任务准点响应 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+
+
+### 精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））
+
+- **综合实战任务**：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：`HAL`、`P99`、`ASR`、`TTS`。
+- **安全与边界红线**：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

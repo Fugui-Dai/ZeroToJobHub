@@ -669,3 +669,35 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 | 调试与构建打包 | `electron-vite build && electron-builder` | `cargo tauri dev` / `cargo tauri build` |
 | 校验 macOS 签名公证 | `codesign -dvv` / `spctl --assess` | `codesign -dvv` / `xcrun stapler validate` |
 | 校验 Windows 签名 | `signtool verify /pa /v app.exe` | `signtool verify /pa /v app.exe` |
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`WebGL`** | Web Graphics Library | 浏览器调显卡画 3D 的标准接口 |
+| **`MVP`** | Minimum Viable Product | 最小可行产品：花最少成本先做出核心能用版本去验证 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`SQLite`** | SQLite | 免装服务器的单文件轻型数据库 |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+| **`Git`** | Git | 分布式版本控制工具：记录代码历史、支持分支协作和回滚 |
+
+
+### 精通级毕业验收项目与交付标准（Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录））
+
+- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`CSP`、`WAL`、`IDE`、`API`。
+- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

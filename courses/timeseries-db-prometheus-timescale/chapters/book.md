@@ -724,3 +724,35 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 工具箱：Prometheus/Grafana/Alertmanager、exporter、`promtool`、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。
 
 完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`TSDB`** | Time-Series Database | 时序数据库：专存监控和传感器这类带时间数据 |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+
+
+### 精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））
+
+- **综合实战任务**：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：`TSDB`、`RTO`、`RPO`、`P95`。
+- **安全与边界红线**：内网隔离部署，设内存上限与防雪崩随机过期。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把缓存当唯一真相来源，或自动提交位移导致故障丢消息 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

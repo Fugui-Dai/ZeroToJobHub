@@ -798,3 +798,35 @@ RPO 是最多可丢多少数据，RTO 是最多可停多久；它们由全量备
 工具箱：迁移版本工具与历史表、官方 MySQL/PostgreSQL DDL 文档、pt-osc/gh-ost/CONCURRENTLY、备份工具（XtraBackup/pgBackRest/云原生）、binlog/WAL 归档与 PITR、Debezium/Schema Registry、对账/哈希/差分脚本、值班 runbook、监控/告警与回滚练习。口诀：先盘点再动手，先兼容后删除；锁超时要短，回填要断点；双写要幂等，CDC 要水位；备份要独立，恢复要空机；切换要灰度，回滚要带数据；宁停不脑裂，证据再放量。
 
 完成标准：变更可兼容，回填可续跑，CDC 可去重，切流可回滚，备份可空机恢复，RPO/RTO 可实测。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+
+
+### 精通级毕业验收项目与交付标准（数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录））
+
+- **综合实战任务**：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：`CDC`、`RPO`、`RTO`、`WAL`。
+- **安全与边界红线**：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | `EXPLAIN` 无意外全表扫描，真实在临时库完成一次备份→恢复核对 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

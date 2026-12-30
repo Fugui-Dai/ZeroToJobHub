@@ -1164,3 +1164,33 @@ probe/open/start 每成功一步，就在脑中登记“必须停止或释放什
 软件证据用串口全日志、`dmesg -wH`、ftrace、KASAN、lockdep 与 pstore；总线证据用 `logic analyzer`；电源和模拟质量用 `oscilloscope`；CPU 早期卡死才在个人开发板用 JTAG/kgdb。每轮只改变一个变量并保存镜像与 DTB hash。修复后用最小复现、并发/故障注入和长时间运行验证，结论写成“证据支持什么、还不能证明什么”，这样交接后别人也能复现，而不是只相信一句“已经好了”。
 
 
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`GPIO`** | General-Purpose Input/Output | 单片机通用引脚，用来读按钮或控灯/继电器 |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
+| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
+| **`eBPF`** | Extended Berkeley Packet Filter | 不改内核源码就在 Linux 内核里抓监控/限流 |
+| **`PCM`** | Pulse Code Modulation | 未压缩原始数字音频（最保真但体积大） |
+
+
+### 精通级毕业验收项目与交付标准（Linux 内核与 Android 驱动开发实战：字符设备 / DTS / I2C / SPI / 屏显与 HAL（40 课 + 3 附录））
+
+- **综合实战任务**：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：`DMA`、`HAL`、`I2C`、`API`。
+- **安全与边界红线**：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

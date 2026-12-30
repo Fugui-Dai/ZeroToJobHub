@@ -1159,3 +1159,21 @@ sha256sum --check SHA256SUMS
 给一块授权开发板或模拟分区表，让徒弟独立交付一份发布包：从锁定 manifest 重建 `device/` 与 `erofs`/只读系统，说明 init/SELinux 关键路径，完成 release 签名与 AVB 检查，生成经签名校验的 OTA/整包兜底，模拟一次 COW 爆盘或断电失败并按 Runbook 回滚。必须提供实际命令输出、镜像哈希、证书公开指纹、测试日志与未验证风险；任何 `efuse`、FRP、真实私钥或量产机操作都不得在无授权演练中出现。能把这些证据解释给另一位工程师复现，才说明真正掌握了从新板 Bring-up 到量产维护的闭环。
 
 
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`ROM`** | Read-Only Memory | 只读存储器：断电不丢数据的固定存储 |
+| **`APK`** | Android Package | Android 应用安装包（`.apk`） |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`CVE`** | Common Vulnerabilities and Exposures | 全球公开漏洞编号（如 `CVE-2024-xxxx`） |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |

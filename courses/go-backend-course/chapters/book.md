@@ -539,3 +539,35 @@ Go 可在开发机交叉编译其他平台：设置 `GOOS`、`GOARCH`（必要�
 工具箱：`go test -race ./...`、`go vet ./...`、`go doc`；`net/http/pprof` 与 `go tool pprof`；`database/sql` `DBStats`、数据库 `EXPLAIN`；Gin/GORM logger；`go mod tidy/verify`；`GOOS/GOARCH` 交叉编译与多阶段 Docker；Context/errgroup/slog/OpenTelemetry。
 
 组合口诀：**接口隐式，组合优先；错误包装，边界映射；Channel 有主，Context 成树；锁护不变量，退出有 Wait；剖析先证据，发布可回滚。**
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+
+
+### 精通级毕业验收项目与交付标准（Go 语言与高并发云原生后端零基础到求职教程（34 课 + 2 附录 · Win/macOS/Linux））
+
+- **综合实战任务**：交付一个最小闭环服务端接口（含鉴权、参数校验、持久化存储、错误码与日志）。核心检验术语：`HTTP`、`API`、`GC`、`gRPC`。
+- **安全与边界红线**：严禁硬编码密码/密钥，数据库不裸露公网。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在正常参数下跑通一次，忽略并发重复提交与空值边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

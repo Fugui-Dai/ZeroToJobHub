@@ -44,7 +44,6 @@ SLA 是对客户的承诺与赔付条件，SLO 是团队内部可执行的可靠
 
 官方资料：[Google SRE Books](https://sre.google/books/)；[SRE Workbook](https://sre.google/workbook/table-of-contents/)。
 
-
 > **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
 ### 第 2 课 `【零基础必修】` 几个 9 与串联/并联可用性：五个 99.9% 串起来只剩约 99.5%
@@ -436,8 +435,6 @@ RPO 是故障时最多可容忍的数据丢失时间窗，RTO 是从故障到服
 2. 兜底文件有版本、签名、生成监控和恢复校验。
 
 3. 降级开关受控、可灰度、有审计和恢复条件，并定期真实演练。
-
-官方资料：[AWS Disaster Recovery](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html)；[Google SRE](https://sre.google/books/)。
 
 ### 第 14 课 `【核心必学】` 备份、时间点恢复与不可变副本：能恢复才算备份
 
@@ -1062,3 +1059,22 @@ RPO 是故障时最多可容忍的数据丢失时间窗；RTO 是恢复到目标
 - OpenTelemetry、备份恢复工具与 DNS/流量控制：用业务指标和端到端演练证明韧性。
 
 > 组合用法口诀：业务定 SLO/RPO/RTO → 失败模式与独立余量 → 单主/单元路由/仲裁 fencing → 超时降级与可恢复备份 → 受控混沌实证 → Incident 止血与 COE 闭环。
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`SLI`** | Service Level Indicator | 衡量稳定性的具体指标（成功率、P99 延迟） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |

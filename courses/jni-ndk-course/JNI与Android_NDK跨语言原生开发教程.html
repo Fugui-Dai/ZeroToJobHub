@@ -7,9 +7,9 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录 + 老师傅四节）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_jni_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=3" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=4" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
 <!-- ZTJH_THEME_END -->
 </head>
 <body>
@@ -1037,6 +1037,19 @@ exit &quot;$status&quot;</code></pre></div>
 <p>先固定 ABI 矩阵与 Gradle <code>abiFilters</code>，清理陈旧 native 产物后从干净目录构建。逐个检查最终 APK/AAB 中的 <code>.so</code>：<code>llvm-readelf -lW</code> 的每个 <code>LOAD</code> 对齐是否为 <code>0x4000</code>，<code>DT_NEEDED</code> 是否都能在目标设备找到，<code>libc++_shared</code> 是否只带一份且由一致的工具链生成，version script 是否只暴露白名单入口。保留每个 ABI 的 unstripped 符号、<code>Build ID</code>、SHA-256、NDK/CMake/AGP 版本、许可证和 SBOM；在 Android 15/16 16 KB 设备或模拟器上做启动、相机、媒体、长稳和崩溃回归。最后用 strip 后的发布包复测，确认“验证的是实际发布物”，不是另一份调试产物。</p>
 <h3 id="sec-7-1118" class="sub-h3">四、随身工具箱与交付记录</h3>
 <p>随身命令只负责取证和复现：<code>llvm-readelf -lW</code> 看段对齐，<code>llvm-readelf --dyn-syms</code> 看导出符号，<code>llvm-nm</code>/<code>llvm-objdump</code> 看符号与反汇编，<code>ndk-stack -sym</code>/<code>llvm-symbolizer</code> 还原地址，<code>adb shell cmd package</code> 与设备日志确认安装/加载路径，<code>simpleperf</code> 与 <code>perfetto</code> 记录时间线。交付记录至少写：输入版本、ABI、NDK 版本、是否 sanitizer、结果摘要、失败样本、修复提交、回归证据和未验证边界。工具箱的目标不是把“看起来能跑”包装成结论，而是让同事在干净机器上按记录重放同一结果；如果无法重放，结论只能写成待验证风险。</p>
+<h3 id="sec-7-1124" class="sub-h3">附：JNI / NDK 跨界调用与 16 KB 产物核验链路图</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Kotlin / Java 层 ──(批量 Buffer / 避免循环高频跨界)──▶ JNI 桥接层（缓存 jmethodID/jfieldID）
+                                                        │
+                                                        ▼
+                                            C/C++ Native (.so 动态库)
+                                                        │
+                                                        ▼
+                  打包门禁：abiFilters 锁定 → llvm-readelf -lW 校验 16 KB 段对齐 → APK/AAB 交付</code></pre></div>
+<h3 id="sec-7-1137" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JNI</code></strong></td><td>Java Native Interface</td><td>让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁</td></tr><tr><td><strong><code>NDK</code></strong></td><td>Native Development Kit</td><td>在 Android 里编译 C/C++ 原生库的工具包</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>SHA-256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对安装包是否被篡改</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr></tbody></table></div>
+<h3 id="sec-7-1157" class="sub-h3">精通级毕业验收项目与交付标准（JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录））</h3>
+<ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>JNI</code>、<code>NDK</code>、<code>API</code>、<code>APK</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   <!-- ZTJH_ILLUS_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
@@ -1060,11 +1073,12 @@ exit &quot;$status&quot;</code></pre></div>
   </div>
   <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-082"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-082</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/jni-ndk-course/02-jni-ref-tables-threads.webp</span></div><figcaption class="ztjh-ph-cap">JVM 线程各自独立 JNIEnv*、Local/Global/WeakGlobal 引用表与 AttachCurrentThread 关系示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-083"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-083</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/jni-ndk-course/03-ndk-16kb-alignment-build.webp</span></div><figcaption class="ztjh-ph-cap">CMake 多 ABI 编译、version script 隐藏符号与 ELF LOAD 段 4 KB 对 16 KB 页对齐对比示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-084"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-084</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/jni-ndk-course/04-native-media-ai-pipeline.webp</span></div><figcaption class="ztjh-ph-cap">Camera / AMediaCodec / AHardwareBuffer 经 NEON / ONNX 原生管线零拷贝直通 ANativeWindow 渲染示意</figcaption></figure></div>
 </section>
-<!-- ZTJH_PLACEHOLDER_END --></main>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_jni_v1", "total": 43};</script>
-<script src="../../assets/course-runtime/course.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

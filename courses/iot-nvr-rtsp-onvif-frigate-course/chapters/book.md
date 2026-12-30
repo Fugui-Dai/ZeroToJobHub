@@ -655,3 +655,35 @@ record:
 - **ONVIF Device Manager / Wireshark**：发现跨品牌设备与抓包分析 RTSP/RTP 异常
 
 > **执行流程**：买前确认 RTSP/ONVIF → 相机进独立 VLAN → MediaMTX 单拉扇出 → 副码流跑 AI 主码流存盘 → 断流告警防静默失效。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`RTSP`** | Real Time Streaming Protocol | 安防摄像头常用实时拉流协议 |
+| **`ONVIF`** | Open Network Video Interface Forum | 不同品牌摄像头与录像机互通标准 |
+| **`WebRTC`** | Web Real-Time Communication | 浏览器间超低延迟直连音视频通话技术 |
+| **`NVR`** | Network Video Recorder | 网络硬盘录像机，集中录存多路监控 |
+| **`VLAN`** | Virtual Local Area Network | 虚拟局域网：用软件把交换机拆成多个隔离小网段 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`H.265`** | HEVC / H.265 | 比 H.264 省约一半体积的 4K 常用编码 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`PoE`** | Power over Ethernet | 网线供电：一根网线同时传网和供电 |
+| **`H.264`** | AVC / H.264 | 兼容性最好的通用视频编码 |
+| **`VPN`** | Virtual Private Network | 虚拟专用网络：在公网上拉一条加密隧道连回目标内网 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`URI`** | Uniform Resource Identifier | 统一资源标识符（URL 是最常见的一种） |
+
+
+### 精通级毕业验收项目与交付标准（物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录））
+
+- **综合实战任务**：交付一份面向真实场景的配网、自动化联动、告警与维护交付清单（含故障应急退回）。核心检验术语：`RTSP`、`ONVIF`、`WebRTC`、`NVR`。
+- **安全与边界红线**：涉及摄像头/门锁严格保护家庭隐私与局域网隔离。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 非技术人员按图册可独立完成重启恢复与常见故障初步排查 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只依赖单一公网云端，断外网家里灯/门禁/监控全瘫痪 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -760,3 +760,35 @@ t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_count
 - `dmesg` / `iostat -xz` / `strace` / `bpftrace`（系统调用与 eBPF 低侵入观测）
 
 > **组合口诀**：平时埋齐 `trace_id` 与黄金四指标 → 排障遵循「留现场 → 止血 → 定位 → 复盘」→ 调优必附前后压测数据。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`PID`** | Process ID | 操作系统给每个正在运行的程序分配的唯一进程编号 |
+| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`eBPF`** | Extended Berkeley Packet Filter | 不改内核源码就在 Linux 内核里抓监控/限流 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`TSDB`** | Time-Series Database | 时序数据库：专存监控和传感器这类带时间数据 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SLI`** | Service Level Indicator | 衡量稳定性的具体指标（成功率、P99 延迟） |
+
+
+### 精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）
+
+- **综合实战任务**：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：`GC`、`P99`、`SLO`、`PID`。
+- **安全与边界红线**：变更与演练先在隔离预发环境验证，保留逃生通道。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

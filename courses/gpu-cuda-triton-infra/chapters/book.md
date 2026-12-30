@@ -131,7 +131,7 @@ print(roofline_check(flops=14e9, bytes_moved=14e9, peak_tflops=312, bw_gbps=2000
 
 - **未融合路径**：依次执行 `x = a + b`、`y = rms_norm(x)`、`z = silu(y)` 三个独立 PyTorch 算子时，GPU 需要执行 **3 次 Kernel 启动**并往返 HBM 读写 **6 趟**（读 `a,b` 写 `x`；读 `x` 写 `y`；读 `y` 写 `z`）。对于逐元素与归约操作，时间几乎全消耗在访存等待上。
 - **融合路径**：合并为 1 个 CUDA/Triton Kernel 后，数据仅从 HBM 读入片上寄存器/SRAM **1 次**，连续完成相加、归一化、激活后写回 HBM **1 次**，访存量直降约 2/3。
-- **`FlashAttention` 核心思想**：常规 Attention 会构造 $N \times N$ 的巨型注意力分数矩阵并写回 HBM，长序列显存与带宽双双爆炸；FlashAttention 通过对 `Q, K, V` 分块（Tiling）与在线 Softmax（Online Softmax），全程把中间矩阵留在 SRAM 中计算，显存复杂度从 $O(N^2)$ 降至 $O(N)$。
+- **`FlashAttention` 核心思想**：常规 Attention 会构造 `N × N` 的巨型注意力分数矩阵并写回 HBM，长序列显存与带宽双双爆炸；FlashAttention 通过对 `Q, K, V` 分块（Tiling）与在线 Softmax（Online Softmax），全程把中间矩阵留在 SRAM 中计算，显存复杂度从 `O(N²)` 降至 `O(N)`。
 
 - **典型错误 vs 正确做法**：
 
@@ -242,7 +242,7 @@ void launch_vec_add(const float* x, const float* y, float* out, int n) {
 跨步访存（差）：T0->[0] T1->[32] T2->[64] ...          ==> 多趟分散事务，浪费带宽
 ```
 
-- **Shared Memory 分块复用（Tiled Matrix Multiply 思路）**：矩阵乘法 $C = A \times B$ 若每个线程直接从 HBM 读取整行整列，同一元素会被重复搬运 $N$ 次；按 `TILE=16/32` 先由整个 Block 协作加载小块进 `__shared__`，同步 `__syncthreads()` 后反复在片上累加，再滑向下一块，显著降低 HBM 压力。
+- **Shared Memory 分块复用（Tiled Matrix Multiply 思路）**：矩阵乘法 `C = A × B` 若每个线程直接从 HBM 读取整行整列，同一元素会被重复搬运 `N` 次；按 `TILE=16/32` 先由整个 Block 协作加载小块进 `__shared__`，同步 `__syncthreads()` 后反复在片上累加，再滑向下一块，显著降低 HBM 压力。
 - **Bank Conflict 概念**：Shared Memory 通常分为 32 个 Bank；若同一 Warp 内多个线程同时访问同一 Bank 的**不同地址**，访问会被串行化。常见缓解手段是给二维共享内存数组多加一列 Padding（如 `__shared__ float tile[32][33]`）。
 - **分块矩阵乘法 CUDA C 骨架（`matmul_tiled.cu`）**：
 
@@ -669,3 +669,15 @@ export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
 - **Triton**：用类 Python 语法编写融合 GPU Kernel，开发与迭代效率显著高于手写原生 CUDA
 
 > **组合用法口诀**：先 Profiling 算清算术强度（Roofline），再决定融合算子或调精度 → Kernel 开发先用小尺寸及非整除长度与 FP32 参考结果比对最大误差 → 持续监控 PCIe/NVLink、`/dev/shm` 与显存碎片。
+
+
+### 精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）
+
+- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。
+- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

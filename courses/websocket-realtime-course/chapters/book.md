@@ -1405,3 +1405,35 @@ function ingestTextMessage(conn, bytes) {
 工具箱分五格：第一，**协议卡**——REST/SSE/WebSocket/WebRTC/gRPC 选型与帧 Opcode/关闭码；第二，**线缆测试仪**——`ws_frame_lab` 离线帧头与退避推演；第三，**安全闸**——限流、字节上限、fatal UTF-8、JSON/Schema、Origin、ACL、输出编码；第四，**可靠性包**——心跳、Jitter、队列、ACK、幂等、游标补拉；第五，**容量与架构板**——`bufferedAmount`/发送队列、Nginx Upgrade/timeout、Redis/NATS 路由、连接与 P99 指标。
 
 口诀：“**先选型，后长连；先限流，后解析；先管字节，再谈文本；客户端必掩码，服务端不掩码；心跳短于超时，重连带 Jitter；慢客有界队列，多节点走总线；关闭有码、日志脱敏、发布排空。**”遇到面试或排障，按“协议边界—安全顺序—可靠性状态机—容量与分布式”四层回答，不跳到某个框架 API。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`JWT`** | JSON Web Token | 带签名防篡改的电子通行证，常保存登录态 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`HTTP/3`** | HTTP version 3 | 跑在 QUIC（UDP）上的新一代网页协议，弱网更稳 |
+| **`HTTP/2`** | HTTP version 2 | 支持多路复用的升级版网页协议，同连接可并行传多个资源 |
+
+
+### 精通级毕业验收项目与交付标准（WebSocket 实时双向通信：从零基础、RFC 6455 协议帧到安全防御与高并发集群精通（26 课 + 3 附录））
+
+- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`WebSocket`、`HTTP`、`TLS`、`JSON`。
+- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

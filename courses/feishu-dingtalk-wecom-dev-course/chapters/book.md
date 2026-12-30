@@ -579,3 +579,35 @@ oa-automation-hub/
 | `upsert_table_row()` | Bitable Records API | 宜搭/多维表 API | 智能表格 Records API |
 | `start_approval()` | Approval Instance API | Workflow Process API | 审批申请事件/API |
 | `revoke_user_session()` | 监听离职事件 + 升 `token_version` | 监听通讯录变更 + 升版本 | 监听成员删除事件 + 升版本 |
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`SSO`** | Single Sign-On | 单点登录：公司内登一次，全部内部系统免重复输密码 |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`HMAC`** | Hash-based Message Authentication Code | 带共享密钥的消息防篡改签名 |
+| **`ERP`** | Enterprise Resource Planning | 企业资源计划系统：打通财务/采购/库存/生产 |
+| **`AES`** | Advanced Encryption Standard | 主流对称加密标准：同一密钥加解密，速度快 |
+| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`RBAC`** | Role-Based Access Control | 基于角色的权限控制：权限挂角色，人进角色 |
+| **`KMS`** | Key Management Service | 密钥管理服务：集中保管、轮换和审计加密主密钥 |
+| **`JWT`** | JSON Web Token | 带签名防篡改的电子通行证，常保存登录态 |
+
+
+### 精通级毕业验收项目与交付标准（飞书 / 钉钉 / 企业微信二次开发与办公自动化：机器人、多维表格与审批流对接（28 课 + 3 附录））
+
+- **综合实战任务**：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：`API`、`HTTP`、`JSON`、`SSO`。
+- **安全与边界红线**：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

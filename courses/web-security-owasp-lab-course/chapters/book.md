@@ -554,3 +554,42 @@ AI 应用必须把模型输出当不可信输入，RAG 在召回前按 ACL 过�
 ### 三、随身工具箱与组合口诀
 
 工具箱包括 OWASP Top 10 与 API Security Top 10、ASVS、Cheat Sheet、本地只绑定 `127.0.0.1` 的靶场、`pip-audit` 或 `npm audit`、`gitleaks`、本地自动化回归与安全响应头检查。组合口诀：先划授权边界，再画数据流和信任边界；服务端强制归属与字段白名单；参数化、转义、隔离和最小权限；用本地回归把每条修复钉死，最后用日志、限流和应急闭环验证控制一直有效。
+
+
+### 附：Web 安全纵深防御请求链路图
+
+```text
+客户端请求
+   │
+   ▼
+[边缘层] TLS / WAF / 限流 / 安全响应头（CSP / HSTS）
+   │
+   ▼
+[入口层] 身份认证（Session/JWT 签名+过期+撤销） → 服务端权限校验（防越权）
+   │
+   ▼
+[业务层] 输入白名单校验 → 参数化 SQL / 安全模板渲染 / 出站 SSRF 白名单
+   │
+   ▼
+[数据与审计] 最小权限数据库账号 + 敏感字段脱敏 + 结构化审计日志（可追溯）
+```
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`JWT`** | JSON Web Token | 带签名防篡改的电子通行证，常保存登录态 |
+| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
+| **`OWASP`** | Open Worldwide App. Security Project | 权威 Web 安全组织，每年发布常见漏洞清单 Top 10 |
+| **`GraphQL`** | GraphQL | 前端按需声明返回字段的查询接口规范 |
+| **`SRI`** | Subresource Integrity | 给外部 JS/CSS 加指纹校验防被篡改 |
+| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |

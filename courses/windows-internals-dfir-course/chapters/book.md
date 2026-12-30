@@ -585,3 +585,35 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 `Sysinternals（Process Explorer / Autoruns / ProcMon / TCPView / Sigcheck）` · `Sysmon` · `PowerShell Get-WinEvent` · `Sigma` · `Volatility 3` · `Velociraptor` · `VS Code`
 
 > **标准工作流口诀**：断网留现场 → 进程验户口 → Autoruns 扫驻留 → 日志/Sysmon 串 UTC → Sigma 固化并演练恢复。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SIEM`** | Security Info. & Event Management | 日志集中收集与告警关联安全分析平台 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`EDR`** | Endpoint Detection and Response | 装在终端电脑上的行为监控与威胁响应工具 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
+| **`PID`** | Process ID | 操作系统给每个正在运行的程序分配的唯一进程编号 |
+| **`DFIR`** | Digital Forensics & Incident Response | 数字取证与应急响应：保全证据、查清入侵路径 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`VPN`** | Virtual Private Network | 虚拟专用网络：在公网上拉一条加密隧道连回目标内网 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`SOAR`** | Security Orchestration & Response | 把安全封禁与工单流程写成剧本自动执行 |
+| **`MFA`** | Multi-Factor Authentication | 多因素认证：密码+动态验证码/硬件密钥防撞库 |
+
+
+### 精通级毕业验收项目与交付标准（Windows 系统底层机制、安全日志与应急取证实战）
+
+- **综合实战任务**：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：`SIEM`、`SHA256`、`EDR`、`DNS`。
+- **安全与边界红线**：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 结论必须有地址、字节、报文或日志证据支撑，区分事实与推断 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 凭工具猜结果就下结论，跳过哈希保全与环境隔离 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

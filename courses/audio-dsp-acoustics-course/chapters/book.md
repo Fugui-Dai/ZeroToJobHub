@@ -1330,3 +1330,35 @@ RNNoise 用 22 个心理声学 Bark 频带特征 + 轻量循环神经网络（GR
      `sox -r 48000 -e signed -b 16 -c 1 capture_raw.pcm -n stats`
 3. **互相关对齐查 AEC 真实延迟与漂移**：用 Python `scipy.signal.correlate` 每隔 30 秒滑窗算一次 `render_far` 与 `capture_raw` 的峰值滞后，30 秒内锁定究竟是延迟超窗、时钟漂移还是扬声器饱和失真；
 4. **Perfetto / Instruments 盯死硬实时红线**：凡是语谱图出现贯穿全频段的垂直细亮线，立刻上系统 Trace 查音频回调线程的 `XRun`、`Futex` 阻塞与 CPU 调度迁核，用数据定位根因。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`EQ`** | Equalizer（均衡器） | 分别调节低/中/高频音量，让声音干净不闷 |
+| **`PCM`** | Pulse Code Modulation | 未压缩原始数字音频（最保真但体积大） |
+| **`DAC`** | Digital-to-Analog Converter | 数模转换器：把数字信号变回电压或声音 |
+| **`LUFS`** | Loudness Units relative to Full Scale | 衡量人耳真实听感响度的音频标准 |
+| **`WebRTC`** | Web Real-Time Communication | 浏览器间超低延迟直连音视频通话技术 |
+| **`dBTP`** | Decibels True Peak | 真实峰值电平：防导出爆音破音的上限指标 |
+| **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
+| **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
+| **`PLC`** | Programmable Logic Controller | 工厂产线耐干扰的工业控制大脑 |
+| **`ASR`** | Automatic Speech Recognition | 语音转文字技术 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+
+
+### 精通级毕业验收项目与交付标准（数字音频工程、DSP 信号处理与声学 3A 实战（32 课 + 3 附录））
+
+- **综合实战任务**：搭建一条端到端音视频处理/传输验证链路并记录码率、延迟、同步偏差与兼容设备表。核心检验术语：`EQ`、`PCM`、`DAC`、`LUFS`。
+- **安全与边界红线**：遵守音视频版权、肖像权与直播合规标识要求。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 在不同浏览器/移动端播放无严重音画不同步、破音或黑屏 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测单一格式和本机网卡，遇弱网丢包或编码不支持就全挂 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

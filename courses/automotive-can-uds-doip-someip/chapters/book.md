@@ -831,3 +831,35 @@ ACK 只表示总线物理接收成功，不证明 ECU 业务接受或执行器�
 ### 三、随身工具箱与组合口诀
 
 工具箱包括 Linux `vcan0`、`ip link`、can-utils、python-can、虚拟 ISO-TP/DoIP 节点、vsomeip/隔离网络、DBC lint 与黄金帧、UDS NRC 表、协议分析器、时间同步与 HIL 联锁。口诀：先分域，再连台架；位序先确认，DLC 不瞎猜；诊断先会话，响应看 SID；DoIP 按长度，SOME 看 TTL；网关做隔离，实车不注入。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CAN`** | Controller Area Network | 汽车和工业里抗干扰强、多设备共享的总线 |
+| **`DoIP`** | Diagnostics over IP | 跑在车载以太网上的高速诊断协议 |
+| **`SOME/IP`** | Scalable service-Oriented MiddlewarE over IP | 车载以太网服务通信中间件协议 |
+| **`UDS`** | Unified Diagnostic Services | 汽车故障诊断标准协议（读故障码/刷 ECU） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`LIN`** | Local Interconnect Network | 汽车低速控制器（车窗/雨刷）用便宜单线总线 |
+| **`VLAN`** | Virtual Local Area Network | 虚拟局域网：用软件把交换机拆成多个隔离小网段 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`AAOS`** | Android Automotive OS | 直接跑在车机硬件上的车载 Android 系统 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`MTU`** | Maximum Transmission Unit | 单个网络包最大字节数，设错会导致打不开网页或断流 |
+| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
+| **`MCU`** | Microcontroller Unit | 单片机/微控制器（如 STM32/ESP32） |
+
+
+### 精通级毕业验收项目与交付标准（车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录））
+
+- **综合实战任务**：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：`CAN`、`DoIP`、`SOME/IP`、`UDS`。
+- **安全与边界红线**：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

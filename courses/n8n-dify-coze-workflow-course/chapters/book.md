@@ -687,3 +687,35 @@ print("合法:",validate(wf)); print("坏1:",validate({"name":"x"})); print("坏
 - **JSON Formatter + 黄金评测集 JSON/CSV**：核验数据流路径与 RAG 回归防退化
 
 > **组合用法口诀**：先用测试载荷打通最小 JSON 流 → 确定性规则清洗脱敏与幂等去重 → 调 Dify/LLM 拿强校验结构化草稿 → 异常走 Error Workflow 告警 + 高危动作人工把关。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`RAG`** | Retrieval-Augmented Generation | 检索增强生成：先搜私域资料再让 AI 照着答，少瞎编 |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`HMAC`** | Hash-based Message Authentication Code | 带共享密钥的消息防篡改签名 |
+| **`BM25`** | Best Matching 25 | 经典关键词相关性打分算法 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`vLLM`** | vLLM | 高并发开源大模型推理引擎 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SSD`** | Solid State Drive | 固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`Ollama`** | Ollama | 本地一行命令运行开源大模型的工具 |
+
+
+### 精通级毕业验收项目与交付标准（n8n / Dify / Coze 零代码与 AI 自动化工作流实战）
+
+- **综合实战任务**：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：`JSON`、`API`、`RAG`、`LLM`。
+- **安全与边界红线**：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

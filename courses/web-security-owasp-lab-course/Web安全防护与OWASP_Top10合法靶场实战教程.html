@@ -7,9 +7,9 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Web 安全防护与 OWASP Top 10 合法靶场实战（30 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("sec_owasp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=3" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=4" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
 <!-- ZTJH_THEME_END -->
 </head>
 <body>
@@ -334,6 +334,22 @@
 <p>第一种是只在页面隐藏删除按钮，API 仍可越权；第二种是只过滤单引号，排序参数和动态表名仍可拼接；第三种是 JWT 写了 <code>admin</code> 就永久信任，角色撤销后令牌仍有效；第四种是 SSRF 只检查 <code>localhost</code> 字符串，重定向和解析 IP 仍能进入内网；第五种是发现密钥后只删文件，没有吊销、轮换和调用日志检查。排查顺序：先限制入口与会话，保全必要日志，再修复根因、轮换凭据并跑回归。</p>
 <h3 id="sec-7-553" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 OWASP Top 10 与 API Security Top 10、ASVS、Cheat Sheet、本地只绑定 <code>127.0.0.1</code> 的靶场、<code>pip-audit</code> 或 <code>npm audit</code>、<code>gitleaks</code>、本地自动化回归与安全响应头检查。组合口诀：先划授权边界，再画数据流和信任边界；服务端强制归属与字段白名单；参数化、转义、隔离和最小权限；用本地回归把每条修复钉死，最后用日志、限流和应急闭环验证控制一直有效。</p>
+<h3 id="sec-7-558" class="sub-h3">附：Web 安全纵深防御请求链路图</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">客户端请求
+   │
+   ▼
+[边缘层] TLS / WAF / 限流 / 安全响应头（CSP / HSTS）
+   │
+   ▼
+[入口层] 身份认证（Session/JWT 签名+过期+撤销） → 服务端权限校验（防越权）
+   │
+   ▼
+[业务层] 输入白名单校验 → 参数化 SQL / 安全模板渲染 / 出站 SSRF 白名单
+   │
+   ▼
+[数据与审计] 最小权限数据库账号 + 敏感字段脱敏 + 结构化审计日志（可追溯）</code></pre></div>
+<h3 id="sec-7-577" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>JWT</code></strong></td><td>JSON Web Token</td><td>带签名防篡改的电子通行证，常保存登录态</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>GraphQL</code></strong></td><td>GraphQL</td><td>前端按需声明返回字段的查询接口规范</td></tr><tr><td><strong><code>SRI</code></strong></td><td>Subresource Integrity</td><td>给外部 JS/CSS 加指纹校验防被篡改</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr></tbody></table></div>
   <!-- ZTJH_ILLUS_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
@@ -357,11 +373,12 @@
   </div>
   <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-305"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-305</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/web-security-owasp-lab-course/04-api-bola-idor-defense.webp</span></div><figcaption class="ztjh-ph-cap">缺失归属校验导致水平越权与服务端强制租户用户归属核验的对比图</figcaption></figure></div>
 </section>
-<!-- ZTJH_PLACEHOLDER_END --></main>
+<!-- ZTJH_PLACEHOLDER_END -->
+</main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "sec_owasp_v1", "total": 32};</script>
-<script src="../../assets/course-runtime/course.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=2"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

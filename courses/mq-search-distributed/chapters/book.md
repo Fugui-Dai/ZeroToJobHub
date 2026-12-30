@@ -832,3 +832,35 @@ POST /orders/_analyze
 工具箱包括 RabbitMQ 管理/队列指标、Kafka lag 与分区工具、RocketMQ 控制台、Redis Streams pending 查询、数据库任务表、OpenTelemetry/日志、Elasticsearch cat/indices、cluster health、allocation explain、slow log、profile、snapshot/restore 与 ILM 策略。口诀：语义先定，幂等兜底；确认再发，成功再 ACK；重试有界，毒丸隔离；分区有序，扩容看限；索引派生，删除对账；故障演练，证据闭环。带徒弟时让他分别制造一次重复、一次积压和一次搜索删除泄漏，能按证据定位并恢复才算过关。
 
 完成标准：语义说得清，消息不靠猜；重复能幂等，失败能隔离；积压能计算，扩容不伤下游；索引可重建，删除可对账；故障有演练，恢复有证据。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`ISR`** | Incremental Static Regeneration | 增量静态再生：静态页按周期后台局部刷新 |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`TPS`** | Transactions Per Second | 每秒完成的完整事务笔数（如下单/扣款） |
+
+
+### 精通级毕业验收项目与交付标准（消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录））
+
+- **综合实战任务**：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：`CDC`、`TLS`、`gRPC`、`JVM`。
+- **安全与边界红线**：内网隔离部署，设内存上限与防雪崩随机过期。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把缓存当唯一真相来源，或自动提交位移导致故障丢消息 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

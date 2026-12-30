@@ -456,3 +456,35 @@ Pod Security Standards 与非 root、禁止提权、capabilities drop、只读�
 - Helm + ArgoCD（标准化打包与 GitOps 声明式回滚）
 
 > **组合用法口诀**：查障固定口诀：`get pod → describe → logs --previous → exec/netshoot` → YAML 必过 Helm/Kustomize 模板与 dry-run → 配齐探针与 PDB。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`RBAC`** | Role-Based Access Control | 基于角色的权限控制：权限挂角色，人进角色 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`GitOps`** | GitOps | 把线上 K8s 配置全放进 Git，改仓库自动同步部署 |
+| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+
+
+### 精通级毕业验收项目与交付标准（Kubernetes、CI/CD 与 SRE 可观测性实战（36 课 + 6 附录））
+
+- **综合实战任务**：交付一套声明式部署包（Dockerfile / Compose / CI 或 K8s 清单）与告警/回滚剧本。核心检验术语：`API`、`YAML`、`K8s`、`DNS`。
+- **安全与边界红线**：云资源启用最小权限与预算告警（FinOps 防账单爆表）。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 提交代码可自动构建验证，新版本健康检查失败时可秒级回滚 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 用 `latest` 标签裸奔上线，不设资源限制和探针导致雪崩 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

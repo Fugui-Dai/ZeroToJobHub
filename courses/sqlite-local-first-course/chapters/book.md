@@ -760,3 +760,35 @@ with closing(init_note_engine()) as conn:
 - `sqlite3` CLI：`.schema` / `.backup` / `EXPLAIN QUERY PLAN` / `PRAGMA integrity_check`。
 
 > **组合流程**：本地/单机 SaaS 用 SQLite WAL + `STRICT` → 关键词搜索优先内置 FTS5 → 定期 `VACUUM INTO` 快照并跑 `integrity_check` 验真。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+| **`Wasm`** | WebAssembly | 浏览器里接近原生速度运行的二进制代码格式 |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SSD`** | Solid State Drive | 固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`BM25`** | Best Matching 25 | 经典关键词相关性打分算法 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`RTT`** | Round-Trip Time | 往返耗时：请求从发出到收到回复的毫秒数 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |
+
+
+### 精通级毕业验收项目与交付标准（SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm）
+
+- **综合实战任务**：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：`WAL`、`S3`、`JSON`、`CLI`。
+- **安全与边界红线**：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | `EXPLAIN` 无意外全表扫描，真实在临时库完成一次备份→恢复核对 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

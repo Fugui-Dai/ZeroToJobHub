@@ -998,3 +998,23 @@ SF 每升高 1 级，灵敏度仅提升约 2.5 dB，但空口发射时间 ToA �
   3. **验空口抓包证据**：在自有实验环境用 Sniffer 抓空口原始帧，明确问题是出在“根本没发出去”“发出没收到 ACK”“帧计数器/密钥校验被丢弃”还是“父节点缓存超时”。
   4. **核对区域参数与状态机**：逐项比对频段子表、占空比/驻留限制、PSM 实际分配定时器、ADR 开关以及断网退避逻辑。
   5. **单变量回归与暗室/外场闭环**：每次只改一个变量并留存前后对比波形/抓包/暗室 TRP-TIS 报告，确认无副作用后再合入发布分支。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`UWB`** | Ultra-Wideband | 超宽带厘米级测距定位技术（车钥匙/寻物标签） |
+| **`NFC`** | Near Field Communication | 近场通信：几厘米一碰刷门禁或公交卡 |
+| **`Zigbee`** | Zigbee | 低功耗智能家居网状无线协议，断外网可本地联动 |
+| **`BLE`** | Bluetooth Low Energy | 低功耗蓝牙：手环、门锁、小程序配网常用 |
+| **`LoRaWAN`** | Long Range Wide Area Network | 公里级超低功耗物联网无线网 |
+| **`SRRC`** | State Radio Regulation of China | 中国无线电发射设备型号核准证 |
+| **`IPv6`** | Internet Protocol version 6 | 新一代超长网络地址，彻底解决地址枯竭问题 |
+| **`DAC`** | Digital-to-Analog Converter | 数模转换器：把数字信号变回电压或声音 |
+| **`PCB`** | Printed Circuit Board | 印制电路板：焊着电阻电容芯片的那块板子 |
+| **`CCC`** | China Compulsory Certification | 中国强制性 3C 认证，目录内产品没它不准销售 |
+| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`AES`** | Advanced Encryption Standard | 主流对称加密标准：同一密钥加解密，速度快 |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |

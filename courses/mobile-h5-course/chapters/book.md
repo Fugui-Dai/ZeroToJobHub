@@ -831,3 +831,35 @@ iOS Safari 在输入框字号小于 16px 时会在聚焦时强制缩放页面；
 ### 三、随身工具箱与排查口诀
 - 工具：`vConsole` / `Eruda`（测试环境按需开启）、`whistle` / `Charles`（真机抓包）、Chrome `chrome://inspect`、macOS Safari Web Inspector、Lighthouse Mobile。
 - 口诀：配齐 `viewport-fit=cover` → 输入框守住 `16px` → 高分图走 WebP + `srcset` → 桥接与签名守白名单 → 最终真机核验软键盘、滚动与缓存。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
+| **`WebP`** | Web Picture Format | 体积小加载快的现代网页图片格式 |
+| **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
+| **`CLS`** | Cumulative Layout Shift | 累积布局偏移：加载时元素乱跳的程度（越接近 0 越好） |
+| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SVG`** | Scalable Vector Graphics | 矢量图格式：无限放大不模糊，适合图标 Logo |
+| **`SPA`** | Single Page Application | 单页应用：点菜单不整页刷新，只换局部内容 |
+| **`LCP`** | Largest Contentful Paint | 最大内容绘制时间：衡量网页核心内容加载快慢 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`OAuth`** | Open Authorization | 第三方授权协议（如微信/GitHub 登录而不交出密码） |
+| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
+
+
+### 精通级毕业验收项目与交付标准（移动端 H5 页面与微信 H5 开发实战教程）
+
+- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`SDK`、`HTTPS`、`XSS`、`WebP`。
+- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

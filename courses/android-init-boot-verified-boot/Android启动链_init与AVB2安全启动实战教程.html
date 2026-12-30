@@ -748,7 +748,6 @@ on property:sys.boot_completed=1
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 综合实验：从黑屏到首帧的可恢复定位"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 综合实验：从黑屏到首帧的可恢复定位</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>综合题给出一个模拟器或自有板：上电后串口只到 first stage init，设备重启两次后回滚旧槽。你需要在不损害数据的前提下定位并修复。</p>
-<p>真正做对这件事的标准不是“命令跑过一次”，而是换版本、换设备、断连或越界输入时，系统仍能拒绝错误并保留现场。</p>
 <p>先把核心机制拆开。</p>
 <ul><li>第一步确认槽位与回滚状态，第二步保存串口/pstore，第三步查 fstab、AVB 描述符、动态分区和 verity。</li><li>如果回滚后旧槽能启动，应比较两槽镜像、vbmeta、分区表与 boot control 元数据。</li><li>修复需使用匹配签名和目标分支的镜像，一次只改一个变量并记录结果。</li><li>验收包括失败槽不再被选中、旧槽数据仍在、新槽完成验证并通过重启回归。</li></ul>
 <p>落地时按下面的最小闭环执行。</p>
@@ -832,12 +831,17 @@ on property:sys.boot_completed=1
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-759" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-757" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，遇到黑屏先找最远日志，不在没有层级判断时一次换三个镜像；串口、pstore、dmesg、logcat 各看它能覆盖的那一段。第二，任何启动改动先写恢复路径和证据方案，确认槽位、签名和 userdata 影响后再写入。第三，AVB、dm-verity、SELinux 与 A/B 回滚必须作为发布门禁，不能用“先能开机再说”换取短期效率。</p>
-<h3 id="sec-7-763" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-761" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括 5V 串口误接低电压板、fstab 与动态分区不匹配、错槽镜像、关闭 verity、测试密钥、init.rc 属性循环、oneshot 服务无限重启、只看 boot_completed 宣告可用、为优化启动延迟倒车或安全服务。排查顺序是：先切断自动重试并保存现场；确认供电与最早日志；核对槽位、签名和分区；单变量修复后用相同条件冷启动多次；最后恢复安全模式与量产验证。</p>
-<h3 id="sec-7-767" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-765" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括授权串口、picocom/终端日志、adb、fastboot（只读优先）、avbtool、模拟器/Cuttlefish、pstore/ramoops、dmesg、logcat、tombstone 符号化、Perfetto 与 bootchart、A/B 槽位查询和可恢复镜像。口诀：先看最早层，再谈根因；每次改一项，日志按时间；签名护启动，哈希护只读；双槽能回滚，量产不宽松；首帧要真实，倒车先保底。</p>
+<h3 id="sec-7-769" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
+<h3 id="sec-7-787" class="sub-h3">精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））</h3>
+<ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>SELinux</code>、<code>HAL</code>、<code>UART</code>、<code>SoC</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">

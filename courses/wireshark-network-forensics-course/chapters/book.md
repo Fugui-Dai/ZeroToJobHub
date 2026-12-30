@@ -519,3 +519,35 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB HTTP suspicious test use
 `Wireshark` · `tshark` · `capinfos` / `editcap` · `tcpdump` · `Zeek` · `Suricata` · `VS Code`
 
 > **标准工作流口诀**：留哈希验 `capinfos` → 统计会话定范围 → DNS/SNI 扫外连 → `Follow Stream` / `Export Objects` 验真相 → 输出 UTC 时间线与防御规则。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`UDP`** | User Datagram Protocol | 快速无连接协议：低延迟不保必达，适合音视频和游戏 |
+| **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
+| **`ICMP`** | Internet Control Message Protocol | 网络诊断控制协议，`ping` 命令靠它探活 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`RTT`** | Round-Trip Time | 往返耗时：请求从发出到收到回复的毫秒数 |
+| **`ARP`** | Address Resolution Protocol | 局域网里查询某个 IP 对应网卡硬件地址的协议 |
+| **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
+| **`MTU`** | Maximum Transmission Unit | 单个网络包最大字节数，设错会导致打不开网页或断流 |
+
+
+### 精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）
+
+- **综合实战任务**：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：`TCP`、`TLS`、`DNS`、`HTTP`。
+- **安全与边界红线**：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 结论必须有地址、字节、报文或日志证据支撑，区分事实与推断 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 凭工具猜结果就下结论，跳过哈希保全与环境隔离 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

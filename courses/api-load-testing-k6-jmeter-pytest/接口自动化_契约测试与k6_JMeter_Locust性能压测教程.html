@@ -458,6 +458,11 @@ var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_
 <p>性能验收必须同时看完成量、错误率、P95、P99、资源曲线和依赖状态。平均值低只能说明多数快请求掩盖了少数灾难；错误率只统计 5xx 又会漏掉业务失败。遇到拐点时，沿着请求入口一路看：客户端是否连接池耗尽，网关是否限流，应用线程是否排队，数据库是否锁等待或慢查询，缓存是否击穿。一次只改一个瓶颈，然后回到同一负载复测；如果同时换实例、改索引、加缓存，即使结果变好也无法说明是哪项生效，更无法知道成本是否值得。</p>
 <h4 class="sub-h4">三、常见失误复盘与排查顺序</h4>
 <p>最危险的不是高并发，而是没有刹车的脚本。每个实验都应写明最大负载、最长运行、错误阈值、停止负责人和回滚路径；涉及第三方时设置独立沙箱、预算和硬限额。发生异常时先停压，保留原始日志与失败样本，确认队列和数据库回到基线，再开始分析。报告中把“已验证的范围”和“仍未覆盖的风险”分开写：例如只验证单区域、单实例数据库、关闭推荐服务时的容量，就不能声称全链路可承受同等峰值。</p>
+<h3 id="sec-5-368" class="sub-h3">附：接口压测工具选型与核心瓶颈判读表</h3>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>脚本语言</th><th>并发模型与特点</th><th>最适合的压测场景</th></tr></thead><tbody><tr><td><strong><code>k6</code></strong></td><td>JavaScript</td><td>Go 引擎轻量高并发、阈值门禁友好</td><td>CI/CD 自动化接口压测、研发自测、云原生指标导出</td></tr><tr><td><strong><code>JMeter</code></strong></td><td>GUI / XML / Groovy</td><td>插件生态老牌全面，多线程内存开销较大</td><td>复杂企业多协议（HTTP/JDBC/MQ）历史脚本复用</td></tr><tr><td><strong><code>Locust</code></strong></td><td>Python</td><td>协程编写灵活、与 pytest/业务 SDK 易结合</td><td>需要复杂状态机或动态造数逻辑的业务场景</td></tr><tr><td><strong>压测指标判读</strong></td><td><code>P95 / P99</code> + 错误率 + 饱和度</td><td>只看平均耗时极易被少量快请求掩盖尾延迟</td><td>同步盯 CPU / 内存 GC / DB 连接池 / 磁盘 IO / 网卡带宽</td></tr><tr><td><strong>常见失真陷阱</strong></td><td>压测机自己先打满 / 缓存全命中</td><td>没关重试风暴或只压单个静态商品 ID</td><td>压测端与被压端隔离部署，参数化随机真实分布 ID</td></tr></tbody></table></div>
+<h3 id="sec-5-379" class="sub-h3">精通级毕业验收项目与交付标准（接口自动化、契约测试与 k6 / JMeter / Locust 性能压测（28 课 + 3 附录））</h3>
+<ul><li><strong>综合实战任务</strong>：搭建一条包含回归用例、报告输出与失败截图/日志归档的自动化验证流程。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：版本控制禁提交密钥与大临时产物，留清 README 复现步骤。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动”</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目堆一堆依赖固定 <code>sleep</code> 的脆测试，失败了没人信</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   <!-- ZTJH_PLACEHOLDER_START -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
 <section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">

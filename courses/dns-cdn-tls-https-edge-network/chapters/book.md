@@ -419,3 +419,23 @@ DNS 只改流量入口，不复制或修正状态数据，数据库仍需复制�
 - `nft`/`ufw`、`ss`、堡垒审计、Wi‑Fi/VPN 资产台账：把边界和可达路径画清。
 
 > 组合用法口诀：先画链路、再留证据、最小改动、始终可回滚；DNS 看权威、TLS 看线上、CDN 看键与源、边界看最小授权。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`DNS`** | Domain Name System | 域名系统（互联网电话本）：把网址翻译成 IP 地址 |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`IPv6`** | Internet Protocol version 6 | 新一代超长网络地址，彻底解决地址枯竭问题 |
+| **`VPN`** | Virtual Private Network | 虚拟专用网络：在公网上拉一条加密隧道连回目标内网 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
+| **`IPv4`** | Internet Protocol version 4 | 传统 4 段数字地址（如 `192.168.1.1`），公网地址紧张 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`HSTS`** | HTTP Strict Transport Security | 强制浏览器以后访问本站都走 HTTPS |

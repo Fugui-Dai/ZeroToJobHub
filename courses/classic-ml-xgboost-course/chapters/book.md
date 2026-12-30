@@ -652,3 +652,34 @@ print("准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f" % ((TP + TN) / (TP +
 - **ONNX / skops / 原生 JSON**：安全跨环境模型导出
 
 > **工程口诀**：先切分再变换 → 建极简 Baseline → 上 GBDT 配早停 → 用 SHAP 查穿越 → 监控 PSI 防漂移。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`AUC`** | Area Under ROC Curve | 分类模型区分能力分（0.5 瞎猜，越接近 1 越好） |
+| **`SHAP`** | SHapley Additive exPlanations | 解释机器学习模型为何给出该预测的归因方法 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`RMSE`** | Root Mean Square Error | 均方根误差，对大预测失误惩罚更重 |
+| **`MAE`** | Mean Absolute Error | 平均绝对误差，预测值和真实值平均差多少 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
+| **`LLM`** | Large Language Model | 大语言模型，擅长理解和生成文字与代码 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+| **`GPU`** | Graphics Processing Unit | 图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算 |
+
+
+### 精通级毕业验收项目与交付标准（经典机器学习实战：Scikit-learn / XGBoost / LightGBM）
+
+- **综合实战任务**：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：`AUC`、`SHAP`、`PR`、`JSON`。
+- **安全与边界红线**：严守用户隐私脱敏与数据最小可见原则。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

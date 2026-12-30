@@ -813,3 +813,32 @@ userMapper.update(null,
 - `MyBatis-Plus Generator`：按表结构生成 Entity / Mapper / Service 骨架。
 
 > **组合流程**：单表用 `LambdaQueryWrapper` 防列名拼错 → 复杂连表写 XML + `ResultMap` → 上线前对真实 SQL 执行 `EXPLAIN` 验证索引。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`XML`** | eXtensible Markup Language | 尖括号成对标签的结构化数据格式（Android 布局常用） |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`CRUD`** | Create, Read, Update, Delete | 增、删、改、查，业务软件最基本的四种操作 |
+| **`UUID`** | Universally Unique Identifier | 随机生成的全局唯一编号，多机生成也不易撞车 |
+| **`ORM`** | Object-Relational Mapping | 对象关系映射：用代码对象操作数据库少手写 SQL |
+| **`JDK`** | Java Development Kit | Java 开发工具包（含编译器和运行时） |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`SQL`** | Structured Query Language | 结构化查询语言：跟关系型数据库查数改数的通用语言 |
+| **`MySQL`** | MySQL | 最常用的开源关系型数据库之一 |
+| **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
+| **`PostgreSQL`** | PostgreSQL | 功能极强的开源关系型数据库 |
+
+
+### 精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）
+
+- **综合实战任务**：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。核心检验术语：`XML`、`IDE`、`CRUD`、`UUID`。
+- **安全与边界红线**：关键依赖版本与配置外置，留存回滚与降级开关。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 能画出调用与事务边界，模拟下游超时仍保证账/状态一致 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把事务包住远程 HTTP 调用导致长锁拖垮连接池 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

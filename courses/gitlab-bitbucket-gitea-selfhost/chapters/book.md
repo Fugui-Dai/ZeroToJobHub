@@ -593,3 +593,35 @@ git filter-repo --replace-text ../replacements.txt
 
 #### 三、迁移与退役闭环
 迁移必用 `--mirror` 与 LFS 全量校验，跨角色抽样克隆与 CI 后切换；旧平台只读观察期满后再彻底吊销旧令牌、停用旧 Runner 并归档审计日志。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`MR`** | Merge Request | 合并请求（GitLab 里的 PR） |
+| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
+| **`SSO`** | Single Sign-On | 单点登录：公司内登一次，全部内部系统免重复输密码 |
+| **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+| **`VPN`** | Virtual Private Network | 虚拟专用网络：在公网上拉一条加密隧道连回目标内网 |
+| **`SVN`** | Apache Subversion | 集中式版本控制工具，代码统一存中央服务器 |
+| **`RTO`** | Recovery Time Objective | 灾备时要求多久内恢复服务 |
+| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
+| **`OIDC`** | OpenID Connect | 在 OAuth 2.0 之上提供身份认证的现代登录协议 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`HMAC`** | Hash-based Message Authentication Code | 带共享密钥的消息防篡改签名 |
+
+
+### 精通级毕业验收项目与交付标准（私有代码托管与自建：GitLab、Gitea、Forgejo、Git LFS 与权限审计（26 课 + 3 附录））
+
+- **综合实战任务**：搭建一条包含回归用例、报告输出与失败截图/日志归档的自动化验证流程。核心检验术语：`SSH`、`PR`、`TLS`、`MR`。
+- **安全与边界红线**：版本控制禁提交密钥与大临时产物，留清 README 复现步骤。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动” | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目堆一堆依赖固定 `sleep` 的脆测试，失败了没人信 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

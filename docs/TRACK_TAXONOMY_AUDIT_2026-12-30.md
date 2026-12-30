@@ -30,3 +30,26 @@
 - 全量课程 `order` 已按最新分类与前置依赖顺序重排为严格连续 **`1..404`**。
 - 全部 **`60` 条学习路线图** 保持 **`404/404`** 覆盖，零断步、零孤岛。
 - `README.md`、`DESIGN.md` 中相关分类数同步更新至 **`47`**。
+
+---
+
+## 三、二次复核升级（**47 → 49 个一级扁平分类**，2026-12-30）
+
+| 原分类（门数） | 调整后分类 1 | 调整后分类 2 | 调整理由 |
+| :--- | :--- | :--- | :--- |
+| **`cat-ops` (13)** | **`cat-ops`｜Linux 与网络** (6)：Ubuntu、服务器调优、DNS/TLS/CDN、Nginx、零信任、SELinux | **`cat-cloud-k8s`｜容器·云原生与可观测** (7)：Docker、CI/CD、多云、IaC/FinOps、K8s/SRE、GitOps、Prometheus/OTel | 操作系统与网络底座 vs 容器/云原生/可观测平台分层清晰 |
+| **`cat-ai-app` (14)** + `ai-video-generation-course`（自 `cat-video-live` 9→8 移入） | **`cat-ai-app`｜AI 应用与 Agent** (10)：Agent 使用、提示词、Vibe Coding、工作流、飞书钉钉、Cursor/Claude Code、RAG、AI Agent、MCP/A2A、LLMOps | **`cat-ai-media`｜AI 图像与音视频** (5)：多模态办公、Diffusion、ComfyUI、AI 视频生成、角色一致性 | 办公/开发/Agent 工作流与 AI 图像/音视频创作彻底分离，同时让 `cat-video-live` 回归纯人工后期/C4D/直播（8 门） |
+| **`cat-ai-model` (13)** | 保持不变（13） | — | 零基础 → 数学 → PyTorch → Transformer → 预训练/LoRA → 对齐 → 推理量化属于连续主线，强拆会割裂多模态与推理 |
+
+- 最新统计：**`49` 个一级扁平分类**，最小 **`5`** 门，最大 **`13`** 门，均值 **`8.24`** 门/类；严格连续 `order: 1..404`；`60` 条路线图 `404/404` 全覆盖。
+
+---
+
+## 四、上线前终审（**49 → 50 个一级扁平分类**，2026-12-30）
+
+| 原分类（门数） | 调整后分类 1 | 调整后分类 2 | 调整理由 |
+| :--- | :--- | :--- | :--- |
+| **`cat-game` (11)** | **`cat-game`｜游戏引擎与设计** (6)：数值关卡、Blender 3D/XR、Godot 4、Cocos、Unity 3D、UE5 | **`cat-graphics-netcode`｜图形·Shader 与联机** (5)：WebGL/Shader、OpenGL ES、Vulkan/DX12/Metal、三端发布、联机同步与反外挂 | 创作设计/引擎研发与底层图形 API/联机同步清晰分叉，拆后均达 `≥5` 门 |
+| **`cat-ai-model` (13)** / `cat-mobile` / `cat-auto-sys` / `cat-embedded` / `cat-manufacturing` / `cat-pilates` / `cat-life` (均 11) | 保持不变 | — | 子方向要么不足 5 门（易成碎分类），要么强拆会割裂连续进阶路径 |
+
+- 最终统计：**`50` 个一级扁平分类**，最小 **`5`** 门，最大 **`13`** 门，均值 **`8.08`** 门/类；严格连续 `order: 1..404`；`60` 条路线图 `404/404` 全覆盖。

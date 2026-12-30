@@ -536,3 +536,35 @@ jobs:
 - Ansible Vault + Trivy（变量加密入 Git + 镜像/依赖漏洞门禁）
 
 > **组合用法口诀**：CI 坚持「lint → test → build → 安全扫描 → 制品晋级」→ 流水线权限遵循 `permissions: contents: read` 最小授权 → Ansible 改前必跑 `--check --diff`。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`Ansible`** | Ansible | 免客户端批量配置多台服务器的自动化运维工具 |
+| **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
+| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`OIDC`** | OpenID Connect | 在 OAuth 2.0 之上提供身份认证的现代登录协议 |
+| **`CI/CD`** | Continuous Integration / Delivery | 自动化构建、测试、打包与发布流水线 |
+| **`Terraform`** | Terraform | 用代码定义云主机/网络/数据库的基础设施编排工具 |
+| **`VPC`** | Virtual Private Cloud | 云上专属隔离内网，数据库默认放这里不裸露公网 |
+| **`RDS`** | Relational Database Service | 云厂商代管的数据库服务（自动备份与高可用） |
+| **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
+| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
+| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
+| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
+| **`SBOM`** | Software Bill of Materials | 软件物料清单：列出程序用到的全部第三方依赖和版本 |
+
+
+### 精通级毕业验收项目与交付标准（CI/CD 自动化流水线与 Ansible 配置管理：GitHub Actions / GitLab CI / 安全发布）
+
+- **综合实战任务**：交付一套声明式部署包（Dockerfile / Compose / CI 或 K8s 清单）与告警/回滚剧本。核心检验术语：`Ansible`、`SSH`、`PR`、`YAML`。
+- **安全与边界红线**：云资源启用最小权限与预算告警（FinOps 防账单爆表）。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 提交代码可自动构建验证，新版本健康检查失败时可秒级回滚 | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 用 `latest` 标签裸奔上线，不设资源限制和探针导致雪崩 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

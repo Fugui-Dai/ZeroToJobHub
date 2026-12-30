@@ -612,3 +612,35 @@ TTFB 止于响应首字节，FCP 止于首次可见像素（还涵盖阻塞资�
 ### 三、随身工具箱与排查口诀
 - 工具：DevTools Network/Performance/Coverage/Memory、`PerformanceObserver`、Lighthouse CI、Bundle Analyzer、SW 调试面板。
 - 口诀：先分页看长尾，再拆等待看主链；首屏少抢带宽，交互先让主线程；缓存带身份版本，发布留回滚证据。
+
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`LCP`** | Largest Contentful Paint | 最大内容绘制时间：衡量网页核心内容加载快慢 |
+| **`TTFB`** | Time To First Byte | 首字节时间：请求发出后多久收到第一个字节 |
+| **`CLS`** | Cumulative Layout Shift | 累积布局偏移：加载时元素乱跳的程度（越接近 0 越好） |
+| **`INP`** | Interaction to Next Paint | 点击交互到视觉反馈的时间（衡量卡不卡手） |
+| **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
+| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
+| **`PWA`** | Progressive Web App | 可装到桌面并支持离线缓存的网页应用 |
+| **`SSR`** | Server-Side Rendering | 服务端渲染：服务器先拼好 HTML 再下发，首屏快利 SEO |
+| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
+| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
+| **`WebGL`** | Web Graphics Library | 浏览器调显卡画 3D 的标准接口 |
+| **`SRI`** | Subresource Integrity | 给外部 JS/CSS 加指纹校验防被篡改 |
+
+
+### 精通级毕业验收项目与交付标准（前端性能优化、Core Web Vitals 与 PWA 实战（30 课 + 2 附录））
+
+- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`LCP`、`TTFB`、`CLS`、`INP`。
+- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
+
+| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
+| :--- | :--- | :--- |
+| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
+| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
