@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>DNS、CDN、TLS 与边缘网络安全：从域名解析到 HTTPS 全链路实战（28 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dct_tls_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -52,6 +53,19 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">递归解析与记录选型 → ACME 自动续签与证书链排障 → CDN 缓存键与回源治理 → 防火墙、WireGuard、DDoS 防护与多云切流</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>可从域名和浏览器访问现象学起；会 Linux 基本命令有助于完成 dig、openssl 与防火墙实验。 · DNS · TLS 1.3 · ACME · HTTP/3 · WireGuard</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">顺手看：Linux 基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1983–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">互联网早期的网址全是一串难记的 IP 数字，1983 年发明 DNS（域名系统）当“全球电话簿”；随后 HTTP 负责传网页、TLS/HTTPS 负责给传输加密上锁、CDN 把内容缓存到离用户最近的节点。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>HTTP 从 0.9（1991）→ 1.0（1996）→ 1.1（1997，长连接复用）→ HTTP/2（2015，二进制多路复用）→ HTTP/3（2022，换用基于 UDP 的 QUIC 彻底消除队头阻塞）；加密协议也从不安全的 SSL 1/2/3 改名升级为 TLS 1.0/1.1（已淘汰）→ TLS 1.2 → TLS 1.3（2018，更快更安全）。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>HTTPS 并不是新协议，就是 “HTTP + TLS 加密外壳”；HTTP/3 也不是弃用 TCP 乱改，而是用 QUIC 在 UDP 之上兼顾低延迟与安全可靠。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1983–91</span><span class="ztjh-origin-ev">DNS 域名系统与首个 HTTP 协议陆续诞生</span></li><li><span class="ztjh-origin-yr">1997</span><span class="ztjh-origin-ev">HTTP/1.1 定稿，成为二十余年网页传输主力</span></li><li><span class="ztjh-origin-yr">2015–18</span><span class="ztjh-origin-ev">HTTP/2 与 TLS 1.3 落地，开启全站默认 HTTPS 时代</span></li><li><span class="ztjh-origin-yr">2022–至今</span><span class="ztjh-origin-ev">HTTP/3（QUIC）成为 RFC 9114 国际标准，加速弱网访问</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>只要做网站、小程序、App 或接口排障，懂 IP → DNS → TLS → HTTP 这一条链路才能真正看懂报错。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-dns_tls_lab">🛠 DNS 记录校验 / TLS 排障 / CDN 缓存策略三合一实验室</a></div>
     <h1 id="top" class="book-title">DNS、CDN、TLS 与边缘网络安全：从域名解析到 HTTPS 全链路实战</h1>
 <blockquote class="callout">本课把“域名为什么打不开、HTTPS 为什么报警、缓存为什么返回旧内容、源站为什么被绕过”拆成可观测、可验证、可回滚的工程链路。所有实验只在自己的域名、云账号或隔离测试环境进行；生产变更必须有变更单、观察指标和回滚路径。</blockquote>
@@ -251,7 +265,6 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com &lt;
 <section class="stage-banner" id="stage-6"><h2>附录 A：DNS 记录与 dig/openssl 命令速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>对象</th><th>关键字段</th><th>高频命令</th><th>典型风险</th></tr></thead><tbody><tr><td>A/AAAA</td><td>IPv4/IPv6</td><td><code>dig name A</code></td><td>只改 IPv4 忘记 IPv6</td></tr><tr><td>CNAME</td><td>目标域名</td><td><code>dig name CNAME</code></td><td>根域 @、别名环</td></tr><tr><td>MX</td><td>优先级 主机</td><td><code>dig name MX</code></td><td>邮件黑洞、优先级误读</td></tr><tr><td>TXT</td><td>验证/SPF/DKIM</td><td><code>dig name TXT</code></td><td>多记录、查询上限</td></tr><tr><td>CAA</td><td>flags tag value</td><td><code>dig name CAA</code></td><td>阻断合法续签</td></tr><tr><td>TLS</td><td>SNI、链、SAN</td><td><code>openssl s_client -servername</code></td><td>链缺失、域名不匹配</td></tr><tr><td>CDN</td><td>Cache-Control</td><td><code>curl -I</code> / 边缘日志</td><td>私密响应误缓存</td></tr></tbody></table></div>
 <p>官方入口：IANA DNS 参数 &lt;https://www.iana.org/assignments/dns-parameters/&gt;，Let's Encrypt 文档 &lt;https://letsencrypt.org/docs/&gt;，RFC 8446 TLS 1.3 &lt;https://www.rfc-editor.org/rfc/rfc8446&gt;，Cloudflare 学习中心 &lt;https://www.cloudflare.com/learning/&gt;。</p>
-<section class="stage-banner" id="stage-7"><h2>附录 B：14 道离线自测</h2></section>
 <details class="qa-box">
 <summary>1. 递归解析器和权威 DNS 谁负责追完整条链？</summary><div class='qa-body'>
 <p>递归解析器负责从根到权威追查并缓存，权威只回答自己区域内的记录。</p>
@@ -308,9 +321,7 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com &lt;
 <summary>14. 发现域名被改 NS 的第一步是什么？</summary><div class='qa-body'>
 <p>保全证据、确认授权并锁定相关账号，再按事件流程恢复和轮换凭据。</p>
 </div></details>
-<section class="stage-banner" id="stage-8"><h2>附录 C：上线域名/证书防事故 12 条清单</h2></section>
 <ol><li class="task-item"><label><input type="checkbox" /> <span>域名负责人、注册商锁、MFA、到期提醒与实际控制人都已登记。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>A/AAAA/CNAME/MX/TXT/CAA 的旧值、TTL 与回滚证据已备份。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>根域、<code>www</code>、业务子域与实际访问 Host 均验证证书 SAN。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>服务器实际发送完整链，IPv4、IPv6、移动端与命令行均通过。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>ACME 在 staging 与实际域名演练过，并覆盖签发、加载、探测告警。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>HSTS 的 max-age 与 includeSubDomains 有审批和恢复窗口。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>CDN 缓存键、Cookie、Authorization 与私有响应绕过规则已审查。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>哈希静态资源与入口 HTML 的缓存策略和回滚保留策略已分开。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>回源 QPS、超时、重试、预热、清缓存与预算封顶已联调。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>安全组和主机防火墙仅开放必要来源、端口，管理面走受控通道。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>堡垒、VPN、WireGuard 的成员、密钥、离岗撤销与审计有负责人。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>DDoS/CC、DNS 切换、异常账单和域名劫持均有演练与沟通模板。</span></label></li></ol>
-<section class="stage-banner" id="stage-9"><h2>附录 D：30 分钟五阶综合演练</h2></section>
 <p>准备一个仅用于训练的自有域名和隔离源站，不复用生产域名。零基础阶段记录它从递归解析到权威应答、边缘连接、源站响应的完整链路，并保存 <code>dig</code> 与 <code>curl</code> 的原始结果；入门阶段签发一张 staging 证书，故意让一台测试实例漏发中间链，再通过 <code>openssl s_client -showcerts</code> 找出差异并修复；进阶阶段分别给入口 HTML 和带哈希的静态文件设置缓存，构造公开与登录两种响应，证明私有响应不会进入公共缓存；深入阶段仅放行受控管理出口的 SSH，把端口扫描和管理网验证结果加入证据包；精通阶段模拟权威记录旧值、CDN 命中和源站短暂不可用，按“确认影响—最近变更—分层证据—最小回滚—复盘”的顺序完成一次桌面演练。</p>
 <p>每一步都把“事实、假设、推测”分开：命令输出是事实，对根因的解释先写成假设，只有切换变量、重复采样或对照另一条路径后才能升级为结论。演练结束后不要只写“成功”，还要留下四项数据：恢复耗时、最早发现信号、无效告警数量和下一次要删除的手工步骤。如果某一步需要临时关闭证书校验、开放全网端口或绕过权限才能继续，说明该方案本身不合格，应立即停止并重新设计。真正可交接的运维能力，是别人照着证据和 Runbook 能复现结果，而不是只有操作者本人知道点哪里。</p>
 <p>最后做一次逆向审阅：把三条 DNS 记录、一张证书、一条缓存规则和一条防火墙规则交给未参与演练的同伴，只提供变更单与 Runbook，让其复述影响范围、验证方法、失败表现和回滚动作。对方若无法预测某一层失败，就补一张依赖图或增加一条可观察证据。该审阅能暴露文档中的隐含前提，也能检验权限是否真的最小化。将改进项转为有负责人和截止日期的行动项，下一次演练必须重新验证关闭情况。</p>
@@ -331,7 +342,7 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com &lt;
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dct_tls_v1", "total": 28, "doneKey": "dct_tls_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

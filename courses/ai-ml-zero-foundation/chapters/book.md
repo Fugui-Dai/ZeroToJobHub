@@ -43,7 +43,7 @@ python -c "data = [[88, 360], [120, 285]]; print('样本数:', len(data), '列�
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **嵌套层级与典型工程工具 ASCII 图**：
@@ -117,7 +117,7 @@ python -c "mail='恭喜领奖请先打款'; print('拦截:', '中奖' in mail an
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **传统编程**：`输入数据 + 人工手写规则 → 输出答案`。
@@ -165,7 +165,7 @@ python -c "X=[[88,5,450,1],[120,18,1800,0],[65,10,300,1]]; y=[360,285,290]; prin
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **数据量级与内存估算**：`表格内存(字节) ≈ 行数 × 列数 × 8 (float64，64位小数)`。例如 `100 万行 × 50 列` 全 `float64` 仅占约 `381 MB`；若为节省内存可转 `float32`（减半至 `190 MB`）。
@@ -530,7 +530,9 @@ print(classification_report(y_test, pipe.predict(X_test), digits=3))
 
 ## 附录
 
-### 附录 A AI 圈高频 15 个黑话大白话翻译表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A AI 圈高频 15 个黑话大白话翻译表
 
 | 术语 | 大白话含义 |
 | :--- | :--- |
@@ -550,7 +552,7 @@ print(classification_report(y_test, pipe.predict(X_test), digits=3))
 | `Eval` | 自动化回归测试集：用固定题目量化对比版本好坏 |
 | `VRAM` | 显卡显存容量：决定能装下多大参数量的本地模型 |
 
-### 附录 B 远离 AI 时代 4 大常见误区
+#### 附录 B 远离 AI 时代 4 大常见误区
 
 1. **“背 100 个神奇提示词就能解决一切”** → 提示词的核心是写清背景、输入格式、边界约束与验收标准。
 2. **“小团队收集 500 条问答就能从零训出超强模型”** → 绝大多数企业场景优先选择 Prompt + RAG + Workflow，成本远低于自研基座。

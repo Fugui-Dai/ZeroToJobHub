@@ -208,17 +208,19 @@ GPU 里没有 `console.log()` 和断点单步！老手 10 秒抓 Bug 的独门�
 **常见误区**：只放一个满屏炫光视频，无法复现参数和性能；拿网上 Shader 换色当原创，面试时解释不了数学。
 
 ## 附录
-### 附录 A GLSL 高频函数速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A GLSL 高频函数速查
 - `dot(a,b)` 点积；`normalize(v)` 单位化；`mix(a,b,t)` 线性插值；`smoothstep(e0,e1,x)` 平滑阶跃；`length(p)` 向量长度。
 
-### 附录 B 5 大图形性能杀手
+#### 附录 B 5 大图形性能杀手
 1. 万级小物体不合批（Draw Call 爆炸）。
 2. 全屏多层透明模糊叠加（Overdraw 发热掉帧）。
 3. 忘记开纹理 `Mipmap` 与压缩格式。
 4. Shader 里滥用高开销 `pow`/`if` 与动态循环。
 5. 不释放不再使用的纹理/缓冲造成显存泄漏。
 
-## 附录 C：最小可运行 GLSL 片段着色器（渐变 + 呼吸圆）
+#### 附录 C：最小可运行 GLSL 片段着色器（渐变 + 呼吸圆）
 ```glsl
 precision mediump float;
 uniform vec2 u_resolution;

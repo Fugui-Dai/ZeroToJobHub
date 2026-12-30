@@ -87,7 +87,7 @@ TaskLedger/
 - **坑 1：把 `.NET Framework 4.x` 当成现代 `.NET`**。前者只能跑 Windows，装错了连 Mac/Linux 部署都做不到。
 - **坑 2：以为只有装几个 GB 的 Visual Studio 才能写 C#**。其实只要装了轻量级 `.NET SDK`，在 VS Code 和终端里就能编译运行跨平台 C# 程序。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **Roslyn**：微软开源的 C# 编译器平台，除了把 `.cs` 编成 IL 中间语言，还负责 IDE 里的实时报错红线与重构提示。
 - **JIT（Just-In-Time 即时编译）**：CLR 不会一次性把整包程序全翻译成机器码，而是用到哪段代码才即时翻译，兼顾跨平台分发与运行速度。
@@ -135,7 +135,7 @@ TaskLedger/
 - **坑 1：装完 SDK 没重开终端**。旧终端还没读到新的 `PATH` 环境变量，重开即可。
 - **坑 2：硬编码反斜杠路径与大小写混用**。Windows 不区分文件名大小写，但 Linux/macOS 严格区分（`User.cs` ≠ `user.cs`）；拼接路径统一用 `Path.Combine("data", "items.json")`，别写 `"data\\items.json"`。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **IDE 怎么选**：Windows 桌面/企业开发优先 **Visual Studio Community**；三端通用且偏爱强重构选 **JetBrains Rider**；轻量开发或 SSH 连容器选 **VS Code + C# Dev Kit**。
 - **多版本 SDK 共存**：机器上可同时安装 .NET 8 与 .NET 10；用 `dotnet --list-sdks` 查看全部版本，在项目根目录放一个 `global.json` 即可锁定团队统一大版本。
@@ -176,7 +176,7 @@ TaskLedger/
 - **坑 1：把 `bin/` 和 `obj/` 提交进 Git**。这俩文件夹是每次编译生成的临时二进制产物，动辄几十 MB，会污染代码仓库并制造无数冲突。
 - **坑 2：改了 `.csproj` 依赖包却没还原**。手动往 `.csproj` 添加 NuGet 包后，若提示找不到命名空间，先跑一次 `dotnet restore`。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - `<ImplicitUsings>enable</ImplicitUsings>`：自动帮你引入 `System`、`System.Collections.Generic` 等高频命名空间，少写几行顶部 `using`。
 - `<Nullable>enable</Nullable>`：开启编译器空值安全检查，第 8 课会重点演练。
@@ -441,7 +441,7 @@ public async Task<(string A, string B)> FetchBothAsync(
   2. 除 UI 事件处理器外禁止写 `async void`（未捕获异常无法被调用方 `try/catch`，直接导致进程崩溃）；
   3. 生产 `HttpClient` 严禁在每次请求中 `using var c = new HttpClient()`（导致出站端口耗尽堆积 `TIME_WAIT`），统一经 **`IHttpClientFactory`** 注入复用。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：IHttpClientFactory 与避坑</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）：IHttpClientFactory 与避坑</summary>
 
 ```csharp
 // Program.cs
@@ -550,7 +550,7 @@ var list = await db.Orders
 - **高频 N+1 陷阱**：先查 100 条订单，再在 `foreach` 里逐条读取未加载的关联表属性，会瞬间发出 101 条 SQL 拖垮数据库。解决办法是使用 `.Include(...)` 预加载或直接用 `.Select(...)` 投影所需字段。
 - **迁移常用命令**：`dotnet ef migrations add InitSchema` → `dotnet ef database update`（生产库建议生成 SQL 脚本审核后执行，而非应用启动时盲目自动迁移）。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：AppDbContext 映射与幂等 SQL</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）：AppDbContext 映射与幂等 SQL</summary>
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -616,7 +616,7 @@ public class DiscountTests {
 - **结构化日志写法**：使用 `logger.LogInformation("User {UserId} paid {Amount}", userId, amount);` 保留字段模板，便于检索聚合与防范日志注入；避免用 `$""` 字符串插值直接拼接用户输入。
 - **测试隔离原则**：单元测试不连真实公网或生产数据库，通过内存替身或接口 Fake 保证毫秒级可重复执行。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：Channel、Span 与全局异常拦截</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）：Channel、Span 与全局异常拦截</summary>
 
 - **有界异步队列 `Channel<T>`（后台解耦与背压）**：
 
@@ -774,7 +774,9 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 
 ## 附录
 
-### 附录 A：三端常用命令与工具速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：三端常用命令与工具速查表
 
 | 场景 | Windows (PowerShell) | macOS | Linux (Ubuntu) |
 | :--- | :--- | :--- | :--- |
@@ -785,7 +787,7 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 | 环境变量 | `$env:ASPNETCORE_ENVIRONMENT="Development"` | `export ASPNETCORE_ENVIRONMENT=Development` | 同 macOS |
 | 列出 SDK | `dotnet --list-sdks` | 同左 | 同左 |
 
-### 附录 B：高频 C# / .NET 报错排查表
+#### 附录 B：高频 C# / .NET 报错排查表
 
 | 报错特征 | 常见根因 | 排查与解决 |
 | :--- | :--- | :--- |

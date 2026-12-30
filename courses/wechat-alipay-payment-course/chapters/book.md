@@ -574,7 +574,9 @@ PaymentProvider
 | 金额字段格式 | `amount.total`（整数分） | `total_amount`（元两位小数字符串） |
 | 回调应答要求 | HTTP `200` / `204` | 纯文本 `success` |
 
-## 附录 B 高频自测 4 问
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B 高频自测 4 问
 
 <details>
 <summary>1. 支付宝异步通知我处理成功了，返回了 `{"code": 200, "msg": "ok"}`，会发生什么？</summary>

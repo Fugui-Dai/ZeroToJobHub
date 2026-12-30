@@ -50,7 +50,7 @@ Pandas外壳(GB): 5.96 Arrow偏移(GB): 0.38
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### 现代单机分析五层架构表
@@ -127,7 +127,7 @@ reports/
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### Jupyter vs Marimo：探索与交付如何分工
@@ -239,7 +239,7 @@ print("指定类型:", df_good["zip_code"].tolist(), df_good["zip_code"].dtype)
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### 内存膨胀公式直觉
@@ -1746,7 +1746,7 @@ print("已导出交互图：reports/gmv_trend.html 与 reports/amount_hist.html"
 
 - **预期输出形态（需本地安装 `polars`、`duckdb`）**：终端依次打印各分片生成行数、`[DQ PASS] 扫描总量=... 行，异常金额=0` 与前 5 行 KPI 预览表（本机未预装 `polars`/`duckdb`，不伪造具体运行耗时与随机金额）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>展开查看完整可运行毕业脚本 src/capstone_lakehouse.py</summary>
 
 ```python

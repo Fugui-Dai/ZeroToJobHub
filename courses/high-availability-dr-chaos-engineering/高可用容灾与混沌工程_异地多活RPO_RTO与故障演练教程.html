@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>高可用、异地多活与混沌工程：SLA/SLO、RPO/RTO、单元化、脑裂与事故复盘（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("had_chs_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -50,6 +51,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">SLA/RPO/RTO 与容量 → 同城/两地三中心/单元化多活 → 复制延迟与防脑裂 → 雪崩/备份/混沌 → 事故指挥与 COE</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需先理解分布式系统、数据库复制、负载均衡与可观测性；生产演练前须评估业务影响并设置审批和急停。 · SRE/SLO · RPO/RTO · Chaos Mesh · 单元化异地多活</span></div><div class="pr-links"><a class="pr-link" href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">先学：分布式系统深入 →</a><a class="pr-link" href="../high-concurrency-net-io-course/高并发网络编程与服务端IO深入_TCP_TLS_HTTP3_epoll_Netty教程.html">先学：高并发网络 IO →</a><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 / OS / 系统设计 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">20世纪中–云原生时代</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">电信与大型机率先以冗余、备份和主备切换对抗停机，互联网多机房与分布式复制又把灾难恢复扩展到 RPO/RTO；当系统过于复杂难以靠纸面推演证明可靠性，混沌工程开始用受控故障实验验证稳态。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">20世纪中后期</span><span class="ztjh-origin-ev">电信与大型机采用冗余部件、热备和异地备份保障关键业务连续</span></li><li><span class="ztjh-origin-yr">1990s–2000s</span><span class="ztjh-origin-ev">互联网多机房、数据库复制与容灾中心把恢复目标量化为 RPO 和 RTO</span></li><li><span class="ztjh-origin-yr">2010年代</span><span class="ztjh-origin-ev">故障注入从测试环境走向受控生产实验，混沌工程形成稳态与爆炸半径方法</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">单元化多活、自动化演练、云区域中断预案和无指责复盘成为高可用日常治理</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>高可用不是买两套机房，而是先量化业务损失窗口，再用隔离、切换、降级和可回滚实验证明系统在真实故障中仍守住底线。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sla_dr_lab">🛠 SLA/RPO/RTO 速算、容灾等级选型与混沌护栏检查器</a></div>
     <h1 id="top" class="book-title">高可用、异地多活与混沌工程：SLA/SLO、RPO/RTO、单元化、脑裂与事故复盘</h1>
 <p>本课从 SLA/SLO/SLI 与串联可用性计算起步，建立 RPO/RTO、单点和容量模型；逐步进入同城双活、两地三中心、异地多活单元化、复制延迟、Quorum 与 Fencing 防脑裂。随后实现超时/重试/降级、备份恢复与供应商容灾，并按混沌工程四原则进行受控实验、事故指挥和 COE 复盘。</p>
@@ -764,7 +776,6 @@ html[data-theme="dark"] #widget-sla_dr_lab{ color-scheme:dark; --had_bg:#2a1114;
 <section class="stage-banner" id="stage-6"><h2>附录 A：SLA / RPO / RTO 停机时间速算表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>目标</th><th>年度允许不可用</th><th>每月约</th><th>每日约</th><th>典型含义</th></tr></thead><tbody><tr><td>99%</td><td>87.6 小时</td><td>7.2 小时</td><td>14.4 分钟</td><td>一般内部/可降级服务</td></tr><tr><td>99.9%</td><td>8.76 小时</td><td>43.8 分钟</td><td>86.4 秒</td><td>多数生产业务线目标</td></tr><tr><td>99.95%</td><td>4.38 小时</td><td>21.9 分钟</td><td>43.2 秒</td><td>关键交易旅程常用目标</td></tr><tr><td>99.99%</td><td>52.56 分钟</td><td>4.38 分钟</td><td>8.64 秒</td><td>高价值核心链路</td></tr><tr><td>99.999%</td><td>5.26 分钟</td><td>26.3 秒</td><td>0.86 秒</td><td>极高成本，需验证全依赖</td></tr></tbody></table></div>
 <blockquote class="callout">串联可用性相乘，并联按独立假设计算。RPO 是最大数据丢失窗口，RTO 是达到目标服务水平的恢复时间；二者都必须经过演练证明。</blockquote>
-<section class="stage-banner" id="stage-7"><h2>附录 B：14 道自测</h2></section>
 <details class="qa-box">
 <summary>1. SLA、SLO 与 SLI 分别是什么？</summary><div class='qa-body'>
 <p>SLI 是测量指标，SLO 是内部目标，SLA 是对客户的承诺与赔付条款；不能用 SLA 代替日常工程目标。</p>
@@ -840,7 +851,7 @@ html[data-theme="dark"] #widget-sla_dr_lab{ color-scheme:dark; --had_bg:#2a1114;
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "had_chs_v1", "total": 28, "doneKey": "had_chs_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

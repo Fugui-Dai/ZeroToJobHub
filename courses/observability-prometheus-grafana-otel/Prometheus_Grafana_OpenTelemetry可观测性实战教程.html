@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>可观测性工程：Prometheus、Grafana、Loki 与 OpenTelemetry 实战（32 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("obp_otl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -52,6 +53,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">Metrics、Logs、Traces 与统一上下文 → PromQL/LogQL → OpenTelemetry Collector → Exemplars 跳转 → SLO 燃烧率与告警降噪</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需了解 HTTP 服务、容器或 Kubernetes 的基本运行方式，并能读写 YAML 与查询语句。 · Prometheus · PromQL · Grafana Loki/Tempo · OpenTelemetry</span></div><div class="pr-links"><a class="pr-link" href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">先学：Kubernetes 与 SRE →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2012–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">云原生系统实例频繁变化，传统主机监控难以解释跨服务慢请求。Prometheus 把拉取、标签时间序列和 PromQL 带入主流，Grafana 统一展示与关联，Loki 补上轻量日志，OpenTelemetry 则试图标准化指标、日志与链路的采集和传播。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2012</span><span class="ztjh-origin-ev">Prometheus 在 SoundCloud 开源，拉取模型与多维标签时间序列进入云原生监控实践</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">Prometheus 加入 CNCF，成为 Kubernetes 生态的重要可观测项目</span></li><li><span class="ztjh-origin-yr">2018</span><span class="ztjh-origin-ev">Grafana Loki 发布，以低成本标签索引路线补充日志聚合场景</span></li><li><span class="ztjh-origin-yr">2019</span><span class="ztjh-origin-ev">OpenTracing 与 OpenCensus 合并形成 OpenTelemetry，推动跨厂商遥测标准统一</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>监控仪表再多，如果指标、日志和链路无法按同一请求关联，也无法解释未知故障；可观测性课程训练的是从信号到证据、从告警到行动、从 SLO 到成本取舍的完整闭环。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-otel_alert_lab">🛠 PromQL / 告警分级 / SLO 燃烧率三合一实验室</a></div>
     <h1 id="top" class="book-title">可观测性工程：Prometheus、Grafana、Loki 与 OpenTelemetry 实战</h1>
 <blockquote class="callout">可观测性不是“多装几个监控”，而是用低成本、可关联的证据回答未知问题。练习只能使用自己的应用、实验集群与授权数据；日志、指标和链路都可能包含敏感信息，默认最小采集、脱敏、限权与到期清理。</blockquote>
@@ -264,7 +276,6 @@ service:
 <section class="stage-banner" id="stage-6"><h2>附录 A：PromQL/LogQL 高频模板速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>目标</th><th>PromQL / LogQL</th><th>关键注意</th></tr></thead><tbody><tr><td>请求速率</td><td><code>sum(rate(http_requests_total[5m]))</code></td><td>Counter、重置、窗口</td></tr><tr><td>错误比例</td><td>错误 rate ÷ 总 rate</td><td>分子分母口径一致</td></tr><tr><td>P99</td><td><code>histogram_quantile(0.99, sum by (le) (rate(..._bucket[5m])))</code></td><td>桶边界、先聚合</td></tr><tr><td>实例不存在</td><td><code>up{job=&quot;api&quot;} == 0</code></td><td>抓取失败不等于业务 0</td></tr><tr><td>日志过滤</td><td><code>{service=&quot;api&quot;} |= &quot;timeout&quot;</code></td><td>低基数标签</td></tr><tr><td>JSON 过滤</td><td><code>{service=&quot;api&quot;} | json | duration &gt; 500</code></td><td>解析失败与类型</td></tr><tr><td>日志速率</td><td><code>sum(rate({service=&quot;api&quot;}[5m]))</code></td><td>范围与成本</td></tr><tr><td>Trace 关联</td><td>指标 Exemplar 或 <code>trace_id</code></td><td>采样、权限、隐私</td></tr></tbody></table></div>
 <p>官方入口：Prometheus &lt;https://prometheus.io/docs/&gt;，Grafana &lt;https://grafana.com/docs/&gt;，OpenTelemetry &lt;https://opentelemetry.io/docs/&gt;，Loki &lt;https://grafana.com/docs/loki/latest/&gt;，PromQL &lt;https://prometheus.io/docs/prometheus/latest/querying/basics/&gt;。</p>
-<section class="stage-banner" id="stage-7"><h2>附录 B：15 道离线自测</h2></section>
 <details class="qa-box">
 <summary>1. Metrics、Logs、Traces 各自最适合回答什么问题？</summary><div class='qa-body'>
 <p>指标看趋势与告警，日志看事件细节，链路看请求路径与依赖耗时。</p>
@@ -325,9 +336,7 @@ service:
 <summary>15. 监控显示无数据一定是恢复正常吗？</summary><div class='qa-body'>
 <p>不是，可能是采集/存储故障，必须用 up 与专门的数据缺失信号判断。</p>
 </div></details>
-<section class="stage-banner" id="stage-8"><h2>附录 C：32 个生产推演与验收题</h2></section>
 <ol><li><strong>三支柱关联演练</strong>：给自己的示例服务制造一次可控 500，分别记录指标曲线、带 trace_id 的日志和完整链路，要求从告警入口在两次跳转内到达具体异常 Span。若任一数据源只能靠人工猜时间关联，补充稳定字段与链接。验收还要检查敏感字段没有进入标签或 Span 属性。</li><li><strong>RED 仪表评审</strong>：按服务画出请求速率、错误率和延迟分布，说明每张图能支持什么动作；再模拟流量下降但错误率升高，确认仪表不会因“请求少”而被误读为恢复。为无数据、目标失联与真实零请求设计三种不同提示。</li><li><strong>基数压力推演</strong>：把 user_id 临时作为测试标签，仅在高基数风险演练环境观察序列增长；随后改为日志字段并用受控聚合替代。记录增长率、查询延迟和内存变化，证明删除高基数标签比事后加磁盘更能保护系统。</li><li><strong>业务指标验收</strong>：为“提交订单”定义开始、成功、失败、超时和重试事件，避免一次重试被统计成多次成功。把业务指标与技术延迟放在同一版本标签下，验证一次模拟发布回滚能区分新旧版本且没有无限版本序列。</li><li><strong>采集故障演练</strong>：停止一个目标的 exporter，确认 <code>up=0</code> 与最近样本陈旧可见，业务查询不是简单返回 0。给抓取失败和数据缺失建立告警，恢复 exporter 后验证时间线与告警自动恢复，不能用永久手工静默掩盖。</li><li><strong>调查记录规范</strong>：回放一个慢请求事故，把时间、命令、查询、假设和被排除项写入时间线。要求每个结论指向至少一条事实证据，推测单独标记；结束后检查是否漏掉最近变更、依赖和权限因素，并把可复用命令补进 Runbook。</li><li><strong>Pull 可达性推演</strong>：从 Prometheus 所在网络检查 DNS、端口、TLS 和认证，说明为何其他机器能访问不代表 Prometheus 能抓取。模拟目标实例漂移与服务发现延迟，验证标签未混入已销毁实例的陈旧值，并在目标页核对最终标签。</li><li><strong>Relabel 安全评审</strong>：设计一个可从外网抓取的测试 endpoint，验证 sample limit、标签长度和抓取超时能阻止异常输入放大。去掉不必要的来源标签，保留 service/env/cluster 等有限身份；确认任何凭据都没有写在配置明文或 URL 查询串里。</li><li><strong>指标类型回归</strong>：制造进程重启、负值、空窗口和乱序样本，检查 Counter 的 rate、Gauge 的当前值与 Histogram 分桶是否各自正确。记录类型迁移前后的并行校验结果，确保旧告警不会因突然改名失去数据。</li><li><strong>PromQL 边界测试</strong>：分别运行 rate、irate、increase 和 sum by，对同一段带重置的测试数据比较结果；再使分母为 0，确认查询没有产生误导性比例。为每个查询写明窗口、数据延迟与空值策略，禁止直接 <code>or vector(0)</code>。</li><li><strong>P99 溯源演练</strong>：让 100 个请求中仅一个持续 2 秒，确认低流量时 P99 的跳动能被请求量解释；再将 Exemplar 跳到对应 Trace，定位慢依赖。检查桶边界和跨实例聚合顺序，必要时调整桶或改为 tail sampling，而不是删除分位图。</li><li><strong>规则变更评审</strong>：复制一条 CPU 告警到测试服务，先观察历史数据并验证 <code>for</code> 能否过滤毛刺，再决定是否上线。记录规则 owner、Runbook、恢复条件和通知对象；若无人能在收到后采取行动，就留在 Dashboard 或 Ticket，不进入 Pager。</li><li><strong>长期存储取舍</strong>：比较本地 Prometheus、Thanos 与 VictoriaMetrics 的查询路径、去重和对象存储生命周期，重点写清团队能维护哪一种故障模式。用一次跨区域查询测延迟与成本，并检查数据驻留与访问控制，避免只按“能存更久”选型。</li><li><strong>日志脱敏门禁</strong>：构造包含密码、Token、手机号和换行注入的请求，确认应用日志在产生端已清除或令牌化敏感值，后端扫描也没有命中。保留一条可关联的错误事件但去掉原始请求体；若发现历史泄露，执行凭据轮换和副本清理，而不是只改仪表遮罩。</li><li><strong>跨支柱接力</strong>：从一次业务失败事件追踪到 Metrics、Trace、Logs 与部署版本，要求四者使用一致的 service、env、version 和关联 ID。检查异步线程与队列是否传播上下文；关联 ID 只用于搜索，不作为认证令牌。</li><li><strong>Loki 流设计</strong>：为测试服务审查每个标签，删除 request_id、user_id 和瞬时 Pod 后缀；把这些维度放到正文结构化字段。测量标签变更前后的流数量、写入和查询延迟，确认低基数选择器仍能覆盖 service/env/level 的主要调查需求。</li><li><strong>LogQL 成本测试</strong>：对同一错误查询分别运行 15 分钟、1 天与 7 天窗口，记录扫描量、耗时和结果数；将稳定调查转为指标或录制查询。正则查询只匹配必要错误族，并限制解析失败与正文敏感字段暴露。</li><li><strong>日志风暴演练</strong>：在隔离环境让测试服务短时输出大量 DEBUG，观察采集器磁盘、队列和丢弃计数，确认不会拖垮宿主或挤掉 ERROR。验收后调整等级、采样和保留策略，保留关键错误与审计事件的完整性。</li><li><strong>审计越权验证</strong>：用两个测试租户账号分别查询日志和 Trace，尝试通过标签、查询参数与导出路径读取对方数据。确认存储和数据源同时实施隔离，敏感导出需要额外权限；审计日志能记录谁查询、导出和改保留策略。</li><li><strong>OTel 资源规范</strong>：为两个服务设置明确的 service.name/version/env，故意让自动埋点包含动态 URL 与 SQL 文本，检查基数与隐私后净化属性。验证 SDK 升级前后指标单位和 Span 状态没有改变，也不要把用户身份放入 resource。</li><li><strong>传播链断开演练</strong>：在 HTTP 调用、线程池和消息队列中分别故意断开 TraceContext，确认调用图出现断点；修复传播后重放同一场景。检查外部请求头是否被错误信任为身份，确认日志不输出完整凭据。</li><li><strong>Collector 背压</strong>：让测试后端短时不可用，观察内存限制、队列、批处理和重试；确认应用不会同步阻塞、关键指标能降级而不静默丢光。恢复后核对重复发送与顺序，调整 exporter 超时和批量。</li><li><strong>慢 Span 定位</strong>：构造服务 A 调 B、B 又串行调 C 和 D 的请求，确认调用图能标出最长依赖和等待；再注入重试，验证 Span 能区分首次和重试。单条 Trace 只作线索，还要回看指标影响面。</li><li><strong>Exemplar 断点定位</strong>：从 Histogram 查询到 Exemplar 点再到 Trace 和同 trace_id 日志，逐层检查 SDK、抓取、存储、数据源与权限。若无法跳转，保留原始指标与 Trace 并定位缺哪层，不能生成假 trace ID。</li><li><strong>看板无障碍评审</strong>：在浅色、深色主题与窄屏中审查自己的看板，确认文字对比、单位、无数据说明和可点击下钻都清楚。让未参与的人自行回答影响、开始时间和下一步，发现歧义就改布局和 Runbook 链接。</li><li><strong>SLO 可重算</strong>：从指标和日志抽样重算一次 SLI，核对排除规则、失败定义、窗口与时延；若数字不一致，先修正数据或公式。演练错误预算接近零时，展示发布审批和可靠性改进如何联动，不能删失败样本让图变绿。</li><li><strong>分组收敛</strong>：让 50 个测试实例同时触发同一服务告警，检查 Alertmanager 是否生成一个可行动事件；再制造两个不同根因，确认没有被过度合并。通知中只带必要上下文和 Runbook，不带敏感标签。</li><li><strong>抑制与静默审计</strong>：同时触发数据库根因和五个派生告警，验证抑制关系；创建一条有到期时间的维护静默，到期后确认通知恢复。导出审计记录，说明创建者、原因、范围和结束时间。</li><li><strong>燃烧率回放</strong>：用短暂抖动、慢消耗和快速增长三段测试数据运行多窗口规则，记录触发与恢复时间。调整阈值后重新比较误报和漏报，确认通知能让值班者判断是观察、工单还是立即止血。</li><li><strong>告警卫生周报</strong>：统计一周唯一事件、重复消息、误报、无人响应与无 Runbook 的规则，选出三条删除或重构。每条修改都有 owner 和复核日期，不能以减少告警为名义隐藏真实用户风险。</li><li><strong>成本压测</strong>：按指标序列、日志字节和 Trace Span 三个维度估算增长，模拟流量翻倍后检查采集器、存储和查询瓶颈。设置预算与保留策略，证明关键 SLO 和审计数据在降级时仍优先保留。</li><li><strong>毕业答辩</strong>：演示一次从 SLO 告警到 RED/USE、日志、Trace、最近变更、止血与复盘的全过程；故意引入抓取失败证明不会误报恢复。最后由同伴仅凭 Runbook 复现排查，记录所有无法复现的步骤并修正。</li></ol>
-<section class="stage-banner" id="stage-9"><h2>附录 D：可观测性上线复核模板</h2></section>
 <h3 id="sec-9-419" class="sub-h3">1. 先签数据契约</h3>
 <p>每个服务在接入前写一页数据契约：服务名是什么，哪个团队负责，CPU/内存/请求/依赖的预期变化是什么，哪些指标代表用户成功，哪些字段属于敏感数据，保留多久，谁能查询和导出，值班表在哪里。契约不是形式文档，而是之后修改埋点、规则和看板的依据。若业务方说“用户成功”与开发者说“请求成功”不是同一事件，必须先统一定义；否则所有漂亮的绿色面板都可能失真。</p>
 <p>契约还要标记数据延迟与缺失容忍度。支付确认可能延迟数秒，批处理可能延迟数分钟，抓取失败可能让最新样本消失；监控系统必须区分“尚未到达”“确实为零”“采集损坏”和“业务失败”。为每种状态设计查询和提示后，再确定阈值。阈值不是凭感觉选一个 80% 或 1 秒，而是由历史基线、业务影响、误报代价与检测目标共同推导，并保留版本和复核日期。</p>
@@ -376,7 +385,7 @@ service:
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "obp_otl_v1", "total": 32, "doneKey": "obp_otl_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

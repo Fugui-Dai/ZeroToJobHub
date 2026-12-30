@@ -66,7 +66,7 @@ const add = () => {
 
 <!-- WIDGET:vue3_reactivity_lab -->
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 Vue 的“渐进式”意味着它既能只挂载在旧网页的某个 `<div id="widget">` 局部区域，也能配合 Vue Router、Pinia 与 Vite 组成完整中后台单页应用。
@@ -151,7 +151,7 @@ const removeTop = () => tasks.value.shift()
 1. **把 `v-if` 和 `v-for` 写在同一个标签**：Vue 3 中 `v-if` 优先级高于 `v-for`，写成 `<li v-for="x in list" v-if="x.show">` 会报 `Property 'x' does not exist`，应先用 `computed` 过滤或包一层 `<template v-for>`。
 2. **用 `index` 或 `Math.random()` 当 `key`**：前者导致删/排时状态错位，后者让每次刷新都销毁重建整个 DOM（输入框打一个字就丢焦点）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **常用指令速查**：`{{ }}` 文本插值（自动防 XSS 转义）、`:prop`（`v-bind`）、`@click`（`v-on`）、`v-model` 表单双向绑定、`v-if`（真正增删 DOM 节点）vs `v-show`（仅切换 CSS `display: none`）。
@@ -202,7 +202,7 @@ const toggle = () => {
 1. **`[Vue warn]: Attempting to mutate prop "modelValue". Props are readonly.`**：直接在子组件里写了 `props.modelValue = !props.modelValue`。解决：改用 `emit('update:modelValue', ...)`。
 2. **TS 类型漏传默认值或事件名拼错**：`update:modelValue` 少写一个字母时 `v-model` 点击完全没反应；用 `defineEmits<{ ... }>()` 让编辑器自动补全和拦截拼写错。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **Props 是只读输入合同**：用 `withDefaults(defineProps<...>(), { disabled: false })` 明确默认值与可选字段；不要传一个深层可变大对象让子组件偷偷改它的字段绕过单向数据流。

@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("agw_msh_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -50,6 +51,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">L4/L7 与网关选型 → 限流/重试/熔断/隔离 → BFF 与全链路灰度 → xDS、Sidecar/Ambient → 安全、成本和迁移</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>建议先掌握 HTTP/TCP、容器与微服务基础，并至少做过一次接口鉴权或代理配置。 · Envoy xDS · Istio · Apache APISIX · OpenTelemetry</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 / OS / 系统设计 →</a><a class="pr-link" href="../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html">先学：API 架构与跨语言通信 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1990s–云原生时代</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">互联网入口先由反向代理统一 TLS、路由和缓存，SOA 与微服务又把认证、配额和灰度下沉到 API 网关；当服务间调用数量爆炸，服务网格进一步把流量治理从业务代码中拆到数据面与控制面。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">反向代理与负载均衡成为网站入口的统一流量层</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">SOA 与开放 API 推动认证、配额、版本和生命周期管理进入 API 网关</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">微服务与容器普及，Sidecar、服务发现、熔断和 xDS 控制面形成</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Ambient Mesh、eBPF 与零信任继续把治理边界推向工作负载身份和更细粒度策略</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>入口治理必须让每一次重试、限流、熔断、灰度与身份校验都有统一策略，同时避免为了“Mesh”而制造额外复杂度和故障面。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-traffic_limit_lab">🛠 限流算法、熔断器状态机与灰度流量切分实验室</a></div>
     <h1 id="top" class="book-title">API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任</h1>
 <p>本课从南北向与东西向流量、L4/L7 代理和网关选型起步，逐步实现动态路由、四类限流、分布式 Redis Lua、重试预算、熔断隔离、BFF、金丝雀、蓝绿、影子流量、全链路染色、Envoy xDS 与 Service Mesh。最后回到成本、安全、变更治理和“何时不要上 Mesh”的冷静选型。</p>
@@ -781,7 +793,6 @@ html[data-theme="dark"] #widget-traffic_limit_lab{ color-scheme:dark; --agw_bg:#
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：Nginx / Kong / APISIX / Envoy / Istio 选型表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>组件</th><th>主要定位</th><th>适合场景</th><th>主要代价</th><th>不应混淆的边界</th></tr></thead><tbody><tr><td>Nginx</td><td>通用反向代理、静态入口与模块化扩展</td><td>稳定 Web 入口、缓存、简单 L7 路由</td><td>大规模动态配置需配套控制面</td><td>本身不是完整 Service Mesh 控制面</td></tr><tr><td>Kong</td><td>API 网关与插件生态</td><td>API 认证、配额、门户与插件化治理</td><td>插件质量与升级需治理</td><td>不替代领域授权与服务间身份体系</td></tr><tr><td>Apache APISIX</td><td>动态 API 网关与插件/控制面</td><td>高动态路由、多协议与可扩展插件</td><td>控制面、存储与插件运维成本</td><td>网关能力不等于完整东西向 Mesh</td></tr><tr><td>Envoy</td><td>高性能可编程 L7 数据面</td><td>xDS 动态治理、mTLS、灰度、可观测</td><td>配置概念多、排障门槛高</td><td>数据面本身不提供业务状态</td></tr><tr><td>Istio</td><td>基于代理的 Mesh 控制与管理</td><td>多语言服务 mTLS、流量与策略统一</td><td>平台复杂度、资源与升级成本</td><td>不修复慢 SQL、领域幂等与数据一致性</td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-7"><h2>附录 B：14 道自测</h2></section>
 <details class="qa-box">
 <summary>1. API 网关完成 JWT 验签后，订单服务还需要对象级授权吗？</summary><div class='qa-body'>
 <p>需要。网关只证明调用者身份和基础 scope，订单属于谁、租户归属和当前状态必须由数据拥有者检查。</p>
@@ -860,7 +871,7 @@ html[data-theme="dark"] #widget-traffic_limit_lab{ color-scheme:dark; --agw_bg:#
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "agw_msh_v1", "total": 28, "doneKey": "agw_msh_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

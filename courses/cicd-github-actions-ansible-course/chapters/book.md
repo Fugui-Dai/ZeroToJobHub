@@ -548,7 +548,9 @@ jobs:
 - **Ansible**：幂等配置虚拟机内系统与软件；
 - **GitHub Actions / GitLab CI**：驱动代码检查、测试、构建与发布流水线。
 
-## 附录 B：配套衔接
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接
 - 上下游对接：[《Git 版本控制》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html) · [《云架构 IaC 与灾备》](../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html) · [《Kubernetes 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
 
 ## 实战要点与随身工具箱

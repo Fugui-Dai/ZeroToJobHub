@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Apache Kafka 分布式消息队列深度实战：KRaft / 分区 / 零拷贝 / 积压治理（24 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_kafka_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">告别 ZooKeeper 拥抱 KRaft → Topic/Partition/副本 ISR → 生产者 acks/幂等与零拷贝 → 消费者组 Rebalance 与积压排查</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握消息队列通识与分布式系统基础 · Apache Kafka 3.9/4.x · KRaft</span></div><div class="pr-links"><a class="pr-link" href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">先学：消息队列与搜索引擎 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2011–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">LinkedIn 每天产生海量点击与日志数据，传统队列根本扛不住；团队打造了以顺序写盘和分布式日志为核心的 Kafka，重塑流数据架构。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2011</span><span class="ztjh-origin-ev">LinkedIn 将 Kafka 开源并捐入 Apache</span></li><li><span class="ztjh-origin-yr">2013+</span><span class="ztjh-origin-ev">零拷贝与高吞吐成大数据与实时数仓大动脉</span></li><li><span class="ztjh-origin-yr">2021–22</span><span class="ztjh-origin-ev">KRaft 逐步移除 ZooKeeper 依赖，架构简化</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">广泛应用于日志、风控、埋点与事件驱动架构</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>吃透 Partition、副本 ISR 与 Rebalance，稳扛百万级吞吐消息流。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-kafka_partition_lag_lab">🛠 Kafka 分区并行度、副本容错 &amp; 积压排空估算器</a></div>
     <h1 id="top" class="book-title">Apache Kafka 分布式消息队列深度实战：KRaft / 分区 / 零拷贝 / 积压治理</h1>
 <blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>Apache Kafka 3.9/4.x · KRaft</code> · 核验 <code>2026-12</code>）：<a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener noreferrer">Kafka 官方文档</a> · <a href="https://kafka.apache.org/documentation/#kraft" target="_blank" rel="noopener noreferrer">KRaft 模式说明</a> · <a href="https://debezium.io/" target="_blank" rel="noopener noreferrer">Debezium CDC 官网</a><br /><em>定位说明：本课是对 <a href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">《消息队列与搜索引擎通识》</a> 的<strong>大厂级 Kafka 独立深挖版</strong>！</em></blockquote>
@@ -418,7 +430,6 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 A：核心参数速查</h2></section>
 <p><code>acks=all</code> · <code>enable.idempotence=true</code> · <code>enable.auto.commit=false</code> · <code>max.poll.records</code> 按单批耗时调小防 Rebalance。</p>
-<section class="stage-banner" id="stage-6"><h2>附录 B：配套衔接</h2></section>
 <ul><li>事务发件箱与分布式一致性 → <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a></li></ul>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-7-498" class="sub-h3">一、核心实战 3 条关键要点</h3>
@@ -438,7 +449,7 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_kafka_v1", "total": 24, "doneKey": "dev_kafka_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

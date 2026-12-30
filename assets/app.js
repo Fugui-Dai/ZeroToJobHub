@@ -907,7 +907,7 @@
     } else {
       document.getElementById("heroHeading").textContent = "开始学习";
       document.getElementById("heroSub").textContent = `${s.totalCourses} 门教程 · 24 种语言 · ${s.totalLessons.toLocaleString()} 节正课`;
-      resumeBtn.onclick = () => openReader(coursesBySlug.has("cli-terminal-shell-foundation") ? "cli-terminal-shell-foundation" : CATALOG.courses[0].slug);
+      resumeBtn.onclick = () => openReader(coursesBySlug.has("programming-zero-primer") ? "programming-zero-primer" : CATALOG.courses[0].slug);
     }
   };
 
@@ -950,7 +950,7 @@
     const lastSlug = getLastSlug();
     const cont = (lastSlug && coursesBySlug.get(lastSlug))
       || historyList.map((x) => coursesBySlug.get(x)).find(Boolean)
-      || CATALOG.courses.find((c) => c.slug === "cli-terminal-shell-foundation")
+      || CATALOG.courses.find((c) => c.slug === "programming-zero-primer")
       || CATALOG.courses[0];
     const contDone = Math.min(getDoneCount(cont), cont.lessons);
     const contPct = cont.lessons ? Math.round((contDone / cont.lessons) * 100) : 0;

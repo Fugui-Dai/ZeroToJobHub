@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal（30 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("cbp_str_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -51,6 +52,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">收单角色与 PCI 边界 → Stripe/PayPal 幂等与 Webhook → Apple Pay、StoreKit 2、Google Play → 订阅、拒付、FX、Connect 与税务</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握 HTTP/API、数据库事务与至少一种后端语言；涉及商店政策时须复核官方最新规则。 · Stripe API · Apple StoreKit 2 / App Store Server API · Google Play Billing · PayPal Orders v2</span></div><div class="pr-links"><a class="pr-link" href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">先学：业务后端核心实战 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">15世纪–互联网移动支付时代</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">跨境结算最初依赖商路票据与银行汇兑，随后银行卡组织把授权和清算标准化；互联网收单 API、应用商店内购与移动钱包又把支付扩展为多币种、订阅、Webhook、税务和拒付协同的持续生命周期。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">15–18世纪</span><span class="ztjh-origin-ev">商路汇票、票号与代理行网络推动跨地区赊销和资金清算</span></li><li><span class="ztjh-origin-yr">20世纪中后期</span><span class="ztjh-origin-ev">银行卡与卡组织网络发展，授权、清算和发卡行拒付逐步分工</span></li><li><span class="ztjh-origin-yr">1990s–2000s</span><span class="ztjh-origin-ev">互联网收单网关把商户接单与批量清算流程 API 化</span></li><li><span class="ztjh-origin-yr">2000年代末–2010年代</span><span class="ztjh-origin-ev">应用商店内购、移动钱包与订阅 Webhook 把支付延伸到数字权益生命周期</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>出海产品只有把商品规则、敏感数据边界、幂等 Webhook、订阅权益和对账连成闭环，才能避免拒审、重复扣款和结算黑洞。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-crossborder_pay_lab">🛠 出海支付渠道选型、最小货币单位换算与 Webhook 安全检查器</a></div>
     <h1 id="top" class="book-title">出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal</h1>
 <p>本课面向准备出海的独立站、SaaS 与移动 App 开发者，从收单角色、PCI-DSS 与金额精度出发，逐步完成 Stripe、PayPal、Apple Pay、App Store IAP、Google Play Billing、订阅、风控、退款、拒付、税务与多方分账。全程用状态机、幂等、验签和对账把“能收款”升级为可审计的结算系统。</p>
@@ -832,7 +844,6 @@ html[data-theme="dark"] #widget-crossborder_pay_lab{ color-scheme: dark; --cbp_b
 <section class="stage-banner" id="stage-6"><h2>附录 A：渠道费率、合规与虚拟商品适用对照表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>渠道/能力</th><th>典型适用</th><th>不适用或高风险场景</th><th>上线前必须核对</th></tr></thead><tbody><tr><td>Stripe Checkout / PaymentIntent</td><td>独立站、SaaS、订阅、多支付方式</td><td>未审核数字商品商店政策、受限商品、错误站点描述</td><td>账号主体、费率、地区、税、Webhook、退款与拒付</td></tr><tr><td>Apple Pay</td><td>支持钱包的网页与 App 实物及合规服务</td><td>未登记域名、私钥外泄、把钱包授权当发货凭证</td><td>Merchant ID、域名文件、生产证书、设备与钱包能力</td></tr><tr><td>App Store IAP</td><td>iOS 内数字内容、订阅与游戏币</td><td>把数字内容伪装成实体商品规避政策</td><td>商品类型、地区规则、交易验签、通知 v2、退款撤销</td></tr><tr><td>Google Play Billing</td><td>Android 内数字内容与订阅</td><td>未确认/未消费、只看客户端结果、测试购买未隔离</td><td>服务端购买核验、acknowledge/consume、RTDN</td></tr><tr><td>PayPal Orders v2</td><td>跨境独立站、多地区买家</td><td>跳过 Capture、把 approve 当收款、超时后重建新单</td><td>幂等键、订单查询、capture、webhook 与争议</td></tr><tr><td>Stripe Connect</td><td>平台、多方分账、子商户结算</td><td>平台无牌沉淀资金、不透明抽成、未完成 KYC</td><td>资金流、KYC、退款/拒付责任、结算与税务</td></tr></tbody></table></div>
 <blockquote class="callout">费率、税、覆盖地区和商店政策会变化。本表只提供评审维度，金额与适用结论必须以渠道官方价格页、合同和当地专业意见的当日版本为准。</blockquote>
-<section class="stage-banner" id="stage-7"><h2>附录 B：15 道自测</h2></section>
 <details class="qa-box">
 <summary>1. 为什么支付授权成功不等于可以提前确认收入？</summary><div class='qa-body'>
 <p>授权只表示发卡行受理或冻结额度，捕获、清算、手续费和结算可能稍后完成，收入还要受履约与会计准则约束。</p>
@@ -893,7 +904,6 @@ html[data-theme="dark"] #widget-crossborder_pay_lab{ color-scheme: dark; --cbp_b
 <summary>15. 上线前只刷一张成功测试卡够吗？</summary><div class='qa-body'>
 <p>不够。必须覆盖拒绝、3DS、处理中、超时、退款、重复通知、争议、币种、税务和降级。</p>
 </div></details>
-<section class="stage-banner" id="stage-8"><h2>附录 C：上线前 12 项合规与资金核对</h2></section>
 <ol><li>商品与页面真实描述、退款/取消条款、客服入口和隐私告知均已公开且与渠道资料一致。</li><li>SKU 已按实物或数字内容标注，并完成目标地区、iOS、Android 与商店政策评审。</li><li>卡数据只走托管字段或官方 SDK，生产日志、工单和测试环境不包含卡号与 CVV。</li><li>所有金额以币种加最小货币单位整数保存，报价、税费、汇率与舍入规则可追溯。</li><li>支付请求使用稳定幂等键，本地唯一约束与渠道幂等共同防止重复收费、退款和授予。</li><li>Webhook 读取 raw body、验签、限时和去重；数据库不可写时不误回成功。</li><li>主动查单与日终对账覆盖 Webhook 丢失、延迟和乱序，差异有负责人和处置状态。</li><li>订阅、试用、取消、宽限、续费、升降级、退款和撤销都有权益区间与用户通知。</li><li>Apple Pay 域名与证书、IAP 服务端验签、Google purchaseToken 核验和 RTDN 均通过沙箱。</li><li>3DS 与风控规则不过度误杀，人工复核、用户申诉和拒付证据包有明确时限。</li><li>税务主体、MoR 或自行登记模式、发票与退款冲减已由负责主体确认。</li><li>支付渠道受限、账号冻结、连接器或云区域故障时，可停新单、保存旧单、防重复扣款并继续退款查询。</li></ol>
 <section class="stage-banner" id="stage-9"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-9-1135" class="sub-h3">一、核心实战 3 条关键要点</h3>
@@ -917,7 +927,7 @@ html[data-theme="dark"] #widget-crossborder_pay_lab{ color-scheme: dark; --cbp_b
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "cbp_str_v1", "total": 30, "doneKey": "cbp_str_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

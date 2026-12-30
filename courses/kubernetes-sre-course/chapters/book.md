@@ -340,7 +340,9 @@ kubectl rollout undo deployment/order-api
 ```
 
 
-## 附录 D：12 个生产级验证工单（K8s 深挖）
+### 附录：速查表与自查清单（合并）
+
+#### 附录 D：12 个生产级验证工单（K8s 深挖）
 
 ### D1. Pod 生命周期与优雅终止工单
 在隔离 namespace 部署一个能记录请求开始/结束并支持 SIGTERM 的服务，设置 3 副本、readiness、preStop 与合理的 terminationGracePeriodSeconds。用持续负载观察滚动更新，要求新 Pod 就绪前不接流量，旧 Pod 进入 Terminating 后停止接新请求并完成在途请求，客户端无 5xx、无中断。
@@ -426,7 +428,7 @@ kubectl rollout undo deployment/order-api
 
 第一原则是先止血，再沿生命周期与控制面证据定位根因；坏版本不应接流量，Health 不以单点绿色代替 SLO，扩缩和 Store 资源不能把数据库打满，策略不能被为通过门禁而关闭。结束后输出无指责复盘，涵盖检测、响应、恢复、容量、安全与文档五类行动项，每个有 owner、期限和验证方式。最后由同伴依据 Runbook 重现一次故障并检查证据，才算达到 36 课加厚后的生产级交接标准。
 
-## 附录 E：生产 YAML 审阅模板
+#### 附录 E：生产 YAML 审阅模板
 
 ### E1. 工作负载与滚动策略
 先确认对象类型：无状态用 Deployment，持续身份与存储用 StatefulSet，短任务用 Job/CronJob，需要复杂发布用 Rollout；不要为了“高级”把无状态服务改成有状态。检查 replicas、selector、labels、template、image digest、command/args、port、serviceAccountName、restartPolicy 与 terminationGracePeriodSeconds。
@@ -486,7 +488,7 @@ Pod Security Standards 与非 root、禁止提权、capabilities drop、只读�
 
 审阅通过的标志是团队能在故障前预测影响、故障中安全止血、故障后证明修复，而不是 YAML 字段看起来“齐全”。
 
-## 附录 F：加厚课程交付记录模板
+#### 附录 F：加厚课程交付记录模板
 
 每次完成 K8s 生产深挖或演练，都提交一页可复核记录。第一部分写范围与版本：集群版本、运行时、CNI、入口控制器、指标后端、实验 namespace 和镜像 digest；明确指出只覆盖测试集群还是已验证生产节选。第二部分写测试矩阵：探针、QoS、调度、HPA/PDB、Gateway、存储、网络策略、RBAC 与 Pod Security 哪些做了正负向，哪些只做静态审阅，哪些尚未验证。
 

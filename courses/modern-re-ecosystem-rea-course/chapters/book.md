@@ -229,8 +229,6 @@ npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-o
 - Google BinDiff（开源二进制差分对比工具）：`https://github.com/google/bindiff`
 - WABT（WebAssembly 官方二进制工具链 `wasm2wat`）：`https://github.com/WebAssembly/wabt`
 
-### 附录 B：高频自测问答
-
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
 > **合规红线（置顶）：仅限自有资产、明确书面授权的目标、防御审计与合法靶场。严禁破解商业授权 / 制作外挂 / 未授权渗透 / 绕过 DRM。** 本附录不读任何外部二进制，只对「字节串现场构造的迷你样本」做标准库演示，属防御分析方法教学。

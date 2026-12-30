@@ -333,7 +333,12 @@ def inject_master_end(dst_file: Path, course: dict, dry_run: bool) -> bool:
 
 def inject_unified_theme(dst_file: Path, dry_run: bool) -> bool:
     """Idempotently inject shared unified-theme.css right before </head>."""
-    snippet = '\n<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />\n<!-- ZTJH_THEME_END -->\n'
+    snippet = (
+        '\n<!-- ZTJH_THEME_START -->\n'
+        '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />\n'
+        '<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>\n'
+        '<!-- ZTJH_THEME_END -->\n'
+    )
     text = dst_file.read_text(encoding="utf-8")
     pat = re.compile(r"\n?<!-- ZTJH_THEME_START -->.*?<!-- ZTJH_THEME_END -->\n?", re.S)
     stripped = pat.sub("", text)

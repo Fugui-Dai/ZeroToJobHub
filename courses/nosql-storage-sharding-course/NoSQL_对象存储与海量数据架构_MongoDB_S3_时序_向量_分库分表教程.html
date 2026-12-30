@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>存储选型、对象存储（S3/MinIO）与分库分表实战（14 课 + 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_nosql_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -48,6 +49,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">多引擎存储选型 → S3/OSS/MinIO 预签名直传与防盗链 → 读写分离、分片键与无停机迁移</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先掌握 MySQL 或 PostgreSQL 基础 SQL · MongoDB 8.x · S3/MinIO · TimescaleDB · pgvector</span></div><div class="pr-links"><a class="pr-link" href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">先学：MySQL 数据库 →</a><a class="pr-link" href="../postgresql-course/postgresql_complete_course.html">先学：PostgreSQL →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">互联网进入海量非结构化数据与亿级用户时代，单机关系库遇到扩展天花板；键值、文档、列簇与分库分表方案由此百花齐放。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2004–07</span><span class="ztjh-origin-ev">Google Bigtable 与 Amazon Dynamo 论文发布</span></li><li><span class="ztjh-origin-yr">2009</span><span class="ztjh-origin-ev">MongoDB 等开源，NoSQL 概念全面走红</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">分库分表中间件支撑电商与社交海量写入</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">NewSQL 与多模存储兴起，理性选型成共识</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>分清什么时候坚持 ACID、什么时候上 NoSQL 或分片，避免盲目跟风。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-storage_chooser_lab">🛠 业务场景 → 最佳存储引擎选型矩阵（RDBMS / Mongo / Redis / S3 / TSDB / Vector）</a></div>
     <h1 id="top" class="book-title">存储选型、对象存储（S3/MinIO）与分库分表实战（14 课 + 附录）</h1>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL 零基础》</a> 或 <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a>。<strong>不要为了装高级瞎上 NoSQL 或分库分表</strong>——本课先帮你建立铁律：<strong>80% 业务一台健康调优的 PostgreSQL/MySQL 就能撑很多年</strong>，然后再精准教你剩下 20% 场景怎么选、怎么建、怎么迁。</blockquote>
@@ -174,7 +186,6 @@ r();
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：主流存储引擎容量与延迟量级速查</h2></section>
 <ul><li><strong>Redis</strong>：内存 µs–1ms，适合热点缓存/会话/计数器（注意成本与淘汰策略）。</li><li><strong>MySQL / PG</strong>：NVMe 索引读 1–10ms，单机稳妥支撑千万级行数（取决于索引与内存命中率）。</li><li><strong>S3 / OSS / MinIO</strong>：高吞吐几十–百毫秒首字节，单对象可达 TB 级，成本远低于数据库硬盘。</li><li><strong>ClickHouse</strong>：列存扫数亿行聚合百毫秒级，但<strong>严禁高频单行 UPDATE/DELETE</strong>！</li></ul>
-<section class="stage-banner" id="stage-5"><h2>附录 B：配套阅读路径</h2></section>
 <ul><li>上游基础：<a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a> · <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> · <a href="../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html">《Redis》</a></li><li>下游进阶：<a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a> · <a href="../data-engineering-warehouse/数据工程与数据仓库_Spark_Flink_Airflow_ClickHouse教程.html">《数据工程与数仓》</a></li></ul>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="附录 C：S3 / MinIO 私有桶预签名 URL 与 MongoDB 索引实操模板"><div class="lesson-head"><h3 class="lesson-title">附录 C：S3 / MinIO 私有桶预签名 URL 与 MongoDB 索引实操模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 1) 私有对象存储生成 5 分钟过期的预签名下载 URL（不暴露 AK/SK 与公共读）
@@ -297,7 +308,7 @@ for n in (100, 10_000, 50_000):
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_nosql_v1", "total": 16, "doneKey": "be_nosql_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

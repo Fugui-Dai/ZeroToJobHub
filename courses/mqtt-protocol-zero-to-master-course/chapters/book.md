@@ -1218,7 +1218,9 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 
 ## 附录
 
-### 附录 A：14 种 MQTT 控制报文与常见 MQTT 5.0 Reason Code 速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：14 种 MQTT 控制报文与常见 MQTT 5.0 Reason Code 速查
 
 | 包类型值 | 名称 | 方向 | 作用 |
 | :---: | :--- | :---: | :--- |
@@ -1241,7 +1243,7 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 | `0x97` | Quota exceeded | 触发消息/连接速率限流 |
 | `0x99` | Payload format invalid | 不符合声明的 UTF-8 格式指标 |
 
-### 附录 B：生产安全上线基线检查表
+#### 附录 B：生产安全上线基线检查表
 
 - [ ] 关闭匿名访问（`allow_anonymous false`），ACL 默认全拒绝。
 - [ ] 生产仅开放 TLS `8883` / WSS `8084`，严禁禁用证书校验。
@@ -1252,7 +1254,7 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 - [ ] 重连实现指数退避 + 随机抖动，订阅逻辑位于 `on_connect`。
 - [ ] ESP32 等设备在 TLS 建连前已完成 NTP 时间同步。
 
-### 附录 C：高频工程问题 3 问速答
+#### 附录 C：高频工程问题 3 问速答
 - **Q1：QoS 1 重复投递？** → 携带唯一 `cmd_id`，接收端有界缓存/唯一索引幂等去重。
 - **Q2：防重连风暴？** → 客户端指数退避 + 随机抖动；Broker 配 `max_conn_rate`。
 - **Q3：MQTT vs Kafka？** → MQTT 接海量弱网边缘长连接，Kafka 做数据中心高吞吐削峰，常串联（`EMQX → Kafka → 时序库`）。

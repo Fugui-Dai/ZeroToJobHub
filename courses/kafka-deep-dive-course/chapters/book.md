@@ -491,7 +491,9 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 ## 附录 A：核心参数速查
 `acks=all` · `enable.idempotence=true` · `enable.auto.commit=false` · `max.poll.records` 按单批耗时调小防 Rebalance。
 
-## 附录 B：配套衔接
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接
 - 事务发件箱与分布式一致性 → [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)
 
 ## 实战要点与随身工具箱

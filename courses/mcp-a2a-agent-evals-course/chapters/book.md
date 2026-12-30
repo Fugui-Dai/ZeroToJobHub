@@ -662,12 +662,14 @@ def run_suite(cases: list[dict], runner) -> dict:
 - **MCP**：给大模型动态发现并调用工具、只读上下文与提示词模板的标准协议。
 - **A2A**：让两个独立 AI Agent 跨团队/跨框架委派任务与交换产物的协作协议。
 
-## 附录 B：配套衔接
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接
 
 - 后端鉴权安全 → [《认证授权与身份安全》](../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html)
 - 线上观测与追踪 → [《服务端性能调优与排障》](../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html)
 
-## 附录 C：常见报错与故障排查速查表
+#### 附录 C：常见报错与故障排查速查表
 
 | 症状 / 报错 | 常见根因 | 排查动作 | 修复方式 |
 | :--- | :--- | :--- | :--- |

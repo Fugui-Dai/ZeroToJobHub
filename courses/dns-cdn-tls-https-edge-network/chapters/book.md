@@ -318,7 +318,9 @@ openssl s_client -connect edge.example.com:443 -servername edge.example.com </de
 
 官方入口：IANA DNS 参数 <https://www.iana.org/assignments/dns-parameters/>，Let's Encrypt 文档 <https://letsencrypt.org/docs/>，RFC 8446 TLS 1.3 <https://www.rfc-editor.org/rfc/rfc8446>，Cloudflare 学习中心 <https://www.cloudflare.com/learning/>。
 
-## 附录 B：14 道离线自测
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：14 道离线自测
 
 <details>
 <summary>1. 递归解析器和权威 DNS 谁负责追完整条链？</summary>
@@ -377,7 +379,7 @@ DNS 只改流量入口，不复制或修正状态数据，数据库仍需复制�
 保全证据、确认授权并锁定相关账号，再按事件流程恢复和轮换凭据。
 </details>
 
-## 附录 C：上线域名/证书防事故 12 条清单
+#### 附录 C：上线域名/证书防事故 12 条清单
 
 1. [ ] 域名负责人、注册商锁、MFA、到期提醒与实际控制人都已登记。
 2. [ ] A/AAAA/CNAME/MX/TXT/CAA 的旧值、TTL 与回滚证据已备份。
@@ -392,7 +394,7 @@ DNS 只改流量入口，不复制或修正状态数据，数据库仍需复制�
 11. [ ] 堡垒、VPN、WireGuard 的成员、密钥、离岗撤销与审计有负责人。
 12. [ ] DDoS/CC、DNS 切换、异常账单和域名劫持均有演练与沟通模板。
 
-## 附录 D：30 分钟五阶综合演练
+#### 附录 D：30 分钟五阶综合演练
 
 准备一个仅用于训练的自有域名和隔离源站，不复用生产域名。零基础阶段记录它从递归解析到权威应答、边缘连接、源站响应的完整链路，并保存 `dig` 与 `curl` 的原始结果；入门阶段签发一张 staging 证书，故意让一台测试实例漏发中间链，再通过 `openssl s_client -showcerts` 找出差异并修复；进阶阶段分别给入口 HTML 和带哈希的静态文件设置缓存，构造公开与登录两种响应，证明私有响应不会进入公共缓存；深入阶段仅放行受控管理出口的 SSH，把端口扫描和管理网验证结果加入证据包；精通阶段模拟权威记录旧值、CDN 命中和源站短暂不可用，按“确认影响—最近变更—分层证据—最小回滚—复盘”的顺序完成一次桌面演练。
 

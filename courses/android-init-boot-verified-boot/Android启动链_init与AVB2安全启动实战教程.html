@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("abv_avb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">从 BootROM、Bootloader、Kernel、first/second stage init 到 Zygote、SystemServer 与首帧，并用 AVB、dm-verity 和证据排障 Bootloop</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>本课从零拆解启动时间轴，但建议先了解 AOSP 构建与基础内核概念。 · Android 13–15 / AVB 2.0 / init</span></div><div class="pr-links"><a class="pr-link" href="../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html">先学：AOSP 编译刷机与 RK/全志 BSP →</a><a class="pr-link" href="../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html">先学：Linux/Android 驱动开发实战 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2008–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">Android 启动长期依赖 init、Zygote 与 SystemServer 的多级接力；移动支付、OTA 和车载安全又推动 dm-verity、AVB 2.0、A/B 槽位与回滚索引，把“能开机”升级为“只启动受信任且可恢复的系统”。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2008</span><span class="ztjh-origin-ev">Android 1.0 确立 init、Zygote 与 SystemServer 的用户态启动主线</span></li><li><span class="ztjh-origin-yr">2016–2017</span><span class="ztjh-origin-ev">dm-verity 与 AVB 2.0 随 Android 版本推进，强化镜像完整性与防降级</span></li><li><span class="ztjh-origin-yr">2019–2021</span><span class="ztjh-origin-ev">动态分区、A/B 与 Virtual A/B 把更新、回滚和启动器协作系统化</span></li><li><span class="ztjh-origin-yr">2022–至今</span><span class="ztjh-origin-ev">启动性能、pstore/ramoops 证据链与量产安全门禁进一步成熟</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>启动链横跨硬件、内核、init、框架与显示，只有按阶段取证和设计可回滚验证，才能定位卡 Logo 与 Bootloop 而不破坏安全。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-abv_boot_lab">🛠 开机时间轴、init.rc 校验与 Bootloop 向导</a></div>
     <h1 id="top" class="book-title">Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录）</h1>
 <blockquote class="callout">官方文档基线（核验 <code>2026-12-28</code>）：<a href="https://source.android.com/docs/core/architecture/bootloader" target="_blank" rel="noopener noreferrer">AOSP 启动流程</a> · <a href="https://source.android.com/docs/core/architecture/init" target="_blank" rel="noopener noreferrer">Android init</a> · <a href="https://source.android.com/docs/security/features/verifiedboot/avb" target="_blank" rel="noopener noreferrer">AVB 2.0</a> · <a href="https://source.android.com/docs/core/ota/ab" target="_blank" rel="noopener noreferrer">A/B 系统更新</a></blockquote>
@@ -846,7 +858,7 @@ on property:sys.boot_completed=1
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "abv_avb_v1", "total": 30, "doneKey": "abv_avb_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

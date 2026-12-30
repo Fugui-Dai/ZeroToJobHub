@@ -454,7 +454,9 @@ jobs:
 
 ## 附录
 
-### 附录 A 跨端 API 与条件编译速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 跨端 API 与条件编译速查表
 
 | 场景 | `uni-app`（Vue 3） | `Taro`（React） |
 | :--- | :--- | :--- |
@@ -464,7 +466,7 @@ jobs:
 | 底部安全区 CSS | `padding-bottom: env(safe-area-inset-bottom);` | 同左 |
 | 路由与分包配置 | `src/pages.json` | `src/app.config.ts` |
 
-### 附录 B 常见报错与排查表
+#### 附录 B 常见报错与排查表
 
 | 症状 / 报错 | 高发根因 | 排查与修复 |
 | :--- | :--- | :--- |
@@ -475,7 +477,7 @@ jobs:
 | 提审因“未同意前获取信息”被拒 | 打开即弹窗授权或默认勾选隐私协议 | 支持游客浏览，协议不默认勾选并同步更新隐私指引 |
 | 微信报错 `request:fail url not in domain list` | 未在后台配置 HTTPS 合法域名 | 开发期临时关校验调试，上线前补齐备案 HTTPS 域名 |
 
-### 附录 C 高频自测 4 问
+#### 附录 C 高频自测 4 问
 
 <details>
 <summary>1. 为什么条件编译比普通 `if (platform === 'weapp')` 更适合跨端小程序？</summary>

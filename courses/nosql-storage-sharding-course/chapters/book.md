@@ -129,7 +129,9 @@
 - **S3 / OSS / MinIO**：高吞吐几十–百毫秒首字节，单对象可达 TB 级，成本远低于数据库硬盘。
 - **ClickHouse**：列存扫数亿行聚合百毫秒级，但**严禁高频单行 UPDATE/DELETE**！
 
-## 附录 B：配套阅读路径
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读路径
 - 上游基础：[《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) · [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) · [《Redis》](../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html)
 - 下游进阶：[《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html) · [《数据工程与数仓》](../data-engineering-warehouse/数据工程与数据仓库_Spark_Flink_Airflow_ClickHouse教程.html)
 

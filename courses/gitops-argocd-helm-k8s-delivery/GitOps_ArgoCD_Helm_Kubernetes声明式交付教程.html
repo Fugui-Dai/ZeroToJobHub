@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>GitOps 与 Kubernetes 声明式交付：Helm、Kustomize、Argo CD 和密钥安全（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("goa_hlm_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -52,6 +53,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">Helm Chart 与 values 分层 → Kustomize overlay → Argo CD Pull 同步、漂移与 ApplicationSet → Argo Rollouts 与 External Secrets</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先理解 Kubernetes 工作负载、Service、命名空间、RBAC 与声明式资源，再学习自动同步和渐进发布。 · GitOps · Helm · Kustomize · Argo CD · Argo Rollouts</span></div><div class="pr-links"><a class="pr-link" href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">先学：Kubernetes 与 SRE →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">版本控制让配置变更可审阅、可回滚，Kubernetes 的声明式对象又让控制器能够持续比较期望与实际状态。Helm 与 Kustomize 解决模板和差异化配置，Argo CD 把拉取、同步、漂移检测与审批边界组合成持续交付闭环。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2005</span><span class="ztjh-origin-ev">Git 首次公开，分布式版本控制很快成为基础设施与应用配置的共同变更载体</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">Helm 在 Kubernetes 社区公开，Chart、values 与 release 管理开始标准化交付包</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Weaveworks 团队提出 GitOps 术语，强调以 Git 为期望状态的持续协调</span></li><li><span class="ztjh-origin-yr">2018</span><span class="ztjh-origin-ev">Argo CD 开源，把 Kubernetes 的拉取式同步、健康评估与漂移可视化带入主流</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>现代交付的风险往往不在镜像能否构建，而在谁能改生产、变更如何审批、漂移如何发现、密钥如何引用以及失败如何回滚；GitOps 把这些答案沉淀为可审计、可重复的工程流程。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-gitops_helm_lab">🛠 Helm/Kustomize 选型 / 多环境结构 / 密钥核对三合一实验室</a></div>
     <h1 id="top" class="book-title">GitOps 与 Kubernetes 声明式交付：Helm、Kustomize、Argo CD 和密钥安全</h1>
 <blockquote class="callout">本课只在自己的测试仓库、集群和密钥系统中操作。GitOps 的价值是让期望状态可审阅、可回滚、可审计，不是把全部生产秘密放进 Git，也不是让机器人无条件自动删除资源。</blockquote>
@@ -214,7 +226,6 @@ helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-
 <section class="stage-banner" id="stage-6"><h2>附录 A：Helm / Kustomize / Argo CD 命令速查</h2></section>
 <div class="table-wrap"><table><thead><tr><th>任务</th><th>命令</th><th>重要检查</th></tr></thead><tbody><tr><td>Chart 检查</td><td><code>helm lint ./chart</code></td><td>只做静态检查</td></tr><tr><td>本地渲染</td><td><code>helm template rel ./chart -f values.yaml</code></td><td>审阅输出与秘密</td></tr><tr><td>服务端演练</td><td><code>helm upgrade --install ... --dry-run=server</code></td><td>版本、权限、集群上下文</td></tr><tr><td>Kustomize 渲染</td><td><code>kubectl kustomize overlays/prod</code></td><td>diff、namespace、selector</td></tr><tr><td>应用查询</td><td><code>argocd app get APP</code></td><td>source、revision、health</td></tr><tr><td>差异查看</td><td><code>argocd app diff APP</code></td><td>未知字段、prune</td></tr><tr><td>暂停同步</td><td>修改 Application/Hook 或 UI 受控操作</td><td>记录原因与回滚</td></tr><tr><td>Rollout 状态</td><td><code>kubectl argo rollouts get rollout NAME -n NS</code></td><td>step、analysis、pause</td></tr></tbody></table></div>
 <p>官方入口：Helm &lt;https://helm.sh/docs/&gt;，Kustomize &lt;https://kubectl.docs.kubernetes.io/guides/introduction/kustomize/&gt;，Argo CD &lt;https://argo-cd.readthedocs.io/&gt;，Argo Rollouts &lt;https://argo-rollouts.readthedocs.io/&gt;，External Secrets &lt;https://external-secrets.io/latest/&gt;。</p>
-<section class="stage-banner" id="stage-7"><h2>附录 B：14 道离线自测</h2></section>
 <details class="qa-box">
 <summary>1. GitOps 的 Pull 模式为什么减少 CI 持有生产凭据？</summary><div class='qa-body'>
 <p>集群内控制器主动拉取并同步，CI 只写受控制品与配置，不必长期持有生产 kubeconfig。</p>
@@ -271,9 +282,7 @@ helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-
 <summary>14. GitOps 能恢复数据库数据吗？</summary><div class='qa-body'>
 <p>不能，Git 保存声明状态，数据恢复依赖备份、复制与演练。</p>
 </div></details>
-<section class="stage-banner" id="stage-8"><h2>附录 C：28 个交付演练与核对题</h2></section>
 <ol><li><strong>Pull 与 Push 对照</strong>：画出 CI 构建、配置仓和集群控制器的权限边界，说明为何生产不必把 kubeconfig 交给 CI。模拟控制器失联和 CI 失联分别对发布、现有业务与漂移修复的影响，设计独立告警和恢复步骤。</li><li><strong>Chart 审阅</strong>：逐项检查 Chart.yaml、templates、values 与依赖输出，确认 apiVersion、镜像引用、命名空间和标签无隐藏默认值。把渲染清单交给未见源码者复述每个对象用途，不能解释的配置先删除或补说明。</li><li><strong>模板边界输入</strong>：用空值、错误类型、超长字符串和嵌套数组测试 values，要求渲染明确失败或得到安全结果。确认日志不打印秘密，随机值和外部查询被移除，同一 commit 可得到稳定清单。</li><li><strong>三环境差异单</strong>：渲染 dev、staging、prod，列出每个字段差异并标明原因、负责人和审批。发现同一字段被多个 values 重复覆盖时收敛成唯一来源，生产域名、资源与副本不得藏在默认值里。</li><li><strong>Hook 失败演练</strong>：让迁移 Job 在测试环境失败或超时，核对应用是否停止升级、旧版本是否仍能服务、重复执行是否幂等。明确 Helm rollback 不撤销数据库，回滚必须走兼容或独立恢复。</li><li><strong>渲染证据包</strong>：保存 Helm lint、template、server dry-run/diff 的版本与输出，校验输出不含密码。比较集群默认化与真实字段差异，对 <code>--force</code> 场景单独审批，拒绝把强制重建作为常规修复。</li><li><strong>Kustomize 组合</strong>：构建 base 与两个 overlay，检查 namespace、namePrefix、labels、selector 和 ConfigMap 引用是否同步。删掉环境中重复的整份 Deployment，只保留精确补丁，并验证上游变更能够自然传播。</li><li><strong>精确补丁回归</strong>：分别用 strategic merge 与 JSON patch 修改列表、删除字段和替换镜像，核对 CRD 与内置资源的差异。上游升级后故意移除一个字段，确认补丁失败会阻止发布而不是静默失效。</li><li><strong>工具边界说明</strong>：为 Helm 与 Kustomize 组合画渲染流水线，标出每层负责字段，禁止同一字段双重覆盖。把渲染所需工具、版本和值写进 README，验证离线与 CI 环境生成同一结果。</li><li><strong>仓库结构审计</strong>：检查分支保护、CODEOWNERS、环境目录和制品提升路径，模拟并行流水线试图覆盖 prod digest。确认权限按环境分离，任何旧提交都不能悄悄回写新配置。</li><li><strong>提升证据链</strong>：从一个镜像 digest 追踪到代码提交、构建日志、SBOM、扫描、测试、配置 PR、审批与同步结果。故意制造 prod 重建同名 tag，验证策略阻止或告警，证明提升的是同一不可变制品。</li><li><strong>Secret 历史扫描</strong>：扫描当前分支、全部历史、制品、CI 日志和 Kubernetes Event，确认没有可解码凭据。放入一个假 Token 验证扫描能拦截，随后按泄露流程撤销、轮换和清理，不只删除最新文件。</li><li><strong>External Secrets 负向测试</strong>：让测试应用申请越界密钥路径、错误租户和不存在键，确认权限拒绝、错误不泄露值、同步失败可观测。模拟真源不可用与恢复，明确旧 Secret 保留还是删除及对应用的影响。</li><li><strong>Application 权限</strong>：用一个限定 Project 的 Application 尝试同步到未授权 namespace、创建集群资源或删除 PVC，确认策略阻止并留下审计。核对仓库与集群凭据最小权限，不能所有项目共用 cluster-admin。</li><li><strong>prune 安全演练</strong>：在隔离集群删除 ConfigMap、Deployment 与 PVC 声明，观察实际 prune、Finalizer 与依赖级联。关键资源启用保留或人工审批，紧急时先暂停同步与自动修复，再回滚提交或恢复备份。</li><li><strong>Wave 依赖</strong>：让迁移 Job 在第二波失败，确认后续应用不继续、旧服务可用、重复重试受控。为 Job 与 CRD 健康补充端到端检查，Sync Wave 只是顺序，不代替幂等和就绪探针。</li><li><strong>漂移归因</strong>：手动修改副本、标签、Secret 引用与 CRD，比较 Argo diff 和修复动作。逐个判断是恶意/误操作、API 默认化还是合法 operator，只对明确字段设置 ignore，保留原因与范围。</li><li><strong>App-of-Apps 所有权</strong>：新增、更新、删除一个测试子应用，确认父应用只管理 Application、没有循环引用和多重控制。删除父对象前备份必要声明，防止错误 prune 整个团队资源。</li><li><strong>ApplicationSet 越界</strong>：输入伪造集群名、路径穿越字符、未授权 namespace 与错误租户标签，确认模板校验和策略拒绝。模拟生成器数据源不可用，确认不会误删现有应用，生产生成器变更按高风险管理。</li><li><strong>金丝雀分流</strong>：用真实入口负载测试 5%、25%、50% 步骤，记录实际流量分布而非只看 Pod 比例。注入错误、延迟、指标缺失和正常四种情形，确认缺失不默认成功且坏版本自动回滚。</li><li><strong>蓝绿数据兼容</strong>：切换两套环境时同时运行队列消费者、定时任务和长连接，检查重复副作用与连接中断。确认旧版本能容忍新 schema 后再回切，清理旧环境前等待观察窗并保留镜像。</li><li><strong>Analysis 回放</strong>：为 AnalysisTemplate 准备正常、短毛刺、持续错误与查询失败四段数据，核对样本数、失败限制、暂停和回滚。查询失败必须显式处理，不能把零结果当健康；审批项写明检查内容和超时。</li><li><strong>Digest 固定</strong>：用测试镜像仓库推送两个不同 digest 却同 tag 的镜像，确认准入或流水线检测并阻止。检查已有环境、滚动升级与回滚都引用 digest，节点凭据与仓库删除策略不会误删仍在使用的制品。</li><li><strong>供应链门禁</strong>：构造未签名、digest 不匹配、含阻断漏洞和干净镜像四条路径，记录策略判定。为漏洞豁免设置负责人与到期，模拟漏洞源不可用时采用明确审批而不是静默放行。</li><li><strong>CI 越权测试</strong>：在测试 PR 尝试读取生产 Secret、改写镜像仓库、注入命令和直接访问集群，确认最小权限阻止。构建失败不得留下可被提升的模糊产物，生产部署能追溯到具体工作流与证据。</li><li><strong>RBAC 负向测试</strong>：分别用只读、开发、发布和管理员账号查询其他项目、同步禁用 namespace、删除 PVC 和读取 Secret。所有越权都应拒绝并产生审计事件，不依赖 UI 隐藏按钮。</li><li><strong>从空集群恢复</strong>：在隔离环境用 Git、备份与密钥真源重建一个应用栈，记录缺失的云资源、证书、DNS、数据与容量。演练 Git/控制器不可用时业务继续与恢复后收敛，任何应急手工修复必须回写 Git。</li><li><strong>毕业回滚答辩</strong>：依次注入坏镜像、配置错误、指标缺失与人工漂移，展示策略拒绝、发布暂停、自动回滚和审计证据。由同伴只读 Git、事件和 Runbook 复述当前真相、下一步和回滚边界，补上无法复现的环节。</li></ol>
-<section class="stage-banner" id="stage-9"><h2>附录 D：发布前检查、故障决策树与交接模板</h2></section>
 <h3 id="sec-9-339" class="sub-h3">1. 发布前十分钟检查</h3>
 <p>先确认目标集群、namespace、Application/Project 与 Git revision，不能用终端当前上下文代替人工确认。读取渲染后的清单，重点看镜像 digest、资源请求限制、探针、Service selector、Ingress/Gateway 主机名、Secret 引用、存储声明、RBAC 和命名空间。</p>
 <p>再比较 live diff，任何删除、替换、 prune 与 cluster-scoped 资源都单独标记，说明原因、数据影响和恢复方式。若 diff 中出现无法解释的字段或秘密值，立即停止发布。</p>
@@ -316,7 +325,7 @@ helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "goa_hlm_v1", "total": 28, "doneKey": "goa_hlm_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

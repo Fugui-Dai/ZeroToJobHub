@@ -91,7 +91,7 @@ func main() {
 
 > **主流开发工具 / IDE**：推荐使用 **GoLand** 或 **VS Code（Go 扩展）**，**勿用系统记事本编写代码**。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 #### Go 为什么统治云原生：先看取舍再看热度
@@ -170,7 +170,7 @@ go: creating new go.mod: module example.com/demo
 - **报错 2**：国内网络执行 `go get` 拉取第三方包超时。
   - **解决**：配置国内模块代理：`go env -w GOPROXY=https://goproxy.cn,direct`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - `go env GOPATH GOMODCACHE GOOS GOARCH`：现代项目在任意目录建 `go.mod`，不要求源码放进固定 `GOPATH`；`GOMODCACHE` 保存模块缓存，CI 可缓存它。
@@ -220,7 +220,7 @@ func main() {
 - **报错 2**：声明了变量却没使用，报错 `declared and not used`。
   - **解决**：删掉多余变量，或用下划线 `_` 显式丢弃。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **包边界**：每个目录通常对应一个包，`package main` 是可执行入口；`internal/` 限制代码只能被当前模块树导入，别把所有业务堆在 `main` 包。
@@ -897,7 +897,9 @@ ENTRYPOINT ["/app"]
 | 静态检查 | `go vet ./...` | 查复制锁、格式和可疑构造 |
 | CPU/堆分析 | `go test -bench . -cpuprofile cpu.out -memprofile mem.out` | 用真实负载验证 |
 
-## 附录 B：高频报错急救卡与 14 道自测题
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：高频报错急救卡与 14 道自测题
 
 | 现象 | 优先检查 | 修复方向 |
 | :--- | :--- | :--- |

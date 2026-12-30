@@ -214,7 +214,9 @@ Android CameraX / Camera2 或 `MediaCodec` 硬解出来的视频帧，多半是�
 4. 用 **`RenderDoc`** 截 1 帧，亲眼核验 Pass 1 附件图与 Pass 2 最终屏显图，并制造一次漏绑 VAO 黑屏后用日志精准修复。
 
 ## 附录
-### 附录 A 桌面 OpenGL vs OpenGL ES 3.x 核心差异表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 桌面 OpenGL vs OpenGL ES 3.x 核心差异表
 | 对比项 | 桌面 OpenGL 3.3+ | Android OpenGL ES 3.x |
 | --- | --- | --- |
 | GLSL 头 | `#version 330 core` | `#version 300 es` + `precision mediump float;` |
@@ -222,7 +224,7 @@ Android CameraX / Camera2 或 `MediaCodec` 硬解出来的视频帧，多半是�
 | 视频/相机外部纹理 | 普通 2D / 互操作 | `GL_TEXTURE_EXTERNAL_OES` |
 | 演进方向 | Vulkan / DirectX 12 | Vulkan（macOS/iOS 用 Metal） |
 
-### 附录 B 6 大 OpenGL 高频黑屏排错清单
+#### 附录 B 6 大 OpenGL 高频黑屏排错清单
 1. 没绑 VAO（Core Profile 必黑屏）。
 2. Shader 编译/链接报错未检查 `InfoLog`。
 3. 忘记 `glClear(DEPTH_BUFFER_BIT)` 或深度方向配反。

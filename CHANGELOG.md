@@ -28,6 +28,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.11] - 2026-12-31
+
+### Added
+- **Universal Reader Chrome Bridge** (`assets/course-runtime/reader-chrome.js?v=11`): zero-dependency idempotent enhancer unifying `html.ztjh-embedded` iframe detection, `hub_prefs_v1` / `ztjh:theme` `postMessage` sync, `2px` top scroll-progress hairline, back-to-top button, `Esc` drawer close, and responsive table scroll wrappers across all `359` courses (bridging 17 mirror courses + `practical-english-course`).
+- **Reusable Origin & Version History Prompt**: `prompts/origin_version_history_upgrade_prompt.md`.
+
+### Changed
+- **Unified Reader v9.0 (`unified-theme.css?v=16` & `course.css?v=11`)**: unified `52px` (`44px` embedded) frosted single-line topbar, `32px` control geometry, `296px` quiet sidebar, editorial card rhythm, and **exact homepage-matched container spacing** (`max-width: 1280px; margin: 0 auto`, `36px` desktop / `28px` tablet / `14px` mobile padding).
+- **100% Course Origin & Version History Coverage (`359 / 359`)**: populated `36` missing entries in `data/course-origins.json` (`323 → 359`), deeply enriched `20` flagship versioned courses (incl. `html-css-js-foundation` explaining `HTML`, `HTML5`, why no `HTML6`, and `HTML5 vs HTML 4/XHTML`) with `version_why` and `diff_vs_prev`, cleaned `6` markdown leaks, and re-injected cards across all `359` courses (`0` missing, `0` duplicates).
+- **Content-Driven Lesson Merging & Appendix Cleanup**:
+  - Merged `7` courses' explicit `上/中/下` & `一/二` split lessons (`-9` cards), `122` courses' tiny contiguous appendices (`-175` cards), and `128` orphan extra appendix stage banners (synced `book.md` levels across `189` courses).
+  - Applied semantic content-driven merges across `8` fragmented/duplicate-heavy courses (`-98` cards, incl. `spatial-3d-blender-xr` & `game-client-platforms-course` internal duplicates) with rebuilt matching TOCs (`341/341` native `cards == toc == total`).
+- **Optional Reading Blocks Expanded by Default**: set all `75` `details.ztjh-deepdive` ("选读") blocks across `23` courses to `open` (HTML + `book.md`), keeping quiz/answer boxes collapsed.
+- **Course Removed**: cleanly deleted `cli-terminal-shell-foundation` (`命令行与环境基础`, `360 → 359` courses, `11,645 → 11,621` lessons, `course-origins.json` `324 → 323`), updated `25` course prereqs, `8` roadmaps (all `71/71` start from `零基础`), `32` external files, and `assets/app.js` fallback.
+- **Illustration Hygiene**: removed `2` empty placeholder sections (`6` cards in `apple-dev-course` & `android-framework-course`), removed `1` duplicate anatomy image in `abs-core-fatloss-course` (HTML + disk), translated `4` English captions to Chinese, cleaned `2` stale bottom-gallery notes in `pilates-zero-to-pro`, and relocated `25` misplaced `lesson-1` diagrams into their exact matching topic lessons.
+
+### Fixed
+- **Focus Mode Preamble & Postamble Leak (`341` native courses)**: tagged leading blocks (`一分钟学习坐标`, `三课分工`, `环境清单`, `origin-card`, etc.) as `.ztjh-preamble` (shown only on Lesson 1) and trailing blocks (`实战要点与随身工具箱`, etc.) as `.ztjh-postamble` (shown only on the last lesson) in `course.js?v=10` & `unified-theme.css?v=16`.
+- **`embedded-course` iframe Menu Button**: changed `html.ztjh-embedded .topbar .brand` to `:not(:has(.menu-btn))` so the `☰ 目录` button remains accessible inside the portal iframe.
+- **Empty Lesson Cards (`34 → 0`)**: moved spilled `附录 D` content inside `javascript-core-course #lesson-53` (`###` → `####`, keeping all 3 inline illustrations) and removed `33` empty `附录 B/C` placeholder stubs across HTML & `book.md`.
+- **Duplicate SVG Marker IDs**: namespaced `arr`/`arr-ok`/`arr-warn` across 10 inline SVGs in `cpp-zero-to-job` (`0` real duplicate DOM IDs repo-wide).
+- **Index Stats & Cache Hashes**: synced `index.html` static counters (`359` courses, `11,621` lessons) and SHA-256 `?v=` cache-buster hashes.
+
 ## [1.0.10] - 2026-12-30
 
 ### Highlights

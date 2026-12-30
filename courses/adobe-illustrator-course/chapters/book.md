@@ -503,7 +503,9 @@ PS 里“一张图层通常只放一个元素”；而 AI 里**一个图层可�
 - **打印色差太灰**：RGB 转 CMYK 会压缩高饱和荧光色域，印刷项目设计第一秒就设 CMYK。
 - **小字印出来边缘重影模糊**：把黑色正文从四色黑（C75 M68 Y67 K90）改为纯净单黑（C0 M0 Y0 K100）。
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 - 像素精修与合成 → [《Adobe Photoshop（PS）》](../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html)
 - 动画动效包装 → [《Adobe After Effects（AE）》](../adobe-after-effects-course/Adobe_After_Effects_AE_动效包装与表达式教程.html)
 

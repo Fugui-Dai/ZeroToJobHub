@@ -47,7 +47,7 @@ emulator-5554   device
 1. **`SDK location not found`**：在项目根目录新建 `local.properties`，写入 `sdk.dir=D\:\\AndroidSDK`（路径按你本机实际位置改）。
 2. **`unauthorized` 或模拟器极慢**：前者检查手机屏幕是否漏点“允许 USB 调试”；后者去电脑 BIOS 开启虚拟化（VT-x / AMD-V），并在模拟器选带 `Google APIs` 的 `x86_64`（Apple Silicon 选 `arm64-v8a`）镜像。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **为什么必须是 JDK 17**：现代 AGP（Android Gradle Plugin 8.x）强制要求 JDK 17；乱用老旧 JDK 8 或过新未兼容版本都会导致 Gradle Sync 直接失败。
@@ -105,7 +105,7 @@ emulator-5554   device
 1. **`Apps targeting S+ require that an explicit value for android:exported be defined`**：Android 12+ 装机直接失败。只要 `<activity>/<service>/<receiver>` 里包含 `<intent-filter>`，必须补上 `android:exported="true"`（不对外暴露的组件写 `false`）。
 2. **调接口报 `Permission denied (missing INTERNET permission)`**：忘了在 `AndroidManifest.xml` 顶部声明 `<uses-permission android:name="android.permission.INTERNET" />`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）：五层架构、API 演进、完整目录树与能力地图</summary>
 
 #### 1. Android 五层系统架构全景
@@ -248,7 +248,7 @@ onPause → onStop → onSaveInstanceState → onDestroy
 1. **把业务列表存 Activity 普通成员变量**：一转屏实例销毁新建，变量直接归零！
 2. **往 `Bundle` 里塞大图或大 JSON**：超过约 1MB 会直接闪退抛 **`TransactionTooLargeException`**；只存轻量 ID，重建后再去 `Room` / 接口拉完整数据。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **成对申请、成对释放**：`onCreate` 初始化 / `onDestroy` 释放；`onStart` 注册监听 / `onStop` 取消；`onResume` 开相机或动画 / `onPause` 暂停。

@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>SVN（Apache Subversion）版本控制：从零基础、工作副本到分支合并、权限运维与 Git 迁移精通（24 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("svn_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -50,6 +51,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">从日常 checkout 与状态码，到分支合并、authz 权限、Hook 安全、容灾备份和 Git 平滑迁移</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>第 1–5 课完全零基础可读；进阶命令行与 Hook 脚本建议配合命令行基础或 Linux 基础 · Apache Subversion 1.14 LTS · TortoiseSVN 1.14 · Apache HTTPd mod_dav_svn · git-svn</span></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">在 Git 普及之前，集中式版本管理 CVS 缺陷频出；Subversion（SVN）以原子提交与目录权限控制接棒，至今仍在政企和游戏美术圈活跃。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000</span><span class="ztjh-origin-ev">CollabNet 启动 SVN 项目，立志打造更好 CVS</span></li><li><span class="ztjh-origin-yr">2004</span><span class="ztjh-origin-ev">SVN 1.0 发布，长期统治企业内部代码库</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Git 崛起，但美术/文档大文件仍青睐 SVN</span></li><li><span class="ztjh-origin-yr">当下</span><span class="ztjh-origin-ev">游戏资源、硬件图纸与传统政企项目仍广泛使用</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>进传统企业或游戏团队，会 SVN 锁文件与目录权限就不会一头雾水。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-svn_workflow_lab">🛠 SVN 状态解码与便宜复制演化台</a></div>
     <h1 id="top" class="book-title">SVN（Apache Subversion）版本控制：从零基础、工作副本到分支合并、权限运维与 Git 迁移精通（24 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>一分钟学习坐标</strong><br />- <strong>现行基线</strong>：以当前 Subversion + VisualSVN/TortoiseSVN 为准；新仓用 FSFS，生产认证与传输使用 HTTPS 或 svn+ssh。<br />- <strong>主线范围</strong>：集中式架构 → 仓库布局 → 多仓库服务<br />- <strong>完成证据</strong>：<br />- <strong>边界提醒</strong>：保护仓库认证与授权，禁止匿名写、公网明文 svnserve、弱口令和管理员全路径权限；回滚前确认修订和备份。</blockquote>
@@ -61,7 +73,7 @@
 <p>SVN 在游戏公司尤其常见。原画分层 PSD、模型 FBX、贴图、音频和策划 Excel 可能体积很大，继续用普通文本合并算法硬拼两个二进制版本，既可能得到损坏文件，也往往无法人工审阅“第 1387 个压缩字节哪一个更对”。团队更需要<strong>文件级独占协调、目录级权限、统一版本号和可追溯发布快照</strong>：某个人先声明要改重要场景文件，其他人收到提醒；美术可写资源目录但不必拥有程序全部目录；外包只读特定分支；测试拿到一个全局 <code>rN</code>，知道构建来自哪一份集合。SVN 并不是“比 Git 低级”，而是更贴近这种以集中资产和精细目录授权为中心的协作方式。</p>
 <p>嵌入式团队也可能保留 SVN：供应商交付 BSP、芯片资料和板级配置，项目需要按目录控制哪些人能改启动链、内核、文件系统和产测脚本；受监管企业的旧系统、Windows AD 账号、既有备份和审计流程已经围绕它运行。迁移成本、合规证据和外部协作接口，常常比“换一个更时髦的工具”重要。对新项目仍应做技术选型，但阅读一份历史仓库时，不能因为个人偏好就断言它必然落后。</p>
 <p>SVN 也不能包办一切。无锁二进制仍可能被并发修改后发生冲突；锁只协调愿意遵守规则的人，不是防窃取系统；服务器不可达时不能提交；随意把整个工作副本拷到另一台电脑可能携带过时的本地状态。它的核心价值是把“文件历史＋目录授权＋一次原子提交＋可回滚快照”稳定组合起来。下一课把 SVN 与 Git 放在同一张工程决策表里，而不是做粉丝式比较。</p>
-<p>如果命令行、Shell 管道和文件权限还很陌生，可在学完本课后衔接站内<a href="../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html">命令行终端与开发环境通用基础_Win_macOS_Linux教程</a>；遇到 Git 团队互操作时再读<a href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">Git 版本控制零基础到团队协作与急救精通教程</a>。现在只需记住本课底线：先看懂状态，再提交；文件名不是历史，工作副本也不是服务端备份。</p>
+<p>如果命令行、Shell 管道和文件权限还很陌生，可在学完本课后结合 Linux/终端常用命令巩固；遇到 Git 团队互操作时再读<a href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">Git 版本控制零基础到团队协作与急救精通教程</a>。现在只需记住本课底线：先看懂状态，再提交；文件名不是历史，工作副本也不是服务端备份。</p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 SVN vs Git：差异、代价与选型"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> SVN vs Git：差异、代价与选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1719,7 +1731,7 @@ svn resolve --accept working path
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "svn_v1", "total": 27, "doneKey": "svn_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

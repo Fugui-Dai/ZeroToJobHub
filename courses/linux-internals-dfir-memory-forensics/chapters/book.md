@@ -390,8 +390,6 @@
 
 官方与标准入口：RFC 3227 证据采集指南 `https://www.rfc-editor.org/rfc/rfc3227`、Linux 内核文档 `https://docs.kernel.org/`、Linux Audit 用户空间项目 `https://github.com/linux-audit/audit-userspace`、Volatility 3 官方仓库 `https://github.com/volatilityfoundation/volatility3`、NIST SP 800-61 事件响应指南入口 `https://csrc.nist.gov/pubs/sp/800/61/r3/final`。工具版本、发行版日志字段与云转储能力可能变化，执行前以组织批准版本和官方最新文档为准。
 
-### 附录 B：14 道折叠自测 `【核心必学】`
-
 ### 附录 C：证据链保真 10 条清单 `【核心必学】`
 
 1. 授权目标、时间窗、批准人和处理者已登记。

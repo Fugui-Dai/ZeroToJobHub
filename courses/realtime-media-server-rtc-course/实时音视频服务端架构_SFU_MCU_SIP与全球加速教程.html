@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>实时音视频服务端架构：SFU/MCU、信令集群、SIP/VoIP 与全球媒体加速（32 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("av_rtc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">信令面与媒体面分离 → RTP/RTCP/SDP 与 coturn 高可用 → mediasoup/LiveKit/SRS 实战与 Simulcast/SVC → SIP/VoIP、GB28181 安防与 AI 语音 Agent 桥接 → 全球跨机房 SFU 级联、边缘调度与百万并发压测</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备客户端 WebRTC 基础与网络/Linux/分布式系统设计基础 · mediasoup 3 · LiveKit · SRS 5/6 · SIP/GB28181</span></div><div class="pr-links"><a class="pr-link" href="../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html">先学：音视频 FFmpeg/WebRTC →</a><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 / OS / 系统设计 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1990s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">从早期电话网 VoIP 与 SIP 信令，到浏览器内置 WebRTC 与全球级联 SFU 媒体集群，实时音视频服务端把“跨洋百人低延迟互动”变成了日常基础设施。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1996–1999</span><span class="ztjh-origin-ev">RTP（RFC 1889）与 SIP（RFC 2543）诞生，奠定互联网实时媒体与 VoIP 基石</span></li><li><span class="ztjh-origin-yr">2011</span><span class="ztjh-origin-ev">Google 开源 WebRTC，浏览器无需插件即可进行加密低延迟音视频通话</span></li><li><span class="ztjh-origin-yr">2016–2020</span><span class="ztjh-origin-ev">SFU 结合 Simulcast/SVC 成为多人会议与连麦直播标配，替代昂贵 MCU 混流</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">全球跨机房 SFU 级联、GB28181 融合与全双工 AI 语音 Agent 网关快速落地</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>具备百人连麦 SFU/MCU、SIP/GB28181 融合、全双工 AI 语音桥接与全球跨机房媒体加速架构落地能力。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-rtc_server_lab">🛠 SFU/MCU 带宽与成本估算 · Simulcast/SVC 弱网选流 · 服务端故障诊断清单（3 标签）</a></div>
     <h1 id="top" class="book-title">实时音视频服务端架构：SFU/MCU、信令集群、SIP/VoIP 与全球媒体加速（32 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>安全与通信合规边界</strong>：本课程涉及 VoIP/PSTN 电信网关、SIP 协议、国标 GB/T 28181 安防流媒体、TURN 中继服务器与压力测试技术。所有实验与生产部署<strong>必须严格遵守当地电信运营与网络信息安全法规</strong>：仅对自有或已获明确书面授权的 SIP 账号、摄像头/NVR 设备与私有实验室节点执行信令交互、协议抓包与负载压测；生产媒体链路必须强制启用 <code>DTLS-SRTP</code> 端到端链路加密与基于 HMAC-SHA1 的短期动态 TURN 凭证，并在 <code>coturn</code> 层阻断内网回环与元数据网段（防范 SSRF）；严禁任何未经授权的通话监听、恶意 SIP 扫描、视频流盗拉或对公网第三方媒体服务器发起压测与拒绝服务攻击。</blockquote>
@@ -1794,7 +1806,7 @@ sudo tc qdisc del dev eth0 root</code></pre></div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "av_rtc_v1", "total": 35, "doneKey": "av_rtc_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

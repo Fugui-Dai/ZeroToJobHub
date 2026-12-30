@@ -650,12 +650,14 @@ export default function () {
 | **CPU 正常但全线 504** | 下游阻塞 / 锁 / 连接池打满 | 调用链 Trace + DB 活动锁 + 线程栈 |
 | **平均延迟低但用户抱怨卡顿** | 长尾 GC / 慢 SQL / 队列排队 | `P99 / P99.9` 与 GC 停顿日志 |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 
 - [《高并发网络 IO》](../high-concurrency-net-io-course/高并发网络编程与服务端IO深入_TCP_TLS_HTTP3_epoll_Netty教程.html)
 - [《Kubernetes / SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)
 
-## 附录 C：零依赖 Profiling 采样与线上排障命令速查
+#### 附录 C：零依赖 Profiling 采样与线上排障命令速查
 
 ```python
 # 使用 Python 内置 cProfile 定位热点函数
@@ -680,7 +682,7 @@ uptime && free -h && df -h
 iostat -xz 1 3
 ```
 
-## 附录 D：五级阶梯通关实验（可跑 · 可验）
+#### 附录 D：五级阶梯通关实验（可跑 · 可验）
 
 ### 阶梯 1（零基础 → 入门）：用 `cProfile` 找出最慢的函数
 

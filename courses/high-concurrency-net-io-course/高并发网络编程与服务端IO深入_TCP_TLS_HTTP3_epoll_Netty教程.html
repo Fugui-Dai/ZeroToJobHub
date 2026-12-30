@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring（24 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_netio_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -52,6 +53,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">C10K/C10M 真相 → TCP 状态机与 TIME_WAIT 调优 → TLS 1.3/mTLS → HTTP/2 多路复用与 HTTP/3 QUIC → epoll/kqueue/io_uring → Netty/Go/Tokio 与零拷贝</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备网络/操作系统基础与 Linux 实操经验 · Linux 6.x · epoll / io_uring · HTTP/3 · TLS 1.3</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 OS 与系统设计 →</a><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux 基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1999–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">著名的“C10K 问题”（单机如何同时扛住一万连接）逼出了 epoll、kqueue、Reactor 与异步事件驱动，支撑起今天的百万并发网关。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1999</span><span class="ztjh-origin-ev">Dan Kegel 提出著名的 C10K 并发挑战</span></li><li><span class="ztjh-origin-yr">2002</span><span class="ztjh-origin-ev">Linux 2.5 引入 epoll，突破 select 性能瓶颈</span></li><li><span class="ztjh-origin-yr">2004+</span><span class="ztjh-origin-ev">Nginx、Netty 等事件驱动框架席卷服务端</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Linux io_uring 等新一代异步 I/O 持续突破</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>摸透内核 I/O 模型与零拷贝，高并发不再是背八股而是看得见的机制。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-io_model_lab">🛠 BIO / NIO / epoll / Reactor / io_uring 与并发连接内存估算器</a></div>
     <h1 id="top" class="book-title">高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring</h1>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《计算机网络、OS 与系统设计》</a> 及 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。本课回答高并发服务端最核心的底层问题：一台 4 核 8G Linux 服务器如何稳定承载 10 万条长连接？压测时报错 <code>Cannot assign requested address</code>、<code>Too many open files</code> 或偶发 1–3 秒超时的物理根因是什么？参数与内核行为随发行版内核版本变化，生产变更前请以 Linux 内核与框架官方最新文档为准。</blockquote>
@@ -525,9 +537,7 @@ export default function () {
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：TCP 常用排障命令速查</h2></section>
 <div class="table-wrap"><table><thead><tr><th>排障场景</th><th>推荐命令</th><th>关键判定信号</th></tr></thead><tbody><tr><td><strong>全局连接状态汇总</strong></td><td><code>ss -s</code></td><td>对比 <code>estab</code>、<code>timewait</code>、<code>orphaned</code></td></tr><tr><td><strong>查全连接队列溢出</strong></td><td><code>ss -lnt &#x27;( sport = :8080 )&#x27;</code> + <code>nstat -az TcpExtListenOverflows</code></td><td><code>Recv-Q ≈ Send-Q</code> 且溢出计数递增</td></tr><tr><td><strong>定位 <code>CLOSE_WAIT</code> 泄漏进程</strong></td><td><code>ss -tanp | grep CLOSE-WAIT</code></td><td>直接输出未关连接的 PID 与进程名</td></tr><tr><td><strong>看实时重传与 RTT</strong></td><td><code>ss -tin</code> / <code>nstat -az TcpRetransSegs TcpOutSegs</code></td><td>重传率 &gt; 1% 重点怀疑弱网或网卡丢包</td></tr><tr><td><strong>抓包还原握手与 RST</strong></td><td><code>tcpdump -i any port 8080 -nn -c 5000 -w cap.pcap</code></td><td>回放至 Wireshark 过滤 <code>tcp.flags.reset==1</code></td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
 <ul><li>向上衔接 <a href="../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html">《服务端性能调优与排障》</a> 与 <a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a>。</li></ul>
-<section class="stage-banner" id="stage-8"><h2>附录 C：Linux 内核连接排障与 Python <code>asyncio</code> 并发限流实操</h2></section>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 排查端口连接态、全连接队列溢出与 TIME_WAIT 压力
 ss -s
 ss -lnt &#x27;( sport = :8080 )&#x27;
@@ -550,7 +560,6 @@ async def main() -&gt; None:
 
 if __name__ == &quot;__main__&quot;:
     asyncio.run(main())</code></pre></div>
-<section class="stage-banner" id="stage-9"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>以下 4 个实验仅使用 Python 标准库，可按阶梯逐个运行验证：</p>
 <h3 id="sec-9-668" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
@@ -616,7 +625,7 @@ asyncio.run(main())</code></pre></div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_netio_v1", "total": 24, "doneKey": "be_netio_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合（24 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_es_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -48,6 +49,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">倒排索引与 BKD 树 → Mapping 不可变铁律与 keyword/text → IK 中文分词与 BM25 → 深度分页 search_after → 混合向量检索与集群分片计算</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学消息队列/搜索通识与 SQL 基础 · Elasticsearch 8.x/9.x · OpenSearch</span></div><div class="pr-links"><a class="pr-link" href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">先学：消息队列与搜索引擎 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2010–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">数据库 LIKE &#x27;%关键词%&#x27; 在百万文本前慢如蜗牛；Shay Banon 基于 Lucene 倒排索引打造 Elasticsearch，让全文搜索与日志聚合秒级响应。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1999</span><span class="ztjh-origin-ev">Apache Lucene 诞生，奠定倒排索引核心</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">Elasticsearch 开源，ELK 日志栈迅速风靡</span></li><li><span class="ztjh-origin-yr">2021</span><span class="ztjh-origin-ev">围绕协议变更，AWS 推出开源分支 OpenSearch</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">融合向量检索与 BM25 混合搜索服务 AI/RAG</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>懂分词、分片与混合检索，就能轻松搭建高性能搜索与日志分析平台。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-es_shard_calc_lab">🛠 ES / OpenSearch 分片规模与 JVM 堆内存估算器</a></div>
     <h1 id="top" class="book-title">Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合</h1>
 <blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x</code> · 核验 <code>2026-12</code>，参数与许可细则以官方最新文档为准）：<a href="https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" target="_blank" rel="noopener noreferrer">Elasticsearch 官方文档</a> · <a href="https://opensearch.org/docs/latest/" target="_blank" rel="noopener noreferrer">OpenSearch 官方文档</a><br /><strong>跨课衔接</strong>：基础通识见 <a href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">《消息队列与搜索引擎通识》</a>；与关系库/向量库选型对比见 <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a>。ES/OpenSearch 是<strong>派生检索库</strong>，不替代 MySQL/PostgreSQL 保存唯一交易账本。<br /><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>Kibana Dev Tools / OpenSearch Dashboards / Elasticvue</strong> 以及 <strong>VS Code（REST Client / YAML 扩展）</strong> 或 <strong>DataGrip / DBeaver</strong>，勿用系统记事本编写 JSON DSL 与配置。</blockquote>
@@ -664,7 +676,6 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：常见错误与报错排查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>报错 / 症状</th><th>常见根因</th><th>排查与修复</th></tr></thead><tbody><tr><td><code>circuit_breaking_exception</code></td><td>大聚合、无限制 <code>size</code> 或深分页估内存超阈值</td><td>查 <code>_tasks?detailed=true</code> 定位元凶查询并限流改造</td></tr><tr><td><code>mapper_parsing_exception</code></td><td>写入字段类型与显式 Mapping 冲突</td><td>核对上游数据格式（如字符串数字/日期格式）</td></tr><tr><td><code>TOO_MANY_BUCKETS</code></td><td>高基数字段嵌套 <code>terms</code> 聚合超桶上限</td><td>改为只聚合低基数字段、加过滤范围或改 <code>composite</code></td></tr><tr><td><code>cluster_block_exception: read-only</code></td><td>磁盘水位超过 <code>95%</code> 洪水线</td><td>清理过期索引/扩盘后手动解除 <code>read_only_allow_delete</code></td></tr><tr><td>集群长期 <code>Yellow</code></td><td>副本无法分配（如单机设 1 副本）</td><td>开发单机设 <code>replicas: 0</code>；查 <code>/_cluster/allocation/explain</code></td></tr><tr><td>集群 <code>Red</code></td><td>主分片离线或文件损坏</td><td>P0 排查离线节点与磁盘，必要时从 Snapshot 恢复</td></tr><tr><td><code>_bulk</code> HTTP 200 但部分数据缺失</td><td>未检查响应体 <code>&quot;errors&quot;: true</code></td><td>遍历 <code>items</code> 记录并针对性重试/告警</td></tr><tr><td><code>401 / 403</code> 或 TLS 握手失败</td><td>客户端与服务端版本/证书/API Key 不匹配</td><td>核对最小权限 API Key、CA 证书与客户端库匹配</td></tr><tr><td><code>search_phase_execution_exception</code></td><td><code>from+size &gt; 10000</code> 或分片执行失败</td><td>改用 <code>search_after + PIT</code>，核对分片日志</td></tr><tr><td><code>429 es_rejected_execution_exception</code></td><td>写/搜线程池队列打满</td><td>降低并发与单批 <code>_bulk</code> 大小，客户端指数退避</td></tr><tr><td><code>Document contains at least one immense term</code></td><td><code>keyword</code> 字段写入超 32KB 长文本</td><td>配置 <code>ignore_above: 256</code> 或改为 <code>text</code></td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接与常见误区对比</h2></section>
 <div class="table-wrap"><table><thead><tr><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>将精确过滤/状态/时间放进 <code>bool.must</code></td><td>放进 <code>bool.filter</code>（不算分、命中缓存）</td></tr><tr><td>对 <code>text</code> 字段做 <code>terms</code> 聚合或排序</td><td>改用 <code>keyword</code> 或多字段 <code>.raw</code></td></tr><tr><td><code>from: 50000</code> 深翻页或调大 <code>max_result_window</code></td><td>使用 <code>search_after + PIT</code></td></tr><tr><td>放任 <code>dynamic: true</code> 接收任意动态键</td><td>设 <code>dynamic: strict</code> + <code>nested</code>/<code>flattened</code></td></tr><tr><td>每次单条写加 <code>?refresh=true</code></td><td>使用 <code>_bulk</code>（<code>5–15 MB</code>/批）并保持合理 <code>refresh_interval</code></td></tr><tr><td>价格字段用 <code>float</code></td><td>统一使用整数“分”或 <code>scaled_float</code></td></tr><tr><td><code>cp</code>/<code>rsync</code> 运行中数据目录做备份</td><td>使用 Snapshot API 备份至 S3/OSS</td></tr><tr><td>2 台 Master 节点凑高可用</td><td>奇数 3 台及以上起步</td></tr><tr><td><code>-Xmx32g</code> 越过指针压缩临界线</td><td>设为 <code>30g</code> 或 <code>31g</code> 以保留 Compressed OOPs</td></tr></tbody></table></div>
 <ul><li>与关系库/向量库选型对比 → <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a></li></ul>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
@@ -685,7 +696,7 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_es_v1", "total": 24, "doneKey": "dev_es_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

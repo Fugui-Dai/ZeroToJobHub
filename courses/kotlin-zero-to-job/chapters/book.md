@@ -6,7 +6,7 @@
 > - **完成证据**：
 > - **边界提醒**：
 
-> **前置知识与本课定位**：**零基础可直接学习**，无需先学 Java（建议先熟悉 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html) 中的 `PATH` 与 `JAVA_HOME`）。
+> **前置知识与本课定位**：**零基础可直接学习**，无需先学 Java（建议先熟悉 终端基础操作 中的 `PATH` 与 `JAVA_HOME`）。
 >
 > Kotlin 是 Google 官方推荐的 **Android 开发语言**，也广泛用于 **Spring Boot / Ktor 后端**与 **Kotlin Multiplatform（KMP）跨平台**。需调用 C/C++ 原生库时，可衔接 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)。版本与 API 细节以 [Kotlin 官方文档](https://kotlinlang.org/docs/home.html) 为准。
 >
@@ -44,7 +44,7 @@
 - **坑 1：以为学 Kotlin 必须先学 Java**。不需要。Kotlin 的现代语法比 Java 简洁得多，零基础直接从 Kotlin 起步更轻松。
 - **坑 2：以为用了 Kotlin 就绝对不会空指针**。当你调用老 Java 库里**没标注能不能为空**的值（编译器标成 `String!`，叫“平台类型”）时，它还是可能偷偷返回 `null`。接手 Java 返回值时要主动判空（第 8、19 课会练）。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 Kotlin 源码既能编译给后端/Android，也能编译给 iOS 和浏览器，核心靠多目标编译器：
 
@@ -113,7 +113,7 @@ my-kotlin-app/
 - **坑 1：项目路径带中文或空格**。例如放在 `D:\我的学习\Kotlin 项目\`，Gradle 或老工具常报莫名其妙的找不到文件错误。一律放在纯英文路径，如 `D:\dev\kotlin-demo`。
 - **坑 2：装完 JDK 没重开终端**。旧终端里的环境变量（`PATH`）还是老的，继续敲 `java -version` 依然报错；关闭再开一个终端就好了。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **为什么是 JDK 17 或 21？** Kotlin JVM 最终编译成 `.class` 字节码跑在 JVM 上，JDK 17 和 21 是长期支持（LTS）版本，与当前 Android / Spring Boot 生态兼容性最好。
 - **macOS 芯片区分**：Apple Silicon（M1/M2/M3/M4）确认下载的是 `aarch64 / arm64` 版本，避免通过 Rosetta 转译拖慢编译速度。
@@ -167,7 +167,7 @@ BUILD SUCCESSFUL in 2s
 - **坑 1：报 `Could not find or load main class MainKt`**。如果你在 `Main.kt` 顶部加了 `package com.demo`，那 `mainClass` 就必须写成 `"com.demo.MainKt"`；文件改名为 `App.kt` 时则要改成 `"AppKt"`。
 - **坑 2：Gradle 一直转圈超时**。多半是网络访问 `mavenCentral()` 受阻或 JDK 版本不对。先确认 `jvmToolchain(21)` 与本机 JDK 一致，必要时在 `settings.gradle.kts` 配置国内可信 Maven 镜像。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **为什么文件叫 `Main.kt` 入口却叫 `MainKt`？** Kotlin 顶层函数在编译成 JVM 字节码时，编译器会自动生成一个名为 `<文件名>Kt` 的类（如 `MainKt`），把 `fun main()` 放进去作为静态入口方法。
 - **Gradle DSL 是什么？** DSL（领域特定语言）就是专门用来写构建配置的迷你语言。`build.gradle.kts` 使用的是 Kotlin DSL，所以在 IDE 里写配置也能享受自动补全和类型检查。
@@ -373,7 +373,7 @@ loading...
 
 （耗时因机器不同可能是 `0ms`–`5ms`。）
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 在高频循环或热路径调用高阶函数时加上 `inline`，编译器会把 Lambda 体直接“复制粘贴”到调用处，避免每次调用都新建一个匿名对象产生内存分配与 GC 压力（标准库的 `let` / `apply` / `filter` 都是这么写的）。但不要给体积极大的函数随便加 `inline`，否则会让生成的字节码膨胀。
 
@@ -820,7 +820,9 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
 
 ## 附录
 
-### 附录 A Kotlin 高频关键字与易混点速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Kotlin 高频关键字与易混点速查表
 
 | 关键字/符号 | 含义 | 注意事项 |
 | --- | --- | --- |
@@ -832,7 +834,7 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
 | `Flow` / `StateFlow` | 冷数据流 / 持状态热流 | Android UI 优先 `StateFlow` |
 | `@JvmStatic` / `@JvmOverloads` | Java 互操作注解 | 暴露静态方法与重载构造方法 |
 
-### 附录 B 新手 6 大高频报错排错清单
+#### 附录 B 新手 6 大高频报错排错清单
 
 | 报错现象 | 常见原因 | 解决方案 |
 | --- | --- | --- |

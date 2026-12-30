@@ -1342,7 +1342,9 @@ LLM 主干占模型 80%–90% 参数，量化收益最大且冗余度高，耐�
 | **Grounding DINO** | 开放词汇目标检测 | Swin + BERT | 多尺度 FPN | 双向早期跨模态融合 | 自由文本找框、配合 SAM 2 自动标注 |
 | **Florence-2** | 轻量统一多任务 | DaViT (0.23B/0.77B) | 固定 768 | 任务前缀 + `<loc_xxx>` Token | 低算力多任务视觉预处理 |
 
-### 附录 B：高频视觉 Token 与显存估算速查公式
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：高频视觉 Token 与显存估算速查公式
 
 在架构评审与硬件采购时，无需翻文档，用以下四条心算公式即可 10 秒完成粗算：
 
@@ -1351,7 +1353,7 @@ LLM 主干占模型 80%–90% 参数，量化收益最大且冗余度高，耐�
 3. **LLM 视觉前缀 FP16 KV Cache（Bytes）**：`KV_bytes = 2 × L_layers × n_kv_heads × d_head × M × 2`（简化经验值：7B GQA 约 `0.0625 MB/Token`，32B 约 `0.16 MB/Token`，72B 约 `0.31 MB/Token`）。
 4. **Prefill 近似计算量（FLOPs）**：`FLOPs_prefill ≈ 2 × Params_active × M`（单张 2,000 Token 的截图喂给 7B 模型约为 `28 TFLOPs`，喂给 72B 约为 `288 TFLOPs`）。
 
-### 附录 C：多模态推荐数据集与评测工具链清单
+#### 附录 C：多模态推荐数据集与评测工具链清单
 
 - **通用与多图指令数据集**：LLaVA-OneVision / Single-Image、PixMo、Cauldron、FineVision（微调时注意严格核验许可证与版权边界）。
 - **文档、图表与 OCR 数据集**：DocVQA、InfoVQA、ChartQA、TextVQA、OCRBench、OmniDocBench（高密度版面与复杂表格解析金标准）。

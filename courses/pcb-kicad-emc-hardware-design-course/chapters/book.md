@@ -597,7 +597,9 @@ II 类高介电常数陶瓷介质（如 X5R/X7R/Y5V）在施加直流电压时�
 
 ## 附录
 
-### 附录 A IPC-2152 载流、常见四层叠层阻抗与封装工艺速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A IPC-2152 载流、常见四层叠层阻抗与封装工艺速查
 
 **常用贴片电阻功率与耐压速查**（环境 70°C 下参考，设计建议降额至 50%）：
 
@@ -613,7 +615,7 @@ II 类高介电常数陶瓷介质（如 X5R/X7R/Y5V）在施加直流电压时�
 - 差分 `90Ω`（USB）：线宽 / 线距约 **`0.20 mm / 0.15 mm`**（视实际 PP 厚度调整）；
 - 差分 `100Ω`（以太网 / MIPI）：线宽 / 线距约 **`0.16 mm / 0.15 mm`**（视实际 PP 厚度调整）。
 
-### 附录 B KiCad 8/9 高频快捷键与 DRC/DFM 快速核对清单
+#### 附录 B KiCad 8/9 高频快捷键与 DRC/DFM 快速核对清单
 
 | 操作场景 | KiCad 快捷键 | 提效说明 |
 | --- | --- | --- |
@@ -625,7 +627,7 @@ II 类高介电常数陶瓷介质（如 X5R/X7R/Y5V）在施加直流电压时�
 | 实时 3D 预览 | `Alt+3` | 核查外壳干涉、丝印方向与器件高度 |
 | 高亮选中网络 | `` ` ``（反引号） | 快速检查整条电源轨或地线是否连通 |
 
-### 附录 C 权威标准、免费仿真工具与器件手册检索入口
+#### 附录 C 权威标准、免费仿真工具与器件手册检索入口
 
 - **EDA 与仿真工具**：[KiCad 8/9 开源官网](https://www.kicad.org/) · [LTspice 模拟与开关电源仿真](https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html) · [TI WEBENCH 电源设计器](https://webench.ti.com/) · [Saturn PCB Toolkit（免费离线计算器）](https://saturnpcb.com/saturn-pcb-toolkit/)
 - **器件真实参数曲线**：Murata SimSurfing（查 MLCC 直流偏压与 SRF 曲线）、TDK Product Center、Nexperia / Infineon MOSFET 热与 SOA 手册

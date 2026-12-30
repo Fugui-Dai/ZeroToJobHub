@@ -656,12 +656,14 @@ func (r *OrderRepo) GetByOrderNo(ctx context.Context, tc TenantCtx, orderNo stri
 | **导出拖垮全站** | 内存全量构建大 Excel | 异步 Worker + 游标流式写 + OSS |
 | **跨国账期差 8 小时** | 存本地时间/硬编码 `+8` | 全栈 UTC + IANA 时区按需转换 |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 
 - [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)
 - [《公司财务与创业财税》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html)
 
-## 附录 C：可运行阶梯实验与验收指南（含失败路径）
+#### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
 ### C1 诚实证据边界声明
 

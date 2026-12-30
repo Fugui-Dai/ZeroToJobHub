@@ -278,8 +278,6 @@ frida-trace -i "add_bonus" -f ./hello_debug
 - MobSF 官方开源项目（本地合法静态审计框架）：`https://github.com/MobSF/Mobile-Security-Framework-MobSF`
 - Frida 官方文档（开源动态插桩 DBI 框架，仅限自有/授权测试与防御研究）：`https://frida.re/docs/home/`
 
-### 附录 B：高频自测问答
-
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>CI/CD 自动化流水线与 Ansible 配置管理：GitHub Actions / GitLab CI / 安全发布（24 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ops_cicd_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -48,6 +49,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">CI/CD 核心哲学 → GitHub Actions / GitLab CI 模板 → 依赖缓存/镜像签名/OIDC 免密部署 → Ansible 幂等剧本与灰度回滚</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先掌握 Git、Linux 与 Docker 基础 · GitHub Actions · GitLab CI · Ansible</span></div><div class="pr-links"><a class="pr-link" href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">先学：Git 版本控制 →</a><a class="pr-link" href="../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html">先学：Docker 与云原生 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">手动 FTP 传文件、人肉登录几十台机器敲命令极易出错；持续集成/交付（CI/CD）与配置自动化把发版变成可追溯、可回滚的流水线。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2005+</span><span class="ztjh-origin-ev">CruiseControl/Jenkins 普及自动化构建测试</span></li><li><span class="ztjh-origin-yr">2012</span><span class="ztjh-origin-ev">Ansible 开源，主打无代理 YAML 批量运维</span></li><li><span class="ztjh-origin-yr">2018–19</span><span class="ztjh-origin-ev">GitHub Actions 推出，把 CI/CD 内置进仓库</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">GitOps 与安全左移扫描成现代研发标配</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>让机器人替你干重复发版和巡检，人类专注架构设计与业务逻辑。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-cicd_pipeline_builder">🛠 GitHub Actions CI/CD 工作流 YAML 生成器</a></div>
     <h1 id="top" class="book-title">CI/CD 自动化流水线与 Ansible 配置管理：GitHub Actions / GitLab CI / 安全发布</h1>
 <blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>GitHub Actions · GitLab CI · Ansible Core</code> · 核验 <code>2026-12</code>）：<a href="https://docs.github.com/en/actions" target="_blank" rel="noopener noreferrer">GitHub Actions 文档</a> · <a href="https://docs.gitlab.com/ee/ci/" target="_blank" rel="noopener noreferrer">GitLab CI/CD 文档</a> · <a href="https://docs.ansible.com/" target="_blank" rel="noopener noreferrer">Ansible 官方文档</a> · <a href="https://github.com/rhysd/actionlint" target="_blank" rel="noopener noreferrer">Actionlint 校验器</a><br /><em>安全红线：<strong>绝对禁止</strong>在 CI 日志里 <code>echo $SECRET</code>；使用 <strong>最小 <code>permissions</code></strong>、固定第三方 Action 的 <strong>commit SHA</strong>（防供应链投毒），云端部署优先走 <strong>OIDC 短期令牌</strong> 而非永久 AK/SK！</em></blockquote>
@@ -66,7 +78,6 @@
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cicd-github-actions-ansible-course/01-pipeline-stages.webp" data-ztjh-cap="CI/CD 流水线构建-测试-发布阶段"><img src="../../assets/illustrations/cicd-github-actions-ansible-course/01-pipeline-stages.webp" alt="CI/CD 流水线构建-测试-发布阶段" loading="lazy" decoding="async" /><figcaption>CI/CD 流水线构建-测试-发布阶段</figcaption></figure>
-<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cicd-github-actions-ansible-course/03-ansible-deploy.webp" data-ztjh-cap="Ansible 无代理批量配置部署"><img src="../../assets/illustrations/cicd-github-actions-ansible-course/03-ansible-deploy.webp" alt="Ansible 无代理批量配置部署" loading="lazy" decoding="async" /><figcaption>Ansible 无代理批量配置部署</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 一键生成：你的项目标准 GitHub Actions YAML"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 一键生成：你的项目标准 GitHub Actions YAML</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>从零手搓 GitHub Actions YAML 经常在缩进、权限声明、缓存键和并发控制上踩坑。一份拿得出手的生产级流水线至少包含 4 块骨架：<strong>触发条件 <code>on</code>、最小令牌权限 <code>permissions</code>、并发防覆盖 <code>concurrency</code>、以及带依赖缓存的检查/构建 <code>jobs</code></strong>。直接用下面交互生成器选择你的语言栈与发布目标，一键生成可直接落库 <code>.github/workflows/ci.yml</code> 的安全模板：</p>
@@ -254,6 +265,8 @@ deploy_prod:
 <section class="stage-banner" id="stage-2"><h2>阶段二：Ansible 批量服务器幂等自动化（第 11–18 课）</h2></section>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 为什么配 10 台服务器别再挨台 SSH 敲命令？Ansible 免 Agent SSH 哲学"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 为什么配 10 台服务器别再挨台 SSH 敲命令？Ansible 免 Agent SSH 哲学</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>管理 2 台服务器，手动 SSH 上去 <code>apt install nginx</code> 改配置还能忍；管到 10 台、50 台服务器，手工逐台敲命令早晚酿成<strong>“雪花服务器（Snowflake Server）”</strong>惨剧——3 号机漏改了 Nginx 超时时间，7 号机忘了配防火墙，出故障查到天亮！<strong>Ansible</strong> 为什么能秒杀老牌 Puppet/Chef 成为事实标准？</p>
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cicd-github-actions-ansible-course/03-ansible-deploy.webp" data-ztjh-cap="Ansible 无代理批量配置部署"><img src="../../assets/illustrations/cicd-github-actions-ansible-course/03-ansible-deploy.webp" alt="Ansible 无代理批量配置部署" loading="lazy" decoding="async" /><figcaption>Ansible 无代理批量配置部署</figcaption></figure>
+
 <p>因为它走的是极简 <strong>Agentless（免客户端）哲学</strong>：被管服务器一台都不用装任何守护进程，只要能 <strong>SSH 连通 + 有 Python</strong>，你在本机或跳板机一条命令就能把标准配置并行下发到 100 台服务器，清清爽爽！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 无需写剧本，一行 ad-hoc 命令瞬间探测 web 分组 20 台服务器连通性与磁盘余量
 ansible web -i inventory.ini -m ping
@@ -473,7 +486,6 @@ jobs:
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：核心区分</h2></section>
 <ul><li><strong>Terraform</strong>：声明式创建云基础设施（VPC / RDS / 负载均衡）；</li><li><strong>Ansible</strong>：幂等配置虚拟机内系统与软件；</li><li><strong>GitHub Actions / GitLab CI</strong>：驱动代码检查、测试、构建与发布流水线。</li></ul>
-<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
 <ul><li>上下游对接：<a href="../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html">《Git 版本控制》</a> · <a href="../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html">《云架构 IaC 与灾备》</a> · <a href="../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html">《Kubernetes 与 SRE》</a></li></ul>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-6-555" class="sub-h3">一、核心实战 3 条关键要点</h3>
@@ -493,7 +505,7 @@ jobs:
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ops_cicd_v1", "total": 24, "doneKey": "ops_cicd_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

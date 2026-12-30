@@ -628,11 +628,13 @@ export default function () {
 | **看实时重传与 RTT** | `ss -tin` / `nstat -az TcpRetransSegs TcpOutSegs` | 重传率 > 1% 重点怀疑弱网或网卡丢包 |
 | **抓包还原握手与 RST** | `tcpdump -i any port 8080 -nn -c 5000 -w cap.pcap` | 回放至 Wireshark 过滤 `tcp.flags.reset==1` |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 
 - 向上衔接 [《服务端性能调优与排障》](../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html) 与 [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)。
 
-## 附录 C：Linux 内核连接排障与 Python `asyncio` 并发限流实操
+#### 附录 C：Linux 内核连接排障与 Python `asyncio` 并发限流实操
 
 ```bash
 # 排查端口连接态、全连接队列溢出与 TIME_WAIT 压力
@@ -662,7 +664,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-## 附录 D：五级阶梯通关实验（可跑 · 可验）
+#### 附录 D：五级阶梯通关实验（可跑 · 可验）
 
 以下 4 个实验仅使用 Python 标准库，可按阶梯逐个运行验证：
 

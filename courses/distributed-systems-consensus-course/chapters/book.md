@@ -519,10 +519,12 @@ GC 暂停超过锁租期后旧 holder 恢复继续写，第二个 holder 已开�
 - Outbox：本地事务同时写业务表与消息表，兼得强原子性与高吞吐。
 - SingleFlight：同进程内 1000 个并发请求查同一失效 Key，合并成 1 次回源 DB。
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 - 向上对接 [《服务端性能调优与排障》](../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html) 与 [《云架构与容灾》](../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html)。
 
-## 附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板
+#### 附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板
 
 ```sql
 -- 业务表与 Outbox 表在同一本地事务内原子提交，彻底避免「写库成功但发 MQ 失败」
@@ -565,7 +567,7 @@ def handle_payment_event(conn, event_id: str, order_id: str) -> bool:
     return True
 ```
 
-## 附录 D：五级阶梯通关实验（可跑 · 可验）
+#### 附录 D：五级阶梯通关实验（可跑 · 可验）
 
 前面 24 课把名词讲清楚了；下面的 4 个实验让你有「我做过、能讲」的证据。全部只用 Python 标准库。
 

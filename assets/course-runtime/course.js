@@ -642,6 +642,28 @@
   let curPrevCard = null;
   let curNextCard = null;
 
+  // Tag course-level preamble blocks before the first stage/lesson so focus mode shows them ONLY on Lesson 1
+  const mainRoot = document.querySelector("main.main, main#mainContent, main");
+  if (mainRoot && cards.length) {
+    let preEl = mainRoot.firstElementChild;
+    while (preEl) {
+      if (preEl.classList.contains("stage-banner") || preEl.classList.contains("lesson-card")) break;
+      if (preEl.tagName !== "SCRIPT" && preEl.tagName !== "STYLE") {
+        preEl.classList.add("ztjh-preamble");
+      }
+      preEl = preEl.nextElementSibling;
+    }
+    // Tag trailing appendix/toolbox blocks after the last lesson card so focus mode shows them ONLY on the last lesson
+    const lastCard = cards[cards.length - 1];
+    let postEl = lastCard.parentElement === mainRoot ? lastCard.nextElementSibling : null;
+    while (postEl) {
+      if (postEl.tagName !== "SCRIPT" && postEl.tagName !== "STYLE" && !postEl.classList.contains("ztjh-pager")) {
+        postEl.classList.add("ztjh-postamble");
+      }
+      postEl = postEl.nextElementSibling;
+    }
+  }
+
   isFocusActive = () =>
     readerMode === "focus" && !document.documentElement.classList.contains("ztjh-focus-paused") && cards.length > 1;
 
@@ -676,6 +698,7 @@
     const activeStage = findPrecedingStage(active);
     stageBanners.forEach((sb) => sb.classList.toggle("ztjh-focus-stage-active", focusOn && sb === activeStage));
     document.documentElement.classList.toggle("ztjh-focus-first", focusOn && idx === 0);
+    document.documentElement.classList.toggle("ztjh-focus-last", focusOn && idx === visible.length - 1);
 
     if (focusOn) {
       const head = active.querySelector(".lesson-head");

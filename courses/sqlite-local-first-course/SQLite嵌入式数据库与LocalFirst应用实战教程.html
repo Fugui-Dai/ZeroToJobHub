@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm（22 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_sqlite_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">为什么 SQLite 是独立开发单机王者 → WAL 并发读写与 busy_timeout → 外键/严格表/JSON/FTS5 全文搜 → 在线安全备份与 Litestream</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需基础，单文件即可练习 SQL · SQLite 3.45+ · WAL · FTS5 · Strict</span></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">不是每个应用都需要重型服务器数据库；D. Richard Hipp 在军舰项目中为了零配置嵌入式存储创造了 SQLite，如今它跑在全球几十亿台设备上。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000</span><span class="ztjh-origin-ev">SQLite 开源，主打零配置单文件 ACID 数据库</span></li><li><span class="ztjh-origin-yr">2005+</span><span class="ztjh-origin-ev">成为 iOS、Android 与主流浏览器默认存储</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">WAL 模式落地，大幅提升读写并发能力</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">“本地优先（Local-First）”软件潮流重新崛起</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>极简可靠、单文件即库，是桌面端、移动端与独立工具开发神器。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sqlite_pragma_lab">🛠 SQLite 生产必备 PRAGMA 配置生成器</a></div>
     <h1 id="top" class="book-title">SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm</h1>
 <blockquote class="callout"><strong>一分钟学习坐标</strong><br />- <strong>现行基线</strong>：使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。<br />- <strong>主线范围</strong>：连接初始化 → STRICT 表 → WAL 写入<br />- <strong>完成证据</strong>：<br />- <strong>边界提醒</strong>：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。</blockquote>
@@ -597,7 +609,6 @@ with closing(init_note_engine()) as conn:
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：避坑与常见报错排查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>报错 / 症状</th><th>常见根因</th><th>排查与修复</th></tr></thead><tbody><tr><td><code>database is locked</code> (<code>SQLITE_BUSY</code>)</td><td>未开 WAL、缺少 <code>busy_timeout</code> 或发生 <code>BEGIN DEFERRED</code> 锁升级</td><td>初始化开启 WAL + <code>busy_timeout=5000</code>，写事务改 <code>BEGIN IMMEDIATE</code>，缩短持锁时间</td></tr><tr><td><code>database disk image is malformed</code></td><td>放在 NFS/SMB 共享盘、直接 <code>cp</code> 热库或手动删了 <code>-wal</code></td><td>迁移至本地 SSD 盘，热备改用 <code>VACUUM INTO</code>/<code>.backup</code>，尝试 <code>.recover</code> 抢救</td></tr><tr><td><code>FOREIGN KEY constraint failed</code></td><td>启用了外键校验但插入了不存在的父 ID 或删父未处理子行</td><td>检查业务写入顺序与 <code>ON DELETE</code> 策略</td></tr><tr><td><code>cannot store TEXT value in ...</code></td><td><code>STRICT</code> 表成功拦截错误类型入库</td><td>修正应用层数据类型映射</td></tr><tr><td><code>fts5: syntax error</code></td><td>未对用户输入中的 <code>-</code>/<code>*</code>/<code>&quot;</code>/<code>：</code> 做转义</td><td>使用 <code>safe_fts_query()</code> 转义并包双引号</td></tr><tr><td><code>file is not a database</code></td><td>文件损坏或 SQLCipher 密钥错误</td><td>确认密钥派生逻辑与文件头</td></tr><tr><td><code>SQLITE_READONLY</code></td><td>目录或 <code>-wal</code>/<code>-shm</code> 文件权限属主错误</td><td>检查运行进程用户对<strong>目录与全部伴生文件</strong>均有读写权</td></tr><tr><td><code>SQLITE_FULL</code></td><td>磁盘或 <code>/tmp</code>（临时排序）空间耗尽</td><td>清理日志/旧快照，或确认 <code>temp_store = MEMORY</code></td></tr><tr><td><code>-wal</code> 文件暴涨至数 GB</td><td>有读事务/游标长期未关闭阻塞 Checkpoint</td><td>修复连接泄漏，按需执行 <code>wal_checkpoint(PASSIVE)</code></td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
 <ul><li>多机并发、行锁事务与分布式副本 → <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> · <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a></li></ul>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-6-756" class="sub-h3">一、核心实战 3 条要点</h3>
@@ -678,7 +689,7 @@ with closing(init_note_engine()) as conn:
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_sqlite_v1", "total": 22, "doneKey": "dev_sqlite_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

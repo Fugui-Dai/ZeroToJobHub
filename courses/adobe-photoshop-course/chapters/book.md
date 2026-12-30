@@ -460,7 +460,9 @@
 | 提示“暂存盘已满” | 系统盘剩不到几 GB | `编辑 → 首选项 → 暂存盘` 换大盘并清理 |
 | 文字一放大就糊 | 不小心点成“栅格化文字”了 | 保留矢量文字层或先转智能对象 |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 - 矢量 Logo/印刷排版 → [《Adobe Illustrator（AI）》](../adobe-illustrator-course/Adobe_Illustrator_AI_矢量绘图与Logo印刷教程.html)
 - 界面与设计规范 → [《UI / UX 与平面视觉设计》](../ui-ux-design-course/UI_UX与平面视觉设计零基础教程.html)
 

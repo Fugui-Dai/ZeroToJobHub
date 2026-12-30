@@ -68,7 +68,7 @@ python hello.py
 | 合规公开数据采集 | `httpx`、`selectolax`、`Scrapy`、`Playwright` | 须遵守 `robots.txt` 与法规红线 |
 | AI 工程与 Agent | `httpx`、`openai` SDK、`PyTorch`、`LangGraph` | 胶水编排、结构化输出、评测 |
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 如果把 C/C++ 比作手工调校的高性能跑车（执行快、控制细、上手门槛高），Python 就是随身工具包里的多功能刀：语法简洁，擅长用少量代码调度底层由 C/Rust 编写的高性能库（如 NumPy、PyTorch、Pydantic、Ruff）。
@@ -158,7 +158,7 @@ uv run python -c "import httpx, pydantic; print(httpx.__version__, pydantic.__ve
 - **报错 2**：明明 `pip install` 成功了，运行时却报 `ModuleNotFoundError`。
   - **原因与解决**：编辑器没选中当前项目的 `.venv`。在 VS Code 中按 `Ctrl+Shift+P` → `Python: Select Interpreter`，选中 `.venv` 里的 Python 即可。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 #### 包管理工具对比
@@ -247,7 +247,7 @@ if name is None:
     pass
 ```
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 Python 是**动态强类型**语言：变量无需事先声明类型，但不会随意把数字和字符串隐式拼在一起相加。

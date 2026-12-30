@@ -283,8 +283,6 @@
 | **典型退货风险** | 中（女装高、标品低） | 中（关注仅退款与品质分） | 偏低（高意图强需求） | 高（冲动消费类目需严控） | 中低（种草决策更充分） |
 | **官方规则入口** | `rulechannel.taobao.com` | `mms.pinduoduo.com` | `shop.jd.com` | `fxg.jinritemai.com` | `ark.xiaohongshu.com` |
 
-### 附录 B：高频自测问答
-
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

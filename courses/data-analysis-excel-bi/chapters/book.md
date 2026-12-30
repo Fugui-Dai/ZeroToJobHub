@@ -602,7 +602,9 @@ RETURN DIVIDE([Paid Sales] - PrevSales, PrevSales)
 
 ## 附录
 
-### 附录 A Excel ↔ SQL ↔ Pandas 常用操作速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Excel ↔ SQL ↔ Pandas 常用操作速查表
 
 | 需求 | Excel | SQL | Pandas |
 | --- | :--- | :--- | :--- |
@@ -615,7 +617,7 @@ RETURN DIVIDE([Paid Sales] - PrevSales, PrevSales)
 | 条件分桶 | `IFS` | `CASE WHEN ... END` | `np.select` / `pd.cut` |
 | 文本去空格 | `TRIM` | `TRIM(col)` | `df["c"].str.strip()` |
 
-### 附录 B 图表选型速查与高频排错表
+#### 附录 B 图表选型速查与高频排错表
 
 **图表选型**：时间趋势 → **折线图**；对比排行 → **柱状/条形图（Y 轴归零）**；≤5 类占比 → **环形图/100% 堆叠柱**；双变量相关 → **散点图**；转化流失 → **漏斗图（标注每步分母）**；分布偏态 → **直方图/箱线图**。
 

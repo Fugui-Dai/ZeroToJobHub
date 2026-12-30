@@ -1329,8 +1329,9 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
         html_doc = re.sub(
             r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
             anti_fouc
-            + f'<link rel="stylesheet" href="{rt_rel}/course.css" />\n'
-            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=8" />\n<!-- ZTJH_THEME_END -->',
+            + f'<link rel="stylesheet" href="{rt_rel}/course.css?v=11" />\n'
+            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=16" />\n'
+            f'<script src="{rt_rel}/reader-chrome.js?v=11" defer></script>\n<!-- ZTJH_THEME_END -->',
             html_doc,
             count=1,
             flags=re.S,
@@ -1338,7 +1339,7 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
         course_cfg = json.dumps({"prefix": cfg["storage_prefix"], "total": lesson_count}, ensure_ascii=False)
         html_doc = re.sub(
             r"<script>\s*\(function\(\)\s*\{\s*const LS_DONE\s*=.*?</script>",
-            f'<script>window.ZTJH_COURSE = {course_cfg};</script>\n<script src="{rt_rel}/course.js?v=7"></script>',
+            f'<script>window.ZTJH_COURSE = {course_cfg};</script>\n<script src="{rt_rel}/course.js?v=10"></script>',
             html_doc,
             count=1,
             flags=re.S,

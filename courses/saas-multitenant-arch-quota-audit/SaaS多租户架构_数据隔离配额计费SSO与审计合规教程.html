@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>SaaS 多租户架构、配额计费与审计合规：数据隔离、B2B SSO/SCIM 与全链路越权防护（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("smt_arc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -50,6 +51,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">tenants/RLS 与三种隔离 → 缓存/对象/MQ/搜索 → RBAC/SAML/OIDC/SCIM → 权益配额与按量计费 → 审计导出、注销和区域驻留</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需掌握关系型数据库、RBAC/身份认证与后端业务建模，最好具备一次 SaaS 或后台系统开发经验。 · PostgreSQL RLS · SAML 2.0 · OIDC · SCIM 2.0 · OWASP API Security</span></div><div class="pr-links"><a class="pr-link" href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">先学：业务后端核心实战 →</a><a class="pr-link" href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">先学：认证授权与身份安全 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1960s–云计算 SaaS 时代</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">分时系统让多个用户共享同一台大型机，互联网托管与订阅软件又把共享资源发展成 SaaS 多租户模式；隔离、配额、身份联邦和审计逐渐从数据库技巧上升为贯穿缓存、消息、对象存储与合规的全链路架构责任。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1960s</span><span class="ztjh-origin-ev">分时操作系统让多个用户共享主机资源，同时建立账户与资源配额概念</span></li><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">互联网托管与应用服务提供商探索多客户共享一套部署和运维后台</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">订阅式 SaaS 兴起，租户标识、套餐与按席位计费成为产品架构基础</span></li><li><span class="ztjh-origin-yr">2010s–至今</span><span class="ztjh-origin-ev">云原生、行级安全、企业 SSO/SCIM、数据驻留与可导出审计成为多租户核心门禁</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>多租户系统真正的难点不是加一列 tenant_id，而是保证每一个缓存键、队列消息、文件路径和权限判断都永不越过租户边界。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-tenant_isolation_lab">🛠 租户隔离模型、套餐配额计量与 IDOR 检查清单实验室</a></div>
     <h1 id="top" class="book-title">SaaS 多租户架构、配额计费与审计合规：数据隔离、B2B SSO/SCIM 与全链路越权防护</h1>
 <p>本课从租户、用户和成员关系建模起步，比较独立库、独立 Schema 与共享表 RLS，并把隔离推进到缓存、对象存储、MQ、搜索、向量库和噪声邻居。随后实现租户级 RBAC/ABAC/ReBAC、SAML/OIDC/SCIM、白标域名、套餐权益、软硬配额、按量计量、审计导出、注销与区域驻留。</p>
@@ -738,7 +750,6 @@ html[data-theme="dark"] #widget-tenant_isolation_lab{ color-scheme:dark; --smt_b
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：三种租户隔离模型对比矩阵</h2></section>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Silo 独立库</th><th>Bridge 独立 Schema</th><th>Pool 共享表 + RLS</th></tr></thead><tbody><tr><td>隔离强度</td><td>最强，连接与备份天然分开</td><td>中高，实例与部分资源仍共享</td><td>依赖 tenant_id、RLS 与代码约束</td></tr><tr><td>单位成本</td><td>最高</td><td>中</td><td>最低，适合大量租户</td></tr><tr><td>迁移升级</td><td>多库批次复杂</td><td>Schema 批次复杂</td><td>统一迁移最快但影响面大</td></tr><tr><td>备份恢复</td><td>可单租户恢复</td><td>可逻辑按 Schema 恢复</td><td>单租户恢复需隔离抽取与合并</td></tr><tr><td>噪声邻居</td><td>物理资源易隔离但成本高</td><td>共享实例仍可能互相影响</td><td>必须做配额、连接池和队列隔离</td></tr><tr><td>关键红线</td><td>连接与迁移规模管理</td><td>search_path、Schema 权限与批次</td><td>复合键、RLS、全链路上下文、漏查审计</td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-7"><h2>附录 B：14 道自测</h2></section>
 <details class="qa-box">
 <summary>1. tenant、user 和 membership 为什么要分开？</summary><div class='qa-body'>
 <p>用户是全局身份，租户是数据边界，membership 表示用户在特定租户的角色与状态；同一用户可加入多个租户。</p>
@@ -817,7 +828,7 @@ html[data-theme="dark"] #widget-tenant_isolation_lab{ color-scheme:dark; --smt_b
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "smt_arc_v1", "total": 28, "doneKey": "smt_arc_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

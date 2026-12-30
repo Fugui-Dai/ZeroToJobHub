@@ -6,9 +6,7 @@
 > - **完成证据**：
 > - **边界提醒**：
 
-> **课程拆分说明**：本课**只讲纯净的 Java SE 语言核心**（不含 MyBatis/Spring）。想学数据库持久层请接 [《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)；想看 100 课一站式老合集请看 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html)。
-
-## 阶段一：三端环境与基础语法（第 1–6 课）
+> **课程拆分说明**：本课**只讲纯净的 Java SE 语言核心**（不含 MyBatis/Spring）。想学数据库持久层请接 [《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)；想看 100 课一站式老合集请看 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。## 阶段一：三端环境与基础语法（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` 3 分钟跑通第一个 Java 程序（Hello World）
 
@@ -55,7 +53,7 @@ java Hello
 
 > **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 #### JDK、JRE、JVM 到底是什么关系？
@@ -142,7 +140,7 @@ javac 21.0.5
 - **报错 2**：旧电脑里残留了 JDK 8，导致命令行和 IDE 版本打架。
   - **解决**：Windows 跑 `where java`、macOS/Linux 跑 `which -a java` 一眼锁定多版本冲突路径，清理旧 `JAVA_HOME` 即可。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **`JAVA_HOME`**：指向 JDK 的安装根目录（如 `C:\Program Files\Eclipse Adoptium\jdk-21.x`）。
@@ -187,7 +185,7 @@ public class MoneyDemo {
   - **解决**：金额构造永远带双引号 `new BigDecimal("0.1")`，或用 `BigDecimal.valueOf(0.1)`。
 - **坑 2**：给 `long` 类型赋值超大整数（如手机号 `13800138000`）忘了加末尾 `L`，编译报错 `integer number too large`。正确写法是 `long phone = 13800138000L;`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 Java 的 8 大基本类型分为 4 类：
@@ -1188,10 +1186,12 @@ Service proxy = (Service) Proxy.newProxyInstance(
 **验证与预期**：调用代理接口时目标方法执行，同时打印方法名与耗时；若目标方法抛异常，应保留原始原因并在统一层转换或记录，不能静默吞掉。代理层必须有超时、拒绝策略和可观测性；不要用代理绕过授权、篡改审计或隐藏真实调用链。
 
 ## 附录
-### 附录 A 现代 Java 21 核心速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 现代 Java 21 核心速查
 - **`record`** 不可变数据类；**`BigDecimal("1.0")`** 精确金额；**`java.time`** 线程安全时间；**`ConcurrentHashMap`** 线程安全映射；**`Virtual Threads`** 高并发 IO 轻量线程。
 
-### 附录 B 6 大 Java 新手翻车清单
+#### 附录 B 6 大 Java 新手翻车清单
 1. 用 `==` 比较字符串。
 2. 用 `double` 计算金额。
 3. 重写 `equals` 忘重写 `hashCode`。
@@ -1199,7 +1199,7 @@ Service proxy = (Service) Proxy.newProxyInstance(
 5. 空 `catch (Exception e) {}` 静默吞报错。
 6. 忘了用 `try-with-resources` 关闭流与数据库连接。
 
-## 附录 C：JDK 21 LTS 可直接编译运行的核心代码模板
+#### 附录 C：JDK 21 LTS 可直接编译运行的核心代码模板
 
 ### 1. `record` + `sealed interface` + `switch` 模式匹配（现代 Java 丝滑写法）
 ```java

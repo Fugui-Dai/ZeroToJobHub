@@ -624,7 +624,9 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 
 ## 附录
 
-### 附录 A：ROS 2 常用排障 CLI 速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：ROS 2 常用排障 CLI 速查
 
 | 命令 | 作用 |
 | :--- | :--- |
@@ -638,7 +640,7 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 | `ros2 bag record -a` | 录制全部话题黑匣子用于离线回放 |
 | `ros2 doctor --report` | 全面诊断环境、DDS、网络与版本异常 |
 
-### 附录 B：机器人真机联调安全 Checklist
+#### 附录 B：机器人真机联调安全 Checklist
 
 - [ ] 物理急停开关（E-Stop）测试可用且触手可及，能直接切断动力使能
 - [ ] 首测架空轮子 / 限低速（10%–20%）确认正反转方向与编码器符号

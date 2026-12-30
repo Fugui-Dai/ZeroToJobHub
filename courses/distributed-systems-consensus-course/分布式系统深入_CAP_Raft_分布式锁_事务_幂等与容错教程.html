@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（32 课 + 4 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_dist_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -52,6 +53,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">八大谬误与时钟漂移 → CAP/PACELC 真相 → Raft 共识拆解 → 分布式 ID 与锁 → 2PC/TCC/Saga/Outbox → 幂等/限流/熔断/多活容灾与真实电商一致性</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握网络/系统设计基础与消息队列概念 · Raft · etcd · Outbox/Saga/TCC · RFC 9562</span></div><div class="pr-links"><a class="pr-link" href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">先学：网络 OS 与系统设计 →</a><a class="pr-link" href="../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html">先学：消息队列与搜索引擎 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1970s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">网络总会延迟、机器总会宕机，如何在多台不可靠节点间达成一致？从 Lamport 逻辑时钟、Paxos 到 Raft，奠定了现代分布式底座。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1978</span><span class="ztjh-origin-ev">Lamport 提出逻辑时钟与分布式事件序</span></li><li><span class="ztjh-origin-yr">1990s</span><span class="ztjh-origin-ev">Paxos 理论提出，奠定共识算法基础</span></li><li><span class="ztjh-origin-yr">2000</span><span class="ztjh-origin-ev">Brewer 提出著名的分布式 CAP 权衡猜想</span></li><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">Raft 论文发表，让工程共识算法易于理解落地</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>理解一致性、分区容错与选主复制，看透数据库/MQ/K8s 的核心设计。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-consistency_tx_lab">🛠 分布式事务与一致性方案对比选型器（2PC / TCC / Saga / Outbox / 本地事务）</a></div>
     <h1 id="top" class="book-title">分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错</h1>
 <blockquote class="callout"><em>治学提醒：分布式系统最大的成本是复杂度。能用单机 ACID 事务解决的问题，绝不要硬拆成跨库分布式事务！</em></blockquote>
@@ -395,9 +407,7 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：核心概念一句话速查</h2></section>
 <ul><li>Quorum：至少 <code>N/2 + 1</code> 票确认，杜绝脑裂。</li><li>Fencing Token：存储层拒收旧令牌，彻底根治 GC 停顿导致的锁失效覆盖写。</li><li>Outbox：本地事务同时写业务表与消息表，兼得强原子性与高吞吐。</li><li>SingleFlight：同进程内 1000 个并发请求查同一失效 Key，合并成 1 次回源 DB。</li></ul>
-<section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
 <ul><li>向上对接 <a href="../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html">《服务端性能调优与排障》</a> 与 <a href="../cloud-arch-iac-finops-course/云架构与基础设施实战_DNS_CDN_LB_VPC_Terraform_灾备_FinOps教程.html">《云架构与容灾》</a>。</li></ul>
-<section class="stage-banner" id="stage-8"><h2>附录 C：Transactional Outbox 事务发件箱最小 SQL + 幂等消费模板</h2></section>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 业务表与 Outbox 表在同一本地事务内原子提交，彻底避免「写库成功但发 MQ 失败」
 CREATE TABLE orders (
   order_id    TEXT PRIMARY KEY,
@@ -433,7 +443,6 @@ CREATE TABLE processed_events (
     )
     conn.commit()
     return True</code></pre></div>
-<section class="stage-banner" id="stage-9"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>前面 24 课把名词讲清楚了；下面的 4 个实验让你有「我做过、能讲」的证据。全部只用 Python 标准库。</p>
 <h3 id="sec-9-571" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def quorum(n: int) -&gt; int:
@@ -491,7 +500,7 @@ print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # duplicate → 直接返�
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_dist_v1", "total": 32, "doneKey": "be_dist_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>视频编解码器原理、播放器内核架构与端侧渲染精通（32 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("av_vcp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">视频冗余与混合编码闭环 → 帧内/帧间预测、变换量化、环路滤波与 CABAC → H.264/HEVC/AV1/VVC 与 HDR 色调映射 → 播放器多线程管线、音画同步与短视频秒开 → 端侧零拷贝 GPU 渲染与异常治理</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需具备 FFmpeg、容器/像素格式与基础多线程/C++ 概念 · H.264/HEVC/AV1/VVC · Media3 · Metal/Vulkan</span></div><div class="pr-links"><a class="pr-link" href="../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html">先学：音视频 FFmpeg/WebRTC →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1980s–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">未经压缩的高清视频每秒吞噬数百兆字节带宽；四十年视频编解码演进与商业播放器架构，本质上是一场“百倍压缩率 + 零卡顿零拷贝渲染”的极限工程竞赛。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1993</span><span class="ztjh-origin-ev">MPEG-1/MPEG-2 确立“预测 + DCT 变换 + 量化 + 熵编码”混合视频编码范式</span></li><li><span class="ztjh-origin-yr">2003</span><span class="ztjh-origin-ev">H.264/AVC 发布，凭超高压缩率统治互联网视频、直播与移动终端二十年</span></li><li><span class="ztjh-origin-yr">2013</span><span class="ztjh-origin-ev">H.265/HEVC 支持 4K/8K 与 10-bit HDR，随后免专利费的 AV1（2018）崛起</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">短视频秒开预加载、端侧硬件零拷贝渲染与 WebCodecs 重塑现代播放器内核</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>吃透混合视频编码内核、音画同步、短视频秒开与端侧零拷贝 GPU/HDR 渲染，胜任商业播放器架构设计。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-codec_player_lab">🛠 视频压缩比与 VBV 预算 · 音画同步与秒开模拟 · 花屏/绿屏/HDR 排障树（3 标签）</a></div>
     <h1 id="top" class="book-title">视频编解码器原理、播放器内核架构与端侧渲染精通（32 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>合规与版权边界</strong>：视频编解码标准涉及复杂的专利池授权体系（如 H.264/AVC、H.265/HEVC、H.266/VVC 受 MPEG LA / Access Advance 等专利池约束，商业分发硬件或商业软件编解码器须遵守对应专利许可条款；而 AV1 由开放媒体联盟 AOMedia 推出，采用免版税开源许可）。本课程所有码流剖析、播放器开发与故障排查实验均仅限于自有版权素材、开源测试序列（如 Xiph.org / Tears of Steel）或已获合法授权的媒体内容；严禁将课程技术用于绕过 DRM 数字版权保护（如 Widevine / FairPlay / PlayReady）、破解加密协议或未经授权抓取受版权保护的影视资源。</blockquote>
@@ -2055,7 +2067,7 @@ decoder.configure({
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "av_vcp_v1", "total": 35, "doneKey": "av_vcp_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -508,7 +508,9 @@ server {
 | `Sizes must match` / 维度不整除 8 | 输入宽高非 8/64 倍数，或混用 4/16 通道 Latent | 改为 `512/768/1024` 等规范尺寸，核对 `Empty Latent` 类型 |
 | API 返回 `400 invalid prompt` | 传了 UI 普通 JSON 而非 API Format | 改用 `Export (API)` 导出格式并检查节点 ID 引用 |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 
 - 原理深解 → [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)
 - 视频商业流 → [《AI 生成视频》](../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html)

@@ -731,17 +731,19 @@ curl -i -X POST http://127.0.0.1:8080/v1/todos \
 
 ## 附录
 
-### 附录 A：5 种协议极简速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：5 种协议极简速查表
 - **REST**：开放通用、浏览器与 CDN 友好；**gRPC**：内网高频强契约；**GraphQL**：复杂多端按需取数；**SSE**：单向流（AI 逐字输出/通知）；**WebSocket**：双向高频实时。
 
-### 附录 B：5 大常见 API 事故与首查方向
+#### 附录 B：5 大常见 API 事故与首查方向
 1. 下单/支付缺 `Idempotency-Key` → 检查数据库是否缺唯一键与同事务状态机。
 2. Protobuf 误复用废弃 tag → 立刻比对 `.proto` 变更历史并启用 `buf breaking` 门禁。
 3. 外部 HTTP 未设超时 → 审计所有 HTTP Client 连接/读写超时与重试放大倍数。
 4. GraphQL 未限深度 → 检查网关是否拦截高深度/高 Cost 查询并关闭生产 Introspection。
 5. Webhook 未验 `raw_body` 签名或未防 SSRF → 改为恒定时间验签 + DNS IP 私有段拦截。
 
-### 附录 C：Protobuf 兼容演化规范与 GraphQL 防 N+1/深度示例
+#### 附录 C：Protobuf 兼容演化规范与 GraphQL 防 N+1/深度示例
 
 ```protobuf
 syntax = "proto3";

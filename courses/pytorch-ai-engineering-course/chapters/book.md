@@ -462,7 +462,9 @@ python -m vllm.entrypoints.openai.api_server \
 
 ## 附录
 
-### 附录 A AI 工程高频缩写速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A AI 工程高频缩写速查表
 
 | 缩写 | 全称 / 释义 |
 | :--- | :--- |
@@ -474,7 +476,7 @@ python -m vllm.entrypoints.openai.api_server \
 | `VRAM` | 显卡显存容量 |
 | `KV Cache` | 自回归推理键值缓存 |
 
-### 附录 B 常见 Bug / 事故对比与排障清单
+#### 附录 B 常见 Bug / 事故对比与排障清单
 
 | 典型错误 | 错误表现 | 正确做法 |
 | :--- | :--- | :--- |
@@ -485,7 +487,7 @@ python -m vllm.entrypoints.openai.api_server \
 | 检索后仅靠 Prompt “保密” | 提示词注入即可套出跨租户资料 | 在向量库/ES 检索层强制 Pre-Filtering 鉴权 |
 | 算显存只算模型权重 | 多并发或长上下文上线即 OOM | 加计梯度、优化器、激活或并发 KV Cache |
 
-## 附录 C：PyTorch 标准训练循环 5 步模板（防梯度累加与评估模式漏写）
+#### 附录 C：PyTorch 标准训练循环 5 步模板（防梯度累加与评估模式漏写）
 
 ```python
 import torch

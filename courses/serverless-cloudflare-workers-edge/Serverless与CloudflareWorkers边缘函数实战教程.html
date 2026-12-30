@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("slv_cfw_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -50,6 +51,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">FaaS 运行模型、冷启动、KV/D1/R2/Queues、Webhook 验签、幂等、账单防爆、本地仿真与混合架构</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需理解 HTTP、JavaScript/TypeScript、基础 SQL 与云服务网络边界 · FaaS · Cloudflare Workers · KV/D1/R2/Queues</span></div><div class="pr-links"><a class="pr-link" href="../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html">先学：服务端零基础入门导论 →</a><a class="pr-link" href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">先学：JavaScript 核心编程 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2014–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">云计算把机器虚拟化后，函数即服务进一步把实例调度、扩缩容和计费交给平台；随后边缘运行时把短函数部署到靠近用户的节点，推动 Webhook、路由、鉴权和轻量数据处理从中心机房走向分布式边缘。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">AWS Lambda 发布，事件触发、按使用量计费的函数计算进入主流</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Cloudflare Workers 发布，把服务端函数部署到全球边缘节点</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">边缘键值存储与缓存服务兴起，函数开始组合托管状态而非只做无状态转发</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">边缘数据库、对象存储与队列逐步补齐，Serverless 进入混合架构和成本治理阶段</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>Serverless 能省机器运维并快速弹性，也会放大冷启动、状态一致性、幂等重试和账单失控；把边界与退出路线设计清楚，才是真正可用。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-serverless_cost_lab">🛠 VPS/Serverless 成本、冷启动检查与 Cron 翻译实验室</a></div>
     <h1 id="top" class="book-title">Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方资料基线</strong>（核验 <code>2026-12</code>）：<a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer">Cloudflare Workers 文档</a> · <a href="https://developers.cloudflare.com/kv/" target="_blank" rel="noopener noreferrer">Workers KV</a> · <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener noreferrer">Cloudflare D1</a> · <a href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener noreferrer">Cloudflare R2</a> · <a href="https://docs.aws.amazon.com/lambda/" target="_blank" rel="noopener noreferrer">AWS Lambda 文档</a><br /><strong>计费与限额边界</strong>：各平台价格、免费额度、CPU/内存/请求限制会变化，任何数字都必须以官方最新控制台与计费页为准；本课给方法、估算口径与防爆开关，不承诺固定报价。</blockquote>
@@ -519,7 +531,6 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <p><strong>并发与排队演示</strong>：假设上游数据库只允许 40 个连接，函数每个实例最多占 1 个连接，边缘最多并发 200，那么 160 个多余实例即使能运行，也只会等待数据库并把队列拉长。此时应把 Worker 并发压到安全值、把请求排队或降级为缓存，而不是继续扩容。函数平台的无服务器是“计算弹性”，不会自动解除数据库与第三方连接预算；上线前必须把实例并发、连接池、子请求与上游配额画在一张表上。</p>
 <p><strong>冷启动与预算演示</strong>：一个公开路由的包包含图像处理库、管理 SDK 和开发依赖，即使 95% 请求只查 KV，也要承担首请求/周期回收后的加载风险。把重依赖按路由延迟加载或拆到队列后，包体积、首字节和冷启动预算同时下降；再用预览环境的真实请求测首请求、所有区域 P95 与 10 倍突发。任何优化都要同时看调用次数和计费单位，避免“省了 CPU 却让回源与日志翻倍”。</p>
 <p><strong>退出触发线</strong>：如果连续两个月单位成本高于同等容量的容器估算、P95 尾延迟因冷启动持续超 SLO、长任务占比上升、需要特殊运行时或强本地磁盘，就启动迁移评审。先迁最重/最贵的那条路径，保留边缘缓存与入口层，逐项对账数据与流量再切 DNS/路由。退出计划不是失败，而是避免被一种部署方式永久绑住。</p>
-<section class="stage-banner" id="stage-7"><h2>附录 B：12 道 可折叠自测</h2></section>
 <p>自测时不要停在“平台会自动扩缩容”的口头答案。每题都要写出一个反例：哪个请求会在扩容时重复、哪段数据会因最终一致读到旧值、哪条重试会放大账单、哪次发布会让旧 Worker 读不懂新结构。能说出平台提供的机制边界，才算真正理解 Serverless。</p>
 <details class="qa-box">
 <summary>1. Serverless 和 FaaS 是同一个概念吗？</summary><div class='qa-body'>
@@ -605,7 +616,7 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "slv_cfw_v1", "total": 28, "doneKey": "slv_cfw_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

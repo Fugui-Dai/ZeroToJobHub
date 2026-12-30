@@ -594,7 +594,9 @@ logging:
 
 ## 附录
 
-### 附录 A：Spring Cloud Alibaba 全家桶职责速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：Spring Cloud Alibaba 全家桶职责速查
 
 | 组件 | 职责 | 替代的传统组件 |
 | :--- | :--- | :--- |
@@ -606,7 +608,7 @@ logging:
 | **XXL-JOB** | 分布式定时任务调度 | 单机 `@Scheduled` |
 | **SkyWalking** | 分布式链路追踪 | 人工跨机查日志 |
 
-### 附录 B：微服务高频故障排查表
+#### 附录 B：微服务高频故障排查表
 
 | 症状 | 常见根因 | 排查动作 |
 | :--- | :--- | :--- |
@@ -617,7 +619,7 @@ logging:
 | 偶发用户身份串号 | `ThreadLocal` 未 `remove()` 或网关未剔除伪造头 | 核查 `afterCompletion` 与 Gateway 剥离逻辑 |
 | Feign 频繁级联超时 | 默认超时不当 + 自动重试放大雪崩 | 配置合理连接/读超时，非幂等写接口关重试 |
 
-### 附录 C：Spring Cloud Gateway 路由 + 限流 + Nacos 隔离配置模板
+#### 附录 C：Spring Cloud Gateway 路由 + 限流 + Nacos 隔离配置模板
 
 ```yaml
 spring:

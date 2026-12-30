@@ -86,7 +86,7 @@ my-html-site/
 - **坑 2：中文变成「浣犲ソ」或一堆问号乱码？**
   检查 `<head>` 里是否漏写了 `<meta charset="utf-8" />`，并看 VS Code 右下角编码是否为 `UTF-8`（不是 `GBK`/`GB2312`）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 **Emmet 快捷生成骨架**：在 VS Code 新建 `index.html` 后，输入 `!` 再按 `Tab` 或 `Enter`，Emmet（编辑器内置的缩写补全插件）会自动展开标准 HTML5 骨架。
@@ -220,7 +220,7 @@ my-html-site/
 <button type="button" id="open-modal-btn">打开弹窗</button>
 ```
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 | 标签 | 角色定位（类比） | 常见误区 |
@@ -315,7 +315,7 @@ my-html-site/
 <p>第二段内容</p>
 ```
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 每页通常只设 1 个 `<h1>`，向下按 `h2 → h3 → h4` 逐级嵌套。常用行内语义标签对照如下：

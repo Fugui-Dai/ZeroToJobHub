@@ -552,7 +552,9 @@
 - **视频只有声音没画面**：轨道前面蓝色 `V1` 源补丁没点亮。
 - **媒体脱机红屏**：右键 → 链接媒体 → 定位第一份文件后 PR 自动批量找回同目录其余素材。
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 - 动效包装与追踪 → [《Adobe After Effects（AE）》](../adobe-after-effects-course/Adobe_After_Effects_AE_动效包装与表达式教程.html)
 - 轻量短视频快剪 → [《剪映 / CapCut》](../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html)
 

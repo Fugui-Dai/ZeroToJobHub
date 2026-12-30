@@ -43,7 +43,7 @@
 - **困惑 A**：把 **Git** 和 **GitHub** 当成同一个东西，以为没注册 GitHub 就不能用 Git。→ **改哪里**：记住 **Git 像照相机，GitHub 像放照片的云相册**；完全断网、不注册任何网站，你照样能用 Git 给本机项目做版本存档。
 - **困惑 B**：打算把几 GB 的视频素材、PSD 源文件和数据库导出包也全部丢进 Git。→ **改哪里**：Git 专为**文本文件**设计；大二进制文件应写进 `.gitignore` 或改用 Git LFS（详见第 5、21 课）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **分布式架构到底“分布”在哪？** 早期集中式工具（如 SVN）离开公司内网服务器就几乎没法提交历史；Git 是**分布式**的，你电脑里隐藏的 `.git` 文件夹就保存着**完整历史档案**，坐飞机断网也能新建分支、提交存档、查看变更；等有网了再把新存档同步到 GitHub / GitLab / Gitee（远程仓库）。
@@ -101,7 +101,7 @@ pull.rebase=false
 - **报错 A**：第一次 `git commit` 报 `Author identity unknown`。→ **改哪里**：忘了配全局身份；补敲上面第 2 步的 `user.name` 和 `user.email` 两行即可。
 - **报错 B**：突然误入 Vim 黑色编辑界面动弹不得，按 `Ctrl+C` 也退不出。→ **改哪里**：先按 **`Esc`** 退出插入模式，再盲输 **`:q!`** 回车安全退出（或提前运行 `git config --global core.editor "code --wait"` 把默认编辑器换成 VS Code）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **这些配置存在哪？** 加了 `--global` 的配置会写进你个人主目录下的 **`~/.gitconfig`** 纯文本文件，以后你电脑上所有仓库默认共用它；某个公司项目想单独换工作邮箱，可在该项目目录内不加 `--global` 再执行一次。
@@ -143,7 +143,7 @@ pull.rebase=false
 - **困惑 A**：改完文件直接敲 `git commit`，提示 `no changes added to commit`。→ **改哪里**：你把菜拿在了手里，却忘了放进购物车！先 `git add 文件名`，再 `git commit`。
 - **困惑 B**：以为敲了 `git add` 文件就已经永久存档了，接着又改坏了覆盖掉。→ **改哪里**：只有 **`git commit`** 才会打印永久小票写进 `.git`；写完一个小段落就尽快完成 `add → commit`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **为什么 Git 非要多设计一个“暂存区”？** 真实开发里，你一下午可能同时**修复了登录页 Bug**、又**顺手改了一半首页样式**，还加了临时调试打印。没有暂存区就只能全混成一坨提交，以后没法单独回滚；有了暂存区，你可以**分两次放车**：第 1 次 `git add login.py && git commit -m "fix: 修复登录空指针"`，第 2 次完善首页再提交，历史清清爽爽。
@@ -646,7 +646,9 @@ repos:
 - **毕业验收标准**：走完上面 6 步且全程没有误删 `.git` 或留下 `<<<<<<<` 标记，你已经稳稳超越绝大多数只会 `add / commit / push` 三板斧的开发者。
 
 ## 附录
-### 附录 A Git 日常高频命令一页纸速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Git 日常高频命令一页纸速查表
 | 任务 | 推荐命令 |
 | --- | --- |
 | 看状态 / 看改动 | `git status` · `git diff` · `git diff --staged` |
@@ -656,7 +658,7 @@ repos:
 | 暂存抽屉 | `git stash -u` · `git stash list` · `git stash pop` |
 | 撤回与救火 | `git restore <file>` · `git revert <hash>` · `git reflog` |
 
-### 附录 B 新手最易踩的 5 大致命雷区
+#### 附录 B 新手最易踩的 5 大致命雷区
 1. **在公共分支强推（`git push --force`）**：如需强制更新自己的私有 PR 分支，也请用更安全的 `git push --force-with-lease`。
 2. **把 `node_modules` / `.venv` / `.env` 交进仓库**：建仓第一秒先写 `.gitignore`。
 3. **直接 `git add .` 不看 `git status`**：永远先核对有哪些文件将被提交。

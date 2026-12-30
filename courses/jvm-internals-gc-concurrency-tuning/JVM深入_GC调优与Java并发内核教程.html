@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>JVM 深入、GC 调优与 Java 并发内核（28 课 + 2 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("jvm_gcc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -17,7 +18,7 @@
 <header class="topbar">
   <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
   <div class="brand">JVM、GC 与并发调优（28 课）</div>
-  <span class="progress-pill" id="progPill">0 / 30</span>
+  <span class="progress-pill" id="progPill">0 / 29</span>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
@@ -42,13 +43,24 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段三：进阶 · 垃圾回收、低延迟与日志取证（第 13–18 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课：GC Roots、可达性与对象死亡</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课：分代假说与复制、标记压缩</span></a></li><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课：写屏障、记忆集与跨代引用</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课：G1 Region、Young GC 与 Mixed GC</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课：ZGC 低延迟直觉与适用边界</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课：GC 日志读图：分配、晋升、停顿与回收后占用</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段四：深入 · JIT、在线诊断与内存转储（第 19–23 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课：JIT、C1/C2、方法内联与逃逸分析</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课：常见 OOM 类型与根因分流</span></a></li><li data-toc-id="lesson-21" data-tag="core"><a href="#lesson-21" class="toc-link"><span class="toc-dot" data-dot="lesson-21"></span><span class="toc-text">第 21 课：Arthas 在线诊断：线程、方法耗时与类加载</span></a></li><li data-toc-id="lesson-22" data-tag="core"><a href="#lesson-22" class="toc-link"><span class="toc-dot" data-dot="lesson-22"></span><span class="toc-text">第 22 课：Eclipse MAT 与堆转储泄漏定位</span></a></li><li data-toc-id="lesson-23" data-tag="core"><a href="#lesson-23" class="toc-link"><span class="toc-dot" data-dot="lesson-23"></span><span class="toc-text">第 23 课：安全点、停顿与尾延迟治理</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：精通 · 调优闭环、容器生产与架构判断（第 24–28 课）</span><span class="toc-count">5</span></summary><ul class="toc-list"><li data-toc-id="lesson-24" data-tag="career"><a href="#lesson-24" class="toc-link"><span class="toc-dot" data-dot="lesson-24"></span><span class="toc-text">第 24 课：直接内存、ByteBuffer 与堆外泄漏</span></a></li><li data-toc-id="lesson-25" data-tag="career"><a href="#lesson-25" class="toc-link"><span class="toc-dot" data-dot="lesson-25"></span><span class="toc-text">第 25 课：安全分配容器内 JVM 内存</span></a></li><li data-toc-id="lesson-26" data-tag="career"><a href="#lesson-26" class="toc-link"><span class="toc-dot" data-dot="lesson-26"></span><span class="toc-text">第 26 课：GC 选型：Parallel、G1 与 ZGC</span></a></li><li data-toc-id="lesson-27" data-tag="career"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课：参数实验设计与线上变更回滚</span></a></li><li data-toc-id="lesson-28" data-tag="career"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课：线上慢、CPU 高、内存涨满的决策树</span></a></li></ul></details>
-<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">2</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A：JVM 参数与 OOM 类型急救速查</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">附录 B：14 道 JVM、GC 与并发内核自测</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">1</span></summary><ul class="toc-list"><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">附录 A：JVM 参数与 OOM 类型急救速查</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">实战要点与随身工具箱</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
     <p class="hero-sub">字节码/类加载/JMM → 对象头/锁/AQS/线程池 → G1/ZGC/日志读图 → JIT、Arthas、MAT 与容器内存预算</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 Java 类、对象、线程基础，并能阅读简单命令行日志 · HotSpot JVM · G1 / ZGC / Parallel GC · Java 21 并发语义</span></div><div class="pr-links"><a class="pr-link" href="../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html">先学：Java SE 基础 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1995–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">Java 以虚拟机字节码实现跨平台运行，随后即时编译、自动内存管理、并发内存模型与低停顿垃圾回收持续演进；容器时代又把总内存预算和尾延迟带到 JVM 调优中心。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1995</span><span class="ztjh-origin-ev">Java 语言与虚拟机路线进入公开技术舞台</span></li><li><span class="ztjh-origin-yr">2006</span><span class="ztjh-origin-ev">OpenJDK 开源项目启动，虚拟机实现进入广泛协作阶段</span></li><li><span class="ztjh-origin-yr">2018</span><span class="ztjh-origin-ev">ZGC 实验特性随新版 JVM 进入开发者视野</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">容器感知、低停顿 GC 与在线诊断成为生产 JVM 核心能力</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>调优靠区域、时序和证据而不是参数秘方，能同时守住吞吐、尾延迟与容器内存红线。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-jvm_gc_lab">🛠 容器内存、GC 选型与 OOM 定位实验室</a></div>
     <h1 id="top" class="book-title">JVM 深入、GC 调优与 Java 并发内核</h1>
 <blockquote class="callout">官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：<a href="https://openjdk.org/" target="_blank" rel="noopener noreferrer">OpenJDK 项目</a> · <a href="https://docs.oracle.com/javase/specs/jvms/se21/html/index.html" target="_blank" rel="noopener noreferrer">Java 虚拟机规范</a> · <a href="https://docs.oracle.com/en/java/javase/21/gctuning/" target="_blank" rel="noopener noreferrer">HotSpot GC Tuning Guide</a> · <a href="https://docs.oracle.com/en/java/javase/21/docs/api/" target="_blank" rel="noopener noreferrer">Java 21 API</a><br />版本基线：HotSpot JVM · G1 / ZGC / Parallel GC · Java 21 并发语义；前置建议：掌握 Java 基础语法、类与对象、线程基本用法，能读简单字节码和命令行日志</blockquote>
@@ -457,8 +469,7 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>参数在不同发行版、版本和容器运行时可能不同，下面只列常用诊断入口。任何生产变更都应以官方对应版本文档、同环境验证和可回滚为先。</p>
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>首选动作</th><th>红线</th></tr></thead><tbody><tr><td>堆溢出</td><td>检查保留链、分配速率与回收后基线</td><td>先加堆会推迟故障并增加停顿</td></tr><tr><td>元空间溢出</td><td>查动态类、脚本编译、类加载器泄漏</td><td>盲目扩大元空间通常掩盖加载泄漏</td></tr><tr><td>直接内存溢出</td><td>查直接缓冲上限、池化归还和本地分配</td><td>堆转储看不到大部分堆外增长</td></tr><tr><td>无法创建本地线程</td><td>查线程数、栈大小、容器进程限额</td><td>只减堆不一定释放足够本地内存</td></tr><tr><td>GC 开销过大</td><td>查存活集、分配速率、晋升与收集器目标</td><td>回收后仍接近上限说明容量或泄漏问题</td></tr><tr><td>容器退出码内存被杀</td><td>查容器内存事件、驻留集和非堆预算</td><td>没有 Java 异常不代表 JVM 堆安全</td></tr></tbody></table></div>
 </div></article>
-<article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="附录 B：14 道 JVM、GC 与并发内核自测"><div class="lesson-head"><h3 class="lesson-title">附录 B：14 道 JVM、GC 与并发内核自测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
-</div></article>
+
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-7-422" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>先保存现场再重启：线程样本、GC 日志、进程驻留集、版本与最近变更缺失，重启后只能靠猜。</li><li>堆参数服从容器总额而不是相反；把最大堆加满会把风险转移为无日志的内核终止。</li><li>基准结论要写清 JDK、收集器、堆大小、CPU 限额、预热、流量与尾延迟，否则换机器就无法复现。</li></ul>
@@ -476,9 +487,9 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "jvm_gcc_v1", "total": 30, "doneKey": "jvm_gcc_v1_done"};</script>
+<script>window.ZTJH_COURSE = {"prefix": "jvm_gcc_v1", "total": 29, "doneKey": "jvm_gcc_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

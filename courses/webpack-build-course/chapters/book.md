@@ -1076,7 +1076,9 @@ Electron 一致性与控制力高但成本大，Tauri 更轻但依赖系统 WebV
 
 ## 附录与自测
 
-### 附录 A：常见报错排查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：常见报错排查表
 
 | 报错信息 | 高发原因 | 排查与修复 |
 | :--- | :--- | :--- |
@@ -1088,7 +1090,7 @@ Electron 一致性与控制力高但成本大，Tauri 更轻但依赖系统 WebV
 | `DefinePlugin` 注入变量报语法错误 | 字符串未用 `JSON.stringify()` 包裹 | 对字符串值统一使用 `JSON.stringify(...)` |
 | `this.getOptions is not a function` | 自定义 Loader 误写为箭头函数 | 改用普通具名函数 `function myLoader(source)` |
 
-### 附录 B：高频概念对照速查
+#### 附录 B：高频概念对照速查
 
 | 易混淆概念 | 核心区别 |
 | :--- | :--- |

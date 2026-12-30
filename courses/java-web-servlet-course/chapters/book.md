@@ -600,7 +600,9 @@ public class MiniDispatcherServlet extends HttpServlet {
 
 ## 附录
 
-### 附录 A：原生 JavaWeb 与 Spring Boot 概念对照表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：原生 JavaWeb 与 Spring Boot 概念对照表
 
 | 原生 JavaWeb | Spring Boot / Spring MVC | 作用 |
 | :--- | :--- | :--- |
@@ -610,7 +612,7 @@ public class MiniDispatcherServlet extends HttpServlet {
 | `web.xml` | `application.yml` / 自动装配 | 配置与启停 |
 | `WAR` + 外置 Tomcat | Fat `JAR` + 内嵌 Tomcat | 打包运行 |
 
-### 附录 B：三端 Tomcat 排障急救表
+#### 附录 B：三端 Tomcat 排障急救表
 
 | 问题现象 | 常见原因 | 排查与解决 |
 | :--- | :--- | :--- |

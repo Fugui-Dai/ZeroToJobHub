@@ -436,7 +436,9 @@ jobs:
 **新手最容易踩的坑**：只跑了 `./gradlew assemble`（只打产物、**不跑任何测试和静态检查**）就宣布构建通过！记住 Gradle 里的验收黄金命令永远是 **`./gradlew check`** 或 **`./gradlew build`**，Maven 里则是 **`mvn clean verify`**。
 
 ## 附录
-### 附录 A Maven vs Gradle 常用命令对照
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Maven vs Gradle 常用命令对照
 | 动作 | Maven | Gradle |
 | --- | --- | --- |
 | 清理编译打包 | `mvn clean package` | `./gradlew clean build` |
@@ -444,7 +446,7 @@ jobs:
 | 查依赖树 | `mvn dependency:tree` | `./gradlew dependencies` |
 | 跳过测试打包 | `mvn package -DskipTests` | `./gradlew assemble -x test` |
 
-### 附录 B 5 大高频构建坑点
+#### 附录 B 5 大高频构建坑点
 1. 网络超时卡死下载 → 检查官方/可信 HTTPS 镜像配置与 JDK 版本。
 2. 工程路径带中文/空格导致 Windows 构建异常。
 3. 多版本 JDK 混装，`JAVA_HOME` 指向错误版本。
@@ -638,7 +640,7 @@ include(":app", ":core", ":feature:login")             // 括号 + 逗号，模�
 
 > **自测 3 问**：① `compileSdk 34` 在 `.kts` 里为什么报错？（答：Kotlin 没有「省略 `=` 的赋值」，必须 `compileSdk = 34`）② `signingConfigs.release` 在 `.kts` 里该怎么写？（答：`signingConfigs.getByName("release")`）③ 老的 `task hello << { }` 为什么不能用了？（答：`<<` 操作符在 Gradle 5 被移除，改用 `doLast { }`）
 
-## 附录 D：可直接复制使用的 `pom.xml`、`build.gradle.kts` 与 `build.gradle` 模板
+#### 附录 D：可直接复制使用的 `pom.xml`、`build.gradle.kts` 与 `build.gradle` 模板
 
 ### 1. Maven 核心 `pom.xml` 与高频命令
 ```xml

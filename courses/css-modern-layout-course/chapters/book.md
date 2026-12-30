@@ -80,7 +80,7 @@
 - **坑 2：上下两个盒子分别写了 `margin-bottom: 20px` 和 `margin-top: 30px`，间距却不是 `50px` 而是 `30px`！**
   这就是「外边距折叠（Margin Collapse）」。布局内部间距优先用父容器 **`gap`**，或统一只写单方向 `margin-bottom`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 | 属性 | 默认 `content-box` 计算方式 | 现代 `border-box` 计算方式 |
@@ -194,7 +194,7 @@ styles/
 - **坑 1：给 `<span>` 或 `<a>` 设宽高没反应** — 先看它默认是不是 `inline`，改用 `display: inline-block` 或更推荐的 `display: inline-flex`。
 - **坑 2：两个 `inline-block` 中间莫名有 `4px` 缝隙，或 `<img>` 底部多出一条白边** — HTML 换行被当成空格；图片默认按文字基线对齐。统一重置 `img { display: block; max-width: 100%; }`，并排按钮改用父级 `display: flex; gap: 8px;`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 | `display` 类型 | 代表标签 | 能否并排 | `width / height` | 上下 `margin` | 典型场景 |
@@ -269,7 +269,7 @@ styles/
 - **坑 1：写不动就猛加 `!important`** — 今天用它救活一个按钮，下周改暗黑模式就得叠 `#id` + `!important`，三个月后没人敢动这段 CSS。先在 `Styles` 面板找「哪条规则划掉了我的样式」。
 - **坑 2：习惯用 `#header .btn` 写样式** — 1 个 `#id` 的威力压过 100 个 `.class`，后续组件换肤极难覆盖。主力全用单层扁平 `.class`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 用三元组 `(A, B, C)` 精确计算权重：
@@ -1659,7 +1659,7 @@ html[data-theme="dark"] .glass-header {
 3. 下方零媒体查询作品卡片墙（`auto-fit + minmax(min(260px, 100%), 1fr)` + `16:9` 封面 + 底部链接齐平）。
 4. `transform / opacity` 60fps 悬停上浮 + `prefers-reduced-motion` 无障碍兜底 + 语义化日夜双主题（含 `color-scheme`）。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>展开完整单文件源码（portfolio.html，复制保存后双击打开）</summary>
 
 ```html
@@ -1862,14 +1862,16 @@ html[data-theme="dark"] .glass-header {
 - [ ] 向下滚动页面，确认 `topbar` 稳稳吸顶不消失，鼠标悬停作品卡片上浮顺滑且无文字抖动。
 
 ## 附录
-### 附录 A 现代 CSS 布局 12 句保命速查代码
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 现代 CSS 布局 12 句保命速查代码
 - 全局盒模型：`*, *::before, *::after { box-sizing: border-box; }`
 - 完美居中：`display: grid; place-items: center;`
 - 响应式卡片墙：`grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;`
 - 防 Flex 文本撑爆：`min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`
 - 吸顶不失效：父级用 `overflow-x: clip;` 替代 `overflow-x: hidden;`
 
-### 附录 B 浏览器 DevTools 排 CSS 错 3 步法
+#### 附录 B 浏览器 DevTools 排 CSS 错 3 步法
 1. 右键「检查」看右侧 **Computed（计算样式）** 面板，确认实际生效的宽高与内外边距；
 2. 点击元素的 `flex` / `grid` 蓝色小徽章，直接在页面上点亮网格辅助线；
 3. 若页面出现莫名横向滚动条，在控制台临时加 `* { outline: 1px solid red; }` 一秒揪出撑出屏幕的罪魁祸首。

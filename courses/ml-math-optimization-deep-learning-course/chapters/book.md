@@ -1738,7 +1738,9 @@ Chinchilla 给出的是「固定训练算力 `C ≈ 6ND` 下 Loss 最低」的�
 
 ## 附录
 
-### 附录 A 核心数学公式速查表（Unicode 便携版）
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 核心数学公式速查表（Unicode 便携版）
 
 | 类别 | 名称 | 核心公式 |
 | :--- | :--- | :--- |
@@ -1754,7 +1756,7 @@ Chinchilla 给出的是「固定训练算力 `C ≈ 6ND` 下 Loss 最低」的�
 | 优化器 | AdamW 更新 | `θₜ₊₁ = (1 - ηλ)θₜ - η × m̂ₜ ÷ (√v̂ₜ + ε)` |
 | 缩放律 | Dense 训练算力 | `C ≈ 6 × N × D`；Chinchilla 最优约 `D ≈ 20N` |
 
-### 附录 B 常见 PyTorch API 与数学概念对照表
+#### 附录 B 常见 PyTorch API 与数学概念对照表
 
 | 数学概念 | PyTorch 推荐 API | 注意事项 |
 | :--- | :--- | :--- |
@@ -1767,7 +1769,7 @@ Chinchilla 给出的是「固定训练算力 `C ≈ 6ND` 下 Loss 最低」的�
 | 混合精度上下文 | `torch.amp.autocast('cuda', dtype=torch.bfloat16)` | BF16 无需 `GradScaler`；FP16 必配 |
 | NaN/Inf 定位调试 | `torch.autograd.set_detect_anomaly(True)` | 仅本地复现开启，严禁长期开生产 |
 
-### 附录 C 推荐经典论文与进阶阅读路线
+#### 附录 C 推荐经典论文与进阶阅读路线
 
 1. **反向传播与优化奠基**：Rumelhart et al. (1986) *Learning representations by back-propagating errors*；Kingma & Ba (2015) *Adam*；Loshchilov & Hutter (2019) *Decoupled Weight Decay Regularization (AdamW)*。
 2. **初始化与归一化**：Glorot & Bengio (2010) *Xavier*；He et al. (2015) *Kaiming*；Zhang & Sennrich (2019) *RMSNorm*；Xiong et al. (2020) *On Layer Normalization in the Transformer Architecture (Pre-LN vs Post-LN)*。

@@ -266,7 +266,9 @@ GROUP BY dept_code, aging_bucket;
 
 ## 附录
 
-### 附录 A 财务 BP 核心公式与 `DAX` 速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 财务 BP 核心公式与 `DAX` 速查表
 
 | 指标 / 公式 | 计算口径 |
 | :--- | :--- |
@@ -277,7 +279,7 @@ GROUP BY dept_code, aging_bucket;
 | `DAX` 同比基期 | `CALCULATE([指标], SAMEPERIODLASTYEAR(DimDate[Date]))` |
 | `Power BI` 权限隔离 | `RLS` 行级安全：`[RegionOwner] = USERPRINCIPALNAME()` |
 
-### 附录 B 高频自测 4 问
+#### 附录 B 高频自测 4 问
 
 <details>
 <summary>1. 某商品毛利 40%，打 9 折促销后单位毛利只剩原价的 30%，保总毛利不变销量至少要涨多少？</summary>

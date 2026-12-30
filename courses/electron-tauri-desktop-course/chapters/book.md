@@ -635,7 +635,9 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 ## 附录
 
-### 附录 A：Electron / Tauri 2 上线前安全与合规红线清单
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：Electron / Tauri 2 上线前安全与合规红线清单
 
 - [ ] Electron 确认 `nodeIntegration: false`、`contextIsolation: true`、`sandbox: true`、`webSecurity: true`
 - [ ] Preload 仅暴露最小语义方法，未直接暴露 `ipcRenderer` 或 Node 模块
@@ -648,7 +650,7 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 - [ ] 本地 SQLite 已开启 `WAL`、`foreign_keys = ON`、`busy_timeout` 并支持升级前备份
 - [ ] 诊断日志已脱敏且限制容量上限，无后台偷读剪贴板等越界行为
 
-### 附录 B：打包签名与跨平台常见故障排查表
+#### 附录 B：打包签名与跨平台常见故障排查表
 
 | 现象 | 常见根因 | 排查与修复方向 |
 | --- | --- | --- |
@@ -659,7 +661,7 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 | Sidecar 退出后依然占端口/内存 | 主进程未在 `before-quit` 杀死子进程树 | 使用进程组 / Job Object 绑定生命周期并加启动残留清理 |
 | Linux 下 AppImage 无法启动 | 缺少 `libfuse2` 或 WebKitGTK 版本过低 | 同步提供 `.deb` / `.rpm` 包，文档标注系统依赖 |
 
-### 附录 C：桌面端高频 API 与 CLI 速查卡
+#### 附录 C：桌面端高频 API 与 CLI 速查卡
 
 | 场景 | Electron | Tauri 2 |
 | --- | --- | --- |

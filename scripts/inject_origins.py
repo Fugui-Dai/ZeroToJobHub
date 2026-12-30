@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-Idempotently inject a clean, collapsible, Apple-designed
-"由来 · 历史演进 · 大事件时间线" opening card into ALL courses using
-data/course-origins.json as Single Source of Truth.
+Idempotently inject a clean, collapsible "由来与历史 · 命名与版本演进" opening card
+into ALL 359 courses using data/course-origins.json as Single Source of Truth.
+
+Supports optional rich fields:
+  - version_why : 为什么叫这个名字 / 这个版本号（含 LTS / Living Standard / 跳号说明）
+  - diff_vs_prev: 和前代 / 易混概念的核心区别
 
 - Zero JS runtime, zero CORS/fetch issues on file://, instant first paint, printable.
 - Never inserts inside <script> or <style> tags!
@@ -34,17 +37,25 @@ def build_block(entry: dict) -> str:
     era = html.escape(entry["era"])
     origin = html.escape(entry["origin"])
     why = html.escape(entry["why"])
+    ver_why = html.escape(entry.get("version_why", "").strip())
+    diff_prev = html.escape(entry.get("diff_vs_prev", "").strip())
     evs = "".join(
         f'<li><span class="ztjh-origin-yr">{html.escape(ev["year"])}</span>'
         f'<span class="ztjh-origin-ev">{html.escape(ev["text"])}</span></li>'
         for ev in entry["events"]
     )
+    extra = ""
+    if ver_why:
+        extra += f'    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>{ver_why}</p>\n'
+    if diff_prev:
+        extra += f'    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>{diff_prev}</p>\n'
     return (
         f"{MARKER_START}\n"
         f'<details class="ztjh-origin-card" open>\n'
-        f'  <summary><span>由来与历史 · 关键演进大事件</span><span class="ztjh-origin-era">{era}</span></summary>\n'
+        f'  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">{era}</span></summary>\n'
         f'  <div class="ztjh-origin-body">\n'
         f'    <p class="ztjh-origin-lead">{origin}</p>\n'
+        f"{extra}"
         f'    <ol class="ztjh-origin-tl">{evs}</ol>\n'
         f'    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>{why}</p>\n'
         f'  </div>\n'
@@ -76,16 +87,13 @@ def find_prereq_end(s: str, prot: list[tuple[int, int]]) -> int:
 def inject_html(raw: str, block: str) -> str:
     cleaned = BLOCK_RE.sub("", raw)
     prot = _protected_ranges(cleaned)
-    # 1. Right after balanced <div class="prereq-card">...</div> (outside script/style)
     pos = find_prereq_end(cleaned, prot)
     if pos != -1:
         return cleaned[:pos] + "\n" + block + "\n" + cleaned[pos:]
-    # 2. Right after first visible <h1> (outside script/style)
     for m in H1_RE.finditer(cleaned):
         if not _in_ranges(m.start(), prot):
             p = m.end()
             return cleaned[:p] + "\n" + block + "\n" + cleaned[p:]
-    # 3. Right after opening <main> (safe fallback for SPA/template courses)
     for m in MAIN_RE.finditer(cleaned):
         if not _in_ranges(m.start(), prot):
             p = m.end()
@@ -94,41 +102,25 @@ def inject_html(raw: str, block: str) -> str:
 
 
 def main() -> None:
-    targets: list[tuple[str, Path]] = []
-    seen: set[Path] = set()
-    for c in MANIFEST["courses"]:
-        hp = HUB / "courses" / c["slug"] / c["main_html"]
-        if hp.exists():
-            targets.append((c["slug"], hp))
-            seen.add(hp.resolve())
-    # Also cover any newly landed course folder matching an entry in course-origins.json
-    for slug in ORIGINS:
-        cdir = HUB / "courses" / slug
-        if not cdir.exists():
-            continue
-        for hp in sorted(cdir.glob("*.html")):
-            if hp.resolve() in seen:
-                continue
-            if hp.name.endswith(("_demo.html", "_lab.html", "cheatsheet.html", "android_layers.html", "swiftui_first_look.html")):
-                continue
-            targets.append((slug, hp))
-            seen.add(hp.resolve())
-
     updated = 0
     missing = []
-    for slug, hp in targets:
+    for c in MANIFEST["courses"]:
+        slug = c["slug"]
+        hp = HUB / "courses" / slug / c["main_html"]
+        if not hp.exists():
+            continue
         entry = ORIGINS.get(slug)
         if not entry:
             missing.append(slug)
             continue
-        orig = hp.read_text(encoding="utf-8")
-        nxt = inject_html(orig, build_block(entry))
-        if nxt != orig:
-            hp.write_text(nxt, encoding="utf-8")
+        raw = hp.read_text(encoding="utf-8")
+        new_raw = inject_html(raw, build_block(entry))
+        if new_raw != raw:
+            hp.write_text(new_raw, encoding="utf-8")
             updated += 1
-    print(f"[OK] inject_origins: updated={updated}, checked={len(targets)}, missing={len(missing)}")
+    print(f"[OK] inject_origins: updated={updated} / {len(MANIFEST['courses'])}, missing={len(missing)}")
     if missing:
-        print("missing:", missing)
+        print("  MISSING:", missing)
 
 
 if __name__ == "__main__":

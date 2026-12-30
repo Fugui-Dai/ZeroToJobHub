@@ -245,7 +245,9 @@ GitOps 可以快速重建集群内声明资源，但外部账户、DNS、证书�
 
 官方入口：Helm <https://helm.sh/docs/>，Kustomize <https://kubectl.docs.kubernetes.io/guides/introduction/kustomize/>，Argo CD <https://argo-cd.readthedocs.io/>，Argo Rollouts <https://argo-rollouts.readthedocs.io/>，External Secrets <https://external-secrets.io/latest/>。
 
-## 附录 B：14 道离线自测
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：14 道离线自测
 
 <details>
 <summary>1. GitOps 的 Pull 模式为什么减少 CI 持有生产凭据？</summary>
@@ -304,7 +306,7 @@ GitOps 可以快速重建集群内声明资源，但外部账户、DNS、证书�
 不能，Git 保存声明状态，数据恢复依赖备份、复制与演练。
 </details>
 
-## 附录 C：28 个交付演练与核对题
+#### 附录 C：28 个交付演练与核对题
 
 1. **Pull 与 Push 对照**：画出 CI 构建、配置仓和集群控制器的权限边界，说明为何生产不必把 kubeconfig 交给 CI。模拟控制器失联和 CI 失联分别对发布、现有业务与漂移修复的影响，设计独立告警和恢复步骤。
 2. **Chart 审阅**：逐项检查 Chart.yaml、templates、values 与依赖输出，确认 apiVersion、镜像引用、命名空间和标签无隐藏默认值。把渲染清单交给未见源码者复述每个对象用途，不能解释的配置先删除或补说明。
@@ -335,7 +337,7 @@ GitOps 可以快速重建集群内声明资源，但外部账户、DNS、证书�
 27. **从空集群恢复**：在隔离环境用 Git、备份与密钥真源重建一个应用栈，记录缺失的云资源、证书、DNS、数据与容量。演练 Git/控制器不可用时业务继续与恢复后收敛，任何应急手工修复必须回写 Git。
 28. **毕业回滚答辩**：依次注入坏镜像、配置错误、指标缺失与人工漂移，展示策略拒绝、发布暂停、自动回滚和审计证据。由同伴只读 Git、事件和 Runbook 复述当前真相、下一步和回滚边界，补上无法复现的环节。
 
-## 附录 D：发布前检查、故障决策树与交接模板
+#### 附录 D：发布前检查、故障决策树与交接模板
 
 ### 1. 发布前十分钟检查
 

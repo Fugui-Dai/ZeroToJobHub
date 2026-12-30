@@ -752,11 +752,13 @@ function formatTodoResult(res: ApiRes<Todo>): string {
 
 ## 附录
 
-### 附录 A 8 大内置工具类型速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 8 大内置工具类型速查
 
 `Partial<T>`（全可选）· `Required<T>`（全必填）· `Readonly<T>`（全只读）· `Pick<T,K>`（挑字段）· `Omit<T,K>`（删字段）· `Record<K,V>`（映射字典）· `ReturnType<F>`（函数返回值）· `Awaited<T>`（解 Promise）。
 
-### 附录 B 5 大 TS 反模式
+#### 附录 B 5 大 TS 反模式
 
 1. 大面积写 `any` 或 `as SomeType` 逃避检查。
 2. 新项目关闭 `strict: true`。

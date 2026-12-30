@@ -395,8 +395,6 @@ CVSS 基础分衡量漏洞固有属性，不等于你系统里的优先级；实
 
 官方入口：OWASP Threat Modeling Cheat Sheet `https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html`、OWASP SAMM `https://owaspsamm.org/`、NIST SSDF `https://csrc.nist.gov/projects/ssdf`、FIRST CVSS `https://www.first.org/cvss/`、SLSA `https://slsa.dev/`、CycloneDX `https://cyclonedx.org/`、CISA SBOM `https://www.cisa.gov/sbom`。标准版本和等级以官方当前文档为准。
 
-### 附录 B：12 道折叠自测 `【核心必学】`
-
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

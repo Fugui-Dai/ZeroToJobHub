@@ -501,7 +501,9 @@ Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,Owning
 
 ## 附录
 
-### 附录 A：常见高危端口禁露公网速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：常见高危端口禁露公网速查表
 
 | 端口 | 协议/服务 | 直接暴露公网的主要风险 |
 | :---: | :--- | :--- |
@@ -512,7 +514,7 @@ Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,Owning
 | `1880 / 8123` | Node-RED / Home Assistant | 任意工作流执行与全屋设备失控 |
 | `3306 / 5432 / 6379` | MySQL / PostgreSQL / Redis | 弱口令拖库、勒索加密与挖矿植入 |
 
-### 附录 B：IPv4/IPv6 防火墙最小放行顺序
+#### 附录 B：IPv4/IPv6 防火墙最小放行顺序
 
 1. 放行 `lo` 本地回环接口。
 2. 放行 `established, related` 已建立连接回包。

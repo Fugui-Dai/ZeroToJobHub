@@ -87,7 +87,7 @@ if (true) {
   - `TypeError: Assignment to constant variable.` → 把那个需要改值的 `const` 换成 `let`。
   - `ReferenceError: Title is not defined` → JS 区分大小写，`title` 和 `Title` 是两个变量。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 **为什么彻底告别老古董 `var`？** 老派 JS 只有 `var`，它没有大括号 `{}` 块级作用域——你在 `if` 或 `for` 里放进去的变量会漏到外面污染全局，还会「先使用后声明不报错（变量提升）」。现代 ES6+ 铁律：**默认全写 `const`，需要重新赋值才用 `let`**。
@@ -163,7 +163,7 @@ console.log(Number.isNaN(NaN)); // true（判断 NaN 的唯一正解）
 - **坑 1：表单 `<input>` 读出来的 `input.value` 永远是字符串**（如 `"18"`），跟数字 `18` 用 `===` 比较会得 `false`。正确做法是先显式转数字：`Number(input.value) === 18`。
 - **坑 2：用 `x === NaN` 判断是否非法数字** — 永远返回 `false`！请用 `Number.isNaN(x)`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 `==` 会按 ECMAScript 规范的 Abstract Equality Comparison 表格做多层强转（字符串转数字、布尔转数字、对象调用 `valueOf`/`toString`）。开启 ESLint `eqeqeq` 规则可在保存时自动拦掉所有 `==`/`!=`。
@@ -207,7 +207,7 @@ console.log("深拷贝毫发无损:", deep.meta.price);      // 预期：99
 - **坑 1：老套路 `JSON.parse(JSON.stringify(obj))`** — 会悄悄删掉 `undefined` 属性、把 `Date` 变字符串、遇循环引用直接抛异常崩溃。
 - **坑 2：往 `structuredClone()` 里塞函数或 DOM 节点** — 会报 `DataCloneError`（函数无法结构化克隆），只用于纯数据对象/数组/Date/Map/Set。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 原始值直接存放在栈（或引擎内联槽）里；引用类型的数据本体在堆内存（Heap），变量里只存指向它的内存地址。`structuredClone` 遵循 HTML Structured Clone 算法，天然支持循环引用、`Date`、`RegExp`、`Map`、`Set`、`ArrayBuffer`。
@@ -1531,7 +1531,7 @@ HTML 解析完成并执行 `defer`/模块脚本即可触发 DOMContentLoaded；l
 
 ### 附录 D：现代 JavaScript 核心高频手写与异步模板
 
-### 1. 事件循环顺序实测（微任务永远抢在宏任务前。）
+#### 1. 事件循环顺序实测（微任务永远抢在宏任务前。）
 ```js
 console.log("1 sync");
 setTimeout(() => console.log("4 macro: setTimeout"), 0);
@@ -1540,7 +1540,7 @@ console.log("2 sync");
 // 必然输出顺序：1 → 2 → 3 → 4
 ```
 
-### 2. `fetch` 超时 + 错误状态检查（别忘 `res.ok`。）
+#### 2. `fetch` 超时 + 错误状态检查（别忘 `res.ok`。）
 ```js
 async function fetchJson(url, timeoutMs = 5000) {
   const ac = new AbortController();
@@ -1555,7 +1555,7 @@ async function fetchJson(url, timeoutMs = 5000) {
 }
 ```
 
-### 3. 防抖（Debounce）与数组不可变更新
+#### 3. 防抖（Debounce）与数组不可变更新
 ```js
 const debounce = (fn, wait = 250) => {
   let t;
@@ -1565,7 +1565,7 @@ const todos = [{ id: 1, done: false }];
 const updated = todos.map((x) => (x.id === 1 ? { ...x, done: true } : x)); // 不修改原数组
 ```
 
-### 精通级毕业验收项目与交付标准（JavaScript 与浏览器全链路）
+#### 精通级毕业验收项目与交付标准（JavaScript 与浏览器全链路）
 
 - **综合实战任务**：独立交付一个零框架、带防抖搜索（`AbortController`）、事件委托列表、History/Hash 路由状态同步、HiDPI Canvas 指示图及加载/空/报错三态的页面。
 - **安全与边界红线**：全程禁用不可信 `innerHTML` 拼接、禁止把敏感令牌存入 `localStorage`、组件卸载/销毁清理所有监听、定时器与观察器。

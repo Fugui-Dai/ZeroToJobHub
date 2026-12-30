@@ -917,12 +917,14 @@ OAuthProvider
 | **Replay** | 截获并重放合法旧请求 | HTTPS + 短 TTL + `timestamp(±5min)` + `nonce` 去重 |
 | **Alg Confusion** | 将非对称 RS256 改为对称 HS256 或 `none` 伪造 | 验签库算法白名单强约束，严禁依赖 Header 自述 |
 
-## 附录 B：配套实战推荐
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套实战推荐
 
 - [《企业级安全工程》](../enterprise-secops-course/企业级安全工程与合法防守_SecOps云安全合规教程.html)：深化 OWASP Top 10 与威胁建模。
 - [《商业合同与合规》](../business-law-ip-compliance/商业合同_知识产权与数据劳动合规通识教程.html)：核对个人信息最小必要与隐私合规要求。
 
-## 附录 C：可直接参考的安全密码哈希与防越权代码（Python）
+#### 附录 C：可直接参考的安全密码哈希与防越权代码（Python）
 
 ### 1. 密码哈希正道（`argon2-cffi`）
 ```python
@@ -950,7 +952,7 @@ FROM orders
 WHERE id = :order_id AND tenant_id = :ctx_tenant_id AND user_id = :ctx_user_id;
 ```
 
-## 附录 D：可运行阶梯实验与验收指南（含失败路径）
+#### 附录 D：可运行阶梯实验与验收指南（含失败路径）
 
 ### D1 诚实证据边界声明
 

@@ -6,7 +6,7 @@
 > - **完成证据**：
 > - **边界提醒**：
 
-> **前置知识与本课定位**：建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html)，具备基础 [《C 语言》](../c-zero-to-job/index.html) 或 [《Python》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 经验更顺手。Rust 的核心定位是编写 **高性能、无 GC 停顿、编译期保证内存安全** 的系统工具、网络代理、数据库引擎、AI 基础设施、WebAssembly 与嵌入式固件。工具链版本与特性细节以 [Rust 官方文档](https://doc.rust-lang.org/book/) 为准。
+> **前置知识与本课定位**：建议具备基础 [《C 语言》](../c-zero-to-job/index.html) 或 [《Python》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 经验更顺手。Rust 的核心定位是编写 **高性能、无 GC 停顿、编译期保证内存安全** 的系统工具、网络代理、数据库引擎、AI 基础设施、WebAssembly 与嵌入式固件。工具链版本与特性细节以 [Rust 官方文档](https://doc.rust-lang.org/book/) 为准。
 > **主流开发工具 / IDE**：VS Code（搭配 `rust-analyzer`、`CodeLLDB`、`Even Better TOML`）或 **RustRover**（勿用系统记事本编写代码）。
 
 ## 阶段一：全景与三端环境搭建（第 1–4 课）
@@ -46,7 +46,7 @@ rustc --version
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### 主流系统与后端语言横向对照
@@ -106,7 +106,7 @@ rustup update          # 后续升级工具链
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **`rustup` 是什么**：Rust 的多版本工具链管理器（类似 Node 的 `nvm` 或 Python 的 `pyenv`），可在 `stable`（稳定版）、`beta`、`nightly`（如运行 `miri` 检测 UB 时需要）之间一键切换。
@@ -154,7 +154,7 @@ Hello, world!
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### 标准工程目录结构
@@ -574,7 +574,9 @@ ENTRYPOINT ["/my_app"]
 
 ## 附录
 
-### 附录 A Rust 核心类型与工具速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Rust 核心类型与工具速查表
 
 | 符号/工具 | 用途 |
 | --- | --- |
@@ -586,7 +588,7 @@ ENTRYPOINT ["/my_app"]
 | `cargo fmt` / `cargo test` | 自动格式化 / 单元、集成、文档测试 |
 | `cargo audit` / `cargo deny` | 依赖安全漏洞与许可证审计 |
 
-### 附录 B 新手 6 大高频编译报错速查
+#### 附录 B 新手 6 大高频编译报错速查
 
 1. **`E0382 value borrowed here after move`**：前面已转移所有权，改传 `&val` 或 `.clone()`。
 2. **`E0499 / E0502 cannot borrow as mutable`**：缩减不可变/可变借用作用域，或先读完再改。
@@ -595,7 +597,7 @@ ENTRYPOINT ["/my_app"]
 5. **Windows `linker link.exe not found`**：安装 Visual Studio C++ Build Tools（MSVC）。
 6. **运行时 `panic`**：排查 `.unwrap()` / 数组越界，改用 `?`、`match`、`get()`。
 
-## 附录 C：可直接用 `cargo run` 验证的 Rust 核心模板
+#### 附录 C：可直接用 `cargo run` 验证的 Rust 核心模板
 
 ### 1. 所有权、借用与 `Result` `?` 错误传播
 

@@ -1045,7 +1045,9 @@ assets,      data, spiffs,   0x920000, 0x600000,
 | `GPIO43 / GPIO44` | 默认 `U0TXD / U0RXD` | 建议留作硬件调试串口 |
 | `GPIO45 / GPIO46` | Strapping（VDD_SPI 电压与启动日志） | 谨慎外接上拉/下拉传感器 |
 
-## 附录 B：小智类 WebSocket 流式信令 JSON 契约与核心故障码对照表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：小智类 WebSocket 流式信令 JSON 契约与核心故障码对照表
 
 下面是一份精简通用的小智类端云 WebSocket 文本帧 JSON 契约（实际项目可按需扩展字段），方便你自行搭建 Python/Go/Node.js 后端网关：
 
@@ -1076,7 +1078,7 @@ assets,      data, spiffs,   0x920000, 0x600000,
 | `ESP_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED` | 安全 | 未同步 NTP 时间或缺根证书 | 先连 NTP 校时，启用 `esp_crt_bundle_attach` |
 | `HTTP 401 / 429` | 网关 | Token 失效或触发频率限制 | 检查鉴权头、刷新短期 Token、做退避限流 |
 
-## 附录 C：硬件采购清单、开源参考项目与日常调试命令速查卡片
+#### 附录 C：硬件采购清单、开源参考项目与日常调试命令速查卡片
 
 ### C.1 新手分阶段最小采购清单（按需购买，不花冤枉钱）
 

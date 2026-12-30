@@ -550,7 +550,9 @@ print("Output shape:", y.shape, "| loss:", round(loss.item(), 4), "| grad finite
 
 ## 附录
 
-### 附录 A Transformer 核心模块速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A Transformer 核心模块速查表
 
 | 组件 | 作用 |
 | :--- | :--- |
@@ -562,7 +564,7 @@ print("Output shape:", y.shape, "| loss:", round(loss.item(), 4), "| grad finite
 | `KV Cache` | 推理阶段缓存历史 K/V 消除重复计算 |
 | `MoE` | 稀疏激活部分专家以省算力（全部权重仍占显存） |
 
-### 附录 B 常见 Bug / 事故对比与排障清单
+#### 附录 B 常见 Bug / 事故对比与排障清单
 
 | 常见错误 | 症状 | 正确做法 |
 | :--- | :--- | :--- |

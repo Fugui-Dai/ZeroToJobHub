@@ -592,7 +592,9 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 
 ## 附录
 
-### 附录 A：官方权威标准与文档入口
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：官方权威标准与文档入口
 - OWASP Cryptographic Storage Cheat Sheet：`https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html`
 - OWASP Password Storage Cheat Sheet：`https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html`
 - NIST 后量子密码标准化官方页面：`https://csrc.nist.gov/projects/post-quantum-cryptography`
@@ -609,7 +611,7 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 | `RFC 8446` | TLS 1.3 传输层安全协议 |
 | `RFC 9106` | Argon2 抗内存侧信道口令哈希 |
 
-### 附录 B：关键概念核验速查
+#### 附录 B：关键概念核验速查
 
 | 常见问题 | 准确结论 |
 | :--- | :--- |
@@ -619,7 +621,7 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 | JWT 默认是加密的吗？ | 常见 JWS 格式 JWT 仅做 Base64URL 编码 + 签名（防篡改），不保密，禁放敏感明文 |
 | 为什么签名比对不能用 `==`？ | 普通字符串比较遇首个不匹配字节即返回，可能泄露耗时差异（时序侧信道） |
 
-### 附录 C：排障速查表
+#### 附录 C：排障速查表
 
 | 症状 | 常见根因 | 排查与修复 |
 | :--- | :--- | :--- |

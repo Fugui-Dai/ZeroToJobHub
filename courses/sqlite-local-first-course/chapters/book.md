@@ -749,7 +749,9 @@ with closing(init_note_engine()) as conn:
 | `SQLITE_FULL` | 磁盘或 `/tmp`（临时排序）空间耗尽 | 清理日志/旧快照，或确认 `temp_store = MEMORY` |
 | `-wal` 文件暴涨至数 GB | 有读事务/游标长期未关闭阻塞 Checkpoint | 修复连接泄漏，按需执行 `wal_checkpoint(PASSIVE)` |
 
-## 附录 B：配套衔接
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接
 - 多机并发、行锁事务与分布式副本 → [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) · [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)
 
 ## 实战要点与随身工具箱

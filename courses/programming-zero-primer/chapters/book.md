@@ -39,7 +39,7 @@ python -c "print((18 + 22 + 20) / 3)"
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **打破 3 个最常见误区**：
@@ -97,7 +97,7 @@ python -c "print('同声传译已就位')"
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **解释器（Interpreter）**：逐行读取源码并执行（如 CPython）。开发反馈最快，但单次运行需要边翻边跑，适合自动化、AI 胶水层与快速原型。
@@ -139,7 +139,7 @@ python -c "price = 28; coupon = 5; print(price - coupon)"
 
 **⑤ 想深入了解原理 / 进阶规范（选读）**
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **更多生活里的 IPO 实例**：
@@ -518,7 +518,9 @@ if __name__ == "__main__":
 跑通后，可继续进入 [《Git 零基础到精通》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html) 或你选定的主语言课程。
 
 ## 附录
-### 附录 A 编程高频 25 个英文关键字大白话速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 编程高频 25 个英文关键字大白话速查
 | 关键字 | 大白话含义 | 常见用途 |
 | --- | --- | --- |
 | `if / else` | 如果 / 否则 | 条件分支判断 |
@@ -530,9 +532,9 @@ if __name__ == "__main__":
 | `try / except` | 尝试做 / 出错了兜底 | 防止程序意外崩溃 |
 | `True / False / None` | 真 / 假 / 空无 | 状态开关与空值标记 |
 
-### 附录 B 零基础前 30 天每天 30 分钟成长打卡表
+#### 附录 B 零基础前 30 天每天 30 分钟成长打卡表
 - **第 1 周**：学完本课 + 装好 VS Code 与 Python/Node，亲手敲完 5 个 20 行内小练习。
-- **第 2 周**：学 [《命令行与 Shell》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html) + [《Git 零基础到精通》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html)，把每天练习存进 Git 仓库。
+- **第 2 周**：学 终端基础操作 + [《Git 零基础到精通》](../git-zero-to-pro/Git版本控制零基础到团队协作与急救精通教程.html)，把每天练习存进 Git 仓库。
 - **第 3–4 周**：进入你的主语言课程前两阶段，做出 1 个自己真的会每天用的小工具（记账、批量改文件名、自动提醒）。
 
 ## 实战要点与随身工具箱

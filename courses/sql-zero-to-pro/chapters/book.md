@@ -73,7 +73,7 @@ SELECT id, title, category, price, sales FROM products;
 
 - **随堂小练**：仿照 `products`，写出 `users` 表的 `CREATE TABLE` 语句，包含 `id`、`name`、`city`、`phone`（允许为空，方便后面练 `NULL`）和 `created_at` 五个字段，并插入 4 条不同城市的用户。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **三种数据库小差异**：SQL 关键字不区分大小写，业内约定关键字大写、表名列名小写。自增主键：SQLite 用 `INTEGER PRIMARY KEY`，MySQL 用 `INT PRIMARY KEY AUTO_INCREMENT`，PostgreSQL 推荐 `INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`。
@@ -129,7 +129,7 @@ SELECT DISTINCT city, tier FROM users;
 
 - **随堂小练**：从 `products` 查出 `title`、`price` 和每件商品的“库存总货值”（`price * stock`，别名 `stock_value`），只看前 5 行；再用 `DISTINCT` 查出 `orders` 表里有哪些不同的订单状态 `status`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **为什么生产严禁 `SELECT *`**：① 表可能有 40 列含大 JSON/富文本，只取 2 列能省 90% 流量；② 查询列全在索引里时可走“覆盖索引”免回表，快 5–10 倍；③ 增删列不破坏程序依赖。
@@ -181,7 +181,7 @@ WHERE status != 'cancelled' OR status IS NULL;
 
 - **随堂小练**：查出 `users` 表里 `city` 在 `'北京'` 或 `'上海'` 且 `phone IS NOT NULL` 的用户；再想想 `WHERE status NOT IN ('cancelled', 'refunded')` 在 `status` 有 `NULL` 值时会漏掉什么行。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 - **`NULL` 与三值逻辑（Three-Valued Logic）真值表**：在 SQL 里 `NULL` 不是 `0` 也不是 `''`，`WHERE` **只保留 `TRUE` 的行**。
@@ -1072,7 +1072,9 @@ ORDER BY created_at DESC;
 - **留给你的进阶挑战**：① 给这套 SQL 补上报表 6：“各城市已支付总 GMV 与占全站总 GMV 的百分比（提示：用 `SUM(gmv) OVER ()` 一行算出全站总分母，注意 SQLite 乘 `100.0` 防整数除法）”；② 如果某一天全站 0 成交，`daily` 会漏掉这一天，试着用第 14 课的 `WITH RECURSIVE` 连续日期表 `LEFT JOIN` 补齐 0，再做真正的自然日 7 日滑动。
 
 ## 附录
-### 附录 A SQL 常用子句与窗口函数速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A SQL 常用子句与窗口函数速查表
 | 需求 | 推荐写法 |
 | --- | --- |
 | 空值兜底 | `COALESCE(col, 0)` |
@@ -1081,7 +1083,7 @@ ORDER BY created_at DESC;
 | 取上一期对比 | `LAG(val, 1) OVER (ORDER BY dt)` |
 | 条件计数 | `SUM(CASE WHEN cond THEN 1 ELSE 0 END)` |
 
-### 附录 B 常见数据库方言小差异提示
+#### 附录 B 常见数据库方言小差异提示
 - **字符串拼接**：MySQL 用 `CONCAT(a, b)`，PostgreSQL / SQLite 用 `a || b`。
 - **当前时间**：MySQL/PG 用 `NOW()` / `CURRENT_TIMESTAMP`，SQLite 用 `datetime('now', 'localtime')`。
 - **分页**：MySQL/PG/SQLite 均支持 `LIMIT n OFFSET m`，SQL Server 用 `OFFSET m ROWS FETCH NEXT n ROWS ONLY`。

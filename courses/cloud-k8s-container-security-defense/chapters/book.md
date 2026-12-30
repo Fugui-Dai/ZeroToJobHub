@@ -415,8 +415,6 @@ NetworkPolicy 设计从业务调用图开始：先标出每个工作负载必须
 
 官方入口：Kubernetes 安全文档 `https://kubernetes.io/docs/concepts/security/`、Pod Security Standards `https://kubernetes.io/docs/concepts/security/pod-security-standards/`、Network Policies `https://kubernetes.io/docs/concepts/services-networking/network-policies/`、Docker Security `https://docs.docker.com/engine/security/`、CNCF 软件供应链安全资源 `https://github.com/cncf/tag-security`、CIS Benchmarks `https://www.cisecurity.org/cis-benchmarks`。云厂商元数据与会话令牌细节以当前官方文档为准。
 
-### 附录 B：14 道折叠自测 `【核心必学】`
-
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

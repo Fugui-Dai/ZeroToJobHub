@@ -48,7 +48,7 @@
 - **坑 1：把“自绘”误解为“不用做平台适配”**。状态栏、返回手势、通知权限、签名上架仍要逐端在真机上验收。
 - **坑 2：在 `build()` 里直接发网络请求**。`build()` 会随状态变化反复调用，接口写在这里会导致疯狂重复请求；网络请求应放进 `initState()` 或状态层。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 Flutter 通过自绘引擎把 `Widget`（界面配置）转换成 `LayerTree`，再交给 Skia 或 Impeller 调用 GPU 绘制。Android、iOS、Web、桌面端只负责提供窗口、输入法、GPU 上下文与原生能力入口。
 
@@ -143,7 +143,7 @@ my_flutter_app/
 - **坑 1：SDK 路径含中文或空格**。例如放到 `D:\下载\Flutter 教程\` 会导致 Gradle/Dart 构建莫名失败，务必放在纯英文路径（如 `D:\dev\flutter`）。
 - **坑 2：首次 `pub get` 或 Gradle 一直卡死**。国内网络可按官方文档在环境变量配置 `PUB_HOSTED_URL` 与 `FLUTTER_STORAGE_BASE_URL` 镜像（不要硬编码进业务代码）。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 | 体检项 | 典型问题 | 处理顺序 | 验收信号 |
 | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ FlutterProject/
 - **坑 1：到处写 `!` 掩盖空值风险**。`!` 不是“变非空魔法”，它只是把编译器闭嘴——一旦接口真返回 `null`，App 当场闪退。优先用 `?.`、`?? '默认值'` 或显式判空。
 - **坑 2：把 `late` 当“懒加载缓存”**。`late` 只表示“我保证读取前会赋值”，如果初始化可能失败或被跳过，请改用可空类型 `T?` 显式判断。
 
-<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+<details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 `final` 是运行期只赋值一次，`const` 是编译期常量（要求所有构造参数也都能在编译期确定）。Widget 大量使用 `const` 构造，可以让相同实例被复用，减少无意义的 Element 更新。公开 API 建议显式标注类型，避免 `dynamic` 悄悄绕过检查。
 

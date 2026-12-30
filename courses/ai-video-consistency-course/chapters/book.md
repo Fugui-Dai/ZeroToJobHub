@@ -429,7 +429,9 @@ ffmpeg -i merged_with_audio.mp4 -vf "noise=alls=4:allf=t+u" \
 | 首尾衔接闪烁跳色 | 首帧与尾帧光影/色温差异过大 | 重新匹配首尾帧光照，或在剪映/达芬奇做白平衡对齐 |
 | 说话视频嘴型糊/抽搐 | 侧脸角度过大或有手遮嘴 | 改用正面/`15°`微斜净脸首帧 + 无混响人声干音 |
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 
 - 云端全流程 → [《AI 生成视频》](../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html)
 - 节点精细控制 → [《ComfyUI 工作流》](../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html)

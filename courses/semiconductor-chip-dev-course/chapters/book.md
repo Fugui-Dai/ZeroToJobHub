@@ -554,7 +554,9 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 
 ## 附录
 
-### 附录 A 主流开发板与工具链选型速查表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A 主流开发板与工具链选型速查表
 
 | 开发板 / 工具 | 类别 | 核心定位 | 官方入口 |
 | :--- | :--- | :--- | :--- |
@@ -566,7 +568,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 | Verilator / Yosys / GTKWave | 开源 EDA | 零授权费学习 Verilog 与波形仿真 | [veripool.org](https://veripool.org/verilator) |
 | KiCad | 开源 PCB | 原理图设计与打样制板 | [kicad.org](https://www.kicad.org) |
 
-### 附录 B 常见硬件术语大白话词典
+#### 附录 B 常见硬件术语大白话词典
 
 | 缩写 | 全称 | 工程含义 |
 | :--- | :--- | :--- |

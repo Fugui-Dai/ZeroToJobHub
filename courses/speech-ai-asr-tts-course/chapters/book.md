@@ -570,7 +570,9 @@ def scan_transcript(items: list[dict]) -> list[dict]:
 
 ## 附录
 
-### 附录 A：语音 AI 核心缩写速查
+### 附录：速查表与自查清单（合并）
+
+#### 附录 A：语音 AI 核心缩写速查
 
 | 缩写 | 全称 | 用途 |
 | --- | --- | --- |
@@ -583,7 +585,7 @@ def scan_transcript(items: list[dict]) -> list[dict]:
 | `TTFB` | Time To First Byte | 首包音频响应延迟 |
 | `PLC` | Packet Loss Concealment | 弱网丢包隐藏补偿 |
 
-### 附录 B：高频故障排查急救表
+#### 附录 B：高频故障排查急救表
 
 | 现象 | 常见根因 | 排查与解决 |
 | --- | --- | --- |
@@ -594,7 +596,7 @@ def scan_transcript(items: list[dict]) -> list[dict]:
 | 打断后仍播 1 秒旧回答 | 客户端未清播放队列或无 `turn_id` 校验 | 打断触发立即清空本地 AudioBuffer，丢弃旧 `turn_id` 音频帧 |
 | 弱网声音先卡再快进 | 使用 TCP WebSocket 产生队头阻塞 | 公网实时对讲改用 WebRTC（UDP + Opus） |
 
-### 附录 C：常见风险核对清单
+#### 附录 C：常见风险核对清单
 
 1. 上线前核查是否保存了音频采集知情告知与脱敏定时清理机制。
 2. 语音克隆类功能是否具备本人书面授权留存与活体随机口令验证。

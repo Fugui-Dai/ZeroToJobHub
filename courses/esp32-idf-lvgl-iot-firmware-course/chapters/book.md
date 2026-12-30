@@ -1369,7 +1369,9 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 | Data 分区对齐 | `0x1000`（4 KB） | `nvs`、`otadata`、`phy_init`、`storage`、`coredump` |
 | 关键内存属性 | `IRAM_ATTR` / `DRAM_ATTR` / `RTC_DATA_ATTR` / `EXT_RAM_BSS_ATTR` | 分别放 IRAM、片内 DRAM、Deep Sleep RTC 域、PSRAM |
 
-### 附录 B：ESP32 家族硬件外设、安全 eFuse 与模组选型核对表
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：ESP32 家族硬件外设、安全 eFuse 与模组选型核对表
 
 | 核对项 | ESP32（经典） | ESP32-S3 | ESP32-C3 | ESP32-C6 | ESP32-H2 | ESP32-P4 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1384,7 +1386,7 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 
 **模组采购提醒：** 选型时优先确认完整料号后缀（如 `N8R2`、`N8R8`、`N16R8`）与认证标志（SRRC/FCC/CE）；若涉及外置天线版本（后缀带 `U` 或 IPEX 座），须配合已认证天线规格书避免整机认证受阻。
 
-### 附录 C：LVGL 彩屏调试、低功耗实测与量产上线前验收清单
+#### 附录 C：LVGL 彩屏调试、低功耗实测与量产上线前验收清单
 
 - [ ] **工程可复现**：干净目录执行 `idf.py build` 可直接编过，Git 未提交 `build/`、`sdkconfig`、任何私钥或真实 Wi-Fi 密码。
 - [ ] **分区留余量**：`ota_0` / `ota_1` 至少预留 30% 以上二进制增长空间；`nvs` 与 `fctry` 只读出厂分区物理分离。

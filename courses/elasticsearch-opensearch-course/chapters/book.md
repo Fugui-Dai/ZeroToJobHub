@@ -891,7 +891,9 @@ POST /shop_products/_search
 | `429 es_rejected_execution_exception` | 写/搜线程池队列打满 | 降低并发与单批 `_bulk` 大小，客户端指数退避 |
 | `Document contains at least one immense term` | `keyword` 字段写入超 32KB 长文本 | 配置 `ignore_above: 256` 或改为 `text` |
 
-## 附录 B：配套衔接与常见误区对比
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接与常见误区对比
 
 | 错误做法 | 正确做法 |
 | :--- | :--- |

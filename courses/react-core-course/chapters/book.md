@@ -43,7 +43,7 @@ export default function App() {
 1. **用普通变量 `let count = 0` 代替 `useState`**：点了按钮后 `count` 在控制台确实加了 1，但**页面纹丝不动**——因为普通变量变化不会通知 React 重新渲染，必须用 `useState`。
 2. **手痒混写 `document.querySelector(...).innerText = ...`**：偷偷改 React 管理的 DOM 会让真实 DOM 与虚拟树彻底脱节，下次重渲染直接覆盖或引发诡异错乱。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **虚拟 DOM（Virtual DOM）**：React 用轻量 JS 对象树描述界面，状态变化时先对比新旧树（Diff），只把真实变化提交给浏览器 DOM，减少不必要的重排重绘。
@@ -80,7 +80,7 @@ npm run dev
 1. **`'npm' 不是内部或外部命令`**：未安装 Node.js 或安装后没重启终端窗口。先装 Node.js LTS，再运行 `node -v` 确认输出版本号。
 2. **项目建在带中文/空格路径或继续用已停更的 `create-react-app`**：可能引发依赖脚本路径解析失败或安全漏洞报错。务必用纯英文短路径 + `vite` 的 `react-ts` 模板起步。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 重点认识两个文件：`src/main.tsx`（挂载入口与 `<StrictMode>`）和 `src/App.tsx`（根组件）。项目起步就用 TypeScript（`react-ts`），编译期就能帮你提前挡掉一半拼写和空值低级错。
@@ -130,7 +130,7 @@ export function UserBanner() {
 1. **组件名写成小写 `<userBanner />`**：React 会把它当成不存在的原生 HTML 标签处理，页面一片空白也不报错！所有自定义组件名必须**首字母大写**。
 2. **返回两个并列顶层标签或误写 `class=`**：并列标签直接报 `JSX expressions must have one parent element`（包一层 `<>...</>` 解决）；HTML 属性 `class` 要写 `className`，`<label for>` 要写 `htmlFor`。
 
-<details class="ztjh-deepdive">
+<details class="ztjh-deepdive" open>
 <summary>想深入了解原理 / 工程规范（选读）</summary>
 
 - **编译真相**：`<Button type="primary">提交</Button>` 会被编译成 `jsx(Button, { type: "primary", children: "提交" })`，这就是为什么 `{}` 内只能写有返回值的表达式（三元、变量、`map`），不能直接写 `if / for` 语句。

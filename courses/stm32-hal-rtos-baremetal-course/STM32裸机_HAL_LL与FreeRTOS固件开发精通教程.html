@@ -7,9 +7,10 @@
 <link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
 <title>STM32 裸机、HAL/LL 与 FreeRTOS 固件开发精通：时钟 DMA、外设总线、低功耗与 IAP 升级（32 课 + 3 附录）</title>
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_stm_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
-<link rel="stylesheet" href="../../assets/course-runtime/course.css" />
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -49,6 +50,17 @@
   <main class="main" id="mainContent">
     <p class="hero-sub">Cortex-M 内存与时钟树 → HAL/LL/寄存器与 NVIC/DMA 双缓冲 → 定时器 PWM 与 UART/I2C/SPI/CAN → FreeRTOS 任务调度、队列互斥与防优先级反转 → 低功耗、Bootloader IAP 与量产排障</p>
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需具备 C 语言与基础电子电路常识，衔接裸机到实时操作系统量产固件 · STM32 F4/G4/H7 · HAL/LL · FreeRTOS 10/11</span></div><div class="pr-links"><a class="pr-link" href="../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html">先学：电子电路基础 →</a><a class="pr-link" href="../c-zero-to-job/index.html">先学：C 语言零基础到求职 →</a></div></div>
+<!-- ZTJH_ORIGIN_START -->
+<details class="ztjh-origin-card" open>
+  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2004–至今</span></summary>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead">从早期 8 位单片机发展到 32 位 ARM Cortex-M 内核，意法半导体 STM32 家族与 FreeRTOS 成为全球工业控制、医疗仪器与消费硬件最稳固的固件搭档。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2004–2007</span><span class="ztjh-origin-ev">ARM 发布 Cortex-M3，ST 推出 STM32F1 开启 32 位高性价比 MCU 时代</span></li><li><span class="ztjh-origin-yr">2003–2017</span><span class="ztjh-origin-ev">FreeRTOS 开源普及并获 AWS 支持，成为微型实时操作系统事实标准</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">CubeMX 与 HAL/LL 生态简化外设配置，DMA/CAN/低功耗走进中小团队</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">STM32H7/G4/U5 推动双精度、DSP 加速、安全启动与超低功耗量产升级</span></li></ol>
+    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>掌握裸机寄存器直觉、DMA 零 CPU 搬运、FreeRTOS 多任务并发与双区防砖升级，胜任工业量产固件开发。</p>
+  </div>
+</details>
+<!-- ZTJH_ORIGIN_END -->
+
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-stm32_rtos_lab">🛠 PWM 定时器/波特率/时钟分频计算 · FreeRTOS 堆/栈与低功耗续航 · HardFault 诊断（3 标签）</a></div>
     <h1 id="top" class="book-title">STM32 裸机、HAL/LL 与 FreeRTOS 固件开发精通：时钟 DMA、外设总线、低功耗与 IAP 升级（32 课 + 3 附录）</h1>
 <blockquote class="callout callout-warning"><strong>硬件与电气安全边界</strong>：嵌入式实验与量产调试必须严格遵守低压直流实验台安全规范。1）<strong>严禁使用普通示波器地夹、ST-Link/J-Link 或 USB 调试器直接探测未隔离的市电交流（AC 220V/110V）及强电高压母线</strong>，调试强电驱动板必须使用高压差分探头与隔离变压器；2）<strong>锂电池实验须配保护板（BMS）与限流稳压电源</strong>，严禁短路、反接、过充或穿刺电池，调试电机/功率板先限流再满载；3）<strong>做好防静电（ESD）与焊接安全</strong>：佩戴接地防静电手环操作暴露芯片，电烙铁/热风枪使用后断电归位并保持通风，避免无铅/含铅焊烟吸入；4）Bootloader、Flash 选项字节与读保护（RDP）实验务必在自有开发板上验证，切勿在未确认恢复方案前锁死 SWD 调试接口。</blockquote>
@@ -1857,7 +1869,7 @@ __attribute__((naked)) void HardFault_Handler(void) {
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_stm_v1", "total": 35, "doneKey": "hw_stm_v1_done"};</script>
 <script src="../../assets/course-runtime/illus.js?v=3"></script>
-<script src="../../assets/course-runtime/course.js?v=7"></script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

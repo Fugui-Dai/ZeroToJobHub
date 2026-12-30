@@ -268,7 +268,9 @@ LR 右侧基础面板十几个滑块按固定顺序操作，就像“炒菜先�
 ## 附录 A：常用调色快捷键
 - 达芬奇：新建串行节点 `Alt+S` / `Opt+S`，开关当前节点 `Ctrl+D` / `Cmd+D`，全屏预览 `Ctrl+F` / `Cmd+F`。
 
-## 附录 B：配套衔接
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套衔接
 - 剪辑主流程 → [《Adobe PR》](../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html) · [《剪映》](../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html)
 
 ## 实战要点与随身工具箱

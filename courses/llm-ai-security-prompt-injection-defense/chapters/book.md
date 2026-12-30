@@ -398,8 +398,6 @@
 
 官方入口：OWASP GenAI Security Project `https://genai.owasp.org/`、OWASP LLM Top 10 `https://genai.owasp.org/llm-top-10/`、NIST AI RMF `https://www.nist.gov/itl/ai-risk-management-framework`、MITRE ATLAS `https://atlas.mitre.org/`。
 
-### 附录 B：14 道折叠自测 `【核心必学】`
-
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

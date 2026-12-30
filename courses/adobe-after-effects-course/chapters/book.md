@@ -529,7 +529,9 @@ AE 的 **基本图形（Essential Graphics）面板** + **`.MOGRT` 动态图形�
 - **表达式报黄条错**：检查英文半角括号/引号/中文标点混入。
 - **打包交付缺失素材**：`文件 → 依赖项 → 收集文件` 自动打包全部图片/音效/工程。
 
-## 附录 B：配套阅读
+### 附录：速查表与自查清单（合并）
+
+#### 附录 B：配套阅读
 - 剪辑成片合成 → [《Adobe Premiere Pro（PR）》](../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html)
 - 矢量素材源头 → [《Adobe Illustrator（AI）》](../adobe-illustrator-course/Adobe_Illustrator_AI_矢量绘图与Logo印刷教程.html)
 - 3D 渲染与空间建模 → [《Blender 3D 与空间计算》](../spatial-3d-blender-xr/空间计算_Blender3D建模与数字孪生OpenXR入门教程.html)
